@@ -28,3 +28,11 @@ export {
   type TextShaper as PdfTextShaper,
   type TextStyle as PdfTextStyle,
 } from './pdf-text.js';
+export {
+  createPdfEncryption,
+  passwordWarnings as pdfPasswordWarnings,
+  permissionBits as pdfPermissionBits,
+  type PdfEncryption,
+  type PdfPermissions,
+  type PdfSecurityOptions,
+} from './pdf-security.js';

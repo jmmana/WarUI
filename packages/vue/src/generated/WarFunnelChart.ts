@@ -9,6 +9,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarFunnelChartStageContext,
   WarFunnelChartVariant,
 } from '@warlockcode/warui';
@@ -40,6 +41,8 @@ type NativeElement = HTMLElement & {
   labels?: 'inside' | 'beside' | 'none';
   labelTemplate?: string;
   labelStages?: string[] | undefined;
+  labelOverflow?: string;
+  leaderLines?: boolean;
   annotations?: { key: string; text: string }[] | undefined;
   bottleneck?: number;
   percentInput?: boolean;
@@ -97,6 +100,9 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export const WarFunnelChart = defineComponent({
@@ -122,6 +128,8 @@ export const WarFunnelChart = defineComponent({
     labels: { type: null as unknown as PropType<'inside' | 'beside' | 'none'> },
     labelTemplate: String,
     labelStages: { type: null as unknown as PropType<string[] | undefined> },
+    labelOverflow: String,
+    leaderLines: { type: Boolean, default: undefined },
     annotations: {
       type: null as unknown as PropType<
         { key: string; text: string }[] | undefined
@@ -219,6 +227,9 @@ export const WarFunnelChart = defineComponent({
     patterns: { type: Boolean, default: undefined },
     gradient: { type: Boolean, default: undefined },
     exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -263,6 +274,10 @@ export const WarFunnelChart = defineComponent({
           node.labelTemplate = props.labelTemplate;
         if (props.labelStages !== undefined)
           node.labelStages = props.labelStages;
+        if (props.labelOverflow !== undefined)
+          node.labelOverflow = props.labelOverflow;
+        if (props.leaderLines !== undefined)
+          node.leaderLines = props.leaderLines;
         if (props.annotations !== undefined)
           node.annotations = props.annotations;
         if (props.bottleneck !== undefined) node.bottleneck = props.bottleneck;
@@ -336,6 +351,10 @@ export const WarFunnelChart = defineComponent({
         if (props.patterns !== undefined) node.patterns = props.patterns;
         if (props.gradient !== undefined) node.gradient = props.gradient;
         if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );

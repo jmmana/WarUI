@@ -530,6 +530,40 @@ const demos: Record<string, ChartDemo> = {
     setup: ({ element, button }) =>
       void button('Show one', () => element.showTooltip('Model A/Speed', true)),
   },
+  'A04-F10': {
+    expected:
+      'Many long axis names stay readable: crowded labels move, low-priority ones become dots, and every hidden name is in its tooltip.',
+    controls: [
+      choice('count', 'Axes', '16', ['8', '12', '16', '24']),
+      check('avoid', 'Avoid overlap', true),
+    ],
+    from: (v) => {
+      const names = Array.from(
+        { length: Number(v.count) },
+        (_, i) => `Capability number ${i + 1}`,
+      );
+      return {
+        indicators: names.map((name) => ({ name })),
+        data: [
+          team(
+            'Score',
+            names.map((_, i) => 40 + ((i * 17) % 55)),
+          ),
+        ],
+        avoidOverlap: v.avoid,
+        axisPriority: { 'Capability number 1': 10, 'Capability number 5': 5 },
+        height: 360,
+      };
+    },
+    setup: ({ element, panel }) =>
+      void watch(element, panel('Hidden labels'), () =>
+        [
+          ...element.shadowRoot!.querySelectorAll(
+            '[part~="axis-label-hidden"]',
+          ),
+        ].map((n) => n.getAttribute('data-axis')),
+      ),
+  },
   'A04-F11': {
     expected: 'The legend shows each series rank by total score.',
     props: { indicators, data: three },
@@ -607,6 +641,31 @@ const demos: Record<string, ChartDemo> = {
     expected: 'Vertices fade in, then move smoothly on update.',
     props: { indicators, duration: 900, stagger: 60 },
     setup: ({ element, button }) => update(element, button),
+  },
+  'A05-F06': {
+    expected:
+      'Zoom in on a dense chart, pan with Shift+arrows or the buttons, and reset; the overview shows what is visible.',
+    props: {
+      ...named(
+        Array.from({ length: 14 }, (_, i) => `Axis ${i + 1}`),
+        Array.from({ length: 14 }, (_, i) => 30 + ((i * 23) % 65)),
+      ),
+      zoomControls: true,
+      height: 340,
+    },
+    controls: [choice('zoom', 'Zoom', '2', ['1', '2', '3', '4'])],
+    from: (v) => ({ zoom: Number(v.zoom) }),
+    setup: ({ element, button, panel }) => {
+      button('Pan left', () => element.panBy(60, 0));
+      button('Pan right', () => element.panBy(-60, 0));
+      button('Reset', () => element.resetView());
+      void watch(
+        element,
+        panel('View'),
+        () => ({ zoom: element.zoom, pan: element.pan }),
+        ['war-zoom-change'],
+      );
+    },
   },
   'A05-F07': {
     expected: 'Selecting here highlights the same series in the second chart.',

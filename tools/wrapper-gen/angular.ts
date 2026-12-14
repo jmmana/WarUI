@@ -4,6 +4,55 @@ import {
   type ElementModel,
 } from './model.ts';
 
+/**
+ * The masonry's imperative API on the Angular component. Two element methods
+ * share a name with an output (layout, reorder), so those two are runLayout and
+ * moveItem here.
+ */
+const masonryMethods = `
+  private api(): import('@warlockcode/warui').WarMasonry | undefined {
+    return this.control()?.nativeElement as unknown as
+      | import('@warlockcode/warui').WarMasonry
+      | undefined;
+  }
+
+  runLayout(): void {
+    this.api()?.layout();
+  }
+
+  invalidate(): void {
+    this.api()?.invalidate();
+  }
+
+  appendItems(items: WarMasonryItemData[]): void {
+    this.api()?.appendItems(items);
+  }
+
+  prependItems(items: WarMasonryItemData[]): void {
+    this.api()?.prependItems(items);
+  }
+
+  removeItem(key: string | number): void {
+    this.api()?.removeItem(key);
+  }
+
+  updateItem(key: string | number, patch: Partial<WarMasonryItemData>): void {
+    this.api()?.updateItem(key, patch);
+  }
+
+  moveItem(from: number, to: number): boolean {
+    return this.api()?.reorder(from, to) ?? false;
+  }
+
+  getItemGeometry(key: string | number) {
+    return this.api()?.getItemGeometry(key);
+  }
+
+  getColumnHeights(): number[] {
+    return this.api()?.getColumnHeights() ?? [];
+  }
+`;
+
 export function renderAngular(element: ElementModel): string {
   const model = element.model;
   const isForm = element.formAssociated || model?.property === 'value';
@@ -26,6 +75,12 @@ export function renderAngular(element: ElementModel): string {
       : list
         ? 'string[]'
         : 'string';
+  // When the element's `value` is typed wider than the form type (for example `string | RichTextNode`), the value is narrowed to the form type.
+  const valueProperty = element.properties.find(({ name }) => name === 'value');
+  const narrowValue =
+    !untyped &&
+    !!valueProperty &&
+    valueProperty.type.replace(/\s*\|\s*undefined/g, '') !== formType;
   const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   const writeType = numeric ? numeric.type : `${formType} | null`;
   const writeFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
@@ -81,7 +136,7 @@ export function renderAngular(element: ElementModel): string {
         type,
       }) => `  protected handle${callback}(event: Event): void {
     const customEvent = event as ${type};
-    ${element.formAssociated && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value' + (untyped ? ' as string' : '') + ');' : ''}
+    ${element.formAssociated && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value' + (untyped ? ' as string' : narrowValue ? ' as ' + formType : '') + ');' : ''}
     this.${output}.emit(customEvent);${
       name === model?.event
         ? `
@@ -168,6 +223,6 @@ ${assignments.join('\n')}
 
 ${formMembers}
 ${handlers}
-}
+${element.tag === 'war-masonry' ? masonryMethods : ''}}
 `;
 }

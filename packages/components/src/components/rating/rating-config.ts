@@ -35,6 +35,9 @@ export class WarUIConfigElement extends Base {
     'locale',
     'respect-reduced-motion',
     'i18n',
+    'position',
+    'elevate-on-scroll',
+    'glass-on-scroll',
   ];
 
   private dictionary: Readonly<Record<string, string>> | undefined;

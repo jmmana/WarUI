@@ -350,3 +350,15 @@ describe('live data', () => {
     expect(stats.mock.calls[0]![0]).toMatchObject({ throttleMs: 20 });
   });
 });
+
+describe('maxItems sliding window', () => {
+  it('keeps the newest records and reports data-change', async () => {
+    const chart = await mount({ maxItems: 3 });
+    const seen = events(chart, 'war-data-change');
+    chart.appendData(apr);
+    chart.flush();
+    await chart.updateComplete;
+    expect(names(chart)).toEqual(['Feb', 'Mar', 'Apr']);
+    expect(seen).toHaveBeenCalledWith({ reason: 'append', count: 3 });
+  });
+});

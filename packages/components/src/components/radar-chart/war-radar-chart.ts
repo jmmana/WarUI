@@ -1,9 +1,11 @@
 import {
   html,
+  nothing,
   svg,
   type PropertyDeclarations,
   type SVGTemplateResult,
 } from 'lit';
+import { cssomStyle, cssomText } from '../../base/cssom-style.js';
 import { defineWarElement } from '../../base/registration.js';
 import { niceTicks } from '../bar-chart/bar-chart-layout.js';
 import {
@@ -23,6 +25,8 @@ import {
   type WarSparklineShape,
 } from '../sparkline/sparkline-core.js';
 import {
+  clampView,
+  placeLabels,
   polarPoint,
   polygonArea,
   position,
@@ -110,6 +114,11 @@ const presets = new Map<string, WarRadarChartPreset>([
  */
 export class WarRadarChart extends WarChartElement {
   static override properties: PropertyDeclarations = {
+    avoidOverlap: { type: Boolean, attribute: 'avoid-overlap' },
+    axisPriority: { attribute: false },
+    zoom: { type: Number },
+    pan: { attribute: false },
+    zoomControls: { type: Boolean, attribute: 'zoom-controls' },
     indicators: { attribute: false },
     series: { attribute: false },
     preset: { type: String },
@@ -138,6 +147,16 @@ export class WarRadarChart extends WarChartElement {
     step: { type: Number },
   };
 
+  /** Moves, wraps or hides axis labels that would overlap. */
+  declare avoidOverlap: boolean;
+  /** Priority per axis name for `avoidOverlap`; higher stays visible. */
+  declare axisPriority: Record<string, number> | undefined;
+  /** Magnification of the drawing, 1 to 8. */
+  declare zoom: number;
+  /** Offset of the view from the centre, in pixels. */
+  declare pan: [number, number];
+  /** Shows zoom buttons and a mini overview. */
+  declare zoomControls: boolean;
   declare indicators: WarRadarChartIndicator[] | undefined;
   declare series: WarRadarChartSeries[] | undefined;
   declare preset: string;
@@ -175,6 +194,7 @@ export class WarRadarChart extends WarChartElement {
   private readonly changed = new Map<string, number>();
   private centre: [number, number, number] = [0, 0, 1];
   private dragging = '';
+  private plot: [number, number] = [0, 0];
 
   constructor() {
     super();
@@ -182,6 +202,11 @@ export class WarRadarChart extends WarChartElement {
     this.bands = false;
     this.noSpokes = false;
     this.startAngle = 0;
+    this.avoidOverlap = false;
+    this.axisPriority = undefined;
+    this.zoom = 1;
+    this.pan = [0, 0];
+    this.zoomControls = false;
     this.counterClockwise = false;
     this.curve = 'linear';
     this.fillOpacity = 0.2;
@@ -336,7 +361,10 @@ export class WarRadarChart extends WarChartElement {
         .map(
           (m) =>
             html`<div>
-              <span class="swatch" style="background:${m.color}"></span>
+              <span
+                class="swatch"
+                style=${cssomStyle({ background: m.color })}
+              ></span>
               ${m.series}: <bdi>${this.axisText(axis, m.value)}</bdi>
             </div>`,
         )}`;
@@ -435,7 +463,7 @@ export class WarRadarChart extends WarChartElement {
     }
     const fill = options.fill === false || broken ? 'none' : color;
     return svg`<path part=${options.part ?? 'series'} aria-hidden="true" d=${d}
-      style="fill:${fill};fill-opacity:${this.fillOpacity};stroke:${color};stroke-width:var(--war-chart-line-width, 2px);${options.dashed ? 'stroke-dasharray:5 4' : ''}"></path>`;
+      fill=${fill} fill-opacity=${this.fillOpacity} stroke=${color} stroke-width="var(--war-chart-line-width, 2px)" stroke-dasharray=${options.dashed ? '5 4' : nothing}></path>`;
   }
 
   private gridLayer(): SVGTemplateResult[] {
@@ -450,7 +478,7 @@ export class WarRadarChart extends WarChartElement {
       const a = this.fraction(first, zone.from);
       const b = this.fraction(first, zone.to);
       out.push(
-        svg`<path part="zone" fill-rule="evenodd" d="${ring(b)}${a > 0 ? ring(a) : ''}" style="fill:${zone.color};opacity:0.15"><title>${zone.label ?? ''}</title></path>`,
+        svg`<path part="zone" fill-rule="evenodd" d="${ring(b)}${a > 0 ? ring(a) : ''}" fill="${zone.color}" opacity="0.15"><title>${zone.label ?? ''}</title></path>`,
       );
     }
     for (let i = count; i > 0; i--) {
@@ -461,11 +489,11 @@ export class WarRadarChart extends WarChartElement {
           : 'fill:none';
       if (grid !== 'polygon')
         out.push(
-          svg`<circle part="grid" class="grid-line" cx=${cx} cy=${cy} r=${r * f} style=${shade}></circle>`,
+          svg`<circle part="grid" class="grid-line" cx=${cx} cy=${cy} r=${r * f} style=${cssomText(shade)}></circle>`,
         );
       if (grid !== 'circle')
         out.push(
-          svg`<path part="grid" class="grid-line" d=${ring(f)} style=${shade}></path>`,
+          svg`<path part="grid" class="grid-line" d=${ring(f)} style=${cssomText(shade)}></path>`,
         );
     }
     const shared =
@@ -478,13 +506,48 @@ export class WarRadarChart extends WarChartElement {
       for (let i = 1; i <= count; i++) {
         const [x, y] = this.point(0, i / count);
         out.push(
-          svg`<text part="tick" aria-hidden="true" x=${x + 3} y=${y + 10} style="opacity:0.75;font-size:0.85em">${this.axisText(this.axes[0]!, Math.round((low + ((high - low) * i) / count) * 100) / 100)}</text>`,
+          svg`<text part="tick" aria-hidden="true" x=${x + 3} y=${y + 10} opacity="0.75" font-size="0.85em">${this.axisText(this.axes[0]!, Math.round((low + ((high - low) * i) / count) * 100) / 100)}</text>`,
         );
       }
     }
+    const labelText = (axis: WarRadarChartIndicator) =>
+      `${axis.name}${
+        shared
+          ? ''
+          : axis.levels
+            ? ` (${axis.levels.at(-1)})`
+            : ` (${this.axisText(axis, this.extent(axis)[axis.inverted ? 0 : 1])})`
+      }`;
+    const placed = this.avoidOverlap
+      ? new Map(
+          placeLabels(
+            this.axes.map((axis, i) => {
+              const [lx, ly] = polarPoint(cx, cy, r + 14, this.angle(i));
+              const width = labelText(axis).length * 7;
+              const side = Math.abs(lx - cx) < 4 ? 0 : lx > cx ? 1 : -1;
+              const lean =
+                side === 0
+                  ? 0
+                  : side > 0 === (this.direction === 'ltr')
+                    ? 1
+                    : -1;
+              return {
+                id: axis.name,
+                x: lx + (lean * width) / 2,
+                y: ly,
+                width,
+                height: 14,
+                priority: this.axisPriority?.[axis.name] ?? 0,
+              };
+            }),
+          ).map((p) => [p.id, p]),
+        )
+      : undefined;
     this.axes.forEach((axis, i) => {
       const [x, y] = this.point(i, 1);
-      const [lx, ly] = polarPoint(cx, cy, r + 14, this.angle(i));
+      const [lx, home] = polarPoint(cx, cy, r + 14, this.angle(i));
+      const spot = placed?.get(axis.name);
+      const ly = spot ? spot.y : home;
       const side = Math.abs(lx - cx) < 4 ? 0 : lx > cx ? 1 : -1;
       const anchor =
         side === 0
@@ -501,7 +564,13 @@ export class WarRadarChart extends WarChartElement {
         out.push(
           svg`<line part="grid" class="grid-line" x1=${cx} y1=${cy} x2=${x} y2=${y}></line>`,
         );
-      out.push(svg`<g part="axis-label" data-axis=${axis.name} style="cursor:pointer">
+      if (spot?.hidden) {
+        out.push(
+          svg`<g part="axis-label axis-label-hidden" data-axis=${axis.name} cursor="pointer"><circle cx=${lx} cy=${home} r="3" fill="currentColor"><title>${axis.name}${ends}</title></circle></g>`,
+        );
+        return;
+      }
+      out.push(svg`<g part="axis-label" data-axis=${axis.name} cursor="pointer">
         ${axis.icon ? svg`<image href=${axis.icon} x=${lx - 8} y=${ly - 22} width="16" height="16"></image>` : ''}
         <text x=${lx} y=${ly + 4} text-anchor=${anchor}>${axis.name}${ends}</text></g>`);
     });
@@ -525,7 +594,7 @@ export class WarRadarChart extends WarChartElement {
         ),
       );
       out.push(
-        svg`<path part="axis-group" d=${linePath(points)} style="fill:none;stroke:${seriesColor(at + 2)};stroke-width:4"><title>${name}</title></path>`,
+        svg`<path part="axis-group" d=${linePath(points)} fill="none" stroke="${seriesColor(at + 2)}" stroke-width="4"><title>${name}</title></path>`,
       );
     });
     return out;
@@ -543,6 +612,7 @@ export class WarRadarChart extends WarChartElement {
       ),
     );
     this.centre = [box.width / 2, box.height / 2, r];
+    this.plot = [box.width, box.height];
     if (!this.axes.length) return [];
     const out = this.gridLayer();
     const names = [...new Set(this.marks.map((m) => m.series!))];
@@ -577,7 +647,7 @@ export class WarRadarChart extends WarChartElement {
           }),
         );
       out.push(
-        svg`<path part="range" fill-rule="evenodd" d="${edge(Math.max)}${edge(Math.min)}" style="fill:var(--war-color-on-surface);opacity:0.12"></path>`,
+        svg`<path part="range" fill-rule="evenodd" d="${edge(Math.max)}${edge(Math.min)}" fill="var(--war-color-on-surface)" opacity="0.12"></path>`,
       );
     }
     const polygonOf = (name: string) =>
@@ -632,7 +702,7 @@ export class WarRadarChart extends WarChartElement {
       if (axis.target === undefined) return;
       const [x, y] = this.point(i, this.fraction(axis, axis.target));
       out.push(
-        svg`<path part="target" d=${shapePath('diamond', x, y, 4)} style="fill:var(--war-color-surface);stroke:var(--war-color-danger);stroke-width:2"><title>${this.axisText(axis, axis.target)}</title></path>`,
+        svg`<path part="target" d=${shapePath('diamond', x, y, 4)} fill="var(--war-color-surface)" stroke="var(--war-color-danger)" stroke-width="2"><title>${this.axisText(axis, axis.target)}</title></path>`,
       );
     });
     const step = 360 / this.axes.length;
@@ -662,9 +732,9 @@ export class WarRadarChart extends WarChartElement {
             from + (width * k) / 8,
           ),
         );
-        shape = svg`<path class="shape" d="${linePath([[this.centre[0], this.centre[1]], ...arc])}Z" style="fill:${this.fill(mark, index)};fill-opacity:0.85"></path>`;
+        shape = svg`<path class="shape" d="${linePath([[this.centre[0], this.centre[1]], ...arc])}Z" fill="${this.fill(mark, index)}" fill-opacity="0.85"></path>`;
       } else
-        shape = svg`<path class="shape" d=${shapePath(raw.shape ?? (['circle', 'square', 'diamond', 'triangle'] as const)[at % 4]!, x, y, this.markerSize)} style="fill:${mark.color}"></path>`;
+        shape = svg`<path class="shape" d=${shapePath(raw.shape ?? (['circle', 'square', 'diamond', 'triangle'] as const)[at % 4]!, x, y, this.markerSize)} fill="${mark.color}"></path>`;
       out.push(
         this.mark(
           mark,
@@ -678,10 +748,147 @@ export class WarRadarChart extends WarChartElement {
       if (i < 0) continue;
       const [x, y] = this.point(i, 0.6);
       out.push(
-        svg`<text part="annotation" x=${x} y=${y} text-anchor="middle" style="paint-order:stroke;stroke:var(--war-color-surface);stroke-width:3px">${note.text}</text>`,
+        svg`<text part="annotation" x=${x} y=${y} text-anchor="middle" paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${note.text}</text>`,
       );
     }
-    return out;
+    return this.view(out);
+  }
+
+  /** The drawing with the current zoom and pan applied. */
+  private view(out: SVGTemplateResult[]): SVGTemplateResult[] {
+    const [width, height] = this.plot;
+    const { zoom, pan } = clampView(this.zoom, this.pan, width, height);
+    if (zoom === 1) return out;
+    const x = (width * (1 - zoom)) / 2 + pan[0];
+    const y = (height * (1 - zoom)) / 2 + pan[1];
+    return [
+      svg`<g part="view" transform="translate(${x} ${y}) scale(${zoom})">${out}</g>`,
+    ];
+  }
+
+  /** Zooms in or out, keeping the view inside the drawing. */
+  zoomTo(zoom: number): void {
+    const next = clampView(zoom, this.pan, this.plot[0], this.plot[1]);
+    this.zoom = next.zoom;
+    this.pan = next.pan;
+    this.emit('zoom-change', { zoom: next.zoom, pan: next.pan });
+  }
+
+  /** Moves the view by pixels; works when zoomed in. */
+  panBy(dx: number, dy: number): void {
+    const next = clampView(
+      this.zoom,
+      [this.pan[0] + dx, this.pan[1] + dy],
+      this.plot[0],
+      this.plot[1],
+    );
+    this.pan = next.pan;
+    this.emit('zoom-change', { zoom: next.zoom, pan: next.pan });
+  }
+
+  /** Back to the whole chart. */
+  resetView(): void {
+    this.zoom = 1;
+    this.pan = [0, 0];
+    this.emit('zoom-change', { zoom: 1, pan: [0, 0] });
+  }
+
+  private readonly zoomKey = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '+' || event.key === '=') this.zoomTo(this.zoom * 1.5);
+    else if (event.key === '-') this.zoomTo(this.zoom / 1.5);
+    else if (event.key === '0') this.resetView();
+    else if (event.shiftKey && event.key.startsWith('Arrow')) {
+      const step = 40;
+      const by: Record<string, [number, number]> = {
+        ArrowLeft: [step, 0],
+        ArrowRight: [-step, 0],
+        ArrowUp: [0, step],
+        ArrowDown: [0, -step],
+      };
+      this.panBy(...by[event.key]!);
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  private renderZoomControls() {
+    if (!this.zoomControls) return nothing;
+    const text = this.text;
+    const [width, height] = this.plot;
+    const { zoom, pan } = clampView(this.zoom, this.pan, width, height);
+    const mini = 64;
+    const scale = mini / (width || 1);
+    const view = {
+      x: ((width * (zoom - 1)) / 2 - pan[0]) / zoom,
+      y: ((height * (zoom - 1)) / 2 - pan[1]) / zoom,
+      width: width / zoom,
+      height: height / zoom,
+    };
+    return html`<div
+      class="zoom"
+      part="zoom-controls"
+      role="group"
+      aria-label=${text.zoomIn + ' / ' + text.zoomOut}
+    >
+      <button
+        type="button"
+        data-action="zoom-in"
+        @click=${() => this.zoomTo(this.zoom * 1.5)}
+      >
+        ${text.zoomIn}
+      </button>
+      <button
+        type="button"
+        data-action="zoom-out"
+        ?disabled=${zoom === 1}
+        @click=${() => this.zoomTo(this.zoom / 1.5)}
+      >
+        ${text.zoomOut}
+      </button>
+      <button
+        type="button"
+        data-action="zoom-reset"
+        ?disabled=${zoom === 1}
+        @click=${() => this.resetView()}
+      >
+        ${text.resetView}
+      </button>
+      <svg
+        part="overview"
+        role="img"
+        aria-label=${text.overview}
+        width=${mini}
+        height=${Math.round(height * scale)}
+        viewBox="0 0 ${width} ${height}"
+      >
+        <rect
+          width=${width}
+          height=${height}
+          fill="none"
+          stroke="currentColor"
+          opacity="0.4"
+        ></rect>
+        <rect
+          part="overview-window"
+          x=${view.x}
+          y=${view.y}
+          width=${view.width}
+          height=${view.height}
+          fill="currentColor"
+          fill-opacity="0.2"
+          stroke="currentColor"
+          stroke-width="4"
+        ></rect>
+      </svg>
+      <output aria-live="polite"
+        >${zoom === 1 ? '' : `${Math.round(zoom * 100)}%`}</output
+      >
+    </div>`;
+  }
+
+  override render() {
+    return html`${super.render()}${this.renderZoomControls()}`;
   }
 
   /** Total, average and enclosed area (0 to 1 of the outer ring) per series. */
@@ -799,6 +1006,7 @@ export class WarRadarChart extends WarChartElement {
     super.connectedCallback();
     const root = this.renderRoot as ShadowRoot;
     const listeners = [
+      ['keydown', this.zoomKey],
       ['keydown', this.keys],
       ['pointerdown', this.down],
       ['pointermove', this.move],
@@ -813,6 +1021,7 @@ export class WarRadarChart extends WarChartElement {
   }
 
   protected override updated(): void {
+    this.toggleAttribute('zoomed', this.zoom > 1);
     const node = this.renderRoot.querySelector<SVGSVGElement>('svg');
     if (node) node.style.touchAction = this.editable ? 'none' : '';
   }

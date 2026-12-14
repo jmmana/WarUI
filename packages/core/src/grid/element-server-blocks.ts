@@ -228,7 +228,9 @@ export function mountElementServerBlocks<TRow extends object>(
         updated ||= merged.updated;
         if (merged.updated) blocks.set(key, merged.rows);
       }
-      shifted ||= changes.some((c) => c.add?.length || c.remove?.length);
+      shifted ||= changes.some(
+        (c) => c.add?.length || c.remove?.length || c.refresh,
+      );
       if (updated) publish();
       if (shifted) {
         // Indexes moved: what is cached is shown until it is asked again.
@@ -250,7 +252,14 @@ export function mountElementServerBlocks<TRow extends object>(
         if (total !== undefined) total += list.length - count;
         count = list.length;
       }
+      const cap = data.rollingBuffer;
+      if (cap !== undefined && list.length > cap) {
+        const dropped = list.length - cap;
+        list = data.addAt === 'end' ? list.slice(dropped) : list.slice(0, cap);
+        if (total !== undefined) total -= dropped;
+      }
       publish();
+      if (changes.some((c) => c.refresh)) restart();
     }
     notify();
   };

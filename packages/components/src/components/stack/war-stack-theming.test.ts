@@ -32,7 +32,7 @@ const token = (el: WarStack, name: string) =>
 const sheet = () =>
   [WarStack.styles]
     .flat(Infinity as 1)
-    .map((style) => (style as CSSResult).cssText)
+    .map((style) => (style as unknown as CSSResult).cssText)
     .join('\n');
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const next = async (el: WarStack) => {

@@ -40,6 +40,11 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-timeline': { property: 'value', event: 'war-value-change' },
 };
 
+/** Elements whose class lives in a module that does not load all of the element. */
+const registrationOverrides: Readonly<Record<string, string>> = {
+  'war-gauge': 'components/gauge/war-gauge',
+};
+
 export interface ElementModel {
   model?: TwoWayModel;
   name: string;
@@ -55,11 +60,15 @@ export interface ElementModel {
 }
 
 const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
+  WarImageViewer: ['WarTile'],
+  WarImageComparer: ['WarTile'],
+  WarDashboardLayout: ['Dashboard'],
   WarMaskedInput: ['WarTextBox'],
   WarPieChart: ['WarChart'],
   WarScatterChart: ['WarChart', 'WarScatter'],
   WarRadarChart: ['WarChart'],
   WarFunnelChart: ['WarChart'],
+  WarSankeyDiagram: ['WarChart'],
   WarWordCloud: ['WarChart'],
   WarOrgChart: ['WarChart'],
   WarHeatmap: ['WarChart'],
@@ -67,12 +76,19 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarSunburst: ['WarChart', 'WarHierarchy'],
   WarCandlestickChart: ['WarChart'],
   WarCurrencyInput: ['WarNumericTextBox'],
+  WarComboBox: ['WarAutocomplete'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
   WarAppBar: ['WarMenuBar'],
   WarSpeedDial: ['WarFab'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
   WarDropdownButton: ['WarSplitButton', 'WarDropdown', 'WarPopover'],
+  WarChatMessage: ['WarChat'],
+  WarChatComposer: ['WarChat'],
+  WarChatMarkdown: ['WarChat'],
+  WarChatTypingIndicator: ['WarChat'],
+  WarChatSteps: ['WarChat'],
+  WarChatCodeBlock: ['WarChat'],
 };
 
 /** Imports public component event/property types in generated wrappers. */
@@ -83,20 +99,98 @@ export function publicTypeImport(element: ElementModel): string {
   ].join(' ');
   const prefix = element.name;
   // Subclasses also expose the public types of the element they extend.
-  const prefixes = [prefix, ...(inheritedTypePrefixes[prefix] ?? [])];
+  // Sibling elements (WarAccordionItem/WarAccordionList) share their family stem.
+  const words = prefix.match(/[A-Z][a-z0-9]*/g) ?? [];
+  const stem = words.length > 2 ? words.slice(0, -1).join('') : '';
+  const prefixes = [
+    prefix,
+    ...(stem ? [stem] : []),
+    ...(inheritedTypePrefixes[prefix] ?? []),
+  ];
+  // WarChat extras also use the un-prefixed chat data types (ChatMessage, ChatAttachment, ...).
+  const chatTypes = prefix.startsWith('WarChat')
+    ? '|Chat[A-Z][A-Za-z0-9_]*|StreamMetrics|WarChat[A-Za-z0-9_]+'
+    : '';
   const componentTypePattern = new RegExp(
-    `\\b(?:${prefixes.join('|')})[A-Za-z0-9_]+\\b`,
+    `\\b(?:(?:${prefixes.join('|')})[A-Za-z0-9_]+${chatTypes})\\b`,
     'g',
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
-    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
+    .filter(
+      (name) => name !== prefix && name !== `${prefix}Props` && name !== element.eventMap,
+    )
     .sort();
-  const diagramTypes =
+  // War code view option types are plain aliases of the core namespace; the components package re-exports them.
+  if (prefix === 'WarCodeView') {
+    for (const name of ['CodeDiagnostic', 'FormatSqlOptions', 'LineRange', 'SchemaDef', 'TokenOverlay'])
+      if (new RegExp(`\\b${name}\\b`).test(source) && !componentTypes.includes(name))
+        componentTypes.push(name);
+  }
+  // WarTransferList public types are named Transfer* (plus WarTransferTokenOverrides) and ship from the components package.
+  if (prefix === 'WarTransferList') {
+    for (const name of source.match(/\b(?:Transfer[A-Z][A-Za-z0-9_]*|WarTransferTokenOverrides)\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // Option types declared by the diagram element itself ship from the components package.
+  const diagramElementTypes = new Set(['DiagramPortOptions', 'DiagramTransformOptions']);
+  const allDiagramTypes =
     prefix === 'WarDiagram'
       ? [
           ...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? []),
         ].sort()
+      : [];
+  const diagramTypes = allDiagramTypes.filter((n) => !diagramElementTypes.has(n));
+  componentTypes.push(...allDiagramTypes.filter((n) => diagramElementTypes.has(n)));
+  // WarDockManager types are named WarDock*; layout types come from core as Dock*.
+  const dockComponentTypes =
+    prefix === 'WarDockManager'
+      ? [
+          ...new Set(
+            (source.match(/\bWarDock(?!Manager)[A-Z][A-Za-z0-9_]*\b/g) ?? []).filter(
+              (name) => !componentTypes.includes(name),
+            ),
+          ),
+        ].sort()
+      : [];
+  componentTypes.push(...dockComponentTypes);
+  // WarMultiSelect public types are named MultiSelect* / Ms* and ship from the components package.
+  if (prefix === 'WarMultiSelect') {
+    for (const name of source.match(/\b(?:MultiSelect|Ms)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // WarDateTimePicker day-annotation types are named WarDay* / WarHeatmap* and ship from the components package.
+  if (prefix === 'WarDateTimePicker') {
+    for (const name of source.match(/\bWar(?:Day|Heatmap)[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // WarAutocomplete and WarComboBox public types are named AutoComplete* and ship from the components package.
+  if (prefix === 'WarAutocomplete' || prefix === 'WarComboBox') {
+    for (const name of source.match(/\bAutoComplete[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  // WarCascadingSelect public types are named Cascading* and ship from the components package.
+  if (prefix === 'WarCascadingSelect') {
+    for (const name of source.match(/\bCascading[A-Z][A-Za-z0-9_]*\b/g) ?? [])
+      if (!componentTypes.includes(name)) componentTypes.push(name);
+  }
+  componentTypes.sort();
+  // Autocomplete-family elements take their data-source types from the core package.
+  const listboxTypes =
+    prefix === 'WarAutocomplete' || prefix === 'WarComboBox'
+      ? [
+          'AdapterHooks',
+          'AsyncMessages',
+          'DataAdapter',
+          'LruCacheOptions',
+          'OptionItem',
+          'Page',
+          'SectionProvider',
+        ].filter((name) => new RegExp(`\\b${name}\\b`).test(source))
+      : [];
+  const dockTypes =
+    prefix === 'WarDockManager'
+      ? [...new Set(source.match(/\bDock[A-Z][A-Za-z0-9_]*\b/g) ?? [])].sort()
       : [];
   return [
     componentTypes.length
@@ -104,6 +198,12 @@ export function publicTypeImport(element: ElementModel): string {
       : '',
     diagramTypes.length
       ? `import type { ${diagramTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+    dockTypes.length
+      ? `import type { ${dockTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+    listboxTypes.length
+      ? `import type { ${listboxTypes.join(', ')} } from '@warlockcode/warui-core';`
       : '',
   ]
     .filter(Boolean)
@@ -193,7 +293,7 @@ export function readElements(manifest: Manifest): ElementModel[] {
           ...(twoWayModels[tag] ? { model: twoWayModels[tag] } : {}),
           ...(module.path?.startsWith('src/components/')
             ? {
-                registration: `@warlockcode/warui/${module.path.slice(4).replace(/\.ts$/, '')}`,
+                registration: `@warlockcode/warui/${registrationOverrides[tag] ?? module.path.slice(4).replace(/\.ts$/, '')}`,
               }
             : {}),
           ...(tag === 'war-empty-state'
@@ -207,6 +307,14 @@ export function readElements(manifest: Manifest): ElementModel[] {
           slots: (declaration.slots ?? []).map((slot) => slot.name),
           events: (declaration.events ?? [])
             .filter((event) => event.name.startsWith('war-'))
+            // An element that declares its own `on<Event>` callback property already calls it; a second event listener would clash.
+            .filter(
+              (event) =>
+                !properties.some(
+                  (property) =>
+                    property.name === `on${upperCamel(event.name.slice(4))}`,
+                ),
+            )
             .map((event) => ({
               name: event.name,
               callback: `on${upperCamel(event.name.slice(4))}`,

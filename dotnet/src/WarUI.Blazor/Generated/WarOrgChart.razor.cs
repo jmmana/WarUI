@@ -68,7 +68,26 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public JsonElement? Filters { get; set; }
     [Parameter] public JsonElement? FilterMode { get; set; }
     [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public bool? TreeKeys { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public string? AssistantField { get; set; }
+    [Parameter] public string? GroupField { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public JsonElement? SummaryItems { get; set; }
+    [Parameter] public JsonElement? Successors { get; set; }
+    [Parameter] public bool? DetailPanel { get; set; }
+    [Parameter] public JsonElement? DetailTemplate { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public string? LayoutMode { get; set; }
+    [Parameter] public bool? InlineEdit { get; set; }
+    [Parameter] public bool? NodeActions { get; set; }
+    [Parameter] public bool? TableView { get; set; }
+    [Parameter] public JsonElement? TableColumns { get; set; }
+    [Parameter] public JsonElement? TableSort { get; set; }
+    [Parameter] public string? TableFilter { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
     [Parameter] public string? LabelField { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
     [Parameter] public double? Height { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
@@ -117,6 +136,7 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public bool? Patterns { get; set; }
     [Parameter] public bool? Gradient { get; set; }
     [Parameter] public string? ExportName { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -128,6 +148,7 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDataError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoad { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFrameChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTourStep { get; set; }
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
@@ -165,6 +186,16 @@ public partial class WarOrgChart : IAsyncDisposable
         ["breadcrumbs"] = Breadcrumbs,
         ["draggable"] = Draggable,
         ["tag-filter"] = TagFilter,
+        ["tree-keys"] = TreeKeys,
+        ["assistant-field"] = AssistantField,
+        ["group-field"] = GroupField,
+        ["summary"] = Summary,
+        ["detail-panel"] = DetailPanel,
+        ["layout-mode"] = LayoutMode,
+        ["inline-edit"] = InlineEdit,
+        ["node-actions"] = NodeActions,
+        ["table-view"] = TableView,
+        ["table-filter"] = TableFilter,
         ["label-field"] = LabelField,
         ["height"] = Height,
         ["value-field"] = ValueField,
@@ -193,6 +224,7 @@ public partial class WarOrgChart : IAsyncDisposable
         ["patterns"] = Patterns,
         ["gradient"] = Gradient,
         ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -214,6 +246,7 @@ public partial class WarOrgChart : IAsyncDisposable
                 ["war-data-error"] = nameof(ReceiveOnDataError),
                 ["war-load"] = nameof(ReceiveOnLoad),
                 ["war-frame-change"] = nameof(ReceiveOnFrameChange),
+                ["war-tour-step"] = nameof(ReceiveOnTourStep),
                 ["war-theme-change"] = nameof(ReceiveOnThemeChange),
             });
         }
@@ -272,7 +305,26 @@ public partial class WarOrgChart : IAsyncDisposable
             ["filters"] = Filters,
             ["filterMode"] = FilterMode,
             ["searchFields"] = SearchFields,
+            ["treeKeys"] = TreeKeys,
+            ["keymap"] = Keymap,
+            ["assistantField"] = AssistantField,
+            ["groupField"] = GroupField,
+            ["summary"] = Summary,
+            ["summaryItems"] = SummaryItems,
+            ["successors"] = Successors,
+            ["detailPanel"] = DetailPanel,
+            ["detailTemplate"] = DetailTemplate,
+            ["actions"] = Actions,
+            ["layoutMode"] = LayoutMode,
+            ["inlineEdit"] = InlineEdit,
+            ["nodeActions"] = NodeActions,
+            ["tableView"] = TableView,
+            ["tableColumns"] = TableColumns,
+            ["tableSort"] = TableSort,
+            ["tableFilter"] = TableFilter,
+            ["lineHeight"] = LineHeight,
             ["labelField"] = LabelField,
+            ["writingMode"] = WritingMode,
             ["legend"] = Legend,
             ["height"] = Height,
             ["data"] = Data,
@@ -321,6 +373,7 @@ public partial class WarOrgChart : IAsyncDisposable
             ["patterns"] = Patterns,
             ["gradient"] = Gradient,
             ["exportName"] = ExportName,
+            ["lazy"] = Lazy,
         });
     }
 
@@ -388,6 +441,12 @@ public partial class WarOrgChart : IAsyncDisposable
     public async Task ReceiveOnFrameChange(JsonElement detail)
     {
         await OnFrameChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTourStep(JsonElement detail)
+    {
+        await OnTourStep.InvokeAsync(detail);
     }
 
     [JSInvokable]

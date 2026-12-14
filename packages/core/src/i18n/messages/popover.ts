@@ -15,6 +15,7 @@ export const en = {
   popoverClosed: '{name} closed',
   popoverCopied: 'Copied',
   popoverValue: 'Value',
+  popoverSummary: 'Showing {shown} of {total}',
 };
 
 export const es: typeof en = {
@@ -34,4 +35,5 @@ export const es: typeof en = {
   popoverClosed: '{name} cerrado',
   popoverCopied: 'Copiado',
   popoverValue: 'Valor',
+  popoverSummary: 'Mostrando {shown} de {total}',
 };

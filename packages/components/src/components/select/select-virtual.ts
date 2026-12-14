@@ -28,3 +28,29 @@ export function reveal(
   if ((index + 1) * row > scroll + height) return (index + 1) * row - height;
   return scroll;
 }
+
+/** Rows to render when heights differ: `heights` holds each row's known or estimated height. */
+export function variableWindow(
+  heights: readonly number[],
+  scroll: number,
+  height: number,
+  overscan: number,
+): { start: number; end: number; before: number; after: number } {
+  let offset = 0;
+  let first = 0;
+  while (first < heights.length - 1 && offset + heights[first]! <= scroll) {
+    offset += heights[first]!;
+    first++;
+  }
+  let last = first;
+  let reach = offset;
+  while (last < heights.length && reach < scroll + height) {
+    reach += heights[last]!;
+    last++;
+  }
+  const start = Math.max(0, first - overscan);
+  const end = Math.min(heights.length, last + overscan);
+  const sum = (from: number, to: number) =>
+    heights.slice(from, to).reduce((a, b) => a + b, 0);
+  return { start, end, before: sum(0, start), after: sum(end, heights.length) };
+}

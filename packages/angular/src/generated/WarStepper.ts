@@ -21,6 +21,21 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  initialIndex?: number;
+  initialActiveStep?: number | null;
+  idPrefix?: string;
+  animateOnMount?: boolean;
+  lazy?: boolean;
+  hydration?: 'eager' | 'progressive';
+  hydrateOn?: 'idle' | 'interaction' | 'visible';
+  onHydrated?: ((detail: { region: string }) => void) | null;
+  persistence?: {
+    restoreTiming?: 'afterHydration';
+    restorePlaceholder?: 'none' | 'skeleton' | 'prompt';
+  } | null;
+  noJsFallback?: boolean;
+  devWarnings?: boolean;
+  templateErrorBoundary?: boolean;
   steps?: WarStepperStep[];
   activeStep?: number;
   defaultStep?: string;
@@ -63,7 +78,8 @@ type NativeElement = HTMLElement & {
   actionsTemplate?: WarStepperTemplate | null;
   stateClasses?: Record<string, string> | null;
   summary?: boolean;
-  urlSync?: '' | 'query' | 'hash' | 'path';
+  urlSync?: '' | 'none' | 'query' | 'hash' | 'path';
+  serverUrl?: string;
   urlParam?: string;
   historyMode?: 'push' | 'replace';
   router?: WarStepperRouter | null;
@@ -78,6 +94,8 @@ type NativeElement = HTMLElement & {
   warnUnsaved?: boolean;
   unstyled?: boolean;
   debug?: boolean;
+  warningLevel?: 'silent' | 'warn' | 'error' | 'throw';
+  suppress?: string[] | undefined;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -147,6 +165,21 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarStepper {
+  readonly initialIndex = input<number>();
+  readonly initialActiveStep = input<number | null>();
+  readonly idPrefix = input<string>();
+  readonly animateOnMount = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly hydration = input<'eager' | 'progressive'>();
+  readonly hydrateOn = input<'idle' | 'interaction' | 'visible'>();
+  readonly onHydrated = input<((detail: { region: string }) => void) | null>();
+  readonly persistence = input<{
+    restoreTiming?: 'afterHydration';
+    restorePlaceholder?: 'none' | 'skeleton' | 'prompt';
+  } | null>();
+  readonly noJsFallback = input<boolean>();
+  readonly devWarnings = input<boolean>();
+  readonly templateErrorBoundary = input<boolean>();
   readonly steps = input<WarStepperStep[]>();
   readonly activeStep = input<number>();
   readonly defaultStep = input<string>();
@@ -189,7 +222,8 @@ export class WarStepper {
   readonly actionsTemplate = input<WarStepperTemplate | null>();
   readonly stateClasses = input<Record<string, string> | null>();
   readonly summary = input<boolean>();
-  readonly urlSync = input<'' | 'query' | 'hash' | 'path'>();
+  readonly urlSync = input<'' | 'none' | 'query' | 'hash' | 'path'>();
+  readonly serverUrl = input<string>();
   readonly urlParam = input<string>();
   readonly historyMode = input<'push' | 'replace'>();
   readonly router = input<WarStepperRouter | null>();
@@ -206,6 +240,8 @@ export class WarStepper {
   readonly warnUnsaved = input<boolean>();
   readonly unstyled = input<boolean>();
   readonly debug = input<boolean>();
+  readonly warningLevel = input<'silent' | 'warn' | 'error' | 'throw'>();
+  readonly suppress = input<string[] | undefined>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -264,6 +300,32 @@ export class WarStepper {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const initialIndex = this.initialIndex();
+      if (initialIndex !== undefined) control.initialIndex = initialIndex;
+      const initialActiveStep = this.initialActiveStep();
+      if (initialActiveStep !== undefined)
+        control.initialActiveStep = initialActiveStep;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
+      const animateOnMount = this.animateOnMount();
+      if (animateOnMount !== undefined) control.animateOnMount = animateOnMount;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const hydration = this.hydration();
+      if (hydration !== undefined) control.hydration = hydration;
+      const hydrateOn = this.hydrateOn();
+      if (hydrateOn !== undefined) control.hydrateOn = hydrateOn;
+      const onHydrated = this.onHydrated();
+      if (onHydrated !== undefined) control.onHydrated = onHydrated;
+      const persistence = this.persistence();
+      if (persistence !== undefined) control.persistence = persistence;
+      const noJsFallback = this.noJsFallback();
+      if (noJsFallback !== undefined) control.noJsFallback = noJsFallback;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const templateErrorBoundary = this.templateErrorBoundary();
+      if (templateErrorBoundary !== undefined)
+        control.templateErrorBoundary = templateErrorBoundary;
       const steps = this.steps();
       if (steps !== undefined) control.steps = steps;
       const activeStep = this.activeStep();
@@ -355,6 +417,8 @@ export class WarStepper {
       if (summary !== undefined) control.summary = summary;
       const urlSync = this.urlSync();
       if (urlSync !== undefined) control.urlSync = urlSync;
+      const serverUrl = this.serverUrl();
+      if (serverUrl !== undefined) control.serverUrl = serverUrl;
       const urlParam = this.urlParam();
       if (urlParam !== undefined) control.urlParam = urlParam;
       const historyMode = this.historyMode();
@@ -383,6 +447,10 @@ export class WarStepper {
       if (unstyled !== undefined) control.unstyled = unstyled;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
+      const warningLevel = this.warningLevel();
+      if (warningLevel !== undefined) control.warningLevel = warningLevel;
+      const suppress = this.suppress();
+      if (suppress !== undefined) control.suppress = suppress;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

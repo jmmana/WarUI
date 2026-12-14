@@ -1,0 +1,11 @@
+{
+  "project": "WarTreeGrid",
+  "license": "Apache-2.0",
+  "allowed": ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD"],
+  "dependencies": [
+    { "name": "lit", "version": "3.3.3", "license": "BSD-3-Clause", "purl": "pkg:npm/lit@3.3.3" },
+    { "name": "@floating-ui/dom", "version": "1.8.0", "license": "MIT", "purl": "pkg:npm/%40floating-ui/dom@1.8.0" },
+    { "name": "@warlockcode/warui-core", "version": "workspace", "license": "Apache-2.0", "purl": "pkg:npm/%40warlockcode/warui-core" },
+    { "name": "@warlockcode/warui-themes", "version": "workspace", "license": "Apache-2.0", "purl": "pkg:npm/%40warlockcode/warui-themes" }
+  ]
+}

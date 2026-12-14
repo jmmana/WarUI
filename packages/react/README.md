@@ -24,7 +24,7 @@ import { WarButton, WarSwitch } from '@warlockcode/warui-react';
 
 Named slots are filled with children: `<WarCard><h3 slot="header">Title</h3></WarCard>`.
 
-No React wrapper yet (use the `war-*` tag directly): `war-accordion`, `war-autocomplete`, `war-avatar-group`, `war-chip-group`, `war-chip-input`, `war-date-time-picker`, `war-grid-group-panel`, `war-kanban`, `war-multi-select`.
+No React wrapper yet (use the `war-*` tag directly): `war-accordion`, `war-avatar-group`, `war-chip-group`, `war-chip-input`, `war-grid-group-panel`, `war-kanban`.
 
 ## Token bridge for Tailwind 4 and shadcn
 

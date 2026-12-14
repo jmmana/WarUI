@@ -36,6 +36,11 @@ const EVENTS = [
   'war-open',
   'war-close',
   'war-virtual-range',
+  'war-tag-remove',
+  'war-tag-click',
+  'war-clear',
+  'war-before-key-action',
+  'war-reorder',
 ];
 
 /** Builds the example factory of one listbox element (autocomplete, multi-select). */
@@ -93,9 +98,13 @@ export function defineListboxExample<T extends HTMLElement>(config: {
               event.preventDefault(),
             );
             button.addEventListener('click', () => {
+              const show = (result: unknown) => {
+                if (result !== undefined)
+                  log.textContent = JSON.stringify(result);
+              };
               const result = run(field);
-              if (result !== undefined)
-                log.textContent = JSON.stringify(result);
+              if (result instanceof Promise) void result.then(show);
+              else show(result);
             });
             bar.append(button, ' ');
           }

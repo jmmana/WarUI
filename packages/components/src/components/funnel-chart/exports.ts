@@ -28,3 +28,8 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export {
+  fitLabel,
+  type FittedLabel,
+  type FunnelOverflow,
+} from './funnel-metrics.js';

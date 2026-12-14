@@ -43,6 +43,21 @@ export const gridSystemStyles = css`
     outline: 2px solid var(--war-grid-system-focus);
     outline-offset: 2px;
   }
+  :host([overflow='truncate']) ::slotted(*),
+  :host([overflow='truncate']) .cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :host([overflow='scroll']) ::slotted(*),
+  :host([overflow='scroll']) .cell {
+    overflow: auto;
+  }
+  :host([virtual]) ::slotted(*),
+  :host([virtual]) .cell {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 10rem;
+  }
   ::slotted([data-spacer]),
   .cell[data-spacer] {
     background: transparent;

@@ -1,4 +1,12 @@
-import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  unsafeCSS,
+  type CSSResult,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -35,7 +43,11 @@ import {
   firstStrongDirection,
   localeDirection,
 } from './button-intl.js';
-import { renderButtonStartGraphic } from './button-icons.js';
+import {
+  hasButtonIcon,
+  registerButtonIcons,
+  renderButtonStartGraphic,
+} from './button-icons.js';
 import {
   buttonContentStyles,
   buttonLiveRegion,
@@ -547,6 +559,7 @@ export class WarButton extends WarElement {
     iconGap: { attribute: 'icon-gap' },
     iconMirror: { type: Boolean, attribute: 'icon-mirror' },
     iconStates: { type: Object, attribute: 'icon-states' },
+    iconLoader: { attribute: false },
     iconPressed: { attribute: 'icon-pressed' },
     descriptionPlacement: {
       attribute: 'description-placement',
@@ -714,14 +727,24 @@ export class WarButton extends WarElement {
     resolvedDir: { state: true },
   };
 
-  static override styles: CSSResultGroup = [
-    WarElement.styles,
-    toneStyles('button'),
-    buttonStyles,
-    buttonContentStyles,
-    buttonStateStyles,
-    buttonPressStyles,
-  ];
+  static override styles: CSSResultGroup = css`
+    @layer war.base, war.components;
+    @layer war.components {
+      ${unsafeCSS(
+        [
+          WarElement.styles,
+          toneStyles('button'),
+          buttonStyles,
+          buttonContentStyles,
+          buttonStateStyles,
+          buttonPressStyles,
+        ]
+          .flat(Infinity as 1)
+          .map((sheet) => (sheet as CSSResult).cssText)
+          .join('\n'),
+      )}
+    }
+  `;
 
   static isHapticSupported(): boolean {
     return typeof globalThis.navigator?.vibrate === 'function';
@@ -837,6 +860,26 @@ export class WarButton extends WarElement {
   declare iconMirror: boolean;
   /** Icons per state: `default`, `pressed`, `loading`, `success`, `error`. */
   declare iconStates: Record<string, string> | undefined;
+  /** Fetches the SVG path data of an icon name that is not registered yet. */
+  declare iconLoader: ((name: string) => Promise<string>) | undefined;
+  private readonly iconRequests = new Set<string>();
+
+  private awaitingIcon(name: string | undefined): boolean {
+    return !!name && !!this.iconLoader && !hasButtonIcon(name);
+  }
+
+  private requestIcon(name: string | undefined): void {
+    if (!name || !this.iconLoader || hasButtonIcon(name)) return;
+    if (this.iconRequests.has(name)) return;
+    this.iconRequests.add(name);
+    this.iconLoader(name).then(
+      (path) => {
+        registerButtonIcons({ [name]: path });
+        this.requestUpdate();
+      },
+      (error: unknown) => this.emit('icon-error', { name, error }),
+    );
+  }
   declare iconPressed: string | undefined;
   declare descriptionPlacement: 'below' | 'hidden' | undefined;
   declare describeDescription: boolean;
@@ -2643,6 +2686,10 @@ export class WarButton extends WarElement {
       () => {
         if (controller.signal.aborted || this.activation !== controller) return;
         this.onSettled?.();
+        if (this.loading) {
+          this.pending = false;
+          return;
+        }
         this.announceLoadedText();
         this.showFeedback('success', 'promise', undefined);
         this.startCooldown();
@@ -2651,6 +2698,10 @@ export class WarButton extends WarElement {
         if (controller.signal.aborted || this.activation !== controller) return;
         this.onSettled?.(error);
         this.emit('settled', { error });
+        if (this.loading) {
+          this.pending = false;
+          return;
+        }
         this.showFeedback('error', 'promise', error);
         this.startCooldown();
       },
@@ -2992,11 +3043,15 @@ export class WarButton extends WarElement {
   }
 
   private wrapIcon(graphic: unknown, name: string | undefined): unknown {
-    if (graphic === nothing || !name) return graphic;
+    if (!name) return graphic;
+    const pending =
+      graphic === nothing && !!this.iconLoader && !hasButtonIcon(name);
+    if (graphic === nothing && !pending) return graphic;
     const decorative = this.iconDecorative;
     return html`<span
       part="icon"
       data-icon=${name}
+      ?data-icon-pending=${pending}
       ?data-icon-mirror=${this.iconMirror}
       role=${ifDefined(decorative ? undefined : 'img')}
       aria-label=${ifDefined(decorative ? undefined : this.iconLabel)}
@@ -3386,6 +3441,8 @@ export class WarButton extends WarElement {
       this.startIcon ??
       (shorthandEnd ? undefined : this.icon);
     const endName = this.iconEnd ?? (shorthandEnd ? this.icon : undefined);
+    this.requestIcon(startName);
+    this.requestIcon(endName);
     const startGraphic = this.hasStartSlot
       ? nothing
       : this.avatarName !== undefined || this.avatarSrc
@@ -3405,11 +3462,22 @@ export class WarButton extends WarElement {
           : this.iconSprite
             ? renderButtonSvgSprite(this.iconSprite)
             : this.wrapIcon(
-                renderButtonStartGraphic(startName, this.intentIcon, intent),
+                renderButtonStartGraphic(
+                  this.awaitingIcon(startName) ? undefined : startName,
+                  this.intentIcon && !this.awaitingIcon(startName),
+                  intent,
+                ),
                 startName,
               );
     const endGraphic = endName
-      ? this.wrapIcon(renderButtonStartGraphic(endName, false, intent), endName)
+      ? this.wrapIcon(
+          renderButtonStartGraphic(
+            this.awaitingIcon(endName) ? undefined : endName,
+            false,
+            intent,
+          ),
+          endName,
+        )
       : nothing;
 
     const candidates =

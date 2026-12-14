@@ -128,6 +128,7 @@ type NativeElement = HTMLElement & {
   iconGap?: string | undefined;
   iconMirror?: boolean;
   iconStates?: Record<string, string> | undefined;
+  iconLoader?: ((name: string) => Promise<string>) | undefined;
   iconPressed?: string | undefined;
   descriptionPlacement?: 'below' | 'hidden' | undefined;
   describeDescription?: boolean;
@@ -437,6 +438,9 @@ export class WarButton implements ControlValueAccessor {
   readonly iconGap = input<string | undefined>();
   readonly iconMirror = input<boolean>();
   readonly iconStates = input<Record<string, string> | undefined>();
+  readonly iconLoader = input<
+    ((name: string) => Promise<string>) | undefined
+  >();
   readonly iconPressed = input<string | undefined>();
   readonly descriptionPlacement = input<'below' | 'hidden' | undefined>();
   readonly describeDescription = input<boolean>();
@@ -769,6 +773,8 @@ export class WarButton implements ControlValueAccessor {
       if (iconMirror !== undefined) control.iconMirror = iconMirror;
       const iconStates = this.iconStates();
       if (iconStates !== undefined) control.iconStates = iconStates;
+      const iconLoader = this.iconLoader();
+      if (iconLoader !== undefined) control.iconLoader = iconLoader;
       const iconPressed = this.iconPressed();
       if (iconPressed !== undefined) control.iconPressed = iconPressed;
       const descriptionPlacement = this.descriptionPlacement();

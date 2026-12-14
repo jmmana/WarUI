@@ -16,6 +16,8 @@ import type {
   WarDropdownLayout,
   WarDropdownSurface,
   WarPopoverAction,
+  WarPopoverAdapter,
+  WarPopoverAdapterName,
   WarPopoverAnnounce,
   WarPopoverDock,
   WarPopoverElevation,
@@ -98,6 +100,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -211,7 +217,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -258,6 +264,14 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  accentPalette?: string;
+  dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
+  rawData?: unknown;
+  maxItems?: number;
+  lazyParts?: boolean;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
 };
 
@@ -374,6 +388,10 @@ export class WarSplitButton implements ControlValueAccessor {
   readonly values = input<string[]>();
   readonly defaultValue = input<string>();
   readonly closeOnSelect = input<boolean>();
+  readonly menuBar = input<string>();
+  readonly brand = input<string>();
+  readonly lazyPanel = input<boolean>();
+  readonly hoverSwitch = input<boolean>();
   readonly minSelected = input<number>();
   readonly maxSelected = input<number>();
   readonly limitMessage = input<string>();
@@ -500,7 +518,9 @@ export class WarSplitButton implements ControlValueAccessor {
   readonly media = input<string>();
   readonly mediaAlt = input<string>();
   readonly size = input<WarPopoverSize>();
-  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
   readonly closable = input<boolean>();
   readonly closeOnOutside = input<boolean>();
   readonly closeOnEscape = input<boolean>();
@@ -548,6 +568,16 @@ export class WarSplitButton implements ControlValueAccessor {
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<'horizontal' | 'vertical'>();
   readonly testId = input<string>();
+  readonly accentPalette = input<string>();
+  readonly dataAdapter = input<
+    WarPopoverAdapterName | WarPopoverAdapter | ''
+  >();
+  readonly rawData = input<unknown>();
+  readonly maxItems = input<number>();
+  readonly lazyParts = input<boolean>();
+  readonly boundary = input<string | Element | null>();
+  readonly safeArea = input<boolean>();
+  readonly safeAreaPadding = input<number>();
   readonly clock = input<(() => number) | undefined>();
   readonly click = output<CustomEvent<WarSplitButtonClickDetail>>();
   readonly toggle = output<CustomEvent<WarSplitButtonToggleDetail>>();
@@ -687,6 +717,14 @@ export class WarSplitButton implements ControlValueAccessor {
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const closeOnSelect = this.closeOnSelect();
       if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const menuBar = this.menuBar();
+      if (menuBar !== undefined) control.menuBar = menuBar;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const lazyPanel = this.lazyPanel();
+      if (lazyPanel !== undefined) control.lazyPanel = lazyPanel;
+      const hoverSwitch = this.hoverSwitch();
+      if (hoverSwitch !== undefined) control.hoverSwitch = hoverSwitch;
       const minSelected = this.minSelected();
       if (minSelected !== undefined) control.minSelected = minSelected;
       const maxSelected = this.maxSelected();
@@ -992,6 +1030,23 @@ export class WarSplitButton implements ControlValueAccessor {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+      const accentPalette = this.accentPalette();
+      if (accentPalette !== undefined) control.accentPalette = accentPalette;
+      const dataAdapter = this.dataAdapter();
+      if (dataAdapter !== undefined) control.dataAdapter = dataAdapter;
+      const rawData = this.rawData();
+      if (rawData !== undefined) control.rawData = rawData;
+      const maxItems = this.maxItems();
+      if (maxItems !== undefined) control.maxItems = maxItems;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const safeArea = this.safeArea();
+      if (safeArea !== undefined) control.safeArea = safeArea;
+      const safeAreaPadding = this.safeAreaPadding();
+      if (safeAreaPadding !== undefined)
+        control.safeAreaPadding = safeAreaPadding;
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
     });

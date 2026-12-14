@@ -32,3 +32,7 @@ export {
   type WarCarouselRenderer,
   type WarCarouselState,
 } from './war-carousel.js';
+export {
+  createCarouselDriver,
+  type WarCarouselDriver,
+} from './carousel-driver.js';

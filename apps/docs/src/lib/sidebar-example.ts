@@ -404,6 +404,42 @@ const features: Record<string, Feature> = {
     'Tag buttons filter the menu and show counts.',
     { tagFilter: true },
   ),
+  'A06-F06': {
+    title: 'Micro-frontend and shadow DOM use',
+    text: 'A second app keeps its sidebar in a shadow root; a shared channel keeps both in sync.',
+    menu: items,
+    setup(element, target) {
+      const doc = target.ownerDocument;
+      const host = doc.createElement('div');
+      host.dataset['app'] = 'second';
+      const root = host.attachShadow({ mode: 'open' });
+      const other = doc.createElement('war-sidebar') as WarSidebar;
+      other.label = 'Second app';
+      other.items = items;
+      root.append(other);
+      const status = doc.createElement('output');
+      status.textContent = 'Pick an item in either sidebar.';
+      // The documented channel: a plain EventTarget both apps receive.
+      const bridge = new EventTarget();
+      const apps = [element, other];
+      apps.forEach((app, index) => {
+        app.addEventListener('war-active-change', (event) => {
+          const detail = (event as CustomEvent<{ id: string }>).detail;
+          bridge.dispatchEvent(
+            new CustomEvent('sync', { detail: { from: index, id: detail.id } }),
+          );
+        });
+      });
+      bridge.addEventListener('sync', (event) => {
+        const { from, id } = (
+          event as CustomEvent<{ from: number; id: string }>
+        ).detail;
+        apps[1 - from]!.active = id;
+        status.textContent = `App ${from + 1} chose ${id}; app ${2 - from} follows.`;
+      });
+      target.append(host, status);
+    },
+  },
   'A06-F01': two(
     'Events and imperative API',
     'Buttons call expandItem, setActive and focus; events carry programmatic.',
@@ -661,6 +697,22 @@ const features: Record<string, Feature> = {
     'Typed items, events, methods and parts.',
     {},
   ),
+  'A10-F10': {
+    title: 'Portals and micro-frontends',
+    text: 'A copy under another tag works next to the first.',
+    menu: items,
+    setup(element, target) {
+      const doc = target.ownerDocument;
+      const view = doc.defaultView!;
+      const Base = element.constructor as CustomElementConstructor;
+      if (!view.customElements.get('acme-sidebar'))
+        view.customElements.define('acme-sidebar', class extends Base {});
+      const copy = doc.createElement('acme-sidebar') as WarSidebar;
+      copy.label = 'Second copy';
+      copy.items = items;
+      target.append(copy);
+    },
+  },
   'A10-F09': two('Data adapters', 'An adapter maps flat rows to the tree.', {
     adapter: (data: unknown) =>
       fromRows(data as { id: string; name: string; up?: string }[], (row) => ({

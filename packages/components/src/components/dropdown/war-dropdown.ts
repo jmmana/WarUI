@@ -1,3 +1,5 @@
+import { cssomStyle } from '../../base/cssom-style.js';
+import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarPopover } from '../popover/war-popover.js';
@@ -9,13 +11,16 @@ import {
   valueOf,
 } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
+import { createDropdownTheme, parseDropdownBrand } from './dropdown-theme.js';
+import { shareKeydown } from './dropdown-shared.js';
+import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
 
 export interface WarDropdownItem {
   id: string;
   label: string;
   value?: string;
   data?: unknown;
-  type?: 'item' | 'checkbox' | 'radio' | 'separator' | 'label';
+  type?: 'item' | 'checkbox' | 'switch' | 'radio' | 'separator' | 'label';
   radioGroup?: string;
   checked?: boolean;
   disabled?: boolean;
@@ -43,6 +48,16 @@ export interface WarDropdownItem {
   /** Asked before the item runs, by elements that guard actions. */
   confirmMessage?: string;
   hidden?: boolean;
+  /** Secondary actions beside the item, such as rename or delete. They never replace the main action. */
+  actions?: readonly WarDropdownItemAction[];
+}
+export interface WarDropdownItemAction {
+  id: string;
+  label: string;
+  icon?: string;
+  /** Asks again before running: the button turns into a confirmation. */
+  confirmMessage?: string;
+  tone?: 'danger';
 }
 export type WarDropdownLayout = 'list' | 'drilldown' | 'cascade' | 'tree';
 export type WarDropdownIndicator = 'check' | 'bar' | 'dot';
@@ -108,6 +123,10 @@ export class WarDropdown extends WarPopover {
     values: { attribute: false },
     defaultValue: { attribute: 'default-value' },
     closeOnSelect: { converter: asBoolean, attribute: 'close-on-select' },
+    brand: {},
+    lazyPanel: { converter: asBoolean, attribute: 'lazy-panel' },
+    menuBar: { attribute: 'menu-bar' },
+    hoverSwitch: { converter: asBoolean, attribute: 'hover-switch' },
     minSelected: { type: Number, attribute: 'min-selected' },
     maxSelected: { type: Number, attribute: 'max-selected' },
     limitMessage: { attribute: 'limit-message' },
@@ -178,6 +197,14 @@ export class WarDropdown extends WarPopover {
   declare values: string[];
   declare defaultValue: string;
   declare closeOnSelect: boolean;
+  /** Name of a menu bar group: dropdowns sharing it behave like desktop menus. */
+  declare menuBar: string;
+  /** Brand colour (`#hex`) or JSON `{color, radius, font, scheme}`: builds a full theme with contrast checks. */
+  declare brand: string;
+  /** Render the item list only while the panel is open, so hundreds of triggers stay light. */
+  declare lazyPanel: boolean;
+  /** In a menu bar, hovering a neighbour opens it while another is open. */
+  declare hoverSwitch: boolean;
   declare minSelected: number;
   declare maxSelected: number;
   declare limitMessage: string;
@@ -285,6 +312,10 @@ export class WarDropdown extends WarPopover {
       selectAll: false,
       splitButton: false,
       defaultAction: '',
+      menuBar: '',
+      brand: '',
+      lazyPanel: true,
+      hoverSwitch: true,
       rememberLast: false,
       triggerBadge: '',
       disabledReason: '',
@@ -359,10 +390,29 @@ export class WarDropdown extends WarPopover {
         });
       walk(this.source);
     };
-    this.ownerDocument.addEventListener('keydown', onShortcut);
-    this.disposables.add(() =>
-      this.ownerDocument.removeEventListener('keydown', onShortcut),
-    );
+    const asMember = this as unknown as BarMember;
+    const onEnter = () => void switchOnHover(asMember);
+    const onBarKey = (event: KeyboardEvent) => {
+      const trigger = this.triggerElement();
+      if (!trigger || !event.composedPath().includes(trigger)) return;
+      void moveAcross(
+        asMember,
+        event.key,
+        getComputedStyle(this).direction === 'rtl',
+      ).then((moved) => moved && event.preventDefault());
+      if (
+        this.menuBar &&
+        (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+      )
+        event.preventDefault();
+    };
+    this.addEventListener('pointerenter', onEnter);
+    this.addEventListener('keydown', onBarKey);
+    this.disposables.add(() => {
+      this.removeEventListener('pointerenter', onEnter);
+      this.removeEventListener('keydown', onBarKey);
+    });
+    this.disposables.add(shareKeydown(this.ownerDocument, onShortcut));
   }
 
   override disconnectedCallback(): void {
@@ -486,7 +536,11 @@ export class WarDropdown extends WarPopover {
   }
 
   private isChecked(item: WarDropdownItem): boolean {
-    if (item.type === 'checkbox' || item.type === 'radio')
+    if (
+      item.type === 'checkbox' ||
+      item.type === 'switch' ||
+      item.type === 'radio'
+    )
       return !!item.checked;
     return this.multiple
       ? this.values.includes(valueOf(item))
@@ -537,7 +591,8 @@ export class WarDropdown extends WarPopover {
     }
     const value = valueOf(found);
     this.note = '';
-    if (found.type === 'checkbox') found.checked = !found.checked;
+    if (found.type === 'checkbox' || found.type === 'switch')
+      found.checked = !found.checked;
     else if (found.type === 'radio') {
       const clear = (items: readonly WarDropdownItem[]) => {
         for (const other of items) {
@@ -578,11 +633,19 @@ export class WarDropdown extends WarPopover {
       value,
       item: found,
       path: [...this.path, found.id],
+      ...(found.type === 'checkbox' ||
+      found.type === 'switch' ||
+      found.type === 'radio'
+        ? { checked: !!found.checked }
+        : {}),
     });
     this.requestUpdate();
     const stays =
       found.keepOpen ??
-      (this.multiple || found.type === 'checkbox' || !this.closeOnSelect);
+      (this.multiple ||
+        found.type === 'checkbox' ||
+        found.type === 'switch' ||
+        !this.closeOnSelect);
     if (!stays) void this.hide('select');
   }
 
@@ -824,6 +887,13 @@ export class WarDropdown extends WarPopover {
     event.stopPropagation();
   };
 
+  /** Goes up one submenu level; returns `false` when already at the top. */
+  goBack(): boolean {
+    if (!this.path.length) return false;
+    this.closeLevel();
+    return true;
+  }
+
   private closeLevel(): void {
     const parent = this.path.at(-1)!;
     this.path = this.path.slice(0, -1);
@@ -863,19 +933,26 @@ export class WarDropdown extends WarPopover {
       this.selectable ||
       this.multiple ||
       item.type === 'checkbox' ||
+      item.type === 'switch' ||
       item.type === 'radio';
     return html`${
-        checkable
-          ? html`<span part="check" aria-hidden="true"
-              >${
-                this.isChecked(item)
-                  ? this.indicator === 'dot' || item.type === 'radio'
-                    ? '●'
-                    : '✓'
-                  : ''
-              }</span
-            >`
-          : nothing
+        item.type === 'switch'
+          ? html`<span
+              part="switch"
+              aria-hidden="true"
+              ?data-on=${this.isChecked(item)}
+            ></span>`
+          : checkable
+            ? html`<span part="check" aria-hidden="true"
+                >${
+                  this.isChecked(item)
+                    ? this.indicator === 'dot' || item.type === 'radio'
+                      ? '●'
+                      : '✓'
+                    : ''
+                }</span
+              >`
+            : nothing
       }
       ${
         item.icon
@@ -922,12 +999,15 @@ export class WarDropdown extends WarPopover {
         ${item.label}
       </li>`;
     const listbox = this.pattern === 'listbox';
-    const checkable = item.type === 'checkbox' || item.type === 'radio';
+    const checkable =
+      item.type === 'checkbox' ||
+      item.type === 'switch' ||
+      item.type === 'radio';
     const role = listbox
       ? 'option'
       : item.type === 'radio'
         ? 'menuitemradio'
-        : item.type === 'checkbox' || this.multiple
+        : item.type === 'checkbox' || item.type === 'switch' || this.multiple
           ? 'menuitemcheckbox'
           : this.selectable
             ? 'menuitemradio'
@@ -986,6 +1066,7 @@ export class WarDropdown extends WarPopover {
           ?data-active=${common.active}
           tabindex=${common.active && this.focusMode === 'roving' ? '0' : '-1'}
           aria-checked=${common.checked}
+          aria-roledescription=${item.type === 'switch' ? 'switch' : nothing}
           aria-selected=${listbox ? String(this.isChecked(item)) : nothing}
           aria-disabled=${item.disabled ? 'true' : nothing}
           aria-haspopup=${item.children ? 'menu' : nothing}
@@ -1006,6 +1087,19 @@ export class WarDropdown extends WarPopover {
             this.move_(e.dataTransfer?.getData('text/plain') ?? '', item.id);
           }}
           @keydown=${(e: KeyboardEvent) => {
+            if (
+              e.key === 'ArrowRight' &&
+              item.actions?.length &&
+              !item.children
+            ) {
+              e.preventDefault();
+              e.stopPropagation();
+              (e.currentTarget as HTMLElement)
+                .closest('li')
+                ?.querySelector<HTMLElement>('[part="action"]')
+                ?.focus();
+              return;
+            }
             if (!this.reorderable || !e.altKey) return;
             const list = this.source;
             const at = list.findIndex((i) => i.id === item.id);
@@ -1029,11 +1123,77 @@ export class WarDropdown extends WarPopover {
       item.children && open && this.layout === 'list'
         ? html`<div part="submenu">${this.list(item.children, 'menu')}</div>`
         : item.children && open && this.layout === 'tree'
-          ? html`<div style="padding-inline-start:1rem">
+          ? html`<div part="tree-children">
               ${this.list(item.children, 'group')}
             </div>`
           : nothing;
-    return html`<li role="none">${body}${sub}</li>`;
+    return html`<li role="none" ?data-has-actions=${!!item.actions?.length}>
+      ${body}${this.renderActions(item)}${sub}
+    </li>`;
+  }
+
+  private confirming = '';
+
+  private renderActions(item: WarDropdownItem): unknown {
+    if (!item.actions?.length) return nothing;
+    const main = (event: Event) =>
+      (event.currentTarget as HTMLElement)
+        .closest('li')
+        ?.querySelector<HTMLElement>('[part~="item"]')
+        ?.focus();
+    return html`<span part="actions" role="group" aria-label=${item.label}>
+      ${item.actions.map((action) => {
+        const asking = this.confirming === `${item.id}:${action.id}`;
+        return html`<button
+          type="button"
+          part="action"
+          tabindex="-1"
+          data-action=${action.id}
+          data-item=${item.id}
+          data-item-tone=${action.tone ?? nothing}
+          aria-label=${asking ? (action.confirmMessage ?? action.label) : `${action.label}: ${item.label}`}
+          @click=${(event: Event) => {
+            event.stopPropagation();
+            if (action.confirmMessage && !asking) {
+              this.confirming = `${item.id}:${action.id}`;
+              this.requestUpdate();
+              return;
+            }
+            this.confirming = '';
+            this.fire('item-action', { id: item.id, action: action.id });
+            this.requestUpdate();
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            const list = [
+              ...(
+                event.currentTarget as HTMLElement
+              ).parentElement!.querySelectorAll<HTMLElement>('[part="action"]'),
+            ];
+            const at = list.indexOf(event.currentTarget as HTMLElement);
+            const next =
+              event.key === 'ArrowRight'
+                ? list[at + 1]
+                : event.key === 'ArrowLeft'
+                  ? list[at - 1]
+                  : undefined;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+              event.preventDefault();
+              event.stopPropagation();
+              if (next) next.focus();
+              else if (event.key === 'ArrowLeft') main(event);
+            } else if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              this.confirming = '';
+              this.requestUpdate();
+              main(event);
+            } else event.stopPropagation();
+          }}
+        >
+          ${asking ? (action.confirmMessage ?? action.label) : (action.icon ?? action.label)}
+        </button>`;
+      })}
+    </span>`;
   }
 
   private list(
@@ -1099,6 +1259,7 @@ export class WarDropdown extends WarPopover {
   }
 
   protected override renderBody(): unknown {
+    if (this.lazyPanel && !this.present && !this.inline) return nothing;
     const items = this.visibleItems();
     const role = this.pattern === 'listbox' ? 'listbox' : 'menu';
     const total = items.filter((i) => this.reachable(i)).length;
@@ -1129,14 +1290,14 @@ export class WarDropdown extends WarPopover {
       const end = start + Math.ceil(height / this.itemHeight) + 6;
       inner = html`<div
         part="viewport"
-        style=${`--_viewport:${height}px`}
+        style=${cssomStyle({ '--_viewport': `${height}px` })}
         @scroll=${this.onScroll}
       >
         <div
-          style=${`block-size:${items.length * this.itemHeight}px;position:relative`}
+          style=${cssomStyle({ 'block-size': `${items.length * this.itemHeight}px`, position: 'relative' })}
         >
           <div
-            style=${`position:absolute;inset-inline:0;top:${start * this.itemHeight}px`}
+            style=${cssomStyle({ position: 'absolute', 'inset-inline': '0', top: `${start * this.itemHeight}px` })}
           >
             ${this.list(items.slice(start, end), role, start, items.length)}
           </div>
@@ -1153,7 +1314,7 @@ export class WarDropdown extends WarPopover {
     } else if (this.loadMore) {
       inner = html`<div
         part="viewport"
-        style=${`--_viewport:${this.maxHeight || 200}px`}
+        style=${cssomStyle({ '--_viewport': `${this.maxHeight || 200}px` })}
         @scroll=${this.onScroll}
       >
         ${this.list(items, role, 0, total)}
@@ -1168,7 +1329,7 @@ export class WarDropdown extends WarPopover {
       @keydown=${this.onListKey}
       ?data-sticky=${this.stickyHeadings}
       ?data-columns=${this.columns > 1}
-      style=${`--_columns:${this.columns}`}
+      style=${cssomStyle({ '--_columns': `${this.columns}` })}
     >
       ${
         this.searchable
@@ -1260,6 +1421,11 @@ export class WarDropdown extends WarPopover {
     );
   }
 
+  /** The element that opens the panel, for menu bar movement. */
+  triggerElement(): HTMLElement | null {
+    return this.resolveAnchor() as HTMLElement | null;
+  }
+
   /** The plain trigger slot, without the built-in button. */
   protected renderTriggerSlot(): unknown {
     return super.renderTrigger();
@@ -1332,8 +1498,52 @@ export class WarDropdown extends WarPopover {
     if (changed.has('open') && this.open) this.noMore = false;
   }
 
+  private brandTokens: string[] = [];
+  private brandResult?: { ok: boolean; contrast: unknown[]; error?: string };
+
+  /** Contrast report of the current `brand`, or the reason it is invalid. */
+  get brandReport():
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+    if (this.brand !== this.brandSeen) this.applyBrand();
+    return this.brandResult as
+      { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined;
+  }
+
+  /** Tokens written by `brand`, ready to paste into a stylesheet. */
+  get brandTokensCss(): string {
+    const brand = parseDropdownBrand(this.brand);
+    return brand ? createDropdownTheme(brand).css(':root') : '';
+  }
+
+  private brandSeen = '';
+
+  private applyBrand(): void {
+    this.brandSeen = this.brand;
+    for (const name of this.brandTokens) this.style.removeProperty(name);
+    this.brandTokens = [];
+    this.brandResult = undefined;
+    if (!this.brand) return;
+    try {
+      const brand = parseDropdownBrand(this.brand);
+      if (!brand) throw new TypeError('Invalid brand');
+      const theme = createDropdownTheme(brand);
+      for (const [name, value] of Object.entries(theme.tokens)) {
+        this.style.setProperty(name, value);
+        this.brandTokens.push(name);
+      }
+      this.brandResult = { ok: theme.ok, contrast: theme.contrast };
+    } catch (error) {
+      this.brandResult = {
+        ok: false,
+        contrast: [],
+        error: (error as Error).message,
+      };
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('brand')) this.applyBrand();
     if (changed.has('anchor') || !this.hasUpdated) this.rebind();
     if (changed.has('open') && this.open && this.loadItems && !this.loaded_)
       void this.fetch('');

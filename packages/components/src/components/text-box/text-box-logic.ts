@@ -1,6 +1,12 @@
 /** Pure text helpers used by WarTextBox: masks, filters, counting. */
 
-export type CountMode = 'character' | 'word' | 'byte';
+export type CountMode =
+  | 'character'
+  | 'grapheme'
+  | 'codepoint'
+  | 'utf16'
+  | 'word'
+  | 'byte';
 
 const tokens: Record<string, RegExp> = {
   '9': /\p{Nd}/u,
@@ -158,6 +164,8 @@ export function count(text: string, mode: CountMode): number {
       new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text),
     ).filter((part) => part.isWordLike).length;
   if (mode === 'byte') return new TextEncoder().encode(text).length;
+  if (mode === 'utf16') return text.length;
+  if (mode === 'codepoint') return Array.from(text).length;
   return Array.from(new Intl.Segmenter().segment(text)).length;
 }
 

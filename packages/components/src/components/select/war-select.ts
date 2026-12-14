@@ -49,6 +49,10 @@ export type {
  * @fires {CustomEvent<{ value: unknown, error: unknown }>} war-tree-error - Children of a node could not be loaded.
  * @csspart tree-toggle - Expand button of a tree node.
  * @fires {CustomEvent<{ values: unknown[], policy: string }>} war-selection-orphaned - New options no longer hold a chosen value.
+ * @fires {CustomEvent<{ value: unknown, index: number, height: number }>} war-item-measured - A virtual row was measured.
+ * @fires {CustomEvent<{ height: number, width: number }>} war-viewport-resize - The virtual list was resized.
+ * @fires {CustomEvent<{ count: number, duration: number }>} war-index-built - Search keys were built for options.
+ * @fires {CustomEvent<{ key: unknown, count: number }>} war-option-render - An option row was rendered, with how many times so far.
  * @fires {CustomEvent<{ added: unknown, removed: unknown, updated: unknown, moved: unknown }>} war-options-change - With `diff-mode`, what changed in the options.
  * @fires {CustomEvent<{ previous: string, kind: string }>} war-source-change - Another kind of source was bound.
  * @fires {CustomEvent<{ error: unknown }>} war-source-error - A source failed.
@@ -82,7 +86,11 @@ export type {
  * @csspart count - Selected count.
  * @fires {CustomEvent<{ buffer: string }>} war-typeahead - The type-ahead word changed.
  * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
+ * @fires {CustomEvent<{ placement: 'top' | 'bottom' }>} war-placement-change - The list flipped to the other side of the trigger.
+ * @fires {CustomEvent<{ action: string, key: string, ctrlKey: boolean, shiftKey: boolean, altKey: boolean, metaKey: boolean }>} war-key-action - Cancelable, before a list key such as ArrowDown or Home acts.
+ * @fires {CustomEvent<{ phase: string, duration: number, count: number }>} war-perf - Local timing of a view computation, when `instrument` is set.
  * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
+ * @fires {CustomEvent<{ stage: string, query: string, duration: number, attempt: number, count?: number, error?: unknown }>} war-request - A loader request changed stage: start, success, error, cancel, cache-hit, retry or revalidate.
  * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.
  * @csspart load-more - Button that loads the next page.
  * @csspart list-end - End of a paged list.
@@ -239,6 +247,7 @@ export class WarSelect extends SelectPersist {
     );
     if (!allowed) return;
     this.open = false;
+    this.closeReason = reason;
     this.takeQuery(reason);
     this.settleDraft(reason);
     this.apply(false);
@@ -276,6 +285,7 @@ export class WarSelect extends SelectPersist {
   }
 
   formStateRestoreCallback(state: unknown): void {
+    if (!this.restoreState) return;
     this.value =
       this.items.find((item) => this.formText(item.value) === state)?.value ??
       state;
@@ -295,16 +305,44 @@ export class WarSelect extends SelectPersist {
     });
   }
 
+  private keptScroll = -1;
+  private viewport: ResizeObserver | undefined;
+  private watchedForm: HTMLFormElement | null = null;
+  private readonly revalidate = (event: Event) => {
+    const name = (event.target as HTMLInputElement | null)?.name;
+    if (name && this.dependsOn.includes(name)) this.syncForm();
+  };
+
+  override disconnectedCallback(): void {
+    this.watchedForm?.removeEventListener('change', this.revalidate);
+    this.watchedForm = null;
+    this.viewport?.disconnect();
+    this.viewport = undefined;
+    super.disconnectedCallback();
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (this.preserveScrollOnUpdate && this.shown && changed.has('options'))
+      this.keptScroll =
+        this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
+          ?.scrollTop ?? -1;
     if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
     if (changed.has('loader') && this.hasUpdated) {
       this.requests.clear();
+      this.warmed = false;
       this.loaded = undefined;
       this.pending = false;
       if (this.shown) this.load(this.appliedQuery);
     }
+    const began = this.instrument ? performance.now() : 0;
     this.computeView();
+    if (this.instrument)
+      this.emit('perf', {
+        phase: 'view',
+        duration: performance.now() - began,
+        count: this.view.length,
+      });
     this.toggleAttribute('virtual-active', this.virtualised);
     if (this.locked) {
       this.hide('locked');
@@ -329,12 +367,41 @@ export class WarSelect extends SelectPersist {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncForm();
+    const form = this.internals?.form ?? this.closest('form');
+    if (form !== this.watchedForm) {
+      this.watchedForm?.removeEventListener('change', this.revalidate);
+      form?.addEventListener('change', this.revalidate);
+      this.watchedForm = form;
+    }
     if (!this.shown) return;
+    if (this.keptScroll >= 0) {
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      if (list) list.scrollTop = this.keptScroll;
+      this.keptScroll = -1;
+    }
+    this.measureRows();
     this.place();
     const panel = this.renderRoot.querySelector('[part=panel]');
     if (!this.observer && panel && typeof ResizeObserver === 'function') {
       this.observer = new ResizeObserver(() => this.place());
       this.observer.observe(this);
+    }
+    const listbox = this.renderRoot.querySelector('[part=listbox]');
+    if (!this.viewport && listbox && typeof ResizeObserver === 'function') {
+      let width = -1;
+      this.viewport = new ResizeObserver(() => {
+        if (!this.virtualised) return;
+        const box = listbox as HTMLElement;
+        if (this.measureItems && width >= 0 && box.clientWidth !== width)
+          this.measured.clear();
+        width = box.clientWidth;
+        this.emit('viewport-resize', {
+          height: box.clientHeight,
+          width,
+        });
+        this.requestUpdate();
+      });
+      this.viewport.observe(listbox);
     }
     if (this.active < 0) return;
     if (!this.virtualised) {

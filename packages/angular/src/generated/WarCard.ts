@@ -4,10 +4,13 @@ import {
   Component,
   ElementRef,
   effect,
+  forwardRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
   heading?: string;
@@ -18,6 +21,8 @@ type NativeElement = HTMLElement & {
   footer?: string;
   headingLevel?: number;
   label?: string;
+  labelVisible?: boolean;
+  flush?: boolean;
   mediaPosition?: 'top' | 'start' | 'end' | 'bottom';
   mediaRatio?: string;
   mediaDecorative?: boolean;
@@ -242,13 +247,20 @@ type NativeElement = HTMLElement & {
         retry?: string;
       }
     | undefined;
+  value?: string;
 };
 
 @Component({
   selector: 'war-card-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarCard),
+      multi: true,
+    },
+  ],
   template: `
     <war-card
       #control
@@ -276,6 +288,7 @@ type NativeElement = HTMLElement & {
       (war-content-state-change)="handleonContentStateChange($event)"
       (war-content-error)="handleonContentError($event)"
       (war-metrics-report)="handleonMetricsReport($event)"
+      (focusout)="onTouched()"
     >
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='media']"></ng-content>
@@ -296,7 +309,7 @@ type NativeElement = HTMLElement & {
     </war-card>
   `,
 })
-export class WarCard {
+export class WarCard implements ControlValueAccessor {
   readonly heading = input<string>();
   readonly subtitle = input<string>();
   readonly meta = input<string>();
@@ -305,6 +318,8 @@ export class WarCard {
   readonly footer = input<string>();
   readonly headingLevel = input<number>();
   readonly label = input<string>();
+  readonly labelVisible = input<boolean>();
+  readonly flush = input<boolean>();
   readonly mediaPosition = input<'top' | 'start' | 'end' | 'bottom'>();
   readonly mediaRatio = input<string>();
   readonly mediaDecorative = input<boolean>();
@@ -551,6 +566,7 @@ export class WarCard {
       }
     | undefined
   >();
+  readonly value = input<string>();
   readonly expandChange = output<CustomEvent<{ expanded: boolean }>>();
   readonly activate =
     output<CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>>();
@@ -638,6 +654,10 @@ export class WarCard {
       if (headingLevel !== undefined) control.headingLevel = headingLevel;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const labelVisible = this.labelVisible();
+      if (labelVisible !== undefined) control.labelVisible = labelVisible;
+      const flush = this.flush();
+      if (flush !== undefined) control.flush = flush;
       const mediaPosition = this.mediaPosition();
       if (mediaPosition !== undefined) control.mediaPosition = mediaPosition;
       const mediaRatio = this.mediaRatio();
@@ -828,7 +848,7 @@ export class WarCard {
       if (checked !== undefined) control.checked = checked;
       const checkable = this.checkable();
       if (checkable !== undefined) control.checkable = checkable;
-      const disabled = this.disabled();
+      const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const name = this.name();
       if (name !== undefined) control.name = name;
@@ -948,9 +968,31 @@ export class WarCard {
       if (testId !== undefined) control.testId = testId;
       const testIds = this.testIds();
       if (testIds !== undefined) control.testIds = testIds;
+      const value = this.value() ?? this.formValue();
+      if (value !== undefined) control.value = value;
     });
   }
 
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
   protected handleonExpandChange(event: Event): void {
     const customEvent = event as CustomEvent<{ expanded: boolean }>;
 

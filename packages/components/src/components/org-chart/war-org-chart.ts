@@ -1,4 +1,7 @@
+import { warOrgChartText } from './org-chart-integration.js';
 import {
+  css,
+  html,
   svg,
   type PropertyDeclarations,
   type PropertyValues,
@@ -18,7 +21,10 @@ import type {
 import {
   connectorPath,
   layoutOrgChart,
+  printPages,
+  warOrgChartLabelBox,
   type OrgLayout,
+  type WarOrgChartPage,
   type WarOrgChartChildLayout,
   type WarOrgChartOrientation,
   type WarOrgChartParentAlign,
@@ -36,6 +42,15 @@ import {
 export type WarOrgChartConnectorStyle = 'elbow' | 'straight' | 'curve';
 export type WarOrgChartShape = 'card' | 'pill' | 'box';
 export type WarOrgChartFilterMode = 'dim' | 'hide';
+
+/** A contact shortcut: `field` of the record becomes a `scheme:` link, or whatever `href` returns. */
+export interface WarOrgChartAction {
+  id: string;
+  label: string;
+  field: string;
+  scheme?: 'mailto' | 'tel' | 'sms' | 'https';
+  href?: (value: string) => string;
+}
 
 export interface WarOrgChartLink {
   from: string;
@@ -64,6 +79,22 @@ export interface WarOrgChartStats {
   vacant: number;
   averageSpan: number;
   largestSpan: number;
+}
+
+export type WarOrgChartSummaryItem = 'people' | 'vacant' | 'levels' | 'span';
+
+export interface WarOrgChartKeymap {
+  parent: string;
+  child: string;
+  previous: string;
+  next: string;
+  toggle: string;
+  first: string;
+}
+
+export interface WarOrgChartTourStep {
+  key: string;
+  text?: string;
 }
 
 export interface WarOrgChartUsage {
@@ -115,6 +146,7 @@ const clip = (text: string, width: number, size = 6.4): string => {
  * @fires {CustomEvent} war-data-error - Records could not be used.
  * @fires {CustomEvent} war-load - A branch or `source` delivered records.
  * @fires {CustomEvent} war-frame-change - The shown snapshot changed.
+ * @fires {CustomEvent} war-tour-step - The guided tour moved to another node.
  * @fires {CustomEvent} war-theme-change - The theme changed.
  * @slot header - Content above the chart.
  * @slot footer - Content below the chart.
@@ -128,9 +160,78 @@ const clip = (text: string, width: number, size = 6.4): string => {
  * @csspart legend - The legend.
  * @csspart tooltip - The tooltip.
  * @csspart table - The data table.
+ * @csspart group - A region around the nodes of one group.
+ * @csspart summary - The strip of totals.
+ * @csspart detail - The details of the selected node.
+ * @csspart tour - The note of the current tour step.
  * @cssprop --war-chart-color-1 - First category colour (up to 12).
  */
 export class WarOrgChart extends WarChartElement {
+  static override styles = [
+    WarChartElement.styles,
+    css`
+      .inline-edit {
+        box-sizing: border-box;
+        inline-size: 100%;
+        block-size: 100%;
+        font: inherit;
+        padding: 0 0.25rem;
+        color: var(--war-color-on-surface);
+        background: var(--war-color-surface);
+        border: 1px solid var(--war-color-primary);
+        border-radius: 4px;
+      }
+      .node-action rect {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-primary);
+        stroke-width: 1;
+        cursor: pointer;
+      }
+      .node-action text {
+        font-size: 9px;
+        fill: var(--war-color-on-surface);
+        pointer-events: none;
+      }
+      .node-action:focus-visible rect {
+        stroke-width: 2.5;
+      }
+      .org-split {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+      .org-split > :first-child {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+      }
+      .org-table {
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        color: var(--war-color-on-surface);
+      }
+      .org-table th,
+      .org-table td {
+        border: 1px solid var(--war-color-border);
+        padding: 0.15rem 0.35rem;
+        text-align: start;
+      }
+      .org-table tr[aria-selected='true'] {
+        outline: 2px solid var(--war-color-primary);
+      }
+      .org-table input {
+        font: inherit;
+        inline-size: 100%;
+        box-sizing: border-box;
+        color: inherit;
+        background: transparent;
+        border: 0;
+      }
+      .vertical-label {
+        writing-mode: vertical-rl;
+      }
+    `,
+  ];
+
   static override properties: PropertyDeclarations = {
     idField: { type: String, attribute: 'id-field' },
     parentField: { type: String, attribute: 'parent-field' },
@@ -183,6 +284,27 @@ export class WarOrgChart extends WarChartElement {
     filters: { attribute: false },
     filterMode: { type: String, attribute: 'filter-mode' },
     searchFields: { attribute: false },
+    treeKeys: { type: Boolean, attribute: 'tree-keys' },
+    keymap: { attribute: false },
+    assistantField: { type: String, attribute: 'assistant-field' },
+    groupField: { type: String, attribute: 'group-field' },
+    summary: { type: Boolean },
+    summaryItems: { attribute: false },
+    successors: { attribute: false },
+    detailPanel: { type: Boolean, attribute: 'detail-panel' },
+    actions: { attribute: false },
+    layoutMode: { attribute: 'layout-mode' },
+    detailTemplate: { attribute: false },
+    inlineEdit: { type: Boolean, attribute: 'inline-edit' },
+    nodeActions: { type: Boolean, attribute: 'node-actions' },
+    tableView: { type: Boolean, attribute: 'table-view' },
+    tableColumns: { attribute: false },
+    tableSort: { attribute: false },
+    tableFilter: { type: String, attribute: 'table-filter' },
+    writingMode: { attribute: 'writing-mode' },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    editing: { state: true },
+    tourIndex: { state: true },
     loaded: { state: true },
     editVersion: { state: true },
   };
@@ -248,6 +370,42 @@ export class WarOrgChart extends WarChartElement {
   declare filters: Record<string, unknown> | undefined;
   declare filterMode: WarOrgChartFilterMode;
   declare searchFields: string[];
+  /** Moves with the arrows along the tree: up to the manager, down to a report, sideways between peers. */
+  declare treeKeys: boolean;
+  /** Replaces the keys of tree navigation; values are `KeyboardEvent.key` names. */
+  declare keymap: Partial<WarOrgChartKeymap> | undefined;
+  /** Records with a true value here are assistants: shown on their manager's card, outside the reporting rows. */
+  declare assistantField: string;
+  /** Field whose value draws a labelled region around the nodes sharing it. */
+  declare groupField: string;
+  /** Shows a strip of totals above the chart. */
+  declare summary: boolean;
+  declare summaryItems: WarOrgChartSummaryItem[] | undefined;
+  /** Successors by node key; managers without one are flagged. */
+  declare successors: Record<string, string[]> | undefined;
+  /** Shows the details of the selected node beside the chart. */
+  declare detailPanel: boolean;
+  declare detailTemplate: ((record: unknown) => string[]) | undefined;
+  /** Contact shortcuts: each reads a field of the record and becomes a link such as `mailto:`. */
+  declare actions: WarOrgChartAction[] | undefined;
+  /** `tree` (default) draws levels in rows; `radial` puts them on rings around the root. */
+  declare layoutMode: 'tree' | 'radial';
+  /** Double click or F2 on a node edits its name in place. */
+  declare inlineEdit: boolean;
+  /** Draws the `actions` as buttons inside each node; they do not select the node. */
+  declare nodeActions: boolean;
+  /** Shows an editable table of the same records beside the chart. */
+  declare tableView: boolean;
+  /** Fields shown as columns of the table view; defaults to name and title. */
+  declare tableColumns: string[] | undefined;
+  /** Sort of the table view. */
+  declare tableSort: { field: string; dir: 'asc' | 'desc' } | undefined;
+  /** Text the table view rows are filtered by. */
+  declare tableFilter: string;
+  /** Line height multiplier for node labels, for scripts with taller glyphs. */
+  declare lineHeight: number;
+  declare private editing: string;
+  declare private tourIndex: number;
   declare private loaded: number;
   declare private editVersion: number;
 
@@ -313,10 +471,84 @@ export class WarOrgChart extends WarChartElement {
     this.tagFilter = '';
     this.filterMode = 'dim';
     this.searchFields = ['name', 'title'];
+    this.treeKeys = false;
+    this.assistantField = '';
+    this.groupField = '';
+    this.summary = false;
+    this.detailPanel = false;
+    this.layoutMode = 'tree';
+    this.inlineEdit = false;
+    this.nodeActions = false;
+    this.tableView = false;
+    this.tableFilter = '';
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 1;
+    this.editing = '';
+    this.tourIndex = -1;
     this.legend = 'none';
     this.height = 0;
     this.loaded = 0;
     this.editVersion = 0;
+    this.addEventListener('keydown', (e) => this.treeKey(e), true);
+  }
+
+  private treeKey(event: KeyboardEvent): void {
+    const target = event.composedPath()[0] as Element | undefined;
+    const key = (target?.closest?.('.mark') as SVGGElement | null)?.dataset[
+      'key'
+    ];
+    if (!key || target?.localName === 'input') return;
+    if (this.inlineEdit && event.key === 'F2') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.startEdit(key);
+      return;
+    }
+    if (!this.treeKeys) return;
+    const rtl = this.direction === 'rtl';
+    const map: WarOrgChartKeymap = {
+      parent: 'ArrowUp',
+      child: 'ArrowDown',
+      previous: rtl ? 'ArrowRight' : 'ArrowLeft',
+      next: rtl ? 'ArrowLeft' : 'ArrowRight',
+      toggle: '+',
+      first: 'Home',
+      ...this.keymap,
+    };
+    const node = this.node(key);
+    if (!node) return;
+    const base = this.top[0]?.depth ?? 0;
+    const parent = node.parent ? this.node(node.parent) : undefined;
+    const row = parent ? this.shownKids(parent, base) : this.top;
+    const at = row.findIndex((n) => n.key === key);
+    let next: string | undefined;
+    switch (event.key) {
+      case map.parent:
+        next = parent && parent.key !== '__root__' ? parent.key : undefined;
+        break;
+      case map.child:
+        next = this.shownKids(node, base)[0]?.key;
+        break;
+      case map.previous:
+        next = row[at - 1]?.key;
+        break;
+      case map.next:
+        next = row[at + 1]?.key;
+        break;
+      case map.first:
+        next = this.top[0]?.key;
+        break;
+      case map.toggle:
+        this.toggle(key);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (next) this.focusItem(next);
   }
 
   /** Problems found in the current records. */
@@ -385,10 +617,28 @@ export class WarOrgChart extends WarChartElement {
     if (this.collapsed.includes(node.key)) return [];
     if (this.depth > 0 && node.depth - base >= this.depth - 1) return [];
     if (this.hasChildrenField && !node.children.length) return [];
-    const kids = node.children;
+    const kids = this.reportsOf(node);
     return this.filtering && this.filterMode === 'hide'
       ? kids.filter((k) => this.subtreeHas(k))
       : kids;
+  }
+
+  private isAssistant(node: WarOrgChartNode): boolean {
+    return !!this.assistantField && !!field(node.raw, this.assistantField);
+  }
+
+  /** Direct reports that sit in the reporting rows, without assistants. */
+  private reportsOf(node: WarOrgChartNode): WarOrgChartNode[] {
+    return this.assistantField
+      ? node.children.filter((k) => !this.isAssistant(k))
+      : node.children;
+  }
+
+  /** Assistants of a node, by key. */
+  getAssistants(key: string): string[] {
+    return (this.node(key)?.children ?? [])
+      .filter((k) => this.isAssistant(k))
+      .map((k) => k.key);
   }
 
   private subtreeHas(node: WarOrgChartNode): boolean {
@@ -709,6 +959,105 @@ export class WarOrgChart extends WarChartElement {
     });
   }
 
+  /** Managers that have no successor named, when `successors` is set. */
+  getSuccessionGaps(): string[] {
+    if (!this.successors) return [];
+    return [...this.tree.nodes.values()]
+      .filter(
+        (n) =>
+          n.key !== '__root__' &&
+          !n.vacant &&
+          this.reportsOf(n).length > 0 &&
+          !(this.successors![n.key] ?? []).length,
+      )
+      .map((n) => n.key);
+  }
+
+  /** The totals of the summary strip. */
+  getSummary(): Record<WarOrgChartSummaryItem, number> {
+    const stats = this.getStats();
+    return {
+      people: stats.nodes - stats.vacant,
+      vacant: stats.vacant,
+      levels: stats.levels,
+      span: stats.largestSpan,
+    };
+  }
+
+  /** The theme tokens the chart draws with, as resolved values or a CSS block. */
+  exportChartTokens(
+    format: 'object' | 'css' = 'object',
+  ): string | Record<string, string> {
+    const names = [
+      '--war-color-surface',
+      '--war-color-on-surface',
+      '--war-color-border',
+      '--war-color-primary',
+      '--war-color-success',
+      '--war-color-warning',
+      '--war-color-danger',
+      ...Array.from({ length: 12 }, (_, i) => `--war-chart-color-${i + 1}`),
+    ];
+    const style = getComputedStyle(this);
+    const tokens = Object.fromEntries(
+      names.map((n) => [n, style.getPropertyValue(n).trim()]),
+    );
+    return format === 'css'
+      ? `:root {\n${Object.entries(tokens)
+          .filter(([, v]) => v)
+          .map(([k, v]) => `  ${k}: ${v};`)
+          .join('\n')}\n}`
+      : tokens;
+  }
+
+  private tourSteps: WarOrgChartTourStep[] = [];
+
+  /** Walks through the given nodes one step at a time. */
+  startTour(steps: WarOrgChartTourStep[]): void {
+    this.tourSteps = steps.filter((s) => this.node(s.key));
+    this.tourIndex = -1;
+    if (this.tourSteps.length) this.stepTour(1);
+  }
+
+  get tourPosition(): { index: number; total: number } | undefined {
+    return this.tourIndex < 0
+      ? undefined
+      : { index: this.tourIndex, total: this.tourSteps.length };
+  }
+
+  /** Moves the tour by one step; running past the last step ends it. */
+  stepTour(direction: 1 | -1 = 1): void {
+    if (this.tourIndex < 0 && direction === 1 && !this.tourSteps.length) return;
+    const next = this.tourIndex + direction;
+    if (next >= this.tourSteps.length) return this.endTour();
+    if (next < 0) return;
+    this.tourIndex = next;
+    const step = this.tourSteps[next]!;
+    this.highlightKeys = [step.key];
+    this.focusNode(step.key);
+    this.say(step.text ?? this.nameOf(this.node(step.key)!));
+    this.emit('tour-step', { index: next, key: step.key });
+  }
+
+  endTour(): void {
+    this.tourIndex = -1;
+    this.highlightKeys = [];
+  }
+
+  /** Starts editing the name of a node in place. */
+  startEdit(key: string): void {
+    if (this.inlineEdit && this.node(key)) this.editing = key;
+  }
+
+  private finishEdit(key: string, value: string | undefined): void {
+    if (this.editing !== key) return;
+    this.editing = '';
+    const name = value?.trim();
+    if (name && name !== this.nameOf(this.node(key)!))
+      this.edit(key, { [this.labelField]: name });
+    this.focusItem(key);
+  }
+
   /** Marks the chain of command of a node. */
   highlightPath(key: string): void {
     this.highlightKeys = key ? chainOf(this.tree, key) : [];
@@ -949,20 +1298,35 @@ export class WarOrgChart extends WarChartElement {
       this.sizeMode === 'content'
         ? Math.min(280, Math.max(110, longest * 6.6 + 64))
         : this.nodeWidth;
-    return this.shape === 'box'
-      ? { width: this.nodeHeight + 24, height: this.nodeHeight + 24 }
-      : { width, height: this.nodeHeight };
+    const base =
+      this.shape === 'box'
+        ? { width: this.nodeHeight + 24, height: this.nodeHeight + 24 }
+        : { width, height: this.nodeHeight };
+    return warOrgChartLabelBox(
+      lines,
+      this.writingMode.startsWith('vertical') ? 'vertical' : 'horizontal',
+      this.lineHeight,
+      base,
+    );
   }
 
   private lines(node: WarOrgChartNode): string[] {
     if (this.nodeTemplate) return this.nodeTemplate(node.raw);
     const extra = (this.fields ?? []).map((f) => str(field(node.raw, f)));
     const tags = this.tagsOf(node).join(' · ');
+    const assistants = this.getAssistants(node.key).map((k) =>
+      this.nameOf(this.node(k)!),
+    );
+    const next = (this.successors?.[node.key] ?? []).map(
+      (k) => this.node(k) && this.nameOf(this.node(k)!),
+    );
     return [
       this.nameOf(node),
       node.vacant ? 'Vacant' : this.titleOf(node),
       ...extra,
       ...(tags ? [tags] : []),
+      ...(assistants.length ? [`Assistant: ${assistants.join(', ')}`] : []),
+      ...(next.length ? [`Successor: ${next.join(', ')}`] : []),
     ].filter(Boolean);
   }
 
@@ -1028,11 +1392,13 @@ export class WarOrgChart extends WarChartElement {
     const rule = this.highlightRules?.find((r) => r.when(node.raw));
     const diff = this.diffOf(node.key);
     const span = this.spanFlag(node);
+    const gap = this.successors && this.getSuccessionGaps().includes(node.key);
     const round =
       this.shape === 'pill' ? p.height / 2 : this.shape === 'box' ? 14 : 8;
     const avatarX = rtl ? p.width - 26 : 26;
     const textX = rtl ? p.width - 50 : 50;
-    const showAvatar = detail && this.shape !== 'box';
+    const vertical = this.writingMode.startsWith('vertical');
+    const showAvatar = detail && this.shape !== 'box' && !vertical;
     const ring =
       rule?.color ??
       (diff
@@ -1040,7 +1406,7 @@ export class WarOrgChart extends WarChartElement {
         : span
           ? 'var(--war-color-danger)'
           : '');
-    const kids = node.children;
+    const kids = this.reportsOf(node);
     const shown = this.shownKids(node, this.top[0]?.depth ?? 0);
     const hasMore =
       !!kids.length ||
@@ -1076,8 +1442,39 @@ export class WarOrgChart extends WarChartElement {
                 svg`<g transform="translate(${rtl ? 12 + i * 14 : p.width - 12 - i * 14} ${p.height - 10})"><circle r="8" style="fill:${mark.color};stroke:var(--war-color-surface);stroke-width:1.5"></circle><text text-anchor="middle" dominant-baseline="central" style="font-size:7px;fill:var(--war-color-surface)">${initials(this.nameOf(k))}</text></g>`,
             )
         : '';
+    let actionX = 6;
+    const actionButtons =
+      this.nodeActions && detail
+        ? this.getActionLinks(node.key).map((link) => {
+            const w = link.label.length * 5.5 + 12;
+            const x = actionX;
+            actionX += w + 4;
+            const run = (): void => {
+              this.runAction(node.key, link.id);
+            };
+            return svg`<g class="node-action" part="node-action" role="button" tabindex="0"
+              aria-label="${link.label}: ${mark.label}" transform="translate(${rtl ? p.width - x - w : x} ${p.height - 8})"
+              @pointerdown=${(e: Event) => e.stopPropagation()}
+              @dblclick=${(e: Event) => e.stopPropagation()}
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                run();
+              }}
+              @keydown=${(e: KeyboardEvent) => {
+                e.stopPropagation();
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  run();
+                }
+              }}>
+              <rect width=${w} height="16" rx="8"></rect>
+              <text x=${w / 2} y="8" text-anchor="middle" dominant-baseline="central">${link.label}</text>
+            </g>`;
+          })
+        : '';
     return svg`<g part="node" style="transform:translate(${p.x}px,${p.y}px);${this.animated ? 'transition:transform .35s ease' : ''}"
-        @pointerdown=${(e: PointerEvent) => this.onDrag(e, node.key)}>
+        @pointerdown=${(e: PointerEvent) => this.onDrag(e, node.key)}
+        @dblclick=${() => this.startEdit(node.key)}>
       <rect class="shape" width=${p.width} height=${p.height} rx=${round}
         style="fill:var(--war-color-surface);stroke:${ring || 'var(--war-color-border)'};stroke-width:${ring ? 3 : 1};${node.vacant ? 'stroke-dasharray:5 3;' : ''}${this.dragging === node.key ? 'opacity:.5;' : ''}"></rect>
       <rect width="5" height=${p.height - round} x=${rtl ? p.width - 5 : 0} y=${round / 2} style="fill:${node.vacant ? 'var(--war-color-border)' : this.fill(mark, index)}"></rect>
@@ -1090,12 +1487,18 @@ export class WarOrgChart extends WarChartElement {
       }
       ${
         text
-          ? lines.slice(0, detail ? 4 : 1).map(
-              (line, i) =>
-                svg`<text part=${i === 0 ? 'node-name' : 'node-title'} aria-hidden="true" x=${showAvatar ? textX : p.width / 2} y=${p.height / 2 + (i - (Math.min(lines.length, detail ? 4 : 1) - 1) / 2) * 14}
+          ? lines.slice(0, detail ? 4 : 1).map((line, i) => {
+              const shown = Math.min(lines.length, detail ? 4 : 1);
+              const step = 14 * Math.max(1, this.lineHeight);
+              const offset = (i - (shown - 1) / 2) * step;
+              const weight = i === 0 ? 700 : 400;
+              if (vertical)
+                return svg`<text class="vertical-label" writing-mode="vertical-rl" part=${i === 0 ? 'node-name' : 'node-title'} aria-hidden="true" x=${p.width / 2 - offset} y=${10}
+                  dominant-baseline="central" style="font-size:${i === 0 ? 12 : 10.5}px;font-weight:${weight};fill:var(--war-color-on-surface);${i ? 'opacity:.75' : ''}">${clip(line, p.height - 14, i ? 5.6 : 6.4)}</text>`;
+              return svg`<text part=${i === 0 ? 'node-name' : 'node-title'} aria-hidden="true" x=${showAvatar ? textX : p.width / 2} y=${p.height / 2 + offset}
                   text-anchor=${showAvatar ? (rtl ? 'end' : 'start') : 'middle'} dominant-baseline="central"
-                  style="font-size:${i === 0 ? 12 : 10.5}px;font-weight:${i === 0 ? 700 : 400};fill:var(--war-color-on-surface);${i ? 'opacity:.75' : ''}">${clip(line, p.width - (showAvatar ? 58 : 16), i ? 5.6 : 6.4)}</text>`,
-            )
+                  style="font-size:${i === 0 ? 12 : 10.5}px;font-weight:${weight};fill:var(--war-color-on-surface);${i ? 'opacity:.75' : ''}">${clip(line, p.width - (showAvatar ? 58 : 16), i ? 5.6 : 6.4)}</text>`;
+            })
           : ''
       }
       ${
@@ -1105,7 +1508,33 @@ export class WarOrgChart extends WarChartElement {
       }
       ${diff ? svg`<text aria-hidden="true" x=${p.width / 2} y="-4" text-anchor="middle" style="font-size:9px;fill:var(--war-color-on-surface)">${diff === 'added' ? 'new' : 'moved'}</text>` : ''}
       ${span ? svg`<text aria-hidden="true" x=${p.width / 2} y=${p.height + 11} text-anchor="middle" style="font-size:9px;fill:var(--war-color-danger)">${span}</text>` : ''}
-      ${stackedKids}${button}
+      ${gap ? svg`<text aria-hidden="true" x=${p.width / 2} y=${p.height + (span ? 22 : 11)} text-anchor="middle" style="font-size:9px;fill:var(--war-color-warning)">no successor</text>` : ''}
+      ${stackedKids}${button}${actionButtons}
+      ${
+        this.editing === node.key
+          ? svg`<foreignObject x="4" y=${p.height / 2 - 13} width=${p.width - 8} height="26">
+              <input class="inline-edit" aria-label="Name of ${mark.label}" .value=${this.nameOf(node)}
+                @pointerdown=${(e: Event) => e.stopPropagation()}
+                @click=${(e: Event) => e.stopPropagation()}
+                @dblclick=${(e: Event) => e.stopPropagation()}
+                @keydown=${(e: KeyboardEvent) => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter')
+                    this.finishEdit(
+                      node.key,
+                      (e.target as HTMLInputElement).value,
+                    );
+                  else if (e.key === 'Escape')
+                    this.finishEdit(node.key, undefined);
+                }}
+                @blur=${(e: Event) =>
+                  this.finishEdit(
+                    node.key,
+                    (e.target as HTMLInputElement).value,
+                  )}>
+            </foreignObject>`
+          : ''
+      }
     </g>`;
   }
 
@@ -1128,6 +1557,164 @@ export class WarOrgChart extends WarChartElement {
         : '';
   }
 
+  /** Pages a print of the whole chart needs; `fit` puts everything on one page. */
+  getPrintPages(
+    options: Parameters<typeof printPages>[1] = {},
+  ): WarOrgChartPage[] {
+    if (!this.layout) this.plan();
+    return printPages(
+      { width: this.layout?.width ?? 0, height: this.layout?.height ?? 0 },
+      options,
+    );
+  }
+
+  /** The links of the configured `actions` for one person; actions whose field is empty are left out. */
+  getActionLinks(key: string): { id: string; label: string; href: string }[] {
+    const node = this.node(key);
+    if (!node) return [];
+    return (this.actions ?? []).flatMap((action) => {
+      const raw = field(node.raw, action.field);
+      const value =
+        typeof raw === 'string' || typeof raw === 'number'
+          ? String(raw).trim()
+          : '';
+      if (!value) return [];
+      const href = action.href
+        ? action.href(value)
+        : `${action.scheme ?? 'mailto'}:${value}`;
+      return [{ id: action.id, label: action.label, href }];
+    });
+  }
+
+  /**
+   * Runs one action. `war-action` is cancelable; unless it is cancelled the
+   * host's link is opened. The library sends nothing anywhere itself.
+   */
+  runAction(key: string, id: string): boolean {
+    const link = this.getActionLinks(key).find((item) => item.id === id);
+    if (!link) return false;
+    if (this.emit('action', { key, id, href: link.href }, { cancelable: true }))
+      this.ownerDocument.defaultView?.open(link.href, '_self');
+    return true;
+  }
+
+  /** Rows of the table view, filtered and sorted; the chart and table share the same records. */
+  getTableRows(
+    options: {
+      sort?: { field: string; dir: 'asc' | 'desc' };
+      filter?: string;
+    } = {},
+  ): Record<string, unknown>[] {
+    const sort = options.sort ?? this.tableSort;
+    const query = (options.filter ?? this.tableFilter).trim().toLowerCase();
+    const columns = this.columnsOf();
+    let rows = this.getRecords().filter(
+      (row) =>
+        !query ||
+        columns.some((c) =>
+          warOrgChartText(row[c]).toLowerCase().includes(query),
+        ),
+    );
+    if (sort) {
+      const sign = sort.dir === 'desc' ? -1 : 1;
+      rows = [...rows].sort(
+        (a, b) =>
+          sign *
+          warOrgChartText(a[sort.field]).localeCompare(
+            warOrgChartText(b[sort.field]),
+            undefined,
+            { numeric: true },
+          ),
+      );
+    }
+    return rows;
+  }
+
+  private columnsOf(): string[] {
+    return this.tableColumns ?? [this.labelField, this.titleField];
+  }
+
+  /** Edits one cell of the table view; the chart redraws from the same records. */
+  editCell(key: string, column: string, value: string): boolean {
+    if (!this.node(key) || column === this.idField) return false;
+    this.edit(key, { [column]: value });
+    return true;
+  }
+
+  /** Sorts the table view by a column; the same column again flips the direction. */
+  sortTable(column: string): void {
+    const same = this.tableSort?.field === column;
+    this.tableSort = {
+      field: column,
+      dir: same && this.tableSort?.dir === 'asc' ? 'desc' : 'asc',
+    };
+  }
+
+  private tablePanel() {
+    const columns = this.columnsOf();
+    const rows = this.getTableRows();
+    return html`<table
+      class="org-table"
+      part="table-view"
+      aria-label="Chart data"
+    >
+      <thead>
+        <tr>
+          ${columns.map(
+            (c) =>
+              html`<th
+                scope="col"
+                aria-sort=${
+                  this.tableSort?.field === c
+                    ? this.tableSort.dir === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+              >
+                <button type="button" @click=${() => this.sortTable(c)}>
+                  ${c}
+                </button>
+              </th>`,
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((row) => {
+          const key = String(row[this.idField]);
+          return html`<tr
+            data-key=${key}
+            aria-selected=${String(this.selected.includes(key))}
+            @click=${() => (this.selected = [key])}
+          >
+            ${columns.map(
+              (c) =>
+                html`<td>
+                  <input
+                    aria-label="${c} of ${key}"
+                    .value=${warOrgChartText(row[c])}
+                    @change=${(e: Event) =>
+                      this.editCell(
+                        key,
+                        c,
+                        (e.target as HTMLInputElement).value,
+                      )}
+                  />
+                </td>`,
+            )}
+          </tr>`;
+        })}
+      </tbody>
+    </table>`;
+  }
+
+  override render() {
+    const chart = super.render();
+    return this.tableView
+      ? html`<div class="org-split">${chart}${this.tablePanel()}</div>`
+      : chart;
+  }
+
   /** Places the shown nodes; runs before every render. */
   private plan(): void {
     const keys = new Set(this.visible().map((m) => m.key));
@@ -1145,6 +1732,7 @@ export class WarOrgChart extends WarChartElement {
         size: (n) => this.sizeOf(n),
         kids: (n) => this.shownKids(n, base).filter((k) => keys.has(k.key)),
         padding: 24,
+        radial: this.layoutMode === 'radial',
       },
     );
     this.layout = layout;
@@ -1166,8 +1754,22 @@ export class WarOrgChart extends WarChartElement {
               (this.layout?.height ?? 160) * this.effectiveZoomRaw() + 8,
             ),
           );
-    this.lastBox = { width: box.width, height };
+    this.lastBox = { width: box.width, height: height + this.stripHeight() };
     return this.lastBox;
+  }
+
+  private stripHeight(): number {
+    return this.summary ? 26 : 0;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (this.editing && changed.has('editing')) {
+      const input =
+        this.renderRoot.querySelector<HTMLInputElement>('.inline-edit');
+      input?.focus?.();
+      input?.select?.();
+    }
   }
 
   private effectiveZoomRaw(): number {
@@ -1184,7 +1786,7 @@ export class WarOrgChart extends WarChartElement {
     const z = this.effectiveZoom();
     const [ox, oy] = this.origin();
     const tx = ox + (this.autoFit ? 0 : this.pan[0]);
-    const ty = oy + (this.autoFit ? 0 : this.pan[1]);
+    const ty = oy + (this.autoFit ? 0 : this.pan[1]) + this.stripHeight();
     const at = new Map(layout.placed.map((p) => [p.node.key, p]));
     const lit = this.highlightKeys;
     const edges = layout.placed.flatMap((p) =>
@@ -1193,7 +1795,7 @@ export class WarOrgChart extends WarChartElement {
         .map((k) => {
           const child = at.get(k.key)!;
           const hot = lit.includes(p.node.key) && lit.includes(k.key);
-          return svg`<path part="connector" aria-hidden="true" d=${connectorPath(p, child, this.connectorStyle, this.orientation, rtl)}
+          return svg`<path part="connector" aria-hidden="true" d=${connectorPath(p, child, this.layoutMode === 'radial' ? 'straight' : this.connectorStyle, this.orientation, rtl)}
             style="fill:none;stroke:${hot ? 'var(--war-color-primary)' : 'var(--war-color-border)'};stroke-width:${hot ? 3 : 1.5}"></path>`;
         }),
     );
@@ -1231,18 +1833,97 @@ export class WarOrgChart extends WarChartElement {
             <text x=${vertical ? 4 : start + 4} y=${vertical ? start + 10 : 10} style="font-size:9px;fill:var(--war-color-on-surface);opacity:.6">${name}</text></g>`;
         })
       : [];
+    const regions = this.groupField
+      ? [
+          ...new Set(
+            layout.placed.map((p) => str(field(p.node.raw, this.groupField))),
+          ),
+        ]
+          .filter(Boolean)
+          .map((name) => {
+            const mine = layout.placed.filter(
+              (p) => str(field(p.node.raw, this.groupField)) === name,
+            );
+            const x1 = Math.min(...mine.map((p) => p.x)) - 10;
+            const y1 = Math.min(...mine.map((p) => p.y)) - 18;
+            const x2 = Math.max(...mine.map((p) => p.x + p.width)) + 10;
+            const y2 = Math.max(...mine.map((p) => p.y + p.height)) + 10;
+            return svg`<g part="group" role="group" aria-label=${`Group ${name}`}>
+              <rect x=${x1} y=${y1} width=${x2 - x1} height=${y2 - y1} rx="10" style="fill:var(--war-color-on-surface);fill-opacity:.04;stroke:var(--war-color-border);stroke-width:1.5;stroke-dasharray:6 4"></rect>
+              <text x=${x1 + 8} y=${y1 + 12} style="font-size:10px;font-weight:700;fill:var(--war-color-on-surface);opacity:.7">${name}</text></g>`;
+          })
+      : [];
     const cards = marks.flatMap((mark, i) => {
       const p = at.get(mark.key);
       return p ? [this.mark(mark, i, this.card(mark, i, p, z))] : [];
     });
     const out: SVGTemplateResult[] = [
       svg`<rect width=${box.width} height=${box.height} fill="transparent" style="cursor:${this.dragging ? 'grabbing' : 'grab'}" @pointerdown=${(e: PointerEvent) => this.onPan(e)}></rect>`,
-      svg`<g style="transform:translate(${tx}px,${ty}px) scale(${z});transform-origin:0 0;${this.animated ? 'transition:transform .35s ease' : ''}">${bands}${edges}${dotted}${cards}</g>`,
+      svg`<g style="transform:translate(${tx}px,${ty}px) scale(${z});transform-origin:0 0;${this.animated ? 'transition:transform .35s ease' : ''}">${bands}${regions}${edges}${dotted}${cards}</g>`,
     ];
+    if (this.summary) out.push(this.summaryView(box));
+    if (this.detailPanel && this.selected[0]) {
+      const panel = this.detailView(this.selected[0], box);
+      if (panel) out.push(panel);
+    }
+    if (this.tourIndex >= 0) out.push(this.tourView(box));
     if (this.controls) out.push(this.controlsView(box));
     if (this.minimap) out.push(this.minimapView(layout, box, z, tx, ty));
     if (this.breadcrumbs) out.push(this.crumbs());
     return out;
+  }
+
+  private summaryView(box: ChartBox): SVGTemplateResult {
+    const totals = this.getSummary();
+    const labels: Record<WarOrgChartSummaryItem, string> = {
+      people: 'People',
+      vacant: 'Vacant',
+      levels: 'Levels',
+      span: 'Widest span',
+    };
+    const items = this.summaryItems ?? ['people', 'vacant', 'levels', 'span'];
+    const width = Math.min(130, (box.width - 16) / Math.max(1, items.length));
+    return svg`<g part="summary" role="group" aria-label="Summary">${items.map(
+      (item, i) =>
+        svg`<g transform="translate(${8 + i * width} 4)"><rect width=${width - 6} height="20" rx="4" style="fill:var(--war-color-on-surface);fill-opacity:.06"></rect>
+          <text x="6" y="14" style="font-size:10px;fill:var(--war-color-on-surface)">${labels[item]}: <tspan style="font-weight:700">${totals[item]}</tspan></text></g>`,
+    )}</g>`;
+  }
+
+  private detailView(
+    key: string,
+    box: ChartBox,
+  ): SVGTemplateResult | undefined {
+    const node = this.node(key);
+    if (!node) return undefined;
+    const boss = node.parent ? this.node(node.parent) : undefined;
+    const lines = this.detailTemplate
+      ? this.detailTemplate(node.raw)
+      : [
+          this.nameOf(node),
+          node.vacant ? 'Vacant position' : this.titleOf(node),
+          ...(this.fields ?? []).map((f) => `${f}: ${str(field(node.raw, f))}`),
+          boss && boss.key !== '__root__'
+            ? `Reports to ${this.nameOf(boss)}`
+            : 'Top of the chart',
+          `${this.reportsOf(node).length} direct reports, ${Math.max(0, node.count - 1)} in all`,
+          ...this.getActionLinks(key).map(
+            (link) => `${link.label}: ${link.href}`,
+          ),
+        ];
+    const shown = lines.filter(Boolean).slice(0, 8);
+    const height = 12 + shown.length * 15;
+    return svg`<g part="detail" role="region" aria-label=${`Details of ${this.nameOf(node)}`} transform="translate(8 ${box.height - height - 8})">
+      <rect width="230" height=${height} rx="6" style="fill:var(--war-color-surface);stroke:var(--war-color-border)"></rect>
+      ${shown.map((line, i) => svg`<text x="10" y=${18 + i * 15} style="font-size:${i ? 10.5 : 12}px;font-weight:${i ? 400 : 700};fill:var(--war-color-on-surface)">${clip(line, 214, i ? 5.6 : 6.4)}</text>`)}</g>`;
+  }
+
+  private tourView(box: ChartBox): SVGTemplateResult {
+    const step = this.tourSteps[this.tourIndex]!;
+    const label = `${this.tourIndex + 1} of ${this.tourSteps.length}: ${step.text ?? this.nameOf(this.node(step.key)!)}`;
+    return svg`<g part="tour" role="status" transform="translate(8 ${box.height - 30})">
+      <rect width=${Math.min(box.width - 16, label.length * 6.2 + 20)} height="22" rx="6" style="fill:var(--war-color-primary)"></rect>
+      <text x="10" y="15" style="font-size:11px;fill:var(--war-color-surface)">${label}</text></g>`;
   }
 
   private controlsView(box: ChartBox): SVGTemplateResult {

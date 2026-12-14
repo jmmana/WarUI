@@ -98,6 +98,7 @@ export class WarGridComponent {
   readonly caption = input<NativeGrid['caption']>();
   readonly description = input<NativeGrid['description']>();
   readonly announce = input<NativeGrid['announce']>();
+  readonly access = input<NativeGrid['access']>();
   readonly validation = input<NativeGrid['validation']>();
   readonly toolbar = input<NativeGrid['toolbar']>();
   readonly statusBar = input<NativeGrid['statusBar']>();
@@ -222,6 +223,7 @@ export class WarGridComponent {
     this.forward(this.caption, (e, value) => (e.caption = value));
     this.forward(this.description, (e, value) => (e.description = value));
     this.forward(this.announce, (e, value) => (e.announce = value));
+    this.forward(this.access, (e, value) => (e.access = value));
     this.forward(this.validation, (e, value) => (e.validation = value));
     this.forward(this.toolbar, (e, value) => (e.toolbar = value));
     this.forward(this.statusBar, (e, value) => (e.statusBar = value));

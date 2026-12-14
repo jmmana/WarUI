@@ -32,6 +32,35 @@ export interface WarGridSpreadsheetOptions {
   readonly fillHandle?: boolean;
   /** Copied text that looks like a formula gets a leading quote. Defaults to true. */
   readonly formulaGuard?: boolean;
+  /** Ctrl/Cmd+click on a header selects the whole column; Shift extends. Defaults to true. */
+  readonly headerSelect?: boolean;
+  /** Keeps a drag or Shift+arrow range on one axis: its rows or its columns. */
+  readonly axis?: 'rows' | 'columns';
+  /** Scrolls the grid while a drag is near its edge. `speed` is pixels per move. */
+  readonly autoScroll?:
+    boolean | { readonly edge?: number; readonly speed?: number };
+  /** Draws one outline around the range, with a thicker edge on its corner (class `wg-range-edge-*`). */
+  readonly marquee?: boolean;
+  /** Marks the headers of the columns in the range (class `wg-range-head`). */
+  readonly highlightHeaders?: boolean;
+  /** Speaks the range after each change in a polite live region. */
+  readonly announce?: boolean;
+  /** Copy adds an HTML table, and paste reads one, for Excel and Google Sheets. Defaults to true. */
+  readonly interop?: boolean;
+}
+
+/** The range from code (`<war-grid>.rangeApi`). Rows and columns are counted from 0. */
+export interface WarGridRangeApi {
+  select(range: {
+    readonly top: number;
+    readonly left: number;
+    readonly bottom?: number;
+    readonly right?: number;
+  }): void;
+  /** The selected rows and columns, or undefined when nothing is selected. */
+  get():
+    { rowIds: readonly string[]; columnIds: readonly string[] } | undefined;
+  clear(): void;
 }
 
 export interface WarGridRangeDetail {
@@ -75,6 +104,10 @@ export interface SpreadsheetHost {
   ) => void;
   readonly changed: (range: WarGridRangeDetail | undefined) => void;
   readonly summaryText: (range: WarGridRangeDetail) => string;
+  /** Receives the range API once mounted. */
+  readonly expose?: (api: WarGridRangeApi | undefined) => void;
+  /** Header names of the columns, for announcements. */
+  readonly columnLabel?: (columnId: string) => string;
 }
 
 interface Point {
@@ -122,6 +155,11 @@ export function mountElementSpreadsheet(
   summary.hidden = true;
   frame.append(summary);
 
+  const speaker = doc.createElement('div');
+  speaker.className = 'wg-sr-only wg-range-live';
+  speaker.setAttribute('role', 'status');
+  if (options.announce) frame.append(speaker);
+
   const handle = doc.createElement('span');
   handle.className = 'wg-fill-handle';
   handle.setAttribute('aria-hidden', 'true');
@@ -160,6 +198,20 @@ export function mountElementSpreadsheet(
           col <= at.right;
         if (cell.classList.contains('wg-range') !== inside)
           cell.classList.toggle('wg-range', inside);
+        if (options.marquee) {
+          const edge = (name: string, on: boolean) =>
+            cell.classList.toggle(`wg-range-edge-${name}`, !!many && on);
+          const within =
+            !!at &&
+            row >= at.top &&
+            row <= at.bottom &&
+            col >= at.left &&
+            col <= at.right;
+          edge('top', within && row === at?.top);
+          edge('bottom', within && row === at?.bottom);
+          edge('start', within && col === at?.left);
+          edge('end', within && col === at?.right);
+        }
         const to = filling?.to;
         const preview =
           !!to &&
@@ -186,6 +238,14 @@ export function mountElementSpreadsheet(
       }
     }
     if (!at) handle.remove();
+    if (options.highlightHeaders)
+      for (const head of frame.querySelectorAll<HTMLElement>('.wg-hcell')) {
+        const col = Number(head.dataset['col']);
+        head.classList.toggle(
+          'wg-range-head',
+          !!many && col >= at.left && col <= at.right,
+        );
+      }
   };
   const report = () => {
     paint();
@@ -195,8 +255,13 @@ export function mountElementSpreadsheet(
       : 0;
     if (!current || cells < 2) {
       summary.hidden = true;
+      if (options.announce) speaker.textContent = '';
       host.changed(undefined);
       return;
+    }
+    if (options.announce) {
+      const label = (id: string) => host.columnLabel?.(id) ?? id;
+      speaker.textContent = `${current.rowIds.length} rows, ${current.columnIds.length} columns, ${cells} cells: ${label(current.columnIds[0]!)} to ${label(current.columnIds.at(-1)!)}`;
     }
     let sum = 0;
     let count = 0;
@@ -255,6 +320,26 @@ export function mountElementSpreadsheet(
       handle.releasePointerCapture?.(event.pointerId);
       return;
     }
+    const head = (event.target as Element | null)?.closest<HTMLElement>(
+      '.wg-hcell',
+    );
+    if (
+      head &&
+      (event.ctrlKey || event.metaKey) &&
+      options.headerSelect !== false
+    ) {
+      const col = Number(head.dataset['col']);
+      const last = host.rowIds().length - 1;
+      if (last < 0 || Number.isNaN(col)) return;
+      event.preventDefault();
+      anchor =
+        event.shiftKey && anchor
+          ? { row: 0, col: anchor.col }
+          : { row: 0, col };
+      focus = { row: last, col };
+      report();
+      return;
+    }
     const point = pointOf(event.target);
     if (!point) return;
     // Shift+click would otherwise select page text.
@@ -264,7 +349,27 @@ export function mountElementSpreadsheet(
     dragging = true;
     report();
   };
+  const onAxis = (point: Point): Point =>
+    !anchor
+      ? point
+      : options.axis === 'rows'
+        ? { row: point.row, col: anchor.col }
+        : options.axis === 'columns'
+          ? { row: anchor.row, col: point.col }
+          : point;
+  const scroll = (event: PointerEvent) => {
+    if (!dragging || !options.autoScroll) return;
+    const own = options.autoScroll === true ? {} : options.autoScroll;
+    const edge = own.edge ?? 24;
+    const speed = own.speed ?? 24;
+    const box = grid.getBoundingClientRect();
+    if (event.clientY > box.bottom - edge) grid.scrollTop += speed;
+    else if (event.clientY < box.top + edge) grid.scrollTop -= speed;
+    if (event.clientX > box.right - edge) grid.scrollLeft += speed;
+    else if (event.clientX < box.left + edge) grid.scrollLeft -= speed;
+  };
   const over = (event: PointerEvent) => {
+    scroll(event);
     const point = pointOf(event.target);
     if (filling && point) {
       filling.to = stretch(filling.from, point);
@@ -275,7 +380,7 @@ export function mountElementSpreadsheet(
     if (!point || (point.row === focus?.row && point.col === focus?.col))
       return;
     doc.getSelection()?.removeAllRanges();
-    focus = point;
+    focus = onAxis(point);
     report();
   };
   /** Selects the target box and writes the cells outside the source box. */
@@ -465,7 +570,7 @@ export function mountElementSpreadsheet(
           next = step(next);
         }
       }
-      focus = next;
+      focus = onAxis(next);
       event.preventDefault();
       event.stopPropagation();
       report();
@@ -572,6 +677,8 @@ export function mountElementSpreadsheet(
     if (text === undefined || inEditor(event.target)) return;
     event.preventDefault();
     event.clipboardData?.setData('text/plain', text);
+    if (options.interop !== false)
+      event.clipboardData?.setData('text/html', htmlTable(text));
   };
   const cut = (event: ClipboardEvent) => {
     if (options.cut === false || !range() || inEditor(event.target)) return;
@@ -581,9 +688,12 @@ export function mountElementSpreadsheet(
   };
   const paste = (event: ClipboardEvent) => {
     if (options.paste === false || inEditor(event.target)) return;
-    const block = parseClipboardTsv(
-      event.clipboardData?.getData('text/plain') ?? '',
-    );
+    const plain = event.clipboardData?.getData('text/plain') ?? '';
+    const html =
+      options.interop !== false && !plain
+        ? (event.clipboardData?.getData('text/html') ?? '')
+        : '';
+    const block = html ? tableCells(html, doc) : parseClipboardTsv(plain);
     const point = box();
     const start = point ? { row: point.top, col: point.left } : activePoint();
     if (!block.length || !start) return;
@@ -625,6 +735,25 @@ export function mountElementSpreadsheet(
     write(pasted);
   };
 
+  host.expose?.({
+    select(next) {
+      const rows = host.rowIds().length;
+      const columns = host.columnIds().length;
+      if (!rows || !columns) return;
+      const clamp = (n: number, max: number) => Math.max(0, Math.min(n, max));
+      anchor = {
+        row: clamp(next.top, rows - 1),
+        col: clamp(next.left, columns - 1),
+      };
+      focus = {
+        row: clamp(next.bottom ?? next.top, rows - 1),
+        col: clamp(next.right ?? next.left, columns - 1),
+      };
+      report();
+    },
+    get: () => range(),
+    clear: clearRange,
+  });
   const observer = new (doc.defaultView ?? window).MutationObserver(paint);
   observer.observe(grid, {
     subtree: true,
@@ -652,6 +781,37 @@ export function mountElementSpreadsheet(
     frame.removeEventListener('dblclick', doubleClick, true);
     frame.removeEventListener('paste', paste, true);
     summary.remove();
+    speaker.remove();
     handle.remove();
+    host.expose?.(undefined);
   };
+}
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** The tab-separated block as an HTML table, which Excel and Google Sheets keep as cells. */
+function htmlTable(tsv: string): string {
+  const lines = parseClipboardTsv(tsv);
+  return `<table>${lines
+    .map(
+      (line) =>
+        `<tr>${line
+          .map((cell) => `<td>${escapeHtml(cell).replace(/\n/g, '<br>')}</td>`)
+          .join('')}</tr>`,
+    )
+    .join('')}</table>`;
+}
+
+/** The cell texts of the first table in some HTML, read inertly: nothing is rendered or run. */
+function tableCells(html: string, doc: Document): string[][] {
+  const template = doc.createElement('template');
+  template.innerHTML = html;
+  return Array.from(template.content.querySelectorAll('tr')).map((tr) =>
+    Array.from(tr.querySelectorAll('td, th')).map((cell) => {
+      for (const br of Array.from(cell.querySelectorAll('br')))
+        br.replaceWith('\n');
+      return cell.textContent ?? '';
+    }),
+  );
 }

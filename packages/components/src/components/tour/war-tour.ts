@@ -1338,8 +1338,29 @@ export class WarTour extends WarKitElement {
     });
   }
 
+  /** Local facts for debugging; nothing is sent anywhere. */
+  diagnostics(): {
+    step: number;
+    steps: number;
+    renderMs: number;
+    warnings: string[];
+  } {
+    return {
+      step: this.getState().index,
+      steps: this.steps.length,
+      renderMs: Math.round(this.getDiagnostics().lastRenderMs * 10) / 10,
+      warnings: this.validate(),
+    };
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    // Set through the CSSOM, which a strict content policy allows.
+    const surface = this.renderRoot.querySelector<HTMLElement>('.layer');
+    surface?.style.setProperty('--_ms', `${this.duration}ms`);
+    surface?.style.setProperty('--_ease', this.easing);
+    const timer = this.renderRoot.querySelector<HTMLElement>('.timer');
+    timer?.style.setProperty('--_timer', `${timer.dataset['ms']}ms`);
     if (changed.has('persistKey')) this.memory = null;
     if (changed.has('discovery') && this.isConnected) this.armDiscovery();
     // `open` set from markup or a binding starts the tour, and ends it.
@@ -1641,7 +1662,7 @@ export class WarTour extends WarKitElement {
           ? html`<div
               class="timer"
               ?data-held=${this.held}
-              style="--_timer:${step.delay ?? this.delay}ms"
+              data-ms=${step.delay ?? this.delay}
             ></div>`
           : nothing
       }
@@ -1755,7 +1776,6 @@ export class WarTour extends WarKitElement {
     return html`<div
       class="layer ${this.animation && !this.reduced ? 'animate' : ''}"
       popover="manual"
-      style="--_ms:${this.duration}ms;--_ease:${this.easing}"
     >
       <svg part="overlay" aria-hidden="true">
         ${

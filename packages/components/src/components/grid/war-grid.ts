@@ -17,6 +17,7 @@ import {
   type WarGridChanges,
   type WarGridChangesOptions,
   type WarGridChromeState,
+  type WarGridAccessOptions,
   type WarGridCommand,
   type WarGridCommandPaletteOptions,
   type WarGridExportFormat,
@@ -67,6 +68,7 @@ export type {
   WarGridChanges,
   WarGridChangesOptions,
   WarGridChromeState,
+  WarGridAccessOptions,
   WarGridCommand,
   WarGridCommandPaletteOptions,
   WarGridExportFormat,
@@ -273,6 +275,8 @@ export class WarGrid extends WarGridBase {
   declare description: string | undefined;
   /** Speaks sort and filter changes in a polite live region. */
   declare announce: boolean;
+  /** Keyboard model, announcer, forced colors, target size and shortcut help. */
+  declare access: WarGridAccessOptions | undefined;
   /** Cells starting with `=` are calculated; the engine loads on demand. */
   declare formulas: boolean | WarGridFormulaOptions | undefined;
   /** Summarizes the rows over row and column fields; loads on demand. */

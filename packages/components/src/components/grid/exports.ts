@@ -27,6 +27,7 @@ export {
   type WarGridCommand,
   type WarGridCommandPaletteOptions,
   type WarGridExportFormat,
+  type WarGridAccessOptions,
   type WarGridExportOptions,
   type WarGridMenuOptions,
   type WarGridPersistenceOptions,

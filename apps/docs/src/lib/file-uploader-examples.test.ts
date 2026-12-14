@@ -39,3 +39,16 @@ describe('WarFileUploader examples', () => {
     }
   });
 });
+
+describe('FILEU-A10-F03 Angular integration', () => {
+  it('has a demo with a reactive form, outputs and an Angular source', () => {
+    const demo = demos['FILEU-A10-F03']!;
+    expect(demo.setup).toBeTypeOf('function');
+    expect(demo.actions?.map((a) => a.label)).toEqual([
+      'Add through the Angular component',
+      'Finish the uploads (updates the form)',
+    ]);
+    expect(demo.sources?.angular).toContain('[formControl]');
+    expect(demo.sources?.angular).toContain('(filesAdd)');
+  });
+});

@@ -8,7 +8,18 @@ export {
   type WarGridRef,
 } from './war-grid.js';
 export { useWarGrid, type UseWarGridResult } from './use-war-grid.js';
+export {
+  useWarChatStream,
+  type UseWarChatStreamResult,
+  type WarChatStreamHost,
+} from './use-war-chat-stream.js';
+export {
+  WarDiagram,
+  type WarDiagramHandle,
+  type WarDiagramProps,
+} from './war-diagram.js';
 export { WarSpinner, type WarSpinnerProps } from './war-spinner.js';
+export { useMasonry, type UseMasonryResult } from './use-masonry.js';
 export {
   useSpinner,
   type SpinnerTask,
@@ -24,3 +35,11 @@ export {
 } from './war-ui-config.js';
 export { WarSelect, type WarSelectProps } from './generated/WarSelect.js';
 export * from './jsx-cells.js';
+export {
+  WarToasterProvider,
+  useToast,
+  useToasterState,
+  type UseToastResult,
+  type WarToasterProviderProps,
+} from './use-toast.js';
+export { useAppBar, type WarAppBarRef } from './use-app-bar.js';

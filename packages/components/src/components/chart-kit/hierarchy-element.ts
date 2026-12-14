@@ -5,7 +5,7 @@ import {
   type PropertyDeclarations,
   type SVGTemplateResult,
 } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
+import { cssomStyle } from '../../base/cssom-style.js';
 import {
   field,
   seriesColor,
@@ -692,7 +692,7 @@ export abstract class WarHierarchyElement extends WarChartElement {
     const target = toNumber(field(mark.raw, this.targetField));
     const strong = this.emphasis.includes(mark.key);
     const missed = target !== null && mark.value < target;
-    return svg`<g style=${styleMap({
+    return svg`<g style=${cssomStyle({
       opacity: hit ? '1' : '0.25',
       '--node-stroke':
         strong || missed || this.isAnomaly(mark.key)
@@ -732,7 +732,10 @@ export abstract class WarHierarchyElement extends WarChartElement {
     const crumbs = this.pathOf(this.rootKey);
     const hovered = this.lineage && this.active ? this.pathOf(this.active) : [];
     const chosen = this.nodes.get(this.selected.at(-1) ?? '');
-    const box = 'font-size:0.85em;margin-block:0.25rem';
+    const box = cssomStyle({
+      'font-size': '0.85em',
+      'margin-block': '0.25rem',
+    });
     return html`${
       root
         ? html`<nav part="breadcrumb" aria-label=${this.text.back} style=${box}>
@@ -787,7 +790,7 @@ export abstract class WarHierarchyElement extends WarChartElement {
                 .map(([k, v]) => [k, String(v as string)]),
             ].map(
               ([k, v]) =>
-                html`<dt style="font-weight:600">${k}</dt>
+                html`<dt class="strong">${k}</dt>
                   <dd><bdi>${v}</bdi></dd>`,
             )}
           </dl>`

@@ -1,7 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { BuiltinButtonIntent } from './button-colors.js';
 
-export const BUTTON_INTENT_ICONS: Readonly<Record<BuiltinButtonIntent, string>> = {
+export const BUTTON_INTENT_ICONS: Readonly<
+  Record<BuiltinButtonIntent, string>
+> = {
   primary: 'M12 5v14M5 12h14',
   secondary: 'M4 7h16M4 12h16M4 17h10',
   neutral: 'M5 12h14',
@@ -11,7 +13,7 @@ export const BUTTON_INTENT_ICONS: Readonly<Record<BuiltinButtonIntent, string>> 
   info: 'M12 10v6m0-8h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
 };
 
-const NAMED_START_ICONS: ReadonlyMap<string, string> = new Map([
+const NAMED_START_ICONS: Map<string, string> = new Map([
   ...Object.entries(BUTTON_INTENT_ICONS),
   ['plus', 'M12 5v14M5 12h14'],
   ['add', 'M12 5v14M5 12h14'],
@@ -66,4 +68,22 @@ export function renderButtonStartGraphic(
     ? BUTTON_INTENT_ICONS[resolvedIntent as BuiltinButtonIntent]
     : undefined;
   return path ? renderSvgPath(path) : nothing;
+}
+
+/** Add named icons (SVG path data) that every button can use by name. */
+export function registerButtonIcons(
+  icons: Readonly<Record<string, string>>,
+): void {
+  for (const [name, path] of Object.entries(icons))
+    NAMED_START_ICONS.set(name, path);
+}
+
+/** True when `name` resolves to a built-in or registered icon. */
+export function hasButtonIcon(name: string): boolean {
+  return NAMED_START_ICONS.has(name);
+}
+
+/** Number of icon definitions shared by all buttons. */
+export function buttonIconCount(): number {
+  return NAMED_START_ICONS.size;
 }

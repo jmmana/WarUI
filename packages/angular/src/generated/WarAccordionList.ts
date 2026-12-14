@@ -8,11 +8,174 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAccordionAriaMessages,
+  WarAccordionAutoExpand,
+  WarAccordionCollatorOptions,
+  WarAccordionContentDirMode,
+  WarAccordionDirection,
+  WarAccordionDragHandle,
+  WarAccordionEnvironment,
+  WarAccordionFallbackLocales,
+  WarAccordionFilterCombine,
+  WarAccordionFilterPredicate,
+  WarAccordionFocusOnRemove,
+  WarAccordionGroupBy,
+  WarAccordionGroupConfig,
+  WarAccordionGroupOrder,
+  WarAccordionGuard,
+  WarAccordionHeaderMetadata,
+  WarAccordionHeaderTextOverflow,
+  WarAccordionHeaderWrap,
+  WarAccordionItem,
+  WarAccordionMatchMode,
+  WarAccordionMessages,
+  WarAccordionMetaFormat,
+  WarAccordionMissingMessageHandler,
+  WarAccordionMountStrategy,
+  WarAccordionOrientation,
+  WarAccordionPersistence,
+  WarAccordionReorderAnnouncements,
+  WarAccordionSSRMountStrategy,
+  WarAccordionSearchScope,
+  WarAccordionSlotRenderer,
+  WarAccordionSortCompare,
+  WarAccordionSortDirection,
+  WarAccordionTestIds,
+  WarAccordionThemeName,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  showItemCount?: boolean;
+  sortBy?: string;
+  sortDirection?: WarAccordionSortDirection;
+  sortLocale?: string;
+  sortCollatorOptions?: WarAccordionCollatorOptions;
+  sortCompare?: WarAccordionSortCompare | undefined;
+  itemContentDirMode?: WarAccordionContentDirMode;
+  headerMeta?: WarAccordionHeaderMetadata;
+  metaFormat?: WarAccordionMetaFormat;
+  numberingSystem?: string;
+  calendar?: string;
+  writingModeAware?: boolean;
+  fallbackLocales?: WarAccordionFallbackLocales;
+  onMissingMessage?: WarAccordionMissingMessageHandler | undefined;
+  headerTextOverflow?: WarAccordionHeaderTextOverflow;
+  headerMaxLines?: number;
+  ssrDirHint?: WarAccordionDirection | undefined;
+  dir?: string;
+  theme?: WarAccordionThemeName;
+  contrastMapping?: boolean;
+  resolvedTheme?: WarAccordionThemeName;
+  virtualize?: boolean;
+  itemHeight?: number;
+  estimatedItemHeight?: number;
+  overscan?: number;
+  viewportHeight?: number;
+  focusedIndex?: number;
+  focusOnRemove?: WarAccordionFocusOnRemove;
+  orientation?: WarAccordionOrientation;
+  keyboardNavigation?: boolean;
+  headingLevel?: number | 'auto';
+  headerWrap?: WarAccordionHeaderWrap;
+  messages?: Partial<WarAccordionMessages>;
+  ariaMessages?: WarAccordionAriaMessages;
+  regionLabelTemplate?: string | undefined;
+  toggleLabelTemplate?: string | undefined;
+  toolbar?: boolean;
+  idPrefix?: string;
+  ssrMountStrategy?: WarAccordionSSRMountStrategy;
+  mountStrategy?: WarAccordionMountStrategy | undefined;
+  expandedIds?: string[] | undefined;
+  regionRole?: boolean;
+  focusMode?: 'all' | 'roving';
+  activeItemId?: string;
+  arrowNavigation?: boolean;
+  announce?: 'off' | 'programmatic' | 'all';
+  announceMessages?: {
+    expanded?: string;
+    collapsed?: string;
+    expandedMany?: string;
+    collapsedMany?: string;
+  };
+  announceDebounce?: number;
+  showBulkControls?: boolean;
+  bulkLabels?: { expand?: string; collapse?: string };
+  hiddenUntilFound?: boolean;
+  groups?: readonly WarAccordionGroupConfig[];
+  groupBy?: WarAccordionGroupBy | undefined;
+  groupField?: string;
+  groupOrder?: WarAccordionGroupOrder;
+  sectionCollapsible?: boolean;
+  collapsedSections?: string[];
+  sectionHeadingLevel?: number;
+  otherSectionLabel?: string;
+  showSectionCounts?: boolean;
+  hideEmptySections?: boolean;
+  autoExpandSections?: boolean;
+  sectionMatchCount?: boolean;
+  restoreSectionsOnClear?: boolean;
+  collapseDescendants?: boolean;
+  reentrancyLimit?: number;
+  stickyHeaders?: boolean;
+  scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
+  scrollBehavior?: 'auto' | 'smooth';
+  scrollBlock?: 'start' | 'nearest' | 'panel';
+  scrollOffset?: number;
+  stickySections?: boolean;
+  stickyStacking?: 'stack' | 'replace';
+  stickyOffset?: number;
+  stickyContainer?: string;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedIds?: string[];
+  printMode?: 'expandAll' | 'asIs' | 'none';
+  printScope?: 'all' | 'selected' | 'matches' | 'expanded';
+  printPageBreak?: 'none' | 'item' | 'section';
+  printToc?: boolean;
+  printNested?: boolean;
+  printIncludeFiltered?: boolean;
+  selectAllScope?: 'visible' | 'all';
+  keepHiddenSelection?: boolean;
+  bulkActions?: ReadonlyArray<{ id: string; label: string }>;
+  bulkSummary?: string | undefined;
+  sectionSelection?: boolean;
+  selectionPosition?: 'start' | 'end';
+  revealInvalid?: 'off' | 'first' | 'all';
+  focusFirstInvalid?: boolean;
+  historyMode?: 'auto' | 'push' | 'replace';
+  hashFormat?: 'list' | 'first';
+  scrollOnHashOpen?: boolean;
+  scrollMarginTop?: number;
+  renderMode?: 'enhanced' | 'progressive';
+  disableInitialAnimation?: boolean;
+  testIds?: WarAccordionTestIds;
+  testIdPrefix?: string;
+  testIdsEnvironment?: WarAccordionEnvironment | undefined;
+  idSeed?: string;
+  testMode?: boolean;
+  loopFocus?: boolean;
+  reorderable?: boolean;
+  crossSectionReorder?: boolean;
+  canDrop?: (
+    entry: Readonly<Record<string, unknown>>,
+    targetSection: string,
+    index: number,
+  ) => boolean | undefined;
+  lockedItems?: string[];
+  expandOnDragHover?: boolean;
+  dragHandle?: WarAccordionDragHandle;
+  reorderDisabledWhileFiltering?: boolean;
+  keyboardReorder?: boolean;
+  reorderAnnouncements?: Partial<WarAccordionReorderAnnouncements>;
+  keepMounted?: boolean;
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
   expanded?: string[] | undefined;
+  value?: string | string[] | null | undefined;
+  defaultValue?: string | string[] | undefined;
+  disabledItems?: string[];
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
   defaultExpanded?: string[];
   maxExpanded?: number;
   overflowPolicy?: 'close-oldest' | 'close-newest' | 'block';
@@ -25,6 +188,76 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  variant?: string;
+  density?: 'compact' | 'comfortable' | 'spacious' | '';
+  elevation?: string;
+  unstyled?: boolean;
+  duration?: number;
+  collapseDuration?: number | undefined;
+  easing?: string;
+  fade?: boolean;
+  childrenField?: string;
+  contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
+  keepAlive?: boolean;
+  keepAliveInclude?: string[];
+  keepAliveExclude?: string[];
+  deferMount?: 'none' | 'idle' | 'visible' | 'delay';
+  deferMountTimeout?: number;
+  prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
+  prefetchDelay?: number;
+  hashSync?: boolean;
+  animationStrategy?: 'height' | 'compositor';
+  scrollAnchoring?: boolean;
+  scrollIntoViewOnExpand?: boolean;
+  measureStrategy?: 'resize-observer' | 'once';
+  heightTransition?: 'auto-animate' | 'instant';
+  hashLinking?: boolean;
+  closeChildrenOnCollapse?: boolean;
+  staggerDelay?: number;
+  maxStaggerTotal?: number;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
+  searchable?: boolean;
+  searchQuery?: string;
+  searchPlaceholder?: string;
+  searchScope?: WarAccordionSearchScope;
+  searchContentSelector?: string;
+  searchTextExtractor?: (
+    item: WarAccordionItem,
+    scope: 'header' | 'content',
+  ) => string | undefined;
+  highlightMatches?: boolean;
+  highlightClass?: string;
+  highlightTag?: string;
+  activeHighlightClass?: string;
+  autoExpandMatches?: WarAccordionAutoExpand;
+  restoreExpandedOnClear?: boolean;
+  maxAutoExpanded?: number;
+  caseSensitive?: boolean;
+  ignoreDiacritics?: boolean;
+  wholeWord?: boolean;
+  matchMode?: WarAccordionMatchMode;
+  searchDebounce?: number;
+  minSearchLength?: number;
+  locale?: string;
+  announceResults?: boolean;
+  noResultsText?: string;
+  resultSummaryTemplate?: (counts: {
+    visible: number;
+    total: number;
+    matches: number;
+  }) => string | undefined;
+  matchNavigation?: boolean;
+  wrapMatches?: boolean;
+  activeMatchIndex?: number;
+  filterPredicate?: WarAccordionFilterPredicate | undefined;
+  filterCombine?: WarAccordionFilterCombine;
+  matchCount?: number;
+  visibleCount?: number;
 };
 
 @Component({
@@ -48,9 +281,142 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAccordionList {
+  readonly showItemCount = input<boolean>();
+  readonly sortBy = input<string>();
+  readonly sortDirection = input<WarAccordionSortDirection>();
+  readonly sortLocale = input<string>();
+  readonly sortCollatorOptions = input<WarAccordionCollatorOptions>();
+  readonly sortCompare = input<WarAccordionSortCompare | undefined>();
+  readonly itemContentDirMode = input<WarAccordionContentDirMode>();
+  readonly headerMeta = input<WarAccordionHeaderMetadata>();
+  readonly metaFormat = input<WarAccordionMetaFormat>();
+  readonly numberingSystem = input<string>();
+  readonly calendar = input<string>();
+  readonly writingModeAware = input<boolean>();
+  readonly fallbackLocales = input<WarAccordionFallbackLocales>();
+  readonly onMissingMessage = input<
+    WarAccordionMissingMessageHandler | undefined
+  >();
+  readonly headerTextOverflow = input<WarAccordionHeaderTextOverflow>();
+  readonly headerMaxLines = input<number>();
+  readonly ssrDirHint = input<WarAccordionDirection | undefined>();
+  readonly dir = input<string>();
+  readonly theme = input<WarAccordionThemeName>();
+  readonly contrastMapping = input<boolean>();
+  readonly resolvedTheme = input<WarAccordionThemeName>();
+  readonly virtualize = input<boolean>();
+  readonly itemHeight = input<number>();
+  readonly estimatedItemHeight = input<number>();
+  readonly overscan = input<number>();
+  readonly viewportHeight = input<number>();
+  readonly focusedIndex = input<number>();
+  readonly focusOnRemove = input<WarAccordionFocusOnRemove>();
+  readonly orientation = input<WarAccordionOrientation>();
+  readonly keyboardNavigation = input<boolean>();
+  readonly headingLevel = input<number | 'auto'>();
+  readonly headerWrap = input<WarAccordionHeaderWrap>();
+  readonly messages = input<Partial<WarAccordionMessages>>();
+  readonly ariaMessages = input<WarAccordionAriaMessages>();
+  readonly regionLabelTemplate = input<string | undefined>();
+  readonly toggleLabelTemplate = input<string | undefined>();
+  readonly toolbar = input<boolean>();
+  readonly idPrefix = input<string>();
+  readonly ssrMountStrategy = input<WarAccordionSSRMountStrategy>();
+  readonly mountStrategy = input<WarAccordionMountStrategy | undefined>();
+  readonly expandedIds = input<string[] | undefined>();
+  readonly regionRole = input<boolean>();
+  readonly focusMode = input<'all' | 'roving'>();
+  readonly activeItemId = input<string>();
+  readonly arrowNavigation = input<boolean>();
+  readonly announce = input<'off' | 'programmatic' | 'all'>();
+  readonly announceMessages = input<{
+    expanded?: string;
+    collapsed?: string;
+    expandedMany?: string;
+    collapsedMany?: string;
+  }>();
+  readonly announceDebounce = input<number>();
+  readonly showBulkControls = input<boolean>();
+  readonly bulkLabels = input<{ expand?: string; collapse?: string }>();
+  readonly hiddenUntilFound = input<boolean>();
+  readonly groups = input<readonly WarAccordionGroupConfig[]>();
+  readonly groupBy = input<WarAccordionGroupBy | undefined>();
+  readonly groupField = input<string>();
+  readonly groupOrder = input<WarAccordionGroupOrder>();
+  readonly sectionCollapsible = input<boolean>();
+  readonly collapsedSections = input<string[]>();
+  readonly sectionHeadingLevel = input<number>();
+  readonly otherSectionLabel = input<string>();
+  readonly showSectionCounts = input<boolean>();
+  readonly hideEmptySections = input<boolean>();
+  readonly autoExpandSections = input<boolean>();
+  readonly sectionMatchCount = input<boolean>();
+  readonly restoreSectionsOnClear = input<boolean>();
+  readonly collapseDescendants = input<boolean>();
+  readonly reentrancyLimit = input<number>();
+  readonly stickyHeaders = input<boolean>();
+  readonly scrollIntoViewOnOpen = input<'never' | 'ifNeeded' | 'always'>();
+  readonly scrollBehavior = input<'auto' | 'smooth'>();
+  readonly scrollBlock = input<'start' | 'nearest' | 'panel'>();
+  readonly scrollOffset = input<number>();
+  readonly stickySections = input<boolean>();
+  readonly stickyStacking = input<'stack' | 'replace'>();
+  readonly stickyOffset = input<number>();
+  readonly stickyContainer = input<string>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selectedIds = input<string[]>();
+  readonly printMode = input<'expandAll' | 'asIs' | 'none'>();
+  readonly printScope = input<'all' | 'selected' | 'matches' | 'expanded'>();
+  readonly printPageBreak = input<'none' | 'item' | 'section'>();
+  readonly printToc = input<boolean>();
+  readonly printNested = input<boolean>();
+  readonly printIncludeFiltered = input<boolean>();
+  readonly selectAllScope = input<'visible' | 'all'>();
+  readonly keepHiddenSelection = input<boolean>();
+  readonly bulkActions = input<ReadonlyArray<{ id: string; label: string }>>();
+  readonly bulkSummary = input<string | undefined>();
+  readonly sectionSelection = input<boolean>();
+  readonly selectionPosition = input<'start' | 'end'>();
+  readonly revealInvalid = input<'off' | 'first' | 'all'>();
+  readonly focusFirstInvalid = input<boolean>();
+  readonly historyMode = input<'auto' | 'push' | 'replace'>();
+  readonly hashFormat = input<'list' | 'first'>();
+  readonly scrollOnHashOpen = input<boolean>();
+  readonly scrollMarginTop = input<number>();
+  readonly renderMode = input<'enhanced' | 'progressive'>();
+  readonly disableInitialAnimation = input<boolean>();
+  readonly testIds = input<WarAccordionTestIds>();
+  readonly testIdPrefix = input<string>();
+  readonly testIdsEnvironment = input<WarAccordionEnvironment | undefined>();
+  readonly idSeed = input<string>();
+  readonly testMode = input<boolean>();
+  readonly loopFocus = input<boolean>();
+  readonly reorderable = input<boolean>();
+  readonly crossSectionReorder = input<boolean>();
+  readonly canDrop =
+    input<
+      (
+        entry: Readonly<Record<string, unknown>>,
+        targetSection: string,
+        index: number,
+      ) => boolean | undefined
+    >();
+  readonly lockedItems = input<string[]>();
+  readonly expandOnDragHover = input<boolean>();
+  readonly dragHandle = input<WarAccordionDragHandle>();
+  readonly reorderDisabledWhileFiltering = input<boolean>();
+  readonly keyboardReorder = input<boolean>();
+  readonly reorderAnnouncements =
+    input<Partial<WarAccordionReorderAnnouncements>>();
+  readonly keepMounted = input<boolean>();
   readonly expandMode = input<'single' | 'multiple'>();
   readonly collapsible = input<boolean>();
   readonly expanded = input<string[] | undefined>();
+  readonly value = input<string | string[] | null | undefined>();
+  readonly defaultValue = input<string | string[] | undefined>();
+  readonly disabledItems = input<string[]>();
+  readonly renderHeader = input<WarAccordionSlotRenderer | undefined>();
+  readonly renderIndicator = input<WarAccordionSlotRenderer | undefined>();
   readonly defaultExpanded = input<string[]>();
   readonly maxExpanded = input<number>();
   readonly overflowPolicy = input<'close-oldest' | 'close-newest' | 'block'>();
@@ -66,6 +432,84 @@ export class WarAccordionList {
   readonly footerField = input<string>();
   readonly expandedField = input<string>();
   readonly emptyText = input<string>();
+  readonly variant = input<string>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious' | ''>();
+  readonly elevation = input<string>();
+  readonly unstyled = input<boolean>();
+  readonly duration = input<number>();
+  readonly collapseDuration = input<number | undefined>();
+  readonly easing = input<string>();
+  readonly fade = input<boolean>();
+  readonly childrenField = input<string>();
+  readonly contentRendering = input<
+    'eager' | 'lazy' | 'lazy-unmount' | undefined
+  >();
+  readonly keepAlive = input<boolean>();
+  readonly keepAliveInclude = input<string[]>();
+  readonly keepAliveExclude = input<string[]>();
+  readonly deferMount = input<'none' | 'idle' | 'visible' | 'delay'>();
+  readonly deferMountTimeout = input<number>();
+  readonly prefetchOn = input<('hover' | 'focus' | 'touchstart')[]>();
+  readonly prefetchDelay = input<number>();
+  readonly hashSync = input<boolean>();
+  readonly animationStrategy = input<'height' | 'compositor'>();
+  readonly scrollAnchoring = input<boolean>();
+  readonly scrollIntoViewOnExpand = input<boolean>();
+  readonly measureStrategy = input<'resize-observer' | 'once'>();
+  readonly heightTransition = input<'auto-animate' | 'instant'>();
+  readonly hashLinking = input<boolean>();
+  readonly closeChildrenOnCollapse = input<boolean>();
+  readonly staggerDelay = input<number>();
+  readonly maxStaggerTotal = input<number>();
+  readonly persistKey = input<string>();
+  readonly persistStorage = input<'local' | 'session'>();
+  readonly persistence = input<WarAccordionPersistence | undefined>();
+  readonly guard = input<WarAccordionGuard | undefined>();
+  readonly loading = input<boolean>();
+  readonly skeletonCount = input<number>();
+  readonly searchable = input<boolean>();
+  readonly searchQuery = input<string>();
+  readonly searchPlaceholder = input<string>();
+  readonly searchScope = input<WarAccordionSearchScope>();
+  readonly searchContentSelector = input<string>();
+  readonly searchTextExtractor =
+    input<
+      (
+        item: WarAccordionItem,
+        scope: 'header' | 'content',
+      ) => string | undefined
+    >();
+  readonly highlightMatches = input<boolean>();
+  readonly highlightClass = input<string>();
+  readonly highlightTag = input<string>();
+  readonly activeHighlightClass = input<string>();
+  readonly autoExpandMatches = input<WarAccordionAutoExpand>();
+  readonly restoreExpandedOnClear = input<boolean>();
+  readonly maxAutoExpanded = input<number>();
+  readonly caseSensitive = input<boolean>();
+  readonly ignoreDiacritics = input<boolean>();
+  readonly wholeWord = input<boolean>();
+  readonly matchMode = input<WarAccordionMatchMode>();
+  readonly searchDebounce = input<number>();
+  readonly minSearchLength = input<number>();
+  readonly locale = input<string>();
+  readonly announceResults = input<boolean>();
+  readonly noResultsText = input<string>();
+  readonly resultSummaryTemplate =
+    input<
+      (counts: {
+        visible: number;
+        total: number;
+        matches: number;
+      }) => string | undefined
+    >();
+  readonly matchNavigation = input<boolean>();
+  readonly wrapMatches = input<boolean>();
+  readonly activeMatchIndex = input<number>();
+  readonly filterPredicate = input<WarAccordionFilterPredicate | undefined>();
+  readonly filterCombine = input<WarAccordionFilterCombine>();
+  readonly matchCount = input<number>();
+  readonly visibleCount = input<number>();
   readonly expandedChange = output<CustomEvent<unknown>>();
   readonly beforeExpand = output<CustomEvent<unknown>>();
   readonly beforeCollapse = output<CustomEvent<unknown>>();
@@ -79,12 +523,295 @@ export class WarAccordionList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const showItemCount = this.showItemCount();
+      if (showItemCount !== undefined) control.showItemCount = showItemCount;
+      const sortBy = this.sortBy();
+      if (sortBy !== undefined) control.sortBy = sortBy;
+      const sortDirection = this.sortDirection();
+      if (sortDirection !== undefined) control.sortDirection = sortDirection;
+      const sortLocale = this.sortLocale();
+      if (sortLocale !== undefined) control.sortLocale = sortLocale;
+      const sortCollatorOptions = this.sortCollatorOptions();
+      if (sortCollatorOptions !== undefined)
+        control.sortCollatorOptions = sortCollatorOptions;
+      const sortCompare = this.sortCompare();
+      if (sortCompare !== undefined) control.sortCompare = sortCompare;
+      const itemContentDirMode = this.itemContentDirMode();
+      if (itemContentDirMode !== undefined)
+        control.itemContentDirMode = itemContentDirMode;
+      const headerMeta = this.headerMeta();
+      if (headerMeta !== undefined) control.headerMeta = headerMeta;
+      const metaFormat = this.metaFormat();
+      if (metaFormat !== undefined) control.metaFormat = metaFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const writingModeAware = this.writingModeAware();
+      if (writingModeAware !== undefined)
+        control.writingModeAware = writingModeAware;
+      const fallbackLocales = this.fallbackLocales();
+      if (fallbackLocales !== undefined)
+        control.fallbackLocales = fallbackLocales;
+      const onMissingMessage = this.onMissingMessage();
+      if (onMissingMessage !== undefined)
+        control.onMissingMessage = onMissingMessage;
+      const headerTextOverflow = this.headerTextOverflow();
+      if (headerTextOverflow !== undefined)
+        control.headerTextOverflow = headerTextOverflow;
+      const headerMaxLines = this.headerMaxLines();
+      if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
+      const ssrDirHint = this.ssrDirHint();
+      if (ssrDirHint !== undefined) control.ssrDirHint = ssrDirHint;
+      const dir = this.dir();
+      if (dir !== undefined) control.dir = dir;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const contrastMapping = this.contrastMapping();
+      if (contrastMapping !== undefined)
+        control.contrastMapping = contrastMapping;
+      const resolvedTheme = this.resolvedTheme();
+      if (resolvedTheme !== undefined) control.resolvedTheme = resolvedTheme;
+      const virtualize = this.virtualize();
+      if (virtualize !== undefined) control.virtualize = virtualize;
+      const itemHeight = this.itemHeight();
+      if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const estimatedItemHeight = this.estimatedItemHeight();
+      if (estimatedItemHeight !== undefined)
+        control.estimatedItemHeight = estimatedItemHeight;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const viewportHeight = this.viewportHeight();
+      if (viewportHeight !== undefined) control.viewportHeight = viewportHeight;
+      const focusedIndex = this.focusedIndex();
+      if (focusedIndex !== undefined) control.focusedIndex = focusedIndex;
+      const focusOnRemove = this.focusOnRemove();
+      if (focusOnRemove !== undefined) control.focusOnRemove = focusOnRemove;
+      const orientation = this.orientation();
+      if (orientation !== undefined) control.orientation = orientation;
+      const keyboardNavigation = this.keyboardNavigation();
+      if (keyboardNavigation !== undefined)
+        control.keyboardNavigation = keyboardNavigation;
+      const headingLevel = this.headingLevel();
+      if (headingLevel !== undefined) control.headingLevel = headingLevel;
+      const headerWrap = this.headerWrap();
+      if (headerWrap !== undefined) control.headerWrap = headerWrap;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const ariaMessages = this.ariaMessages();
+      if (ariaMessages !== undefined) control.ariaMessages = ariaMessages;
+      const regionLabelTemplate = this.regionLabelTemplate();
+      if (regionLabelTemplate !== undefined)
+        control.regionLabelTemplate = regionLabelTemplate;
+      const toggleLabelTemplate = this.toggleLabelTemplate();
+      if (toggleLabelTemplate !== undefined)
+        control.toggleLabelTemplate = toggleLabelTemplate;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const idPrefix = this.idPrefix();
+      if (idPrefix !== undefined) control.idPrefix = idPrefix;
+      const ssrMountStrategy = this.ssrMountStrategy();
+      if (ssrMountStrategy !== undefined)
+        control.ssrMountStrategy = ssrMountStrategy;
+      const mountStrategy = this.mountStrategy();
+      if (mountStrategy !== undefined) control.mountStrategy = mountStrategy;
+      const expandedIds = this.expandedIds();
+      if (expandedIds !== undefined) control.expandedIds = expandedIds;
+      const regionRole = this.regionRole();
+      if (regionRole !== undefined) control.regionRole = regionRole;
+      const focusMode = this.focusMode();
+      if (focusMode !== undefined) control.focusMode = focusMode;
+      const activeItemId = this.activeItemId();
+      if (activeItemId !== undefined) control.activeItemId = activeItemId;
+      const arrowNavigation = this.arrowNavigation();
+      if (arrowNavigation !== undefined)
+        control.arrowNavigation = arrowNavigation;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceMessages = this.announceMessages();
+      if (announceMessages !== undefined)
+        control.announceMessages = announceMessages;
+      const announceDebounce = this.announceDebounce();
+      if (announceDebounce !== undefined)
+        control.announceDebounce = announceDebounce;
+      const showBulkControls = this.showBulkControls();
+      if (showBulkControls !== undefined)
+        control.showBulkControls = showBulkControls;
+      const bulkLabels = this.bulkLabels();
+      if (bulkLabels !== undefined) control.bulkLabels = bulkLabels;
+      const hiddenUntilFound = this.hiddenUntilFound();
+      if (hiddenUntilFound !== undefined)
+        control.hiddenUntilFound = hiddenUntilFound;
+      const groups = this.groups();
+      if (groups !== undefined) control.groups = groups;
+      const groupBy = this.groupBy();
+      if (groupBy !== undefined) control.groupBy = groupBy;
+      const groupField = this.groupField();
+      if (groupField !== undefined) control.groupField = groupField;
+      const groupOrder = this.groupOrder();
+      if (groupOrder !== undefined) control.groupOrder = groupOrder;
+      const sectionCollapsible = this.sectionCollapsible();
+      if (sectionCollapsible !== undefined)
+        control.sectionCollapsible = sectionCollapsible;
+      const collapsedSections = this.collapsedSections();
+      if (collapsedSections !== undefined)
+        control.collapsedSections = collapsedSections;
+      const sectionHeadingLevel = this.sectionHeadingLevel();
+      if (sectionHeadingLevel !== undefined)
+        control.sectionHeadingLevel = sectionHeadingLevel;
+      const otherSectionLabel = this.otherSectionLabel();
+      if (otherSectionLabel !== undefined)
+        control.otherSectionLabel = otherSectionLabel;
+      const showSectionCounts = this.showSectionCounts();
+      if (showSectionCounts !== undefined)
+        control.showSectionCounts = showSectionCounts;
+      const hideEmptySections = this.hideEmptySections();
+      if (hideEmptySections !== undefined)
+        control.hideEmptySections = hideEmptySections;
+      const autoExpandSections = this.autoExpandSections();
+      if (autoExpandSections !== undefined)
+        control.autoExpandSections = autoExpandSections;
+      const sectionMatchCount = this.sectionMatchCount();
+      if (sectionMatchCount !== undefined)
+        control.sectionMatchCount = sectionMatchCount;
+      const restoreSectionsOnClear = this.restoreSectionsOnClear();
+      if (restoreSectionsOnClear !== undefined)
+        control.restoreSectionsOnClear = restoreSectionsOnClear;
+      const collapseDescendants = this.collapseDescendants();
+      if (collapseDescendants !== undefined)
+        control.collapseDescendants = collapseDescendants;
+      const reentrancyLimit = this.reentrancyLimit();
+      if (reentrancyLimit !== undefined)
+        control.reentrancyLimit = reentrancyLimit;
+      const stickyHeaders = this.stickyHeaders();
+      if (stickyHeaders !== undefined) control.stickyHeaders = stickyHeaders;
+      const scrollIntoViewOnOpen = this.scrollIntoViewOnOpen();
+      if (scrollIntoViewOnOpen !== undefined)
+        control.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
+      const scrollBehavior = this.scrollBehavior();
+      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
+      const scrollBlock = this.scrollBlock();
+      if (scrollBlock !== undefined) control.scrollBlock = scrollBlock;
+      const scrollOffset = this.scrollOffset();
+      if (scrollOffset !== undefined) control.scrollOffset = scrollOffset;
+      const stickySections = this.stickySections();
+      if (stickySections !== undefined) control.stickySections = stickySections;
+      const stickyStacking = this.stickyStacking();
+      if (stickyStacking !== undefined) control.stickyStacking = stickyStacking;
+      const stickyOffset = this.stickyOffset();
+      if (stickyOffset !== undefined) control.stickyOffset = stickyOffset;
+      const stickyContainer = this.stickyContainer();
+      if (stickyContainer !== undefined)
+        control.stickyContainer = stickyContainer;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selectedIds = this.selectedIds();
+      if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const printScope = this.printScope();
+      if (printScope !== undefined) control.printScope = printScope;
+      const printPageBreak = this.printPageBreak();
+      if (printPageBreak !== undefined) control.printPageBreak = printPageBreak;
+      const printToc = this.printToc();
+      if (printToc !== undefined) control.printToc = printToc;
+      const printNested = this.printNested();
+      if (printNested !== undefined) control.printNested = printNested;
+      const printIncludeFiltered = this.printIncludeFiltered();
+      if (printIncludeFiltered !== undefined)
+        control.printIncludeFiltered = printIncludeFiltered;
+      const selectAllScope = this.selectAllScope();
+      if (selectAllScope !== undefined) control.selectAllScope = selectAllScope;
+      const keepHiddenSelection = this.keepHiddenSelection();
+      if (keepHiddenSelection !== undefined)
+        control.keepHiddenSelection = keepHiddenSelection;
+      const bulkActions = this.bulkActions();
+      if (bulkActions !== undefined) control.bulkActions = bulkActions;
+      const bulkSummary = this.bulkSummary();
+      if (bulkSummary !== undefined) control.bulkSummary = bulkSummary;
+      const sectionSelection = this.sectionSelection();
+      if (sectionSelection !== undefined)
+        control.sectionSelection = sectionSelection;
+      const selectionPosition = this.selectionPosition();
+      if (selectionPosition !== undefined)
+        control.selectionPosition = selectionPosition;
+      const revealInvalid = this.revealInvalid();
+      if (revealInvalid !== undefined) control.revealInvalid = revealInvalid;
+      const focusFirstInvalid = this.focusFirstInvalid();
+      if (focusFirstInvalid !== undefined)
+        control.focusFirstInvalid = focusFirstInvalid;
+      const historyMode = this.historyMode();
+      if (historyMode !== undefined) control.historyMode = historyMode;
+      const hashFormat = this.hashFormat();
+      if (hashFormat !== undefined) control.hashFormat = hashFormat;
+      const scrollOnHashOpen = this.scrollOnHashOpen();
+      if (scrollOnHashOpen !== undefined)
+        control.scrollOnHashOpen = scrollOnHashOpen;
+      const scrollMarginTop = this.scrollMarginTop();
+      if (scrollMarginTop !== undefined)
+        control.scrollMarginTop = scrollMarginTop;
+      const renderMode = this.renderMode();
+      if (renderMode !== undefined) control.renderMode = renderMode;
+      const disableInitialAnimation = this.disableInitialAnimation();
+      if (disableInitialAnimation !== undefined)
+        control.disableInitialAnimation = disableInitialAnimation;
+      const testIds = this.testIds();
+      if (testIds !== undefined) control.testIds = testIds;
+      const testIdPrefix = this.testIdPrefix();
+      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
+      const testIdsEnvironment = this.testIdsEnvironment();
+      if (testIdsEnvironment !== undefined)
+        control.testIdsEnvironment = testIdsEnvironment;
+      const idSeed = this.idSeed();
+      if (idSeed !== undefined) control.idSeed = idSeed;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const loopFocus = this.loopFocus();
+      if (loopFocus !== undefined) control.loopFocus = loopFocus;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const crossSectionReorder = this.crossSectionReorder();
+      if (crossSectionReorder !== undefined)
+        control.crossSectionReorder = crossSectionReorder;
+      const canDrop = this.canDrop();
+      if (canDrop !== undefined) control.canDrop = canDrop;
+      const lockedItems = this.lockedItems();
+      if (lockedItems !== undefined) control.lockedItems = lockedItems;
+      const expandOnDragHover = this.expandOnDragHover();
+      if (expandOnDragHover !== undefined)
+        control.expandOnDragHover = expandOnDragHover;
+      const dragHandle = this.dragHandle();
+      if (dragHandle !== undefined) control.dragHandle = dragHandle;
+      const reorderDisabledWhileFiltering =
+        this.reorderDisabledWhileFiltering();
+      if (reorderDisabledWhileFiltering !== undefined)
+        control.reorderDisabledWhileFiltering = reorderDisabledWhileFiltering;
+      const keyboardReorder = this.keyboardReorder();
+      if (keyboardReorder !== undefined)
+        control.keyboardReorder = keyboardReorder;
+      const reorderAnnouncements = this.reorderAnnouncements();
+      if (reorderAnnouncements !== undefined)
+        control.reorderAnnouncements = reorderAnnouncements;
+      const keepMounted = this.keepMounted();
+      if (keepMounted !== undefined) control.keepMounted = keepMounted;
       const expandMode = this.expandMode();
       if (expandMode !== undefined) control.expandMode = expandMode;
       const collapsible = this.collapsible();
       if (collapsible !== undefined) control.collapsible = collapsible;
       const expanded = this.expanded();
       if (expanded !== undefined) control.expanded = expanded;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const defaultValue = this.defaultValue();
+      if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const disabledItems = this.disabledItems();
+      if (disabledItems !== undefined) control.disabledItems = disabledItems;
+      const renderHeader = this.renderHeader();
+      if (renderHeader !== undefined) control.renderHeader = renderHeader;
+      const renderIndicator = this.renderIndicator();
+      if (renderIndicator !== undefined)
+        control.renderIndicator = renderIndicator;
       const defaultExpanded = this.defaultExpanded();
       if (defaultExpanded !== undefined)
         control.defaultExpanded = defaultExpanded;
@@ -109,6 +836,159 @@ export class WarAccordionList {
       if (expandedField !== undefined) control.expandedField = expandedField;
       const emptyText = this.emptyText();
       if (emptyText !== undefined) control.emptyText = emptyText;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const collapseDuration = this.collapseDuration();
+      if (collapseDuration !== undefined)
+        control.collapseDuration = collapseDuration;
+      const easing = this.easing();
+      if (easing !== undefined) control.easing = easing;
+      const fade = this.fade();
+      if (fade !== undefined) control.fade = fade;
+      const childrenField = this.childrenField();
+      if (childrenField !== undefined) control.childrenField = childrenField;
+      const contentRendering = this.contentRendering();
+      if (contentRendering !== undefined)
+        control.contentRendering = contentRendering;
+      const keepAlive = this.keepAlive();
+      if (keepAlive !== undefined) control.keepAlive = keepAlive;
+      const keepAliveInclude = this.keepAliveInclude();
+      if (keepAliveInclude !== undefined)
+        control.keepAliveInclude = keepAliveInclude;
+      const keepAliveExclude = this.keepAliveExclude();
+      if (keepAliveExclude !== undefined)
+        control.keepAliveExclude = keepAliveExclude;
+      const deferMount = this.deferMount();
+      if (deferMount !== undefined) control.deferMount = deferMount;
+      const deferMountTimeout = this.deferMountTimeout();
+      if (deferMountTimeout !== undefined)
+        control.deferMountTimeout = deferMountTimeout;
+      const prefetchOn = this.prefetchOn();
+      if (prefetchOn !== undefined) control.prefetchOn = prefetchOn;
+      const prefetchDelay = this.prefetchDelay();
+      if (prefetchDelay !== undefined) control.prefetchDelay = prefetchDelay;
+      const hashSync = this.hashSync();
+      if (hashSync !== undefined) control.hashSync = hashSync;
+      const animationStrategy = this.animationStrategy();
+      if (animationStrategy !== undefined)
+        control.animationStrategy = animationStrategy;
+      const scrollAnchoring = this.scrollAnchoring();
+      if (scrollAnchoring !== undefined)
+        control.scrollAnchoring = scrollAnchoring;
+      const scrollIntoViewOnExpand = this.scrollIntoViewOnExpand();
+      if (scrollIntoViewOnExpand !== undefined)
+        control.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      const measureStrategy = this.measureStrategy();
+      if (measureStrategy !== undefined)
+        control.measureStrategy = measureStrategy;
+      const heightTransition = this.heightTransition();
+      if (heightTransition !== undefined)
+        control.heightTransition = heightTransition;
+      const hashLinking = this.hashLinking();
+      if (hashLinking !== undefined) control.hashLinking = hashLinking;
+      const closeChildrenOnCollapse = this.closeChildrenOnCollapse();
+      if (closeChildrenOnCollapse !== undefined)
+        control.closeChildrenOnCollapse = closeChildrenOnCollapse;
+      const staggerDelay = this.staggerDelay();
+      if (staggerDelay !== undefined) control.staggerDelay = staggerDelay;
+      const maxStaggerTotal = this.maxStaggerTotal();
+      if (maxStaggerTotal !== undefined)
+        control.maxStaggerTotal = maxStaggerTotal;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const persistence = this.persistence();
+      if (persistence !== undefined) control.persistence = persistence;
+      const guard = this.guard();
+      if (guard !== undefined) control.guard = guard;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const skeletonCount = this.skeletonCount();
+      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const searchQuery = this.searchQuery();
+      if (searchQuery !== undefined) control.searchQuery = searchQuery;
+      const searchPlaceholder = this.searchPlaceholder();
+      if (searchPlaceholder !== undefined)
+        control.searchPlaceholder = searchPlaceholder;
+      const searchScope = this.searchScope();
+      if (searchScope !== undefined) control.searchScope = searchScope;
+      const searchContentSelector = this.searchContentSelector();
+      if (searchContentSelector !== undefined)
+        control.searchContentSelector = searchContentSelector;
+      const searchTextExtractor = this.searchTextExtractor();
+      if (searchTextExtractor !== undefined)
+        control.searchTextExtractor = searchTextExtractor;
+      const highlightMatches = this.highlightMatches();
+      if (highlightMatches !== undefined)
+        control.highlightMatches = highlightMatches;
+      const highlightClass = this.highlightClass();
+      if (highlightClass !== undefined) control.highlightClass = highlightClass;
+      const highlightTag = this.highlightTag();
+      if (highlightTag !== undefined) control.highlightTag = highlightTag;
+      const activeHighlightClass = this.activeHighlightClass();
+      if (activeHighlightClass !== undefined)
+        control.activeHighlightClass = activeHighlightClass;
+      const autoExpandMatches = this.autoExpandMatches();
+      if (autoExpandMatches !== undefined)
+        control.autoExpandMatches = autoExpandMatches;
+      const restoreExpandedOnClear = this.restoreExpandedOnClear();
+      if (restoreExpandedOnClear !== undefined)
+        control.restoreExpandedOnClear = restoreExpandedOnClear;
+      const maxAutoExpanded = this.maxAutoExpanded();
+      if (maxAutoExpanded !== undefined)
+        control.maxAutoExpanded = maxAutoExpanded;
+      const caseSensitive = this.caseSensitive();
+      if (caseSensitive !== undefined) control.caseSensitive = caseSensitive;
+      const ignoreDiacritics = this.ignoreDiacritics();
+      if (ignoreDiacritics !== undefined)
+        control.ignoreDiacritics = ignoreDiacritics;
+      const wholeWord = this.wholeWord();
+      if (wholeWord !== undefined) control.wholeWord = wholeWord;
+      const matchMode = this.matchMode();
+      if (matchMode !== undefined) control.matchMode = matchMode;
+      const searchDebounce = this.searchDebounce();
+      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
+      const minSearchLength = this.minSearchLength();
+      if (minSearchLength !== undefined)
+        control.minSearchLength = minSearchLength;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const announceResults = this.announceResults();
+      if (announceResults !== undefined)
+        control.announceResults = announceResults;
+      const noResultsText = this.noResultsText();
+      if (noResultsText !== undefined) control.noResultsText = noResultsText;
+      const resultSummaryTemplate = this.resultSummaryTemplate();
+      if (resultSummaryTemplate !== undefined)
+        control.resultSummaryTemplate = resultSummaryTemplate;
+      const matchNavigation = this.matchNavigation();
+      if (matchNavigation !== undefined)
+        control.matchNavigation = matchNavigation;
+      const wrapMatches = this.wrapMatches();
+      if (wrapMatches !== undefined) control.wrapMatches = wrapMatches;
+      const activeMatchIndex = this.activeMatchIndex();
+      if (activeMatchIndex !== undefined)
+        control.activeMatchIndex = activeMatchIndex;
+      const filterPredicate = this.filterPredicate();
+      if (filterPredicate !== undefined)
+        control.filterPredicate = filterPredicate;
+      const filterCombine = this.filterCombine();
+      if (filterCombine !== undefined) control.filterCombine = filterCombine;
+      const matchCount = this.matchCount();
+      if (matchCount !== undefined) control.matchCount = matchCount;
+      const visibleCount = this.visibleCount();
+      if (visibleCount !== undefined) control.visibleCount = visibleCount;
     });
   }
 

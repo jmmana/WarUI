@@ -21,6 +21,21 @@ describe('WarTabs feature examples', () => {
     }
     target.remove();
   });
+  it('TABS-A10-F10 runs a second copy under another tag without clashes', async () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    await tabsFeatureExample('TABS-A10-F10').render(target, {});
+    const tabs = target.querySelector('war-tabs')!;
+    await tabs.updateComplete;
+    const before = tabs.value;
+    target.querySelector('button')!.click();
+    await Promise.resolve();
+    const copy = document.querySelector('acme-tabs');
+    expect(copy).not.toBeNull();
+    expect(tabs.value).toBe(before);
+    expect(customElements.get('war-tabs')).toBeDefined();
+    target.remove();
+    copy!.remove();
+  });
   it('rejects unknown ids', () => {
     expect(() => tabsFeatureExample('TABS-X')).toThrow('Unknown tabs feature');
   });

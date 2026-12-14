@@ -1,6 +1,6 @@
 /** Interactive legend of `war-bar-chart`. */
 import { html, nothing } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
+import { cssomStyle } from '../../base/cssom-style.js';
 import type { WarBarChartLegend } from './bar-chart-types.js';
 
 export interface LegendEntry {
@@ -92,12 +92,12 @@ export function renderLegend(
             >`
           : html`<span
               class="swatch ${options.marker ?? 'square'}"
-              style=${styleMap({ background: entry.color })}
+              style=${cssomStyle({ background: entry.color })}
             ></span>`
       }<span
         class="legend-text"
         title=${options.maxLabelWidth ? text : nothing}
-        style=${styleMap({
+        style=${cssomStyle({
           'max-width': options.maxLabelWidth
             ? `${options.maxLabelWidth}px`
             : '',
@@ -150,7 +150,7 @@ export function renderLegend(
     part="legend"
     role="group"
     aria-label=${options.title ?? 'Legend'}
-    style=${styleMap({
+    style=${cssomStyle({
       'column-gap': px(options.itemGap),
       'row-gap': px(options.rowGap),
       padding: px(options.padding),

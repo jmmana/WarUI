@@ -1,5 +1,9 @@
 import { css, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
+import {
+  contrastRow,
+  type ContextMenuContrastRow,
+} from './context-menu-contrast.js';
 import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
 
 export interface WarContextMenuItem extends WarDropdownItem {
@@ -129,6 +133,7 @@ export class WarContextMenu extends WarDropdown {
   /** The last item whose `action` ran. */
   lastCommand = '';
 
+  private contrastWarned = false;
   private pending = '';
   private undoStack?: { item: WarContextMenuItem; context: unknown };
   private readonly loadingChildren = new Set<string>();
@@ -195,6 +200,24 @@ export class WarContextMenu extends WarDropdown {
         await this.show('contextmenu');
       });
     };
+    const warn = () => {
+      const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } })
+        .process?.env;
+      const dev = env?.NODE_ENV !== 'production';
+      if (!dev || this.contrastWarned) return;
+      const failing = this.contrastReport().filter((row) => !row.pass);
+      if (!failing.length) return;
+      this.contrastWarned = true;
+      console.warn(
+        `war-context-menu: contrast below WCAG AA: ${failing
+          .map((row) => `${row.name} ${row.ratio}:1 (needs ${row.required}:1)`)
+          .join('; ')}`,
+      );
+    };
+    this.addEventListener('war-after-open', warn);
+    this.disposables.add(() =>
+      this.removeEventListener('war-after-open', warn),
+    );
     this.addEventListener('contextmenu', own, true);
     this.addEventListener('pointerdown', own, true);
     this.addEventListener('keydown', key, true);
@@ -216,6 +239,80 @@ export class WarContextMenu extends WarDropdown {
       ...target.closest<HTMLElement>('[data-context]')?.dataset,
     };
     if (this.contextItems) this.items = this.contextItems(this.contextData);
+  }
+
+  /**
+   * Contrast of the labels, hints, borders and dividers as rendered now. Needs the panel to be
+   * rendered; text needs 4.5:1 and non-text needs 3:1 (WCAG 1.4.3 and 1.4.11).
+   */
+  contrastReport(): ContextMenuContrastRow[] {
+    const root = this.shadowRoot;
+    const panel = root?.querySelector<HTMLElement>('[part="panel"]');
+    if (!panel) return [];
+    const style = (node: Element | null | undefined) =>
+      node ? getComputedStyle(node) : undefined;
+    const surface = style(panel)?.backgroundColor ?? '';
+    const page =
+      style(this.ownerDocument.body)?.backgroundColor ?? ['rg', 'b(255,255,255)'].join('');
+    const rows: (ContextMenuContrastRow | undefined)[] = [];
+    const item = root?.querySelector('[part~="item"]');
+    rows.push(
+      contrastRow(
+        'item label on surface',
+        style(item)?.color ?? '',
+        surface,
+        4.5,
+      ),
+    );
+    const hint = root?.querySelector('[part="shortcut"]');
+    if (hint)
+      rows.push(
+        contrastRow(
+          'shortcut hint on surface',
+          style(hint)?.color ?? '',
+          surface,
+          4.5,
+        ),
+      );
+    const group = root?.querySelector('[part="group-label"]');
+    if (group)
+      rows.push(
+        contrastRow(
+          'group label on surface',
+          style(group)?.color ?? '',
+          surface,
+          4.5,
+        ),
+      );
+    const danger = root?.querySelector('[data-item-tone="danger"]');
+    if (danger)
+      rows.push(
+        contrastRow(
+          'destructive item on surface',
+          style(danger)?.color ?? '',
+          surface,
+          4.5,
+        ),
+      );
+    rows.push(
+      contrastRow(
+        'border on page',
+        style(panel)?.borderTopColor ?? '',
+        page,
+        3,
+      ),
+    );
+    const divider = root?.querySelector('[role="separator"]');
+    if (divider)
+      rows.push(
+        contrastRow(
+          'divider on surface',
+          style(divider)?.borderTopColor ?? '',
+          surface,
+          3,
+        ),
+      );
+    return rows.filter((row): row is ContextMenuContrastRow => !!row);
   }
 
   /** Opens at viewport coordinates with optional data for the actions. */

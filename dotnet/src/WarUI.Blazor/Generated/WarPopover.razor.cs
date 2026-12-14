@@ -123,6 +123,15 @@ public partial class WarPopover : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public string? AccentPalette { get; set; }
+    [Parameter] public JsonElement? DataAdapter { get; set; }
+    [Parameter] public JsonElement? RawData { get; set; }
+    [Parameter] public double? MaxItems { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public double? SafeAreaPadding { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -219,6 +228,12 @@ public partial class WarPopover : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
         ["test-id"] = TestId,
+        ["brand"] = Brand,
+        ["accent-palette"] = AccentPalette,
+        ["max-items"] = MaxItems,
+        ["lazy-parts"] = LazyParts,
+        ["safe-area"] = SafeArea,
+        ["safe-area-padding"] = SafeAreaPadding,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -348,6 +363,15 @@ public partial class WarPopover : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["testId"] = TestId,
+            ["brand"] = Brand,
+            ["accentPalette"] = AccentPalette,
+            ["dataAdapter"] = DataAdapter,
+            ["rawData"] = RawData,
+            ["maxItems"] = MaxItems,
+            ["lazyParts"] = LazyParts,
+            ["boundary"] = Boundary,
+            ["safeArea"] = SafeArea,
+            ["safeAreaPadding"] = SafeAreaPadding,
             ["clock"] = Clock,
         });
     }

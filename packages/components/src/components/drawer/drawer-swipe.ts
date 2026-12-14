@@ -28,6 +28,8 @@ export interface DrawerSwipeHost {
   ): boolean;
   close(detail: WarDrawerSwipeDetail): void;
   snap(index: number): void;
+  /** Pixels still to travel and the release velocity, before the drawer finishes moving. */
+  settle?(remaining: number, velocity: number): void;
 }
 
 const SLOP = 8;
@@ -187,8 +189,12 @@ export class DrawerSwipe {
     }
     const flung = detail.velocity > flick && detail.distance > 0;
     const returned = detail.velocity < -flick;
-    if (!returned && (flung || detail.progress > threshold))
-      this.host.close(detail);
+    const closing = !returned && (flung || detail.progress > threshold);
+    this.host.settle?.(
+      closing ? gesture.size - detail.distance : Math.max(detail.distance, 0),
+      detail.velocity,
+    );
+    if (closing) this.host.close(detail);
   }
 
   /** Drop the gesture and put the drawer back. */

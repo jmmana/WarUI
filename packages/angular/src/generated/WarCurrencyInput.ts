@@ -13,6 +13,7 @@ import {
 import type {
   WarCurrencyInputConversion,
   WarCurrencyInputDefinitions,
+  WarCurrencyInputHistory,
   WarCurrencyInputMoney,
   WarCurrencyInputNegative,
   WarCurrencyInputOutOfRange,
@@ -42,6 +43,10 @@ type NativeElement = HTMLElement & {
   maxIntegerDigits?: number | undefined;
   liveFormat?: boolean;
   scrub?: boolean;
+  asOf?: number | undefined;
+  historicalCurrencies?: WarCurrencyInputHistory | undefined;
+  calculator?: boolean;
+  calculatorHistory?: boolean;
   minorUnits?: number | null;
   money?: WarCurrencyInputMoney | null;
   format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
@@ -209,6 +214,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-currency-input
       #control
+      (war-calculator-result)="handleonCalculatorResult($event)"
       (war-currency-change)="handleonCurrencyChange($event)"
       (war-change)="handleonChange($event)"
       (focusout)="onTouched()"
@@ -244,6 +250,10 @@ export class WarCurrencyInput implements ControlValueAccessor {
   readonly maxIntegerDigits = input<number | undefined>();
   readonly liveFormat = input<boolean>();
   readonly scrub = input<boolean>();
+  readonly asOf = input<number | undefined>();
+  readonly historicalCurrencies = input<WarCurrencyInputHistory | undefined>();
+  readonly calculator = input<boolean>();
+  readonly calculatorHistory = input<boolean>();
   readonly minorUnits = input<number | null>();
   readonly money = input<WarCurrencyInputMoney | null>();
   readonly format = input<
@@ -405,6 +415,7 @@ export class WarCurrencyInput implements ControlValueAccessor {
   readonly focused = input<boolean>();
   readonly model = input<unknown>();
   readonly valueAsNumber = input<number>();
+  readonly calculatorResult = output<CustomEvent>();
   readonly currencyChange = output<CustomEvent<unknown>>();
   readonly change = output<CustomEvent<unknown>>();
 
@@ -464,6 +475,16 @@ export class WarCurrencyInput implements ControlValueAccessor {
       if (liveFormat !== undefined) control.liveFormat = liveFormat;
       const scrub = this.scrub();
       if (scrub !== undefined) control.scrub = scrub;
+      const asOf = this.asOf();
+      if (asOf !== undefined) control.asOf = asOf;
+      const historicalCurrencies = this.historicalCurrencies();
+      if (historicalCurrencies !== undefined)
+        control.historicalCurrencies = historicalCurrencies;
+      const calculator = this.calculator();
+      if (calculator !== undefined) control.calculator = calculator;
+      const calculatorHistory = this.calculatorHistory();
+      if (calculatorHistory !== undefined)
+        control.calculatorHistory = calculatorHistory;
       const minorUnits = this.minorUnits();
       if (minorUnits !== undefined) control.minorUnits = minorUnits;
       const money = this.money();
@@ -784,6 +805,12 @@ export class WarCurrencyInput implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonCalculatorResult(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.calculatorResult.emit(customEvent);
+  }
+
   protected handleonCurrencyChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 

@@ -7,6 +7,14 @@ import {
   type ChartDemo,
   type ChartElement,
 } from './chart-demo.js';
+import type { WarOrgChart } from '@warlockcode/warui';
+import {
+  warOrgChartAngularAccessor,
+  warOrgChartBlazorBridge,
+  warOrgChartHydrationMatches,
+  warOrgChartLazyFeature,
+  warOrgChartStaticMarkup,
+} from '@warlockcode/warui/components/org-chart/org-chart-integration';
 import { titles } from './org-chart-titles.js';
 
 const person = (
@@ -842,6 +850,357 @@ const demos: Record<string, ChartDemo> = {
     expected:
       'The legend explains the colours and hides a whole category when clicked.',
     props: { colorBy: 'dept', legend: 'end' },
+  },
+  'A01-F05': {
+    expected:
+      'The assistant sits on the executive card instead of taking a place in the reporting row.',
+    props: {
+      assistantField: 'assistant',
+      data: [
+        ...people,
+        person('pa', 'Ann Assistant', 'Assistant', 'ceo', 'Executive', 60, {
+          assistant: true,
+        }),
+      ],
+      nodeHeight: 72,
+    },
+    controls: [check('on', 'Assistants on the card', true)],
+    from: (v) => ({ assistantField: v.on ? 'assistant' : '' }),
+    setup: ({ element, panel }) =>
+      void watch(element, panel('getAssistants(ceo)'), () =>
+        element.getAssistants('ceo').join(', '),
+      ),
+  },
+  'A01-F06': {
+    expected:
+      'Nodes of one department sit inside a labelled region; the region follows when people move.',
+    props: { groupField: 'dept' },
+    controls: [check('on', 'Group by department', true)],
+    from: (v) => ({ groupField: v.on ? 'dept' : '' }),
+  },
+  'A04-F07': {
+    expected:
+      'Tab to a node, then Up goes to the manager, Down to the first report, Left and Right to peers, Home to the top, + opens or closes the branch.',
+    props: { treeKeys: true },
+    setup: ({ element, button, panel }) => {
+      panel('Keys').textContent =
+        'Arrows follow the reporting lines. Home: top. +: expand or collapse. Enter: select.';
+      button('Focus the CEO', () => element.focusItem('ceo'));
+    },
+  },
+  'A04-F12': {
+    expected:
+      'A guided tour visits the chosen people one by one, centring each and announcing the note.',
+    setup: ({ element, button, panel }) => {
+      const steps = [
+        { key: 'ceo', text: 'The CEO leads three divisions' },
+        { key: 'cto', text: 'Engineering is the largest' },
+        { key: 'eng2', text: 'This team has an open role' },
+      ];
+      watch(
+        element,
+        panel('Position'),
+        () => JSON.stringify(element.tourPosition ?? 'not started'),
+        ['war-tour-step'],
+      );
+      button('Start tour', () => element.startTour(steps));
+      button('Previous', () => element.stepTour(-1));
+      button('Next', () => element.stepTour(1));
+      button('End', () => element.endTour());
+    },
+  },
+  'A05-F03': {
+    expected:
+      'Double click a node or press F2 to edit its name in place; Enter saves, Escape cancels.',
+    props: { inlineEdit: true },
+    setup: ({ element, button, panel }) => {
+      log(element, panel('Events'), ['war-change']);
+      button('Edit Grace Hopper', () => element.startEdit('cto'));
+    },
+  },
+  'A06-F04': {
+    expected:
+      'Selecting a person opens a details panel with their manager and reports.',
+    props: {
+      detailPanel: true,
+      selectionMode: 'single',
+      fields: ['dept'],
+      height: 360,
+    },
+    setup: ({ element, button }) =>
+      button('Select Linus Torvalds', () => element.select('eng1')),
+  },
+  'A06-F10': {
+    expected:
+      'A strip above the chart shows people, vacancies, levels and the widest span, and follows edits.',
+    props: { summary: true },
+    setup: ({ element, button, panel }) => {
+      watch(element, panel('getSummary()'), () => element.getSummary(), [
+        'war-change',
+      ]);
+      button('Add a hire', () =>
+        element.add({ name: 'New hire', title: 'Developer' }, 'eng2'),
+      );
+    },
+  },
+  'A06-F11': {
+    expected:
+      'Managers with nobody named as successor are flagged; named successors appear on the card.',
+    props: {
+      successors: { ceo: ['cto'], cto: ['eng1'] },
+      nodeHeight: 72,
+    },
+    setup: ({ element, panel }) =>
+      void watch(element, panel('getSuccessionGaps()'), () =>
+        element.getSuccessionGaps().join(', '),
+      ),
+  },
+  'A02-F11': {
+    expected:
+      'The chart switches between rows and rings around the root; connectors become straight lines on rings.',
+    props: { layoutMode: 'radial' },
+    setup: ({ element, button }) => {
+      button('Tree', () => (element.layoutMode = 'tree'));
+      button('Radial', () => (element.layoutMode = 'radial'));
+    },
+  },
+  'A02-F12': {
+    expected:
+      'The chart is split into overlapping pages for the chosen paper; Fit puts it on one page.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('getPrintPages()');
+      const show = (paper: string, fit = false) => {
+        const pages = element.getPrintPages({ paper, fit });
+        out.textContent = `${paper}${fit ? ' (fit)' : ''}: ${pages.length} page(s)`;
+      };
+      for (const paper of ['a4', 'a3', 'letter'])
+        button(paper, () => show(paper));
+      button('Fit to one page', () => show('a4', true));
+    },
+  },
+  'A06-F12': {
+    expected:
+      'Each person has email and call links built from their record; running one fires a cancelable war-action event.',
+    props: {
+      detailPanel: true,
+      actions: [
+        { id: 'mail', label: 'Email', field: 'email' },
+        { id: 'call', label: 'Call', field: 'phone', scheme: 'tel' },
+      ],
+      data: people.map((p) => ({
+        ...p,
+        email: `${p.id}@example.org`,
+        phone: '+1 555 0100',
+      })),
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('war-action');
+      element.addEventListener('war-action', (event) => {
+        event.preventDefault();
+        out.textContent = JSON.stringify((event as CustomEvent).detail);
+      });
+      button('Email the CTO', () => element.runAction('cto', 'mail'));
+      button('Call the CFO', () => element.runAction('cfo', 'call'));
+    },
+  },
+  'A10-F12': {
+    expected:
+      'The helper sets data, toggles a branch and reads the node count without touching internal markup.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('warOrgChartTestUtils');
+      button('Toggle the CTO branch', async () => {
+        const { warOrgChartTestUtils } = await import('@warlockcode/warui');
+        const utils = warOrgChartTestUtils(element);
+        await utils.interact({ type: 'toggle', key: 'cto' });
+        out.textContent = JSON.stringify(utils.state());
+      });
+    },
+  },
+  'A08-F12': {
+    expected:
+      'The theme tokens the chart draws with are read as an object or a CSS block. The chart sets no inline script and needs no nonce.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('exportChartTokens()');
+      button(
+        'As an object',
+        () =>
+          (out.textContent = JSON.stringify(
+            element.exportChartTokens(),
+            null,
+            1,
+          )),
+      );
+      button(
+        'As CSS',
+        () => (out.textContent = element.exportChartTokens('css')),
+      );
+    },
+  },
+  'A03-F11': {
+    expected:
+      'Each node carries action buttons. Activating one raises war-action with the node key and does not select the node; Enter and Space also work.',
+    props: {
+      nodeActions: true,
+      selectionMode: 'single',
+      actions: [{ id: 'mail', label: 'Email', field: 'email' }],
+    },
+    setup({ element, panel }) {
+      const out = panel('Actions');
+      out.textContent = 'No action yet';
+      element.addEventListener('war-action', (event) => {
+        const detail = (event as CustomEvent<{ key: string }>).detail;
+        out.textContent = `Action on ${detail.key}; selected: ${element.selected.join(', ') || 'none'}`;
+        event.preventDefault();
+      });
+    },
+    code: "element.nodeActions = true;\nelement.actions = [{ id: 'mail', label: 'Email', field: 'email' }];\nelement.addEventListener('war-action', (e) => open(e.detail.key));",
+  },
+  'A05-F09': {
+    expected:
+      'The table view lists every node; editing a cell updates the chart, headers sort, and the filter narrows the rows while selection stays shared.',
+    props: { tableView: true, selectionMode: 'single' },
+    controls: [{ name: 'filter', label: 'Filter', type: 'text', default: '' }],
+    from: (v) => ({ tableFilter: String(v.filter ?? '') }),
+    setup({ element, button, panel }) {
+      const out = panel('Table');
+      const show = () => {
+        out.textContent = element
+          .getTableRows()
+          .map((r) => String(r['name']))
+          .join(', ');
+      };
+      button('Rename first row', () => {
+        const first = element.getTableRows()[0];
+        if (first) element.editCell(String(first['id']), 'name', 'Renamed');
+        show();
+      });
+      button('Sort by name', () => {
+        element.sortTable('name');
+        show();
+      });
+      show();
+    },
+    code: "element.tableView = true;\nelement.editCell('dev', 'name', 'Linus');\nelement.sortTable('name');",
+  },
+  'A09-F12': {
+    expected:
+      'Vertical mode runs labels top to bottom and the line height grows for scripts with taller glyphs; switching back restores horizontal labels.',
+    controls: [
+      choice('mode', 'Writing mode', 'vertical-rl', [
+        'horizontal-tb',
+        'vertical-rl',
+        'vertical-lr',
+      ]),
+      {
+        name: 'lineHeight',
+        label: 'Line height',
+        type: 'number',
+        default: 1.6,
+      },
+    ],
+    from: (v) => ({
+      writingMode: v.mode,
+      lineHeight: Number(v.lineHeight) || 1.2,
+      data: [
+        { id: 'a', name: '東京本社の部長' },
+        { id: 'b', name: '開発チーム', parent: 'a' },
+      ],
+    }),
+    code: "element.writingMode = 'vertical-rl';\nelement.lineHeight = 1.6;",
+  },
+  'A10-F03': {
+    expected:
+      'The Angular accessor makes the chart a form control: the selected key is the value, inputs are plain property writes and nothing needs zones.',
+    props: { selectionMode: 'single' },
+    controls: [check('disabled', 'Disabled by the form', false)],
+    setup({ element, panel, button, values }) {
+      const out = panel('Form value');
+      const accessor = warOrgChartAngularAccessor(
+        element as unknown as WarOrgChart,
+      );
+      accessor.registerOnChange((value) => {
+        out.textContent = `value: ${value ?? 'null'}`;
+      });
+      accessor.setDisabledState(values['disabled'] === true);
+      button('writeValue("cto")', () => {
+        accessor.writeValue('cto');
+        out.textContent = `selected: ${element.selected.join(', ')}`;
+      });
+      button('writeValue(null)', () => accessor.writeValue(null));
+      out.textContent = 'value: null';
+    },
+    code: "const accessor = warOrgChartAngularAccessor(chart);\naccessor.registerOnChange((key) => (model = key));\naccessor.writeValue('cto');",
+  },
+  'A10-F05': {
+    expected:
+      'The Blazor bridge reports the selected key through OnChange, accepts data as JSON and takes the host culture.',
+    props: { selectionMode: 'single' },
+    setup({ element, panel, button }) {
+      const out = panel('Bridge');
+      const bridge = warOrgChartBlazorBridge(
+        element as unknown as WarOrgChart,
+        (value) => {
+          out.textContent = `OnChange: ${value || '(empty)'}`;
+        },
+      );
+      button('setValue("cto")', () => bridge.setValue('cto'));
+      button('setDataJson (valid)', () => {
+        out.textContent = `accepted: ${bridge.setDataJson('[{"id":"a","name":"Ada"}]')}`;
+      });
+      button('setDataJson (invalid)', () => {
+        out.textContent = `accepted: ${bridge.setDataJson('not json')}`;
+      });
+      button('setCulture("de-DE")', () => bridge.setCulture('de-DE'));
+    },
+    code: "const bridge = warOrgChartBlazorBridge(chart, (key) => dotNet.invokeMethodAsync('OnChange', key));\nbridge.setDataJson(json);",
+  },
+  'A10-F07': {
+    expected:
+      'The server markup is plain SVG built without a DOM; hydration compares it with the live chart and reports whether the node keys match.',
+    controls: [check('changed', 'Change data after render', false)],
+    setup({ element, panel, values }) {
+      const out = panel('Hydration');
+      const records = people;
+      const markup = warOrgChartStaticMarkup(records, {});
+      if (values['changed'] === true) element.data = records.slice(0, 2);
+      out.textContent = `static markup: ${markup.length} characters; matches live chart: ${warOrgChartHydrationMatches(markup, element as unknown as WarOrgChart)}`;
+    },
+    code: 'const markup = warOrgChartStaticMarkup(records);\n// on the client:\nwarOrgChartHydrationMatches(markup, chart);',
+  },
+  'A11-F06': {
+    expected:
+      'A rare feature loads the first time it is requested; the state goes idle, loading, ready, and a failure falls back without breaking the chart.',
+    controls: [check('fail', 'Make the load fail', false)],
+    setup({ panel, button, values }) {
+      const out = panel('Lazy feature');
+      let loads = 0;
+      const feature = warOrgChartLazyFeature(
+        () =>
+          values['fail'] === true
+            ? Promise.reject(new Error('offline'))
+            : Promise.resolve(++loads),
+        { fallback: 0 },
+      );
+      feature.onState((state) => {
+        out.textContent = `state: ${state}, loads: ${loads}`;
+      });
+      button('Use export', async () => {
+        const result = await feature.load();
+        out.textContent = `state: ${feature.state}, result: ${String(result)}, loads: ${loads}`;
+      });
+      out.textContent = `state: ${feature.state}`;
+    },
+    code: "const exportFeature = warOrgChartLazyFeature(() => import('./export.js'));\nawait exportFeature.load();",
+  },
+  'A10-F02': {
+    expected:
+      'The React wrapper takes data as a prop and exposes the element through ref; the same chart renders here.',
+    props: { treeKeys: true },
+  },
+  'A10-F04': {
+    expected:
+      'The Vue wrapper binds data and options as props and re-renders when they change; the same chart renders here.',
+    props: { treeKeys: true },
   },
 };
 

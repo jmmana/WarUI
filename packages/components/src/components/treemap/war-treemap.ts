@@ -1,4 +1,5 @@
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
+import { cssomText } from '../../base/cssom-style.js';
 import { defineWarElement } from '../../base/registration.js';
 import { field, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
@@ -139,8 +140,8 @@ export class WarTreemap extends WarHierarchyElement {
         const branch = node.children.length > 0;
         const round = this.shape === 'ellipse' || this.tile === 'pack';
         const shape = round
-          ? svg`<ellipse class="shape" cx=${r.x + r.width / 2} cy=${r.y + r.height / 2} rx=${r.width / 2} ry=${r.height / 2} style=${this.shapeStyle(mark, index)}></ellipse>`
-          : svg`<rect class="shape" x=${r.x} y=${r.y} width=${r.width} height=${r.height} rx=${Math.min(this.radius, r.width / 2, r.height / 2)} style=${this.shapeStyle(mark, index)}></rect>`;
+          ? svg`<ellipse class="shape" cx=${r.x + r.width / 2} cy=${r.y + r.height / 2} rx=${r.width / 2} ry=${r.height / 2} style=${cssomText(this.shapeStyle(mark, index))}></ellipse>`
+          : svg`<rect class="shape" x=${r.x} y=${r.y} width=${r.width} height=${r.height} rx=${Math.min(this.radius, r.width / 2, r.height / 2)} style=${cssomText(this.shapeStyle(mark, index))}></rect>`;
         const image = this.imageField
           ? (field(node.raw, this.imageField) as string | undefined)
           : undefined;
@@ -174,7 +175,7 @@ export class WarTreemap extends WarHierarchyElement {
               ${image ? svg`<image href=${image} x=${r.x + r.width / 2 - 10} y=${r.y + r.height / 2 - 10} width="20" height="20" aria-hidden="true"></image>` : ''}
               ${
                 fitted && r.height >= 15
-                  ? svg`<text part="node-label" aria-hidden="true" x=${x} y=${y} text-anchor=${anchor} style="paint-order:stroke;stroke:var(--war-color-surface);stroke-width:3px">${fitted}</text>`
+                  ? svg`<text part="node-label" aria-hidden="true" x=${x} y=${y} text-anchor=${anchor} paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${fitted}</text>`
                   : ''
               }`,
           ),

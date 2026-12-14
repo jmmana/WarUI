@@ -18,7 +18,9 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
   WarScatterAnnotation,
+  WarScatterBreak,
   WarScatterReference,
   WarScatterScale,
   WarScatterSeries,
@@ -44,6 +46,12 @@ type NativeElement = HTMLElement & {
   view?: WarScatterView | undefined;
   invertX?: boolean;
   invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  detailStep?: number;
+  breakLabel?: string;
   xTitle?: string;
   yTitle?: string;
   y2Title?: string;
@@ -129,6 +137,8 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 @Component({
@@ -174,6 +184,12 @@ export class WarScatterChart {
   readonly view = input<WarScatterView | undefined>();
   readonly invertX = input<boolean>();
   readonly invertY = input<boolean>();
+  readonly axisBreaks = input<WarScatterBreak[]>();
+  readonly nonce = input<string>();
+  readonly writingMode = input<WarChartWritingMode>();
+  readonly textLineHeight = input<string>();
+  readonly detailStep = input<number>();
+  readonly breakLabel = input<string>();
   readonly xTitle = input<string>();
   readonly yTitle = input<string>();
   readonly y2Title = input<string>();
@@ -269,6 +285,8 @@ export class WarScatterChart {
   readonly patterns = input<boolean>();
   readonly gradient = input<boolean>();
   readonly exportName = input<string>();
+  readonly lineHeight = input<number | undefined>();
+  readonly lazy = input<boolean>();
   readonly itemClick = output<CustomEvent>();
   readonly itemHover = output<CustomEvent>();
   readonly itemMenu = output<CustomEvent>();
@@ -320,6 +338,18 @@ export class WarScatterChart {
       if (invertX !== undefined) control.invertX = invertX;
       const invertY = this.invertY();
       if (invertY !== undefined) control.invertY = invertY;
+      const axisBreaks = this.axisBreaks();
+      if (axisBreaks !== undefined) control.axisBreaks = axisBreaks;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const textLineHeight = this.textLineHeight();
+      if (textLineHeight !== undefined) control.textLineHeight = textLineHeight;
+      const detailStep = this.detailStep();
+      if (detailStep !== undefined) control.detailStep = detailStep;
+      const breakLabel = this.breakLabel();
+      if (breakLabel !== undefined) control.breakLabel = breakLabel;
       const xTitle = this.xTitle();
       if (xTitle !== undefined) control.xTitle = xTitle;
       const yTitle = this.yTitle();
@@ -474,6 +504,10 @@ export class WarScatterChart {
       if (gradient !== undefined) control.gradient = gradient;
       const exportName = this.exportName();
       if (exportName !== undefined) control.exportName = exportName;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
     });
   }
 

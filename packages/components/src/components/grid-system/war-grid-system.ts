@@ -1,3 +1,4 @@
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -110,6 +111,9 @@ export class WarGridSystem extends WarKitElement {
     resizableCells: { type: Boolean, attribute: 'resizable-cells' },
     animated: { type: Boolean },
     tooltips: { type: Boolean },
+    overflow: { reflect: true },
+    virtual: { type: Boolean, reflect: true },
+    masonry: { type: Boolean, reflect: true },
   };
 
   declare columns: number;
@@ -144,6 +148,12 @@ export class WarGridSystem extends WarKitElement {
   declare resizableCells: boolean;
   declare animated: boolean;
   declare tooltips: boolean;
+  /** What a cell does with content wider than itself: `wrap`, `truncate` or `scroll`. */
+  declare overflow: 'wrap' | 'truncate' | 'scroll';
+  /** Cells outside the viewport skip rendering (content-visibility) while keeping their size and focus. */
+  declare virtual: boolean;
+  /** Cells of different heights are packed into columns; the document order is kept. */
+  declare masonry: boolean;
 
   private width = 0;
   private current = 'base';
@@ -191,6 +201,9 @@ export class WarGridSystem extends WarKitElement {
     this.resizableCells = false;
     this.animated = false;
     this.tooltips = false;
+    this.overflow = 'wrap';
+    this.virtual = false;
+    this.masonry = false;
   }
 
   // ---------------------------------------------------------- lifecycle
@@ -256,7 +269,7 @@ export class WarGridSystem extends WarKitElement {
 
   private bind(): void {
     const nodes = Array.from(
-      this.renderRoot.querySelectorAll<HTMLElement>('.cell'),
+      this.renderRoot?.querySelectorAll<HTMLElement>('.cell') ?? [],
     );
     this.payload = new Map();
     nodes.forEach((node, index) => {
@@ -274,7 +287,9 @@ export class WarGridSystem extends WarKitElement {
     );
     return [
       ...light,
-      ...Array.from(this.renderRoot.querySelectorAll<HTMLElement>('.cell')),
+      ...Array.from(
+        this.renderRoot?.querySelectorAll<HTMLElement>('.cell') ?? [],
+      ),
     ];
   }
 
@@ -483,8 +498,31 @@ export class WarGridSystem extends WarKitElement {
       cell.setAttribute('aria-setsize', String(visible.length));
       if (!cell.hasAttribute('role')) cell.setAttribute('role', 'listitem');
     });
+    this.pack(grid);
     if (this.animated) this.flip();
     this.requestStats();
+  }
+
+  /** Masonry: one-pixel rows, each cell spans as many rows as its height needs. */
+  private pack(grid: HTMLElement): void {
+    const cells = this.cells();
+    if (!this.masonry) {
+      for (const cell of cells) cell.removeAttribute('data-masonry');
+      return;
+    }
+    const gap =
+      parseFloat(getComputedStyle(grid).columnGap) ||
+      parseFloat(getComputedStyle(grid).rowGap) ||
+      0;
+    grid.style.gridAutoRows = '1px';
+    grid.style.rowGap = '0';
+    for (const cell of cells) {
+      if (cell.hidden) continue;
+      cell.setAttribute('data-masonry', '');
+      cell.style.alignSelf = 'start';
+      const height = cell.getBoundingClientRect().height;
+      cell.style.gridRow = `span ${Math.max(1, Math.ceil(height + gap))}`;
+    }
   }
 
   private requestStats(): void {
@@ -903,6 +941,7 @@ export class WarGridSystem extends WarKitElement {
   private cell(item: WarGridSystemCell): TemplateResult {
     return html`<div
       class="cell"
+      role="listitem"
       part="cell"
       data-key=${String(item.id)}
       ?data-spacer=${item.spacer}
@@ -920,7 +959,8 @@ export class WarGridSystem extends WarKitElement {
       this.error || this.loading || !count ? this.renderStatus(!count) : null;
     const columns = this.trackCount;
     return this.kit(
-      html`<div class="frame" part="container">
+      html`${staticHtml`<style nonce=${this.nonce || nothing}>${unsafeStatic(`.grid { grid-template-columns: repeat(${Number.isFinite(this.columns) ? Math.max(1, Math.round(this.columns)) : 1}, minmax(0, 1fr)); gap: var(--war-grid-system-gap); }`)}</style>`}
+        <div class="frame" part="container">
           ${
             this.debug
               ? html`<span class="badge" part="badge"

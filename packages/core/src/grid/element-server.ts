@@ -34,6 +34,22 @@ export interface WarGridServerChange<TRow extends object> {
   readonly add?: readonly TRow[];
   /** Ids of deleted rows. */
   readonly remove?: readonly (string | number)[];
+  /** Sequence number of the push. A jump asks the grid to load again (GRID-A04-F24). */
+  readonly seq?: number;
+  /** Asks the grid to load the rows again. */
+  readonly refresh?: boolean;
+}
+
+/** What `subscribe` is told when it opens, to resume a stream after a reconnect. */
+export interface WarGridStreamResume {
+  /** The last `seq` the grid applied, or undefined before the first push. */
+  readonly lastSeq: () => number | undefined;
+}
+
+/** Operations the server does not run: the grid does not send them. */
+export interface WarGridServerOperations {
+  readonly sort?: boolean;
+  readonly filter?: boolean;
 }
 
 export interface WarGridServerData<TRow extends object> {
@@ -62,9 +78,24 @@ export interface WarGridServerData<TRow extends object> {
    */
   readonly subscribe?: (
     push: (change: WarGridServerChange<TRow>) => void,
+    resume: WarGridStreamResume,
   ) => (() => void) | void;
   /** Defaults to 100 ms. */
   readonly flushMs?: number;
+  /** More pushes than this between two flushes make the grid load again instead (GRID-A04-F23). */
+  readonly maxPending?: number;
+  /** Keeps at most this many rows in `infinite` mode; the oldest end drops (GRID-A04-F29). */
+  readonly rollingBuffer?: number;
+  /** Requests running at once; the others wait their turn (GRID-A04-F17). */
+  readonly maxConcurrent?: number;
+  /** Operations the server runs. The ones set to false are not sent and a note says so (GRID-A04-F08, F11). */
+  readonly operations?: WarGridServerOperations;
+  /** Texts of the notes under the grid; they default to the locale. */
+  readonly notes?: { readonly sort?: string; readonly filter?: string };
+  /** Shows the requests: sent, running, failed, cancelled and the last time (GRID-A04-F26). */
+  readonly diagnostics?: boolean;
+  /** Keeps the rows in view and dimmed while the next ones load (GRID-A04-F28). */
+  readonly retainRows?: boolean;
 }
 
 export interface WarGridServerState {
@@ -197,16 +228,29 @@ export function openStream<TRow extends object>(
   let queue: WarGridServerChange<TRow>[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
-  const close = data.subscribe?.((change) => {
-    if (closed) return;
-    queue.push(change);
-    timer ??= setTimeout(() => {
-      timer = undefined;
-      const batch = queue;
-      queue = [];
-      apply(batch);
-    }, data.flushMs ?? 100);
-  });
+  let lastSeq: number | undefined;
+  const close = data.subscribe?.(
+    (change) => {
+      if (closed) return;
+      if (change.seq !== undefined) {
+        // A repeat is dropped; a gap means pushes were lost: load again.
+        if (lastSeq !== undefined && change.seq <= lastSeq) return;
+        const gap = lastSeq !== undefined && change.seq > lastSeq + 1;
+        lastSeq = change.seq;
+        if (gap) queue.push({ refresh: true });
+      }
+      queue.push(change);
+      if (data.maxPending !== undefined && queue.length > data.maxPending)
+        queue = [{ refresh: true }];
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        const batch = queue;
+        queue = [];
+        apply(batch);
+      }, data.flushMs ?? 100);
+    },
+    { lastSeq: () => lastSeq },
+  );
   return () => {
     closed = true;
     clearTimeout(timer);
@@ -227,7 +271,8 @@ export function mergeChanges<TRow extends object>(
       const id = idOf(row);
       if (id !== undefined) next.set(id, row);
     }
-    if (change.add?.length || change.remove?.length) shifted = true;
+    if (change.add?.length || change.remove?.length || change.refresh)
+      shifted = true;
   }
   let updated = false;
   const merged = rows.map((row) => {

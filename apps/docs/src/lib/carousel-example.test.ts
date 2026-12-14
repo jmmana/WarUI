@@ -3,7 +3,11 @@ import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
   // The Angular wrapper needs its ng-packagr build; the docs build covers it.
-  ['../examples/carousel/*.ts', '!../examples/carousel/CARO-A10-F04.ts'],
+  [
+    '../examples/carousel/*.ts',
+    '!../examples/carousel/CARO-A10-F04.ts',
+    '!../examples/carousel/CARO-A10-F05.ts',
+  ],
   { eager: true },
 );
 

@@ -75,6 +75,63 @@ export const dropdownStyles = css`
     color: var(--war-color-on-surface-muted);
   }
   [part='icon-cell'],
+  [part='switch'] {
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1rem;
+    border-radius: 999px;
+    background: var(--war-color-border);
+    position: relative;
+    margin-inline-end: 0.5rem;
+  }
+  [part='switch']::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.125rem;
+    inset-inline-start: 0.125rem;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 50%;
+    background: var(--war-color-surface);
+    transition: inset-inline-start 0.1s;
+  }
+  [part='switch'][data-on] {
+    background: var(--war-color-primary);
+  }
+  [part='switch'][data-on]::after {
+    inset-inline-start: 0.875rem;
+  }
+  li[data-has-actions] {
+    display: flex;
+    align-items: center;
+  }
+  li[data-has-actions] > [part~='item'] {
+    flex: 1;
+  }
+  [part='actions'] {
+    display: inline-flex;
+    gap: 0.25rem;
+    opacity: 0;
+    padding-inline-end: 0.25rem;
+  }
+  li:hover > [part='actions'],
+  li:focus-within > [part='actions'],
+  li[data-has-actions]:has([data-active]) > [part='actions'] {
+    opacity: 1;
+  }
+  [part='action'] {
+    font: inherit;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    border-radius: var(--war-radius-sm, 0.25rem);
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+  }
+  [part='action']:focus-visible {
+    outline: 2px solid var(--war-color-focus-ring);
+  }
   [part='check'] {
     inline-size: 1.25rem;
     text-align: center;
@@ -121,6 +178,10 @@ export const dropdownStyles = css`
     text-align: start;
     border: 0;
   }
+  [part='tree-children'] {
+    padding-inline-start: 1rem;
+  }
+
   [part='submenu'] {
     position: absolute;
     inset-block-start: 0;

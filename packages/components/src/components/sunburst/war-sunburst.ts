@@ -1,4 +1,5 @@
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
+import { cssomText } from '../../base/cssom-style.js';
 import { defineWarElement } from '../../base/registration.js';
 import type { ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
@@ -181,7 +182,7 @@ export class WarSunburst extends WarHierarchyElement {
         let shape: SVGTemplateResult;
         if (icicle) {
           const x = rtl ? box.width - a0 - part : a0;
-          shape = svg`<rect class="shape" x=${x} y=${r0} width=${part} height=${Math.max(0, r1 - r0)} rx=${this.cornerRadius} style=${this.shapeStyle(mark, index)}></rect>`;
+          shape = svg`<rect class="shape" x=${x} y=${r0} width=${part} height=${Math.max(0, r1 - r0)} rx=${this.cornerRadius} style=${cssomText(this.shapeStyle(mark, index))}></rect>`;
         } else {
           const large = b1 - b0 > 180 ? 1 : 0;
           const turn = mirrored ? 0 : 1;
@@ -194,7 +195,7 @@ export class WarSunburst extends WarHierarchyElement {
           const d = c
             ? `M${point(b0 + o, r1)}A${r1} ${r1} 0 ${large} ${turn} ${point(b1 - o, r1)}Q${point(b1, r1)} ${point(b1, r1 - c)}L${point(b1, r0 + c)}Q${point(b1, r0)} ${point(b1 - i, r0)}A${r0} ${r0} 0 ${large} ${1 - turn} ${point(b0 + i, r0)}Q${point(b0, r0)} ${point(b0, r0 + c)}L${point(b0, r1 - c)}Q${point(b0, r1)} ${point(b0 + o, r1)}Z`
             : `M${point(b0, r1)}A${r1} ${r1} 0 ${large} ${turn} ${point(b1, r1)}L${point(b1, r0)}A${r0} ${r0} 0 ${large} ${1 - turn} ${point(b0, r0)}Z`;
-          shape = svg`<path class="shape" d=${d} style=${this.shapeStyle(mark, index)}></path>`;
+          shape = svg`<path class="shape" d=${d} style=${cssomText(this.shapeStyle(mark, index))}></path>`;
         }
         out.push(
           this.nodeMark(
@@ -211,10 +212,10 @@ export class WarSunburst extends WarHierarchyElement {
       const root = this.nodes.get(this.rootKey);
       const total = roots.reduce((s, n) => s + n.value, 0);
       out.push(
-        svg`<g part="center-text" text-anchor="middle" style="cursor:${root ? 'pointer' : 'default'}" @click=${() => this.drillUp()}>
-          <circle cx=${cx} cy=${cy} r=${Math.max(0, radius * this.innerRadius - 2)} style="fill:transparent"></circle>
+        svg`<g part="center-text" text-anchor="middle" cursor="${root ? 'pointer' : 'default'}" @click=${() => this.drillUp()}>
+          <circle cx=${cx} cy=${cy} r=${Math.max(0, radius * this.innerRadius - 2)} fill="transparent"></circle>
           <text x=${cx} y=${cy - 4}>${root?.label ?? this.text.total}</text>
-          <text x=${cx} y=${cy + 12} style="font-weight:600">${this.formatValue(total)}</text></g>`,
+          <text x=${cx} y=${cy + 12} font-weight="600">${this.formatValue(total)}</text></g>`,
       );
     }
     return out;
@@ -246,7 +247,7 @@ export class WarSunburst extends WarHierarchyElement {
     if (this.variant === 'icicle') {
       const label = cut(Math.floor((part - 6) / 7));
       const x = this.direction === 'rtl' ? box.width - middle : middle;
-      return svg`<text part="node-label" aria-hidden="true" x=${x} y=${(r0 + r1) / 2 + 4} text-anchor="middle" style=${halo}>${label}</text>`;
+      return svg`<text part="node-label" aria-hidden="true" x=${x} y=${(r0 + r1) / 2 + 4} text-anchor="middle" style=${cssomText(halo)}>${label}</text>`;
     }
     const angle = mirrored ? -middle : middle;
     const a = (angle - 90) * (Math.PI / 180);
@@ -267,7 +268,7 @@ export class WarSunburst extends WarHierarchyElement {
     turn = ((turn % 360) + 360) % 360;
     if (turn > 90 && turn < 270) turn -= 180;
     return svg`<text part="node-label" aria-hidden="true" x=${x} y=${y} text-anchor="middle" dominant-baseline="middle"
-      transform=${this.labelRotation === 'none' ? '' : `rotate(${turn} ${x} ${y})`} style=${halo}>${label}</text>`;
+      transform=${this.labelRotation === 'none' ? '' : `rotate(${turn} ${x} ${y})`} style=${cssomText(halo)}>${label}</text>`;
   }
 }
 

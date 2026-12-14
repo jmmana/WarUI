@@ -34,6 +34,7 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public double? MinWeight { get; set; }
     [Parameter] public JsonElement? Spiral { get; set; }
     [Parameter] public double? Padding { get; set; }
+    [Parameter] public string? CollisionMode { get; set; }
     [Parameter] public JsonElement? RotationMode { get; set; }
     [Parameter] public JsonElement? Angles { get; set; }
     [Parameter] public double? RotationProbability { get; set; }
@@ -47,12 +48,15 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public double? FontSizeStep { get; set; }
     [Parameter] public double? MinFontWeight { get; set; }
     [Parameter] public double? MaxFontWeight { get; set; }
-    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
     [Parameter] public string? FontFamily { get; set; }
     [Parameter] public bool? Animated { get; set; }
     [Parameter] public JsonElement? LayoutMode { get; set; }
     [Parameter] public double? Seed { get; set; }
     [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public bool? EnforceContrast { get; set; }
+    [Parameter] public double? MinContrastRatio { get; set; }
+    [Parameter] public string? ContrastBackground { get; set; }
     [Parameter] public JsonElement? ColorFn { get; set; }
     [Parameter] public JsonElement? WordDecorator { get; set; }
     [Parameter] public bool? ShowDelta { get; set; }
@@ -109,6 +113,8 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public bool? Patterns { get; set; }
     [Parameter] public bool? Gradient { get; set; }
     [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -121,6 +127,7 @@ public partial class WarWordCloud : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnFrameChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -137,6 +144,7 @@ public partial class WarWordCloud : IAsyncDisposable
         ["max-words"] = MaxWords,
         ["min-weight"] = MinWeight,
         ["padding"] = Padding,
+        ["collision-mode"] = CollisionMode,
         ["rotation-probability"] = RotationProbability,
         ["center-x"] = CenterX,
         ["center-y"] = CenterY,
@@ -146,10 +154,12 @@ public partial class WarWordCloud : IAsyncDisposable
         ["font-size-step"] = FontSizeStep,
         ["min-font-weight"] = MinFontWeight,
         ["max-font-weight"] = MaxFontWeight,
-        ["line-height"] = LineHeight,
         ["font-family"] = FontFamily,
         ["animated"] = Animated,
         ["seed"] = Seed,
+        ["enforce-contrast"] = EnforceContrast,
+        ["min-contrast-ratio"] = MinContrastRatio,
+        ["contrast-background"] = ContrastBackground,
         ["show-delta"] = ShowDelta,
         ["read-only"] = ReadOnly,
         ["linked"] = Linked,
@@ -181,6 +191,7 @@ public partial class WarWordCloud : IAsyncDisposable
         ["patterns"] = Patterns,
         ["gradient"] = Gradient,
         ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -225,6 +236,7 @@ public partial class WarWordCloud : IAsyncDisposable
             ["minWeight"] = MinWeight,
             ["spiral"] = Spiral,
             ["padding"] = Padding,
+            ["collisionMode"] = CollisionMode,
             ["rotationMode"] = RotationMode,
             ["angles"] = Angles,
             ["rotationProbability"] = RotationProbability,
@@ -244,6 +256,9 @@ public partial class WarWordCloud : IAsyncDisposable
             ["layoutMode"] = LayoutMode,
             ["seed"] = Seed,
             ["palette"] = Palette,
+            ["enforceContrast"] = EnforceContrast,
+            ["minContrastRatio"] = MinContrastRatio,
+            ["contrastBackground"] = ContrastBackground,
             ["colorFn"] = ColorFn,
             ["wordDecorator"] = WordDecorator,
             ["showDelta"] = ShowDelta,
@@ -300,6 +315,8 @@ public partial class WarWordCloud : IAsyncDisposable
             ["patterns"] = Patterns,
             ["gradient"] = Gradient,
             ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lazy"] = Lazy,
         });
     }
 

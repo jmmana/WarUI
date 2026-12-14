@@ -103,4 +103,34 @@ describe('war-bar-chart data', () => {
     expect(chart.shadowRoot!.querySelectorAll('tbody tr')).toHaveLength(3);
     chart.remove();
   });
+  it('BARC-A03-F10 coerces and reports invalid values', () => {
+    const data = [
+      { m: 'a', v: '12' },
+      { m: 'b', v: '1,200' },
+      { m: 'c', v: 'N/A' },
+      { m: 'd', v: Infinity },
+      { m: 'e', v: NaN },
+    ];
+    const loose = run({ data });
+    expect(loose.rows.map((r) => r.values[0])).toEqual([
+      12,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(loose.diagnostics.map((d) => [d.rowIndex, d.reason])).toEqual([
+      [1, 'not-numeric'],
+      [2, 'not-numeric'],
+      [3, 'infinite'],
+      [4, 'not-a-number'],
+    ]);
+    const parsed = run({ data, coerce: 'number' });
+    expect(parsed.rows[1]!.values[0]).toBe(1200);
+    const strict = run({ data, coerce: 'strict' });
+    expect(strict.rows[0]!.values[0]).toBeNull();
+    expect(strict.diagnostics[0]!.reason).toBe('string-rejected');
+    expect(run({ data, invalidValueMode: 'drop' }).rows).toHaveLength(1);
+    expect(() => run({ data, invalidValueMode: 'throw' })).toThrow(/row 1/);
+  });
 });

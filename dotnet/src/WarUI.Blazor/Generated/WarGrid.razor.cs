@@ -62,6 +62,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public string? Caption { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public bool? Announce { get; set; }
+    [Parameter] public JsonElement? Access { get; set; }
     [Parameter] public JsonElement? Formulas { get; set; }
     [Parameter] public JsonElement? Pivot { get; set; }
     [Parameter] public JsonElement? Spreadsheet { get; set; }
@@ -189,6 +190,7 @@ public partial class WarGrid : IAsyncDisposable
             ["caption"] = Caption,
             ["description"] = Description,
             ["announce"] = Announce,
+            ["access"] = Access,
             ["formulas"] = Formulas,
             ["pivot"] = Pivot,
             ["spreadsheet"] = Spreadsheet,

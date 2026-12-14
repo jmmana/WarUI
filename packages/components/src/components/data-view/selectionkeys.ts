@@ -1,0 +1,167 @@
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import {
+  applySelection,
+  clearSelection,
+  normalizeMode,
+  selectAll,
+  setAnchorKey,
+  anchorKeyOf,
+  type WarDataViewSelectionOptions,
+} from './selection.js';
+
+type Key = string | number;
+
+export interface WarDataViewKeyboardShortcuts {
+  selectAll?: boolean;
+  clear?: boolean;
+}
+
+declare module './selection.js' {
+  interface WarDataViewSelectionOptions {
+    /** Moving focus with the keyboard also selects the focused item. */
+    selectionFollowsFocus?: boolean;
+    /** Arrow keys wrap from the last item to the first and back. */
+    wrapNavigation?: boolean;
+    keyboardShortcuts?: WarDataViewKeyboardShortcuts;
+    onFocusChange?: (key: Key, previous: Key | undefined) => void;
+  }
+}
+
+interface KeysHost extends HTMLElement {
+  selectedKeys: Key[];
+  selectionMode: string;
+  selectionOptions?: WarDataViewSelectionOptions;
+  layout?: string;
+  visibleKeys(): Key[];
+  requestUpdate(): void;
+  emit(name: string, detail: unknown): void;
+}
+
+const focusedKeys = new WeakMap<object, Key>();
+const keyboardMoves = new WeakSet<object>();
+export const focusedKeyOf = (host: object): Key | undefined =>
+  focusedKeys.get(host);
+
+/** Roving tabindex: only the focused (or, failing that, first) row is 0. */
+export function rowTabindex(host: KeysHost, key: Key): '0' | '-1' {
+  const order = host.visibleKeys();
+  const current = focusedKeys.get(host);
+  return key ===
+    (current !== undefined && order.includes(current) ? current : order[0])
+    ? '0'
+    : '-1';
+}
+
+const focusRow = (host: KeysHost, key: Key): void => {
+  focusedKeys.set(host, key);
+  host.requestUpdate();
+  const root = host.shadowRoot;
+  const find = (): HTMLElement | null =>
+    root?.querySelector<HTMLElement>(
+      `[data-war-row][data-key="${String(key)}"]`,
+    ) ?? null;
+  const row = find();
+  if (row) row.focus();
+};
+
+/** Row focus hook: reports the change and applies selectionFollowsFocus. */
+export function onRowFocus(host: KeysHost, key: Key): void {
+  const previous = focusedKeys.get(host);
+  focusedKeys.set(host, key);
+  if (previous === key) return;
+  host.selectionOptions?.onFocusChange?.(key, previous);
+  host.emit('focus-change', { key, previous });
+  if (
+    keyboardMoves.delete(host) &&
+    host.selectionOptions?.selectionFollowsFocus &&
+    normalizeMode(host.selectionMode) !== 'multiple'
+  )
+    applySelection(host, key, {}, 'keyboard');
+}
+
+/** Handles the selection keys; true when the event was consumed. */
+export function selectionKeydown(
+  host: KeysHost,
+  event: KeyboardEvent,
+  key: Key,
+): boolean {
+  const options = host.selectionOptions;
+  if (!options || normalizeMode(host.selectionMode) === 'none') return false;
+  const mode = normalizeMode(host.selectionMode);
+  const shortcuts = options.keyboardShortcuts ?? {};
+  if (dataViewFeatures.keyboardContextMenu?.(host, event, key)) return true;
+  const modifier = event.ctrlKey || event.metaKey;
+  if (modifier && event.key.toLowerCase() === 'a') {
+    if (mode === 'single' || shortcuts.selectAll === false) return false;
+    event.preventDefault();
+    selectAll(host);
+    return true;
+  }
+  if (event.altKey && event.key.toLowerCase() === 'b') {
+    const bar = host.shadowRoot?.querySelector<HTMLElement>(
+      '[part="bulk-bar"] button:not([disabled])',
+    );
+    if (!bar) return false;
+    event.preventDefault();
+    bar.focus();
+    return true;
+  }
+  if (event.key === 'Escape') {
+    if (dataViewFeatures.menuEscape?.(host)) return true;
+    if (event.defaultPrevented || shortcuts.clear === false) return false;
+    if (!host.selectedKeys.length) return false;
+    clearSelection(host);
+    return true;
+  }
+  const order = host.visibleKeys();
+  const at = order.indexOf(key);
+  const horizontal = ['strip', 'grid', 'masonry'].includes(host.layout ?? '');
+  const step =
+    event.key === 'ArrowDown' || (horizontal && event.key === 'ArrowRight')
+      ? 1
+      : event.key === 'ArrowUp' || (horizontal && event.key === 'ArrowLeft')
+        ? -1
+        : 0;
+  if (!step) {
+    if (event.key !== 'PageDown' && event.key !== 'PageUp') return false;
+    const jump = (event.key === 'PageDown' ? 1 : -1) * 10;
+    const goal = order[Math.max(0, Math.min(order.length - 1, at + jump))];
+    if (goal === undefined) return false;
+    event.preventDefault();
+    keyboardMoves.add(host);
+    focusRow(host, goal);
+    return true;
+  }
+  const wrapped =
+    options.wrapNavigation && (at + step < 0 || at + step >= order.length)
+      ? order[step > 0 ? 0 : order.length - 1]
+      : undefined;
+  const goal = wrapped ?? order[at + step];
+  if (event.shiftKey && mode !== 'single' && goal !== undefined) {
+    event.preventDefault();
+    if (anchorKeyOf(host) === undefined) setAnchorKey(host, key);
+    applySelection(host, goal, { shiftKey: true }, 'keyboard');
+    focusRow(host, goal);
+    return true;
+  }
+  if (modifier) {
+    if (goal === undefined) return false;
+    event.preventDefault();
+    focusRow(host, goal);
+    return true;
+  }
+  if (wrapped !== undefined) {
+    event.preventDefault();
+    keyboardMoves.add(host);
+    focusRow(host, wrapped);
+    return true;
+  }
+  keyboardMoves.add(host);
+  return false;
+}
+
+registerDataViewFeatures({
+  rowTabindex: rowTabindex,
+  onRowFocus: onRowFocus,
+  selectionKeydown: selectionKeydown,
+});

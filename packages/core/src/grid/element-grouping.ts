@@ -301,6 +301,12 @@ export function groupingHooks<TRow extends object>(
           kit.toggle(row.path);
         });
         wrap.append(toggle, ' ');
+        // The row carries the state for assistive technology (GRID-A23-F15).
+        const line = host.closest('[role=row]');
+        if (line) {
+          line.setAttribute('aria-expanded', String(row.expanded));
+          line.setAttribute('aria-level', String(row.level + 1));
+        }
       }
       wrap.append(label(row));
       host.append(wrap);

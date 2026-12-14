@@ -76,6 +76,7 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? IconGap { get; set; }
     [Parameter] public bool? IconMirror { get; set; }
     [Parameter] public JsonElement? IconStates { get; set; }
+    [Parameter] public JsonElement? IconLoader { get; set; }
     [Parameter] public string? IconPressed { get; set; }
     [Parameter] public string? DescriptionPlacement { get; set; }
     [Parameter] public bool? DescribeDescription { get; set; }
@@ -447,6 +448,7 @@ public partial class WarButton : IAsyncDisposable
             ["iconGap"] = IconGap,
             ["iconMirror"] = IconMirror,
             ["iconStates"] = IconStates,
+            ["iconLoader"] = IconLoader,
             ["iconPressed"] = IconPressed,
             ["descriptionPlacement"] = DescriptionPlacement,
             ["describeDescription"] = DescribeDescription,

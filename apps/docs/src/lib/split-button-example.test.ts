@@ -33,3 +33,30 @@ it('renders every WarSplitButton example with the real element', async () => {
     target.remove();
   }
 });
+
+it('SPLIT-A08-F09 applies provider defaults, keeps own props and honours nesting', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  await modules['../examples/split-button/SPLIT-A08-F09.ts']!.default.render(
+    target,
+    {},
+  );
+  const buttons = [
+    ...target.querySelectorAll<HTMLElement & Record<string, string>>(
+      'war-split-button',
+    ),
+  ];
+  const by = (label: string) =>
+    buttons.find((b) => b.getAttribute('label') === label)!;
+  expect(by('Inherits')!['controlSize']).toBe('sm');
+  expect(by('Own size')!['controlSize']).toBe('xl');
+  expect(by('Nested provider')!['controlSize']).toBe('lg');
+  const click = (text: string) =>
+    [...target.querySelectorAll('button')]
+      .find((b) => b.textContent === text)!
+      .click();
+  click('Outer provider: ghost / xs');
+  expect(by('Inherits')!['controlSize']).toBe('xs');
+  expect(by('Inherits')!['appearance']).toBe('ghost');
+  expect(by('Own size')!['controlSize']).toBe('xl');
+  expect(by('Nested provider')!['appearance']).toBe('soft');
+});

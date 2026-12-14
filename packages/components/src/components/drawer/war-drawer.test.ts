@@ -264,3 +264,102 @@ describe('war-drawer gestures and hotkey', () => {
     drawer.remove();
   });
 });
+
+describe('war-drawer Back, keyboard, direction and diagnostics', () => {
+  it('DRAW-A04-F19 closes on Back and removes its own history entry', async () => {
+    const drawer = await mount({ 'close-on-back': '' });
+    const before = history.length;
+    await drawer.show();
+    expect(history.length).toBe(before + 1);
+    history.back();
+    await drawer.closed();
+    expect(drawer.state).toBe('closed');
+    const second = await mount({ 'close-on-back': '' });
+    await second.show();
+    const depth = history.length;
+    await second.hide('button');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(second.state).toBe('closed');
+    expect(history.length).toBe(depth);
+  });
+
+  it('DRAW-A09-F20 publishes the visual viewport height when keyboard-aware', async () => {
+    const drawer = await mount({ 'keyboard-aware': '' });
+    expect(
+      drawer.style.getPropertyValue('--war-visual-viewport-height'),
+    ).toMatch(/px$/);
+    drawer.keyboardAware = false;
+    await drawer.updateComplete;
+    expect(drawer.style.getPropertyValue('--war-visual-viewport-height')).toBe(
+      '',
+    );
+  });
+
+  it('DRAW-A10-F15 detects direction from the first strong character', async () => {
+    const drawer = await mount({ dir: 'auto', heading: '123 שלום' });
+    expect(drawer.detectDirection('  12, שלום')).toBe('rtl');
+    expect(drawer.detectDirection('12 hello')).toBe('ltr');
+    expect(drawer.detectDirection('123 !?')).toBeNull();
+    await drawer.updateComplete;
+    const seen: string[] = [];
+    drawer.addEventListener('war-direction-change', (event) =>
+      seen.push((event as CustomEvent<{ direction: string }>).detail.direction),
+    );
+    drawer.heading = 'Hello';
+    await drawer.updateComplete;
+    await drawer.updateComplete;
+    expect(seen).toContain('ltr');
+  });
+
+  it('DRAW-A08-F21 reports each accessibility issue once', async () => {
+    const drawer = document.createElement('war-drawer');
+    const codes: string[] = [];
+    drawer.addEventListener('war-a11y-warning', (event) =>
+      codes.push((event as CustomEvent<{ code: string }>).detail.code),
+    );
+    drawer.setAttribute('no-close-button', '');
+    drawer.setAttribute('no-escape-close', '');
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    drawer.requestUpdate();
+    await drawer.updateComplete;
+    expect(codes.sort()).toEqual([
+      'WAR-DRAWER-A11Y-001',
+      'WAR-DRAWER-A11Y-002',
+    ]);
+    drawer.heading = 'Named';
+    await drawer.updateComplete;
+    expect(drawer.a11yReport).toEqual(['WAR-DRAWER-A11Y-002']);
+  });
+
+  it('reports scrolledToEnd when the body is short', async () => {
+    const drawer = await mount();
+    expect(drawer.scrolledToEnd).toBe(true);
+  });
+
+  it('emits war-hydrated once a default-open drawer is open', async () => {
+    const drawer = document.createElement('war-drawer');
+    drawer.setAttribute('default-open', '');
+    const seen: boolean[] = [];
+    drawer.addEventListener('war-hydrated', (event) =>
+      seen.push((event as CustomEvent<{ open: boolean }>).detail.open),
+    );
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(seen).toEqual([true]);
+  });
+
+  it('keeps one shared host while service drawers exist', async () => {
+    const ctor = customElements.get('war-drawer') as typeof WarDrawer;
+    const a = ctor.create({ portalHost: 'shared' });
+    const b = ctor.create({ portalHost: 'shared' });
+    expect(ctor.hostCount()).toBe(1);
+    await a.close();
+    await a.closed;
+    expect(ctor.hostCount()).toBe(1);
+    await b.close();
+    await b.closed;
+    expect(ctor.hostCount()).toBe(0);
+  });
+});

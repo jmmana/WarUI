@@ -49,6 +49,61 @@ export interface DiagramExampleElement extends HTMLElement {
   selectedIds: string[];
   relationshipRouting: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference: boolean;
+  motion: boolean;
+  animatedEdges: boolean;
+  nodeFields: Record<string, string>;
+  edgeFields: Record<string, string>;
+  reconcile: 'byKey' | 'replace';
+  preserveLayoutOnUpdate: boolean;
+  setData(
+    nodes: readonly Record<string, unknown>[],
+    edges?: readonly Record<string, unknown>[],
+  ): void;
+  saveToJSON(options?: { includeViewport?: boolean; pretty?: boolean }): string;
+  loadFromJSON(
+    doc: string | object,
+    options?: { mode?: 'replace' | 'merge'; strict?: boolean },
+  ): { ok: boolean; errors: { path: string; message: string }[] };
+  exportJson(): string;
+  importJson(text: string): void;
+  autoLayout(): void;
+  showTypes: boolean;
+  layout: Record<string, unknown>;
+  runLayout(overrides?: Record<string, unknown>): void;
+  getLayout(): Record<string, unknown>;
+  exportSvg(
+    options?:
+      | number
+      | {
+          padding?: number;
+          background?: string;
+          inlineStyles?: boolean;
+          title?: string;
+          description?: string;
+        },
+  ): string;
+  exportPng(
+    options?:
+      | number
+      | {
+          scale?: number;
+          dpi?: number;
+          padding?: number;
+          background?: string;
+          maxPixels?: number;
+        },
+  ): Promise<Blob>;
+  groupPadding: number;
+  showGroupBorder: boolean;
+  collapsedSize: { width: number; height: number };
+  getChildren(groupId: string): string[];
+  getParent(id: string): string | undefined;
+  setParent(id: string, parentId: string | null): void;
+  collapseGroup(id: string): void;
+  expandGroup(id: string): void;
+  toggleGroup(id: string): void;
+  collapseAllGroups(): void;
+  expandAllGroups(): void;
   addNode(node: DiagramNode): void;
   fitToContent(): void;
   fitToSelection(): void;
@@ -206,6 +261,9 @@ export function createDiagramFeatureExample(
         if (typeof values.relationshipRouting === 'string')
           element.relationshipRouting =
             values.relationshipRouting as DiagramExampleElement['relationshipRouting'];
+        if (typeof values.motion === 'boolean') element.motion = values.motion;
+        if (typeof values.animatedEdges === 'boolean')
+          element.animatedEdges = values.animatedEdges;
         if (typeof values.allowSelfReference === 'boolean')
           element.allowSelfReference = values.allowSelfReference;
         target.replaceChildren(element);

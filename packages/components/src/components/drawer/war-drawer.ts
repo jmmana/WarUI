@@ -44,6 +44,8 @@ export interface WarDrawerOptions {
   props?: Partial<WarDrawer>;
   /** Where to append the element; defaults to `document.body`. */
   parent?: HTMLElement;
+  /** `shared` mounts every service drawer in one lazily created host that is removed with the last drawer. */
+  portalHost?: 'shared' | 'own';
 }
 export interface WarDrawerRef {
   readonly element: WarDrawer;
@@ -122,6 +124,8 @@ const PLACEMENTS = ['left', 'right', 'top', 'bottom', 'start', 'end'] as const;
 const MODES = ['temporary', 'persistent', 'permanent'] as const;
 const BACKDROPS = ['dimmed', 'transparent', 'none'] as const;
 
+const DIRECTION_SCAN_LIMIT = 500;
+
 type Source = 'method' | 'user' | 'prop';
 
 const outcome = (
@@ -160,6 +164,11 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-start - Cancelable; a swipe is about to move the drawer.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-move - Live drag progress.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-end - The pointer was released.
+ * @fires {CustomEvent<{scrollTop: number}>} war-scroll-end - The body was scrolled to its end.
+ * @fires {CustomEvent<object>} war-content-loaded - `loadContent` finished and its content was added.
+ * @fires {CustomEvent<{message: string}>} war-content-error - `loadContent` failed.
+ * @fires {CustomEvent<{open: boolean}>} war-hydrated - A drawer that starts open finished its first open without replaying the animation.
+ * @fires {CustomEvent<{duration: number, velocity: number}>} war-settle - `velocity-settle` chose the duration of the finishing motion.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-cancel - The swipe was interrupted.
  * @cssprop --war-drawer-width - Default width of side drawers.
  * @cssprop --war-drawer-height - Default height of top and bottom drawers.
@@ -247,6 +256,25 @@ export class WarDrawer extends WarElement {
     publishOffsets: { type: Boolean, attribute: 'publish-offsets' },
     unstyled: { type: Boolean, reflect: true },
     hash: {},
+    closeOnBack: { type: Boolean, attribute: 'close-on-back' },
+    keyboardAware: {
+      type: Boolean,
+      attribute: 'keyboard-aware',
+      reflect: true,
+    },
+    directionSource: { attribute: 'direction-source' },
+    directionSelector: { attribute: 'direction-selector' },
+    a11yWarnings: { attribute: 'a11y-warnings' },
+    velocitySettle: { type: Boolean, attribute: 'velocity-settle' },
+    mountStrategy: { attribute: 'mount-strategy' },
+    loadContent: { attribute: false },
+    fallback: {},
+    contentState: { attribute: 'content-state', reflect: true },
+    scrolledToEnd: {
+      type: Boolean,
+      attribute: 'scrolled-to-end',
+      reflect: true,
+    },
     testId: { attribute: 'test-id' },
   };
 
@@ -332,8 +360,52 @@ export class WarDrawer extends WarElement {
   declare unstyled: boolean;
   /** Mirror the open state in the URL hash, so Back closes the drawer. */
   declare hash: string;
+  /** Close with the system or browser Back action, which adds a history entry while open. */
+  declare closeOnBack: boolean;
+  /** Keep the panel inside the visual viewport while an on-screen keyboard is open. */
+  declare keyboardAware: boolean;
+  /** With `dir="auto"`: take the direction from the `content`, the `locale`, or `both`. */
+  declare directionSource: 'locale' | 'content' | 'both';
+  /** Element whose text decides the direction; defaults to the heading, then the body. */
+  declare directionSelector: string;
+  /** `warn` (default) reports misconfigured accessibility; `off` keeps quiet. */
+  declare a11yWarnings: 'warn' | 'off';
   /** Prefix of the test ids written on every part. */
   declare testId: string;
+  /** After a swipe, finish the motion in a time derived from the release velocity. */
+  declare velocitySettle: boolean;
+  /** When `loadContent` runs: `eager` on connect, `lazy` on first open, `onIntent` on `prefetchContent()`. */
+  declare mountStrategy: 'eager' | 'lazy' | 'onIntent';
+  /** Returns the body content; called once. */
+  declare loadContent: (() => Promise<Node | string>) | undefined;
+  /** Text shown while `loadContent` is pending. */
+  declare fallback: string;
+  declare contentState: 'idle' | 'loading' | 'ready' | 'error';
+  private contentLoad: Promise<void> | undefined;
+
+  /** Loads the content now; later calls share the first result. */
+  prefetchContent(): Promise<void> {
+    this.contentLoad ??= (async () => {
+      if (!this.loadContent) return;
+      this.contentState = 'loading';
+      try {
+        const content = await this.loadContent();
+        this.append(
+          typeof content === 'string'
+            ? this.ownerDocument.createTextNode(content)
+            : content,
+        );
+        this.contentState = 'ready';
+        this.emit('content-loaded', {});
+      } catch (error) {
+        this.contentState = 'error';
+        this.emit('content-error', { message: String(error) });
+      }
+    })();
+    return this.contentLoad;
+  }
+  /** The body is scrolled to its end (or does not scroll at all). */
+  declare scrolledToEnd: boolean;
 
   /** Attribute that receives the test ids. */
   static testIdAttribute = 'data-testid';
@@ -349,7 +421,9 @@ export class WarDrawer extends WarElement {
       if (next.content !== undefined) element.replaceChildren(next.content);
     };
     update(options);
-    (options.parent ?? document.body).append(element);
+    if (options.portalHost === 'shared' && !options.parent)
+      WarDrawer.acquireHost().append(element);
+    else (options.parent ?? document.body).append(element);
     const closed = new Promise<WarDrawerResult>((resolve) => {
       element.addEventListener('war-after-close', (event) => {
         if (event.target !== element) return;
@@ -357,6 +431,7 @@ export class WarDrawer extends WarElement {
           event as CustomEvent<WarDrawerLifecycleDetail>
         ).detail;
         element.remove();
+        WarDrawer.releaseHost();
         resolve({ reason, result });
       });
     });
@@ -370,6 +445,47 @@ export class WarDrawer extends WarElement {
   }
 
   private published = '';
+
+  /** Number of `war-drawer-host` elements in the document. */
+  static hostCount(): number {
+    return document.querySelectorAll('war-drawer-host').length;
+  }
+
+  private static acquireHost(): HTMLElement {
+    return (
+      document.querySelector<HTMLElement>('war-drawer-host') ??
+      document.body.appendChild(document.createElement('war-drawer-host'))
+    );
+  }
+
+  private static releaseHost(): void {
+    const host = document.querySelector('war-drawer-host');
+    if (host && !host.childElementCount) host.remove();
+  }
+
+  private settleTimer = 0;
+
+  /** Shorten the next transition to the time the release velocity needs (80 to 400 ms). */
+  private settleBy(remaining: number, velocity: number): void {
+    const speed = Math.max(Math.abs(velocity), 0.2);
+    const ms = Math.round(Math.min(400, Math.max(80, remaining / speed)));
+    this.style.setProperty('--war-drawer-duration', `${ms}ms`);
+    this.style.setProperty('--war-drawer-exit-duration', `${ms}ms`);
+    clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => {
+      this.style.removeProperty('--war-drawer-duration');
+      this.style.removeProperty('--war-drawer-exit-duration');
+    }, ms + 60);
+    this.emit('settle', { duration: ms, velocity });
+  }
+
+  private onBodyScroll = (event: Event): void => {
+    const body = event.currentTarget as HTMLElement;
+    const end = body.scrollHeight - body.clientHeight - body.scrollTop <= 1;
+    if (end === this.scrolledToEnd) return;
+    this.scrolledToEnd = end;
+    if (end) this.emit('scroll-end', { scrollTop: body.scrollTop });
+  };
 
   /** Add or replace built-in text, for example `registerMessages('fr', {drawerClose: 'Fermer'})`. */
   static registerMessages(
@@ -443,6 +559,11 @@ export class WarDrawer extends WarElement {
     this.viewportGutter = '';
     this.label = '';
     this.closeLabel = '';
+    this.velocitySettle = false;
+    this.mountStrategy = 'eager';
+    this.fallback = '';
+    this.contentState = 'idle';
+    this.scrolledToEnd = false;
     this.noCloseButton = false;
     this.noEscapeClose = false;
     this.noBackdropClose = false;
@@ -483,6 +604,11 @@ export class WarDrawer extends WarElement {
     this.publishOffsets = false;
     this.unstyled = false;
     this.hash = '';
+    this.closeOnBack = false;
+    this.keyboardAware = false;
+    this.directionSource = 'both';
+    this.directionSelector = '';
+    this.a11yWarnings = 'warn';
     this.testId = '';
     this.addEventListener('click', (event) => {
       const link = event
@@ -521,6 +647,9 @@ export class WarDrawer extends WarElement {
       close: (detail) =>
         void drawer.request(false, 'swipe', 'user', { ...detail }),
       snap: (index) => drawer.snapTo(index),
+      settle: (remaining, velocity) => {
+        if (drawer.velocitySettle) drawer.settleBy(remaining, velocity);
+      },
     });
     // A nested drawer reports its state through this one.
     this.addEventListener('war-state-change', (event) => {
@@ -867,6 +996,124 @@ export class WarDrawer extends WarElement {
       );
   }
 
+  private backEntry = false;
+  private skipBack = false;
+
+  /** Adds one history entry while open, so Back closes the drawer instead of leaving the page. */
+  private syncBack(open: boolean): void {
+    if (!this.closeOnBack || this.mode !== 'temporary') return;
+    if (open && !this.backEntry) {
+      history.pushState({ ...history.state, warDrawer: true }, '');
+      this.backEntry = true;
+    } else if (!open && this.backEntry) {
+      this.backEntry = false;
+      // Removing our own entry must not be read as a Back action.
+      this.skipBack = true;
+      history.back();
+    }
+  }
+
+  private readonly onBack = (): void => {
+    if (this.skipBack) {
+      this.skipBack = false;
+      return;
+    }
+    if (!this.backEntry) return;
+    this.backEntry = false;
+    if (this.target) void this.request(false, 'navigation', 'user');
+  };
+
+  private detected: 'ltr' | 'rtl' | null = null;
+  private detectedText = '';
+
+  /** The direction of the first strong character in `text`, or `null` when there is none. */
+  detectDirection(text: string): 'ltr' | 'rtl' | null {
+    const strong = /[\p{L}]/u;
+    const rtl =
+      /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+    for (const char of text.slice(0, DIRECTION_SCAN_LIMIT)) {
+      if (char === '\u200f' || char === '\u202b' || char === '\u2067')
+        return 'rtl';
+      if (char === '\u200e' || char === '\u202a' || char === '\u2066')
+        return 'ltr';
+      if (!strong.test(char)) continue;
+      return rtl.test(char) ? 'rtl' : 'ltr';
+    }
+    return null;
+  }
+
+  private syncDirection(): void {
+    let next: 'ltr' | 'rtl' | null = null;
+    if (
+      this.getAttribute('dir') === 'auto' &&
+      this.directionSource !== 'locale'
+    ) {
+      const node = this.directionSelector
+        ? this.querySelector(this.directionSelector)
+        : (this.renderRoot.querySelector('[part="heading"]') ?? this);
+      const text = node?.textContent ?? '';
+      if (text === this.detectedText) next = this.detected;
+      else {
+        this.detectedText = text;
+        next = this.detectDirection(text);
+      }
+    }
+    if (next === this.detected) return;
+    this.detected = next;
+    this.requestUpdate();
+    this.emit('direction-change', { direction: next ?? this.i18n.direction });
+  }
+
+  private readonly diagnosed = new Set<string>();
+
+  /** The accessibility codes reported so far for this instance. */
+  get a11yReport(): readonly string[] {
+    return [...this.diagnosed];
+  }
+
+  private diagnose(): void {
+    if (this.a11yWarnings === 'off') return;
+    const issues: [string, string, boolean][] = [
+      [
+        'WAR-DRAWER-A11Y-001',
+        'a modal drawer needs an accessible name: set label or heading.',
+        this.mode === 'temporary' && !this.label && !this.heading,
+      ],
+      [
+        'WAR-DRAWER-A11Y-002',
+        'with no close button and no Escape, keyboard users cannot dismiss the drawer.',
+        this.mode === 'temporary' && this.noCloseButton && this.noEscapeClose,
+      ],
+      [
+        'WAR-DRAWER-A11Y-003',
+        'initial-focus="none" leaves focus outside a modal drawer.',
+        this.mode === 'temporary' && this.initialFocus === 'none',
+      ],
+    ];
+    for (const [code, message, failing] of issues) {
+      if (!failing) this.diagnosed.delete(code);
+      else if (!this.diagnosed.has(code)) {
+        this.diagnosed.add(code);
+        devWarn('war-drawer', `${code}: ${message}`);
+        this.emit('a11y-warning', {
+          code,
+          message,
+          docs: `https://ui.warlockcode.com/components/drawer#${code.toLowerCase()}`,
+        });
+      }
+    }
+  }
+
+  private readonly onKeyboard = (): void => {
+    if (!this.keyboardAware) return;
+    const height = window.visualViewport?.height ?? window.innerHeight;
+    this.style.setProperty('--war-visual-viewport-height', `${height}px`);
+    if (height < window.innerHeight)
+      this.querySelector<HTMLElement>(':focus')?.scrollIntoView({
+        block: 'nearest',
+      });
+  };
+
   private syncTestIds(): void {
     if (!this.testId) return;
     const name = (this.constructor as typeof WarDrawer).testIdAttribute;
@@ -967,8 +1214,10 @@ export class WarDrawer extends WarElement {
     if (placement !== 'start' && placement !== 'end') return placement;
     const scoped = this.closest('[dir]')?.getAttribute('dir');
     const rtl =
-      (scoped === 'rtl' || scoped === 'ltr' ? scoped : this.i18n.direction) ===
-      'rtl';
+      (this.detected ??
+        (scoped === 'rtl' || scoped === 'ltr'
+          ? scoped
+          : this.i18n.direction)) === 'rtl';
     return (placement === 'start') !== rtl ? 'left' : 'right';
   }
 
@@ -1001,6 +1250,12 @@ export class WarDrawer extends WarElement {
       observer.observe(node, { attributeFilter: ['dir'] });
     this.disposables.add(() => observer.disconnect());
     window.addEventListener('resize', this.onViewport);
+    window.addEventListener('popstate', this.onBack);
+    window.visualViewport?.addEventListener('resize', this.onKeyboard);
+    this.disposables.add(() => {
+      window.removeEventListener('popstate', this.onBack);
+      window.visualViewport?.removeEventListener('resize', this.onKeyboard);
+    });
     document.addEventListener('keydown', this.onHotkey);
     document.addEventListener('war-drawer-messages', this.onMessages);
     window.addEventListener('popstate', this.onNavigate);
@@ -1057,16 +1312,35 @@ export class WarDrawer extends WarElement {
       );
   }
 
+  private measureScrollEnd = (): void => {
+    const body = this.renderRoot.querySelector<HTMLElement>('.body');
+    if (!body) return;
+    this.scrolledToEnd =
+      body.scrollHeight - body.clientHeight - body.scrollTop <= 1;
+  };
+
   protected override firstUpdated(): void {
     this.mounted = true;
+    if (this.loadContent && this.mountStrategy === 'eager')
+      void this.prefetchContent();
+    this.measureScrollEnd();
     this.warnConfiguration();
     this.onHash();
     if (this.persistKey) this.loadSize();
     if ((this.defaultOpen || this.open) && this.mode !== 'permanent')
-      void this.request(true, 'initial', 'prop');
+      void this.request(true, 'initial', 'prop').then(() =>
+        this.emit('hydrated', { open: this.open }),
+      );
   }
 
   protected override updated(changed: PropertyValues): void {
+    if (
+      changed.has('open') &&
+      this.open &&
+      this.loadContent &&
+      this.mountStrategy !== 'eager'
+    )
+      void this.prefetchContent();
     if (
       changed.has('open') &&
       changed.get('open') !== undefined &&
@@ -1087,6 +1361,12 @@ export class WarDrawer extends WarElement {
     this.syncContent();
     this.syncOffsets();
     this.syncTestIds();
+    this.syncDirection();
+    this.diagnose();
+    if (changed.has('keyboardAware')) {
+      if (this.keyboardAware) this.onKeyboard();
+      else this.style.removeProperty('--war-visual-viewport-height');
+    }
     holdScroll(this, this.scrollLock && this.phase !== 'closed');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel && typeof ResizeObserver === 'function' && !this.sizeObserver) {
@@ -1225,6 +1505,7 @@ export class WarDrawer extends WarElement {
     this.asked = null;
     this.settleCurrent?.({ interrupted: true });
     this.writeHash(next);
+    this.syncBack(next);
     this.target = next;
     this.open = next;
     if (next && this.phase === 'closed')
@@ -1416,6 +1697,7 @@ export class WarDrawer extends WarElement {
       aria-labelledby=${!modal && this.heading ? 'heading' : nothing}
       aria-busy=${this.loading ? 'true' : nothing}
       data-placement=${this.resolvedPlacement}
+      dir=${this.detected ?? nothing}
       tabindex=${permanent && this.hotkey ? '-1' : nothing}
       @pointerdown=${this.onSwipeDown}
       @pointermove=${this.onSwipeMove}
@@ -1464,7 +1746,14 @@ export class WarDrawer extends WarElement {
               </button>`
         }
       </header>
-      <div class="body" part="body"><slot></slot></div>
+      <div class="body" part="body" @scroll=${this.onBodyScroll}>
+        ${
+          this.contentState === 'loading'
+            ? html`<p part="fallback" role="status">${this.fallback}</p>`
+            : nothing
+        }
+        <slot @slotchange=${this.measureScrollEnd}></slot>
+      </div>
       ${
         this.loading
           ? html`<div part="loading" class="loading" role="status">

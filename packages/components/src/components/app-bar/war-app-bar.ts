@@ -11,7 +11,23 @@ import {
   type WarPopoverFormatters,
 } from '../popover/popover-format.js';
 import '../popover/war-popover.js';
+import {
+  appBarProviderValues,
+  subscribeAppBarConfig,
+} from './app-bar-config.js';
+import {
+  applyAppBarPageMeta,
+  type WarAppBarPageMeta,
+} from './app-bar-context.js';
 import { appBarStyles } from './app-bar-styles.js';
+
+/** Properties a `<war-ui-config>` provider can default. */
+const PROVIDED = [
+  'density',
+  'position',
+  'elevateOnScroll',
+  'glassOnScroll',
+] as const;
 
 export interface WarAppBarEntry {
   id: string;
@@ -300,8 +316,41 @@ export class WarAppBar extends WarElement {
   private frame = 0;
   private searchTimer?: ReturnType<typeof setTimeout>;
   private previousPadding: string | undefined;
+  private stateSnapshot?: Readonly<WarAppBarState>;
+  private readonly stateListeners = new Set<() => void>();
+  private imperativeFocus?: HTMLElement;
   private renders = 0;
   private scrollUpdates = 0;
+
+  /** Properties the page set itself; the provider never overrides them. */
+  private readonly explicit = new Set<string>();
+  private constructed = false;
+  private applyingProvider = false;
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: Parameters<WarElement['requestUpdate']>[2],
+  ): void {
+    if (
+      this.constructed &&
+      !this.applyingProvider &&
+      typeof name === 'string' &&
+      PROVIDED.includes(name as (typeof PROVIDED)[number])
+    )
+      this.explicit.add(name);
+    super.requestUpdate(name, oldValue, options);
+  }
+
+  private applyProvider = (): void => {
+    const values = appBarProviderValues(this);
+    this.applyingProvider = true;
+    for (const key of PROVIDED) {
+      if (this.explicit.has(key) || values[key] === undefined) continue;
+      (this as Record<string, unknown>)[key] = values[key];
+    }
+    this.applyingProvider = false;
+  };
 
   constructor() {
     super();
@@ -388,6 +437,7 @@ export class WarAppBar extends WarElement {
       dismissed: false,
       active: '',
     } satisfies Partial<Record<string, unknown>>);
+    this.constructed = true;
   }
 
   private get mac(): boolean {
@@ -419,8 +469,11 @@ export class WarAppBar extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.applyProvider();
+    this.disposables.add(subscribeAppBarConfig(this.applyProvider));
     const doc = this.ownerDocument;
-    const view = doc.defaultView!;
+    const view = doc.defaultView;
+    if (!view) return;
     const resize = () => {
       const width = this.getBoundingClientRect().width;
       this.narrow = width > 0 && width < this.collapseBelow;
@@ -466,6 +519,13 @@ export class WarAppBar extends WarElement {
     if (this.hasUpdated) this.watchScroll();
   }
 
+  /** Release deferred SSR hydration after assigning the server's object properties. */
+  hydrate(properties: Partial<WarAppBar> = {}): Promise<boolean> {
+    Object.assign(this, properties);
+    this.removeAttribute('defer-hydration');
+    return this.updateComplete;
+  }
+
   /** Removes the bar and undoes what it changed in the document. */
   destroy(): void {
     this.remove();
@@ -494,6 +554,7 @@ export class WarAppBar extends WarElement {
     };
     target.addEventListener('scroll', listener, { passive: true });
     this.scrollCleanup = () => target.removeEventListener('scroll', listener);
+    this.onScroll();
   }
 
   /** Recomputes the scroll dependent state. */
@@ -546,15 +607,69 @@ export class WarAppBar extends WarElement {
     this.previousPadding = undefined;
   }
 
+  /** Stable external-store snapshot; unchanged scroll pixels keep the same identity. */
+  getSnapshot(): Readonly<WarAppBarState> {
+    const next = this.getState();
+    if (
+      !this.stateSnapshot ||
+      (Object.keys(next) as (keyof WarAppBarState)[]).some(
+        (key) => next[key] !== this.stateSnapshot![key],
+      )
+    )
+      this.stateSnapshot = Object.freeze(next);
+    return this.stateSnapshot;
+  }
+
+  /** Subscribe to semantic state changes. Call the returned disposer on unmount. */
+  subscribe(listener: () => void): () => void {
+    this.stateListeners.add(listener);
+    return () => {
+      this.stateListeners.delete(listener);
+    };
+  }
+
+  private rememberFocus(): void {
+    const active = this.ownerDocument.activeElement;
+    if (active instanceof HTMLElement && active !== this)
+      this.imperativeFocus = active;
+  }
+
+  private restoreImperativeFocus(): void {
+    if (this.imperativeFocus?.isConnected) this.imperativeFocus.focus();
+    this.imperativeFocus = undefined;
+  }
+
+  expandSearch(): void {
+    this.rememberFocus();
+    this.showSearch = true;
+    this.searching = true;
+  }
+
+  collapseSearch(): void {
+    this.searching = false;
+    this.restoreImperativeFocus();
+  }
+
+  openMobileDrawer(): void {
+    this.rememberFocus();
+    this.drawer = true;
+  }
+
   /** Closes every menu, popover, search list and the drawer. */
   closeAllMenus(): void {
-    for (const node of this.renderRoot.querySelectorAll<
+    for (const node of this.renderRoot?.querySelectorAll<
       HTMLElement & { hide(): void }
-    >('war-dropdown, war-popover'))
+    >('war-dropdown, war-popover') ?? [])
       node.hide();
-    void this.renderRoot.querySelector<WarMenuBar>('war-menu-bar')?.close();
+    void this.renderRoot?.querySelector<WarMenuBar>('war-menu-bar')?.close();
     this.drawer = false;
     this.searching = false;
+    this.restoreImperativeFocus();
+  }
+
+  /** Replace all route metadata together; omitted values clear stale context. */
+  setPageMeta(meta: WarAppBarPageMeta): void {
+    applyAppBarPageMeta(this, meta);
   }
 
   getState(): WarAppBarState {
@@ -633,6 +748,14 @@ export class WarAppBar extends WarElement {
       this.renderRoot.querySelector('input')?.focus();
     }
     if (this.toolbarNavigation) this.rove();
+    if (
+      (changed.has('drawer') && !this.drawer) ||
+      (changed.has('searching') && !this.searching)
+    )
+      this.restoreImperativeFocus();
+    const previous = this.stateSnapshot;
+    if (this.getSnapshot() !== previous)
+      for (const listener of [...this.stateListeners]) listener();
   }
 
   private say(message: string): void {
@@ -1104,14 +1227,14 @@ export class WarAppBar extends WarElement {
 
   private heading(): unknown {
     const level = Math.min(6, Math.max(1, this.headingLevel));
-    return html`<div
+    return html`<h1
       part="title"
       role="heading"
       aria-level=${level}
       title=${this.pageTitle}
     >
       <bdi>${this.pageTitle}</bdi>
-    </div>`;
+    </h1>`;
   }
 
   private renderStart(): unknown {
@@ -1251,7 +1374,11 @@ export class WarAppBar extends WarElement {
               }
               ${
                 crumb.href
-                  ? html`<a href=${crumb.href}><bdi>${crumb.label}</bdi></a>`
+                  ? html`<a
+                      href=${crumb.href}
+                      aria-current=${crumb === all.at(-1) ? 'page' : nothing}
+                      ><bdi>${crumb.label}</bdi></a
+                    >`
                   : html`<bdi aria-current="page">${crumb.label}</bdi>`
               }
             </li>`,
@@ -1280,7 +1407,7 @@ export class WarAppBar extends WarElement {
             >`
           : nothing
       }
-      <div
+      <header
         part="base"
         role=${landmark === 'none' ? nothing : landmark}
         aria-label=${this.label || nothing}
@@ -1390,7 +1517,7 @@ export class WarAppBar extends WarElement {
               ></span>`
             : nothing
         }
-      </div>
+      </header>
       ${
         this.drawer
           ? html`<dialog

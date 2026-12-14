@@ -79,3 +79,11 @@ test('loadFeature loads once, reports failures and destroy removes', async () =>
   expect(el.isConnected).toBe(false);
   expect(WarSwitch.referenceStates.length).toBeGreaterThan(4);
 });
+
+test('renders when ElementInternals lacks setFormValue (jsdom)', async () => {
+  const el = await make({ checked: true });
+  Object.defineProperty(el, 'internals', { value: { form: null } });
+  el.checked = false;
+  await el.updateComplete;
+  expect(el.shadowRoot!.querySelector('button')).not.toBeNull();
+});

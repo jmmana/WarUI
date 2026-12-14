@@ -7,6 +7,10 @@ const modules = import.meta.glob<{ default: CurrencyExample }>(
   [
     '../examples/currency-input/*.ts',
     '!../examples/currency-input/CURR-A10-F03.ts',
+    // Blazor samples run in the dotnet and e2e suites.
+    '!../examples/currency-input/CURR-A10-F05.ts',
+    // Measured by the docs build, see bundle-size-example.
+    '!../examples/currency-input/CURR-A10-F11.ts',
   ],
   { eager: true },
 );

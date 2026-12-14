@@ -20,3 +20,4 @@ export {
   loadSidebar,
   warSidebarTestUtils,
 } from './sidebar-tooling.js';
+export { registerSidebarAs } from './register-as.js';

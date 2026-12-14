@@ -169,3 +169,27 @@ export const f12 = gauge({
     watch(c, 'Preview', () => `printPreview ${c.element.printPreview}`);
   },
 });
+
+export const f10 = gauge({
+  id: 'GAUG-A06-F10',
+  title: 'Smooth colour changes',
+  expected:
+    'Fill and needle cross-fade when the value enters another range colour.',
+  props: { showNeedle: true },
+  setup({ element, button }) {
+    element.style.setProperty('--war-gauge-color-transition-duration', '600ms');
+    for (const [value, tone] of [
+      [30, 'success'],
+      [65, 'warning'],
+      [90, 'danger'],
+    ] as const)
+      button(`Set ${value}`, () => {
+        element.value = value;
+        for (const part of ['fill', 'needle'])
+          element.style.setProperty(
+            `--war-gauge-${part}-color`,
+            `var(--war-color-${tone})`,
+          );
+      });
+  },
+});

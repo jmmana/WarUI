@@ -8,6 +8,12 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDiagramLayoutStartDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("count")] double Count);
+public sealed record WarDiagramLayoutCancelDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("count")] double Count);
+public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarDiagramReadOnlyChangeDetail([property: JsonPropertyName("readOnly")] bool ReadOnly);
+public sealed record WarDiagramThemeChangeDetail([property: JsonPropertyName("theme")] string Theme, [property: JsonPropertyName("previous")] string Previous);
 
 public partial class WarDiagram : IAsyncDisposable
 {
@@ -20,6 +26,28 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public JsonElement? TransformOptions { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public bool? ClearOnBackgroundClick { get; set; }
+    [Parameter] public string? SelectionAnnouncement { get; set; }
+    [Parameter] public bool? PointerBubbling { get; set; }
+    [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public string? ActiveLayer { get; set; }
+    [Parameter] public double? NudgeStep { get; set; }
+    [Parameter] public string? SoloLayer { get; set; }
+    [Parameter] public bool? LockIndicators { get; set; }
+    [Parameter] public JsonElement? EditPolicy { get; set; }
+    [Parameter] public string? DragAxis { get; set; }
+    [Parameter] public JsonElement? SelectableTypes { get; set; }
+    [Parameter] public string? ConnectorLayer { get; set; }
+    [Parameter] public JsonElement? ReadOnlyExceptions { get; set; }
+    [Parameter] public bool? StrictLock { get; set; }
+    [Parameter] public bool? TooltipEnabled { get; set; }
+    [Parameter] public string? TooltipTargets { get; set; }
+    [Parameter] public string? TooltipTextField { get; set; }
+    [Parameter] public double? TooltipShowDelay { get; set; }
+    [Parameter] public double? TooltipHideDelay { get; set; }
+    [Parameter] public JsonElement? Tooltip { get; set; }
     [Parameter] public double? MinZoom { get; set; }
     [Parameter] public double? MaxZoom { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -52,14 +80,120 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? MotionPolicy { get; set; }
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
+    [Parameter] public bool? ShowAnchors { get; set; }
+    [Parameter] public JsonElement? StyleClasses { get; set; }
+    [Parameter] public JsonElement? ShapeDefaults { get; set; }
+    [Parameter] public JsonElement? HighlightedIds { get; set; }
+    [Parameter] public bool? RenderShadows { get; set; }
+    [Parameter] public string? HighContrast { get; set; }
+    [Parameter] public JsonElement? ConnectorDefaults { get; set; }
+    [Parameter] public JsonElement? SelectedConnectorIds { get; set; }
+    [Parameter] public double? ConnectorHitWidth { get; set; }
+    [Parameter] public bool? ConnectorsSelectable { get; set; }
+    [Parameter] public double? ParallelSpacing { get; set; }
+    [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
+    [Parameter] public bool? DashScaleWithStroke { get; set; }
+    [Parameter] public double? SnapToGrid { get; set; }
+    [Parameter] public bool? Motion { get; set; }
+    [Parameter] public bool? AnimatedEdges { get; set; }
     [Parameter] public string? RelationshipRouting { get; set; }
     [Parameter] public bool? AllowSelfReference { get; set; }
+    [Parameter] public bool? SearchEnabled { get; set; }
+    [Parameter] public bool? SearchCaseSensitive { get; set; }
+    [Parameter] public bool? SearchWholeWord { get; set; }
+    [Parameter] public bool? SearchIncludeEdges { get; set; }
+    [Parameter] public bool? SearchDimNonMatches { get; set; }
+    [Parameter] public double? SearchDimOpacity { get; set; }
+    [Parameter] public bool? SearchWrapAround { get; set; }
+    [Parameter] public bool? SearchAutoFocusMatch { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? ThemeTransition { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? FallbackLocales { get; set; }
+    [Parameter] public bool? ShowMessageKeys { get; set; }
+    [Parameter] public JsonElement? TextDirection { get; set; }
+    [Parameter] public bool? A11yEnabled { get; set; }
+    [Parameter] public string? A11yEntryNode { get; set; }
+    [Parameter] public bool? A11yRememberLastFocus { get; set; }
+    [Parameter] public string? A11yArrowNavigation { get; set; }
+    [Parameter] public double? A11yDirectionalCone { get; set; }
+    [Parameter] public bool? A11yWrap { get; set; }
+    [Parameter] public string? A11yContainerRole { get; set; }
+    [Parameter] public string? A11yNodeRoleDescription { get; set; }
+    [Parameter] public string? A11yEdgeRoleDescription { get; set; }
+    [Parameter] public bool? A11yConnectionCounts { get; set; }
+    [Parameter] public JsonElement? A11yGetNodeLabel { get; set; }
+    [Parameter] public JsonElement? A11yGetEdgeLabel { get; set; }
+    [Parameter] public JsonElement? A11yGetItemDescription { get; set; }
+    [Parameter] public JsonElement? NodeFields { get; set; }
+    [Parameter] public JsonElement? EdgeFields { get; set; }
+    [Parameter] public JsonElement? Reconcile { get; set; }
+    [Parameter] public bool? PreserveLayoutOnUpdate { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public bool? ShowTypes { get; set; }
+    [Parameter] public double? GroupPadding { get; set; }
+    [Parameter] public bool? ShowGroupBorder { get; set; }
+    [Parameter] public JsonElement? CollapsedSize { get; set; }
+    [Parameter] public JsonElement? Edges { get; set; }
+    [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? Nodes { get; set; }
+    [Parameter] public JsonElement? Connectors { get; set; }
+    [Parameter] public JsonElement? Layers { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramLayoutStartDetail> OnLayoutStart { get; set; }
+    [Parameter] public EventCallback<WarDiagramLayoutCancelDetail> OnLayoutCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramConnectorClickDetail> OnConnectorClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorHover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorAdd { get; set; }
+    [Parameter] public EventCallback<WarDiagramConnectorRemoveDetail> OnConnectorRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTooltipShowing { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTooltipShown { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTooltipHidden { get; set; }
+    [Parameter] public EventCallback<WarDiagramReadOnlyChangeDetail> OnReadOnlyChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
+    [Parameter] public EventCallback<WarDiagramThemeChangeDetail> OnThemeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMarqueeSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortEnter { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortLeave { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortConnect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortConnectRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReconnect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReconnectStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReconnectCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortAdd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortUpdate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPortRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLassoSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransformResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransformRotate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeStateChange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["selection-mode"] = SelectionMode,
+        ["clear-on-background-click"] = ClearOnBackgroundClick,
+        ["selectionAnnouncement"] = SelectionAnnouncement,
+        ["pointer-bubbling"] = PointerBubbling,
+        ["read-only"] = ReadOnly,
+        ["active-layer"] = ActiveLayer,
+        ["nudge-step"] = NudgeStep,
+        ["solo-layer"] = SoloLayer,
+        ["lock-indicators"] = LockIndicators,
+        ["drag-axis"] = DragAxis,
+        ["connector-layer"] = ConnectorLayer,
+        ["strict-lock"] = StrictLock,
+        ["tooltip-enabled"] = TooltipEnabled,
+        ["tooltip-targets"] = TooltipTargets,
+        ["tooltip-text-field"] = TooltipTextField,
+        ["tooltip-show-delay"] = TooltipShowDelay,
+        ["tooltip-hide-delay"] = TooltipHideDelay,
         ["min-zoom"] = MinZoom,
         ["max-zoom"] = MaxZoom,
         ["label"] = Label,
@@ -90,8 +224,44 @@ public partial class WarDiagram : IAsyncDisposable
         ["motion-policy"] = MotionPolicy,
         ["motion-duration"] = MotionDuration,
         ["motion-easing"] = MotionEasing,
+        ["show-anchors"] = ShowAnchors,
+        ["render-shadows"] = RenderShadows,
+        ["high-contrast"] = HighContrast,
+        ["connector-hit-width"] = ConnectorHitWidth,
+        ["connectors-selectable"] = ConnectorsSelectable,
+        ["parallel-spacing"] = ParallelSpacing,
+        ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
+        ["dash-scale-with-stroke"] = DashScaleWithStroke,
+        ["snap-to-grid"] = SnapToGrid,
+        ["motion"] = Motion,
+        ["animated-edges"] = AnimatedEdges,
         ["relationship-routing"] = RelationshipRouting,
         ["allow-self-reference"] = AllowSelfReference,
+        ["search"] = SearchEnabled,
+        ["search-case-sensitive"] = SearchCaseSensitive,
+        ["search-whole-word"] = SearchWholeWord,
+        ["search-include-edges"] = SearchIncludeEdges,
+        ["search-dim"] = SearchDimNonMatches,
+        ["search-dim-opacity"] = SearchDimOpacity,
+        ["search-wrap"] = SearchWrapAround,
+        ["search-auto-focus"] = SearchAutoFocusMatch,
+        ["theme-transition"] = ThemeTransition,
+        ["locale"] = Locale,
+        ["show-message-keys"] = ShowMessageKeys,
+        ["a11y"] = A11yEnabled,
+        ["a11y-entry-node"] = A11yEntryNode,
+        ["a11y-remember-last-focus"] = A11yRememberLastFocus,
+        ["a11y-arrow-navigation"] = A11yArrowNavigation,
+        ["a11y-directional-cone"] = A11yDirectionalCone,
+        ["a11y-wrap"] = A11yWrap,
+        ["a11y-container-role"] = A11yContainerRole,
+        ["a11y-node-role-description"] = A11yNodeRoleDescription,
+        ["a11y-edge-role-description"] = A11yEdgeRoleDescription,
+        ["a11y-connection-counts"] = A11yConnectionCounts,
+        ["preserve-layout"] = PreserveLayoutOnUpdate,
+        ["show-types"] = ShowTypes,
+        ["group-padding"] = GroupPadding,
+        ["show-group-border"] = ShowGroupBorder,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -103,7 +273,37 @@ public partial class WarDiagram : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-layout-start"] = nameof(ReceiveOnLayoutStart),
+                ["war-layout-cancel"] = nameof(ReceiveOnLayoutCancel),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-connector-click"] = nameof(ReceiveOnConnectorClick),
+                ["war-connector-hover"] = nameof(ReceiveOnConnectorHover),
+                ["war-connector-add"] = nameof(ReceiveOnConnectorAdd),
+                ["war-connector-remove"] = nameof(ReceiveOnConnectorRemove),
+                ["war-tooltip-showing"] = nameof(ReceiveOnTooltipShowing),
+                ["war-tooltip-shown"] = nameof(ReceiveOnTooltipShown),
+                ["war-tooltip-hidden"] = nameof(ReceiveOnTooltipHidden),
+                ["war-read-only-change"] = nameof(ReceiveOnReadOnlyChange),
+                ["war-node-move"] = nameof(ReceiveOnNodeMove),
+                ["war-node-resize"] = nameof(ReceiveOnNodeResize),
+                ["war-theme-change"] = nameof(ReceiveOnThemeChange),
+                ["war-marquee-select"] = nameof(ReceiveOnMarqueeSelect),
+                ["war-port-enter"] = nameof(ReceiveOnPortEnter),
+                ["war-port-leave"] = nameof(ReceiveOnPortLeave),
+                ["war-port-click"] = nameof(ReceiveOnPortClick),
+                ["war-port-connect"] = nameof(ReceiveOnPortConnect),
+                ["war-port-connect-rejected"] = nameof(ReceiveOnPortConnectRejected),
+                ["war-reconnect"] = nameof(ReceiveOnReconnect),
+                ["war-reconnect-start"] = nameof(ReceiveOnReconnectStart),
+                ["war-reconnect-cancel"] = nameof(ReceiveOnReconnectCancel),
+                ["war-port-add"] = nameof(ReceiveOnPortAdd),
+                ["war-port-update"] = nameof(ReceiveOnPortUpdate),
+                ["war-port-remove"] = nameof(ReceiveOnPortRemove),
+                ["war-lasso-select"] = nameof(ReceiveOnLassoSelect),
+                ["war-transform-resize"] = nameof(ReceiveOnTransformResize),
+                ["war-transform-rotate"] = nameof(ReceiveOnTransformRotate),
+                ["war-shape-change"] = nameof(ReceiveOnShapeChange),
+                ["war-node-state-change"] = nameof(ReceiveOnNodeStateChange),
             });
         }
 
@@ -113,6 +313,28 @@ public partial class WarDiagram : IAsyncDisposable
             ["model"] = Model,
             ["viewport"] = Viewport,
             ["selectedIds"] = SelectedIds,
+            ["transformOptions"] = TransformOptions,
+            ["selectionMode"] = SelectionMode,
+            ["clearOnBackgroundClick"] = ClearOnBackgroundClick,
+            ["selectionAnnouncement"] = SelectionAnnouncement,
+            ["pointerBubbling"] = PointerBubbling,
+            ["readOnly"] = ReadOnly,
+            ["activeLayer"] = ActiveLayer,
+            ["nudgeStep"] = NudgeStep,
+            ["soloLayer"] = SoloLayer,
+            ["lockIndicators"] = LockIndicators,
+            ["editPolicy"] = EditPolicy,
+            ["dragAxis"] = DragAxis,
+            ["selectableTypes"] = SelectableTypes,
+            ["connectorLayer"] = ConnectorLayer,
+            ["readOnlyExceptions"] = ReadOnlyExceptions,
+            ["strictLock"] = StrictLock,
+            ["tooltipEnabled"] = TooltipEnabled,
+            ["tooltipTargets"] = TooltipTargets,
+            ["tooltipTextField"] = TooltipTextField,
+            ["tooltipShowDelay"] = TooltipShowDelay,
+            ["tooltipHideDelay"] = TooltipHideDelay,
+            ["tooltip"] = Tooltip,
             ["minZoom"] = MinZoom,
             ["maxZoom"] = MaxZoom,
             ["label"] = Label,
@@ -145,8 +367,67 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionPolicy"] = MotionPolicy,
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
+            ["showAnchors"] = ShowAnchors,
+            ["styleClasses"] = StyleClasses,
+            ["shapeDefaults"] = ShapeDefaults,
+            ["highlightedIds"] = HighlightedIds,
+            ["renderShadows"] = RenderShadows,
+            ["highContrast"] = HighContrast,
+            ["connectorDefaults"] = ConnectorDefaults,
+            ["selectedConnectorIds"] = SelectedConnectorIds,
+            ["connectorHitWidth"] = ConnectorHitWidth,
+            ["connectorsSelectable"] = ConnectorsSelectable,
+            ["parallelSpacing"] = ParallelSpacing,
+            ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
+            ["dashScaleWithStroke"] = DashScaleWithStroke,
+            ["snapToGrid"] = SnapToGrid,
+            ["motion"] = Motion,
+            ["animatedEdges"] = AnimatedEdges,
             ["relationshipRouting"] = RelationshipRouting,
             ["allowSelfReference"] = AllowSelfReference,
+            ["searchEnabled"] = SearchEnabled,
+            ["searchCaseSensitive"] = SearchCaseSensitive,
+            ["searchWholeWord"] = SearchWholeWord,
+            ["searchIncludeEdges"] = SearchIncludeEdges,
+            ["searchDimNonMatches"] = SearchDimNonMatches,
+            ["searchDimOpacity"] = SearchDimOpacity,
+            ["searchWrapAround"] = SearchWrapAround,
+            ["searchAutoFocusMatch"] = SearchAutoFocusMatch,
+            ["theme"] = Theme,
+            ["themeTransition"] = ThemeTransition,
+            ["animation"] = Animation,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["fallbackLocales"] = FallbackLocales,
+            ["showMessageKeys"] = ShowMessageKeys,
+            ["textDirection"] = TextDirection,
+            ["a11yEnabled"] = A11yEnabled,
+            ["a11yEntryNode"] = A11yEntryNode,
+            ["a11yRememberLastFocus"] = A11yRememberLastFocus,
+            ["a11yArrowNavigation"] = A11yArrowNavigation,
+            ["a11yDirectionalCone"] = A11yDirectionalCone,
+            ["a11yWrap"] = A11yWrap,
+            ["a11yContainerRole"] = A11yContainerRole,
+            ["a11yNodeRoleDescription"] = A11yNodeRoleDescription,
+            ["a11yEdgeRoleDescription"] = A11yEdgeRoleDescription,
+            ["a11yConnectionCounts"] = A11yConnectionCounts,
+            ["a11yGetNodeLabel"] = A11yGetNodeLabel,
+            ["a11yGetEdgeLabel"] = A11yGetEdgeLabel,
+            ["a11yGetItemDescription"] = A11yGetItemDescription,
+            ["nodeFields"] = NodeFields,
+            ["edgeFields"] = EdgeFields,
+            ["reconcile"] = Reconcile,
+            ["preserveLayoutOnUpdate"] = PreserveLayoutOnUpdate,
+            ["layout"] = Layout,
+            ["showTypes"] = ShowTypes,
+            ["groupPadding"] = GroupPadding,
+            ["showGroupBorder"] = ShowGroupBorder,
+            ["collapsedSize"] = CollapsedSize,
+            ["edges"] = Edges,
+            ["options"] = Options,
+            ["nodes"] = Nodes,
+            ["connectors"] = Connectors,
+            ["layers"] = Layers,
         });
     }
 
@@ -157,9 +438,189 @@ public partial class WarDiagram : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnLayoutStart(WarDiagramLayoutStartDetail detail)
+    {
+        await OnLayoutStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutCancel(WarDiagramLayoutCancelDetail detail)
+    {
+        await OnLayoutCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnSelectionChange(JsonElement detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorClick(WarDiagramConnectorClickDetail detail)
+    {
+        await OnConnectorClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorHover(JsonElement detail)
+    {
+        await OnConnectorHover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorAdd(JsonElement detail)
+    {
+        await OnConnectorAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorRemove(WarDiagramConnectorRemoveDetail detail)
+    {
+        await OnConnectorRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipShowing(JsonElement detail)
+    {
+        await OnTooltipShowing.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipShown(JsonElement detail)
+    {
+        await OnTooltipShown.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipHidden(JsonElement detail)
+    {
+        await OnTooltipHidden.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReadOnlyChange(WarDiagramReadOnlyChangeDetail detail)
+    {
+        await OnReadOnlyChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeMove(JsonElement detail)
+    {
+        await OnNodeMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeResize(JsonElement detail)
+    {
+        await OnNodeResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnThemeChange(WarDiagramThemeChangeDetail detail)
+    {
+        await OnThemeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarqueeSelect(JsonElement detail)
+    {
+        await OnMarqueeSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortEnter(JsonElement detail)
+    {
+        await OnPortEnter.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortLeave(JsonElement detail)
+    {
+        await OnPortLeave.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortClick(JsonElement detail)
+    {
+        await OnPortClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortConnect(JsonElement detail)
+    {
+        await OnPortConnect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortConnectRejected(JsonElement detail)
+    {
+        await OnPortConnectRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReconnect(JsonElement detail)
+    {
+        await OnReconnect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReconnectStart(JsonElement detail)
+    {
+        await OnReconnectStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReconnectCancel(JsonElement detail)
+    {
+        await OnReconnectCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortAdd(JsonElement detail)
+    {
+        await OnPortAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortUpdate(JsonElement detail)
+    {
+        await OnPortUpdate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPortRemove(JsonElement detail)
+    {
+        await OnPortRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLassoSelect(JsonElement detail)
+    {
+        await OnLassoSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransformResize(JsonElement detail)
+    {
+        await OnTransformResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransformRotate(JsonElement detail)
+    {
+        await OnTransformRotate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnShapeChange(JsonElement detail)
+    {
+        await OnShapeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeStateChange(JsonElement detail)
+    {
+        await OnNodeStateChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

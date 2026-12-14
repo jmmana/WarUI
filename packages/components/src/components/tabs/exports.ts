@@ -12,3 +12,4 @@ export {
 } from './types.js';
 export { warTabsReferenceStates, warTabsTestUtils } from './testing.js';
 export { loadTabs } from './loader.js';
+export { registerTabsAs } from './register-as.js';

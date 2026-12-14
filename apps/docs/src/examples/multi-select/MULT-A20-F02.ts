@@ -9,8 +9,15 @@ export default warMultiSelectExample(
     actions: [
       [
         'focus()',
-        (f) => {
+        async (f) => {
+          f.blur();
           f.focus();
+          await f.updateComplete;
+          const inner = f.shadowRoot?.activeElement;
+          return {
+            focusedPart: inner?.getAttribute('part') ?? null,
+            tag: inner?.tagName.toLowerCase() ?? null,
+          };
         },
       ],
     ],

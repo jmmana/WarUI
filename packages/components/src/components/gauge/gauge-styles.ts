@@ -98,6 +98,13 @@ export const gaugeStyles = css`
   :host([readonly]) [part~='plot'] {
     cursor: default;
   }
+  [part~='canvas'] {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
   svg {
     display: block;
     inline-size: 100%;
@@ -118,6 +125,9 @@ export const gaugeStyles = css`
     transition: fill var(--war-gauge-color-transition-duration, 200ms);
   }
   [part~='needle'] {
+    transition:
+      fill var(--war-gauge-color-transition-duration, 200ms),
+      stroke var(--war-gauge-color-transition-duration, 200ms);
     fill: var(--war-gauge-needle-color, var(--war-color-on-surface));
     stroke: var(--war-gauge-needle-color, var(--war-color-on-surface));
   }

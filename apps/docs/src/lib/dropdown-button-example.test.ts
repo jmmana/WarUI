@@ -35,3 +35,23 @@ it('runs every WarDropdownButton example and its actions with the real element',
   }
   expect(errors).toEqual([]);
 }, 120_000);
+
+it('DROPD-A08-F06 keeps the store, field and menu together and resets', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  const module = await import('../examples/dropdown-button/DROPD-A08-F06.ts');
+  await module.default.render(target, {});
+  const menu = target.querySelector('war-dropdown-button')!;
+  const form = target.querySelector('form')!;
+  const field = form.querySelector<HTMLInputElement>('[name=action]')!;
+  const find = (text: string) =>
+    [...target.querySelectorAll('button')].find((b) => b.textContent === text)!;
+  expect(field.value).toBe('open');
+  expect(form.textContent).toContain('dirty: false');
+  find('Store sets rename').click();
+  expect(menu.value).toBe('rename');
+  expect(field.value).toBe('rename');
+  expect(form.textContent).toContain('dirty: true');
+  find('Reset').click();
+  expect(menu.value).toBe('open');
+  expect(form.textContent).toContain('dirty: false');
+});

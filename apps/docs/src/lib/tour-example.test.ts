@@ -31,3 +31,31 @@ it('runs every WarTour example and its actions with the real element', async () 
   }
   expect(errors).toEqual([]);
 }, 120_000);
+
+const clickAndRead = async (id: string, label: string) => {
+  const target = document.body.appendChild(document.createElement('div'));
+  await modules[`../examples/tour/${id}.ts`]!.default.render(target, {});
+  const tour = target.querySelector('war-tour')!;
+  await tour.updateComplete;
+  [...target.querySelectorAll('button')]
+    .find((b) => b.textContent === label)!
+    .click();
+  await new Promise((done) => setTimeout(done, 20));
+  return { tour, text: target.querySelector('[data-log]')?.textContent ?? '' };
+};
+
+it('TOUR-A08-F12 exports the tokens as CSS and keeps the nonce', async () => {
+  const exported = await clickAndRead('TOUR-A08-F12', 'Export tokens');
+  expect(exported.tour.nonce).toBe('abc123');
+  expect(exported.text).toMatch(/\d+ lines: .*--war/s);
+  const policy = await clickAndRead('TOUR-A08-F12', 'Style policy');
+  expect(policy.text).toContain('0 style tags');
+  expect(policy.text).toContain('nonce abc123');
+});
+
+it('TOUR-A11-F12 reports local diagnostics and usage counts', async () => {
+  const result = await clickAndRead('TOUR-A11-F12', 'Diagnostics');
+  expect(result.text).toContain('"renders"');
+  expect(result.text).toContain('"withinBudget"');
+  expect(result.text).toContain('stats {');
+});

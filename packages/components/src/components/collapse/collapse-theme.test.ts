@@ -96,7 +96,7 @@ test('COLL-A06-F07 falls back safely on invalid input and applies brand without 
 test('COLL-A06-F12 exports every token as plain text, including brand values', async () => {
   const sources = [WarCollapse.styles ?? []]
     .flat(5)
-    .map((sheet) => (sheet as { cssText: string }).cssText);
+    .map((sheet) => (sheet as unknown as { cssText: string }).cssText);
   const used = new Set(sources.join('\n').match(/--war-collapse-[a-z-]+/g));
   used.delete('--war-collapse-min-size');
   const exported = WarCollapse.exportTokens();

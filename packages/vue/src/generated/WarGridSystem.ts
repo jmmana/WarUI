@@ -44,6 +44,9 @@ type NativeElement = HTMLElement & {
   resizableCells?: boolean;
   animated?: boolean;
   tooltips?: boolean;
+  overflow?: 'wrap' | 'truncate' | 'scroll';
+  virtual?: boolean;
+  masonry?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -132,6 +135,11 @@ export const WarGridSystem = defineComponent({
     resizableCells: { type: Boolean, default: undefined },
     animated: { type: Boolean, default: undefined },
     tooltips: { type: Boolean, default: undefined },
+    overflow: {
+      type: null as unknown as PropType<'wrap' | 'truncate' | 'scroll'>,
+    },
+    virtual: { type: Boolean, default: undefined },
+    masonry: { type: Boolean, default: undefined },
     label: String,
     locale: String,
     messages: {
@@ -258,6 +266,9 @@ export const WarGridSystem = defineComponent({
           node.resizableCells = props.resizableCells;
         if (props.animated !== undefined) node.animated = props.animated;
         if (props.tooltips !== undefined) node.tooltips = props.tooltips;
+        if (props.overflow !== undefined) node.overflow = props.overflow;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.masonry !== undefined) node.masonry = props.masonry;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;

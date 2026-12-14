@@ -4,9 +4,11 @@ import type {
   WarCandlestickChartAlert,
   WarCandlestickChartCandle,
   WarCandlestickChartDrawing,
+  WarCandlestickChartEventMap,
   WarCandlestickChartFields,
   WarCandlestickChartIndicator,
   WarCandlestickChartMarker,
+  WarCandlestickChartModuleName,
   WarCandlestickChartOrder,
   WarCandlestickChartScale,
   WarCandlestickChartSeries,
@@ -22,6 +24,7 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -32,6 +35,18 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  addEventListener?: {
+    <K extends keyof WarCandlestickChartEventMap>(
+      type: K,
+      listener: (event: CustomEvent<WarCandlestickChartEventMap[K]>) => void,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void;
+  };
   fields?: Partial<WarCandlestickChartFields>;
   adapter?: ((raw: unknown) => unknown) | undefined;
   trades?:
@@ -100,6 +115,29 @@ type NativeElement = HTMLElement & {
   announceInterval?: number;
   names?: Record<string, string> | undefined;
   tabularNumbers?: boolean;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
   height?: number;
   legend?: WarChartLegendPosition;
   selectionMode?: WarChartSelectionMode;
@@ -149,12 +187,31 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
 };
 
 export const WarCandlestickChart = defineComponent({
   name: 'WarCandlestickChart',
   inheritAttrs: false,
   props: {
+    addEventListener: {
+      type: null as unknown as PropType<{
+        <K extends keyof WarCandlestickChartEventMap>(
+          type: K,
+          listener: (
+            event: CustomEvent<WarCandlestickChartEventMap[K]>,
+          ) => void,
+          options?: boolean | AddEventListenerOptions,
+        ): void;
+        (
+          type: string,
+          listener: EventListenerOrEventListenerObject,
+          options?: boolean | AddEventListenerOptions,
+        ): void;
+      }>,
+    },
     fields: {
       type: null as unknown as PropType<Partial<WarCandlestickChartFields>>,
     },
@@ -270,6 +327,46 @@ export const WarCandlestickChart = defineComponent({
       type: null as unknown as PropType<Record<string, string> | undefined>,
     },
     tabularNumbers: { type: Boolean, default: undefined },
+    eventMap: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    renderer: {
+      type: null as unknown as PropType<'auto' | 'svg' | 'canvas' | 'gpu'>,
+    },
+    autoThreshold: Number,
+    worker: { type: Boolean, default: undefined },
+    workerFactory: {
+      type: null as unknown as PropType<(() => object) | undefined>,
+    },
+    preload: {
+      type: null as unknown as PropType<
+        WarCandlestickChartModuleName[] | undefined
+      >,
+    },
+    incremental: { type: Boolean, default: undefined },
+    staticFallback: { type: Boolean, default: undefined },
+    hydrated: { type: Boolean, default: undefined },
+    tooltipTemplate: {
+      type: null as unknown as PropType<
+        ((candle: unknown, key: string) => unknown) | undefined
+      >,
+    },
+    legendTemplate: {
+      type: null as unknown as PropType<
+        | ((
+            candle: {
+              open: number;
+              high: number;
+              low: number;
+              close: number;
+              volume: number;
+              time: string;
+            },
+            change: number,
+          ) => string)
+        | undefined
+      >,
+    },
     height: Number,
     legend: { type: null as unknown as PropType<WarChartLegendPosition> },
     selectionMode: { type: null as unknown as PropType<WarChartSelectionMode> },
@@ -351,6 +448,9 @@ export const WarCandlestickChart = defineComponent({
     patterns: { type: Boolean, default: undefined },
     gradient: { type: Boolean, default: undefined },
     exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -365,6 +465,8 @@ export const WarCandlestickChart = defineComponent({
     'data-warning': (event: CustomEvent) => event instanceof CustomEvent,
     'data-error': (event: CustomEvent) => event instanceof CustomEvent,
     load: (event: CustomEvent) => event instanceof CustomEvent,
+    'module-loaded': (event: CustomEvent) => event instanceof CustomEvent,
+    progress: (event: CustomEvent) => event instanceof CustomEvent,
     'theme-change': (event: CustomEvent) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -373,6 +475,8 @@ export const WarCandlestickChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.addEventListener !== undefined)
+          node.addEventListener = props.addEventListener;
         if (props.fields !== undefined) node.fields = props.fields;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.trades !== undefined) node.trades = props.trades;
@@ -453,6 +557,23 @@ export const WarCandlestickChart = defineComponent({
         if (props.names !== undefined) node.names = props.names;
         if (props.tabularNumbers !== undefined)
           node.tabularNumbers = props.tabularNumbers;
+        if (props.eventMap !== undefined) node.eventMap = props.eventMap;
+        if (props.renderer !== undefined) node.renderer = props.renderer;
+        if (props.autoThreshold !== undefined)
+          node.autoThreshold = props.autoThreshold;
+        if (props.worker !== undefined) node.worker = props.worker;
+        if (props.workerFactory !== undefined)
+          node.workerFactory = props.workerFactory;
+        if (props.preload !== undefined) node.preload = props.preload;
+        if (props.incremental !== undefined)
+          node.incremental = props.incremental;
+        if (props.staticFallback !== undefined)
+          node.staticFallback = props.staticFallback;
+        if (props.hydrated !== undefined) node.hydrated = props.hydrated;
+        if (props.tooltipTemplate !== undefined)
+          node.tooltipTemplate = props.tooltipTemplate;
+        if (props.legendTemplate !== undefined)
+          node.legendTemplate = props.legendTemplate;
         if (props.height !== undefined) node.height = props.height;
         if (props.legend !== undefined) node.legend = props.legend;
         if (props.selectionMode !== undefined)
@@ -514,6 +635,10 @@ export const WarCandlestickChart = defineComponent({
         if (props.patterns !== undefined) node.patterns = props.patterns;
         if (props.gradient !== undefined) node.gradient = props.gradient;
         if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );
@@ -560,6 +685,12 @@ export const WarCandlestickChart = defineComponent({
           'on:war-load': (event: CustomEvent) => {
             emit('load', event);
           },
+          'on:war-module-loaded': (event: CustomEvent) => {
+            emit('module-loaded', event);
+          },
+          'on:war-progress': (event: CustomEvent) => {
+            emit('progress', event);
+          },
           'on:war-theme-change': (event: CustomEvent) => {
             emit('theme-change', event);
           },
@@ -578,6 +709,20 @@ export const WarCandlestickChart = defineComponent({
                 'span',
                 { slot: 'footer', style: 'display: contents' },
                 slots['footer']?.(),
+              )
+            : null,
+          slots['toolbar']
+            ? h(
+                'span',
+                { slot: 'toolbar', style: 'display: contents' },
+                slots['toolbar']?.(),
+              )
+            : null,
+          slots['static']
+            ? h(
+                'span',
+                { slot: 'static', style: 'display: contents' },
+                slots['static']?.(),
               )
             : null,
         ],

@@ -243,3 +243,150 @@ describe('toast scope and queue bounds', () => {
     store.destroy();
   });
 });
+
+describe('toaster i18n and text safety', () => {
+  const mountRegion = async (
+    id: string,
+    props: Record<string, unknown> = {},
+  ) => {
+    const store = createToaster({
+      id,
+      bufferBeforeMount: false,
+      enterDuration: 0,
+      exitDuration: 0,
+    });
+    const region = document.createElement('war-toaster') as WarToaster;
+    region.setAttribute('toaster-id', id);
+    Object.assign(region, props);
+    document.body.append(region);
+    await region.updateComplete;
+    return { region, store };
+  };
+  const q = (region: WarToaster, sel: string) =>
+    region.shadowRoot!.querySelector<HTMLElement>(sel)!;
+
+  it('merges message overrides, interpolates and pluralizes', async () => {
+    const { region, store } = await mountRegion('i18n', {
+      messages: {
+        toastCloseWithTitle: 'Cerrar: {title}',
+        toastQueued: {
+          type: 'plural',
+          argument: 'count',
+          variants: { one: '# en espera', other: '# en espera (varios)' },
+        },
+      },
+    });
+    store.configure({ maxVisible: 1 });
+    store.show('Subida', { duration: Infinity });
+    store.show('b');
+    store.show('c');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(q(region, '[part="close"]').getAttribute('aria-label')).toBe(
+      'Cerrar: Subida',
+    );
+    expect(q(region, '[part="queued"]').textContent).toContain('varios');
+    expect(q(region, '[part="region"]').getAttribute('aria-label')).toBe(
+      'Notifications',
+    );
+    region.messages = { toastRegion: 'Avisos' };
+    await region.updateComplete;
+    expect(q(region, '[part="region"]').getAttribute('aria-label')).toBe(
+      'Avisos',
+    );
+    region.remove();
+    store.destroy();
+  });
+
+  it('pseudo-localizes, isolates direction and strips invisible characters', async () => {
+    const { region, store } = await mountRegion('pseudo', { pseudo: true });
+    store.show('a‮b​c', { duration: Infinity });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(q(region, '[part="region"]').getAttribute('aria-label')).toMatch(
+      /^\[.*~+\]$/,
+    );
+    expect(q(region, '[part="title"]').textContent).toContain('abc');
+    expect(q(region, '[part="title"]').getAttribute('dir')).toBe('auto');
+    expect(q(region, '[data-testid="war-toast-neutral"]')).toBeTruthy();
+    region.remove();
+    store.destroy();
+  });
+
+  it('truncates long text on a code point', () => {
+    const store = createToaster({ id: 'long', maxMessageLength: 4 });
+    const { id } = store.show('😀😀😀😀😀😀');
+    expect(store.find((t) => t.id === id)!.message).toBe('😀😀😀…');
+    store.destroy();
+  });
+});
+
+describe('toast content and variants', () => {
+  const mountRegion = async (id: string) => {
+    const store = createToaster({
+      id,
+      bufferBeforeMount: false,
+      enterDuration: 0,
+      exitDuration: 0,
+    });
+    const region = document.createElement('war-toaster') as WarToaster;
+    region.setAttribute('toaster-id', id);
+    document.body.append(region);
+    await region.updateComplete;
+    return { region, store };
+  };
+  const part = (region: WarToaster, name: string) =>
+    region.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`);
+
+  it('falls back to neutral for unknown or odd-case types', () => {
+    const store = createToaster({ id: 'types', bufferBeforeMount: false });
+    const a = store.show('a', { type: 'Success' as 'success' });
+    const b = store.show('b', { type: 'sparkle' as 'info' });
+    expect(store.find((t) => t.id === a.id)!.type).toBe('success');
+    expect(store.find((t) => t.id === b.id)!.type).toBe('neutral');
+    store.destroy();
+  });
+
+  it('renders title tag, variant, avatar, clamp and expand', async () => {
+    const { region, store } = await mountRegion('content');
+    store.show('Export complete', {
+      description: 'report.csv saved',
+      titleTag: 'h3',
+      variant: 'subtle',
+      avatar: 'https://example.test/a.png',
+      lines: 2,
+      expandable: true,
+      dir: 'rtl',
+      lang: 'ar',
+      duration: 0,
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(part(region, 'title')!.tagName).toBe('H3');
+    const toastEl = part(region, 'toast')!;
+    expect(toastEl.dataset.variantStyle).toBe('subtle');
+    expect(toastEl.dataset.lines).toBe('2');
+    expect(toastEl.getAttribute('dir')).toBe('rtl');
+    expect(part(region, 'avatar')!.tagName).toBe('IMG');
+    const expand = part(region, 'expand')!;
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    expand.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(part(region, 'toast')!.hasAttribute('data-expanded')).toBe(true);
+    region.remove();
+    store.destroy();
+  });
+
+  it('shows clamped determinate progress that can be updated', async () => {
+    const { region, store } = await mountRegion('task');
+    const handle = store.show('Uploading', { progressValue: 140, duration: 0 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((part(region, 'task-progress') as HTMLProgressElement).value).toBe(
+      100,
+    );
+    handle.update({ message: 'Uploading', progressValue: 40 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((part(region, 'task-progress') as HTMLProgressElement).value).toBe(
+      40,
+    );
+    region.remove();
+    store.destroy();
+  });
+});

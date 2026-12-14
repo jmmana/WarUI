@@ -214,6 +214,9 @@ export const alertDialogStyles = css`
     background: var(--war-color-surface);
     color: var(--war-color-on-surface);
   }
+  war-modal[data-leaving]::part(dialog) {
+    pointer-events: none;
+  }
   @keyframes spin {
     to {
       rotate: 1turn;

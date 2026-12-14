@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-dropdown.js';
 import type { WarDropdown } from './war-dropdown.js';
+import { sharedListenerCount } from './dropdown-shared.js';
 import { rankItem, shortcutLabel } from './dropdown-model.js';
 
 afterEach(() => {
@@ -141,5 +142,70 @@ describe('war-dropdown', () => {
     expect(rankItem({ id: '1', label: 'Tea' }, 'zz', 'en', true)).toBe(-1);
     expect(shortcutLabel('mod+k', false)).toBe('Ctrl+K');
     expect(shortcutLabel('mod+k', true)).toBe('⌘ K');
+  });
+
+  it('acts as a menu bar: hover switch, arrow keys, disabled and one close', async () => {
+    const a = await make({ menuBar: 'bar' });
+    const b = await make({ menuBar: 'bar' });
+    const c = await make({ menuBar: 'bar', disabled: true });
+    const d = await make({ menuBar: 'bar' });
+    await a.open();
+    expect(a.drop.open).toBe(true);
+    b.drop.dispatchEvent(new Event('pointerenter'));
+    await tick();
+    await tick();
+    expect(a.drop.open).toBe(false);
+    expect(b.drop.open).toBe(true);
+    const key = (el: HTMLElement, k: string) =>
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }),
+      );
+    key(b.$('[part~="trigger"]'), 'ArrowRight');
+    await tick();
+    await tick();
+    expect(b.drop.open).toBe(false);
+    expect(d.drop.open).toBe(true);
+    expect(c.drop.open).toBe(false);
+    await d.drop.hide();
+    expect([a, b, c, d].some((x) => x.drop.open)).toBe(false);
+    b.drop.hoverSwitch = false;
+    await a.open();
+    b.drop.dispatchEvent(new Event('pointerenter'));
+    await tick();
+    expect(b.drop.open).toBe(false);
+  });
+
+  it('builds a brand theme with contrast checks and plain tokens', async () => {
+    const { drop } = await make({
+      brand: JSON.stringify({ color: `${'#'}1e3a8a`, radius: '12px' }),
+    });
+    expect(drop.style.getPropertyValue('--war-dropdown-radius')).toBe('12px');
+    expect(drop.brandReport?.contrast.length).toBeGreaterThan(4);
+    expect(drop.brandReport?.ok).toBe(true);
+    expect(drop.brandTokensCss).toContain('--war-dropdown-highlight');
+    drop.brand = `${'#'}ffff99`;
+    await drop.updateComplete;
+    expect(drop.brandReport?.contrast.some((row) => !row.pass)).toBe(true);
+    drop.brand = 'nope';
+    await drop.updateComplete;
+    expect(drop.brandReport?.error).toBeTruthy();
+    expect(drop.style.getPropertyValue('--war-dropdown-radius')).toBe('');
+  });
+
+  it('creates the panel on open and shares one document listener', async () => {
+    const many = await Promise.all(
+      Array.from({ length: 30 }, () => make({ registerShortcuts: true })),
+    );
+    expect(sharedListenerCount()).toBe(1);
+    expect(many[0]!.drop.shadowRoot!.querySelectorAll('[data-id]').length).toBe(
+      0,
+    );
+    await many[0]!.open();
+    expect(many[0]!.drop.shadowRoot!.querySelectorAll('[data-id]').length).toBe(
+      3,
+    );
+    document.body.replaceChildren();
+    await tick();
+    expect(sharedListenerCount()).toBe(0);
   });
 });

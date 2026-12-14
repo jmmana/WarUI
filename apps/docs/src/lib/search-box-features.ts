@@ -12,6 +12,8 @@ export interface SearchBoxExtras {
   dir?: 'rtl' | 'ltr';
   /** Renders this many independent boxes. */
   instances?: number;
+  /** Adds a copy of the element class under this other tag name. */
+  copyTag?: string;
   /** Logs the last event detail under the box. */
   log?: 'war-search' | 'war-select' | 'war-input';
   /** Marks a custom suggestion template. */

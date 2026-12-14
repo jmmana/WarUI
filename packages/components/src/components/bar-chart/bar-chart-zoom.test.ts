@@ -137,3 +137,106 @@ describe('drill-down', () => {
     expect(warnings).toEqual(['Orphan parent 9']);
   });
 });
+
+describe('snapping, motion and direction', () => {
+  it('snapMode rounds nearest, outward or inward; snap false keeps fractions and draws covering bars', async () => {
+    const frac = { start: 2.4, end: 7.6 };
+    expect(clampViewport(frac, 20, { snapMode: 'nearest' })).toEqual({
+      start: 2,
+      end: 8,
+    });
+    expect(clampViewport(frac, 20, { snapMode: 'outward' })).toEqual({
+      start: 2,
+      end: 8,
+    });
+    expect(clampViewport(frac, 20, { snapMode: 'inward' })).toEqual({
+      start: 3,
+      end: 7,
+    });
+    expect(clampViewport(frac, 20, { snap: false })).toEqual({
+      start: 2.4,
+      end: 7.6,
+    });
+    const chart = await mount({
+      data: days,
+      zoom: { ...zoom, snap: false },
+      viewport: { start: 2.4, end: 7.6 },
+    });
+    expect(bars(chart)).toBe(6);
+  });
+  it('zoom.animation sets the update motion of viewport changes and snapAnimation false skips it', async () => {
+    const chart = await mount({
+      data: days,
+      animation: { duration: 400, updateDuration: 400 },
+      zoom: {
+        ...zoom,
+        visibleCategories: 5,
+        animation: { duration: 90, easing: 'linear' },
+      },
+    });
+    (chart as unknown as { zoomJump: boolean }).zoomJump = true;
+    (chart as unknown as { viewport: object }).viewport = { start: 3, end: 8 };
+    await chart.updateComplete;
+    expect(all(chart, '.bar')[0]!.getAttribute('style')).toContain(
+      'd 90ms linear',
+    );
+    const jump = await mount({
+      data: days,
+      animation: { duration: 400 },
+      zoom: { ...zoom, visibleCategories: 5, snapAnimation: false },
+    });
+    (jump as unknown as { zoomJump: boolean }).zoomJump = true;
+    (jump as unknown as { viewport: object }).viewport = { start: 3, end: 8 };
+    await jump.updateComplete;
+    expect(all(jump, '.bar')[0]!.getAttribute('style')).toContain(
+      '--war-bar-update:none',
+    );
+  });
+  it('respectReducedMotion false marks the chart so the motion stays on', async () => {
+    const chart = await mount({
+      data: days,
+      zoom: { ...zoom, animation: { respectReducedMotion: false } },
+    });
+    expect(chart.hasAttribute('data-motion-always')).toBe(true);
+    const normal = await mount({ data: days, zoom });
+    expect(normal.hasAttribute('data-motion-always')).toBe(false);
+  });
+  it('pan and scrollbar follow the visual direction in rtl and with categoryAxis.reverse', async () => {
+    const seek = async (props: Record<string, unknown>) => {
+      const chart = await mount({
+        data: days,
+        zoom: { ...zoom, visibleCategories: 5 },
+        ...props,
+      });
+      const track = chart.shadowRoot!.querySelector('.track') as Element;
+      track.getBoundingClientRect = () => ({
+        left: 0,
+        width: 200,
+        top: 0,
+        height: 10,
+        right: 200,
+        bottom: 10,
+        x: 0,
+        y: 0,
+        toJSON() {},
+      });
+      const event = new Event('pointerdown', { bubbles: true });
+      Object.assign(event, { clientX: 20, pointerId: 1, buttons: 1 });
+      track.dispatchEvent(event);
+      await chart.updateComplete;
+      return (chart as unknown as { zoomInfo: { view: { start: number } } })
+        .zoomInfo.view.start;
+    };
+    const ltr = await seek({});
+    const rtl = await seek({ textDirection: 'rtl' });
+    const reversed = await seek({ categoryAxis: { reverse: true } });
+    expect(ltr).toBeLessThan(5);
+    expect(rtl).toBeGreaterThan(10);
+    expect(reversed).toBeGreaterThan(10);
+    const both = await seek({
+      textDirection: 'rtl',
+      categoryAxis: { reverse: true },
+    });
+    expect(both).toBeLessThan(5);
+  });
+});

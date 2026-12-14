@@ -56,6 +56,62 @@ function eventDetail(name: string, tsType: string) {
   };
 }
 
+/** Navigation from C#: the element does the moving, Blazor hears the settled change. */
+const carouselMethods = `
+    public Task NextAsync() => CallAsync("next");
+
+    public Task PrevAsync() => CallAsync("prev");
+
+    public Task GoToAsync(int index) => CallAsync("goTo", index);
+
+    public Task PlayAsync() => CallAsync("play");
+
+    public Task PauseAsync() => CallAsync("pause");
+
+    private async Task CallAsync(string method, params object[] arguments)
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("call", element, method, arguments);
+        }
+        catch (JSDisconnectedException)
+        {
+            // A disconnected Blazor Server circuit has nothing left to move.
+        }
+    }
+`;
+
+/** The masonry's imperative API from C#: the element lays out, Blazor only asks. */
+const masonryMethods = `
+    public Task LayoutAsync() => CallAsync("layout");
+
+    public Task InvalidateAsync() => CallAsync("invalidate");
+
+    public Task AppendItemsAsync(JsonElement items) => CallAsync("appendItems", items);
+
+    public Task PrependItemsAsync(JsonElement items) => CallAsync("prependItems", items);
+
+    public Task RemoveItemAsync(string key) => CallAsync("removeItem", key);
+
+    public Task UpdateItemAsync(string key, JsonElement patch) => CallAsync("updateItem", key, patch);
+
+    public Task ReorderAsync(int from, int to) => CallAsync("reorder", from, to);
+
+    private async Task CallAsync(string method, params object[] arguments)
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("call", element, method, arguments);
+        }
+        catch (JSDisconnectedException)
+        {
+            // A disconnected Blazor Server circuit has nothing left to lay out.
+        }
+    }
+`;
+
 export function renderBlazor(element: ElementModel): {
   razor: string;
   code: string;
@@ -177,6 +233,27 @@ ${formMarkup}`;
         Value = JsonSerializer.SerializeToElement(detail.Value);${notifyForm}`;
       }
       if (model) changeLines = '';
+      if (tag === 'war-splitter' && name === 'war-resize')
+        changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("sizes", out var sizes))
+        {
+            Sizes = sizes.Clone();
+            await SizesChanged.InvokeAsync(Sizes);
+        }`;
+      if (tag === 'war-carousel' && name === 'war-slide-change')
+        changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("index", out var index) && index.ValueKind == JsonValueKind.Number)
+        {
+            ActiveIndex = index.GetDouble();
+            await ActiveIndexChanged.InvokeAsync(ActiveIndex);
+        }`;
+      if (tag === 'war-carousel' && name === 'war-autoplay-change')
+        changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("playing", out var playing) && playing.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            Autoplay = playing.GetBoolean();
+            await AutoplayChanged.InvokeAsync(Autoplay);
+        }`;
       return `    [JSInvokable]
     public async Task Receive${callback}(${type} detail)
     {${changeLines}
@@ -222,7 +299,13 @@ public partial class ${name} : IAsyncDisposable
 ${properties.map(({ parameter, type }) => `    [Parameter] public ${type}? ${parameter} { get; set; }`).join('\n')}
 ${events.map(({ callback, type }) => `    [Parameter] public EventCallback<${type}> ${callback} { get; set; }`).join('\n')}
 ${slots.map(({ parameter }) => `    [Parameter] public RenderFragment? ${parameter} { get; set; }`).join('\n')}
-${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
+${tag === 'war-splitter' ? `    [Parameter] public EventCallback<JsonElement?> SizesChanged { get; set; }\n` : ''}${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
+    tag === 'war-carousel'
+      ? `    [Parameter] public EventCallback<double?> ActiveIndexChanged { get; set; }
+    [Parameter] public EventCallback<bool?> AutoplayChanged { get; set; }
+`
+      : ''
+  }${
     hasForm
       ? `    [Parameter] public EventCallback<${valueType}> ValueChanged { get; set; }
     [Parameter] public Expression<Func<${valueType}>>? ValueExpression { get; set; }
@@ -259,7 +342,7 @@ ${values}
     }
 
 ${callbackBody}
-${modelBody}
+${modelBody}${tag === 'war-carousel' ? carouselMethods : tag === 'war-masonry' ? masonryMethods : ''}
     public async ValueTask DisposeAsync()
     {
 ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try
@@ -281,5 +364,47 @@ ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try
     }
 }
 `;
-  return { razor, code };
+  return {
+    razor,
+    code: name === 'WarCurrencyInput' ? currencyAmount(code) : code,
+  };
+}
+
+/**
+ * The currency field also binds to `decimal?`: the amount reaches C# as the
+ * exact decimal of the JSON number and goes back the same way.
+ */
+function currencyAmount(code: string): string {
+  const swap = (from: string, to: string): void => {
+    if (!code.includes(from)) throw new Error(`WarCurrencyInput: ${from}`);
+    code = code.replace(from, to);
+  };
+  swap(
+    '    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }',
+    `    /// <summary>The amount as an exact decimal; use <c>@bind-Amount</c>.</summary>
+    [Parameter] public decimal? Amount { get; set; }
+    [Parameter] public EventCallback<decimal?> AmountChanged { get; set; }
+    [Parameter] public Expression<Func<decimal?>>? AmountExpression { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }`,
+  );
+  swap(
+    '            ["value"] = Value,',
+    '            ["value"] = Amount.HasValue ? JsonSerializer.SerializeToElement(Amount.Value) : Value,',
+  );
+  swap(
+    '            Value = next.Clone();',
+    `            Value = next.Clone();
+            if (next.ValueKind is JsonValueKind.Number or JsonValueKind.Null)
+            {
+                var amount = next.ValueKind == JsonValueKind.Number ? next.GetDecimal() : (decimal?)null;
+                if (amount != Amount)
+                {
+                    Amount = amount;
+                    await AmountChanged.InvokeAsync(Amount);
+                    if (EditContext is not null && AmountExpression is not null)
+                        EditContext.NotifyFieldChanged(FieldIdentifier.Create(AmountExpression));
+                }
+            }`,
+  );
+  return code;
 }

@@ -17,4 +17,16 @@ describe('blazorSampleExample', () => {
     expect(example.sources.blazor).toContain('@bind-Value="section"');
     expect(target.textContent).toContain('does not run on this page');
   });
+
+  it('shows the carousel binding and the C# navigation', () => {
+    const example = blazorSampleExample({
+      featureId: 'CARO-A10-F07',
+      component: 'WarCarousel',
+      section: 'Carousel',
+      element: 'war-carousel',
+      binding: '@bind-ActiveIndex',
+    });
+    expect(example.sources.blazor).toContain('@bind-ActiveIndex="slide"');
+    expect(example.sources.blazor).toContain('GoToThird');
+  });
 });

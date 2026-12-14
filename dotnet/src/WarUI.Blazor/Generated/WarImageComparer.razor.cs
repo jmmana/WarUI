@@ -66,6 +66,22 @@ public partial class WarImageComparer : IAsyncDisposable
     [Parameter] public double? Index { get; set; }
     [Parameter] public bool? Thumbnails { get; set; }
     [Parameter] public bool? Review { get; set; }
+    [Parameter] public bool? RespectOrientation { get; set; }
+    [Parameter] public bool? ShowMetadata { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? BeforePlaceholder { get; set; }
+    [Parameter] public string? AfterPlaceholder { get; set; }
+    [Parameter] public JsonElement? BeforeTiles { get; set; }
+    [Parameter] public JsonElement? AfterTiles { get; set; }
+    [Parameter] public bool? ShowHistogram { get; set; }
+    [Parameter] public bool? SampleColor { get; set; }
+    [Parameter] public JsonElement? Detect { get; set; }
+    [Parameter] public string? BeforeText { get; set; }
+    [Parameter] public string? AfterText { get; set; }
+    [Parameter] public bool? Lightbox { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public JsonElement? DiffSource { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public JsonElement? Notes { get; set; }
     [Parameter] public bool? Annotating { get; set; }
     [Parameter] public JsonElement? Result { get; set; }
@@ -166,6 +182,18 @@ public partial class WarImageComparer : IAsyncDisposable
         ["index"] = Index,
         ["thumbnails"] = Thumbnails,
         ["review"] = Review,
+        ["respect-orientation"] = RespectOrientation,
+        ["show-metadata"] = ShowMetadata,
+        ["placeholder"] = Placeholder,
+        ["before-placeholder"] = BeforePlaceholder,
+        ["after-placeholder"] = AfterPlaceholder,
+        ["show-histogram"] = ShowHistogram,
+        ["sample-color"] = SampleColor,
+        ["before-text"] = BeforeText,
+        ["after-text"] = AfterText,
+        ["lightbox"] = Lightbox,
+        ["open"] = Open,
+        ["diagnostics-panel"] = DiagnosticsPanel,
         ["annotating"] = Annotating,
         ["dragging"] = Dragging,
         ["label"] = Label,
@@ -269,6 +297,22 @@ public partial class WarImageComparer : IAsyncDisposable
             ["index"] = Index,
             ["thumbnails"] = Thumbnails,
             ["review"] = Review,
+            ["respectOrientation"] = RespectOrientation,
+            ["showMetadata"] = ShowMetadata,
+            ["placeholder"] = Placeholder,
+            ["beforePlaceholder"] = BeforePlaceholder,
+            ["afterPlaceholder"] = AfterPlaceholder,
+            ["beforeTiles"] = BeforeTiles,
+            ["afterTiles"] = AfterTiles,
+            ["showHistogram"] = ShowHistogram,
+            ["sampleColor"] = SampleColor,
+            ["detect"] = Detect,
+            ["beforeText"] = BeforeText,
+            ["afterText"] = AfterText,
+            ["lightbox"] = Lightbox,
+            ["open"] = Open,
+            ["diffSource"] = DiffSource,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["notes"] = Notes,
             ["annotating"] = Annotating,
             ["result"] = Result,

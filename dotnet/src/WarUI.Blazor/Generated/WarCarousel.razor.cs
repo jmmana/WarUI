@@ -131,6 +131,8 @@ public partial class WarCarousel : IAsyncDisposable
     [Parameter] public RenderFragment? PaginationContent { get; set; }
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
+    [Parameter] public EventCallback<double?> ActiveIndexChanged { get; set; }
+    [Parameter] public EventCallback<bool?> AutoplayChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -332,6 +334,11 @@ public partial class WarCarousel : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnSlideChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("index", out var index) && index.ValueKind == JsonValueKind.Number)
+        {
+            ActiveIndex = index.GetDouble();
+            await ActiveIndexChanged.InvokeAsync(ActiveIndex);
+        }
         await OnSlideChange.InvokeAsync(detail);
     }
 
@@ -350,6 +357,11 @@ public partial class WarCarousel : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnAutoplayChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("playing", out var playing) && playing.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            Autoplay = playing.GetBoolean();
+            await AutoplayChanged.InvokeAsync(Autoplay);
+        }
         await OnAutoplayChange.InvokeAsync(detail);
     }
 
@@ -363,6 +375,29 @@ public partial class WarCarousel : IAsyncDisposable
     public async Task ReceiveOnA11yIssue(JsonElement detail)
     {
         await OnA11yIssue.InvokeAsync(detail);
+    }
+
+    public Task NextAsync() => CallAsync("next");
+
+    public Task PrevAsync() => CallAsync("prev");
+
+    public Task GoToAsync(int index) => CallAsync("goTo", index);
+
+    public Task PlayAsync() => CallAsync("play");
+
+    public Task PauseAsync() => CallAsync("pause");
+
+    private async Task CallAsync(string method, params object[] arguments)
+    {
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("call", element, method, arguments);
+        }
+        catch (JSDisconnectedException)
+        {
+            // A disconnected Blazor Server circuit has nothing left to move.
+        }
     }
 
     public async ValueTask DisposeAsync()

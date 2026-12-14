@@ -17,6 +17,18 @@ public partial class WarStepper : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? InitialIndex { get; set; }
+    [Parameter] public JsonElement? InitialActiveStep { get; set; }
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public bool? AnimateOnMount { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public string? Hydration { get; set; }
+    [Parameter] public string? HydrateOn { get; set; }
+    [Parameter] public JsonElement? OnHydrated { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public bool? NoJsFallback { get; set; }
+    [Parameter] public bool? DevWarnings { get; set; }
+    [Parameter] public bool? TemplateErrorBoundary { get; set; }
     [Parameter] public JsonElement? Steps { get; set; }
     [Parameter] public double? ActiveStep { get; set; }
     [Parameter] public string? DefaultStep { get; set; }
@@ -60,6 +72,7 @@ public partial class WarStepper : IAsyncDisposable
     [Parameter] public JsonElement? StateClasses { get; set; }
     [Parameter] public bool? Summary { get; set; }
     [Parameter] public JsonElement? UrlSync { get; set; }
+    [Parameter] public string? ServerUrl { get; set; }
     [Parameter] public string? UrlParam { get; set; }
     [Parameter] public string? HistoryMode { get; set; }
     [Parameter] public JsonElement? Router { get; set; }
@@ -74,6 +87,8 @@ public partial class WarStepper : IAsyncDisposable
     [Parameter] public bool? WarnUnsaved { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public bool? Debug { get; set; }
+    [Parameter] public string? WarningLevel { get; set; }
+    [Parameter] public JsonElement? Suppress { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -131,6 +146,15 @@ public partial class WarStepper : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["initial-index"] = InitialIndex,
+        ["id-prefix"] = IdPrefix,
+        ["animate-on-mount"] = AnimateOnMount,
+        ["lazy"] = Lazy,
+        ["hydration"] = Hydration,
+        ["hydrate-on"] = HydrateOn,
+        ["no-js-fallback"] = NoJsFallback,
+        ["dev-warnings"] = DevWarnings,
+        ["template-error-boundary"] = TemplateErrorBoundary,
         ["active-step"] = ActiveStep,
         ["default-step"] = DefaultStep,
         ["controlled"] = Controlled,
@@ -157,6 +181,7 @@ public partial class WarStepper : IAsyncDisposable
         ["vertical-below"] = VerticalBelow,
         ["virtualize"] = Virtualize,
         ["summary"] = Summary,
+        ["server-url"] = ServerUrl,
         ["url-param"] = UrlParam,
         ["history-mode"] = HistoryMode,
         ["title-sync"] = TitleSync,
@@ -167,6 +192,7 @@ public partial class WarStepper : IAsyncDisposable
         ["warn-unsaved"] = WarnUnsaved,
         ["unstyled"] = Unstyled,
         ["debug"] = Debug,
+        ["warning-level"] = WarningLevel,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -222,6 +248,18 @@ public partial class WarStepper : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["initialIndex"] = InitialIndex,
+            ["initialActiveStep"] = InitialActiveStep,
+            ["idPrefix"] = IdPrefix,
+            ["animateOnMount"] = AnimateOnMount,
+            ["lazy"] = Lazy,
+            ["hydration"] = Hydration,
+            ["hydrateOn"] = HydrateOn,
+            ["onHydrated"] = OnHydrated,
+            ["persistence"] = Persistence,
+            ["noJsFallback"] = NoJsFallback,
+            ["devWarnings"] = DevWarnings,
+            ["templateErrorBoundary"] = TemplateErrorBoundary,
             ["steps"] = Steps,
             ["activeStep"] = ActiveStep,
             ["defaultStep"] = DefaultStep,
@@ -265,6 +303,7 @@ public partial class WarStepper : IAsyncDisposable
             ["stateClasses"] = StateClasses,
             ["summary"] = Summary,
             ["urlSync"] = UrlSync,
+            ["serverUrl"] = ServerUrl,
             ["urlParam"] = UrlParam,
             ["historyMode"] = HistoryMode,
             ["router"] = Router,
@@ -279,6 +318,8 @@ public partial class WarStepper : IAsyncDisposable
             ["warnUnsaved"] = WarnUnsaved,
             ["unstyled"] = Unstyled,
             ["debug"] = Debug,
+            ["warningLevel"] = WarningLevel,
+            ["suppress"] = Suppress,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

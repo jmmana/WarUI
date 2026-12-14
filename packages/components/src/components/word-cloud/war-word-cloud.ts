@@ -7,6 +7,10 @@ import {
 } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import {
+  ratingProviderValues,
+  subscribeRatingConfig,
+} from '../rating/rating-config.js';
+import {
   field,
   seriesColor,
   toNumber,
@@ -17,9 +21,11 @@ import type {
   WarChartMark,
   WarChartTableData,
 } from '../chart-kit/chart-types.js';
+import { contrastRatio, ensureContrast, parseCssColor } from './word-contrast.js';
 import {
   anglesFor,
   placeWords,
+  WordIndex,
   type WarWordCloudOverflow,
   type WarWordCloudRotation,
   type WarWordCloudScale,
@@ -145,6 +151,7 @@ function measureWith(family: string, weight: number) {
  * @fires {CustomEvent} war-frame-change - The shown period changed.
  * @fires {CustomEvent} war-theme-change - The theme changed.
  * @slot header - Content above the cloud.
+ * @slot toolbar - Controls between the header and the cloud.
  * @slot footer - Content below the cloud.
  * @csspart mark - One word.
  * @csspart word - The text of a word.
@@ -175,6 +182,27 @@ export class WarWordCloud extends WarChartElement {
       }
       :host([hover-effect='highlight']) .mark:hover .word {
         text-decoration: underline;
+      }
+      @media print {
+        :host {
+          display: block;
+          break-inside: avoid;
+          color: CanvasText;
+          background: Canvas;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        :host([variant='elevated']) {
+          box-shadow: none;
+        }
+        slot[name='toolbar'],
+        .player,
+        .controls {
+          display: none;
+        }
+        .mark {
+          transition: none;
+        }
       }
       :host([animated]) .mark {
         transition: transform 0.4s ease;
@@ -221,6 +249,7 @@ export class WarWordCloud extends WarChartElement {
     minWeight: { type: Number, attribute: 'min-weight' },
     spiral: { type: String },
     padding: { type: Number },
+    collisionMode: { type: String, attribute: 'collision-mode' },
     rotationMode: { type: String, attribute: 'rotation-mode' },
     angles: { attribute: false },
     rotationProbability: { type: Number, attribute: 'rotation-probability' },
@@ -240,6 +269,9 @@ export class WarWordCloud extends WarChartElement {
     layoutMode: { type: String, attribute: 'layout-mode' },
     seed: { type: Number },
     palette: { type: String },
+    enforceContrast: { type: Boolean, attribute: 'enforce-contrast' },
+    minContrastRatio: { type: Number, attribute: 'min-contrast-ratio' },
+    contrastBackground: { attribute: 'contrast-background' },
     colorFn: { attribute: false },
     wordDecorator: { attribute: false },
     showDelta: { type: Boolean, attribute: 'show-delta' },
@@ -272,6 +304,8 @@ export class WarWordCloud extends WarChartElement {
   declare minWeight: number;
   declare spiral: WarWordCloudSpiral;
   declare padding: number;
+  /** `hull` tests the turned outline of a word, `box` its straight bounding box. */
+  declare collisionMode: 'box' | 'hull';
   declare rotationMode: WarWordCloudRotation;
   declare angles: number[] | undefined;
   /** Chance that a word is turned, from 0 to 1. */
@@ -293,6 +327,11 @@ export class WarWordCloud extends WarChartElement {
   declare layoutMode: WarWordCloudLayoutMode;
   declare seed: number;
   declare palette: WarWordCloudPalette;
+  /** Darken or lighten word colours that are literal values until they reach `minContrastRatio` on `contrastBackground`. */
+  declare enforceContrast: boolean;
+  declare minContrastRatio: number;
+  /** The surface the words are drawn on, for example `rgb(255, 255, 255)`. */
+  declare contrastBackground: string;
   declare colorFn:
     ((word: WarWordCloudWord, index: number) => string) | undefined;
   declare wordDecorator: ((word: WarWordCloudWord) => string) | undefined;
@@ -336,6 +375,7 @@ export class WarWordCloud extends WarChartElement {
     this.minWeight = 0;
     this.spiral = 'archimedean';
     this.padding = 2;
+    this.collisionMode = 'box';
     this.rotationMode = 'orthogonal';
     this.rotationProbability = 0.25;
     this.shape = 'ellipse';
@@ -354,6 +394,9 @@ export class WarWordCloud extends WarChartElement {
     this.layoutMode = 'unified';
     this.seed = 1;
     this.palette = 'default';
+    this.enforceContrast = false;
+    this.minContrastRatio = 4.5;
+    this.contrastBackground = '';
     this.showDelta = false;
     this.hoverEffect = 'highlight';
     this.variant = 'default';
@@ -362,6 +405,71 @@ export class WarWordCloud extends WarChartElement {
     this.editVersion = 0;
     this.legend = 'none';
     this.height = 320;
+    this.constructed = true;
+  }
+
+  /** Properties the page set itself; a `<war-ui-config>` provider never overrides them. */
+  private readonly explicit = new Set<string>();
+  private constructed = false;
+  private applyingProvider = false;
+
+  override requestUpdate(
+    name?: PropertyKey,
+    oldValue?: unknown,
+    options?: Parameters<WarChartElement['requestUpdate']>[2],
+  ): void {
+    if (
+      this.constructed &&
+      !this.applyingProvider &&
+      typeof name === 'string' &&
+      ['locale', 'theme', 'density'].includes(name)
+    )
+      this.explicit.add(name);
+    super.requestUpdate(name, oldValue, options);
+  }
+
+  private readonly applyProvider = (): void => {
+    const values = ratingProviderValues(this) as unknown as Record<string, unknown>;
+    this.applyingProvider = true;
+    for (const key of ['locale', 'theme', 'density'] as const) {
+      const value = values[key];
+      if (this.explicit.has(key) || typeof value !== 'string') continue;
+      (this as unknown as Record<string, unknown>)[key] = value;
+    }
+    this.applyingProvider = false;
+  };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.applyProvider();
+    this.disposables.add(subscribeRatingConfig(this.applyProvider));
+  }
+
+  private wordIndex: WordIndex | undefined;
+
+  /** The word under a point, found through a quadtree; coordinates are those of `getLayoutItems()`. */
+  wordAt(x: number, y: number): string | undefined {
+    this.wordIndex ??= WordIndex.from(this.placements.values());
+    const key = this.wordIndex.queryPoint(x, y);
+    return key === undefined
+      ? undefined
+      : this.entries.find((w) => this.fold(w.text) === key)?.text;
+  }
+
+  /** True when two placed words overlap, judged by their boxes. */
+  hasOverlaps(): boolean {
+    const placed = [...this.placements.values()].filter((p) => p.placed);
+    for (let i = 0; i < placed.length; i += 1)
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const a = placed[i]!;
+        const b = placed[j]!;
+        if (
+          Math.abs(a.x - b.x) < (a.width + b.width) / 2 - 0.5 &&
+          Math.abs(a.y - b.y) < (a.height + b.height) / 2 - 0.5
+        )
+          return true;
+      }
+    return false;
   }
 
   // Data
@@ -506,9 +614,34 @@ export class WarWordCloud extends WarChartElement {
         );
       if (!this.colorFn)
         mark.color = this.colorFor({ ...mark, color: mark.color }, index);
+      mark.color = this.contrasted(mark.color);
       return mark;
     });
     return this.sort === 'none' ? marks : this.sortMarks(marks);
+  }
+
+  /** With `enforceContrast`, a literal colour is moved until it is readable on the background. */
+  private contrasted(color: string): string {
+    if (!this.enforceContrast) return color;
+    const foreground = parseCssColor(color);
+    const background = parseCssColor(this.contrastBackground);
+    if (!foreground || !background) return color;
+    return ensureContrast(foreground, background, this.minContrastRatio);
+  }
+
+  /** Contrast of every word's colour on the background, for display; undefined when a colour is a variable. */
+  getContrastRatios(): { text: string; ratio: number | undefined }[] {
+    const background = parseCssColor(this.contrastBackground);
+    return this.marks.map((mark) => {
+      const foreground = parseCssColor(mark.color);
+      return {
+        text: mark.label,
+        ratio:
+          foreground && background
+            ? Math.round(contrastRatio(foreground, background) * 100) / 100
+            : undefined,
+      };
+    });
   }
 
   private paletteColor(index: number, t: number, grouped: boolean): string {
@@ -642,6 +775,30 @@ export class WarWordCloud extends WarChartElement {
         );
   }
 
+  /** The cloud as a standalone SVG document. */
+  exportSvg(): string {
+    return this.toSVG();
+  }
+
+  /** The cloud as a PNG, `scale` times the size on screen. */
+  exportPng(options: { scale?: number } = {}): Promise<Blob> {
+    return this.toPNG(options.scale ?? 2);
+  }
+
+  /** Saves the cloud as an image file. */
+  async downloadImage(
+    format: 'svg' | 'png' = 'png',
+    filename?: string,
+  ): Promise<void> {
+    const before = this.exportName;
+    if (filename) this.exportName = filename.replace(/\.(svg|png)$/i, '');
+    try {
+      await this.download(format);
+    } finally {
+      this.exportName = before;
+    }
+  }
+
   /** Checks that reading the cloud is possible. */
   getDiagnostics(): WarWordCloudDiagnostic[] {
     const out: WarWordCloudDiagnostic[] = [];
@@ -705,6 +862,7 @@ export class WarWordCloud extends WarChartElement {
       this.shape,
       this.spiral,
       this.padding,
+      this.collisionMode,
       this.density,
       this.seed,
       this.minFontSize,
@@ -746,6 +904,7 @@ export class WarWordCloud extends WarChartElement {
         height: box.height,
         shape: this.shape,
         spiral: this.spiral,
+        collisionMode: this.collisionMode,
         padding: Math.max(
           0,
           this.padding +
@@ -778,6 +937,7 @@ export class WarWordCloud extends WarChartElement {
       },
     );
     this.placements = new Map(placed.map((p) => [p.key, p]));
+    this.wordIndex = undefined;
     this.stats.placed = placed.filter((p) => p.placed).length;
     this.stats.unplaced = placed.length - this.stats.placed;
     this.layoutDone = true;

@@ -49,6 +49,9 @@ public partial class WarGridSystem : IAsyncDisposable
     [Parameter] public bool? ResizableCells { get; set; }
     [Parameter] public bool? Animated { get; set; }
     [Parameter] public bool? Tooltips { get; set; }
+    [Parameter] public string? Overflow { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public bool? Masonry { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -126,6 +129,9 @@ public partial class WarGridSystem : IAsyncDisposable
         ["resizable-cells"] = ResizableCells,
         ["animated"] = Animated,
         ["tooltips"] = Tooltips,
+        ["overflow"] = Overflow,
+        ["virtual"] = Virtual,
+        ["masonry"] = Masonry,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -209,6 +215,9 @@ public partial class WarGridSystem : IAsyncDisposable
             ["resizableCells"] = ResizableCells,
             ["animated"] = Animated,
             ["tooltips"] = Tooltips,
+            ["overflow"] = Overflow,
+            ["virtual"] = Virtual,
+            ["masonry"] = Masonry,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

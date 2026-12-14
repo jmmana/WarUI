@@ -17,6 +17,19 @@ public partial class WarAccordionItem : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public double? Position { get; set; }
+    [Parameter] public double? SetSize { get; set; }
+    [Parameter] public JsonElement? MessageLocales { get; set; }
+    [Parameter] public string? ContentDir { get; set; }
+    [Parameter] public string? CountText { get; set; }
+    [Parameter] public JsonElement? HeaderTextOverflow { get; set; }
+    [Parameter] public double? HeaderMaxLines { get; set; }
+    [Parameter] public string? HeaderWrap { get; set; }
+    [Parameter] public string? RegionLabel { get; set; }
+    [Parameter] public string? ToggleLabel { get; set; }
+    [Parameter] public bool? RegionRole { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Header { get; set; }
     [Parameter] public string? Subtitle { get; set; }
@@ -34,7 +47,47 @@ public partial class WarAccordionItem : IAsyncDisposable
     [Parameter] public string? IconDecorative { get; set; }
     [Parameter] public string? FooterAlign { get; set; }
     [Parameter] public bool? ShowFooterDivider { get; set; }
+    [Parameter] public JsonElement? Trigger { get; set; }
+    [Parameter] public string? ToggleIgnoreSelector { get; set; }
+    [Parameter] public JsonElement? TriggerElement { get; set; }
+    [Parameter] public JsonElement? TriggerZone { get; set; }
+    [Parameter] public double? HoverDelay { get; set; }
+    [Parameter] public JsonElement? Duration { get; set; }
+    [Parameter] public string? Easing { get; set; }
+    [Parameter] public string? Accent { get; set; }
+    [Parameter] public bool? Ready { get; set; }
+    [Parameter] public JsonElement? Mount { get; set; }
+    [Parameter] public string? AnimationStrategy { get; set; }
+    [Parameter] public bool? ScrollIntoViewOnExpand { get; set; }
+    [Parameter] public string? ContentRendering { get; set; }
+    [Parameter] public string? ContentHtml { get; set; }
+    [Parameter] public JsonElement? Loader { get; set; }
+    [Parameter] public JsonElement? RenderContent { get; set; }
+    [Parameter] public JsonElement? RenderHeader { get; set; }
+    [Parameter] public JsonElement? RenderIndicator { get; set; }
+    [Parameter] public JsonElement? Template { get; set; }
+    [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public JsonElement? LoadState { get; set; }
+    [Parameter] public double? HeaderTabIndex { get; set; }
+    [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public bool? DragHandle { get; set; }
+    [Parameter] public bool? Grabbed { get; set; }
+    [Parameter] public bool? Sticky { get; set; }
+    [Parameter] public bool? Instant { get; set; }
+    [Parameter] public bool? TestIdsEnabled { get; set; }
+    [Parameter] public string? TestIdPrefix { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public double? ErrorCount { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public bool? Selectable { get; set; }
+    [Parameter] public string? SelectionPosition { get; set; }
+    [Parameter] public string? SelectLabel { get; set; }
+    [Parameter] public string? HandleLabel { get; set; }
+    [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAccordionItemToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAccordionSelect { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
     [Parameter] public RenderFragment? SubtitleContent { get; set; }
@@ -45,6 +98,15 @@ public partial class WarAccordionItem : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["id-prefix"] = IdPrefix,
+        ["position"] = Position,
+        ["setSize"] = SetSize,
+        ["content-dir"] = ContentDir,
+        ["header-max-lines"] = HeaderMaxLines,
+        ["header-wrap"] = HeaderWrap,
+        ["regionLabel"] = RegionLabel,
+        ["toggleLabel"] = ToggleLabel,
+        ["regionRole"] = RegionRole,
         ["value"] = Value,
         ["header"] = Header,
         ["subtitle"] = Subtitle,
@@ -62,6 +124,27 @@ public partial class WarAccordionItem : IAsyncDisposable
         ["icon-decorative"] = IconDecorative,
         ["footer-align"] = FooterAlign,
         ["show-footer-divider"] = ShowFooterDivider,
+        ["toggle-ignore-selector"] = ToggleIgnoreSelector,
+        ["hover-delay"] = HoverDelay,
+        ["easing"] = Easing,
+        ["accent"] = Accent,
+        ["ready"] = Ready,
+        ["animation-strategy"] = AnimationStrategy,
+        ["content-rendering"] = ContentRendering,
+        ["content-html"] = ContentHtml,
+        ["loading-delay"] = LoadingDelay,
+        ["pending"] = Pending,
+        ["hidden-until-found"] = HiddenUntilFound,
+        ["drag-handle"] = DragHandle,
+        ["grabbed"] = Grabbed,
+        ["sticky"] = Sticky,
+        ["instant"] = Instant,
+        ["test-id-prefix"] = TestIdPrefix,
+        ["test-id"] = TestId,
+        ["error-count"] = ErrorCount,
+        ["selected"] = Selected,
+        ["selectable"] = Selectable,
+        ["keep-mounted"] = KeepMounted,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -73,12 +156,26 @@ public partial class WarAccordionItem : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-accordion-item-toggle"] = nameof(ReceiveOnAccordionItemToggle),
+                ["war-accordion-select"] = nameof(ReceiveOnAccordionSelect),
             });
         }
 
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["idPrefix"] = IdPrefix,
+            ["position"] = Position,
+            ["setSize"] = SetSize,
+            ["messageLocales"] = MessageLocales,
+            ["contentDir"] = ContentDir,
+            ["countText"] = CountText,
+            ["headerTextOverflow"] = HeaderTextOverflow,
+            ["headerMaxLines"] = HeaderMaxLines,
+            ["headerWrap"] = HeaderWrap,
+            ["regionLabel"] = RegionLabel,
+            ["toggleLabel"] = ToggleLabel,
+            ["regionRole"] = RegionRole,
+            ["messages"] = Messages,
             ["value"] = Value,
             ["header"] = Header,
             ["subtitle"] = Subtitle,
@@ -96,6 +193,45 @@ public partial class WarAccordionItem : IAsyncDisposable
             ["iconDecorative"] = IconDecorative,
             ["footerAlign"] = FooterAlign,
             ["showFooterDivider"] = ShowFooterDivider,
+            ["trigger"] = Trigger,
+            ["toggleIgnoreSelector"] = ToggleIgnoreSelector,
+            ["triggerElement"] = TriggerElement,
+            ["triggerZone"] = TriggerZone,
+            ["hoverDelay"] = HoverDelay,
+            ["duration"] = Duration,
+            ["easing"] = Easing,
+            ["accent"] = Accent,
+            ["ready"] = Ready,
+            ["mount"] = Mount,
+            ["animationStrategy"] = AnimationStrategy,
+            ["scrollIntoViewOnExpand"] = ScrollIntoViewOnExpand,
+            ["contentRendering"] = ContentRendering,
+            ["contentHtml"] = ContentHtml,
+            ["loader"] = Loader,
+            ["renderContent"] = RenderContent,
+            ["renderHeader"] = RenderHeader,
+            ["renderIndicator"] = RenderIndicator,
+            ["template"] = Template,
+            ["loadingDelay"] = LoadingDelay,
+            ["pending"] = Pending,
+            ["loadState"] = LoadState,
+            ["headerTabIndex"] = HeaderTabIndex,
+            ["hiddenUntilFound"] = HiddenUntilFound,
+            ["dragHandle"] = DragHandle,
+            ["grabbed"] = Grabbed,
+            ["sticky"] = Sticky,
+            ["instant"] = Instant,
+            ["testIdsEnabled"] = TestIdsEnabled,
+            ["testIdPrefix"] = TestIdPrefix,
+            ["testId"] = TestId,
+            ["errorCount"] = ErrorCount,
+            ["selectionMode"] = SelectionMode,
+            ["selected"] = Selected,
+            ["selectable"] = Selectable,
+            ["selectionPosition"] = SelectionPosition,
+            ["selectLabel"] = SelectLabel,
+            ["handleLabel"] = HandleLabel,
+            ["keepMounted"] = KeepMounted,
         });
     }
 
@@ -103,6 +239,12 @@ public partial class WarAccordionItem : IAsyncDisposable
     public async Task ReceiveOnAccordionItemToggle(JsonElement detail)
     {
         await OnAccordionItemToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAccordionSelect(JsonElement detail)
+    {
+        await OnAccordionSelect.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

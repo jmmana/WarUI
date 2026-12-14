@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarGridAccessOptions,
   WarGridActiveCellChangeDetail,
   WarGridApi,
   WarGridCellClickDetail,
@@ -97,6 +98,7 @@ type NativeElement = HTMLElement & {
   caption?: string | undefined;
   description?: string | undefined;
   announce?: boolean;
+  access?: WarGridAccessOptions | undefined;
   formulas?: boolean | WarGridFormulaOptions | undefined;
   pivot?: WarGridPivotOptions | undefined;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
@@ -191,6 +193,7 @@ export class WarGrid {
   readonly caption = input<string | undefined>();
   readonly description = input<string | undefined>();
   readonly announce = input<boolean>();
+  readonly access = input<WarGridAccessOptions | undefined>();
   readonly formulas = input<boolean | WarGridFormulaOptions | undefined>();
   readonly pivot = input<WarGridPivotOptions | undefined>();
   readonly spreadsheet = input<
@@ -332,6 +335,8 @@ export class WarGrid {
       if (description !== undefined) control.description = description;
       const announce = this.announce();
       if (announce !== undefined) control.announce = announce;
+      const access = this.access();
+      if (access !== undefined) control.access = access;
       const formulas = this.formulas();
       if (formulas !== undefined) control.formulas = formulas;
       const pivot = this.pivot();

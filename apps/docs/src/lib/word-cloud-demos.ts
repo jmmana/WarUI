@@ -9,6 +9,21 @@ import {
 } from './chart-demo.js';
 import type { Example } from './examples.js';
 import { titles } from './word-cloud-titles.js';
+import {
+  renderWordCloudSSR,
+  warWordCloudActiveRenderer,
+  warWordCloudApiSymbols,
+  warWordCloudDependencyAudit,
+  warWordCloudGenerateCode,
+  warWordCloudInkBox,
+  warWordCloudMaxFrameGap,
+  warWordCloudNetworkAudit,
+  warWordCloudOverlaps,
+  warWordCloudUseWorker,
+  type WarWordCloudFramework,
+  type WarWordCloudRendererChoice,
+  type WarWordCloudWorkerMode,
+} from '@warlockcode/warui';
 
 const vocab: [string, number, string][] = [
   ['design', 92, 'Craft'],
@@ -77,6 +92,180 @@ const spots = (element: ChartElement) =>
     .join('  ');
 
 const demos: Record<string, ChartDemo> = {
+  'A07-F05': {
+    expected:
+      'Built-in dictionaries translate the tooltip, table and state texts; unknown locales fall back to English.',
+    props: { locale: 'ja' },
+    controls: [
+      choice('locale', 'Locale', 'ja', ['en', 'es', 'fr', 'de', 'ar', 'ja']),
+    ],
+    from: (v) => ({ locale: v.locale, lang: v.locale }),
+  },
+  'A07-F08': {
+    expected:
+      'Ink boxes use the measured ascent and descent, so dense scripts pack tighter than em boxes.',
+    controls: [choice('padding', 'Word padding', '2', ['0', '2', '6'])],
+    setup: ({ button, panel, values }) => {
+      const out = panel('Boxes for 16px text');
+      button('Compare', () => {
+        const m = {
+          width: 48,
+          actualBoundingBoxAscent: 12,
+          actualBoundingBoxDescent: 3,
+        };
+        const padding = Number(values['padding']);
+        out.textContent = `ink ${JSON.stringify(warWordCloudInkBox(m, 16, padding))} / em ${JSON.stringify(warWordCloudInkBox(m, 16, padding, 'em'))}`;
+      });
+    },
+  },
+  'A08-F06': {
+    expected:
+      'The server markup is a deterministic SVG that already contains every placed word.',
+    setup: ({ button, panel }) => {
+      const out = panel('Server SVG');
+      button('Render server SVG', () => {
+        out.textContent = renderWordCloudSSR(
+          words.slice(0, 8).map((w) => ({ text: w.text, value: w.value })),
+          { seed: 1 },
+        );
+      });
+    },
+  },
+  'A08-F09': {
+    expected:
+      'Every public member of the element is listed with its group and signature.',
+    setup: ({ button, panel }) => {
+      const out = panel('API');
+      const manifest = {
+        modules: [
+          {
+            declarations: [
+              {
+                tagName: 'war-word-cloud',
+                members: [
+                  { kind: 'field', name: 'seed', type: { text: 'number' } },
+                  {
+                    kind: 'method',
+                    name: 'getStats',
+                    type: { text: '() => Stats' },
+                  },
+                ],
+                events: [{ name: 'war-select' }],
+                cssParts: [{ name: 'svg' }],
+                cssProperties: [{ name: '--war-wc-font-family' }],
+              },
+            ],
+          },
+        ],
+      };
+      for (const q of ['', 'seed', 'war-'])
+        button(`Search "${q}"`, () => {
+          out.textContent = warWordCloudApiSymbols(manifest, q)
+            .map((s) => `${s.group}: ${s.name} ${s.signature}`)
+            .join('\n');
+        });
+    },
+  },
+  'A08-F10': {
+    expected:
+      'The audit lists the runtime dependencies declared by the package manifest.',
+    setup: ({ button, panel }) => {
+      const out = panel('Audit');
+      button('Audit', () => {
+        const a = warWordCloudDependencyAudit({
+          dependencies: {
+            lit: '3.3.3',
+            '@warlockcode/warui-core': 'workspace:*',
+          },
+          license: 'Apache-2.0',
+        });
+        out.textContent = `runtime: ${a.runtime.join(', ')}; third-party: ${a.thirdParty.join(', ')}; license ${a.license}`;
+      });
+    },
+  },
+  'A08-F12': {
+    expected:
+      'The cloud keeps drawing and updating after it is adopted into another document.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('Owner document');
+      button('Adopt into a secondary document', async () => {
+        const other =
+          element.ownerDocument.implementation.createHTMLDocument('popout');
+        other.body.append(other.adoptNode(element));
+        await element.updateComplete;
+        out.textContent = `adopted: ${element.ownerDocument === other}`;
+      });
+    },
+  },
+  'A09-F01': {
+    expected:
+      'In auto mode the renderer switches to canvas above the word-count threshold.',
+    controls: [
+      choice('renderer', 'Renderer', 'auto', ['auto', 'svg', 'canvas']),
+      choice('count', 'Words', '250', ['50', '250', '1000']),
+    ],
+    setup: ({ button, panel, values }) => {
+      const out = panel('Active renderer');
+      button('Resolve', () => {
+        out.textContent = warWordCloudActiveRenderer(
+          values['renderer'] as WarWordCloudRendererChoice,
+          Number(values['count']),
+        );
+      });
+    },
+  },
+  'A09-F02': {
+    expected:
+      'Large clouds run their layout in a worker; the frame monitor shows the longest main-thread gap.',
+    controls: [
+      choice('mode', 'layoutInWorker', 'auto', ['auto', 'always', 'never']),
+    ],
+    setup: ({ button, panel, values }) => {
+      const out = panel('Layout engine');
+      button('Decide for 1500 words', () => {
+        const worker = warWordCloudUseWorker(
+          values['mode'] as WarWordCloudWorkerMode,
+          1500,
+          typeof Worker !== 'undefined',
+        );
+        out.textContent = `${worker ? 'worker' : 'main thread'}; longest frame gap in a sample: ${warWordCloudMaxFrameGap([0, 16, 33, 49])} ms`;
+      });
+    },
+  },
+  'A09-F11': {
+    expected:
+      'The invariant check reports every pair of placed words whose boxes overlap.',
+    setup: ({ button, panel }) => {
+      const out = panel('Overlaps');
+      button('Check sample', () => {
+        const pairs = warWordCloudOverlaps([
+          { key: 'a', x: 0, y: 0, width: 10, height: 10, placed: true },
+          { key: 'b', x: 6, y: 6, width: 10, height: 10, placed: true },
+        ]);
+        out.textContent = pairs.length ? JSON.stringify(pairs) : 'none';
+      });
+    },
+  },
+  'A09-F12': {
+    expected:
+      'The generated source omits default values and the network audit shows zero requests.',
+    controls: [
+      choice('framework', 'Framework', 'html', [
+        'html',
+        'react',
+        'angular',
+        'vue',
+        'blazor',
+      ]),
+    ],
+    setup: ({ button, panel, values }) => {
+      const out = panel('Source');
+      button('Generate', async () => {
+        const net = await warWordCloudNetworkAudit(globalThis, () => undefined);
+        out.textContent = `${warWordCloudGenerateCode({ palette: 'categorical', shape: 'circle', searchable: true }, values['framework'] as WarWordCloudFramework)}\nrequests: ${net.requests}`;
+      });
+    },
+  },
   'A01-F01': {
     expected:
       'Records, [word, value] pairs or plain strings each become words; repeated strings count up.',
@@ -870,6 +1059,197 @@ const demos: Record<string, ChartDemo> = {
     },
   },
 
+  'A02-F02': {
+    expected:
+      'Turned words are tested by their real outline, so they nest closer than with straight boxes.',
+    props: {
+      rotationMode: 'angled',
+      rotationProbability: 1,
+      angles: [-45, 45],
+    },
+    controls: [choice('mode', 'Collision', 'hull', ['hull', 'box'])],
+    from: (v) => ({ collisionMode: v.mode }),
+    setup: ({ element, panel }) =>
+      void watch(element, panel('getStats()'), () => stats(element)),
+  },
+  'A04-F07': {
+    expected:
+      'On paper the cloud prints in system colours without shadows, controls or animation; the panel counts the print rules in its stylesheet and the button opens the print dialog.',
+    props: { variant: 'elevated' },
+    setup: ({ element, button, panel }) => {
+      const out = panel('Print rules');
+      void element.updateComplete.then(() => {
+        const rules = (element.shadowRoot?.adoptedStyleSheets ?? []).flatMap(
+          (sheet: CSSStyleSheet) =>
+            [...sheet.cssRules].filter(
+              (r) => r instanceof CSSMediaRule && r.conditionText === 'print',
+            ),
+        );
+        out.textContent = `${rules.length} @media print block(s) in the shadow stylesheet`;
+      });
+      button('Print this page', () => window.print?.());
+    },
+  },
+  'A04-F12': {
+    expected:
+      'Your own markup goes above the cloud, between header and cloud, and below it.',
+    markup:
+      '<strong slot="header">Header</strong><button slot="toolbar" type="button">Toolbar action</button><small slot="footer">Footer: source, last 30 days</small>',
+  },
+  'A06-F11': {
+    expected:
+      'The legend moves to any side; the header and an empty state take your own content.',
+    props: { colorBy: 'category' },
+    controls: [
+      choice('legend', 'Legend position', 'bottom', [
+        'top',
+        'bottom',
+        'start',
+        'end',
+      ]),
+      check('empty', 'Empty data', false),
+    ],
+    from: (v) => ({ legend: v.legend, data: v.empty ? [] : words }),
+    markup:
+      '<strong slot="header">Topics</strong><p slot="empty">No words yet. Add some text.</p>',
+  },
+  'A06-F12': {
+    expected:
+      'The cloud keeps its look in the exported SVG and PNG, which come out as a file or as data.',
+    setup: ({ element, button, panel }) => {
+      const out = panel('Export');
+      button('exportSvg()', () => {
+        const svg = element.exportSvg();
+        out.textContent = `${svg.length} characters, starts with ${svg.slice(0, 40)}`;
+      });
+      button(
+        'exportPng({ scale: 2 })',
+        () =>
+          void element
+            .exportPng({ scale: 2 })
+            .then((b: Blob) => (out.textContent = `PNG ${b.size} bytes`))
+            .catch((e: Error) => (out.textContent = String(e.message))),
+      );
+    },
+  },
+  'A08-F02': {
+    expected:
+      'The React wrapper takes the words as a prop and exposes the element through ref; the same cloud renders here.',
+    props: select,
+  },
+  'A08-F04': {
+    expected:
+      'The Vue wrapper binds words and options as props and re-renders when they change; the same cloud renders here.',
+    props: select,
+  },
+
+  'A05-F05': {
+    expected:
+      'Pastel word colours fail 4.5:1 on white. With enforceContrast they are darkened just enough, keeping their hue, and the ratio readout shows 4.5 or more.',
+    props: {
+      contrastBackground: 'rgb(255, 255, 255)',
+      colorFn: (word: { color?: string }) => word.color ?? '',
+      data: [
+        { text: 'primary', value: 90, color: '#93c5fd' },
+        { text: 'highlight', value: 70, color: '#fde047' },
+        { text: 'accent', value: 50, color: '#f9a8d4' },
+        { text: 'calm', value: 30, color: '#86efac' },
+      ],
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('getContrastRatios()');
+      const show = () =>
+        void element.updateComplete.then(
+          () =>
+            (out.textContent = element
+              .getContrastRatios()
+              .map(
+                (item: { text: string; ratio: number }) =>
+                  `${item.text}: ${item.ratio}`,
+              )
+              .join('\n')),
+        );
+      button('enforceContrast off', () => {
+        element.enforceContrast = false;
+        show();
+      });
+      button('enforceContrast on', () => {
+        element.enforceContrast = true;
+        show();
+      });
+      show();
+    },
+  },
+  'A08-F07': {
+    expected:
+      'The first cloud takes its locale and theme from the provider; the second overrides the locale and keeps it.',
+    setup: ({ element, target, doc, button, panel }) => {
+      const provider = doc.createElement('war-ui-config');
+      provider.setAttribute('locale', 'es');
+      provider.setAttribute('theme', 'light');
+      target.append(provider);
+      provider.append(element);
+      const second = doc.createElement('war-word-cloud');
+      second.locale = 'en';
+      second.data = words;
+      provider.append(second);
+      const out = panel('Locale and theme');
+      const report = () =>
+        (out.textContent = `first: ${element.locale}/${element.theme}, second: ${second.locale}/${second.theme}`);
+      for (const locale of ['es', 'fr', 'de'])
+        button(`Provider locale: ${locale}`, () => {
+          provider.setAttribute('locale', locale);
+          void element.updateComplete.then(report);
+        });
+      button('Provider theme: dark', () => {
+        provider.setAttribute('theme', 'dark');
+        void element.updateComplete.then(report);
+      });
+      report();
+    },
+  },
+  'A09-F03': {
+    expected:
+      'wordAt finds the word under a point through a quadtree, without testing every word.',
+    props: {
+      data: Array.from({ length: 300 }, (_, i) => ({
+        text: `word${i}`,
+        value: 300 - i,
+      })),
+    },
+    setup: ({ element, button, panel }) => {
+      const out = panel('wordAt()');
+      button('Sweep 1,000 points', () => {
+        const items = element
+          .getLayoutItems()
+          .filter((item: { placed: boolean }) => item.placed);
+        const started = performance.now();
+        let hits = 0;
+        for (let i = 0; i < 1000; i++) {
+          const item = items[i % items.length]!;
+          if (element.wordAt(item.x, item.y)) hits++;
+        }
+        const micros = ((performance.now() - started) * 1000) / 1000;
+        out.textContent = `${hits} hits, ${micros.toFixed(1)} µs per lookup, ${items.length} words`;
+      });
+    },
+  },
+  'A09-F10': {
+    expected:
+      'The driver lists the words, selects one and confirms that no two words overlap.',
+    setup: ({ element, button, log }) => {
+      button('Run simulated suite', async () => {
+        const { createWordCloudDriver } = await import('@warlockcode/warui');
+        const driver = createWordCloudDriver(element);
+        const first = driver.getVisibleWords()[0] ?? '';
+        log(`getVisibleWords(): ${driver.getVisibleWords().length} words`);
+        await driver.selectWord(first);
+        log(`selectWord("${first}") -> ${driver.getSelectedWords().join()}`);
+        log(`hasOverlaps(): ${driver.hasOverlaps()}`);
+      });
+    },
+  },
+
   'A09-F04': {
     expected:
       'Two clouds with the same seed are identical; a different seed gives another picture.',
@@ -947,6 +1327,9 @@ const alias: Record<string, string> = {
   'A09-F05': 'A11-F09',
   'A09-F07': 'A11-F04',
   'A09-F09': 'A11-F10',
+  'A08-F03': 'A10-F03',
+  'A08-F05': 'A10-F05',
+  'A08-F08': 'A08-F12',
 };
 for (const id of Object.keys(alias))
   delete (demos as Record<string, unknown>)[id];

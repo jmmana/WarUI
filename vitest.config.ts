@@ -14,6 +14,15 @@ const packageAliases: Record<string, Record<string, string>> = {
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
   },
+  components: {
+    '@warlockcode/warui-core': fileURLToPath(
+      new URL('./packages/core/src/index.ts', import.meta.url),
+    ),
+    // Docs specs import the package name; keep it on the same source module the tests use.
+    '@warlockcode/warui/components': fileURLToPath(
+      new URL('./packages/components/src/components', import.meta.url),
+    ),
+  },
   react: {
     // Same module instance as the tests' source imports (one registration).
     '@warlockcode/warui/components': fileURLToPath(
@@ -81,6 +90,12 @@ export default defineConfig({
             '@warlockcode/warui-vue': fileURLToPath(
               new URL('./packages/vue/src/index.ts', import.meta.url),
             ),
+            '@warlockcode/warui/custom-elements.json': fileURLToPath(
+              new URL(
+                './packages/components/dist/custom-elements.json',
+                import.meta.url,
+              ),
+            ),
             '@warlockcode/warui/components': fileURLToPath(
               new URL('./packages/components/src/components', import.meta.url),
             ),
@@ -102,6 +117,14 @@ export default defineConfig({
           hookTimeout: 30_000,
           include: ['apps/docs/src/**/*.test.ts'],
           setupFiles: ['apps/docs/test/drain-pending.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'tools',
+          environment: 'node',
+          testTimeout: 60_000,
+          include: ['tools/bundle-budget/**/*.test.ts'],
         },
       },
       ...packages.map((name) => ({

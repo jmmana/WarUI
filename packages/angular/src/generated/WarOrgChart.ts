@@ -18,14 +18,18 @@ import type {
   WarChartTable,
   WarChartTheme,
   WarChartThreshold,
+  WarChartWritingMode,
+  WarOrgChartAction,
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
+  WarOrgChartKeymap,
   WarOrgChartLink,
   WarOrgChartOrientation,
   WarOrgChartParentAlign,
   WarOrgChartRule,
   WarOrgChartShape,
+  WarOrgChartSummaryItem,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -80,7 +84,26 @@ type NativeElement = HTMLElement & {
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
   searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
+  inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
   labelField?: string;
+  writingMode?: WarChartWritingMode;
   legend?: WarChartLegendPosition;
   height?: number;
   data?: unknown[];
@@ -129,6 +152,7 @@ type NativeElement = HTMLElement & {
   patterns?: boolean;
   gradient?: boolean;
   exportName?: string;
+  lazy?: boolean;
 };
 
 @Component({
@@ -150,6 +174,7 @@ type NativeElement = HTMLElement & {
       (war-data-error)="handleonDataError($event)"
       (war-load)="handleonLoad($event)"
       (war-frame-change)="handleonFrameChange($event)"
+      (war-tour-step)="handleonTourStep($event)"
       (war-theme-change)="handleonThemeChange($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
@@ -215,7 +240,30 @@ export class WarOrgChart {
   readonly filters = input<Record<string, unknown> | undefined>();
   readonly filterMode = input<WarOrgChartFilterMode>();
   readonly searchFields = input<string[]>();
+  readonly treeKeys = input<boolean>();
+  readonly keymap = input<Partial<WarOrgChartKeymap> | undefined>();
+  readonly assistantField = input<string>();
+  readonly groupField = input<string>();
+  readonly summary = input<boolean>();
+  readonly summaryItems = input<WarOrgChartSummaryItem[] | undefined>();
+  readonly successors = input<Record<string, string[]> | undefined>();
+  readonly detailPanel = input<boolean>();
+  readonly detailTemplate = input<
+    ((record: unknown) => string[]) | undefined
+  >();
+  readonly actions = input<WarOrgChartAction[] | undefined>();
+  readonly layoutMode = input<'tree' | 'radial'>();
+  readonly inlineEdit = input<boolean>();
+  readonly nodeActions = input<boolean>();
+  readonly tableView = input<boolean>();
+  readonly tableColumns = input<string[] | undefined>();
+  readonly tableSort = input<
+    { field: string; dir: 'asc' | 'desc' } | undefined
+  >();
+  readonly tableFilter = input<string>();
+  readonly lineHeight = input<number | undefined>();
   readonly labelField = input<string>();
+  readonly writingMode = input<WarChartWritingMode>();
   readonly legend = input<WarChartLegendPosition>();
   readonly height = input<number>();
   readonly data = input<unknown[]>();
@@ -270,6 +318,7 @@ export class WarOrgChart {
   readonly patterns = input<boolean>();
   readonly gradient = input<boolean>();
   readonly exportName = input<string>();
+  readonly lazy = input<boolean>();
   readonly itemClick = output<CustomEvent>();
   readonly itemHover = output<CustomEvent>();
   readonly itemMenu = output<CustomEvent>();
@@ -281,6 +330,7 @@ export class WarOrgChart {
   readonly dataError = output<CustomEvent>();
   readonly load = output<CustomEvent>();
   readonly frameChange = output<CustomEvent>();
+  readonly tourStep = output<CustomEvent>();
   readonly themeChange = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -392,8 +442,46 @@ export class WarOrgChart {
       if (filterMode !== undefined) control.filterMode = filterMode;
       const searchFields = this.searchFields();
       if (searchFields !== undefined) control.searchFields = searchFields;
+      const treeKeys = this.treeKeys();
+      if (treeKeys !== undefined) control.treeKeys = treeKeys;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const assistantField = this.assistantField();
+      if (assistantField !== undefined) control.assistantField = assistantField;
+      const groupField = this.groupField();
+      if (groupField !== undefined) control.groupField = groupField;
+      const summary = this.summary();
+      if (summary !== undefined) control.summary = summary;
+      const summaryItems = this.summaryItems();
+      if (summaryItems !== undefined) control.summaryItems = summaryItems;
+      const successors = this.successors();
+      if (successors !== undefined) control.successors = successors;
+      const detailPanel = this.detailPanel();
+      if (detailPanel !== undefined) control.detailPanel = detailPanel;
+      const detailTemplate = this.detailTemplate();
+      if (detailTemplate !== undefined) control.detailTemplate = detailTemplate;
+      const actions = this.actions();
+      if (actions !== undefined) control.actions = actions;
+      const layoutMode = this.layoutMode();
+      if (layoutMode !== undefined) control.layoutMode = layoutMode;
+      const inlineEdit = this.inlineEdit();
+      if (inlineEdit !== undefined) control.inlineEdit = inlineEdit;
+      const nodeActions = this.nodeActions();
+      if (nodeActions !== undefined) control.nodeActions = nodeActions;
+      const tableView = this.tableView();
+      if (tableView !== undefined) control.tableView = tableView;
+      const tableColumns = this.tableColumns();
+      if (tableColumns !== undefined) control.tableColumns = tableColumns;
+      const tableSort = this.tableSort();
+      if (tableSort !== undefined) control.tableSort = tableSort;
+      const tableFilter = this.tableFilter();
+      if (tableFilter !== undefined) control.tableFilter = tableFilter;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
       const labelField = this.labelField();
       if (labelField !== undefined) control.labelField = labelField;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
       const legend = this.legend();
       if (legend !== undefined) control.legend = legend;
       const height = this.height();
@@ -490,6 +578,8 @@ export class WarOrgChart {
       if (gradient !== undefined) control.gradient = gradient;
       const exportName = this.exportName();
       if (exportName !== undefined) control.exportName = exportName;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
     });
   }
 
@@ -557,6 +647,12 @@ export class WarOrgChart {
     const customEvent = event as CustomEvent;
 
     this.frameChange.emit(customEvent);
+  }
+
+  protected handleonTourStep(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.tourStep.emit(customEvent);
   }
 
   protected handleonThemeChange(event: Event): void {

@@ -32,3 +32,22 @@ it('runs every WarAnchor example and its actions with the real element', async (
   }
   expect(errors).toEqual([]);
 }, 120_000);
+
+it('ANCH-A08-F06 keeps the store, field and list together and resets', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  const module = await import('../examples/anchor/ANCH-A08-F06.ts');
+  await module.default.render(target, {});
+  const list = target.querySelector('war-anchor')!;
+  const form = target.querySelector('form')!;
+  const field = form.querySelector<HTMLInputElement>('[name=section]')!;
+  const buttons = [...target.querySelectorAll('button')];
+  expect(field.value).toBe('introduction');
+  expect(form.textContent).toContain('dirty: false');
+  buttons.find((b) => b.textContent === 'Store sets usage')!.click();
+  expect(list.value).toBe('usage');
+  expect(field.value).toBe('usage');
+  expect(form.textContent).toContain('dirty: true');
+  buttons.find((b) => b.textContent === 'Reset')!.click();
+  expect(list.value).toBe('introduction');
+  expect(form.textContent).toContain('dirty: false');
+});

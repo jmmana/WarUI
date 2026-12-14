@@ -93,6 +93,39 @@ export function chartExamples(
   );
 }
 
+/** A framework page: the element, a state panel and the framework's own way to reach it. */
+function framework(name: string, event: string, handle: string): ChartDemo {
+  return {
+    expected: `${name}: the wrapper takes props, raises ${event} and gives the element through a ${handle}. The panel shows the state the host holds.`,
+    props: { selectionMode: 'multiple' },
+    controls: [check('controlled', 'Controlled by the host', true)],
+    code: `// ${name}: listen with ${event}, reach the element through the ${handle}`,
+    setup({ element, button, panel, values }) {
+      const controlled = values['controlled'] === true;
+      let state: string[] = [];
+      const out = panel(`${name} state`);
+      const show = () => {
+        out.textContent = JSON.stringify({ selected: state, controlled });
+      };
+      element.addEventListener('war-selection-change', (event) => {
+        state = [...(event as CustomEvent).detail.selected];
+        show();
+      });
+      button('Host sets the first two', () => {
+        state = markKeys(element).slice(0, 2);
+        if (controlled) element.selected = state;
+        show();
+      });
+      button('Host clears', () => {
+        state = [];
+        if (controlled) element.clearSelection();
+        show();
+      });
+      show();
+    },
+  };
+}
+
 function common(p: ChartProfile): Record<string, ChartDemo> {
   const select = { selectionMode: 'multiple' };
   const keyHelp =
@@ -557,6 +590,169 @@ function common(p: ChartProfile): Record<string, ChartDemo> {
       },
       setup({ element }) {
         element.style.maxInlineSize = '22rem';
+      },
+    },
+    'A08-F12': {
+      expected:
+        'The token list is plain text for design tools. The chart draws with attributes and the style object only, so a strict style policy needs no unsafe-inline.',
+      props: { theme: 'light' },
+      setup({ element, button, panel }) {
+        const out = panel('Tokens');
+        button('Export tokens', () => {
+          out.textContent = element.exportTokens();
+        });
+        panel('Policy').textContent =
+          "Content-Security-Policy: style-src 'self' 'nonce-…'; set element.nonce when your page uses a nonce.";
+      },
+    },
+    'A09-F12': {
+      expected:
+        'Labels and legend follow the writing mode; tall scripts get room through the line height and nothing is clipped.',
+      props: { writingMode: 'vertical-rl', lineHeight: 1.6 },
+      controls: [
+        choice('mode', 'Writing mode', 'vertical-rl', [
+          'horizontal-tb',
+          'vertical-rl',
+          'vertical-lr',
+        ]),
+        choice('line', 'Line height', '1.6', ['1', '1.6', '2.2']),
+      ],
+      from: (v) => ({ writingMode: v.mode, lineHeight: Number(v.line) }),
+      setup({ element, panel }) {
+        watch(element, panel('Applied'), () => ({
+          writingMode: element.getAttribute('writing-mode'),
+          lineHeight: element.style.getPropertyValue('--war-chart-line-height'),
+        }));
+      },
+    },
+    'A10-F02': framework('React', 'onSelectionChange', 'ref'),
+    'A10-F03': framework('Angular', '(selectionChange)', 'template reference'),
+    'A10-F04': framework('Vue', '@selection-change', 'ref'),
+    'A10-F05': framework('Blazor', 'OnSelectionChange', 'ElementReference'),
+    'A10-F07': {
+      expected:
+        'The static first view is the chart as plain SVG, readable without scripts; the live chart with the same data and locale draws the same labels and numbers.',
+      props: { locale: 'en', table: 'visible' },
+      controls: [choice('locale', 'Locale', 'en', ['en', 'es', 'de'])],
+      from: (v) => ({ locale: v.locale }),
+      setup({ element, doc, target, panel, values }) {
+        const out = panel('Comparison');
+        const first = doc.createElement('div');
+        first.setAttribute('role', 'group');
+        first.setAttribute('aria-label', 'Static first view');
+        first.style.inlineSize = '100%';
+        void (async () => {
+          const copy = element.cloneNode() as ChartElement;
+          Object.assign(copy, {
+            data: element.data,
+            locale: values['locale'],
+            noAnimation: true,
+          });
+          copy.style.position = 'absolute';
+          copy.style.visibility = 'hidden';
+          target.append(copy);
+          await copy.updateComplete;
+          first.innerHTML = copy.toSVG();
+          copy.remove();
+          await element.whenIdle();
+          const words = (root: ParentNode) =>
+            [...root.querySelectorAll('text')]
+              .map((t) => t.textContent!.trim())
+              .join('|');
+          const server = words(first);
+          const client = words(element.shadowRoot!);
+          out.textContent = `static: ${server}\nclient: ${client}\nmatch: ${server === client}`;
+        })();
+        target.append(first);
+      },
+    },
+    'A10-F12': {
+      expected:
+        'The helper sets data, selects, toggles and reads state through the public API only, and logs each call.',
+      props: select,
+      controls: [
+        choice('framework', 'Handle from', 'react', [
+          'html',
+          'react',
+          'angular',
+          'vue',
+          'blazor',
+        ]),
+      ],
+      code: "import { warChartTestUtils } from '@warlockcode/warui';\nconst utils = warChartTestUtils('react');\nawait utils.interact({ current: element }, 'select');",
+      setup({ element, button, log, panel, values }) {
+        const name = String(values['framework']) as
+          'html' | 'react' | 'angular' | 'vue' | 'blazor';
+        const handle = {
+          html: element,
+          react: { current: element },
+          angular: { nativeElement: element },
+          vue: { value: element },
+          blazor: { element },
+        }[name];
+        const out = panel('State');
+        const show = () => {
+          const state = element.getState();
+          out.textContent = JSON.stringify({
+            selected: state.selected,
+            hidden: state.hidden,
+          });
+        };
+        const call = async (label: string, run: () => Promise<void>) => {
+          await run();
+          log(`${name}: ${label}`);
+          show();
+        };
+        void import('@warlockcode/warui/components/chart-kit/chart-test-utils').then(
+          ({ warChartTestUtils }) => {
+            const utils = warChartTestUtils(name);
+            button('setData', () =>
+              call('setData(2 records)', () =>
+                utils.setData(handle as never, [
+                  { label: 'Alpha', value: 3 },
+                  { label: 'Beta', value: 5 },
+                ]),
+              ),
+            );
+            button('interact: select', () =>
+              call('interact(select)', () =>
+                utils.interact(handle as never, 'select'),
+              ),
+            );
+            button('interact: toggle', () =>
+              call('interact(toggle)', () =>
+                utils.interact(handle as never, 'toggle'),
+              ),
+            );
+            button('interact: clear', () =>
+              call('interact(clear)', () =>
+                utils.interact(handle as never, 'clear'),
+              ),
+            );
+          },
+        );
+        show();
+      },
+    },
+    'A11-F06': {
+      expected:
+        'With lazy on, the export code is imported when you first use it and a placeholder shows meanwhile; with it off it is loaded at once.',
+      controls: [check('lazy', 'Lazy', true)],
+      from: (v) => ({ lazy: v.lazy }),
+      setup({ element, button, panel }) {
+        const out = panel('Loaded features');
+        const show = () => {
+          out.textContent = `[${element.loadedFeatures.join(', ')}]`;
+        };
+        element.addEventListener('war-feature-error', show);
+        const size = panel('Export');
+        button('Export PNG (loads the export code)', async () => {
+          const blob = await element.toPNG().catch(() => undefined);
+          size.textContent = blob ? `PNG, ${blob.size} bytes` : 'failed';
+          show();
+        });
+        show();
+        setTimeout(show, 300);
       },
     },
     'A10-F01': {

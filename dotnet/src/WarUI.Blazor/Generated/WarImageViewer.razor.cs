@@ -53,6 +53,18 @@ public partial class WarImageViewer : IAsyncDisposable
     [Parameter] public bool? Annotating { get; set; }
     [Parameter] public string? Adjust { get; set; }
     [Parameter] public bool? Protect { get; set; }
+    [Parameter] public bool? RespectOrientation { get; set; }
+    [Parameter] public bool? Inspector { get; set; }
+    [Parameter] public bool? PixelGrid { get; set; }
+    [Parameter] public JsonElement? Permissions { get; set; }
+    [Parameter] public JsonElement? ShareInfo { get; set; }
+    [Parameter] public string? MetadataFields { get; set; }
+    [Parameter] public bool? HidePrivate { get; set; }
+    [Parameter] public JsonElement? Tiles { get; set; }
+    [Parameter] public bool? Editor { get; set; }
+    [Parameter] public string? CropRatio { get; set; }
+    [Parameter] public double? Straighten { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public JsonElement? Notes { get; set; }
     [Parameter] public JsonElement? Marks { get; set; }
     [Parameter] public bool? Ready { get; set; }
@@ -138,6 +150,15 @@ public partial class WarImageViewer : IAsyncDisposable
         ["annotating"] = Annotating,
         ["adjust"] = Adjust,
         ["protect"] = Protect,
+        ["respect-orientation"] = RespectOrientation,
+        ["inspector"] = Inspector,
+        ["pixel-grid"] = PixelGrid,
+        ["metadata-fields"] = MetadataFields,
+        ["hide-private"] = HidePrivate,
+        ["editor"] = Editor,
+        ["crop-ratio"] = CropRatio,
+        ["straighten"] = Straighten,
+        ["diagnostics-panel"] = DiagnosticsPanel,
         ["ready"] = Ready,
         ["label"] = Label,
         ["locale"] = Locale,
@@ -226,6 +247,18 @@ public partial class WarImageViewer : IAsyncDisposable
             ["annotating"] = Annotating,
             ["adjust"] = Adjust,
             ["protect"] = Protect,
+            ["respectOrientation"] = RespectOrientation,
+            ["inspector"] = Inspector,
+            ["pixelGrid"] = PixelGrid,
+            ["permissions"] = Permissions,
+            ["shareInfo"] = ShareInfo,
+            ["metadataFields"] = MetadataFields,
+            ["hidePrivate"] = HidePrivate,
+            ["tiles"] = Tiles,
+            ["editor"] = Editor,
+            ["cropRatio"] = CropRatio,
+            ["straighten"] = Straighten,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["notes"] = Notes,
             ["marks"] = Marks,
             ["ready"] = Ready,

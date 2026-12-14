@@ -39,6 +39,10 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public JsonElement? MaxIntegerDigits { get; set; }
     [Parameter] public bool? LiveFormat { get; set; }
     [Parameter] public bool? Scrub { get; set; }
+    [Parameter] public JsonElement? AsOf { get; set; }
+    [Parameter] public JsonElement? HistoricalCurrencies { get; set; }
+    [Parameter] public bool? Calculator { get; set; }
+    [Parameter] public bool? CalculatorHistory { get; set; }
     [Parameter] public JsonElement? MinorUnits { get; set; }
     [Parameter] public JsonElement? Money { get; set; }
     [Parameter] public JsonElement? Format { get; set; }
@@ -184,6 +188,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public bool? Focused { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public double? ValueAsNumber { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCalculatorResult { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurrencyChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
@@ -191,6 +196,10 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
+    /// <summary>The amount as an exact decimal; use <c>@bind-Amount</c>.</summary>
+    [Parameter] public decimal? Amount { get; set; }
+    [Parameter] public EventCallback<decimal?> AmountChanged { get; set; }
+    [Parameter] public Expression<Func<decimal?>>? AmountExpression { get; set; }
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -209,6 +218,8 @@ public partial class WarCurrencyInput : IAsyncDisposable
         ["no-zero"] = NoZero,
         ["live-format"] = LiveFormat,
         ["scrub"] = Scrub,
+        ["calculator"] = Calculator,
+        ["calculator-history"] = CalculatorHistory,
         ["currency"] = Currency,
         ["name"] = Name,
         ["step"] = Step,
@@ -331,6 +342,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-calculator-result"] = nameof(ReceiveOnCalculatorResult),
                 ["war-currency-change"] = nameof(ReceiveOnCurrencyChange),
                 ["war-change"] = nameof(ReceiveOnChange),
             });
@@ -361,12 +373,16 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["maxIntegerDigits"] = MaxIntegerDigits,
             ["liveFormat"] = LiveFormat,
             ["scrub"] = Scrub,
+            ["asOf"] = AsOf,
+            ["historicalCurrencies"] = HistoricalCurrencies,
+            ["calculator"] = Calculator,
+            ["calculatorHistory"] = CalculatorHistory,
             ["minorUnits"] = MinorUnits,
             ["money"] = Money,
             ["format"] = Format,
             ["currency"] = Currency,
             ["name"] = Name,
-            ["value"] = Value,
+            ["value"] = Amount.HasValue ? JsonSerializer.SerializeToElement(Amount.Value) : Value,
             ["min"] = Min,
             ["max"] = Max,
             ["step"] = Step,
@@ -510,6 +526,12 @@ public partial class WarCurrencyInput : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnCalculatorResult(JsonElement detail)
+    {
+        await OnCalculatorResult.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnCurrencyChange(JsonElement detail)
     {
         await OnCurrencyChange.InvokeAsync(detail);
@@ -521,6 +543,17 @@ public partial class WarCurrencyInput : IAsyncDisposable
         if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
         {
             Value = next.Clone();
+            if (next.ValueKind is JsonValueKind.Number or JsonValueKind.Null)
+            {
+                var amount = next.ValueKind == JsonValueKind.Number ? next.GetDecimal() : (decimal?)null;
+                if (amount != Amount)
+                {
+                    Amount = amount;
+                    await AmountChanged.InvokeAsync(Amount);
+                    if (EditContext is not null && AmountExpression is not null)
+                        EditContext.NotifyFieldChanged(FieldIdentifier.Create(AmountExpression));
+                }
+            }
             await ValueChanged.InvokeAsync(Value);
             if (EditContext is not null && ValueExpression is not null)
                 EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));

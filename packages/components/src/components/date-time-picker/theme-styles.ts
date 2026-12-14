@@ -4,11 +4,11 @@ export const themeStyles = css`
   :host([color-scheme='light']),
   :host([color-scheme='dark']),
   :host([color-scheme='auto']) {
-    --war-color-surface: Canvas;
-    --war-color-on-surface: CanvasText;
-    --war-color-border: GrayText;
-    color: CanvasText;
-    background: Canvas;
+    --war-color-surface: var(--war-color-surface);
+    --war-color-on-surface: var(--war-color-on-surface);
+    --war-color-border: var(--war-color-on-disabled);
+    color: var(--war-color-on-surface);
+    background: var(--war-color-surface);
   }
   :host([color-scheme='light']) {
     color-scheme: light;
@@ -23,7 +23,7 @@ export const themeStyles = css`
     border-radius: var(--war-dtp-radius, var(--war-radius-md));
   }
   :host([appearance='filled']) [part='base'] {
-    background: color-mix(in srgb, currentcolor 8%, transparent);
+    background: color-mix(in srgb, var(--war-color-on-surface) 8%, transparent);
     border-color: transparent;
   }
   :host([appearance='borderless']) [part='base'] {
@@ -60,7 +60,10 @@ export const themeStyles = css`
   .cell:focus-visible,
   [part='input']:focus-visible {
     outline: var(--war-dtp-focus-width, 2px) solid
-      var(--war-dtp-focus-color, var(--war-color-focus-ring, currentcolor));
+      var(
+        --war-dtp-focus-color,
+        var(--war-color-focus-ring, var(--war-color-on-surface))
+      );
     outline-offset: var(--war-dtp-focus-offset, 1px);
   }
   :host([accent]) .cell[data-selected],
@@ -96,7 +99,7 @@ export const themeStyles = css`
     transition: none !important;
   }
   .cell[data-weekend] {
-    background: color-mix(in srgb, currentcolor 7%, transparent);
+    background: color-mix(in srgb, var(--war-color-on-surface) 7%, transparent);
   }
   .cell .second {
     display: block;
@@ -133,7 +136,7 @@ export const themeStyles = css`
     min-block-size: 2rem;
   }
   [part='presets'] button[aria-pressed='true'] {
-    border-color: currentcolor;
+    border-color: var(--war-color-on-surface);
     font-weight: 600;
   }
   [part='presets'] button small {
@@ -230,7 +233,7 @@ export const themeStyles = css`
     min-inline-size: 4rem;
   }
   [part='wheel'] [aria-selected='true'] {
-    border-block: 2px solid currentcolor;
+    border-block: 2px solid var(--war-color-on-surface);
     font-weight: 700;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -242,14 +245,70 @@ export const themeStyles = css`
   }
   @media (forced-colors: active) {
     .cell[data-selected] {
-      background: Highlight;
-      color: HighlightText;
+      background: var(--war-color-primary);
+      color: var(--war-color-on-primary);
     }
     .cell[data-today] {
-      border-color: Highlight;
+      border-color: var(--war-color-primary);
     }
     [part='presets'] button[aria-pressed='true'] {
-      border-color: Highlight;
+      border-color: var(--war-color-primary);
     }
+  }
+  :host([touch-target-mode='auto']) .cell {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+  :host([contrast='high']) .cell[data-range='middle'],
+  :host([contrast='high']) .cell[data-preview] {
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 32%,
+      transparent
+    );
+  }
+  :host([contrast='high']) .cell[data-selected],
+  :host([contrast='high']) .cell[data-today] {
+    outline: 2px solid var(--war-color-on-surface);
+  }
+  @media (prefers-contrast: more) {
+    :host([contrast='auto']) .cell[data-range='middle'],
+    :host([contrast='auto']) .cell[data-preview] {
+      background: color-mix(
+        in srgb,
+        var(--war-color-on-surface) 32%,
+        transparent
+      );
+    }
+    :host([contrast='auto']) .cell[data-selected],
+    :host([contrast='auto']) .cell[data-today] {
+      outline: 2px solid var(--war-color-on-surface);
+    }
+  }
+  [part='input'] {
+    unicode-bidi: isolate;
+  }
+  [data-mirror='always'] {
+    transform: scaleX(-1);
+  }
+  [data-mirror='never'] {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .cell[data-weekend] {
+    color: var(--war-drp-weekend-fg, inherit);
+  }
+  .cell[aria-disabled='true'] {
+    color: var(--war-drp-disabled-fg, inherit);
+    text-decoration: var(--war-drp-disabled-decoration, line-through);
+  }
+  .cell[data-outside-month] {
+    opacity: var(--war-drp-outside-month-opacity, 0.5);
+  }
+  .cell[data-today] {
+    box-shadow: var(
+      --war-drp-today-indicator,
+      inset 0 0 0 1px var(--war-color-on-surface)
+    );
   }
 `;

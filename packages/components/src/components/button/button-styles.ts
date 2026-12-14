@@ -100,37 +100,10 @@ export const buttonStyles: CSSResult = css`
     line-height: inherit;
     text-decoration: none;
     cursor: pointer;
+    /* Compositor-only: transform and opacity (colour changes are instant). */
     transition:
-      background-color
-        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
-        var(
-          --war-button-transition-easing,
-          var(--war-easing-standard, ease-in-out)
-        ),
-      border-color
-        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
-        var(
-          --war-button-transition-easing,
-          var(--war-easing-standard, ease-in-out)
-        ),
-      color
-        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
-        var(
-          --war-button-transition-easing,
-          var(--war-easing-standard, ease-in-out)
-        ),
-      box-shadow
-        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
-        var(
-          --war-button-transition-easing,
-          var(--war-easing-standard, ease-in-out)
-        ),
-      filter
-        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
-        var(
-          --war-button-transition-easing,
-          var(--war-easing-standard, ease-in-out)
-        );
+      transform var(--war-button-transition-duration, var(--war-duration-fast, 120ms)) var(--war-button-transition-easing, var(--war-easing-standard, ease-in-out)),
+      opacity var(--war-button-transition-duration, var(--war-duration-fast, 120ms)) var(--war-button-transition-easing, var(--war-easing-standard, ease-in-out));
   }
 
   [part='base']::before {
@@ -159,6 +132,20 @@ export const buttonStyles: CSSResult = css`
   [part='start'],
   [part='end'] {
     display: contents;
+  }
+
+  /* An icon that is still loading keeps its final size, so nothing shifts. */
+  [part='icon'][data-icon-pending] {
+    inline-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    block-size: var(
+      --war-button-icon-size,
+      var(--_btn-size-icon-size, 1.125rem)
+    );
+    display: inline-block;
+    flex-shrink: 0;
   }
 
   [part='intent-icon'] {

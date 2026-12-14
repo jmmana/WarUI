@@ -77,7 +77,7 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public string? TextCase { get; set; }
     [Parameter] public string? Trim { get; set; }
     [Parameter] public JsonElement? Counter { get; set; }
-    [Parameter] public string? CountMode { get; set; }
+    [Parameter] public JsonElement? CountMode { get; set; }
     [Parameter] public JsonElement? MaxWords { get; set; }
     [Parameter] public bool? Clearable { get; set; }
     [Parameter] public bool? Revealable { get; set; }
@@ -186,6 +186,7 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnModeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSubmit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCountChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLineCountChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHeightChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOverflowChange { get; set; }
@@ -249,7 +250,6 @@ public partial class WarMaskedInput : IAsyncDisposable
         ["allowed-chars"] = AllowedChars,
         ["text-case"] = TextCase,
         ["trim"] = Trim,
-        ["count-mode"] = CountMode,
         ["clearable"] = Clearable,
         ["revealable"] = Revealable,
         ["copyable"] = Copyable,
@@ -339,6 +339,7 @@ public partial class WarMaskedInput : IAsyncDisposable
                 ["war-mode-change"] = nameof(ReceiveOnModeChange),
                 ["war-error"] = nameof(ReceiveOnError),
                 ["war-submit"] = nameof(ReceiveOnSubmit),
+                ["war-count-change"] = nameof(ReceiveOnCountChange),
                 ["war-line-count-change"] = nameof(ReceiveOnLineCountChange),
                 ["war-height-change"] = nameof(ReceiveOnHeightChange),
                 ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
@@ -554,6 +555,12 @@ public partial class WarMaskedInput : IAsyncDisposable
     public async Task ReceiveOnSubmit(JsonElement detail)
     {
         await OnSubmit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCountChange(JsonElement detail)
+    {
+        await OnCountChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

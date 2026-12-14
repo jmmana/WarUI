@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createErDiagram,
+  applyErRelationship,
   createErRelationship,
   createErTableNode,
   erColumnsOf,
-  erMarkerShape,
   exportErSql,
   layoutErTables,
-  routeErRelationship,
   validateErRelationship,
 } from './er.js';
 
@@ -65,28 +65,17 @@ describe('ER model', () => {
       ),
     ).toBeUndefined();
   });
-  it('routes in every style', () => {
-    for (const style of ['orthogonal', 'curved', 'straight'] as const) {
-      const route = routeErRelationship(
-        { x: 200, y: 10 },
-        'r',
-        { x: 400, y: 90 },
-        'l',
-        style,
-      );
-      expect(route.d.startsWith('M200 10')).toBe(true);
-    }
-    const loop = routeErRelationship(
-      { x: 200, y: 10 },
-      'r',
-      { x: 200, y: 90 },
-      'r',
-    );
-    expect(loop.points.length).toBeGreaterThan(3);
-  });
-  it('has a glyph for every cardinality', () => {
-    expect(erMarkerShape('zero-many').circle).toBeDefined();
-    expect(erMarkerShape('one').circle).toBeUndefined();
+  it('maps cardinalities to decorators and non-identifying to dashes', () => {
+    expect(rel.sourceDecorator).toMatchObject({ shape: 'er-one' });
+    expect(rel.targetDecorator).toMatchObject({ shape: 'crows-foot' });
+    const changed = applyErRelationship(rel, {
+      targetCard: 'zero-many',
+      identifying: false,
+      label: 'places',
+    });
+    expect(changed.targetDecorator).toMatchObject({ shape: 'er-zero-many' });
+    expect(changed.style?.dash).toBe('dashed');
+    expect(changed.labels?.[0]?.text).toBe('places');
   });
   it('lays tables out in layers', () => {
     const pos = layoutErTables([users, orders], [rel]);
@@ -98,4 +87,27 @@ describe('ER model', () => {
     expect(sql).toContain('FOREIGN KEY (user_id) REFERENCES users (id)');
     expect(sql).toContain('PRIMARY KEY (id)');
   });
+});
+
+
+it('createErDiagram builds tables, row ports and crow-foot relationships', () => {
+  const r = createErDiagram({
+    diagramType: 'er',
+    entities: [
+      { id: 'users', attributes: [{ name: 'id', type: 'INTEGER', key: 'pk' }] },
+      { id: 'orders', attributes: [{ name: 'id', key: 'pk' }, { name: 'user_id', key: 'fk' }] },
+    ],
+    relationships: [
+      { from: { entity: 'users', attribute: 'id' }, to: { entity: 'orders', attribute: 'user_id' }, cardinality: { from: 'one', to: 'zero-many' } },
+      { from: { entity: 'nope' }, to: { entity: 'orders' } },
+    ],
+  });
+  expect(r.nodes.map((n) => n.id)).toEqual(['users', 'orders']);
+  expect(r.nodes[1]!.x).toBeGreaterThan(r.nodes[0]!.x);
+  expect(r.connectors).toHaveLength(1);
+  expect(r.connectors[0]!.target.portId).toMatch(/^user_id_1:l$/);
+  expect(r.connectors[0]!.targetDecorator).toMatchObject({ shape: 'er-zero-many' });
+  expect(r.warnings).toHaveLength(1);
+  const rows = createErDiagram({ entities: [{ id: 'a', attributes: [{ name: 'x' }] }, { id: 'b', attributes: [{ name: 'y' }] }], relationships: [{ from: { entity: 'a', attribute: 'x' }, to: { entity: 'b', attribute: 'y' } }], attachToRow: false });
+  expect(rows.connectors[0]!.source.portId).toBeUndefined();
 });

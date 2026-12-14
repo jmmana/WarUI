@@ -81,3 +81,55 @@ describe('war-carousel', () => {
     expect(carousel.pendingTimers).toBe(0);
   });
 });
+
+describe('createCarouselDriver', () => {
+  it('navigates through arrows and dots and reads state', async () => {
+    const { createCarouselDriver } = await import('./carousel-driver.js');
+    const carousel = await mount();
+    const driver = createCarouselDriver(carousel);
+    expect(driver.getTotalSlides()).toBe(4);
+    expect(await driver.next()).toBe(1);
+    expect(await driver.goTo(3)).toBe(3);
+    expect(await driver.prev()).toBe(2);
+    carousel.pagination = 'bullets';
+    await carousel.updateComplete;
+    expect(await driver.clickDot(1)).toBe(0);
+    expect(driver.describe()).toBe(
+      'activeIndex=0 totalSlides=4 autoplayState=paused dir=ltr',
+    );
+  });
+
+  it('swipes in both reading directions on a layered carousel', async () => {
+    const { createCarouselDriver } = await import('./carousel-driver.js');
+    const carousel = await mount();
+    carousel.effect = 'fade';
+    await carousel.updateComplete;
+    const driver = createCarouselDriver(carousel);
+    expect(await driver.swipeNext()).toBe(1);
+    expect(await driver.swipePrev()).toBe(0);
+    carousel.style.direction = 'rtl';
+    await carousel.updateComplete;
+    expect(await driver.swipeNext()).toBe(1);
+    expect(driver.describe()).toContain('dir=rtl');
+  });
+
+  it('toggles autoplay and reports inert slides with a readable failure', async () => {
+    const { createCarouselDriver } = await import('./carousel-driver.js');
+    const carousel = await mount();
+    carousel.autoplay = true;
+    carousel.effect = 'fade';
+    await carousel.updateComplete;
+    carousel.goTo(0);
+    await carousel.updateComplete;
+    const driver = createCarouselDriver(carousel);
+    expect(driver.isPlaying()).toBe(true);
+    expect(await driver.togglePlay()).toBe(false);
+    expect(driver.isSlideInert(0)).toBe(false);
+    expect(driver.isSlideInert(3)).toBe(true);
+    expect(driver.visibleSlides()).toContain(0);
+    await expect(driver.clickDot(9)).rejects.toThrow(
+      /activeIndex=0 totalSlides=4/,
+    );
+    carousel.remove();
+  });
+});

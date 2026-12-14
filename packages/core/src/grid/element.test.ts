@@ -399,6 +399,18 @@ it('registers a second tag name with its own class', () => {
   expect(cells(alias)).toHaveLength(4);
 });
 
+it('shows the row range without keyboard hints unless viewOptions.footer asks', () => {
+  const el = make();
+  document.body.append(el);
+  const hints = () => el.querySelector<HTMLElement>('.wg-foot > :last-child');
+  expect(el.querySelector<HTMLElement>('.wg-foot')?.hidden).toBe(false);
+  expect(hints()?.hidden).toBe(true);
+  el.viewOptions = { footer: true };
+  expect(hints()?.hidden).toBe(false);
+  el.viewOptions = { footer: false };
+  expect(el.querySelector<HTMLElement>('.wg-foot')?.hidden).toBe(true);
+});
+
 it('types the detail of its own events and still takes any other listener', () => {
   type Quote = { id: string; total: number };
   const el = document.createElement(tag) as WarGridElement<Quote>;

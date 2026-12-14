@@ -1,12 +1,34 @@
 /** A message is text with `{name}` slots, or plural forms chosen by `{count}`. */
 export type WarDateTimePickerMessage =
-  string | Partial<Record<Intl.LDMLPluralRule, string>>;
+  | string
+  | Partial<Record<Intl.LDMLPluralRule, string>>
+  | ((values: Record<string, string | number>) => string);
 export type WarDateTimePickerMessages = Record<
   string,
   WarDateTimePickerMessage
 >;
 
 const en: WarDateTimePickerMessages = {
+  now: 'Now',
+  noOptions: 'No times available',
+  checking: 'Checking this time…',
+  retry: 'Retry',
+  time: 'Time',
+  hours: 'Hours',
+  minutes: 'Minutes',
+  seconds: 'Seconds',
+  period: 'Period',
+  clock: 'Clock',
+  emptySegment: 'Empty',
+  hoursSpoken: '{n} hours',
+  minutesSpoken: '{n} minutes',
+  secondsSpoken: '{n} seconds',
+  useTextInput: 'Use text input',
+  useClock: 'Use clock',
+  timeSlots: 'Time slots',
+  timeView: 'Time view',
+  increase: 'Increase {unit}',
+  decrease: 'Decrease {unit}',
   open: 'Open calendar',
   choose: 'Choose date',
   clear: 'Clear',
@@ -93,6 +115,32 @@ const es: WarDateTimePickerMessages = {
 };
 
 const builtin: Record<string, WarDateTimePickerMessages> = { en, es };
+const registry = new Map<string, WarDateTimePickerMessages>();
+
+/** Adds a message pack for a locale tag, for every picker. Later packs for a tag merge over earlier ones. */
+export function registerLocaleText(
+  locale: string,
+  pack: WarDateTimePickerMessages,
+): void {
+  registry.set(locale, { ...registry.get(locale), ...pack });
+}
+
+/** Removes a registered pack. */
+export function unregisterLocaleText(locale: string): boolean {
+  return registry.delete(locale);
+}
+
+/** The registered pack (or the built-in English catalog) for a tag. */
+export function getLocaleText(
+  locale: string,
+): WarDateTimePickerMessages | undefined {
+  return registry.get(locale) ?? builtin[locale];
+}
+
+/** Every key of the English catalog: the documented set of translatable strings. */
+export function messageKeys(): string[] {
+  return Object.keys(en);
+}
 
 /** `es-MX` → `es-MX`, `es`, then the optional fallback, then `en`. */
 export function fallbackChain(locale: string, fallback?: string): string[] {
@@ -109,13 +157,25 @@ export function translate(
     overrides?: WarDateTimePickerMessages | undefined;
     packs?: ReadonlyMap<string, WarDateTimePickerMessages>;
     fallback?: string | undefined;
+    /** Called when no entry for the key exists in the locale's own chain and English answered. */
+    onMissing?: (key: string, locale: string) => void;
   } = {},
 ): string {
   let message: WarDateTimePickerMessage | undefined = options.overrides?.[key];
-  for (const name of fallbackChain(locale, options.fallback))
-    message ??= options.packs?.get(name)?.[key] ?? builtin[name]?.[key];
+  let from = message === undefined ? '' : 'instance';
+  for (const name of fallbackChain(locale, options.fallback)) {
+    if (message !== undefined) break;
+    message =
+      options.packs?.get(name)?.[key] ??
+      registry.get(name)?.[key] ??
+      builtin[name]?.[key];
+    if (message !== undefined) from = name;
+  }
+  if (from === 'en' && locale.split('-')[0] !== 'en')
+    options.onMissing?.(key, locale);
   let text: string;
-  if (typeof message === 'object') {
+  if (typeof message === 'function') text = message(values);
+  else if (typeof message === 'object') {
     const rule = new Intl.PluralRules(safeLocale(locale)).select(
       Number(values['count']),
     );
@@ -187,4 +247,33 @@ export function relativeDay(days: number, locale: string): string {
   return new Intl.RelativeTimeFormat(safeLocale(locale), {
     numeric: 'auto',
   }).format(days, 'day');
+}
+
+const SYSTEMS = [
+  'latn',
+  'arab',
+  'arabext',
+  'beng',
+  'deva',
+  'fullwide',
+  'gujr',
+  'guru',
+  'khmr',
+  'knda',
+  'laoo',
+  'mlym',
+  'mymr',
+  'orya',
+  'tamldec',
+  'telu',
+  'thai',
+  'tibt',
+];
+
+/** Rewrites digits of every supported numbering system (and fullwidth) to ASCII. */
+export function fromAnyDigits(text: string): string {
+  const table = new Map<string, string>();
+  for (const system of SYSTEMS)
+    digitsOf(system).forEach((d, i) => table.set(d, String(i)));
+  return Array.from(text, (char) => table.get(char) ?? char).join('');
 }

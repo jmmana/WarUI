@@ -16,6 +16,8 @@ type NativeElement = HTMLElement & {
   footer?: string;
   headingLevel?: number;
   label?: string;
+  labelVisible?: boolean;
+  flush?: boolean;
   mediaPosition?: 'top' | 'start' | 'end' | 'bottom';
   mediaRatio?: string;
   mediaDecorative?: boolean;
@@ -240,6 +242,7 @@ type NativeElement = HTMLElement & {
         retry?: string;
       }
     | undefined;
+  value?: string;
 };
 
 export const WarCard = defineComponent({
@@ -254,6 +257,8 @@ export const WarCard = defineComponent({
     footer: String,
     headingLevel: Number,
     label: String,
+    labelVisible: { type: Boolean, default: undefined },
+    flush: { type: Boolean, default: undefined },
     mediaPosition: {
       type: null as unknown as PropType<'top' | 'start' | 'end' | 'bottom'>,
     },
@@ -566,6 +571,7 @@ export const WarCard = defineComponent({
         | undefined
       >,
     },
+    value: String,
   },
   emits: {
     'expand-change': (event: CustomEvent<{ expanded: boolean }>) =>
@@ -669,6 +675,9 @@ export const WarCard = defineComponent({
         if (props.headingLevel !== undefined)
           node.headingLevel = props.headingLevel;
         if (props.label !== undefined) node.label = props.label;
+        if (props.labelVisible !== undefined)
+          node.labelVisible = props.labelVisible;
+        if (props.flush !== undefined) node.flush = props.flush;
         if (props.mediaPosition !== undefined)
           node.mediaPosition = props.mediaPosition;
         if (props.mediaRatio !== undefined) node.mediaRatio = props.mediaRatio;
@@ -889,6 +898,7 @@ export const WarCard = defineComponent({
           node.deterministic = props.deterministic;
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.testIds !== undefined) node.testIds = props.testIds;
+        if (props.value !== undefined) node.value = props.value;
       },
       { flush: 'post' },
     );
