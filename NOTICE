@@ -1,0 +1,8 @@
+WarUI (WarTreeGrid)
+Copyright 2026 WarlockCode
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes software developed by third parties under permissive licenses;
+the list is in packages/components/src/components/tree-grid/third-party-licenses.json.
+The library contains no telemetry, makes no network requests and has no
+license-key or feature-gating code.
