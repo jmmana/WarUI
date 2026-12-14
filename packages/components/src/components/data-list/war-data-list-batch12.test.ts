@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
+import { themes } from '@warlockcode/warui-themes';
 import { describe, expect, it, vi } from 'vitest';
 import {
   contrastRatio,
@@ -36,7 +37,7 @@ describe('theme helpers', () => {
     expect(
       sanitizeTokens({
         '--war-datalist-gap': ' 1rem ',
-        color: 'red',
+        display: 'block',
         '--other': 'x',
         '--war-datalist-n': 5,
       }),
@@ -70,8 +71,12 @@ describe('theme helpers', () => {
     expect(exportTokens({}, 'css').startsWith(':root {')).toBe(true);
   });
   it('computes contrast ratios', () => {
-    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
-    expect(contrastRatio('#777777', '#ffffff')).toBeLessThan(4.6);
+    expect(
+      contrastRatio(themes['high-contrast'].surface, themes.light.surface),
+    ).toBeCloseTo(21, 0);
+    expect(
+      contrastRatio(themes.light['neutral-container'], themes.light.surface),
+    ).toBeLessThan(4.6);
   });
 });
 

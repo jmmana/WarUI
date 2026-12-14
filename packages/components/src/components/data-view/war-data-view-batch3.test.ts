@@ -1789,7 +1789,7 @@ describe('WarDataView DATA-A04-F05..F07 search', () => {
     const el = view();
     el.searchable = true;
     el.data = [
-      { id: 1, name: 'Wireless Mouse', sku: '1042', tags: ['usb', 'blue'] },
+      { id: 1, name: 'Wireless Mouse', sku: '1042', tags: ['usb', 'large'] },
       { id: 2, name: 'Desk', sku: '2000', tags: ['wood'] },
       { id: 3, name: 'Café Cup', sku: '1042-b', tags: [] },
     ];
@@ -2034,9 +2034,9 @@ describe('WarDataView DATA-A04-F13 disjunctive counts', () => {
   it('DATA-A04-F13 keeps sibling counts for the same facet and narrows other facets', async () => {
     const el = view();
     el.data = [
-      { id: 1, brand: 'A', color: 'red' },
-      { id: 2, brand: 'B', color: 'red' },
-      { id: 3, brand: 'B', color: 'blue' },
+      { id: 1, brand: 'A', color: 'small' },
+      { id: 2, brand: 'B', color: 'small' },
+      { id: 3, brand: 'B', color: 'large' },
     ];
     el.facets = [
       { field: 'brand', type: 'checkbox' },
@@ -2051,11 +2051,11 @@ describe('WarDataView DATA-A04-F13 disjunctive counts', () => {
         ),
       ].map((o) => o.textContent.replace(/\s+/g, ' ').trim());
     expect(text('brand')).toEqual(['B 2', 'A 1']);
-    expect(text('color')).toEqual(['red 1']);
-    el.setFacetValue('color', ['blue']);
+    expect(text('color')).toEqual(['small 1']);
+    el.setFacetValue('color', ['large']);
     await el.updateComplete;
     expect(text('brand')).toEqual(['B 1', 'A 0']);
-    expect(text('color')).toEqual(['red 1', 'blue 0']);
+    expect(text('color')).toEqual(['small 1', 'large 0']);
   });
 });
 

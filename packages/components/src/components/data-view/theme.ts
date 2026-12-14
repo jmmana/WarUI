@@ -1,3 +1,4 @@
+import { themes } from '@warlockcode/warui-themes';
 import { installStyle, layerCss } from './themelayers.js';
 import { hasTheme, themeToCss } from './themedefine.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
@@ -11,12 +12,25 @@ interface ThemeHost extends HTMLElement {
 }
 
 /** Semantic token sets per theme, scoped to the instance. */
+const SET_KEYS = [
+  'surface',
+  'on-surface',
+  'border',
+  'border-subtle',
+  'surface-subtle',
+  'primary',
+  'on-primary',
+  'focus-ring',
+] as const;
+
+/** Token set per theme, taken from the shared theme palettes. */
+const tokenSet = (name: WarDataViewResolvedTheme): string =>
+  SET_KEYS.map((key) => `--war-color-${key}:${themes[name][key]}`).join(';');
+
 const SETS: Record<WarDataViewResolvedTheme, string> = {
-  light:
-    '--war-color-surface:#ffffff;--war-color-on-surface:#1f2937;--war-color-border:#64748b;--war-color-border-subtle:#cbd5e1;--war-color-surface-subtle:#f1f5f9;--war-color-primary:#1d4ed8;--war-color-on-primary:#ffffff;--war-color-focus-ring:#1d4ed8',
-  dark: '--war-color-surface:#111827;--war-color-on-surface:#f3f4f6;--war-color-border:#94a3b8;--war-color-border-subtle:#334155;--war-color-surface-subtle:#1f2937;--war-color-primary:#93c5fd;--war-color-on-primary:#0b1220;--war-color-focus-ring:#bfdbfe',
-  'high-contrast':
-    '--war-color-surface:#000000;--war-color-on-surface:#ffffff;--war-color-border:#ffffff;--war-color-border-subtle:#ffffff;--war-color-surface-subtle:#000000;--war-color-primary:#ffff00;--war-color-on-primary:#000000;--war-color-focus-ring:#ffff00;--war-dv-border-width:2px;--war-dv-focus-ring-width:3px',
+  light: tokenSet('light'),
+  dark: tokenSet('dark'),
+  'high-contrast': `${tokenSet('high-contrast')};--war-dv-border-width:2px;--war-dv-focus-ring-width:3px`,
 };
 
 const scheme = (name: WarDataViewResolvedTheme): string =>

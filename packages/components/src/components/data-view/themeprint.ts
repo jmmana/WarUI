@@ -1,3 +1,4 @@
+import { themes } from '@warlockcode/warui-themes';
 import { installStyle } from './themelayers.js';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataViewTheme } from './themetokens.js';
@@ -18,9 +19,12 @@ interface PrintHost extends HTMLElement {
 }
 
 /** Print rules: tokens, no sticky or shadows, rows never split across pages. */
+const paper = themes.light.surface;
+const ink = themes.light['on-surface'];
+
 export const PRINT_CSS = `
 @media print{
-  :host{color-scheme:light;--war-dv-bg:var(--war-dv-print-bg,#ffffff);--war-dv-fg:var(--war-dv-print-fg,#000000);color:var(--war-dv-print-fg,#000000);background:var(--war-dv-print-bg,#ffffff)}
+  :host{color-scheme:light;--war-dv-bg:var(--war-dv-print-bg,${paper});--war-dv-fg:var(--war-dv-print-fg,${ink});color:var(--war-dv-print-fg,${ink});background:var(--war-dv-print-bg,${paper})}
   [data-war-row],[role='row']{break-inside:avoid;page-break-inside:avoid;box-shadow:none}
   [part~='header'],[role='columnheader']{display:table-header-group;position:static}
   [part~='toolbar'],[part~='pager'],[part~='bulk-bar'],button{display:none}

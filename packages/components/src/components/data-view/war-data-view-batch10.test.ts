@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call */
+import { themes } from '@warlockcode/warui-themes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -82,7 +83,9 @@ describe('WarDataView DATA-A11 themes', () => {
 describe('WarDataView DATA-A11 high contrast', () => {
   it('DATA-A11-F03 injects non-colour cues and computes AAA contrast', async () => {
     const { contrastRatio } = await import('./themehc.js');
-    expect(contrastRatio('#ffffff', '#000000')).toBeGreaterThanOrEqual(7);
+    expect(
+      contrastRatio(themes.light.surface, themes['high-contrast'].surface),
+    ).toBeGreaterThanOrEqual(7);
     const element = await make({ theme: { mode: 'high-contrast' } });
     const css =
       element.shadowRoot?.querySelector('style[data-war-hc]')?.textContent ??
@@ -421,10 +424,10 @@ describe('WarDataView DATA-A11 custom themes', () => {
     registerTheme({
       name: 'brand',
       semantic: {
-        surface: '#ffffff',
-        text: '#101010',
-        primary: '#336699',
-        neutral: '#cccccc',
+        surface: themes.light.surface,
+        text: themes.light['on-surface'],
+        primary: themes.light.primary,
+        neutral: themes.light['neutral-container'],
       },
     });
     registerTheme({
@@ -437,10 +440,10 @@ describe('WarDataView DATA-A11 custom themes', () => {
     expect(resolved.tokens['row-gap']).toBe('2rem');
     expect(resolved.warnings).toContain('unknown token "bogus"');
     expect(themeToCss('child')).toMatch(/^\[data-war-theme='child'\]\{/);
-    expect(JSON.parse(themeToJson('brand')).bg).toBe('#ffffff');
+    expect(JSON.parse(themeToJson('brand')).bg).toBe(themes.light.surface);
     registerTheme({
       name: 'dim',
-      semantic: { surface: '#777777', text: '#7a7a7a' },
+      semantic: { surface: themes.light.neutral, text: themes.light.secondary },
     });
     expect(resolveThemeDefinition('dim')!.warnings.join()).toContain(
       'below WCAG AA',

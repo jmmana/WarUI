@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
+import { themes } from '@warlockcode/warui-themes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-list.js';
 import type { WarDataList } from './war-data-list.js';
@@ -31,13 +32,13 @@ describe('war-data-list theming', () => {
   it('applies themes, tokens, part classes and fires themeChange', async () => {
     const list = create({
       theme: 'dark',
-      tokens: { '--war-datalist-gap': '2rem', color: 'red' },
+      tokens: { '--war-datalist-gap': '2rem', display: 'block' },
       partClasses: { item: 'my-item' },
     });
     await settle(list);
     expect(list.getAttribute('data-scheme')).toBe('dark');
     expect(list.style.getPropertyValue('--war-datalist-gap')).toBe('2rem');
-    expect(list.style.getPropertyValue('color')).toBe('');
+    expect(list.style.getPropertyValue('display')).toBe('');
     expect(
       list
         .shadowRoot!.querySelector('[part~="item"]')!

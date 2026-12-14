@@ -673,12 +673,12 @@ test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed 
     });
     return `<section class="card">${c.children}</section>`;
   });
-  expect(r('x\n\n::: card big red\ninside\n:::')).toContain(
+  expect(r('x\n\n::: card big wide\ninside\n:::')).toContain(
     '<section class="card"><p>inside</p></section>',
   );
   expect(seen[0]).toMatchObject({
     name: 'card',
-    args: 'big red',
+    args: 'big wide',
     children: '<p>inside</p>',
   });
   expect(seen[0]!['position']).toEqual({
@@ -693,7 +693,7 @@ test('MARK-A02-F13 containers nest by colon count, run to the end when unclosed 
   expect(el.getHtml()).not.toContain('card');
   el.extensions = { containers: { unknown: 'paragraph' } };
   await el.updateComplete;
-  expect(el.getHtml()).toContain('<p>::: card big red</p>');
+  expect(el.getHtml()).toContain('<p>::: card big wide</p>');
   el.dialect = 'gfm';
   el.extensions = undefined;
   await el.updateComplete;

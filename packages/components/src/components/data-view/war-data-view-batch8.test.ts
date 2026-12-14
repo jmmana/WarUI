@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/await-thenable, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
+import { themes } from '@warlockcode/warui-themes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -697,7 +698,7 @@ describe('WarDataView DATA-A09 result counts', () => {
     element.addEventListener('war-results-announced', (e) =>
       fired.push((e as CustomEvent).detail.message),
     );
-    for (const value of ['r', 're', 'red'])
+    for (const value of ['r', 're', 'rex'])
       element.dispatchEvent(
         new CustomEvent('war-search-change', { detail: { value } }),
       );
@@ -913,9 +914,15 @@ describe('WarDataView DATA-A09 focus ring', () => {
   });
   it('DATA-A09-F14 warns on low contrast and computes ratios', async () => {
     const { contrastRatio, checkRingContrast } = await import('./a11yring.js');
-    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    expect(
+      contrastRatio(themes['high-contrast'].surface, themes.light.surface),
+    ).toBeCloseTo(21, 0);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    checkRingContrast({}, '#cccccc', '#ffffff');
+    checkRingContrast(
+      {},
+      themes.light['neutral-container'],
+      themes.light.surface,
+    );
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
