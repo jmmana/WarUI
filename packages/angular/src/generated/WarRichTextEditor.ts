@@ -490,7 +490,7 @@ export class WarRichTextEditor implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value);
+    if (value !== undefined) this.onChange(value as string);
     this.change.emit(customEvent);
   }
 
