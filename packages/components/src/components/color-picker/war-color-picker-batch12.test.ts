@@ -74,7 +74,7 @@ describe('WarColorPicker area A09 internationalization', () => {
       panels: ['fields'],
       channelLabelStyle: 'short',
     });
-    el.model = 'rgb' as never;
+    el.channelModel = 'rgb';
     el.requestUpdate();
     await el.updateComplete;
     const r = input(el, 'r');

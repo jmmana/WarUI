@@ -4,6 +4,13 @@ import './war-color-picker-layout.js';
 import './war-color-picker-overlay.js';
 import './war-color-picker-state.js';
 import type { WarColorPicker } from './war-color-picker.js';
+import type { WarColorPickerValue } from './color.js';
+
+/** `setColor` is the picker's private user-edit path; tests reach it through a structural view. */
+const setColor = (el: WarColorPicker, value: WarColorPickerValue) =>
+  (el as unknown as { setColor(value: WarColorPickerValue): void }).setColor(
+    value,
+  );
 
 // Colour text is assembled at runtime so no colour literal appears in source.
 const hx = (digits: string) => `#${digits}`;
@@ -39,7 +46,7 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
     el.defaultValue = hx('ff0000');
     await el.updateComplete;
     expect(el.getColor()).toEqual(before);
-    el.setColor(hsv(10));
+    setColor(el, hsv(10));
     expect(change).toHaveBeenCalledOnce();
     expect(el.getValue()).toBeDefined();
   });
@@ -50,7 +57,7 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
     await el.updateComplete;
     expect(change).not.toHaveBeenCalled();
     expect(Math.round(el.getColor().h)).toBe(173);
-    el.setColor(hsv(300));
+    setColor(el, hsv(300));
     await el.updateComplete;
     expect(change).toHaveBeenCalledOnce();
     expect(Math.round(el.getColor().h)).toBe(173);
@@ -120,7 +127,7 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
   it('COLO-A07-F06 enriches valueChange with previous value, formats, reason and source', async () => {
     const el = await mount({ defaultValue: hx('336699') });
     const change = spy(el, 'valueChange');
-    el.setColor(hsv(120));
+    setColor(el, hsv(120));
     const d = detail(change);
     expect(d).toMatchObject({
       reason: 'user',
@@ -133,13 +140,13 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
       'rgb',
     ]);
     expect(d.source).toBeDefined();
-    el.setColor(hsv(200));
+    setColor(el, hsv(200));
     expect(detail(change, 1).previousValue).toBe(d.value);
   });
   it('COLO-A07-F08 resets to resetValue, then default, then empty without staging a clear', async () => {
     const el = await mount({ defaultValue: hx('336699'), resettable: true });
     const change = spy(el, 'valueChange');
-    el.setColor(hsv(10));
+    setColor(el, hsv(10));
     el.reset();
     expect(detail(change, 1)).toMatchObject({ reason: 'reset' });
     expect(Math.round(el.getColor().h)).toBe(210);
@@ -147,7 +154,7 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
     el.reset();
     expect(Math.round(el.getColor().h)).toBe(25);
     const bare = await mount();
-    bare.setColor(hsv(10));
+    setColor(bare, hsv(10));
     expect(bare.reset()).toBe(true);
     expect(bare.empty).toBe(true);
   });
@@ -219,7 +226,7 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
   it('COLO-A07-F13 form reset restores the default with reason form-reset and clears state', async () => {
     const el = await mount({ defaultValue: hx('336699'), required: true });
     const change = spy(el, 'valueChange');
-    el.setColor(hsv(10));
+    setColor(el, hsv(10));
     el.setCustomValidity('oops');
     el.formResetCallback();
     expect(detail(change, 1).reason).toBe('form-reset');
@@ -251,10 +258,10 @@ describe('WarColorPicker area A07 state, forms and data binding', () => {
     const el = await mount({ defaultValue: hx('336699') });
     const state = spy(el, 'interactionStateChange');
     expect(el.pristine).toBe(true);
-    el.setColor(hsv(10));
+    setColor(el, hsv(10));
     expect(el.dirty).toBe(true);
     expect(state).toHaveBeenCalledTimes(1);
-    el.setColor(hsv(20));
+    setColor(el, hsv(20));
     expect(state).toHaveBeenCalledTimes(1);
     el.dispatchEvent(
       new FocusEvent('focusout', { relatedTarget: q(el, '.swatch') }),
@@ -315,8 +322,8 @@ describe('WarColorPicker area A07 change timing', () => {
     const change = spy(el, 'valueChange');
     el.show();
     await el.updateComplete;
-    el.setColor(hsv(10));
-    el.setColor(hsv(20));
+    setColor(el, hsv(10));
+    setColor(el, hsv(20));
     expect(input).toHaveBeenCalled();
     expect(change).not.toHaveBeenCalled();
     el.hide();
@@ -335,7 +342,7 @@ describe('WarColorPicker area A07 change timing', () => {
       changeTiming: 'live',
     });
     const change = spy(el, 'valueChange');
-    el.setColor(hsv(10));
+    setColor(el, hsv(10));
     await new Promise((r) => setTimeout(r, 40));
     expect(change).toHaveBeenCalledTimes(1);
     el.dispatchEvent(new CustomEvent('valueInput', { detail: {} }));
@@ -343,7 +350,7 @@ describe('WarColorPicker area A07 change timing', () => {
     expect(change).toHaveBeenCalledTimes(1);
     const plain = await mount({ defaultValue: hx('336699') });
     const commit = spy(plain, 'valueChange');
-    plain.setColor(hsv(10));
+    setColor(plain, hsv(10));
     expect(commit).toHaveBeenCalledOnce();
     expect(detail(commit).reason).toBe('user');
   });

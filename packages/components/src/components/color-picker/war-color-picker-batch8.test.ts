@@ -3,6 +3,13 @@ import './war-color-picker.js';
 import './war-color-picker-layout.js';
 import './war-color-picker-gradient.js';
 import type { WarColorPicker } from './war-color-picker.js';
+import type { WarColorPickerValue } from './color.js';
+
+/** `setColor` is the picker's private user-edit path; tests reach it through a structural view. */
+const setColor = (el: WarColorPicker, value: WarColorPickerValue) =>
+  (el as unknown as { setColor(value: WarColorPickerValue): void }).setColor(
+    value,
+  );
 
 // Colour text is assembled at runtime so no colour literal appears in source.
 const hx = (digits: string) => `#${digits}`;
@@ -29,6 +36,8 @@ const events = (el: G, name: string) => {
 };
 const detail = (spy: ReturnType<typeof vi.fn>, n = 0) =>
   (spy.mock.calls[n]![0] as CustomEvent<Record<string, unknown>>).detail;
+const stopsOf = (d: Record<string, unknown>) =>
+  (d.gradient as { stops: unknown[] }).stops;
 const key = (el: HTMLElement, k: string, init: KeyboardEventInit = {}) =>
   el.dispatchEvent(
     new KeyboardEvent('keydown', { key: k, bubbles: true, ...init }),
@@ -87,7 +96,7 @@ describe('WarColorPicker area A06 gradients', () => {
       showAlpha: true,
       allowedModes: ['solid', 'gradient'],
     });
-    el.setColor({ h: 10, s: 50, v: 50, a: 0 });
+    setColor(el, { h: 10, s: 50, v: 50, a: 0 });
     el.setMode('gradient');
     expect(col(el.stops[0]).a).toBe(0);
   });
@@ -112,7 +121,7 @@ describe('WarColorPicker area A06 gradients', () => {
     expect(qa(el, '[data-stop-handle]')).toHaveLength(2);
     el.addStop(50);
     expect(change).toHaveBeenCalled();
-    expect(detail(change).gradient.stops).toHaveLength(3);
+    expect(stopsOf(detail(change))).toHaveLength(3);
   });
   it('COLO-A06-F03 adds a stop by clicking the track with an interpolated colour', async () => {
     const el = await mount({ mode: 'gradient', maxStops: 3 });
@@ -137,7 +146,7 @@ describe('WarColorPicker area A06 gradients', () => {
     t.dispatchEvent(new MouseEvent('click', { clientX: 80, bubbles: true }));
     await el.updateComplete;
     expect(el.stops).toHaveLength(3);
-    expect(el.stops[1].position).toBe(40);
+    expect(el.stops[1]!.position).toBe(40);
     expect(el.selectedStopIndex).toBe(1);
     expect(detail(add).index).toBe(1);
     expect(el.colorAtPosition(40)).toBe(hexOf(col(el.stops[1])));
@@ -150,7 +159,7 @@ describe('WarColorPicker area A06 gradients', () => {
     await el.updateComplete;
     q(el, '[data-add]')!.click();
     await el.updateComplete;
-    expect(el.stops[1].position).toBe(50);
+    expect(el.stops[1]!.position).toBe(50);
     expect(q(el, '[data-live]')?.textContent).toBe('Stop added at 50%');
   });
   it('COLO-A06-F04 removes with Delete down to minStops', async () => {
@@ -240,11 +249,11 @@ describe('WarColorPicker area A06 gradients', () => {
     await el.updateComplete;
     const h = () => qa(el, '[data-stop-handle]')[1]!;
     key(h(), 'ArrowRight');
-    expect(el.stops[1].position).toBe(51);
+    expect(el.stops[1]!.position).toBe(51);
     key(qa(el, '[data-stop-handle]')[1]!, 'ArrowRight', { shiftKey: true });
-    expect(el.stops[1].position).toBe(61);
+    expect(el.stops[1]!.position).toBe(61);
     key(qa(el, '[data-stop-handle]')[1]!, 'Home');
-    expect(el.stops[0].position).toBe(0);
+    expect(el.stops[0]!.position).toBe(0);
     expect(qa(el, '[data-stop-handle]')[0]!.getAttribute('role')).toBe(
       'slider',
     );
@@ -278,7 +287,7 @@ describe('WarColorPicker area A06 gradients', () => {
     el.selectStop(2);
     expect(detail(selected)).toEqual({ index: 2 });
     expect(Math.round(el.getColor().h)).toBe(Math.round(col(el.stops[2]).h));
-    el.setColor(hsv(120, 60, 60));
+    setColor(el, hsv(120, 60, 60));
     await el.updateComplete;
     expect(col(el.stops[2]).h).toBe(120);
     expect(col(el.stops[0]).h).not.toBe(120);
@@ -294,7 +303,7 @@ describe('WarColorPicker area A06 gradients', () => {
   });
   it('COLO-A06-F06 alpha edits show up in the CSS output', async () => {
     const el = await mount({ mode: 'gradient', showAlpha: true });
-    el.setColor({ h: 200, s: 50, v: 50, a: 0.5 });
+    setColor(el, { h: 200, s: 50, v: 50, a: 0.5 });
     await el.updateComplete;
     expect(q(el, '[data-output]')?.textContent).toMatch(/[0-9a-f]{8} 0%/);
   });
@@ -310,13 +319,13 @@ describe('WarColorPicker area A06 gradients', () => {
     input().value = '25';
     input().dispatchEvent(new Event('change'));
     await el.updateComplete;
-    expect(el.stops[0].position).toBe(25);
+    expect(el.stops[0]!.position).toBe(25);
     input().value = 'abc';
     input().dispatchEvent(new Event('change'));
     expect(move).toHaveBeenCalledTimes(1);
     input().value = '-40';
     input().dispatchEvent(new Event('change'));
-    expect(el.stops[0].position).toBe(0);
+    expect(el.stops[0]!.position).toBe(0);
     await el.updateComplete;
     const css = q(el, '[data-output]')!.textContent;
     el.gradientLength = 200;
@@ -451,7 +460,7 @@ describe('WarColorPicker area A06 gradients', () => {
     await el.updateComplete;
     expect(el.stops.map((s) => s.position)).toEqual([0, 20, 40]);
     expect(q(el, '[data-output]')!.textContent).toContain('40px');
-    for (const type of ['radial', 'conic']) {
+    for (const type of ['radial', 'conic'] as const) {
       el.gradientType = type;
       expect(q(el, '[data-output]')!.textContent).toBeDefined();
     }
@@ -547,7 +556,7 @@ describe('WarColorPicker area A06 gradients', () => {
     ];
     el.selectStop(0);
     el.makeHardEdge();
-    expect(el.stops[0].position).toBe(80);
+    expect(el.stops[0]!.position).toBe(80);
     expect(el.splitStop(1)).toBe(true);
   });
   it('COLO-A06-F16 transition hints serialize, clamp and drop with stops', async () => {
@@ -619,11 +628,11 @@ describe('WarColorPicker area A06 gradients', () => {
       qa(el, '[data-stop-handle]')[0]!.getAttribute('aria-label'),
     ).toContain('locked');
     el.selectStop(0);
-    el.setColor(hsv(77));
+    setColor(el, hsv(77));
     await el.updateComplete;
     expect(col(el.stops[0]).h).not.toBe(77);
     el.moveStop(1, 120);
-    expect(el.stops[1].position).toBe(100);
+    expect(el.stops[1]!.position).toBe(100);
     el.setGradient(
       fn('linear-gradient', `${hx('00ff00')} 0%, ${hx('ff00ff')} 100%`),
     );
@@ -660,7 +669,7 @@ describe('WarColorPicker area A06 gradients', () => {
     expect(q(el, '[data-swap-reason]')!.textContent).toContain('solid-only');
     expect(el.swapSlots()).toBe(false);
     expect(el.slotValues.foreground).toBe(hx('ffffff'));
-    el.unknown = 1;
+    (el as unknown as Record<string, unknown>).unknown = 1;
     expect(el.setActiveSlot('nope')).toBe(false);
   });
   it('COLO-A06-F19 swaps compatible slots', async () => {
@@ -697,6 +706,8 @@ describe('WarColorPicker area A06 gradients', () => {
     await el.updateComplete;
     const change = events(el, 'contrastChange');
     const r = el.getContrast();
+    expect(r).toBeDefined();
+    if (!r) throw new Error('getContrast() returned no report');
     expect(r.samples).toBeGreaterThanOrEqual(64);
     expect(r.passes).toBe(false);
     expect(r.min).toBeGreaterThan(1.5);
@@ -737,7 +748,7 @@ describe('WarColorPicker area A06 gradients', () => {
     el.moveStop(0, 10);
     el.moveStop(0, 20);
     el.undo();
-    expect(el.stops[0].position).toBe(0);
+    expect(el.stops[0]!.position).toBe(0);
     el.historyLimit = 0;
     el.moveStop(0, 30);
     expect(el.undo()).toBe(false);
@@ -753,8 +764,8 @@ describe('WarColorPicker area A06 gradients', () => {
     const before = el.toCSS();
     el.addStop(25);
     expect(el.stops).toHaveLength(3);
-    expect(detail(change).gradient.stops).toHaveLength(4);
-    el.value = detail(change).css;
+    expect(stopsOf(detail(change))).toHaveLength(4);
+    el.value = detail(change).css as string;
     await el.updateComplete;
     expect(el.stops).toHaveLength(4);
     expect(el.toCSS()).not.toBe(before);

@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- node:fs and process types are not resolved by the lint project */
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
 import './war-color-picker-pointer.js';
@@ -13,6 +11,15 @@ import {
 } from './static-preview.js';
 import { WarColorPickerCellEditor, WarColorPickerHost } from './host.js';
 import { COLOR_PICKER_SIZE_MANIFEST, sizeReport } from './size-manifest.js';
+
+interface FsLike {
+  readFileSync(path: string, encoding: 'utf8'): string;
+}
+const fsSpecifier = 'node:fs';
+const fs = (await import(/* @vite-ignore */ fsSpecifier)) as FsLike;
+/** A repo-root file located from this module, so the test does not depend on the cwd. */
+const fromRoot = (path: string) =>
+  `${(import.meta as unknown as { dirname: string }).dirname}/../../../../../${path}`;
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -28,7 +35,7 @@ const mountHtml = (html: string) => {
 describe('WarColorPicker area A12 server, host and table integration', () => {
   it('F09 keeps the size manifest in step with the published budget', () => {
     const budgets = JSON.parse(
-      readFileSync('tools/bundle-budget/budgets.json', 'utf8'),
+      fs.readFileSync(fromRoot('tools/bundle-budget/budgets.json'), 'utf8'),
     ) as Record<string, number>;
     expect(COLOR_PICKER_SIZE_MANIFEST[0]!.budget).toBe(budgets['color-picker']);
     const ok = sizeReport(COLOR_PICKER_SIZE_MANIFEST);

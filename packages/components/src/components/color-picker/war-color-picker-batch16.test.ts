@@ -208,12 +208,9 @@ describe('WarColorPicker area A12 rendering', () => {
     await el.updateComplete;
     notify([{ isIntersecting: false }]);
     const updates = vi.fn();
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    const original = el.render as unknown as () => unknown;
-    vi.spyOn(
-      el as unknown as { render: () => unknown },
-      'render',
-    ).mockImplementation(() => {
+    const renderer = el as unknown as { render: () => unknown };
+    const original = renderer.render;
+    vi.spyOn(renderer, 'render').mockImplementation(() => {
       updates();
       return original.call(el);
     });
