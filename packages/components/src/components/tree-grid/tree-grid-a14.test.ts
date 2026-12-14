@@ -888,8 +888,7 @@ test('TREE-A14-F19 the devtools overlay loads on demand, toggles with the shortc
   await settle(el);
   // The overlay module loads on demand; wait for it instead of a fixed delay.
   await vi.waitFor(
-    () =>
-      expect(document.querySelector('[data-war-devtools]')).not.toBeNull(),
+    () => expect(document.querySelector('[data-war-devtools]')).not.toBeNull(),
     { timeout: 5000 },
   );
   const overlay = document.querySelector<HTMLElement>('[data-war-devtools]')!;
