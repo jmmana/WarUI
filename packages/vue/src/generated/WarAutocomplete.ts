@@ -420,11 +420,7 @@ type NativeElement = HTMLElement & {
   htmlSanitizer?: ((html: string) => unknown) | undefined;
   cspNonce?: string | undefined;
   redactQuery?: AutoCompleteRedactMode;
-  loadLocale?:
-    | ((
-        locale: string,
-      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
-    | undefined;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
   ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
@@ -1286,10 +1282,7 @@ export const WarAutocomplete = defineComponent({
     redactQuery: { type: null as unknown as PropType<AutoCompleteRedactMode> },
     loadLocale: {
       type: null as unknown as PropType<
-        | ((
-            locale: string,
-          ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
-        | undefined
+        ((locale: string) => Promise<AutoCompleteStrings>) | undefined
       >,
     },
     ariaPopup: {

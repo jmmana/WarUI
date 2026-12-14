@@ -573,11 +573,7 @@ type NativeElement = HTMLElement & {
   htmlSanitizer?: ((html: string) => unknown) | undefined;
   cspNonce?: string | undefined;
   redactQuery?: AutoCompleteRedactMode;
-  loadLocale?:
-    | ((
-        locale: string,
-      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
-    | undefined;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
   ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
@@ -1389,10 +1385,7 @@ export class WarComboBox implements ControlValueAccessor {
   readonly cspNonce = input<string | undefined>();
   readonly redactQuery = input<AutoCompleteRedactMode>();
   readonly loadLocale = input<
-    | ((
-        locale: string,
-      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
-    | undefined
+    ((locale: string) => Promise<AutoCompleteStrings>) | undefined
   >();
   readonly ariaPopup = input<'listbox' | 'grid' | 'dialog'>();
   readonly anchorElement = input<'wrapper' | 'input' | HTMLElement>();

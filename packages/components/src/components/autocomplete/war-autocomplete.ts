@@ -78,6 +78,7 @@ import {
   autoCompleteSafeLocale,
   autoCompleteLoadLocale,
   autoCompleteStrings,
+  type AutoCompleteStrings,
 } from './autocomplete-i18n.js';
 import {
   autoCompletePosition,
@@ -1877,7 +1878,7 @@ export class WarAutocomplete extends WarElement {
   declare loadLocale:
     | ((
         locale: string,
-      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
+      ) => Promise<AutoCompleteStrings>)
     | undefined;
   /** ARIA popup type (`aria-haspopup`): `listbox` (default), `grid` for multi-column results or `dialog` for an advanced picker. */
   declare ariaPopup: 'listbox' | 'grid' | 'dialog';

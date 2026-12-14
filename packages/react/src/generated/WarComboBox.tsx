@@ -572,11 +572,7 @@ type NativeElement = HTMLElement & {
   htmlSanitizer?: ((html: string) => unknown) | undefined;
   cspNonce?: string | undefined;
   redactQuery?: AutoCompleteRedactMode;
-  loadLocale?:
-    | ((
-        locale: string,
-      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
-    | undefined;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
   ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
@@ -1773,11 +1769,7 @@ export interface WarComboBoxProps extends Omit<
   htmlSanitizer?: ((html: string) => unknown) | undefined;
   cspNonce?: string | undefined;
   redactQuery?: AutoCompleteRedactMode;
-  loadLocale?:
-    | ((
-        locale: string,
-      ) => Promise<import('./autocomplete-i18n.js').AutoCompleteStrings>)
-    | undefined;
+  loadLocale?: ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
   ariaPopup?: 'listbox' | 'grid' | 'dialog';
   anchorElement?: 'wrapper' | 'input' | HTMLElement;
   keyboardAware?: boolean;
