@@ -7,18 +7,29 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectExpandTrigger,
   MultiSelectGroupDef,
+  MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
+  MultiSelectMachine,
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
+  MultiSelectPanelMode,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
+  MultiSelectResolveValues,
   MultiSelectSelectedSort,
+  MultiSelectSlotState,
+  MultiSelectSlotValue,
+  MultiSelectSnapshot,
+  MultiSelectStorage,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
+  MultiSelectUnresolvedReason,
+  MultiSelectUnresolvedStrategy,
   MultiSelectValidateOn,
   MultiSelectValidator,
 } from '@warlockcode/warui';
@@ -46,6 +57,8 @@ type NativeElement = HTMLElement & {
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -65,6 +78,8 @@ type NativeElement = HTMLElement & {
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -92,6 +107,9 @@ type NativeElement = HTMLElement & {
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -121,6 +139,113 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -166,6 +291,18 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -190,6 +327,9 @@ type NativeElement = HTMLElement & {
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -255,6 +395,14 @@ export const WarMultiSelect = defineComponent({
       type: null as unknown as PropType<Record<string, string> | undefined>,
     },
     validators: { type: null as unknown as PropType<MultiSelectValidator[]> },
+    validateDeps: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    siblings: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, unknown>> | undefined
+      >,
+    },
     asyncValidators: {
       type: null as unknown as PropType<MultiSelectAsyncValidator[]>,
     },
@@ -288,6 +436,10 @@ export const WarMultiSelect = defineComponent({
     highlight: { type: Boolean, default: undefined },
     virtualScroll: { type: Boolean, default: undefined },
     itemHeight: Number,
+    estimatedOptionHeight: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    measureOptions: { type: Boolean, default: undefined },
     listHeight: Number,
     overscan: Number,
     selectAll: { type: Boolean, default: undefined },
@@ -332,6 +484,17 @@ export const WarMultiSelect = defineComponent({
     },
     hiddenResultCount: Number,
     orphans: { type: null as unknown as PropType<'keep' | 'drop' | 'flag'> },
+    resolveValues: {
+      type: null as unknown as PropType<MultiSelectResolveValues | undefined>,
+    },
+    unresolvedStrategy: {
+      type: null as unknown as PropType<MultiSelectUnresolvedStrategy>,
+    },
+    unresolved: {
+      type: null as unknown as PropType<
+        ReadonlyMap<unknown, MultiSelectUnresolvedReason>
+      >,
+    },
     valueMode: { type: null as unknown as PropType<'value' | 'option'> },
     loadOn: {
       type: null as unknown as PropType<'immediate' | 'open' | 'focus'>,
@@ -393,6 +556,183 @@ export const WarMultiSelect = defineComponent({
     touchSlop: Number,
     longPressSelect: { type: Boolean, default: undefined },
     longPressMs: Number,
+    touchReorderDelay: Number,
+    optionHeight: {
+      type: null as unknown as PropType<
+        ((label: string, index: number) => number) | undefined
+      >,
+    },
+    stickyGroupHeaders: { type: Boolean, default: undefined },
+    selectionOrder: {
+      type: null as unknown as PropType<'insertion' | 'option'>,
+    },
+    loadThreshold: Number,
+    hasMore: { type: Boolean, default: undefined },
+    totalCount: { type: null as unknown as PropType<number | undefined> },
+    pageCacheSize: Number,
+    pagingMode: { type: null as unknown as PropType<'sequential' | 'random'> },
+    minQueryLength: Number,
+    resolveBatchSize: Number,
+    anchorOnUpdate: { type: Boolean, default: undefined },
+    filterWorker: { type: Boolean, default: undefined },
+    variant: {
+      type: null as unknown as PropType<'outlined' | 'filled' | 'borderless'>,
+    },
+    labelPlacement: {
+      type: null as unknown as PropType<'top' | 'floating' | 'inline'>,
+    },
+    helperText: String,
+    fullWidth: { type: Boolean, default: undefined },
+    prefixText: String,
+    suffixText: String,
+    defaultValue: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    classNames: {
+      type: null as unknown as PropType<
+        | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+        | undefined
+      >,
+    },
+    slotStyles: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    filterDuringComposition: { type: Boolean, default: undefined },
+    announcePoliteness: {
+      type: null as unknown as PropType<'polite' | 'assertive'>,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, string>> | undefined
+      >,
+    },
+    bidiIsolation: { type: Boolean, default: undefined },
+    tagMaxWidth: Number,
+    truncate: { type: null as unknown as PropType<'end' | 'middle' | 'none'> },
+    inputDir: { type: null as unknown as PropType<'auto' | 'inherit'> },
+    searchDebounce: Number,
+    searchMinLength: Number,
+    scrollEndThreshold: Number,
+    unifiedEvents: { type: Boolean, default: undefined },
+    maxReentrantDepth: Number,
+    beforeChangeTimeout: Number,
+    persistence: {
+      type: null as unknown as PropType<
+        | {
+            adapter: MultiSelectStorage;
+            key: string;
+            fields?: readonly string[];
+            ttl?: number;
+          }
+        | undefined
+      >,
+    },
+    staleSelection: {
+      type: null as unknown as PropType<'keep' | 'flag' | 'remove'>,
+    },
+    migrate: {
+      type: null as unknown as PropType<
+        | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+        | undefined
+      >,
+    },
+    machine: {
+      type: null as unknown as PropType<MultiSelectMachine | undefined>,
+    },
+    loop: { type: Boolean, default: undefined },
+    hydrated: { type: Boolean, default: undefined },
+    containment: {
+      type: null as unknown as PropType<'none' | 'layout' | 'strict'>,
+    },
+    perfMarks: { type: Boolean, default: undefined },
+    markPrefix: String,
+    devWarnings: { type: Boolean, default: undefined },
+    emitPerItemEvents: { type: Boolean, default: undefined },
+    coalesceChanges: { type: Boolean, default: undefined },
+    changeThrottleMs: Number,
+    prepareIndex: {
+      type: null as unknown as PropType<'eager' | 'idle' | 'lazy'>,
+    },
+    popupStrategy: {
+      type: null as unknown as PropType<'lazy' | 'eager' | 'keepAlive'>,
+    },
+    modules: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, () => Promise<unknown>>> | undefined
+      >,
+    },
+    mobileBreakpoint: Number,
+    breakpointSource: {
+      type: null as unknown as PropType<'viewport' | 'container'>,
+    },
+    panelMode: {
+      type: null as unknown as PropType<'auto' | MultiSelectPanelMode>,
+    },
+    mobilePanelMode: {
+      type: null as unknown as PropType<MultiSelectPanelMode>,
+    },
+    fullscreenThreshold: Number,
+    mobileSearchAutofocus: {
+      type: null as unknown as PropType<'always' | 'never' | 'auto'>,
+    },
+    searchAutofocusThreshold: Number,
+    sheetSnapPoints: { type: null as unknown as PropType<readonly number[]> },
+    sheetInitialSnap: Number,
+    nativeFallback: {
+      type: null as unknown as PropType<'never' | 'mobile' | 'always'>,
+    },
+    keyboardAware: { type: Boolean, default: undefined },
+    respectSafeArea: { type: Boolean, default: undefined },
+    closeOnBack: { type: Boolean, default: undefined },
+    modalityAware: { type: Boolean, default: undefined },
+    compactPlaceholder: String,
+    compactThreshold: Number,
+    fullscreenTitle: String,
+    doneLabel: String,
+    mobileFooter: { type: Boolean, default: undefined },
+    animation: {
+      type: null as unknown as PropType<'auto' | 'full' | 'fade' | 'none'>,
+    },
+    animationDuration: Number,
+    preserveStateOnResize: { type: Boolean, default: undefined },
+    tapSlop: Number,
+    pressDelay: Number,
+    renderMode: { type: null as unknown as PropType<'text' | 'html'> },
+    sanitizer: {
+      type: null as unknown as PropType<((html: string) => string) | undefined>,
+    },
+    cspNonce: String,
+    strictData: { type: Boolean, default: undefined },
+    labelFallback: {
+      type: null as unknown as PropType<'value' | 'placeholder' | 'skip'>,
+    },
+    maxSearchLength: Number,
+    maxLabelLength: Number,
+    maxOptions: Number,
+    ignoreKeyRepeat: { type: Boolean, default: undefined },
+    requestTimeoutMs: Number,
+    validateResponse: {
+      type: null as unknown as PropType<
+        ((response: unknown) => boolean) | undefined
+      >,
+    },
+    maxPasteTokens: Number,
+    validateCreate: {
+      type: null as unknown as PropType<
+        ((text: string) => boolean | string) | undefined
+      >,
+    },
+    createNormalize: { type: Boolean, default: undefined },
+    diagnostics: { type: Boolean, default: undefined },
+    errorReporting: {
+      type: null as unknown as PropType<'once' | 'every' | 'silent'>,
+    },
+    pseudoLocalize: { type: Boolean, default: undefined },
+    statusMessages: { type: Boolean, default: undefined },
     beforePointerSelect: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
@@ -469,6 +809,25 @@ export const WarMultiSelect = defineComponent({
     treeStrategy: {
       type: null as unknown as PropType<MultiSelectTreeStrategy>,
     },
+    indentSize: Number,
+    groupHeaderHeight: Number,
+    groupJumpKeys: {
+      type: null as unknown as PropType<readonly [string, string] | undefined>,
+    },
+    panelLayout: { type: null as unknown as PropType<'list' | 'columns'> },
+    columnWidth: Number,
+    expandTrigger: {
+      type: null as unknown as PropType<MultiSelectExpandTrigger>,
+    },
+    loadChildren: {
+      type: null as unknown as PropType<
+        | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+        | undefined
+      >,
+    },
+    loadingNodes: { type: null as unknown as PropType<ReadonlySet<unknown>> },
+    failedNodes: { type: null as unknown as PropType<ReadonlySet<unknown>> },
+    maxDepth: Number,
     commands: {
       type: null as unknown as PropType<readonly MultiSelectCommand[]>,
     },
@@ -530,6 +889,16 @@ export const WarMultiSelect = defineComponent({
     optionTemplate: {
       type: null as unknown as PropType<
         ((ctx: MultiSelectOptionContext) => unknown) | undefined
+      >,
+    },
+    groupHeaderTemplate: {
+      type: null as unknown as PropType<
+        ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined
+      >,
+    },
+    groupHeaderClass: {
+      type: null as unknown as PropType<
+        ((key: string) => string | undefined) | undefined
       >,
     },
     optionClass: {
@@ -649,6 +1018,10 @@ export const WarMultiSelect = defineComponent({
     'before-key-action': (
       event: CustomEvent<{ action: string; key: string }>,
     ) => event instanceof CustomEvent,
+    'node-loading': (event: CustomEvent<{ id: unknown; loading: boolean }>) =>
+      event instanceof CustomEvent,
+    'load-error': (event: CustomEvent<{ id: unknown; error: unknown }>) =>
+      event instanceof CustomEvent,
     open: (event: CustomEvent<void>) => event instanceof CustomEvent,
     close: (event: CustomEvent<void>) => event instanceof CustomEvent,
     'tag-remove': (event: CustomEvent<{ value: unknown; index: number }>) =>
@@ -687,6 +1060,9 @@ export const WarMultiSelect = defineComponent({
         if (props.errorMessages !== undefined)
           node.errorMessages = props.errorMessages;
         if (props.validators !== undefined) node.validators = props.validators;
+        if (props.validateDeps !== undefined)
+          node.validateDeps = props.validateDeps;
+        if (props.siblings !== undefined) node.siblings = props.siblings;
         if (props.asyncValidators !== undefined)
           node.asyncValidators = props.asyncValidators;
         if (props.touched !== undefined) node.touched = props.touched;
@@ -717,6 +1093,10 @@ export const WarMultiSelect = defineComponent({
         if (props.virtualScroll !== undefined)
           node.virtualScroll = props.virtualScroll;
         if (props.itemHeight !== undefined) node.itemHeight = props.itemHeight;
+        if (props.estimatedOptionHeight !== undefined)
+          node.estimatedOptionHeight = props.estimatedOptionHeight;
+        if (props.measureOptions !== undefined)
+          node.measureOptions = props.measureOptions;
         if (props.listHeight !== undefined) node.listHeight = props.listHeight;
         if (props.overscan !== undefined) node.overscan = props.overscan;
         if (props.selectAll !== undefined) node.selectAll = props.selectAll;
@@ -757,6 +1137,11 @@ export const WarMultiSelect = defineComponent({
         if (props.hiddenResultCount !== undefined)
           node.hiddenResultCount = props.hiddenResultCount;
         if (props.orphans !== undefined) node.orphans = props.orphans;
+        if (props.resolveValues !== undefined)
+          node.resolveValues = props.resolveValues;
+        if (props.unresolvedStrategy !== undefined)
+          node.unresolvedStrategy = props.unresolvedStrategy;
+        if (props.unresolved !== undefined) node.unresolved = props.unresolved;
         if (props.valueMode !== undefined) node.valueMode = props.valueMode;
         if (props.loadOn !== undefined) node.loadOn = props.loadOn;
         if (props.normalizeOption !== undefined)
@@ -805,6 +1190,164 @@ export const WarMultiSelect = defineComponent({
           node.longPressSelect = props.longPressSelect;
         if (props.longPressMs !== undefined)
           node.longPressMs = props.longPressMs;
+        if (props.touchReorderDelay !== undefined)
+          node.touchReorderDelay = props.touchReorderDelay;
+        if (props.optionHeight !== undefined)
+          node.optionHeight = props.optionHeight;
+        if (props.stickyGroupHeaders !== undefined)
+          node.stickyGroupHeaders = props.stickyGroupHeaders;
+        if (props.selectionOrder !== undefined)
+          node.selectionOrder = props.selectionOrder;
+        if (props.loadThreshold !== undefined)
+          node.loadThreshold = props.loadThreshold;
+        if (props.hasMore !== undefined) node.hasMore = props.hasMore;
+        if (props.totalCount !== undefined) node.totalCount = props.totalCount;
+        if (props.pageCacheSize !== undefined)
+          node.pageCacheSize = props.pageCacheSize;
+        if (props.pagingMode !== undefined) node.pagingMode = props.pagingMode;
+        if (props.minQueryLength !== undefined)
+          node.minQueryLength = props.minQueryLength;
+        if (props.resolveBatchSize !== undefined)
+          node.resolveBatchSize = props.resolveBatchSize;
+        if (props.anchorOnUpdate !== undefined)
+          node.anchorOnUpdate = props.anchorOnUpdate;
+        if (props.filterWorker !== undefined)
+          node.filterWorker = props.filterWorker;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.labelPlacement !== undefined)
+          node.labelPlacement = props.labelPlacement;
+        if (props.helperText !== undefined) node.helperText = props.helperText;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.slotStyles !== undefined) node.slotStyles = props.slotStyles;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.filterDuringComposition !== undefined)
+          node.filterDuringComposition = props.filterDuringComposition;
+        if (props.announcePoliteness !== undefined)
+          node.announcePoliteness = props.announcePoliteness;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.bidiIsolation !== undefined)
+          node.bidiIsolation = props.bidiIsolation;
+        if (props.tagMaxWidth !== undefined)
+          node.tagMaxWidth = props.tagMaxWidth;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.inputDir !== undefined) node.inputDir = props.inputDir;
+        if (props.searchDebounce !== undefined)
+          node.searchDebounce = props.searchDebounce;
+        if (props.searchMinLength !== undefined)
+          node.searchMinLength = props.searchMinLength;
+        if (props.scrollEndThreshold !== undefined)
+          node.scrollEndThreshold = props.scrollEndThreshold;
+        if (props.unifiedEvents !== undefined)
+          node.unifiedEvents = props.unifiedEvents;
+        if (props.maxReentrantDepth !== undefined)
+          node.maxReentrantDepth = props.maxReentrantDepth;
+        if (props.beforeChangeTimeout !== undefined)
+          node.beforeChangeTimeout = props.beforeChangeTimeout;
+        if (props.persistence !== undefined)
+          node.persistence = props.persistence;
+        if (props.staleSelection !== undefined)
+          node.staleSelection = props.staleSelection;
+        if (props.migrate !== undefined) node.migrate = props.migrate;
+        if (props.machine !== undefined) node.machine = props.machine;
+        if (props.loop !== undefined) node.loop = props.loop;
+        if (props.hydrated !== undefined) node.hydrated = props.hydrated;
+        if (props.containment !== undefined)
+          node.containment = props.containment;
+        if (props.perfMarks !== undefined) node.perfMarks = props.perfMarks;
+        if (props.markPrefix !== undefined) node.markPrefix = props.markPrefix;
+        if (props.devWarnings !== undefined)
+          node.devWarnings = props.devWarnings;
+        if (props.emitPerItemEvents !== undefined)
+          node.emitPerItemEvents = props.emitPerItemEvents;
+        if (props.coalesceChanges !== undefined)
+          node.coalesceChanges = props.coalesceChanges;
+        if (props.changeThrottleMs !== undefined)
+          node.changeThrottleMs = props.changeThrottleMs;
+        if (props.prepareIndex !== undefined)
+          node.prepareIndex = props.prepareIndex;
+        if (props.popupStrategy !== undefined)
+          node.popupStrategy = props.popupStrategy;
+        if (props.modules !== undefined) node.modules = props.modules;
+        if (props.mobileBreakpoint !== undefined)
+          node.mobileBreakpoint = props.mobileBreakpoint;
+        if (props.breakpointSource !== undefined)
+          node.breakpointSource = props.breakpointSource;
+        if (props.panelMode !== undefined) node.panelMode = props.panelMode;
+        if (props.mobilePanelMode !== undefined)
+          node.mobilePanelMode = props.mobilePanelMode;
+        if (props.fullscreenThreshold !== undefined)
+          node.fullscreenThreshold = props.fullscreenThreshold;
+        if (props.mobileSearchAutofocus !== undefined)
+          node.mobileSearchAutofocus = props.mobileSearchAutofocus;
+        if (props.searchAutofocusThreshold !== undefined)
+          node.searchAutofocusThreshold = props.searchAutofocusThreshold;
+        if (props.sheetSnapPoints !== undefined)
+          node.sheetSnapPoints = props.sheetSnapPoints;
+        if (props.sheetInitialSnap !== undefined)
+          node.sheetInitialSnap = props.sheetInitialSnap;
+        if (props.nativeFallback !== undefined)
+          node.nativeFallback = props.nativeFallback;
+        if (props.keyboardAware !== undefined)
+          node.keyboardAware = props.keyboardAware;
+        if (props.respectSafeArea !== undefined)
+          node.respectSafeArea = props.respectSafeArea;
+        if (props.closeOnBack !== undefined)
+          node.closeOnBack = props.closeOnBack;
+        if (props.modalityAware !== undefined)
+          node.modalityAware = props.modalityAware;
+        if (props.compactPlaceholder !== undefined)
+          node.compactPlaceholder = props.compactPlaceholder;
+        if (props.compactThreshold !== undefined)
+          node.compactThreshold = props.compactThreshold;
+        if (props.fullscreenTitle !== undefined)
+          node.fullscreenTitle = props.fullscreenTitle;
+        if (props.doneLabel !== undefined) node.doneLabel = props.doneLabel;
+        if (props.mobileFooter !== undefined)
+          node.mobileFooter = props.mobileFooter;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.animationDuration !== undefined)
+          node.animationDuration = props.animationDuration;
+        if (props.preserveStateOnResize !== undefined)
+          node.preserveStateOnResize = props.preserveStateOnResize;
+        if (props.tapSlop !== undefined) node.tapSlop = props.tapSlop;
+        if (props.pressDelay !== undefined) node.pressDelay = props.pressDelay;
+        if (props.renderMode !== undefined) node.renderMode = props.renderMode;
+        if (props.sanitizer !== undefined) node.sanitizer = props.sanitizer;
+        if (props.cspNonce !== undefined) node.cspNonce = props.cspNonce;
+        if (props.strictData !== undefined) node.strictData = props.strictData;
+        if (props.labelFallback !== undefined)
+          node.labelFallback = props.labelFallback;
+        if (props.maxSearchLength !== undefined)
+          node.maxSearchLength = props.maxSearchLength;
+        if (props.maxLabelLength !== undefined)
+          node.maxLabelLength = props.maxLabelLength;
+        if (props.maxOptions !== undefined) node.maxOptions = props.maxOptions;
+        if (props.ignoreKeyRepeat !== undefined)
+          node.ignoreKeyRepeat = props.ignoreKeyRepeat;
+        if (props.requestTimeoutMs !== undefined)
+          node.requestTimeoutMs = props.requestTimeoutMs;
+        if (props.validateResponse !== undefined)
+          node.validateResponse = props.validateResponse;
+        if (props.maxPasteTokens !== undefined)
+          node.maxPasteTokens = props.maxPasteTokens;
+        if (props.validateCreate !== undefined)
+          node.validateCreate = props.validateCreate;
+        if (props.createNormalize !== undefined)
+          node.createNormalize = props.createNormalize;
+        if (props.diagnostics !== undefined)
+          node.diagnostics = props.diagnostics;
+        if (props.errorReporting !== undefined)
+          node.errorReporting = props.errorReporting;
+        if (props.pseudoLocalize !== undefined)
+          node.pseudoLocalize = props.pseudoLocalize;
+        if (props.statusMessages !== undefined)
+          node.statusMessages = props.statusMessages;
         if (props.beforePointerSelect !== undefined)
           node.beforePointerSelect = props.beforePointerSelect;
         if (props.pinnedValues !== undefined)
@@ -874,6 +1417,24 @@ export const WarMultiSelect = defineComponent({
         if (props.cascade !== undefined) node.cascade = props.cascade;
         if (props.treeStrategy !== undefined)
           node.treeStrategy = props.treeStrategy;
+        if (props.indentSize !== undefined) node.indentSize = props.indentSize;
+        if (props.groupHeaderHeight !== undefined)
+          node.groupHeaderHeight = props.groupHeaderHeight;
+        if (props.groupJumpKeys !== undefined)
+          node.groupJumpKeys = props.groupJumpKeys;
+        if (props.panelLayout !== undefined)
+          node.panelLayout = props.panelLayout;
+        if (props.columnWidth !== undefined)
+          node.columnWidth = props.columnWidth;
+        if (props.expandTrigger !== undefined)
+          node.expandTrigger = props.expandTrigger;
+        if (props.loadChildren !== undefined)
+          node.loadChildren = props.loadChildren;
+        if (props.loadingNodes !== undefined)
+          node.loadingNodes = props.loadingNodes;
+        if (props.failedNodes !== undefined)
+          node.failedNodes = props.failedNodes;
+        if (props.maxDepth !== undefined) node.maxDepth = props.maxDepth;
         if (props.commands !== undefined) node.commands = props.commands;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.bulkTemplates !== undefined)
@@ -909,6 +1470,10 @@ export const WarMultiSelect = defineComponent({
           node.selectedSort = props.selectedSort;
         if (props.optionTemplate !== undefined)
           node.optionTemplate = props.optionTemplate;
+        if (props.groupHeaderTemplate !== undefined)
+          node.groupHeaderTemplate = props.groupHeaderTemplate;
+        if (props.groupHeaderClass !== undefined)
+          node.groupHeaderClass = props.groupHeaderClass;
         if (props.optionClass !== undefined)
           node.optionClass = props.optionClass;
         if (props.failedAvatars !== undefined)
@@ -1002,6 +1567,16 @@ export const WarMultiSelect = defineComponent({
             event: CustomEvent<{ action: string; key: string }>,
           ) => {
             emit('before-key-action', event);
+          },
+          'on:war-node-loading': (
+            event: CustomEvent<{ id: unknown; loading: boolean }>,
+          ) => {
+            emit('node-loading', event);
+          },
+          'on:war-load-error': (
+            event: CustomEvent<{ id: unknown; error: unknown }>,
+          ) => {
+            emit('load-error', event);
           },
           'on:war-open': (event: CustomEvent<void>) => {
             emit('open', event);

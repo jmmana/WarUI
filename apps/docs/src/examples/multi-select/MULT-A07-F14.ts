@@ -11,7 +11,9 @@ export default warMultiSelectExample(
       [
         'Select all matching',
         (f) => {
-          const s = new MsRemoteSelection(1000, () => f.options);
+          const s = new MsRemoteSelection(1000, () =>
+            Array.from(f.options as Iterable<unknown>),
+          );
           s.selectAllMatching();
           return { selected: s.count };
         },

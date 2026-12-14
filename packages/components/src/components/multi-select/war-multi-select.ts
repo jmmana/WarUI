@@ -1,4 +1,11 @@
 import {
+  multiSelectResolve,
+  multiSelectUnresolvedDrops,
+  type MultiSelectResolveValues,
+  type MultiSelectUnresolvedReason,
+  type MultiSelectUnresolvedStrategy,
+} from './ms-resolve.js';
+import {
   css,
   html,
   nothing,
@@ -7,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import {
   ActiveTracker,
   AsyncSource,
@@ -22,6 +30,103 @@ import {
   type MultiChange,
   type OptionItem,
 } from '@warlockcode/warui-core';
+import {
+  MultiSelectKeySet,
+  MultiSelectPageCache,
+  multiSelectAnchorIndex,
+  multiSelectBatches,
+  multiSelectFilterChunked,
+  multiSelectLoadMoreNeeded,
+  multiSelectQueryAllowed,
+} from './ms-large.js';
+import {
+  MULTI_SELECT_SLOT_PARTS,
+  MULTI_SELECT_TOKENS,
+  multiSelectContrast,
+  multiSelectSlotValue,
+  type MultiSelectSlotValue,
+  type MultiSelectSlotState,
+  type MultiSelectToken,
+} from './ms-theme.js';
+import {
+  MultiSelectStore,
+  multiSelectMigrate,
+  multiSelectPersistRead,
+  multiSelectPersistWrite,
+  multiSelectPickState,
+  multiSelectUrlDecode,
+  multiSelectUrlEncode,
+  type MultiSelectMachine,
+  type MultiSelectSnapshot,
+  type MultiSelectStorage,
+  type MultiSelectUrlCodec,
+} from './ms-api.js';
+import {
+  createMultiSelect,
+  multiSelectAdapterNames,
+  multiSelectParityMatrix,
+  type MultiSelectFactoryOptions,
+  type MultiSelectHandle,
+} from './ms-factory.js';
+import {
+  MultiSelectModuleLoader,
+  multiSelectAdvisories,
+  type MultiSelectAdvisory,
+} from './ms-perf.js';
+import {
+  multiSelectIsMobile,
+  multiSelectIsTap,
+  multiSelectKeyboardInset,
+  multiSelectNativeUnsupported,
+  multiSelectPlaceholderFor,
+  multiSelectResolvePanelMode,
+  multiSelectShouldAutofocus,
+  type MultiSelectInputModality,
+  type MultiSelectPanelMode,
+} from './ms-mobile.js';
+import {
+  MULTI_SELECT_MODERATE_POLICY,
+  MULTI_SELECT_STRICT_POLICY,
+  MultiSelectDedupe,
+  multiSelectAuditConfig,
+  multiSelectCleanOptions,
+  multiSelectClamp,
+  multiSelectLabelOf,
+  multiSelectOwnConfig,
+  multiSelectParsePaste,
+  multiSelectSafeAssign,
+  multiSelectSafeCall,
+  multiSelectSanitizeHtml,
+  multiSelectSanitizeText,
+  multiSelectWithTimeout,
+  type MultiSelectAuditFinding,
+} from './ms-safety.js';
+import {
+  MULTI_SELECT_STATE_CATALOG,
+  MultiSelectAnnouncementLog,
+  multiSelectAuditA11y,
+  multiSelectConformance,
+  multiSelectPseudoLocalize,
+  multiSelectSelfCheck,
+  multiSelectTransitionTable,
+  type MultiSelectAuditIssue,
+  type MultiSelectConformanceCheck,
+  type MultiSelectSelfCheckItem,
+  type MultiSelectTransitionTable,
+} from './ms-quality.js';
+import {
+  MULTI_SELECT_KEY_TABLE,
+  multiSelectConvertConfig,
+  multiSelectDeprecationsIn,
+  multiSelectDescribeProps,
+  multiSelectDevWarnings,
+  multiSelectPermalinkDecode,
+  multiSelectPermalinkEncode,
+  multiSelectSnippet,
+  type MultiSelectFramework,
+  type MultiSelectKeyRow,
+  type MultiSelectWarning,
+} from './ms-docs.js';
 import { MsI18n, msInterpolate } from './ms-i18n.js';
 import {
   MultiSelectTypeBuffer,
@@ -55,6 +160,7 @@ import {
   multiSelectIsInsidePress,
   multiSelectLockScroll,
   multiSelectPointerType,
+  multiSelectTouchTarget,
   multiSelectSupportsHover,
   multiSelectTagActions,
   MultiSelectLongPress,
@@ -139,10 +245,29 @@ import {
   type MultiSelectValidateOn,
   type MultiSelectValidator,
 } from './ms-validation.js';
+import {
+  multiSelectColumns,
+  multiSelectGroupOffsets,
+  type MultiSelectGroupLayoutRow,
+  multiSelectFlattenTree,
+  type MultiSelectExpandTrigger,
+  multiSelectSetChildren,
+  type MultiSelectTreeRow,
+} from './ms-nested.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
 let nextId = 0;
+
+/** State handed to a group header template. */
+export interface MultiSelectGroupHeaderContext {
+  key: string;
+  label: string;
+  count: number;
+  total: number;
+  selected: number;
+  collapsed: boolean;
+}
 
 /** State handed to an option template. */
 export interface MultiSelectOptionContext {
@@ -196,6 +321,8 @@ export interface MultiSelectOptionContext {
  * @fires {CustomEvent<{text: string}>} war-input - The search text changed.
  * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A limit blocked a change.
  * @fires {CustomEvent<{action: string, key: string}>} war-before-key-action - A keyboard action is about to run; cancelable.
+ * @fires {CustomEvent<{id: unknown, loading: boolean}>} war-node-loading - A lazy tree node started or finished loading its children.
+ * @fires {CustomEvent<{id: unknown, error: unknown}>} war-load-error - Loading the children of a node failed.
  * @fires {CustomEvent<void>} war-open - The list opened.
  * @fires {CustomEvent<void>} war-close - The list closed.
  * @attr {number} max-tag-count - Show at most this many chips; the rest collapse into a "+n more" button.
@@ -255,6 +382,8 @@ export class WarMultiSelect extends WarElement {
     errorPlacement: { attribute: 'error-placement' },
     errorMessages: { attribute: false },
     validators: { attribute: false },
+    validateDeps: { attribute: false },
+    siblings: { attribute: false },
     asyncValidators: { attribute: false },
     maxSelected: { type: Number, attribute: 'max-selected' },
     minSelected: { type: Number, attribute: 'min-selected' },
@@ -277,9 +406,15 @@ export class WarMultiSelect extends WarElement {
     highlight: { type: Boolean },
     virtualScroll: { type: Boolean, attribute: 'virtual-scroll' },
     itemHeight: { type: Number, attribute: 'item-height' },
+    estimatedOptionHeight: {
+      type: Number,
+      attribute: 'estimated-option-height',
+    },
+    measureOptions: { type: Boolean, attribute: 'measure-options' },
     listHeight: { type: Number, attribute: 'list-height' },
     overscan: { type: Number },
     listScroll: { state: true },
+    columnPath: { state: true },
     dataSource: { attribute: false },
     debounce: { type: Number },
     loadingText: { attribute: 'loading-text' },
@@ -317,6 +452,8 @@ export class WarMultiSelect extends WarElement {
     selectedSort: { attribute: false },
     optionTemplate: { attribute: false },
     optionClass: { attribute: false },
+    groupHeaderTemplate: { attribute: false },
+    groupHeaderClass: { attribute: false },
     failedAvatars: { state: true },
     openOn: { attribute: false },
     applyMode: { reflect: true, attribute: 'apply-mode' },
@@ -340,6 +477,16 @@ export class WarMultiSelect extends WarElement {
     treeData: { attribute: false },
     cascade: { type: Boolean },
     treeStrategy: { attribute: 'tree-strategy' },
+    indentSize: { type: Number, attribute: 'indent-size' },
+    groupHeaderHeight: { type: Number, attribute: 'group-header-height' },
+    groupJumpKeys: { attribute: false },
+    panelLayout: { attribute: 'panel-layout', reflect: true },
+    columnWidth: { type: Number, attribute: 'column-width' },
+    expandTrigger: { attribute: 'expand-trigger' },
+    loadChildren: { attribute: false },
+    loadingNodes: { state: true },
+    failedNodes: { state: true },
+    maxDepth: { type: Number, attribute: 'max-depth' },
     groups: { attribute: false },
     filterPlacement: { attribute: 'filter-placement' },
     createdBadge: { type: Boolean, attribute: 'created-badge' },
@@ -368,6 +515,121 @@ export class WarMultiSelect extends WarElement {
     touchSlop: { type: Number, attribute: 'touch-slop' },
     longPressSelect: { type: Boolean, attribute: 'long-press-select' },
     longPressMs: { type: Number, attribute: 'long-press-ms' },
+    optionHeight: { attribute: false },
+    stickyGroupHeaders: {
+      type: Boolean,
+      attribute: 'sticky-group-headers',
+      reflect: true,
+    },
+    selectionOrder: { type: String, attribute: 'selection-order' },
+    loadThreshold: { type: Number, attribute: 'load-threshold' },
+    hasMore: { type: Boolean, attribute: 'has-more' },
+    totalCount: { type: Number, attribute: 'total-count' },
+    pageCacheSize: { type: Number, attribute: 'page-cache-size' },
+    pagingMode: { type: String, attribute: 'paging-mode' },
+    minQueryLength: { type: Number, attribute: 'min-query-length' },
+    resolveBatchSize: { type: Number, attribute: 'resolve-batch-size' },
+    anchorOnUpdate: { type: Boolean, attribute: 'anchor-on-update' },
+    filterWorker: { type: Boolean, attribute: 'filter-worker' },
+    variant: { type: String, attribute: 'variant', reflect: true },
+    labelPlacement: {
+      type: String,
+      attribute: 'label-placement',
+      reflect: true,
+    },
+    helperText: { type: String, attribute: 'helper-text' },
+    fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
+    prefixText: { type: String, attribute: 'prefix-text' },
+    suffixText: { type: String, attribute: 'suffix-text' },
+    defaultValue: { attribute: false },
+    classNames: { attribute: false },
+    slotStyles: { attribute: false },
+    unstyled: { type: Boolean, attribute: 'unstyled', reflect: true },
+    size: { type: String, attribute: 'size', reflect: true },
+    filterDuringComposition: {
+      type: Boolean,
+      attribute: 'filter-during-composition',
+    },
+    announcePoliteness: { type: String, attribute: 'announce-politeness' },
+    messages: { attribute: false },
+    bidiIsolation: { type: Boolean, attribute: 'bidi-isolation' },
+    tagMaxWidth: { type: Number, attribute: 'tag-max-width' },
+    truncate: { type: String, attribute: 'truncate' },
+    inputDir: { type: String, attribute: 'input-dir' },
+    searchDebounce: { type: Number, attribute: 'search-debounce' },
+    searchMinLength: { type: Number, attribute: 'search-min-length' },
+    scrollEndThreshold: { type: Number, attribute: 'scroll-end-threshold' },
+    unifiedEvents: { type: Boolean, attribute: 'unified-events' },
+    maxReentrantDepth: { type: Number, attribute: 'max-reentrant-depth' },
+    beforeChangeTimeout: { type: Number, attribute: 'before-change-timeout' },
+    persistence: { attribute: false },
+    staleSelection: { type: String, attribute: 'stale-selection' },
+    migrate: { attribute: false },
+    machine: { attribute: false },
+    loop: { type: Boolean, attribute: 'loop' },
+    hydrated: { type: Boolean, attribute: 'hydrated', reflect: true },
+    containment: { type: String, attribute: 'containment', reflect: true },
+    perfMarks: { type: Boolean, attribute: 'perf-marks' },
+    markPrefix: { type: String, attribute: 'mark-prefix' },
+    devWarnings: { type: Boolean, attribute: 'dev-warnings' },
+    emitPerItemEvents: { type: Boolean, attribute: 'emit-per-item-events' },
+    coalesceChanges: { type: Boolean, attribute: 'coalesce-changes' },
+    changeThrottleMs: { type: Number, attribute: 'change-throttle-ms' },
+    prepareIndex: { type: String, attribute: 'prepare-index' },
+    popupStrategy: { type: String, attribute: 'popup-strategy' },
+    modules: { attribute: false },
+    mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
+    breakpointSource: { type: String, attribute: 'breakpoint-source' },
+    panelMode: { type: String, attribute: 'panel-mode' },
+    mobilePanelMode: { type: String, attribute: 'mobile-panel-mode' },
+    fullscreenThreshold: { type: Number, attribute: 'fullscreen-threshold' },
+    mobileSearchAutofocus: {
+      type: String,
+      attribute: 'mobile-search-autofocus',
+    },
+    searchAutofocusThreshold: {
+      type: Number,
+      attribute: 'search-autofocus-threshold',
+    },
+    sheetSnapPoints: { attribute: false },
+    sheetInitialSnap: { type: Number, attribute: 'sheet-initial-snap' },
+    nativeFallback: { type: String, attribute: 'native-fallback' },
+    keyboardAware: { type: Boolean, attribute: 'keyboard-aware' },
+    respectSafeArea: { type: Boolean, attribute: 'respect-safe-area' },
+    closeOnBack: { type: Boolean, attribute: 'close-on-back' },
+    modalityAware: { type: Boolean, attribute: 'modality-aware' },
+    compactPlaceholder: { type: String, attribute: 'compact-placeholder' },
+    compactThreshold: { type: Number, attribute: 'compact-threshold' },
+    fullscreenTitle: { type: String, attribute: 'fullscreen-title' },
+    doneLabel: { type: String, attribute: 'done-label' },
+    mobileFooter: { type: Boolean, attribute: 'mobile-footer' },
+    animation: { type: String, attribute: 'animation' },
+    animationDuration: { type: Number, attribute: 'animation-duration' },
+    preserveStateOnResize: {
+      type: Boolean,
+      attribute: 'preserve-state-on-resize',
+    },
+    tapSlop: { type: Number, attribute: 'tap-slop' },
+    pressDelay: { type: Number, attribute: 'press-delay' },
+    renderMode: { type: String, attribute: 'render-mode' },
+    sanitizer: { attribute: false },
+    cspNonce: { type: String, attribute: 'csp-nonce' },
+    strictData: { type: Boolean, attribute: 'strict-data' },
+    labelFallback: { type: String, attribute: 'label-fallback' },
+    maxSearchLength: { type: Number, attribute: 'max-search-length' },
+    maxLabelLength: { type: Number, attribute: 'max-label-length' },
+    maxOptions: { type: Number, attribute: 'max-options' },
+    ignoreKeyRepeat: { type: Boolean, attribute: 'ignore-key-repeat' },
+    requestTimeoutMs: { type: Number, attribute: 'request-timeout-ms' },
+    validateResponse: { attribute: false },
+    maxPasteTokens: { type: Number, attribute: 'max-paste-tokens' },
+    validateCreate: { attribute: false },
+    createNormalize: { type: Boolean, attribute: 'create-normalize' },
+    diagnostics: { type: Boolean, attribute: 'diagnostics' },
+    errorReporting: { type: String, attribute: 'error-reporting' },
+    pseudoLocalize: { type: Boolean, attribute: 'pseudo-localize' },
+    statusMessages: { type: Boolean, attribute: 'status-messages' },
+    touchReorderDelay: { type: Number, attribute: 'touch-reorder-delay' },
     beforePointerSelect: { attribute: false },
     pinnedValues: { attribute: false },
     canReorder: { attribute: false },
@@ -407,6 +669,8 @@ export class WarMultiSelect extends WarElement {
     filterLocale: { attribute: 'filter-locale' },
     optionsSource: { attribute: false },
     orphans: {},
+    resolveValues: { attribute: false },
+    unresolvedStrategy: { attribute: 'unresolved-strategy' },
     valueMode: { attribute: 'value-mode' },
     loadOn: { attribute: 'load-on' },
     normalizeOption: { attribute: false },
@@ -447,6 +711,108 @@ export class WarMultiSelect extends WarElement {
       }
       :host([hidden]) {
         display: none;
+      }
+      :host [part='base'] {
+        background: var(--war-multiselect-control-bg, var(--war-color-surface));
+        border-color: var(
+          --war-multiselect-control-border,
+          var(--war-color-border)
+        );
+      }
+      :host [part='listbox'] {
+        background: var(--war-multiselect-panel-bg, var(--war-color-surface));
+        border-color: var(
+          --war-multiselect-panel-border,
+          var(--war-color-border)
+        );
+        border-radius: var(
+          --war-multiselect-panel-radius,
+          var(--war-radius-md)
+        );
+      }
+      :host [part~='option'][data-selected] {
+        background: var(
+          --war-multiselect-option-selected-bg,
+          var(--war-color-surface-variant)
+        );
+      }
+      :host([size='sm']) [part='base'] {
+        min-block-size: 1.5rem;
+        font-size: var(--war-font-size-sm);
+      }
+      :host([size='lg']) [part='base'] {
+        min-block-size: 2.75rem;
+        font-size: var(--war-font-size-lg, 1.125rem);
+      }
+      :host([unstyled]) [part]:not([part='spacer']):not([part='window']) {
+        all: revert;
+      }
+      [part='chip-label'][data-truncate] {
+        display: inline-block;
+        max-inline-size: var(--war-ms-tag-max, none);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      :host([unstyled]) {
+        display: inline-block;
+      }
+      :host([containment='layout']) [part='base'] {
+        contain: layout;
+      }
+      :host([containment='strict']) [part='base'] {
+        contain: strict;
+      }
+      :host([data-safe-area]) [part='listbox'] {
+        padding-block-end: env(safe-area-inset-bottom, 0px);
+        padding-block-start: env(safe-area-inset-top, 0px);
+      }
+      [part='native'] {
+        inline-size: 100%;
+        min-block-size: 2.75rem;
+      }
+      :host([full-width]) {
+        display: block;
+        inline-size: 100%;
+      }
+      :host([variant='filled']) [part='base'] {
+        background: var(--war-color-surface-variant);
+        border-color: transparent;
+      }
+      :host([variant='borderless']) [part='base'] {
+        background: transparent;
+        border-color: transparent;
+      }
+      :host([data-focused]) [part='base'] {
+        outline: var(--war-focus-ring-width, 2px)
+          var(--war-focus-ring-style, solid)
+          var(
+            --war-ms-focus-ring,
+            var(--war-focus-ring-color, var(--war-color-focus-ring))
+          );
+        outline-offset: var(--war-focus-ring-offset, 1px);
+      }
+      :host([data-state='invalid']) [part='base'] {
+        border-color: var(
+          --war-ms-invalid-color,
+          var(--war-multiselect-control-border-invalid, var(--war-color-danger))
+        );
+      }
+      :host([disabled]) {
+        opacity: var(--war-ms-disabled-opacity, 0.6);
+      }
+      [part='helper'],
+      [part='prefix'],
+      [part='suffix'] {
+        font-size: var(--war-font-size-sm);
+        opacity: 0.8;
+      }
+      [part='label'][data-placement='floating'] {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: var(--war-space-sm);
+        transform: translateY(-50%);
+        font-size: var(--war-font-size-sm);
       }
       [part='key-help'] {
         inline-size: 100%;
@@ -497,6 +863,10 @@ export class WarMultiSelect extends WarElement {
         outline: 2px solid var(--war-color-focus-ring);
         outline-offset: 2px;
       }
+      [part~='chip'][data-unresolved] {
+        border-style: dashed;
+        opacity: 0.8;
+      }
       [part~='chip'][data-invalid] {
         outline: 2px solid var(--war-color-danger, currentColor);
       }
@@ -533,6 +903,12 @@ export class WarMultiSelect extends WarElement {
         position: absolute;
         inset-block: calc(var(--war-touch-target, 2.75rem) / -2);
         inset-inline: calc(var(--war-touch-target, 2.75rem) / -2);
+      }
+      :host([sticky-group-headers]) [part='group-label'] {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        background: inherit;
       }
       [part='group-label'][data-active] {
         outline: 2px solid var(--war-color-focus-ring);
@@ -939,6 +1315,10 @@ export class WarMultiSelect extends WarElement {
   /** Per-rule message overrides (required, min, max, orphan, or custom keys). */
   declare errorMessages: Record<string, string> | undefined;
   declare validators: MultiSelectValidator[];
+  /** Outside values the validators read; a change re-runs them (A15-F15). */
+  declare validateDeps: readonly unknown[] | undefined;
+  /** Sibling form values handed to validators, merged over the form's own. */
+  declare siblings: Readonly<Record<string, unknown>> | undefined;
   declare asyncValidators: MultiSelectAsyncValidator[];
   touched = false;
   private submitted = false;
@@ -964,9 +1344,15 @@ export class WarMultiSelect extends WarElement {
   declare highlight: boolean;
   declare virtualScroll: boolean;
   declare itemHeight: number;
+  /** Row height assumed before a row is measured; defaults to itemHeight (A09-F25). */
+  declare estimatedOptionHeight: number | undefined;
+  /** Measure rendered rows so variable-height options virtualize without jumps. */
+  declare measureOptions: boolean;
+  private axisCache: { key: string; axis: VirtualAxis } | undefined;
   declare listHeight: number;
   declare overscan: number;
   declare private listScroll: number;
+  declare private columnPath: unknown[];
   declare selectAll: boolean;
   declare allowCreate: boolean;
   declare selectAllText: string;
@@ -1000,6 +1386,12 @@ export class WarMultiSelect extends WarElement {
   hiddenResultCount = 0;
   /** What happens to selected values missing after the options change. */
   declare orphans: 'keep' | 'drop' | 'flag';
+  /** Looks up labels for selected values that are not loaded (A10-F20). */
+  declare resolveValues: MultiSelectResolveValues | undefined;
+  /** What to do with ids the resolver reports missing: keep, flag or drop. */
+  declare unresolvedStrategy: MultiSelectUnresolvedStrategy;
+  /** Selected values that could not be resolved, with the reason. */
+  unresolved: ReadonlyMap<unknown, MultiSelectUnresolvedReason> = new Map();
   /** 'value' emits resolved values; 'option' emits the original option objects in `options` of the change event. */
   declare valueMode: 'value' | 'option';
   /** When an options factory first runs. */
@@ -1055,6 +1447,210 @@ export class WarMultiSelect extends WarElement {
   declare longPressSelect: boolean;
   /** Milliseconds of a long-press (A13-F10, F11). */
   declare longPressMs: number;
+  /** Hold time before a touch pointer lifts a tag for reordering (A13-F13). */
+  declare touchReorderDelay: number;
+  /** Per-option height in px used instead of measuring (A11-F03); needs measureOptions. */
+  declare optionHeight: ((label: string, index: number) => number) | undefined;
+  /** Pins the current group header while scrolling (A11-F04). */
+  declare stickyGroupHeaders: boolean;
+  /** Order of the committed value: insertion or option order (A11-F08). */
+  declare selectionOrder: 'insertion' | 'option';
+  /** Rows from the loaded end that trigger load-more (A11-F10). */
+  declare loadThreshold: number;
+  /** Whether the source has more rows to load (A11-F10). */
+  declare hasMore: boolean;
+  /** Known total rows of a remote list (A11-F10). */
+  declare totalCount: number | undefined;
+  /** Pages kept loaded before the least recent is evicted (A11-F11). */
+  declare pageCacheSize: number;
+  /** How remote pages are requested (A11-F11). */
+  declare pagingMode: 'sequential' | 'random';
+  /** Shortest query that reaches the data source (A11-F12). */
+  declare minQueryLength: number;
+  /** Missing values resolved per request (A11-F16). */
+  declare resolveBatchSize: number;
+  /** Keeps the first visible row in place when options change (A11-F22). */
+  declare anchorOnUpdate: boolean;
+  /** Filters large lists in time slices off the input path (A11-F14). */
+  declare filterWorker: boolean;
+  /** Surface of the field (A16-F05). */
+  declare variant: 'outlined' | 'filled' | 'borderless';
+  /** Where the visible label sits (A16-F08). */
+  declare labelPlacement: 'top' | 'floating' | 'inline';
+  /** Text under the field, replaced by the error (A16-F09). */
+  declare helperText: string;
+  /** Fills the container width (A16-F14). */
+  declare fullWidth: boolean;
+  /** Text or glyph before the chips (A16-F12). */
+  declare prefixText: string;
+  /** Text or glyph after the input (A16-F12). */
+  declare suffixText: string;
+  /** Value restored by resetToDefault() and form reset (A16-F24). */
+  declare defaultValue: readonly unknown[] | undefined;
+  /** Extra classes per slot, static or state-aware (A17-F14, F16). */
+  declare classNames:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  /** Style declarations per slot (A17-F15). */
+  declare slotStyles:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  /** Drops the built-in look so only structure remains (A17-F19). */
+  declare unstyled: boolean;
+  /** Height and type scale (A17-F09). */
+  declare size: 'sm' | 'md' | 'lg';
+  /** Filter while an IME composition is open (A18-F11). */
+  declare filterDuringComposition: boolean;
+  /** aria-live level of the status region (A18-F07). */
+  declare announcePoliteness: 'polite' | 'assertive';
+  /** Overrides for announcement texts, with {name} placeholders (A18-F07). */
+  declare messages: Readonly<Record<string, string>> | undefined;
+  /** Wraps chip labels in bdi so mixed-direction text cannot reorder neighbours (A18-F17). */
+  declare bidiIsolation: boolean;
+  /** Maximum chip label width in px; 0 means unlimited (A18-F18). */
+  declare tagMaxWidth: number;
+  /** How a long chip label is cut (A18-F18). */
+  declare truncate: 'end' | 'middle' | 'none';
+  /** Direction of the typed text (A18-F19). */
+  declare inputDir: 'auto' | 'inherit';
+  /** Milliseconds before the search event fires (A19-F10). */
+  declare searchDebounce: number;
+  /** Shortest query that fires search (A19-F10). */
+  declare searchMinLength: number;
+  /** Pixels from the list end that fire scroll-end (A19-F17). */
+  declare scrollEndThreshold: number;
+  /** Also dispatch war-event with a common envelope for every event (A19-F03). */
+  declare unifiedEvents: boolean;
+  /** Nested change events allowed before reentrancy-error (A19-F26). */
+  declare maxReentrantDepth: number;
+  /** Milliseconds an async confirmation may take (A19-F06). */
+  declare beforeChangeTimeout: number;
+  /** Where and how the state survives a reload (A20-F19). */
+  declare persistence:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  /** What refresh() does with selected values the data no longer has (A20-F12). */
+  declare staleSelection: 'keep' | 'flag' | 'remove';
+  /** Upgrades older snapshots in setState (A20-F18). */
+  declare migrate:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  /** Shared headless machine this field reports to (A20-F27). */
+  declare machine: MultiSelectMachine | undefined;
+  /** moveActive wraps at the ends (A20-F11). */
+  declare loop: boolean;
+  /** Set once the field has rendered on the client (A21-F18). */
+  declare hydrated: boolean;
+  /** CSS containment of the field (A22-F09). */
+  declare containment: 'none' | 'layout' | 'strict';
+  /** Records performance marks and measures for open, filter and change (A22-F20). */
+  declare perfMarks: boolean;
+  /** Prefix of the performance mark names (A22-F20). */
+  declare markPrefix: string;
+  /** Lists performance advisories for the current configuration (A22-F21). */
+  declare devWarnings: boolean;
+  /** Also emit tag-add and tag-remove per changed value (A22-F14). */
+  declare emitPerItemEvents: boolean;
+  /** Merges rapid changes into one event after changeThrottleMs (A22-F15). */
+  declare coalesceChanges: boolean;
+  /** Window used by coalesceChanges (A22-F15). */
+  declare changeThrottleMs: number;
+  /** When the search index is warmed up (A22-F16). */
+  declare prepareIndex: 'eager' | 'idle' | 'lazy';
+  /** How the popup is created and kept (A22-F19). */
+  declare popupStrategy: 'lazy' | 'eager' | 'keepAlive';
+  /** Loaders of optional modules fetched on demand (A22-F05). */
+  declare modules: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  /** Width at or below which the field counts as mobile (A23-F01). */
+  declare mobileBreakpoint: number;
+  /** What the breakpoint is measured against (A23-F01). */
+  declare breakpointSource: 'viewport' | 'container';
+  /** Dropdown, sheet or fullscreen, or auto (A23-F06). */
+  declare panelMode: 'auto' | MultiSelectPanelMode;
+  /** Mode auto picks on mobile (A23-F06). */
+  declare mobilePanelMode: MultiSelectPanelMode;
+  /** Option count above which auto goes fullscreen on mobile (A23-F06). */
+  declare fullscreenThreshold: number;
+  /** Whether opening focuses the search on mobile (A23-F11). */
+  declare mobileSearchAutofocus: 'always' | 'never' | 'auto';
+  /** Option count from which auto focuses the search (A23-F11). */
+  declare searchAutofocusThreshold: number;
+  /** Sheet heights as viewport fractions (A23-F07). */
+  declare sheetSnapPoints: readonly number[];
+  /** Index of the snap point the sheet opens at (A23-F07). */
+  declare sheetInitialSnap: number;
+  /** Use a native multiple select (A23-F15). */
+  declare nativeFallback: 'never' | 'mobile' | 'always';
+  /** Keeps the panel above the on-screen keyboard (A23-F10). */
+  declare keyboardAware: boolean;
+  /** Pads the panel by the device safe-area insets (A23-F12). */
+  declare respectSafeArea: boolean;
+  /** The browser Back action closes the panel (A23-F14). */
+  declare closeOnBack: boolean;
+  /** Resolves the panel mode from the last input modality (A23-F24). */
+  declare modalityAware: boolean;
+  /** Shorter placeholder for narrow fields (A23-F20). */
+  declare compactPlaceholder: string;
+  /** Width under which the compact placeholder shows (A23-F20). */
+  declare compactThreshold: number;
+  /** Title of the fullscreen panel header (A23-F08). */
+  declare fullscreenTitle: string;
+  /** Label of the fullscreen Done action (A23-F08). */
+  declare doneLabel: string;
+  /** Sticky footer with Clear and Apply in the panel (A23-F19). */
+  declare mobileFooter: boolean;
+  /** Panel animation, auto follows reduced motion (A23-F21). */
+  declare animation: 'auto' | 'full' | 'fade' | 'none';
+  /** Panel animation length in ms (A23-F21). */
+  declare animationDuration: number;
+  /** Keeps staged selection and scroll through resize and rotation (A23-F17). */
+  declare preserveStateOnResize: boolean;
+  /** Movement in px under which a touch is a tap (A23-F18). */
+  declare tapSlop: number;
+  /** Milliseconds a touch must stay down to count (A23-F18). */
+  declare pressDelay: number;
+  /** Whether templates produce text or sanitized HTML (A24-F05). */
+  declare renderMode: 'text' | 'html';
+  /** Required to use renderMode html (A24-F05). */
+  declare sanitizer: ((html: string) => string) | undefined;
+  /** Nonce for stylesheets the field injects (A24-F08). */
+  declare cspNonce: string;
+  /** Treat malformed data as an error instead of repairing it (A24-F09). */
+  declare strictData: boolean;
+  /** What shows when an option has no label (A24-F11). */
+  declare labelFallback: 'value' | 'placeholder' | 'skip';
+  /** Longest search text accepted; 0 is unlimited (A24-F13). */
+  declare maxSearchLength: number;
+  /** Longest option label shown; 0 is unlimited (A24-F13). */
+  declare maxLabelLength: number;
+  /** Most options accepted; 0 is unlimited (A24-F13). */
+  declare maxOptions: number;
+  /** Ignores repeated keydown events from a held key (A24-F16). */
+  declare ignoreKeyRepeat: boolean;
+  /** Remote requests time out after this many ms; 0 is never (A24-F20). */
+  declare requestTimeoutMs: number;
+  /** Checks a remote response before it is used (A24-F21). */
+  declare validateResponse: ((response: unknown) => boolean) | undefined;
+  /** Most values taken from one paste (A24-F22). */
+  declare maxPasteTokens: number;
+  /** Accepts, rejects or rewrites created text (A24-F23). */
+  declare validateCreate: ((text: string) => boolean | string) | undefined;
+  /** NFC-normalizes created text and strips control characters (A24-F23). */
+  declare createNormalize: boolean;
+  /** Emits security-warning events for risky configuration (A24-F26). */
+  declare diagnostics: boolean;
+  /** How often a throwing callback is reported (A24-F25). */
+  declare errorReporting: 'once' | 'every' | 'silent';
+  /** Shows built-in texts pseudo-localized to expose clipping (A25-F16). */
+  declare pseudoLocalize: boolean;
+  /** Whether selection changes are announced through the status region (A26-F08). */
+  declare statusMessages: boolean;
+  private touchLift = -1;
+  private readonly touchTimer = new MultiSelectLongPress();
   /** Pointer hook that can veto a pending selection by returning false (A13-F24). */
   declare beforePointerSelect:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
@@ -1141,6 +1737,28 @@ export class WarMultiSelect extends WarElement {
   /** Checking a parent checks its descendants. */
   declare cascade: boolean;
   declare treeStrategy: MultiSelectTreeStrategy;
+  /** Left padding per tree level in px. */
+  declare indentSize: number;
+  /** Height of a group header row in px, used to place groups in a long list. */
+  declare groupHeaderHeight: number;
+  /** Keys that jump to the previous and next group; off when undefined. */
+  declare groupJumpKeys: readonly [string, string] | undefined;
+  /** Panel layout of a tree: one indented list or cascading columns. */
+  declare panelLayout: 'list' | 'columns';
+  /** Width of one cascading column in px. */
+  declare columnWidth: number;
+  /** What opens the next column: click or hover. */
+  declare expandTrigger: MultiSelectExpandTrigger;
+  /** Loads the children of a tree node on first expand. */
+  declare loadChildren:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  /** Ids of nodes whose children are loading. */
+  declare loadingNodes: ReadonlySet<unknown>;
+  /** Ids of nodes whose last child load failed. */
+  declare failedNodes: ReadonlySet<unknown>;
+  /** Deepest tree level that is shown; deeper children are cut. */
+  declare maxDepth: number;
   /** Custom bulk commands shown in the toolbar. */
   declare commands: readonly MultiSelectCommand[];
   /** Show a toolbar with the selection count and commands when anything is selected. */
@@ -1180,6 +1798,11 @@ export class WarMultiSelect extends WarElement {
   /** Replaces the row content; the element keeps role, state and indicator. */
   declare optionTemplate:
     ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  /** Replaces the label of a group header; the header keeps its role, toggle and badge. */
+  declare groupHeaderTemplate:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  /** Extra class on a group header, by group key. */
+  declare groupHeaderClass: ((key: string) => string | undefined) | undefined;
   declare optionClass: ((item: unknown) => string | undefined) | undefined;
   declare failedAvatars: ReadonlySet<string>;
   private openSnapshot: ReadonlySet<unknown> | undefined;
@@ -1322,6 +1945,8 @@ export class WarMultiSelect extends WarElement {
     this.errorPlacement = 'below';
     this.errorMessages = undefined;
     this.validators = [];
+    this.validateDeps = undefined;
+    this.siblings = undefined;
     this.asyncValidators = [];
     this.maxSelected = undefined;
     this.minSelected = undefined;
@@ -1336,9 +1961,12 @@ export class WarMultiSelect extends WarElement {
     this.highlight = false;
     this.virtualScroll = false;
     this.itemHeight = 32;
+    this.estimatedOptionHeight = undefined;
+    this.measureOptions = false;
     this.listHeight = 320;
     this.overscan = 5;
     this.listScroll = 0;
+    this.columnPath = [];
     this.selectAll = false;
     this.allowCreate = false;
     this.selectAllText = 'Select all';
@@ -1380,6 +2008,8 @@ export class WarMultiSelect extends WarElement {
     this.selectedSort = 'insertion';
     this.optionTemplate = undefined;
     this.optionClass = undefined;
+    this.groupHeaderTemplate = undefined;
+    this.groupHeaderClass = undefined;
     this.failedAvatars = new Set();
     this.openOn = ['click', 'type'];
     this.applyMode = 'immediate';
@@ -1399,6 +2029,16 @@ export class WarMultiSelect extends WarElement {
     this.treeData = [];
     this.cascade = true;
     this.treeStrategy = 'leaves';
+    this.indentSize = 16;
+    this.groupHeaderHeight = 28;
+    this.groupJumpKeys = undefined;
+    this.panelLayout = 'list';
+    this.columnWidth = 200;
+    this.expandTrigger = 'click';
+    this.loadChildren = undefined;
+    this.loadingNodes = new Set();
+    this.failedNodes = new Set();
+    this.maxDepth = Infinity;
     this.groups = [];
     this.filterPlacement = 'input';
     this.createdBadge = false;
@@ -1425,6 +2065,101 @@ export class WarMultiSelect extends WarElement {
     this.touchSlop = 10;
     this.longPressSelect = false;
     this.longPressMs = 500;
+    this.touchReorderDelay = 400;
+    this.statusMessages = true;
+    this.pseudoLocalize = false;
+    this.errorReporting = 'every';
+    this.diagnostics = false;
+    this.createNormalize = true;
+    this.validateCreate = undefined;
+    this.maxPasteTokens = 200;
+    this.validateResponse = undefined;
+    this.requestTimeoutMs = 0;
+    this.ignoreKeyRepeat = true;
+    this.maxOptions = 0;
+    this.maxLabelLength = 0;
+    this.maxSearchLength = 200;
+    this.labelFallback = 'value';
+    this.strictData = false;
+    this.cspNonce = '';
+    this.sanitizer = undefined;
+    this.renderMode = 'text';
+    this.pressDelay = 0;
+    this.tapSlop = 10;
+    this.preserveStateOnResize = true;
+    this.animationDuration = 150;
+    this.animation = 'auto';
+    this.mobileFooter = false;
+    this.doneLabel = 'Done';
+    this.fullscreenTitle = '';
+    this.compactThreshold = 240;
+    this.compactPlaceholder = '';
+    this.modalityAware = false;
+    this.closeOnBack = false;
+    this.respectSafeArea = false;
+    this.keyboardAware = false;
+    this.nativeFallback = 'never';
+    this.sheetInitialSnap = 0;
+    this.sheetSnapPoints = [0.5, 0.95];
+    this.searchAutofocusThreshold = 20;
+    this.mobileSearchAutofocus = 'auto';
+    this.fullscreenThreshold = 200;
+    this.mobilePanelMode = 'sheet';
+    this.panelMode = 'auto';
+    this.breakpointSource = 'viewport';
+    this.mobileBreakpoint = 640;
+    this.modules = undefined;
+    this.popupStrategy = 'lazy';
+    this.prepareIndex = 'lazy';
+    this.changeThrottleMs = 50;
+    this.coalesceChanges = false;
+    this.emitPerItemEvents = false;
+    this.devWarnings = false;
+    this.markPrefix = 'war-ms';
+    this.perfMarks = false;
+    this.containment = 'none';
+    this.hydrated = false;
+    this.loop = false;
+    this.machine = undefined;
+    this.migrate = undefined;
+    this.staleSelection = 'keep';
+    this.persistence = undefined;
+    this.beforeChangeTimeout = 5000;
+    this.maxReentrantDepth = 5;
+    this.unifiedEvents = false;
+    this.scrollEndThreshold = 48;
+    this.searchMinLength = 0;
+    this.searchDebounce = 300;
+    this.inputDir = 'inherit';
+    this.truncate = 'end';
+    this.tagMaxWidth = 0;
+    this.bidiIsolation = true;
+    this.messages = undefined;
+    this.announcePoliteness = 'polite';
+    this.filterDuringComposition = true;
+    this.size = 'md';
+    this.unstyled = false;
+    this.slotStyles = undefined;
+    this.classNames = undefined;
+    this.defaultValue = undefined;
+    this.suffixText = '';
+    this.prefixText = '';
+    this.fullWidth = false;
+    this.helperText = '';
+    this.labelPlacement = 'top';
+    this.variant = 'outlined';
+    this.filterWorker = false;
+    this.anchorOnUpdate = false;
+    this.resolveBatchSize = 100;
+    this.minQueryLength = 0;
+    this.pagingMode = 'sequential';
+    this.pageCacheSize = 10;
+    this.totalCount = undefined;
+    this.hasMore = false;
+    this.loadThreshold = 5;
+    this.selectionOrder = 'insertion';
+    this.stickyGroupHeaders = false;
+    this.optionHeight = undefined;
     this.beforePointerSelect = undefined;
     this.pinnedValues = [];
     this.canReorder = undefined;
@@ -1458,6 +2193,8 @@ export class WarMultiSelect extends WarElement {
     this.optionsSource = undefined;
     this.addEventListener('focusin', () => this.ensureLoaded('focus'));
     this.orphans = 'keep';
+    this.resolveValues = undefined;
+    this.unresolvedStrategy = 'flag';
     this.valueMode = 'value';
     this.loadOn = 'immediate';
     this.normalizeOption = undefined;
@@ -1699,6 +2436,96 @@ export class WarMultiSelect extends WarElement {
     return n ? multiSelectNodeState(n, this.model.values) : 'none';
   }
 
+  /** Loads the children of a lazy node once; fires node-loading and load-error (F20). */
+  async expandNode(id: unknown): Promise<boolean> {
+    const node = multiSelectFindNode(this.treeData, id);
+    const load = this.loadChildren;
+    if (!node || !load || node.children || this.loadingNodes.has(id))
+      return false;
+    this.loadingNodes = new Set([...this.loadingNodes, id]);
+    this.failedNodes = new Set([...this.failedNodes].filter((n) => n !== id));
+    this.emit('node-loading', { id, loading: true });
+    try {
+      const kids = await load(node);
+      this.treeData = multiSelectSetChildren(this.treeData, id, kids);
+      return true;
+    } catch (error) {
+      this.failedNodes = new Set([...this.failedNodes, id]);
+      this.emit('load-error', { id, error });
+      return false;
+    } finally {
+      this.loadingNodes = new Set(
+        [...this.loadingNodes].filter((n) => n !== id),
+      );
+      this.emit('node-loading', { id, loading: false });
+    }
+  }
+
+  /** Columns for the cascading layout along an open path (F21). */
+  columns(path: readonly unknown[] = []): MultiSelectNode[][] {
+    return multiSelectColumns(this.treeData, path);
+  }
+
+  /** Moves the active option to the first enabled option of the next or previous group (F22). */
+  jumpGroup(direction: 1 | -1): boolean {
+    const keys = this.kbGroupKeys();
+    if (!this.groupRows || keys.length === 0) return false;
+    const current = this.results[this.tracker.index];
+    const here = current
+      ? keys.findIndex((k) => this.kbGroupOptions(k).includes(current))
+      : -1;
+    for (
+      let i =
+        here < 0 ? (direction === 1 ? 0 : keys.length - 1) : here + direction;
+      i >= 0 && i < keys.length;
+      i += direction
+    ) {
+      const first = this.kbGroupOptions(keys[i] ?? '').find((o) => !o.disabled);
+      if (first) {
+        this.activate(this.results.indexOf(first));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Top offset in px of every group in the list, from itemHeight and groupHeaderHeight (F24). */
+  groupOffsets(): ReadonlyMap<string, number> {
+    const rows: MultiSelectGroupLayoutRow[] = [];
+    for (const r of this.groupRows ?? []) {
+      if (r.type === 'header') rows.push({ type: 'header', key: r.key });
+      else if (r.type === 'option') rows.push({ type: 'option', key: '' });
+    }
+    return multiSelectGroupOffsets(
+      rows,
+      this.itemHeight,
+      this.groupHeaderHeight,
+    );
+  }
+
+  /** Scrolls the list so the group header is at the top; false for an unknown key. */
+  scrollToGroup(key: string): boolean {
+    const top = this.groupOffsets().get(key);
+    if (top === undefined) return false;
+    const list = this.shadowRoot?.querySelector('[part=listbox]');
+    if (list) list.scrollTop = top;
+    this.listScroll = top;
+    return true;
+  }
+
+  /** Tries the child load of a failed node again. */
+  retryLoadChildren(id: unknown): Promise<boolean> {
+    return this.expandNode(id);
+  }
+
+  /** Tree rows with depth and indent, cut at maxDepth (F16). */
+  treeRows(): readonly MultiSelectTreeRow[] {
+    return multiSelectFlattenTree(this.treeData, {
+      indentSize: this.indentSize,
+      maxDepth: this.maxDepth,
+    });
+  }
+
   /** Selection as emitted per treeStrategy (F19). */
   treeValue(): readonly unknown[] {
     return multiSelectTreeOutput(
@@ -1920,6 +2747,1114 @@ export class WarMultiSelect extends WarElement {
     return ok;
   }
 
+  /** Index of the tag currently lifted by a touch long-press, or -1 (A13-F13). */
+  get touchLifted(): number {
+    return this.touchLift;
+  }
+
+  /** Lifts a tag as the long-press would; also the entry for a Reorder mode button. */
+  liftTag(index: number): boolean {
+    if (!this.reorderable || index < 0 || index >= this.model.values.length)
+      return false;
+    this.touchLift = index;
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Drops the lifted tag at the chip nearest x, or restores the order. */
+  dropLifted(x: number | undefined, commit = true): boolean {
+    this.touchTimer.cancel();
+    const from = this.touchLift;
+    this.touchLift = -1;
+    this.requestUpdate();
+    if (from < 0 || !commit || x === undefined) return false;
+    const chips = [...this.renderRoot.querySelectorAll('[part~=chip]')];
+    const to = multiSelectTouchTarget(
+      chips.map((c) => {
+        const r = c.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      }),
+      x,
+    );
+    return to >= 0 && to !== from ? this.moveValue(from, to) : false;
+  }
+
+  private touchMove(e: PointerEvent): void {
+    this.lastTouchX = e.clientX;
+    // Moving before pickup cancels it so the strip scrolls normally.
+    if (this.touchLift < 0 && this.touchTimer.pending) {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6)
+        this.touchTimer.cancel();
+    }
+  }
+
+  private touchEnd(commit: boolean): void {
+    this.touchTimer.cancel();
+    if (this.touchLift >= 0)
+      this.dropLifted(commit ? this.lastTouchX : undefined, commit);
+  }
+
+  private lastTouchX: number | undefined;
+
+  private selectedKeys:
+    { src: readonly unknown[]; set: MultiSelectKeySet } | undefined;
+  private pagesCache: MultiSelectPageCache | undefined;
+  private loadedMarker = -1;
+
+  /** Selected values in option order instead of insertion order (A11-F08). */
+  orderedValue(): readonly unknown[] {
+    if (this.selectionOrder !== 'option') return this.model.values;
+    const rank = new Map(
+      this.results.map((o, i) => [this.optionModel.committedOf(o), i]),
+    );
+    return [...this.model.values].sort(
+      (a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity),
+    );
+  }
+
+  /** Constant-time check of whether a value is selected (A11-F08). */
+  isSelected(value: unknown): boolean {
+    const src = this.model.values;
+    if (this.selectedKeys?.src !== src)
+      this.selectedKeys = { src, set: new MultiSelectKeySet(src) };
+    return this.selectedKeys.set.has(value);
+  }
+
+  /** Page cache with per-page state for remote lists (A11-F11). */
+  get pageCache(): MultiSelectPageCache {
+    if (!this.pagesCache)
+      this.pagesCache = new MultiSelectPageCache(this.pageCacheSize, (page) =>
+        this.emit('page-evict', { page }),
+      );
+    this.pagesCache.capacity = this.pageCacheSize;
+    return this.pagesCache;
+  }
+
+  /** Announces that the user is near the loaded end (A11-F10); returns whether it fired. */
+  checkLoadMore(lastVisible: number): boolean {
+    const loaded = this.results.length;
+    if (
+      !multiSelectLoadMoreNeeded(
+        lastVisible,
+        loaded,
+        this.loadThreshold,
+        this.hasMore,
+        this.totalCount,
+      ) ||
+      this.loadedMarker === loaded
+    )
+      return false;
+    this.loadedMarker = loaded;
+    this.emit('load-more', { offset: loaded, total: this.totalCount });
+    return true;
+  }
+
+  /** Asks the host to retry the failed remote load, keeping the scroll position (A11-F17). */
+  retryLoad(): void {
+    this.loadedMarker = -1;
+    this.emit('retry-load', { offset: this.results.length });
+  }
+
+  /** Indexes of options whose label contains the query, computed in time slices (A11-F14). */
+  async filterOffThread(query: string): Promise<number[]> {
+    return multiSelectFilterChunked(
+      this.results.map((o) => o.label),
+      query,
+    );
+  }
+
+  /** Single resolved state with precedence disabled, readonly, loading, invalid, focused, filled (A16-F19). */
+  get uiState(): string {
+    if (this.disabled) return 'disabled';
+    if (this.readonly) return 'readonly';
+    if (this.source?.state === 'loading' || this.asyncRunner.pending)
+      return 'loading';
+    if (this.errorsVisible) return 'invalid';
+    if (this.focused) return 'focused';
+    return this.model.values.length > 0 ? 'filled' : 'default';
+  }
+
+  /** Restores defaultValue and clears touched and dirty (A16-F24). */
+  resetToDefault(): void {
+    this.model.setValue([...(this.defaultValue ?? [])], { force: true });
+    this.markAsPristine();
+  }
+
+  /** Token manifest for the theme editor and contrast checker (A17-F27). */
+  tokenManifest(): readonly MultiSelectToken[] {
+    return MULTI_SELECT_TOKENS;
+  }
+
+  /** WCAG contrast ratio of two colours given as 0-255 channels (A17-F27). */
+  contrastOf(
+    fg: readonly [number, number, number],
+    bg: readonly [number, number, number],
+  ): number {
+    return multiSelectContrast(fg, bg);
+  }
+
+  /** State and per-part prop bags for a custom UI built on the field (A17-F20). */
+  headlessState(): {
+    isOpen: boolean;
+    activeIndex: number;
+    selected: readonly unknown[];
+    options: {
+      id: string;
+      label: string;
+      selected: boolean;
+      active: boolean;
+    }[];
+  } {
+    return {
+      isOpen: this.open,
+      activeIndex: this.tracker.index,
+      selected: this.model.values,
+      options: this.results.map((o, i) => ({
+        id: `${this.uid}-opt-${o.id}`,
+        label: o.label,
+        selected: this.isSelected(this.optionModel.committedOf(o)),
+        active: i === this.tracker.index,
+      })),
+    };
+  }
+
+  /** Applies classNames and slotStyles to the rendered parts (A17-F14, F15, F16). */
+  private applySlots(): void {
+    const classes = this.classNames;
+    const styles = this.slotStyles;
+    if (!classes && !styles) return;
+    const slots = new Set([
+      ...Object.keys(classes ?? {}),
+      ...Object.keys(styles ?? {}),
+    ]);
+    for (const slot of slots) {
+      const part = MULTI_SELECT_SLOT_PARTS[slot];
+      if (!part) continue;
+      const nodes = this.renderRoot.querySelectorAll<HTMLElement>(
+        `[part~="${part}"]`,
+      );
+      nodes.forEach((node, index) => {
+        const state: MultiSelectSlotState = {
+          index,
+          selected: node.hasAttribute('data-selected'),
+          active: node.getAttribute('part')?.includes('active') === true,
+          disabled: node.hasAttribute('data-disabled'),
+        };
+        const cls = multiSelectSlotValue(classes?.[slot], state)
+          .split(/\s+/)
+          .filter(Boolean);
+        if (cls.length) node.classList.add(...cls);
+        const decl = styles?.[slot];
+        if (decl)
+          for (const [k, v] of Object.entries(decl))
+            node.style.setProperty(k, v);
+      });
+    }
+  }
+
+  private silent = false;
+  private changeDepth = 0;
+  private lastActive = -2;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private searchAbort: AbortController | undefined;
+  private requestId = 0;
+  private lastQuery = '';
+  private lastScrollEnd = -1;
+  private readyFired = false;
+  private pendingChange: readonly unknown[] | undefined;
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const ok = super.emit(name, detail, options);
+    if (this.unifiedEvents && name !== 'event')
+      super.emit('event', {
+        type: `war-${name}`,
+        source: 'war-multi-select',
+        timestamp: Date.now(),
+        target: this,
+        payload: detail,
+      });
+    return ok;
+  }
+
+  /** Text of an announcement from `messages` or the default, with {name} filled in (A18-F07). */
+  message(
+    key: string,
+    fallback: string,
+    params: Record<string, string | number> = {},
+  ): string {
+    return msInterpolate(this.messages?.[key] ?? fallback, params, this.locale);
+  }
+
+  /** Speaks a message through the status region at announcePoliteness (A18-F07). */
+  announceText(text: string): void {
+    this.announcement = text;
+    this.lastLogged = text;
+    this.announcementLog.add(text);
+    this.emit('announce', { text, politeness: this.announcePoliteness });
+    this.requestUpdate();
+  }
+
+  /** Resolves once the field has rendered with its initial options (A19-F23). */
+  whenReady(): Promise<void> {
+    return this.updateComplete.then(() => undefined);
+  }
+
+  /** Sets the value without emitting change (A19-F21). */
+  setValueSilently(values: readonly unknown[]): void {
+    this.silent = true;
+    try {
+      this.model.setValue([...values], { force: true, reason: 'api' });
+    } finally {
+      this.silent = false;
+    }
+  }
+
+  /** Runs several edits and emits one change with batched=true and the operations (A19-F22). */
+  batch(run: () => void): void {
+    const previous = [...this.model.values];
+    this.silent = true;
+    try {
+      run();
+    } catch (error) {
+      this.model.setValue(previous, { force: true, reason: 'api' });
+      throw error;
+    } finally {
+      this.silent = false;
+    }
+    const value = [...this.model.values];
+    const operations = [
+      ...value
+        .filter((v) => !previous.includes(v))
+        .map((v) => ({ op: 'add', value: v })),
+      ...previous
+        .filter((v) => !value.includes(v))
+        .map((v) => ({ op: 'remove', value: v })),
+    ];
+    this.emit('change', {
+      value,
+      added: operations.filter((o) => o.op === 'add').map((o) => o.value),
+      removed: operations.filter((o) => o.op === 'remove').map((o) => o.value),
+      reason: 'api',
+      batched: true,
+      transaction: ++this.txCounter,
+      operations,
+    });
+  }
+
+  /** Applies a new value after an async confirmation; resolves false when refused or late (A19-F06). */
+  async requestChange(
+    values: readonly unknown[],
+    confirm: (proposed: readonly unknown[]) => Promise<boolean>,
+  ): Promise<boolean> {
+    this.pendingChange = values;
+    this.toggleAttribute('data-pending-change', true);
+    this.emit('change-pending', { proposed: [...values] });
+    let ok = false;
+    try {
+      ok = await Promise.race([
+        confirm(values),
+        new Promise<boolean>((r) =>
+          setTimeout(() => r(false), this.beforeChangeTimeout),
+        ),
+      ]);
+    } catch {
+      ok = false;
+    }
+    this.pendingChange = undefined;
+    this.toggleAttribute('data-pending-change', false);
+    if (ok) this.model.setValue([...values], { force: true, reason: 'api' });
+    return ok;
+  }
+
+  private fireSearch(query: string): void {
+    this.emit('search-input', { query });
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      if (query.trim().length < this.searchMinLength) return;
+      this.searchAbort?.abort();
+      this.searchAbort = new AbortController();
+      this.emit('search', {
+        query,
+        previousQuery: this.lastQuery,
+        signal: this.searchAbort.signal,
+        requestId: ++this.requestId,
+      });
+      this.lastQuery = query;
+    }, this.searchDebounce);
+  }
+
+  private checkScrollEnd(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    if (!list) return;
+    const left = list.scrollHeight - list.scrollTop - list.clientHeight;
+    const loaded = this.results.length;
+    if (left <= this.scrollEndThreshold && this.lastScrollEnd !== loaded) {
+      this.lastScrollEnd = loaded;
+      this.emit('scroll-end', { loadedCount: loaded });
+    }
+  }
+
+  private destroyed = false;
+  private persistReady = false;
+  private txCounter = 0;
+  private storeCache:
+    MultiSelectStore<ReturnType<WarMultiSelect['storeState']>> | undefined;
+  /** Snapshot schema this build writes (A20-F17). */
+  static readonly schemaVersion = 2;
+
+  /** Discovery handle: version, readiness and the public method names (A20-F01). */
+  get api(): {
+    version: string;
+    isReady: () => boolean;
+    methods: readonly string[];
+  } {
+    return {
+      version: '1',
+      isReady: () => this.readyFired,
+      methods: [
+        'show',
+        'hide',
+        'clear',
+        'selectRange',
+        'scrollToOption',
+        'setSearchQuery',
+        'getSearchQuery',
+        'moveActive',
+        'setActiveOption',
+        'getActiveOption',
+        'refresh',
+        'getState',
+        'setState',
+        'batch',
+        'subscribe',
+        'destroy',
+      ],
+    };
+  }
+
+  /** Whether destroy() ran (A20-F28). */
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
+
+  /** Aborts pending work and detaches; later calls are no-ops (A20-F28). */
+  destroy(options: { flush?: boolean } = {}): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    if (options.flush) this.persistNow();
+    this.searchAbort?.abort();
+    clearTimeout(this.searchTimer);
+    for (const c of this.pendingControllers.values()) c.abort();
+    this.emit('destroy', { flushed: options.flush === true });
+    this.teardownSource();
+  }
+
+  /** Sets the value, optionally without emitting change (A20-F14). */
+  setValue(
+    values: readonly unknown[],
+    options: { silent?: boolean } = {},
+  ): void {
+    if (this.destroyed) return;
+    if (options.silent) this.setValueSilently(values);
+    else this.model.setValue([...values], { force: true, reason: 'api' });
+  }
+
+  /** Writes the search text; immediate skips the debounce, openOnQuery opens the list (A20-F09). */
+  setSearchQuery(
+    text: string,
+    options: { immediate?: boolean; openOnQuery?: boolean } = {},
+  ): void {
+    if (this.destroyed) return;
+    this.setFilter(text);
+    if (options.immediate) {
+      clearTimeout(this.searchTimer);
+      this.emit('search', {
+        query: text,
+        previousQuery: this.lastQuery,
+        requestId: ++this.requestId,
+      });
+      this.lastQuery = text;
+    } else this.fireSearch(text);
+    if (options.openOnQuery) this.show();
+  }
+
+  getSearchQuery(): string {
+    return this.query;
+  }
+
+  /** Label of the highlighted option, or undefined (A20-F11). */
+  getActiveOption(): string | undefined {
+    return this.results[this.tracker.index]?.label;
+  }
+
+  /** Highlights the option holding a value (A20-F11). */
+  setActiveOption(value: unknown): boolean {
+    const i = this.results.findIndex((o) =>
+      Object.is(this.optionModel.committedOf(o), value),
+    );
+    if (i < 0) return false;
+    this.tracker.setActiveIndex(i);
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Moves the highlight by step, skipping disabled options and wrapping when loop is on (A20-F11). */
+  moveActive(step: number): number {
+    const n = this.results.length;
+    if (n === 0 || step === 0) return this.tracker.index;
+    const dir = step > 0 ? 1 : -1;
+    let i = this.tracker.index;
+    for (let tries = 0; tries < n; tries++) {
+      let next = i + dir;
+      if (next < 0 || next >= n) {
+        if (!this.loop) break;
+        next = (next + n) % n;
+      }
+      i = next;
+      if (!this.results[i]?.disabled) {
+        this.tracker.setActiveIndex(i);
+        this.requestUpdate();
+        return i;
+      }
+    }
+    return this.tracker.index;
+  }
+
+  /** Reloads remote data; stale selected values follow staleSelection (A20-F12). */
+  async refresh(
+    options: { keepScroll?: boolean } = {},
+  ): Promise<readonly unknown[]> {
+    const top = this.listScroll;
+    this.emit('load-start', {});
+    try {
+      this.source?.input(this.query);
+      await this.updateComplete;
+      this.emit('load-end', {});
+    } catch (error) {
+      this.emit('load-error', { error });
+    }
+    const stale = this.model.values.filter((v) => !this.optionModel.find(v));
+    if (stale.length) {
+      if (this.staleSelection === 'remove')
+        for (const v of stale) this.model.deselect(v, 'api');
+      this.emit('stale-selection', {
+        values: stale,
+        policy: this.staleSelection,
+      });
+    }
+    if (options.keepScroll) this.listScroll = top;
+    return stale;
+  }
+
+  /** Serializable snapshot, optionally narrowed by include or exclude (A20-F17). */
+  getState(
+    options: { include?: readonly string[]; exclude?: readonly string[] } = {},
+  ): MultiSelectSnapshot {
+    return multiSelectPickState(
+      {
+        schemaVersion: WarMultiSelect.schemaVersion,
+        value: [...this.model.values],
+        query: this.query,
+        open: this.open,
+        scroll: this.listScroll,
+      },
+      options.include,
+      options.exclude,
+    );
+  }
+
+  /** Applies a snapshot, migrating older versions and dropping values the options lack (A20-F18). */
+  setState(
+    snapshot: MultiSelectSnapshot,
+    options: { restoreOpen?: boolean; restoreScroll?: boolean } = {},
+  ): MultiSelectSnapshot {
+    const snap = multiSelectMigrate(
+      snapshot,
+      WarMultiSelect.schemaVersion,
+      this.migrate,
+    );
+    if (snap.value) {
+      const known = snap.value.filter((v) => this.optionModel.find(v));
+      this.model.setValue(known, { force: true, reason: 'api' });
+    }
+    if (snap.query !== undefined) this.setFilter(snap.query);
+    if (options.restoreOpen && snap.open) this.show();
+    if (options.restoreScroll && snap.scroll !== undefined)
+      this.listScroll = snap.scroll;
+    this.emit('restore', { snapshot: snap });
+    return snap;
+  }
+
+  /** Saves the chosen fields through the persist adapter (A20-F19). */
+  persistNow(): boolean {
+    const p = this.persistence;
+    if (!p) return false;
+    try {
+      multiSelectPersistWrite(
+        p.adapter,
+        p.key,
+        this.getState({ include: p.fields as string[] | undefined }),
+      );
+      return true;
+    } catch (error) {
+      this.emit('persist-error', { error });
+      return false;
+    }
+  }
+
+  /** Restores the persisted state; false when nothing usable is stored (A20-F19). */
+  restorePersisted(): boolean {
+    const p = this.persistence;
+    if (!p) return false;
+    const snap = multiSelectPersistRead(p.adapter, p.key, p.ttl ?? 0);
+    if (!snap) return false;
+    this.setState(snap);
+    return true;
+  }
+
+  clearPersisted(): void {
+    this.persistence?.adapter.removeItem(this.persistence.key);
+  }
+
+  /** Value as a url parameter text (A20-F20). */
+  toUrlParam(codec: MultiSelectUrlCodec = 'csv'): string {
+    return multiSelectUrlEncode(this.model.values, codec);
+  }
+
+  /** Applies a url parameter text to the value (A20-F20). */
+  fromUrlParam(text: string, codec: MultiSelectUrlCodec = 'csv'): void {
+    const known = multiSelectUrlDecode(text, codec).filter((v) =>
+      this.optionModel.find(v),
+    );
+    this.model.setValue(known, { force: true, reason: 'api' });
+  }
+
+  private storeState() {
+    return {
+      count: this.model.values.length,
+      query: this.query,
+      open: this.open,
+    };
+  }
+
+  /** Subscribes to a selected slice of the state; returns the unsubscribe (A20-F22). */
+  subscribe<T>(
+    listener: (slice: T) => void,
+    selector?: (state: { count: number; query: string; open: boolean }) => T,
+    equal?: (a: T, b: T) => boolean,
+  ): () => void {
+    this.storeCache ??= new MultiSelectStore(() => this.storeState());
+    return this.storeCache.subscribe(listener, selector, equal);
+  }
+
+  /** Mounts a new field into host with the vanilla factory (A21-F01). */
+  mountInto(
+    host: HTMLElement,
+    options: MultiSelectFactoryOptions,
+  ): MultiSelectHandle {
+    return createMultiSelect(host, options);
+  }
+
+  /** Adapter-specific names of one option or event (A21-F22). */
+  adapterNames(prop: string, kind: 'option' | 'event' = 'option') {
+    return multiSelectAdapterNames(prop, kind);
+  }
+
+  /** Parity matrix rows for option and event names (A21-F22). */
+  parity(options: readonly string[], events: readonly string[]) {
+    return multiSelectParityMatrix(options, events);
+  }
+
+  private readonly perfNames = new Set<string>();
+  private coalesced:
+    | { first: readonly unknown[]; timer: ReturnType<typeof setTimeout> }
+    | undefined;
+  private moduleLoader: MultiSelectModuleLoader | undefined;
+  private indexReadyFired = false;
+
+  private mark(name: string): void {
+    if (!this.perfMarks || typeof performance === 'undefined') return;
+    const full = `${this.markPrefix}:${name}`;
+    performance.mark(full);
+    this.perfNames.add(full);
+  }
+
+  /** Marks recorded while perfMarks is on, newest last (A22-F20). */
+  perfEntries(): readonly string[] {
+    return typeof performance === 'undefined'
+      ? []
+      : performance
+          .getEntriesByType('mark')
+          .map((e) => e.name)
+          .filter((n) => this.perfNames.has(n));
+  }
+
+  /** Clears the marks this field recorded (A22-F20). */
+  clearPerfMarks(): void {
+    for (const n of this.perfNames) performance.clearMarks(n);
+    this.perfNames.clear();
+  }
+
+  /** Performance advisories for the current configuration when devWarnings is on (A22-F21). */
+  advisories(): MultiSelectAdvisory[] {
+    if (!this.devWarnings) return [];
+    const opts = Array.isArray(this.options) ? this.options : [];
+    return multiSelectAdvisories({
+      optionCount: this.results.length,
+      virtual: this.virtualScroll,
+      hasOptionKey: this.optionKey !== undefined,
+      objectOptions: opts.some((o) => typeof o === 'object' && o !== null),
+      debounce: this.debounce,
+      remote: this.dataSource !== undefined,
+    });
+  }
+
+  /** Live resources the field holds, for leak checks (A22-F17). */
+  resources(): { requests: number; timers: number; listeners: number } {
+    return {
+      requests: this.pendingControllers.size + (this.searchAbort ? 1 : 0),
+      timers: (this.searchTimer ? 1 : 0) + (this.coalesced ? 1 : 0),
+      listeners: this.destroyed ? 0 : 1,
+    };
+  }
+
+  /** Warms the search index now instead of on first use; emits indexready once (A22-F16). */
+  prepareSearchIndex(): void {
+    this.computeResults();
+    if (this.indexReadyFired) return;
+    this.indexReadyFired = true;
+    this.emit('indexready', { optionCount: this.results.length });
+  }
+
+  /** Loads an optional module once and reports progress through events (A22-F05). */
+  loadModule(name: string): Promise<unknown> {
+    this.moduleLoader ??= new MultiSelectModuleLoader(
+      this.modules ?? {},
+      (phase, n, error) =>
+        this.emit(
+          `module-${phase === 'start' ? 'load-start' : phase === 'loaded' ? 'loaded' : 'load-error'}`,
+          { name: n, error },
+        ),
+    );
+    return this.moduleLoader.load(name);
+  }
+
+  private viewWidth = 0;
+  private readonly onResize = (): void => {
+    const w =
+      this.breakpointSource === 'container'
+        ? this.clientWidth
+        : (globalThis.innerWidth ?? 0);
+    this.updateViewport(w);
+  };
+  private modality: MultiSelectInputModality = 'none';
+  private mobileNow = false;
+
+  /** Whether the field is currently in mobile mode (A23-F01). */
+  isMobileMode(): boolean {
+    return this.mobileNow;
+  }
+
+  /** Feeds a measured width; flips the mobile mode and emits mobile-mode-change (A23-F01). */
+  updateViewport(width: number): boolean {
+    this.viewWidth = width;
+    const next = multiSelectIsMobile(width, this.mobileBreakpoint);
+    if (next === this.mobileNow) return false;
+    this.mobileNow = next;
+    this.emit('mobile-mode-change', { mobile: next, width });
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Panel mode in effect (A23-F06, F24). */
+  get panelModeResolved(): MultiSelectPanelMode {
+    return multiSelectResolvePanelMode({
+      mode: this.panelMode,
+      mobileMode: this.mobilePanelMode,
+      mobile: this.mobileNow,
+      optionCount: this.results.length,
+      fullscreenThreshold: this.fullscreenThreshold,
+      modality: this.modality,
+      modalityAware: this.modalityAware,
+    });
+  }
+
+  /** Last input device seen on the field (A23-F24). */
+  get lastInputModality(): MultiSelectInputModality {
+    return this.modality;
+  }
+
+  /** Records the input modality, for example from a pointer or key event (A23-F24). */
+  noteModality(modality: MultiSelectInputModality): void {
+    this.modality = modality;
+  }
+
+  /** Whether opening should focus the search input (A23-F11). */
+  shouldAutofocusSearch(): boolean {
+    return multiSelectShouldAutofocus(
+      this.mobileSearchAutofocus,
+      this.results.length,
+      this.searchAutofocusThreshold,
+      this.mobileNow,
+    );
+  }
+
+  /** Moves the sheet to a snap point and emits sheet-snap-change (A23-F07). */
+  snapSheet(index: number): boolean {
+    if (index < 0 || index >= this.sheetSnapPoints.length) return false;
+    this.sheetInitialSnap = index;
+    this.emit('sheet-snap-change', {
+      index,
+      height: this.sheetSnapPoints[index],
+    });
+    return true;
+  }
+
+  /** Sets the keyboard inset custom property from the layout and visual viewport heights (A23-F10). */
+  setKeyboardInset(layoutHeight: number, visualHeight: number): number {
+    const inset = multiSelectKeyboardInset(layoutHeight, visualHeight);
+    this.style.setProperty('--war-ms-keyboard-inset', `${inset}px`);
+    this.emit('keyboard-visibility-change', { visible: inset > 0, inset });
+    return inset;
+  }
+
+  /** Features lost when the native fallback is used (A23-F16). */
+  nativeUnsupportedFeatures(): string[] {
+    return multiSelectNativeUnsupported({
+      grouped: this.groupBy !== undefined && this.groupBy !== '',
+      hasTemplates:
+        this.optionTemplate !== undefined || this.tagTemplate !== undefined,
+      maxSelected: this.maxSelected,
+      virtual: this.virtualScroll,
+      allowCreate: this.allowCreate,
+    });
+  }
+
+  /** Whether the native select is shown (A23-F15). */
+  get nativeActive(): boolean {
+    return (
+      this.nativeFallback === 'always' ||
+      (this.nativeFallback === 'mobile' && this.mobileNow)
+    );
+  }
+
+  /** Reports a rotation; selection and scroll stay unless preserveStateOnResize is off (A23-F17). */
+  rotate(width: number, height: number): void {
+    const before = [...this.model.values];
+    this.updateViewport(width);
+    if (!this.preserveStateOnResize) this.listScroll = 0;
+    this.emit('orientation-change', {
+      orientation: width >= height ? 'landscape' : 'portrait',
+      kept: this.preserveStateOnResize ? before : [],
+    });
+  }
+
+  /** Whether a touch movement still counts as a tap (A23-F18). */
+  isTap(dx: number, dy: number): boolean {
+    return multiSelectIsTap(dx, dy, this.tapSlop);
+  }
+
+  private renderNative() {
+    return html`<select
+      part="native"
+      multiple
+      aria-label=${ifDefined(this.label || undefined)}
+      ?disabled=${this.disabled}
+      @change=${(e: Event) => {
+        const picked = [...(e.target as HTMLSelectElement).selectedOptions].map(
+          (o) => this.results[Number(o.value)],
+        );
+        this.model.setValue(
+          picked.flatMap((o) => (o ? [this.optionModel.committedOf(o)] : [])),
+          { force: true, reason: 'api' },
+        );
+        this.emit('native-fallback-change', { value: [...this.model.values] });
+      }}
+    >
+      ${this.results.map(
+        (o, i) =>
+          html`<option
+            value=${i}
+            ?selected=${this.isSelected(this.optionModel.committedOf(o))}
+            ?disabled=${o.disabled}
+          >
+            ${o.label}
+          </option>`,
+      )}
+    </select>`;
+  }
+
+  private readonly reported = new Set<string>();
+  private readonly actionGuard = new MultiSelectDedupe(50);
+
+  /** Sanitizes template HTML with a strict or moderate allowlist (A24-F05, F06). */
+  sanitize(html: string, preset: 'strict' | 'moderate' = 'strict'): string {
+    const policy =
+      preset === 'moderate'
+        ? MULTI_SELECT_MODERATE_POLICY
+        : MULTI_SELECT_STRICT_POLICY;
+    const clean = multiSelectSanitizeHtml(html, policy, this.ownerDocument);
+    return this.sanitizer ? this.sanitizer(clean) : clean;
+  }
+
+  /** Repairs any options input, reporting what changed through war-data-warning (A24-F09). */
+  cleanOptions(raw: unknown): unknown[] {
+    const { options, warnings } = multiSelectCleanOptions(raw);
+    if (this.strictData && warnings.length > 0)
+      this.emit('data-warning', { warnings, strict: true });
+    else if (warnings.length > 0) this.emit('data-warning', { warnings });
+    if (this.maxOptions > 0 && options.length > this.maxOptions) {
+      this.emit('limit-exceeded', {
+        limit: 'maxOptions',
+        max: this.maxOptions,
+        size: options.length,
+      });
+      return options.slice(0, this.maxOptions);
+    }
+    return options;
+  }
+
+  /** Label for an option, applying labelFallback and maxLabelLength (A24-F11, F13). */
+  labelFor(item: unknown): string | undefined {
+    const text = multiSelectLabelOf(
+      item,
+      this.textField || 'label',
+      this.labelFallback,
+      '(no label)',
+      this.valueField || 'value',
+    );
+    if (text === undefined || this.maxLabelLength <= 0) return text;
+    return multiSelectClamp(text, this.maxLabelLength).text;
+  }
+
+  /** Merges a config object without ever writing a hostile key (A24-F12). */
+  applyConfig(config: unknown): string[] {
+    const { dropped } = multiSelectSafeAssign(
+      this as unknown as Record<string, unknown>,
+      multiSelectOwnConfig(config),
+    );
+    if (dropped.length)
+      this.emit('security-warning', { code: 'HOSTILE_KEYS', keys: dropped });
+    return dropped;
+  }
+
+  /** True for the first of repeated identical actions; held keys and ghost clicks return false (A24-F15, F16). */
+  acceptAction(key: string, repeat = false): boolean {
+    if (repeat && this.ignoreKeyRepeat) return false;
+    return this.actionGuard.accept(key);
+  }
+
+  /** Splits pasted text into at most maxPasteTokens clean values (A24-F22). */
+  parsePaste(text: string): { tokens: string[]; truncated: boolean } {
+    const out = multiSelectParsePaste(
+      text,
+      this.pasteDelimiters ?? ',;',
+      this.maxPasteTokens,
+    );
+    this.emit('paste-result', out);
+    return out;
+  }
+
+  /** Checks created text through createNormalize and validateCreate (A24-F23). */
+  checkCreate(text: string): string | undefined {
+    const t = this.createNormalize ? multiSelectSanitizeText(text) : text;
+    if (t === '') return undefined;
+    const verdict = this.validateCreate ? this.validateCreate(t) : true;
+    if (verdict === false) {
+      this.emit('create-rejected', { text });
+      return undefined;
+    }
+    return typeof verdict === 'string' ? verdict : t;
+  }
+
+  /** Runs a developer callback and keeps a throw from breaking the field (A24-F25). */
+  guarded<A extends unknown[], R>(
+    name: string,
+    fn: ((...args: A) => R) | undefined,
+    fallback: R,
+    ...args: A
+  ): R {
+    return multiSelectSafeCall(
+      name,
+      fn,
+      fallback,
+      (n, error) => {
+        if (this.errorReporting === 'silent') return;
+        if (this.errorReporting === 'once' && this.reported.has(n)) return;
+        this.reported.add(n);
+        this.emit('callback-error', { name: n, error });
+      },
+      ...args,
+    );
+  }
+
+  /** Lists risky settings in the current configuration (A24-F26). */
+  auditConfig(): MultiSelectAuditFinding[] {
+    const findings = multiSelectAuditConfig({
+      renderMode: this.renderMode,
+      hasSanitizer: this.sanitizer !== undefined,
+      hasTrustedTypes: false,
+      maxSearchLength: this.maxSearchLength,
+      maxOptions: this.maxOptions,
+      remote: this.dataSource !== undefined,
+      requestTimeoutMs: this.requestTimeoutMs,
+    });
+    if (this.diagnostics)
+      for (const f of findings) this.emit('security-warning', f);
+    return findings;
+  }
+
+  /** Every announcement spoken since mount, newest last (A25-F11). */
+  readonly announcementLog = new MultiSelectAnnouncementLog();
+  private lastLogged = '';
+
+  /** State and event table of the field for the enabled features (A25-F04). */
+  exportTransitionTable(): MultiSelectTransitionTable {
+    return multiSelectTransitionTable({
+      searchable: this.filterable,
+      maxSelected: this.maxSelected !== undefined,
+      creatable: this.allowCreate,
+    });
+  }
+
+  /** Structural accessibility audit of the rendered field (A25-F10). */
+  runA11yAudit(): MultiSelectAuditIssue[] {
+    return multiSelectAuditA11y(this.renderRoot, this.label || undefined);
+  }
+
+  /** Part name that holds focus inside the field, or undefined (A25-F13). */
+  getFocusedPart(): string | undefined {
+    const active = (this.renderRoot as ShadowRoot).activeElement;
+    return active?.getAttribute('part')?.split(' ')[0];
+  }
+
+  /** Visual states the gallery covers (A25-F14). */
+  stateCatalog(): readonly string[] {
+    return MULTI_SELECT_STATE_CATALOG;
+  }
+
+  /** Puts the field into one catalog state (A25-F14). */
+  applyCatalogState(name: string): boolean {
+    this.disabled = name === 'disabled';
+    this.readonly = name === 'readonly';
+    this.maxSelected =
+      name === 'max-reached' ? this.model.values.length || 1 : undefined;
+    if (name === 'empty') this.value = [];
+    if (name === 'open') this.show();
+    return MULTI_SELECT_STATE_CATALOG.includes(name);
+  }
+
+  /** Runtime features this browser provides (A25-F17). */
+  selfCheck(): MultiSelectSelfCheckItem[] {
+    return multiSelectSelfCheck();
+  }
+
+  /** Pseudo-localized copy of a text (A25-F16). */
+  pseudo(text: string): string {
+    return multiSelectPseudoLocalize(text);
+  }
+
+  /** Contract checks of this renderer (A25-F26). */
+  conformance(): MultiSelectConformanceCheck[] {
+    return multiSelectConformance(this);
+  }
+
+  /** Source of the current configuration in a framework tab (A26-F02). */
+  snippet(
+    framework: MultiSelectFramework,
+    config: Readonly<Record<string, unknown>> = {},
+  ): string {
+    return multiSelectSnippet(
+      framework,
+      { placeholder: this.placeholder, ...config },
+      this.results.map((o) => o.label),
+    );
+  }
+
+  /** Playground state as a shareable text (A26-F21). */
+  permalink(): string {
+    return multiSelectPermalinkEncode({
+      value: [...this.model.values],
+      placeholder: this.placeholder,
+      disabled: this.disabled,
+    });
+  }
+
+  /** Applies a permalink; unknown or old text changes nothing (A26-F21). */
+  applyPermalink(text: string): boolean {
+    const s = multiSelectPermalinkDecode(text);
+    if (!s) return false;
+    if (Array.isArray(s.value))
+      this.model.setValue(s.value as unknown[], { force: true, reason: 'api' });
+    if (typeof s.placeholder === 'string') this.placeholder = s.placeholder;
+    if (typeof s.disabled === 'boolean') this.disabled = s.disabled;
+    return true;
+  }
+
+  /** Public property names, for the generated API reference (A26-F06). */
+  apiReference(): { props: string[]; methods: readonly string[] } {
+    return {
+      props: multiSelectDescribeProps(
+        this.constructor as { properties?: Record<string, unknown> },
+      ),
+      methods: this.api.methods,
+    };
+  }
+
+  /** Keyboard bindings for the guidance table (A26-F07). */
+  keyboardTable(): readonly MultiSelectKeyRow[] {
+    return MULTI_SELECT_KEY_TABLE;
+  }
+
+  /** ARIA attributes of the input, list and active option (A26-F08). */
+  ariaState(): Record<string, Record<string, string>> {
+    const grab = (el: Element | null | undefined): Record<string, string> =>
+      Object.fromEntries(
+        [...(el?.attributes ?? [])]
+          .filter((a) => a.name.startsWith('aria-') || a.name === 'role')
+          .map((a) => [a.name, a.value]),
+      );
+    const root = this.renderRoot;
+    const activeId = root
+      .querySelector('[role=combobox]')
+      ?.getAttribute('aria-activedescendant');
+    return {
+      input: grab(root.querySelector('[role=combobox]')),
+      listbox: grab(root.querySelector('[role=listbox]')),
+      activeOption: grab(
+        activeId ? root.querySelector(`#${CSS.escape(activeId)}`) : null,
+      ),
+    };
+  }
+
+  /** Development warnings for this configuration (A26-F12). */
+  diagnoseConfig(controlled = false, hasDefault = false): MultiSelectWarning[] {
+    return multiSelectDevWarnings({
+      options: this.results.map((o) => o.item),
+      keyOf: (o) =>
+        (o as { id?: unknown; value?: unknown })?.id ??
+        (o as { value?: unknown })?.value ??
+        o,
+      hasAccessibleName: this.label !== '' || !!this.getAttribute('aria-label'),
+      controlled,
+      hasDefault,
+    });
+  }
+
+  /** Maps a third-party select config onto this component (A26-F20). */
+  convertConfig(config: Readonly<Record<string, unknown>>) {
+    return multiSelectConvertConfig(config);
+  }
+
+  /** Deprecated names a config still uses (A26-F25). */
+  deprecationsIn(config: Readonly<Record<string, unknown>>) {
+    return multiSelectDeprecationsIn(config);
+  }
+
   /** Folds or unfolds a group by its key. */
   toggleGroup(key: string): void {
     this.groupModel?.toggle(key);
@@ -2041,7 +3976,43 @@ export class WarMultiSelect extends WarElement {
     const out: Record<string, unknown> = {};
     const form = this.form;
     if (form) for (const [k, v] of new FormData(form)) out[k] = v;
-    return out;
+    return { ...out, ...this.siblings };
+  }
+
+  /** Resolves selected values missing from the options through resolveValues (A10-F20). */
+  async retryResolve(): Promise<
+    ReadonlyMap<unknown, MultiSelectUnresolvedReason>
+  > {
+    const resolver = this.resolveValues;
+    if (!resolver) return this.unresolved;
+    const todo = this.model.values.filter((v) => !this.optionModel.find(v));
+    if (todo.length === 0) {
+      this.unresolved = new Map();
+      return this.unresolved;
+    }
+    const found: { value: unknown; label: string }[] = [];
+    const unresolved = new Map<unknown, MultiSelectUnresolvedReason>();
+    for (const batch of multiSelectBatches(todo, this.resolveBatchSize)) {
+      const out = await multiSelectResolve(batch, resolver);
+      found.push(...out.found);
+      for (const [k, r] of out.unresolved) unresolved.set(k, r);
+    }
+    for (const f of found) this.labelCache.set(f.value, f.label);
+    this.unresolved = unresolved;
+    for (const v of multiSelectUnresolvedDrops(
+      unresolved,
+      this.unresolvedStrategy,
+    ))
+      this.model.deselect(v, 'api');
+    this.emit('unresolved', { values: [...unresolved] });
+    this.requestUpdate();
+    return unresolved;
+  }
+
+  /** Re-runs validation now, for dependencies the component cannot observe (A15-F15). */
+  revalidate(): void {
+    this.syncForm();
+    this.afterStateChange();
   }
 
   /** Applies server-side errors; they clear on the next value change. */
@@ -2058,7 +4029,9 @@ export class WarMultiSelect extends WarElement {
   }
 
   get validity(): ValidityState {
-    return (this.internals?.validity ?? { valid: this.errors.length === 0 }) as ValidityState;
+    return (this.internals?.validity ?? {
+      valid: this.errors.length === 0,
+    }) as ValidityState;
   }
 
   get validationMessage(): string {
@@ -2092,6 +4065,7 @@ export class WarMultiSelect extends WarElement {
     this.toggleAttribute('data-invalid', this.errors.length > 0);
     this.toggleAttribute('data-user-invalid', this.errorsVisible);
     this.toggleAttribute('data-pending', this.asyncRunner.pending);
+    this.toggleAttribute('data-validating', this.asyncRunner.pending);
     if (this.errorsVisible) this.shownError = true;
     this.requestUpdate();
     this.emit('statechange', {
@@ -2218,19 +4192,51 @@ export class WarMultiSelect extends WarElement {
     this.syncing = false;
     this.tick++;
     this.syncForm();
-    this.emit('change', {
-      value: [...change.value],
-      added: [...change.added],
-      removed: [...change.removed],
-      reason: change.reason,
-      ...(this.valueMode === 'option'
-        ? {
-            options: change.value.map(
-              (v) => this.optionModel.find(v)?.item ?? v,
-            ),
-          }
-        : {}),
-    });
+    if (this.silent) return;
+    if (this.changeDepth >= this.maxReentrantDepth) {
+      this.emit('reentrancy-error', { depth: this.changeDepth });
+      return;
+    }
+    this.mark('change');
+    if (this.emitPerItemEvents) {
+      for (const v of change.added) this.emit('tag-add', { value: v });
+      for (const v of change.removed) this.emit('tag-remove', { value: v });
+    }
+    if (this.coalesceChanges) {
+      const first = this.coalesced?.first ?? change.previousValue;
+      clearTimeout(this.coalesced?.timer);
+      const timer = setTimeout(() => {
+        this.coalesced = undefined;
+        const now = [...this.model.values];
+        this.emit('change', {
+          value: now,
+          added: now.filter((v) => !first.includes(v)),
+          removed: first.filter((v) => !now.includes(v)),
+          reason: change.reason,
+          coalesced: true,
+        });
+      }, this.changeThrottleMs);
+      this.coalesced = { first, timer };
+      return;
+    }
+    this.changeDepth++;
+    try {
+      this.emit('change', {
+        value: [...change.value],
+        added: [...change.added],
+        removed: [...change.removed],
+        reason: change.reason,
+        ...(this.valueMode === 'option'
+          ? {
+              options: change.value.map(
+                (v) => this.optionModel.find(v)?.item ?? v,
+              ),
+            }
+          : {}),
+      });
+    } finally {
+      this.changeDepth--;
+    }
   }
 
   private readonly labelCache = new Map<unknown, string>();
@@ -2260,6 +4266,7 @@ export class WarMultiSelect extends WarElement {
     document.addEventListener('pointerup', this.onDocPointerEnd);
     document.addEventListener('pointercancel', this.onDocPointerCancel);
     globalThis.addEventListener?.('blur', this.onWindowBlur);
+    globalThis.addEventListener?.('resize', this.onResize);
     globalThis.addEventListener?.('online', this.onOnline);
     globalThis.addEventListener?.('offline', this.onOffline);
     if (this.dataSource && !this.source) this.setupSource();
@@ -2277,6 +4284,7 @@ export class WarMultiSelect extends WarElement {
     this.unlockScroll?.();
     this.unlockScroll = undefined;
     globalThis.removeEventListener?.('online', this.onOnline);
+    globalThis.removeEventListener?.('resize', this.onResize);
     globalThis.removeEventListener?.('offline', this.onOffline);
     this.sourceOff?.();
     this.sourceOff = undefined;
@@ -2294,13 +4302,29 @@ export class WarMultiSelect extends WarElement {
     const wrapped: DataSourceFn<unknown> = (ctx) => {
       const query = (ctx as { query?: string }).query ?? '';
       if (this.offline) return Promise.reject(new Error('offline'));
+      if (!multiSelectQueryAllowed(query, this.minQueryLength))
+        return Promise.resolve([]);
       note('start', query);
       const aborted = (): boolean =>
         (ctx as { signal?: AbortSignal }).signal?.aborted === true;
-      return Promise.resolve(user({ ...ctx, params: this.sourceParams })).then(
+      return multiSelectWithTimeout(
+        Promise.resolve(user({ ...ctx, params: this.sourceParams })),
+        this.requestTimeoutMs,
+      ).then(
         (res) => {
           if (aborted()) {
             note('abort', query);
+            return [];
+          }
+          if (this.validateResponse && !this.validateResponse(res)) {
+            this.emit('data-warning', {
+              warnings: [
+                {
+                  code: 'RESPONSE_REJECTED',
+                  message: 'validateResponse refused the response',
+                },
+              ],
+            });
             return [];
           }
           const mapped = multiSelectMapResponse(res, this.transformResponse);
@@ -2381,6 +4405,14 @@ export class WarMultiSelect extends WarElement {
           })
         : undefined;
     }
+    const anchorFrom =
+      rebuild && this.anchorOnUpdate && this.virtualActive && this.open
+        ? {
+            labels: this.results.map((o) => o.label),
+            first: this.axis().visibleRange(this.listScroll, this.listHeight)
+              .visible.start,
+          }
+        : undefined;
     if (rebuild) {
       const gated =
         typeof this.options === 'function' &&
@@ -2451,8 +4483,23 @@ export class WarMultiSelect extends WarElement {
       }
       if (!same) this.model.setValue(wanted, { force: true });
     }
+    if (this.resolveValues && changed.has('value') && this.initialised)
+      void this.retryResolve();
     this.results = this.computeResults();
     this.tracker.update(this.results);
+    if (anchorFrom) {
+      const at = multiSelectAnchorIndex(
+        anchorFrom.labels,
+        this.results.map((o) => o.label),
+        anchorFrom.first,
+      );
+      if (at !== undefined && at !== anchorFrom.first) {
+        this.listScroll = this.axis().offset(at);
+        const list =
+          this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+        if (list) list.scrollTop = this.listScroll;
+      }
+    }
     const message = this.bulkMessage
       ? this.bulkMessage
       : this.offline
@@ -2482,6 +4529,62 @@ export class WarMultiSelect extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (this.tracker.index !== this.lastActive) {
+      this.lastActive = this.tracker.index;
+      const o = this.results[this.tracker.index];
+      this.emit('active-change', {
+        activeIndex: this.tracker.index,
+        activeOption: o?.label,
+      });
+    }
+    if (!this.readyFired && this.prepareIndex !== 'lazy') {
+      const run = (): void => this.prepareSearchIndex();
+      if (this.prepareIndex === 'idle' && 'requestIdleCallback' in globalThis)
+        (
+          globalThis as unknown as {
+            requestIdleCallback: (cb: () => void) => void;
+          }
+        ).requestIdleCallback(run);
+      else run();
+    }
+    if (!this.readyFired) {
+      this.readyFired = true;
+      this.hydrated = true;
+      this.emit('ready', {
+        initialValue: [...this.model.values],
+        optionCount: this.results.length,
+      });
+    }
+    if (this.tagMaxWidth > 0)
+      this.style.setProperty('--war-ms-tag-max', `${this.tagMaxWidth}px`);
+    else this.style.removeProperty('--war-ms-tag-max');
+    this.storeCache?.notify();
+    if (this.persistence) {
+      if (!this.persistReady) {
+        this.persistReady = true;
+        this.restorePersisted();
+      } else if (changed.has('value')) this.persistNow();
+    }
+    this.toggleAttribute('data-mobile', this.mobileNow);
+    this.style.setProperty(
+      '--war-ms-panel-duration',
+      this.animation === 'none' ? '0ms' : `${this.animationDuration}ms`,
+    );
+    this.toggleAttribute('data-safe-area', this.respectSafeArea);
+    if (this.announcement !== this.lastLogged) {
+      this.lastLogged = this.announcement;
+      this.announcementLog.add(this.announcement);
+    }
+    this.toggleAttribute('data-focused', this.focused);
+    this.toggleAttribute('data-open', this.open);
+    this.toggleAttribute('data-disabled', this.disabled);
+    this.toggleAttribute('data-readonly', this.readonly);
+    this.toggleAttribute('data-loading', this.source?.state === 'loading');
+    this.toggleAttribute('data-invalid', this.errorsVisible);
+    this.applySlots();
+    this.toggleAttribute('data-filled', this.model.values.length > 0);
+    this.setAttribute('data-state', this.uiState);
+    this.measureRendered();
     if (this.roveFocus) {
       this.roveFocus = false;
       const active = this.tracker.active;
@@ -2512,6 +4615,8 @@ export class WarMultiSelect extends WarElement {
       changed.has('minSelected') ||
       changed.has('maxSelected') ||
       changed.has('validators') ||
+      changed.has('validateDeps') ||
+      changed.has('siblings') ||
       changed.has('errorMessages')
     ) {
       if (changed.has('value') && this.serverIssues.length > 0)
@@ -2650,6 +4755,14 @@ export class WarMultiSelect extends WarElement {
   private setOpen(open: boolean): void {
     if (open === this.open) return;
     if (open && this.locked) return;
+    if (
+      !this.emit(
+        open ? 'before-open' : 'before-close',
+        { reason: 'api' },
+        { cancelable: true },
+      )
+    )
+      return;
     this.openSnapshot = open ? new Set(this.model.values) : undefined;
     if (this.selectedFirst) {
       this.results = this.computeResults();
@@ -2666,7 +4779,10 @@ export class WarMultiSelect extends WarElement {
     }
     if (!open && this.restoreScroll)
       this.savedScroll = { top: this.listScroll, index: this.tracker.index };
+    this.mark(open ? 'open' : 'close');
     this.open = open;
+    this.machine?.send(open ? 'OPEN' : 'CLOSE');
+    this.emit(open ? 'opened' : 'closed', {});
     if (open && this.lockScroll && !this.unlockScroll)
       this.unlockScroll = multiSelectLockScroll(document);
     if (!open) {
@@ -3097,14 +5213,28 @@ export class WarMultiSelect extends WarElement {
   };
 
   private readonly onInput = (event: Event): void => {
-    const typed = (event.target as HTMLInputElement).value;
+    const clamped = multiSelectClamp(
+      (event.target as HTMLInputElement).value,
+      this.maxSearchLength,
+    );
+    const typed = clamped.text;
+    if (clamped.cut) {
+      (event.target as HTMLInputElement).value = typed;
+      this.emit('limit-exceeded', {
+        limit: 'maxSearchLength',
+        max: this.maxSearchLength,
+      });
+    }
     const composing = (event as InputEvent).isComposing;
     if (this.allowCreate && !composing && /[，、；]$/u.test(typed)) {
       this.create(typed.slice(0, -1));
       (event.target as HTMLInputElement).value = this.query;
       return;
     }
+    this.mark('filter');
     this.query = typed;
+    this.fireSearch(typed);
+    if (composing && !this.filterDuringComposition) return;
     this.source?.input(this.query);
     this.bulkMessage = '';
     if (this.openOn.includes('type')) this.setOpen(true);
@@ -3133,6 +5263,12 @@ export class WarMultiSelect extends WarElement {
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (this.locked || event.isComposing || event.keyCode === 229) return;
     const input = event.target as HTMLInputElement;
+    const jump = this.groupJumpKeys;
+    if (jump && this.open && this.groupRows && jump.includes(event.key)) {
+      event.preventDefault();
+      this.jumpGroup(event.key === jump[1] ? 1 : -1);
+      return;
+    }
     const action = this.keyAction(event);
     if (
       action &&
@@ -3720,6 +5856,8 @@ export class WarMultiSelect extends WarElement {
       return;
     }
     this.focused = false;
+    this.machine?.send('BLUR');
+    this.emit('blur', { relatedTarget: event.relatedTarget });
     this.markAsTouched();
     if (this.commitOnBlur && this.allowCreate && this.query.trim() !== '')
       this.create(this.query);
@@ -3730,19 +5868,81 @@ export class WarMultiSelect extends WarElement {
     return this.virtualScroll && !this.groupRows;
   }
 
+  private get virtualGroups(): boolean {
+    return this.virtualScroll && Boolean(this.groupRows);
+  }
+
   private axis(): VirtualAxis {
-    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    const height = Math.max(
+      1,
+      Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
+    );
     const overscan = Math.max(0, Math.floor(this.overscan) || 0);
-    return new VirtualAxis({
+    const key = `${this.results.length}|${height}|${overscan}`;
+    if (this.measureOptions && this.axisCache?.key === key)
+      return this.axisCache.axis;
+    const axis = new VirtualAxis({
       count: this.results.length,
       estimate: height,
       overscan: overscan * height,
     });
+    this.axisCache = this.measureOptions ? { key, axis } : undefined;
+    return axis;
+  }
+
+  /** Records the real height of a rendered row and keeps the scroll position anchored (A09-F25). */
+  measureOption(index: number, size: number): void {
+    if (!this.measureOptions || index < 0 || index >= this.results.length)
+      return;
+    if (!(size > 0) || !Number.isFinite(size)) return;
+    const next = this.axis().measure(
+      index,
+      size,
+      this.listScroll,
+      this.listHeight,
+    );
+    if (next !== this.listScroll) {
+      this.listScroll = next;
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      if (list) list.scrollTop = next;
+    }
+    this.requestUpdate();
+  }
+
+  private measureRendered(): void {
+    if (!this.virtualActive || !this.measureOptions) return;
+    const win = this.renderRoot.querySelector('[part=window]');
+    if (!win) return;
+    const { visible } = this.axis().visibleRange(
+      this.listScroll,
+      this.listHeight,
+    );
+    const fn = this.optionHeight;
+    if (fn) {
+      for (let i = visible.start; i < visible.end; i++) {
+        const o = this.results[i];
+        const h = o ? fn(o.label, i) : 0;
+        if (h > 0 && Number.isFinite(h)) this.measureOption(i, h);
+      }
+      return;
+    }
+    [...win.children].forEach((row, i) => {
+      const size = row.getBoundingClientRect().height;
+      if (size > 0) this.measureOption(visible.start + i, size);
+    });
   }
 
   private readonly onScroll = (event: Event): void => {
-    if (!this.virtualActive) return;
+    this.checkScrollEnd();
+    if (!this.virtualActive && !this.virtualGroups) return;
     this.listScroll = (event.target as HTMLElement).scrollTop;
+    if (this.hasMore) {
+      const { visible } = this.axis().visibleRange(
+        this.listScroll,
+        this.listHeight,
+      );
+      this.checkLoadMore(visible.end);
+    }
   };
 
   /** Scrolls to an option by committed value or result index; resolves true when it exists (F07). */
@@ -3837,7 +6037,10 @@ export class WarMultiSelect extends WarElement {
   private renderVirtual() {
     const axis = this.axis();
     const { visible } = axis.visibleRange(this.listScroll, this.listHeight);
-    const height = Math.max(1, Math.floor(this.itemHeight) || 32);
+    const height = Math.max(
+      1,
+      Math.floor(this.estimatedOptionHeight ?? this.itemHeight) || 32,
+    );
     return html`<div
       part="spacer"
       role="presentation"
@@ -3866,7 +6069,26 @@ export class WarMultiSelect extends WarElement {
     </div>`;
   }
 
+  private treeIndentCache:
+    { data: unknown; map: Map<unknown, number> } | undefined;
+
+  /** Indent in px of a tree option row (F16). */
+  private treeIndent(option: OptionItem<unknown>): number {
+    if (this.treeData.length === 0) return 0;
+    if (this.treeIndentCache?.data !== this.treeData) {
+      this.treeIndentCache = {
+        data: this.treeData,
+        map: new Map(this.treeRows().map((r) => [r.id, r.indent])),
+      };
+    }
+    return (
+      this.treeIndentCache.map.get(this.optionModel.committedOf(option)) ?? 0
+    );
+  }
+
   private renderLabel(option: OptionItem<unknown>) {
+    if (this.renderMode === 'html' && this.sanitizer)
+      return unsafeHTML(this.sanitize(option.label));
     const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
     if (!ranges || ranges.length === 0) return option.label;
     const parts: unknown[] = [];
@@ -3896,9 +6118,16 @@ export class WarMultiSelect extends WarElement {
       : undefined;
     return html`<div
         style=${ifDefined(
-          position
-            ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
-            : undefined,
+          [
+            position
+              ? `block-size:${position.height}px;box-sizing:border-box;overflow:hidden`
+              : '',
+            this.treeIndent(option)
+              ? `padding-inline-start:${this.treeIndent(option)}px`
+              : '',
+          ]
+            .filter(Boolean)
+            .join(';') || undefined,
         )}
         aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
         aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
@@ -3998,45 +6227,193 @@ export class WarMultiSelect extends WarElement {
           role="group"
           aria-labelledby="${this.uid}-group-${index}"
         >
-          <div
-            part="group-label"
-            role=${this.groupKeyboard ? 'option' : 'presentation'}
-            id="${this.uid}-group-${index}"
-            aria-checked=${ifDefined(
-              this.groupKeyboard ? this.kbGroupChecked(header.key) : undefined,
-            )}
-            ?data-active=${this.activeGroup === header.key}
-          >
-            ${
-              this.collapsibleGroups
-                ? html`<button
-                    part="group-toggle"
-                    type="button"
-                    aria-expanded=${String(!header.collapsed)}
-                    @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => this.toggleGroup(header.key)}
-                  >
-                    ${header.collapsed ? '▸' : '▾'}
-                  </button>`
-                : nothing
-            }
-            ${header.label}
-            ${
-              this.groupCount
-                ? html`<span part="group-badge"
-                    >${options.filter((o) => this.model.has(this.optionModel.committedOf(o))).length}/${header.total}</span
-                  >`
-                : nothing
-            }
-          </div>
+          ${this.renderGroupHeader(header, options, index)}
           ${options.map((option) => this.renderOption(option))}
         </div>`,
     );
   }
 
+  private renderGroupHeader(
+    header: GroupHeaderRow,
+    options: OptionItem<unknown>[],
+    index: number,
+  ) {
+    return html`
+      <div
+        part="group-label"
+        class=${ifDefined(this.groupHeaderClass?.(header.key))}
+        role=${this.groupKeyboard ? 'option' : 'presentation'}
+        id="${this.uid}-group-${index}"
+        aria-checked=${ifDefined(
+          this.groupKeyboard ? this.kbGroupChecked(header.key) : undefined,
+        )}
+        ?data-active=${this.activeGroup === header.key}
+      >
+        ${
+          this.collapsibleGroups
+            ? html`<button
+                part="group-toggle"
+                type="button"
+                aria-expanded=${String(!header.collapsed)}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => this.toggleGroup(header.key)}
+              >
+                ${header.collapsed ? '▸' : '▾'}
+              </button>`
+            : nothing
+        }
+        ${
+          this.groupHeaderTemplate
+            ? this.groupHeaderTemplate({
+                key: header.key,
+                label: header.label,
+                count: header.count,
+                total: header.total,
+                selected: options.filter((o) =>
+                  this.model.has(this.optionModel.committedOf(o)),
+                ).length,
+                collapsed: Boolean(header.collapsed),
+              })
+            : header.label
+        }
+        ${
+          this.groupCount
+            ? html`<span part="group-badge"
+                >${options.filter((o) => this.model.has(this.optionModel.committedOf(o))).length}/${header.total}</span
+              >`
+            : nothing
+        }
+      </div>
+    `;
+  }
+
+  /** Flat rows (headers and options) of the grouped list with fixed heights (F22, F24). */
+  private groupFlat() {
+    const rows: {
+      kind: 'header' | 'option';
+      top: number;
+      height: number;
+      header?: GroupHeaderRow;
+      options?: OptionItem<unknown>[];
+      option?: OptionItem<unknown>;
+      group: number;
+    }[] = [];
+    let top = 0;
+    let group = -1;
+    let current: OptionItem<unknown>[] | undefined;
+    for (const row of this.groupRows ?? []) {
+      if (row.type === 'header') {
+        group += 1;
+        const options: OptionItem<unknown>[] = [];
+        rows.push({
+          kind: 'header',
+          top,
+          height: this.groupHeaderHeight,
+          header: row,
+          options,
+          group,
+        });
+        top += this.groupHeaderHeight;
+      } else if (row.type === 'option') {
+        current?.push(row.option);
+        rows.push({
+          kind: 'option',
+          top,
+          height: this.itemHeight,
+          option: row.option,
+          group,
+        });
+        top += this.itemHeight;
+      }
+    }
+    return { rows, total: top };
+  }
+
+  /** Windowed grouped list: only rows near the viewport render (F22, F24). */
+  private renderVirtualGroups() {
+    const { rows, total } = this.groupFlat();
+    const from = this.listScroll - this.itemHeight * 4;
+    const to = this.listScroll + this.listHeight + this.itemHeight * 4;
+    const shown = rows.filter((r) => r.top + r.height >= from && r.top <= to);
+    return html`<div
+      part="spacer"
+      role="presentation"
+      style=${styleMap({ position: 'relative', blockSize: `${total}px` })}
+    >
+      <div
+        part="window"
+        role="presentation"
+        style=${styleMap({
+          position: 'absolute',
+          insetInline: '0',
+          insetBlockStart: `${shown[0]?.top ?? 0}px`,
+        })}
+      >
+        ${shown.map((r) =>
+          r.kind === 'header' && r.header
+            ? html`<div
+                part="group"
+                role="group"
+                aria-labelledby="${this.uid}-group-${r.group}"
+              >
+                ${this.renderGroupHeader(r.header, r.options ?? [], r.group)}
+              </div>`
+            : r.option
+              ? this.renderOption(r.option, {
+                  index: this.results.indexOf(r.option),
+                  total: this.results.length,
+                  height: r.height,
+                })
+              : nothing,
+        )}
+      </div>
+    </div>`;
+  }
+
+  /** Cascading columns of the tree along the open path (F21). */
+  private renderColumns() {
+    return html`<div part="columns" role="presentation">
+      ${this.columns(this.columnPath).map(
+        (col, depth) =>
+          html`<div part="column" role="group" data-depth=${depth}>
+            ${col.map((node) => {
+              const has = Boolean(node.children?.length);
+              const selected = this.model.has(node.id);
+              return html`<button
+                part=${selected ? 'column-node column-node-selected' : 'column-node'}
+                type="button"
+                ?disabled=${node.disabled}
+                aria-selected=${String(selected)}
+                @mousedown=${(e: Event) => e.preventDefault()}
+                @click=${() => {
+                  if (has)
+                    this.columnPath = [
+                      ...this.columnPath.slice(0, depth),
+                      node.id,
+                    ];
+                  else if (selected) this.deselect(node.id);
+                  else this.select(node.id);
+                }}
+              >
+                ${node.label ?? String(node.id)}${has ? ' ›' : ''}
+              </button>`;
+            })}
+          </div>`,
+      )}
+    </div>`;
+  }
+
   private bulkPressed(): string {
     const state = this.bulk().state('visible');
     return state === 'some' ? 'mixed' : String(state === 'all');
+  }
+
+  private unresolvedMark(value: unknown): string | undefined {
+    const reason = this.unresolved.get(value);
+    if (!reason) return undefined;
+    return reason === 'failed' || this.unresolvedStrategy === 'flag'
+      ? reason
+      : undefined;
   }
 
   private chipText(value: unknown) {
@@ -4161,9 +6538,21 @@ export class WarMultiSelect extends WarElement {
       const drag = this.reorderable && !locked && !pinned;
       return html`<span
         part=${fixed && !locked ? 'chip chip-locked' : 'chip'}
+        data-unresolved=${ifDefined(this.unresolvedMark(value))}
         data-pinned=${ifDefined(pinned ? '' : undefined)}
         @contextmenu=${(e: Event) => this.onTagContextMenu(e, index)}
+        data-lifted=${ifDefined(this.touchLift === index ? '' : undefined)}
+        @pointermove=${(e: PointerEvent) => this.touchMove(e)}
+        @pointerup=${() => this.touchEnd(true)}
+        @pointercancel=${() => this.touchEnd(false)}
+        @touchmove=${(e: TouchEvent) => {
+          if (this.touchLift >= 0 && e.cancelable) e.preventDefault();
+        }}
         @pointerdown=${(e: PointerEvent) => {
+          if (drag && multiSelectPointerType(e.pointerType) === 'touch') {
+            this.touchTimer.ms = this.touchReorderDelay;
+            this.touchTimer.start(() => this.liftTag(index));
+          }
           if (
             !this.tagMenu ||
             multiSelectPointerType(e.pointerType) !== 'touch'
@@ -4225,8 +6614,15 @@ export class WarMultiSelect extends WarElement {
               ></span>`
             : nothing
         }
-        <span part="chip-label" title=${this.labelOf(value)}
-          >${this.chipText(value)}</span
+        <span
+          part="chip-label"
+          title=${this.labelOf(value)}
+          data-truncate=${ifDefined(this.tagMaxWidth > 0 && this.truncate !== 'none' ? this.truncate : undefined)}
+          >${
+            this.bidiIsolation
+              ? html`<bdi>${this.chipText(value)}</bdi>`
+              : this.chipText(value)
+          }</span
         >
         ${
           this.createdBadge && this.createdValues.has(value)
@@ -4296,13 +6692,18 @@ export class WarMultiSelect extends WarElement {
   };
 
   override render() {
+    if (this.nativeActive) return this.renderNative();
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
     const values = this.model.values;
     return html`
       <div
         part="base"
-        @focusin=${() => {
+        @pointerdown=${(e: PointerEvent) => this.noteModality(multiSelectPointerType(e.pointerType) === 'touch' ? 'touch' : 'mouse')}
+        @keydown=${() => this.noteModality('keyboard')}
+        @focusin=${(e: FocusEvent) => {
+          if (!this.focused)
+            this.emit('focus', { relatedTarget: e.relatedTarget });
           this.focused = true;
           if (this.openOn.includes('focus')) this.setOpen(true);
         }}
@@ -4313,6 +6714,8 @@ export class WarMultiSelect extends WarElement {
           if (this.openOn.includes('click')) this.setOpen(true);
         }}
       >
+        ${this.label && this.labelPlacement !== 'top' ? html`<span part="label" data-placement=${this.labelPlacement}>${this.label}</span>` : nothing}
+        ${this.prefixText ? html`<span part="prefix">${this.prefixText}</span>` : nothing}
         ${this.renderTagMenu()}${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
@@ -4329,7 +6732,15 @@ export class WarMultiSelect extends WarElement {
           aria-invalid=${ifDefined(this.errorsVisible ? 'true' : undefined)}
           aria-describedby=${ifDefined(this.errorsVisible && this.errorPlacement !== 'none' ? `${this.uid}-error` : undefined)}
           .value=${this.query}
-          placeholder=${values.length === 0 ? this.placeholder : ''}
+          dir=${ifDefined(this.inputDir === 'auto' ? 'auto' : undefined)}
+          @compositionend=${() => {
+            if (this.filterDuringComposition) return;
+            this.source?.input(this.query);
+            this.results = this.computeResults();
+            this.tracker.update(this.results);
+            this.requestUpdate();
+          }}
+          placeholder=${values.length === 0 ? multiSelectPlaceholderFor(this.viewWidth, this.placeholder, this.compactPlaceholder, this.compactThreshold) : ''}
           ?disabled=${this.disabled}
           ?readonly=${this.readonly || !this.filterable}
           @input=${this.onInput}
@@ -4339,6 +6750,7 @@ export class WarMultiSelect extends WarElement {
             if (this.openOn.includes('click')) this.setOpen(true);
           }}
         />
+        ${this.suffixText ? html`<span part="suffix">${this.suffixText}</span>` : nothing}
         ${
           this.chevron
             ? html`<button
@@ -4396,7 +6808,7 @@ export class WarMultiSelect extends WarElement {
           aria-label=${ifDefined(this.label || undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
-            this.virtualActive
+            this.virtualActive || this.virtualGroups
               ? { blockSize: `${this.listHeight}px`, maxBlockSize: 'none' }
               : {},
           )}
@@ -4425,11 +6837,15 @@ export class WarMultiSelect extends WarElement {
                     : html`<div part="empty" role="presentation">
                         ${this.noResultsText}
                       </div>`
-              : this.virtualActive
-                ? this.renderVirtual()
-                : this.groupRows
-                  ? this.renderGroups()
-                  : this.results.map((option) => this.renderOption(option))
+              : this.panelLayout === 'columns' && this.treeData.length > 0
+                ? this.renderColumns()
+                : this.virtualActive
+                  ? this.renderVirtual()
+                  : this.virtualGroups
+                    ? this.renderVirtualGroups()
+                    : this.groupRows
+                      ? this.renderGroups()
+                      : this.results.map((option) => this.renderOption(option))
           }
           ${this.renderCreateRow('last')}
         </div>
@@ -4457,10 +6873,17 @@ export class WarMultiSelect extends WarElement {
             : nothing
         }
         ${this.helpOpen ? this.renderKeyHelp() : nothing}
-        <span part="status" role="status" aria-live="polite"
+        <span part="status" role="status" aria-live=${this.announcePoliteness}
           >${this.announcement}</span
         >
       </div>
+      ${
+        this.helperText && !this.errorsVisible
+          ? html`<div part="helper" id="${this.uid}-helper">
+              ${this.helperText}
+            </div>`
+          : nothing
+      }
       ${
         this.showErrors && this.errorPlacement !== 'none' && this.errorsVisible
           ? html`<div part="error" id="${this.uid}-error" role="alert">

@@ -38,6 +38,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public string? ErrorPlacement { get; set; }
     [Parameter] public JsonElement? ErrorMessages { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? ValidateDeps { get; set; }
+    [Parameter] public JsonElement? Siblings { get; set; }
     [Parameter] public JsonElement? AsyncValidators { get; set; }
     [Parameter] public bool? Touched { get; set; }
     [Parameter] public JsonElement? MaxSelected { get; set; }
@@ -57,6 +59,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? Highlight { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
+    [Parameter] public JsonElement? EstimatedOptionHeight { get; set; }
+    [Parameter] public bool? MeasureOptions { get; set; }
     [Parameter] public double? ListHeight { get; set; }
     [Parameter] public double? Overscan { get; set; }
     [Parameter] public bool? SelectAll { get; set; }
@@ -83,6 +87,9 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? FilterResetOn { get; set; }
     [Parameter] public double? HiddenResultCount { get; set; }
     [Parameter] public string? Orphans { get; set; }
+    [Parameter] public JsonElement? ResolveValues { get; set; }
+    [Parameter] public JsonElement? UnresolvedStrategy { get; set; }
+    [Parameter] public JsonElement? Unresolved { get; set; }
     [Parameter] public string? ValueMode { get; set; }
     [Parameter] public string? LoadOn { get; set; }
     [Parameter] public JsonElement? NormalizeOption { get; set; }
@@ -110,6 +117,101 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public double? TouchSlop { get; set; }
     [Parameter] public bool? LongPressSelect { get; set; }
     [Parameter] public double? LongPressMs { get; set; }
+    [Parameter] public double? TouchReorderDelay { get; set; }
+    [Parameter] public JsonElement? OptionHeight { get; set; }
+    [Parameter] public bool? StickyGroupHeaders { get; set; }
+    [Parameter] public string? SelectionOrder { get; set; }
+    [Parameter] public double? LoadThreshold { get; set; }
+    [Parameter] public bool? HasMore { get; set; }
+    [Parameter] public JsonElement? TotalCount { get; set; }
+    [Parameter] public double? PageCacheSize { get; set; }
+    [Parameter] public string? PagingMode { get; set; }
+    [Parameter] public double? MinQueryLength { get; set; }
+    [Parameter] public double? ResolveBatchSize { get; set; }
+    [Parameter] public bool? AnchorOnUpdate { get; set; }
+    [Parameter] public bool? FilterWorker { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? LabelPlacement { get; set; }
+    [Parameter] public string? HelperText { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public string? PrefixText { get; set; }
+    [Parameter] public string? SuffixText { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public JsonElement? SlotStyles { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public bool? FilterDuringComposition { get; set; }
+    [Parameter] public string? AnnouncePoliteness { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? BidiIsolation { get; set; }
+    [Parameter] public double? TagMaxWidth { get; set; }
+    [Parameter] public string? Truncate { get; set; }
+    [Parameter] public string? InputDir { get; set; }
+    [Parameter] public double? SearchDebounce { get; set; }
+    [Parameter] public double? SearchMinLength { get; set; }
+    [Parameter] public double? ScrollEndThreshold { get; set; }
+    [Parameter] public bool? UnifiedEvents { get; set; }
+    [Parameter] public double? MaxReentrantDepth { get; set; }
+    [Parameter] public double? BeforeChangeTimeout { get; set; }
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public string? StaleSelection { get; set; }
+    [Parameter] public JsonElement? Migrate { get; set; }
+    [Parameter] public JsonElement? Machine { get; set; }
+    [Parameter] public bool? Loop { get; set; }
+    [Parameter] public bool? Hydrated { get; set; }
+    [Parameter] public string? Containment { get; set; }
+    [Parameter] public bool? PerfMarks { get; set; }
+    [Parameter] public string? MarkPrefix { get; set; }
+    [Parameter] public bool? DevWarnings { get; set; }
+    [Parameter] public bool? EmitPerItemEvents { get; set; }
+    [Parameter] public bool? CoalesceChanges { get; set; }
+    [Parameter] public double? ChangeThrottleMs { get; set; }
+    [Parameter] public string? PrepareIndex { get; set; }
+    [Parameter] public string? PopupStrategy { get; set; }
+    [Parameter] public JsonElement? Modules { get; set; }
+    [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public string? BreakpointSource { get; set; }
+    [Parameter] public JsonElement? PanelMode { get; set; }
+    [Parameter] public JsonElement? MobilePanelMode { get; set; }
+    [Parameter] public double? FullscreenThreshold { get; set; }
+    [Parameter] public string? MobileSearchAutofocus { get; set; }
+    [Parameter] public double? SearchAutofocusThreshold { get; set; }
+    [Parameter] public JsonElement? SheetSnapPoints { get; set; }
+    [Parameter] public double? SheetInitialSnap { get; set; }
+    [Parameter] public string? NativeFallback { get; set; }
+    [Parameter] public bool? KeyboardAware { get; set; }
+    [Parameter] public bool? RespectSafeArea { get; set; }
+    [Parameter] public bool? CloseOnBack { get; set; }
+    [Parameter] public bool? ModalityAware { get; set; }
+    [Parameter] public string? CompactPlaceholder { get; set; }
+    [Parameter] public double? CompactThreshold { get; set; }
+    [Parameter] public string? FullscreenTitle { get; set; }
+    [Parameter] public string? DoneLabel { get; set; }
+    [Parameter] public bool? MobileFooter { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? AnimationDuration { get; set; }
+    [Parameter] public bool? PreserveStateOnResize { get; set; }
+    [Parameter] public double? TapSlop { get; set; }
+    [Parameter] public double? PressDelay { get; set; }
+    [Parameter] public string? RenderMode { get; set; }
+    [Parameter] public JsonElement? Sanitizer { get; set; }
+    [Parameter] public string? CspNonce { get; set; }
+    [Parameter] public bool? StrictData { get; set; }
+    [Parameter] public string? LabelFallback { get; set; }
+    [Parameter] public double? MaxSearchLength { get; set; }
+    [Parameter] public double? MaxLabelLength { get; set; }
+    [Parameter] public double? MaxOptions { get; set; }
+    [Parameter] public bool? IgnoreKeyRepeat { get; set; }
+    [Parameter] public double? RequestTimeoutMs { get; set; }
+    [Parameter] public JsonElement? ValidateResponse { get; set; }
+    [Parameter] public double? MaxPasteTokens { get; set; }
+    [Parameter] public JsonElement? ValidateCreate { get; set; }
+    [Parameter] public bool? CreateNormalize { get; set; }
+    [Parameter] public bool? Diagnostics { get; set; }
+    [Parameter] public string? ErrorReporting { get; set; }
+    [Parameter] public bool? PseudoLocalize { get; set; }
+    [Parameter] public bool? StatusMessages { get; set; }
     [Parameter] public JsonElement? BeforePointerSelect { get; set; }
     [Parameter] public JsonElement? PinnedValues { get; set; }
     [Parameter] public JsonElement? CanReorder { get; set; }
@@ -151,6 +253,16 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? TreeData { get; set; }
     [Parameter] public bool? Cascade { get; set; }
     [Parameter] public JsonElement? TreeStrategy { get; set; }
+    [Parameter] public double? IndentSize { get; set; }
+    [Parameter] public double? GroupHeaderHeight { get; set; }
+    [Parameter] public JsonElement? GroupJumpKeys { get; set; }
+    [Parameter] public string? PanelLayout { get; set; }
+    [Parameter] public double? ColumnWidth { get; set; }
+    [Parameter] public JsonElement? ExpandTrigger { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? LoadingNodes { get; set; }
+    [Parameter] public JsonElement? FailedNodes { get; set; }
+    [Parameter] public double? MaxDepth { get; set; }
     [Parameter] public JsonElement? Commands { get; set; }
     [Parameter] public bool? Toolbar { get; set; }
     [Parameter] public JsonElement? BulkTemplates { get; set; }
@@ -173,6 +285,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public bool? StableOrder { get; set; }
     [Parameter] public JsonElement? SelectedSort { get; set; }
     [Parameter] public JsonElement? OptionTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderTemplate { get; set; }
+    [Parameter] public JsonElement? GroupHeaderClass { get; set; }
     [Parameter] public JsonElement? OptionClass { get; set; }
     [Parameter] public JsonElement? FailedAvatars { get; set; }
     [Parameter] public JsonElement? TransformResponse { get; set; }
@@ -210,6 +324,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<WarMultiSelectInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
     [Parameter] public EventCallback<WarMultiSelectBeforeKeyActionDetail> OnBeforeKeyAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnNodeLoading { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTagRemove { get; set; }
@@ -243,6 +359,7 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["highlight"] = Highlight,
         ["virtual-scroll"] = VirtualScroll,
         ["item-height"] = ItemHeight,
+        ["measure-options"] = MeasureOptions,
         ["list-height"] = ListHeight,
         ["overscan"] = Overscan,
         ["select-all"] = SelectAll,
@@ -278,6 +395,85 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["touch-slop"] = TouchSlop,
         ["long-press-select"] = LongPressSelect,
         ["long-press-ms"] = LongPressMs,
+        ["touch-reorder-delay"] = TouchReorderDelay,
+        ["sticky-group-headers"] = StickyGroupHeaders,
+        ["selection-order"] = SelectionOrder,
+        ["load-threshold"] = LoadThreshold,
+        ["has-more"] = HasMore,
+        ["page-cache-size"] = PageCacheSize,
+        ["paging-mode"] = PagingMode,
+        ["min-query-length"] = MinQueryLength,
+        ["resolve-batch-size"] = ResolveBatchSize,
+        ["anchor-on-update"] = AnchorOnUpdate,
+        ["filter-worker"] = FilterWorker,
+        ["variant"] = Variant,
+        ["label-placement"] = LabelPlacement,
+        ["helper-text"] = HelperText,
+        ["full-width"] = FullWidth,
+        ["prefix-text"] = PrefixText,
+        ["suffix-text"] = SuffixText,
+        ["unstyled"] = Unstyled,
+        ["size"] = Size,
+        ["filter-during-composition"] = FilterDuringComposition,
+        ["announce-politeness"] = AnnouncePoliteness,
+        ["bidi-isolation"] = BidiIsolation,
+        ["tag-max-width"] = TagMaxWidth,
+        ["truncate"] = Truncate,
+        ["input-dir"] = InputDir,
+        ["search-debounce"] = SearchDebounce,
+        ["search-min-length"] = SearchMinLength,
+        ["scroll-end-threshold"] = ScrollEndThreshold,
+        ["unified-events"] = UnifiedEvents,
+        ["max-reentrant-depth"] = MaxReentrantDepth,
+        ["before-change-timeout"] = BeforeChangeTimeout,
+        ["stale-selection"] = StaleSelection,
+        ["loop"] = Loop,
+        ["hydrated"] = Hydrated,
+        ["containment"] = Containment,
+        ["perf-marks"] = PerfMarks,
+        ["mark-prefix"] = MarkPrefix,
+        ["dev-warnings"] = DevWarnings,
+        ["emit-per-item-events"] = EmitPerItemEvents,
+        ["coalesce-changes"] = CoalesceChanges,
+        ["change-throttle-ms"] = ChangeThrottleMs,
+        ["prepare-index"] = PrepareIndex,
+        ["popup-strategy"] = PopupStrategy,
+        ["mobile-breakpoint"] = MobileBreakpoint,
+        ["breakpoint-source"] = BreakpointSource,
+        ["fullscreen-threshold"] = FullscreenThreshold,
+        ["mobile-search-autofocus"] = MobileSearchAutofocus,
+        ["search-autofocus-threshold"] = SearchAutofocusThreshold,
+        ["sheet-initial-snap"] = SheetInitialSnap,
+        ["native-fallback"] = NativeFallback,
+        ["keyboard-aware"] = KeyboardAware,
+        ["respect-safe-area"] = RespectSafeArea,
+        ["close-on-back"] = CloseOnBack,
+        ["modality-aware"] = ModalityAware,
+        ["compact-placeholder"] = CompactPlaceholder,
+        ["compact-threshold"] = CompactThreshold,
+        ["fullscreen-title"] = FullscreenTitle,
+        ["done-label"] = DoneLabel,
+        ["mobile-footer"] = MobileFooter,
+        ["animation"] = Animation,
+        ["animation-duration"] = AnimationDuration,
+        ["preserve-state-on-resize"] = PreserveStateOnResize,
+        ["tap-slop"] = TapSlop,
+        ["press-delay"] = PressDelay,
+        ["render-mode"] = RenderMode,
+        ["csp-nonce"] = CspNonce,
+        ["strict-data"] = StrictData,
+        ["label-fallback"] = LabelFallback,
+        ["max-search-length"] = MaxSearchLength,
+        ["max-label-length"] = MaxLabelLength,
+        ["max-options"] = MaxOptions,
+        ["ignore-key-repeat"] = IgnoreKeyRepeat,
+        ["request-timeout-ms"] = RequestTimeoutMs,
+        ["max-paste-tokens"] = MaxPasteTokens,
+        ["create-normalize"] = CreateNormalize,
+        ["diagnostics"] = Diagnostics,
+        ["error-reporting"] = ErrorReporting,
+        ["pseudo-localize"] = PseudoLocalize,
+        ["status-messages"] = StatusMessages,
         ["tag-menu"] = TagMenu,
         ["touch-targets"] = TouchTargets,
         ["chevron"] = Chevron,
@@ -304,6 +500,11 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["filter-placement"] = FilterPlacement,
         ["selected-first"] = SelectedFirst,
         ["cascade"] = Cascade,
+        ["indent-size"] = IndentSize,
+        ["group-header-height"] = GroupHeaderHeight,
+        ["panel-layout"] = PanelLayout,
+        ["column-width"] = ColumnWidth,
+        ["max-depth"] = MaxDepth,
         ["toolbar"] = Toolbar,
         ["apply-mode"] = ApplyMode,
         ["panel-animation"] = PanelAnimation,
@@ -343,6 +544,8 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-limit"] = nameof(ReceiveOnLimit),
                 ["war-before-key-action"] = nameof(ReceiveOnBeforeKeyAction),
+                ["war-node-loading"] = nameof(ReceiveOnNodeLoading),
+                ["war-load-error"] = nameof(ReceiveOnLoadError),
                 ["war-open"] = nameof(ReceiveOnOpen),
                 ["war-close"] = nameof(ReceiveOnClose),
                 ["war-tag-remove"] = nameof(ReceiveOnTagRemove),
@@ -370,6 +573,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["errorPlacement"] = ErrorPlacement,
             ["errorMessages"] = ErrorMessages,
             ["validators"] = Validators,
+            ["validateDeps"] = ValidateDeps,
+            ["siblings"] = Siblings,
             ["asyncValidators"] = AsyncValidators,
             ["touched"] = Touched,
             ["maxSelected"] = MaxSelected,
@@ -389,6 +594,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["highlight"] = Highlight,
             ["virtualScroll"] = VirtualScroll,
             ["itemHeight"] = ItemHeight,
+            ["estimatedOptionHeight"] = EstimatedOptionHeight,
+            ["measureOptions"] = MeasureOptions,
             ["listHeight"] = ListHeight,
             ["overscan"] = Overscan,
             ["selectAll"] = SelectAll,
@@ -415,6 +622,9 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["filterResetOn"] = FilterResetOn,
             ["hiddenResultCount"] = HiddenResultCount,
             ["orphans"] = Orphans,
+            ["resolveValues"] = ResolveValues,
+            ["unresolvedStrategy"] = UnresolvedStrategy,
+            ["unresolved"] = Unresolved,
             ["valueMode"] = ValueMode,
             ["loadOn"] = LoadOn,
             ["normalizeOption"] = NormalizeOption,
@@ -442,6 +652,101 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["touchSlop"] = TouchSlop,
             ["longPressSelect"] = LongPressSelect,
             ["longPressMs"] = LongPressMs,
+            ["touchReorderDelay"] = TouchReorderDelay,
+            ["optionHeight"] = OptionHeight,
+            ["stickyGroupHeaders"] = StickyGroupHeaders,
+            ["selectionOrder"] = SelectionOrder,
+            ["loadThreshold"] = LoadThreshold,
+            ["hasMore"] = HasMore,
+            ["totalCount"] = TotalCount,
+            ["pageCacheSize"] = PageCacheSize,
+            ["pagingMode"] = PagingMode,
+            ["minQueryLength"] = MinQueryLength,
+            ["resolveBatchSize"] = ResolveBatchSize,
+            ["anchorOnUpdate"] = AnchorOnUpdate,
+            ["filterWorker"] = FilterWorker,
+            ["variant"] = Variant,
+            ["labelPlacement"] = LabelPlacement,
+            ["helperText"] = HelperText,
+            ["fullWidth"] = FullWidth,
+            ["prefixText"] = PrefixText,
+            ["suffixText"] = SuffixText,
+            ["defaultValue"] = DefaultValue,
+            ["classNames"] = ClassNames,
+            ["slotStyles"] = SlotStyles,
+            ["unstyled"] = Unstyled,
+            ["size"] = Size,
+            ["filterDuringComposition"] = FilterDuringComposition,
+            ["announcePoliteness"] = AnnouncePoliteness,
+            ["messages"] = Messages,
+            ["bidiIsolation"] = BidiIsolation,
+            ["tagMaxWidth"] = TagMaxWidth,
+            ["truncate"] = Truncate,
+            ["inputDir"] = InputDir,
+            ["searchDebounce"] = SearchDebounce,
+            ["searchMinLength"] = SearchMinLength,
+            ["scrollEndThreshold"] = ScrollEndThreshold,
+            ["unifiedEvents"] = UnifiedEvents,
+            ["maxReentrantDepth"] = MaxReentrantDepth,
+            ["beforeChangeTimeout"] = BeforeChangeTimeout,
+            ["persistence"] = Persistence,
+            ["staleSelection"] = StaleSelection,
+            ["migrate"] = Migrate,
+            ["machine"] = Machine,
+            ["loop"] = Loop,
+            ["hydrated"] = Hydrated,
+            ["containment"] = Containment,
+            ["perfMarks"] = PerfMarks,
+            ["markPrefix"] = MarkPrefix,
+            ["devWarnings"] = DevWarnings,
+            ["emitPerItemEvents"] = EmitPerItemEvents,
+            ["coalesceChanges"] = CoalesceChanges,
+            ["changeThrottleMs"] = ChangeThrottleMs,
+            ["prepareIndex"] = PrepareIndex,
+            ["popupStrategy"] = PopupStrategy,
+            ["modules"] = Modules,
+            ["mobileBreakpoint"] = MobileBreakpoint,
+            ["breakpointSource"] = BreakpointSource,
+            ["panelMode"] = PanelMode,
+            ["mobilePanelMode"] = MobilePanelMode,
+            ["fullscreenThreshold"] = FullscreenThreshold,
+            ["mobileSearchAutofocus"] = MobileSearchAutofocus,
+            ["searchAutofocusThreshold"] = SearchAutofocusThreshold,
+            ["sheetSnapPoints"] = SheetSnapPoints,
+            ["sheetInitialSnap"] = SheetInitialSnap,
+            ["nativeFallback"] = NativeFallback,
+            ["keyboardAware"] = KeyboardAware,
+            ["respectSafeArea"] = RespectSafeArea,
+            ["closeOnBack"] = CloseOnBack,
+            ["modalityAware"] = ModalityAware,
+            ["compactPlaceholder"] = CompactPlaceholder,
+            ["compactThreshold"] = CompactThreshold,
+            ["fullscreenTitle"] = FullscreenTitle,
+            ["doneLabel"] = DoneLabel,
+            ["mobileFooter"] = MobileFooter,
+            ["animation"] = Animation,
+            ["animationDuration"] = AnimationDuration,
+            ["preserveStateOnResize"] = PreserveStateOnResize,
+            ["tapSlop"] = TapSlop,
+            ["pressDelay"] = PressDelay,
+            ["renderMode"] = RenderMode,
+            ["sanitizer"] = Sanitizer,
+            ["cspNonce"] = CspNonce,
+            ["strictData"] = StrictData,
+            ["labelFallback"] = LabelFallback,
+            ["maxSearchLength"] = MaxSearchLength,
+            ["maxLabelLength"] = MaxLabelLength,
+            ["maxOptions"] = MaxOptions,
+            ["ignoreKeyRepeat"] = IgnoreKeyRepeat,
+            ["requestTimeoutMs"] = RequestTimeoutMs,
+            ["validateResponse"] = ValidateResponse,
+            ["maxPasteTokens"] = MaxPasteTokens,
+            ["validateCreate"] = ValidateCreate,
+            ["createNormalize"] = CreateNormalize,
+            ["diagnostics"] = Diagnostics,
+            ["errorReporting"] = ErrorReporting,
+            ["pseudoLocalize"] = PseudoLocalize,
+            ["statusMessages"] = StatusMessages,
             ["beforePointerSelect"] = BeforePointerSelect,
             ["pinnedValues"] = PinnedValues,
             ["canReorder"] = CanReorder,
@@ -483,6 +788,16 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["treeData"] = TreeData,
             ["cascade"] = Cascade,
             ["treeStrategy"] = TreeStrategy,
+            ["indentSize"] = IndentSize,
+            ["groupHeaderHeight"] = GroupHeaderHeight,
+            ["groupJumpKeys"] = GroupJumpKeys,
+            ["panelLayout"] = PanelLayout,
+            ["columnWidth"] = ColumnWidth,
+            ["expandTrigger"] = ExpandTrigger,
+            ["loadChildren"] = LoadChildren,
+            ["loadingNodes"] = LoadingNodes,
+            ["failedNodes"] = FailedNodes,
+            ["maxDepth"] = MaxDepth,
             ["commands"] = Commands,
             ["toolbar"] = Toolbar,
             ["bulkTemplates"] = BulkTemplates,
@@ -505,6 +820,8 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["stableOrder"] = StableOrder,
             ["selectedSort"] = SelectedSort,
             ["optionTemplate"] = OptionTemplate,
+            ["groupHeaderTemplate"] = GroupHeaderTemplate,
+            ["groupHeaderClass"] = GroupHeaderClass,
             ["optionClass"] = OptionClass,
             ["failedAvatars"] = FailedAvatars,
             ["transformResponse"] = TransformResponse,
@@ -580,6 +897,18 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnBeforeKeyAction(WarMultiSelectBeforeKeyActionDetail detail)
     {
         await OnBeforeKeyAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnNodeLoading(JsonElement detail)
+    {
+        await OnNodeLoading.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadError(JsonElement detail)
+    {
+        await OnLoadError.InvokeAsync(detail);
     }
 
     [JSInvokable]

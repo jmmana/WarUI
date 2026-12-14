@@ -9,7 +9,10 @@ export default warMultiSelectExample(
     actions: [
       [
         'Prompt',
-        (f) => new MsRemoteSelection(250, () => f.options).escalationPrompt(),
+        (f) =>
+          new MsRemoteSelection(250, () =>
+            Array.from(f.options as Iterable<unknown>),
+          ).escalationPrompt(),
       ],
     ],
   },
