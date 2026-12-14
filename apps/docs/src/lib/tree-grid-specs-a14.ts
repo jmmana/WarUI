@@ -634,7 +634,7 @@ export const treeSpecsA14: Record<string, TreeSpec> = {
     'Devtools Debug Overlay',
     "Turn the devtools option on and press Ctrl+Alt+D to show an overlay with the rendered row range and frames per second. It flashes rows that re-render, shows a node's state when inspected and never changes grid layout, focus order or sends data. The code is loaded on demand, so a build that never enables it ships none of it.",
     {
-      data: treeGenerate(2000, 2),
+      data: treeGenerate(300, 2),
       props: {
         columns: [{ field: 'name' }, { field: 'id' }],
         defaultExpandDepth: 1,
