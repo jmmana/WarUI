@@ -510,10 +510,10 @@ describe('WarDataView DATA-A10 RTL', () => {
   it('DATA-A10-F12 keeps component styles free of physical left/right properties', async () => {
     // The package has no Node type definitions, so the module is loaded dynamically.
     const fsSpecifier = 'node:fs';
-    const { readFileSync } = (await import(/* @vite-ignore */ fsSpecifier)) as {
+    const fs = (await import(/* @vite-ignore */ fsSpecifier)) as {
       readFileSync(path: string, encoding: 'utf8'): string;
     };
-    const source = readFileSync(
+    const source = fs.readFileSync(
       'packages/components/src/components/data-view/war-data-view.ts',
       'utf8',
     );

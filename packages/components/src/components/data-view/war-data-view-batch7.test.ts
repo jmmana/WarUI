@@ -121,7 +121,9 @@ describe('WarDataView DATA-A08 batch', () => {
     await element.updateComplete;
   };
   it('DATA-A08-F09 collapses create-then-delete and saves one change set', async () => {
-    const batchSave = vi.fn((_changes: unknown) => Promise.resolve());
+    const batchSave = vi.fn<(changes: unknown) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
     const element = await make({ batchEdit: true, batchSave });
     const save = q(element, '[part="batch-save"]') as HTMLButtonElement;
     expect(save.disabled).toBe(true);
