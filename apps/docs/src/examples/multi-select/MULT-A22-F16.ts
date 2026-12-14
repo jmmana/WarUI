@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A22-F16',
   'Idle-time search index preparation',
   'prepare-index idle warms the index when the browser is idle and emits war-indexready.',
-  [['prepare-index', 'idle']],
+  [['prepare-index', 'idle'], ['virtual-scroll', true]],
   {
     setup: (f) => {
       f.options = Array.from(

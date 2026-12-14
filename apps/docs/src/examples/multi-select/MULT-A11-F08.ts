@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A11-F08',
   'Constant-time selected-set lookup',
   'isSelected answers from a set, so 50,000 selections cost the same as one.',
-  [],
+  [['virtual-scroll', true], ['max-tag-count', '5']],
   {
     setup: (f) => {
       f.options = Array.from(

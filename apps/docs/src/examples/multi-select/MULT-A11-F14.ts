@@ -4,7 +4,7 @@ export default warMultiSelectExample(
   'MULT-A11-F14',
   'Off-main-thread filtering in a Web Worker',
   'Large lists filter in slices that yield to input between chunks.',
-  [['filter-worker', true]],
+  [['filter-worker', true], ['virtual-scroll', true]],
   {
     setup: (f) => {
       f.options = Array.from(
