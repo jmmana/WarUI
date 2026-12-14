@@ -284,7 +284,7 @@ type NativeElement = HTMLElement & {
   }) => boolean | string | undefined;
   maxItems?: number | undefined;
   rejectionMessage?: string | undefined;
-  transferPair?: WarDataListPeer | undefined | undefined;
+  transferPair?: WarDataListPeer | undefined;
   commitMode?: 'immediate' | 'batch';
   syncHandler?: WarDataListSyncHandlerType | undefined;
   batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
@@ -936,9 +936,7 @@ export const WarDataList = defineComponent({
     maxItems: { type: null as unknown as PropType<number | undefined> },
     rejectionMessage: { type: null as unknown as PropType<string | undefined> },
     transferPair: {
-      type: null as unknown as PropType<
-        WarDataListPeer | undefined | undefined
-      >,
+      type: null as unknown as PropType<WarDataListPeer | undefined>,
     },
     commitMode: { type: null as unknown as PropType<'immediate' | 'batch'> },
     syncHandler: {

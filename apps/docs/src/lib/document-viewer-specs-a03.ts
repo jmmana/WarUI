@@ -280,7 +280,9 @@ export const documentViewerSpecsA03: Record<string, DocumentViewerSpec> = {
         last = now;
         requestAnimationFrame(tick);
       };
-      requestAnimationFrame(tick);
+      // The docs build imports this module on the server, where there are no frames.
+      if (typeof requestAnimationFrame === 'function')
+        requestAnimationFrame(tick);
       const set = (e: DocumentViewerElement, patch: object): void => {
         e['worker'] = { ...(e['worker'] as object), ...patch };
       };

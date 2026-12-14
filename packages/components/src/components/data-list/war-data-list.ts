@@ -1317,7 +1317,7 @@ export class WarDataList extends WarElement {
   }) => boolean | string;
   declare maxItems?: number;
   declare rejectionMessage?: string;
-  declare transferPair?: WarDataListPeer | undefined;
+  declare transferPair?: WarDataListPeer;
   declare commitMode: 'immediate' | 'batch';
   declare syncHandler?: WarDataListSyncHandlerType;
   declare batchSyncHandler?: WarDataListBatchSyncHandlerType;

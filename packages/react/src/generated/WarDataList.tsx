@@ -287,7 +287,7 @@ type NativeElement = HTMLElement & {
   }) => boolean | string | undefined;
   maxItems?: number | undefined;
   rejectionMessage?: string | undefined;
-  transferPair?: WarDataListPeer | undefined | undefined;
+  transferPair?: WarDataListPeer | undefined;
   commitMode?: 'immediate' | 'batch';
   syncHandler?: WarDataListSyncHandlerType | undefined;
   batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
@@ -1087,7 +1087,7 @@ export interface WarDataListProps extends Omit<
   }) => boolean | string | undefined;
   maxItems?: number | undefined;
   rejectionMessage?: string | undefined;
-  transferPair?: WarDataListPeer | undefined | undefined;
+  transferPair?: WarDataListPeer | undefined;
   commitMode?: 'immediate' | 'batch';
   syncHandler?: WarDataListSyncHandlerType | undefined;
   batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
