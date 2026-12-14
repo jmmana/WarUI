@@ -13,6 +13,13 @@ import {
   wcagTest,
 } from './safe.js';
 import type { WarColorPicker } from './war-color-picker.js';
+import type { WarColorPickerValue } from './color.js';
+
+/** `setColor` is the picker's private user-edit path; tests reach it through a structural view. */
+const setColor = (el: WarColorPicker, value: WarColorPickerValue) =>
+  (el as unknown as { setColor(value: WarColorPickerValue): void }).setColor(
+    value,
+  );
 
 const BLACK = { h: 0, s: 0, v: 0, a: 1 };
 const WHITE = { h: 0, s: 0, v: 100, a: 1 };
@@ -76,7 +83,7 @@ describe('WarColorPicker A05 contrast overlay', () => {
     expect(q(el, '[data-safe-hint]')?.textContent).toContain(
       'inside the WCAG AA safe region',
     );
-    el.setColor({ h: 215, s: 10, v: 95 });
+    setColor(el, { h: 215, s: 10, v: 95 });
     await el.updateComplete;
     expect(q(el, '[data-safe-hint]')?.textContent).toContain('outside');
     el.contrastBackground = { h: 0, s: 0, v: 50 };

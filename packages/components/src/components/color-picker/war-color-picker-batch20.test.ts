@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return -- node:fs and process types are not resolved by the lint project */
-import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './exports.js';
 import './war-color-picker-pointer.js';
@@ -35,7 +33,17 @@ import {
 import { convert, tryParseColor } from './color-utils.js';
 import { getColorPicker } from './testing.js';
 import { applyCompat } from './compat.js';
+import type { SwatchesHost } from './features.js';
 import type { WarColorPicker } from './war-color-picker.js';
+
+interface FsLike {
+  readdirSync(path: string): string[];
+  readFileSync(path: string, encoding: 'utf8'): string;
+}
+const fsSpecifier = 'node:fs';
+const fs = (await import(/* @vite-ignore */ fsSpecifier)) as FsLike;
+/** The keyboard verifier takes the feature-host view of the element. */
+const host = (el: WarColorPicker) => el as unknown as SwatchesHost;
 
 async function mount(
   props: Record<string, unknown> = {},
@@ -56,7 +64,8 @@ async function mount(
   await el.updateComplete;
   return el;
 }
-const dir = `${process.cwd()}/packages/components/src/components/color-picker/`;
+/** This directory, taken from the module so the test does not depend on the cwd. */
+const dir = `${(import.meta as unknown as { dirname: string }).dirname}/`;
 afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
@@ -144,12 +153,12 @@ describe('WarColorPicker area A14 developer experience', () => {
   });
   it('F04 verifies the keyboard behaviours from one source and reports failures with detail', async () => {
     const el = await mount();
-    const results = verifyAll(el);
+    const results = verifyAll(host(el));
     expect(results).toHaveLength(KEYBOARD_MAP.length);
     expect(results.filter((r) => !r.ok)).toEqual([]);
     el.keyboardStep = 5;
     el.keyboardLargeStep = 20;
-    const again = verifyAll(el);
+    const again = verifyAll(host(el));
     expect(again.every((r) => r.ok)).toBe(true);
     expect(again.find((r) => r.id === 'K05')!.expected).toBe(70);
   });
@@ -204,7 +213,7 @@ describe('WarColorPicker area A14 developer experience', () => {
       ...el.shadowRoot!.querySelectorAll<HTMLElement>('[role="slider"]'),
     ].map((n) => n.closest('[data-panel]')!.getAttribute('data-panel'));
     expect(order).toEqual(['area', 'hue', 'alpha']);
-    expect(verifyAll(el).every((r) => r.ok)).toBe(true);
+    expect(verifyAll(host(el)).every((r) => r.ok)).toBe(true);
     expect(el.dir === '' || el.dir === 'ltr').toBe(true);
   });
   it('F08 reports zero violations across 24 configurations and a violation without a label', async () => {
@@ -333,11 +342,11 @@ describe('WarColorPicker area A14 developer experience', () => {
     vi.unstubAllEnvs();
   });
   it('F13 keeps testing helpers and compat out of the main entry', () => {
-    const main = readFileSync(`${dir}war-color-picker.ts`, 'utf8');
+    const main = fs.readFileSync(`${dir}war-color-picker.ts`, 'utf8');
     expect(main).not.toMatch(/testing\.js|compat\.js|devx/);
-    const exportsSrc = readFileSync(`${dir}exports.ts`, 'utf8');
+    const exportsSrc = fs.readFileSync(`${dir}exports.ts`, 'utf8');
     expect(exportsSrc).not.toMatch(/testing\.js|compat\.js/);
-    const utils = readFileSync(`${dir}color-utils.ts`, 'utf8');
+    const utils = fs.readFileSync(`${dir}color-utils.ts`, 'utf8');
     expect(utils).not.toMatch(/from 'lit'|war-color-picker\.js/);
   });
   it('F14 maps legacy options and lists every unmapped one', () => {
@@ -393,7 +402,9 @@ describe('WarColorPicker area A14 developer experience', () => {
   it('F16 versions the API, links the policy and gates experimental features', async () => {
     const el = await mount();
     const warn = vi.fn();
-    el.onWarning = (d) => warn(d);
+    el.onWarning = (d) => {
+      warn(d);
+    };
     (el as unknown as { usePointerCapture: boolean }).usePointerCapture = false;
     expect(el.capturePointer).toBe(false);
     expect(warn.mock.calls[0]![0]).toMatchObject({ code: 'WCP-W011' });
@@ -428,13 +439,17 @@ describe('WarColorPicker area A14 developer experience', () => {
   it('F19 uses no network or beacon APIs and stores only on opt-in', async () => {
     const forbidden =
       /\b(fetch\(|XMLHttpRequest|sendBeacon|new WebSocket|new Image\()/;
-    for (const f of readdirSync(dir).filter(
-      (n) =>
-        n.endsWith('.ts') &&
-        !n.includes('.test.') &&
-        n !== 'war-color-picker-devx.ts',
-    ))
-      expect(forbidden.test(readFileSync(`${dir}${f}`, 'utf8')), f).toBe(false);
+    for (const f of fs
+      .readdirSync(dir)
+      .filter(
+        (n) =>
+          n.endsWith('.ts') &&
+          !n.includes('.test.') &&
+          n !== 'war-color-picker-devx.ts',
+      ))
+      expect(forbidden.test(fs.readFileSync(`${dir}${f}`, 'utf8')), f).toBe(
+        false,
+      );
     const writes: string[] = [];
     const storage = {
       setItem: (k: string) => writes.push(k),
@@ -455,14 +470,14 @@ describe('WarColorPicker area A14 developer experience', () => {
   });
   it('F20 declares a free license and has no gating code paths', () => {
     const pkg = JSON.parse(
-      readFileSync(`${process.cwd()}/packages/components/package.json`, 'utf8'),
+      fs.readFileSync(`${dir}../../../package.json`, 'utf8'),
     ) as { license: string };
     expect(pkg.license).toBe('Apache-2.0');
     const gate = /licen[cs]eKey|trialExpired|watermark|isPremium/i;
-    for (const f of readdirSync(dir).filter(
-      (n) => n.endsWith('.ts') && !n.includes('.test.'),
-    ))
-      expect(gate.test(readFileSync(`${dir}${f}`, 'utf8')), f).toBe(false);
+    for (const f of fs
+      .readdirSync(dir)
+      .filter((n) => n.endsWith('.ts') && !n.includes('.test.')))
+      expect(gate.test(fs.readFileSync(`${dir}${f}`, 'utf8')), f).toBe(false);
     expect(getApiMetadata().every((e) => e.stability !== undefined)).toBe(true);
   });
   it('F21 injects eye dropper mocks and deterministic test mode', async () => {

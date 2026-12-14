@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-color-picker.js';
 import './war-color-picker-layout.js';
 import './war-color-picker-swatches.js';
+import type { WarColorPickerSwatch } from './war-color-picker-swatches.js';
 import type { WarColorPicker } from './war-color-picker.js';
 
 // Colour text is assembled at runtime so no colour literal appears in source.
@@ -197,7 +198,11 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     const dark = { h: 220, s: 80, v: 20 };
     const light = { h: 50, s: 10, v: 98 };
     const el = await mount({
-      swatches: [dark, light, { h: 0, s: 0, v: 100, a: 0.2 }],
+      swatches: [
+        { color: dark },
+        { color: light },
+        { color: { h: 0, s: 0, v: 100, a: 0.2 } },
+      ],
       defaultValue: dark,
       showAlpha: true,
     });
@@ -224,7 +229,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
   });
   it('COLO-A04-F06 offers a no-color swatch that is selected only for the sentinel', async () => {
     const el = await mount({
-      swatches: [{ h: 0, s: 0, v: 0, a: 0 }, SET[0]!],
+      swatches: [{ color: { h: 0, s: 0, v: 0, a: 0 } }, SET[0]!],
       showNoColor: true,
       showAlpha: true,
       noColorLabel: 'None',
@@ -371,7 +376,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
       changed.mock.calls.at(-1)![0] as CustomEvent<{ colors: string[] }>
     ).detail.colors;
     expect(last).toHaveLength(2);
-    expect(last[0].toLowerCase()).toBe(SET[0]);
+    expect(last[0]!.toLowerCase()).toBe(SET[0]);
     sw(el)[2]!.click();
     sw(el)[3]!.click();
     await el.updateComplete;
@@ -778,7 +783,7 @@ describe('WarColorPicker area A04 swatches and palettes', () => {
     await el.updateComplete;
     expect(sw(el)).toHaveLength(6);
     expect(sw(el)[0]!.getAttribute('aria-checked')).toBe('true');
-    el.swatchFilter = (s) => s.index % 2 === 0;
+    el.swatchFilter = (s) => (s as WarColorPickerSwatch).index % 2 === 0;
     type('x');
     await el.updateComplete;
     expect(sw(el)).toHaveLength(3);

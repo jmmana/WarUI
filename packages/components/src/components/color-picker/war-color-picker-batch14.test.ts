@@ -56,9 +56,10 @@ function ptr(
   target.dispatchEvent(e);
   return e;
 }
-const sat = (el: WarColorPicker) =>
-  (el as unknown as { color: { s: number; v: number; h: number; a: number } })
-    .color;
+/** The picker's private colour state, read and written directly by these pointer tests. */
+const raw = (el: WarColorPicker) =>
+  el as unknown as { color: { s: number; v: number; h: number; a: number } };
+const sat = (el: WarColorPicker) => raw(el).color;
 afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
@@ -265,7 +266,7 @@ describe('WarColorPicker area A11 pointer interaction', () => {
     el.wheelRequiresFocus = true;
     expect(w(-100).defaultPrevented).toBe(false);
     el.wheelRequiresFocus = false;
-    el.color = { ...sat(el), h: 360 };
+    raw(el).color = { ...sat(el), h: 360 };
     expect(w(-100).defaultPrevented).toBe(false);
   });
   it('F08 supports line mode and horizontal axis', async () => {

@@ -3,6 +3,13 @@ import './exports.js';
 import { isValidColor, tryParseColor } from './color-utils.js';
 import { resolveSide } from './war-color-picker-placement.js';
 import type { WarColorPicker } from './war-color-picker.js';
+import type { WarColorPickerValue } from './color.js';
+
+/** `setColor` is the picker's private user-edit path; tests reach it through a structural view. */
+const setColor = (el: WarColorPicker, value: WarColorPickerValue) =>
+  (el as unknown as { setColor(value: WarColorPickerValue): void }).setColor(
+    value,
+  );
 
 // Colour text is assembled at runtime so no colour literal appears in source.
 const hx = (digits: string) => `#${digits}`;
@@ -96,9 +103,9 @@ describe('WarColorPicker closing round', () => {
       seen.push((e as CustomEvent<Record<string, unknown>>).detail),
     );
     const hsv = (h: number) => ({ h, s: 80, v: 80, a: 1 });
-    el.setColor(hsv(10));
-    el.setColor(hsv(20));
-    el.setColor(hsv(30));
+    setColor(el, hsv(10));
+    setColor(el, hsv(20));
+    setColor(el, hsv(30));
     await new Promise((r) => setTimeout(r, 60));
     const values = seen.map((d) => d.value);
     expect(new Set(values).size).toBe(values.length);
@@ -126,10 +133,10 @@ describe('WarColorPicker closing round', () => {
     );
     const hsv = (h: number) => ({ h, s: 80, v: 80, a: 1 });
     el.dispatchEvent(new Event('pointerdown'));
-    el.setColor(hsv(10));
+    setColor(el, hsv(10));
     el.dispatchEvent(new Event('pointerup'));
     el.dispatchEvent(new Event('keydown'));
-    el.setColor(hsv(20));
+    setColor(el, hsv(20));
     el.dispatchEvent(new Event('keyup'));
     await el.paste();
     await el.openEyedropper();
