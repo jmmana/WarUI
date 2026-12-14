@@ -232,7 +232,7 @@ export class TreeApi {
     options: { preserveState?: boolean } = {},
   ): Promise<void> {
     if (!this.live('setRowData')) return;
-    const expanded = this.grid.getExpansionState().expanded;
+    const expanded = [...this.grid.model.expanded];
     const selected = this.grid.getSelectedKeys();
     this.grid.data = data;
     await this.grid.updateComplete;
@@ -618,7 +618,7 @@ export class TreeApi {
     return this.isExpanded(key);
   }
   isExpanded(key: string): boolean {
-    return this.grid.getExpansionState().expanded.includes(key);
+    return [...this.grid.model.expanded].includes(key);
   }
   /** Sets the expansion, or only reports it when expansion is controlled. */
   private commitKeys(next: string[]): void {
@@ -669,7 +669,7 @@ export class TreeApi {
         return false;
       parent = key;
     }
-    const now = this.grid.getExpansionState().expanded;
+    const now = [...this.grid.model.expanded];
     this.commitKeys([...new Set([...now, ...path.slice(0, -1)])]);
     return true;
   }
@@ -953,7 +953,7 @@ export class TreeApiState {
       const closed = d.collapsed ?? [];
       const one = opened.length + closed.length === 1;
       this.notifyExpanded({
-        nextKeys: this.grid.getExpansionState().expanded,
+        nextKeys: [...this.grid.model.expanded],
         key: one ? (opened[0] ?? closed[0]) : undefined,
         expanded: one ? opened.length === 1 : undefined,
         source: sourceOf(d.source),
@@ -967,7 +967,7 @@ export class TreeApiState {
           const d = (e as CustomEvent<{ rowId: string; source?: string }>)
             .detail;
           e.preventDefault();
-          const next = new Set(this.grid.getExpansionState().expanded);
+          const next = new Set(this.grid.model.expanded);
           if (open) next.add(d.rowId);
           else next.delete(d.rowId);
           this.notifyExpanded({
@@ -1397,7 +1397,7 @@ export class TreeApiState {
   private enforceControlled(): void {
     const g = this.g;
     if (g.expandedKeys !== undefined && this.grid.getRootNodes().length) {
-      const now = this.grid.getExpansionState().expanded;
+      const now = [...this.grid.model.expanded];
       if (!this.same(now, g.expandedKeys))
         this.silently(() =>
           this.grid.setExpansionState({ expanded: g.expandedKeys! }),
@@ -1429,7 +1429,7 @@ export class TreeApiState {
         const ok = g.defaultExpandedKeys.filter((k) =>
           known(k) ? true : (unknown.push(k), false),
         );
-        const now = this.grid.getExpansionState().expanded;
+        const now = [...this.grid.model.expanded];
         this.grid.setExpansionState({
           expanded: [...new Set([...now, ...ok])],
         });
