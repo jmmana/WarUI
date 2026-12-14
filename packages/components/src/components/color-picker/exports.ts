@@ -1,5 +1,8 @@
 export { WarColorPicker } from './war-color-picker.js';
-export { registerLocale as registerColorPickerLocale, unregisterLocale } from './war-color-picker-i18n.js';
+export {
+  registerLocale as registerColorPickerLocale,
+  unregisterLocale,
+} from './war-color-picker-i18n.js';
 export {
   registerColorDictionary,
   unregisterColorDictionary,
@@ -193,7 +196,11 @@ export {
   loadColorPicker,
   ENTRY_POINTS,
 } from './integration-data.js';
-export { createValueAccessor } from './war-color-picker-adapters.js';
+export {
+  createValueAccessor,
+  fieldProps as colorPickerFieldProps,
+  focusPicker as focusColorPicker,
+} from './war-color-picker-adapters.js';
 import './war-color-picker-devx.js';
 export {
   getApiMetadata,
