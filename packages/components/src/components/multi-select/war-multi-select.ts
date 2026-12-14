@@ -5895,18 +5895,19 @@ export class WarMultiSelect extends WarElement {
     if (!this.measureOptions || index < 0 || index >= this.results.length)
       return;
     if (!(size > 0) || !Number.isFinite(size)) return;
-    const next = this.axis().measure(
-      index,
-      size,
-      this.listScroll,
-      this.listHeight,
-    );
+    const axis = this.axis();
+    const before = axis.totalSize;
+    const next = axis.measure(index, size, this.listScroll, this.listHeight);
+    // Re-render only when the measurement changed something: `updated()` measures the visible
+    // rows after every render, so an unconditional requestUpdate() here re-renders forever.
+    let changed = axis.totalSize !== before;
     if (next !== this.listScroll) {
       this.listScroll = next;
       const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
       if (list) list.scrollTop = next;
+      changed = true;
     }
-    this.requestUpdate();
+    if (changed) this.requestUpdate();
   }
 
   private measureRendered(): void {
