@@ -96,12 +96,17 @@ jobs:
   # run on GitHub-hosted runners, in parallel, to keep load off our server.
   # Chromium follows the runner choice (our server when free, GitHub otherwise).
   e2e:
-    name: e2e (chromium)
+    name: e2e (chromium ${{ matrix.shard }})
     # The release PR (develop -> main) repeats a commit that already ran on the push to develop.
     if: github.event_name != 'pull_request' || github.head_ref != 'develop'
     needs: pick
     runs-on: ${{ fromJSON(needs.pick.outputs.runner) }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Chromium outgrew the 30 minute limit on one runner, so it runs in two shards like Firefox.
+        shard: ['1/2', '2/2']
     permissions:
       contents: read
     steps:
@@ -125,12 +130,12 @@ jobs:
       - name: Browser tests (chromium)
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm exec playwright test --project=chromium --workers=2
+          pnpm exec playwright test --project=chromium --workers=2 --shard=${{ matrix.shard }}
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-chromium
+          name: playwright-report-chromium-${{ strategy.job-index }}
           path: playwright-report/
           retention-days: 3
 
