@@ -82,9 +82,9 @@ type NativeElement = HTMLElement & {
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Meta) => void) | undefined;
-  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
-  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -137,7 +137,7 @@ type NativeElement = HTMLElement & {
   onMigrate?: ((report: WarRichTextEditorMigrationReport) => void) | undefined;
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
-  onEditorError?: ((detail: Meta) => void) | undefined;
+  onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
 };
 
 export interface WarRichTextEditorProps extends Omit<
@@ -262,9 +262,9 @@ export interface WarRichTextEditorProps extends Omit<
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Meta) => void) | undefined;
-  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
-  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -317,7 +317,7 @@ export interface WarRichTextEditorProps extends Omit<
   onMigrate?: ((report: WarRichTextEditorMigrationReport) => void) | undefined;
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
-  onEditorError?: ((detail: Meta) => void) | undefined;
+  onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
   onChange?: (event: CustomEvent) => void;
   onSelectionchange?: (event: CustomEvent) => void;
   onTransactionrejected?: (event: CustomEvent) => void;
@@ -497,10 +497,6 @@ export const WarRichTextEditor = forwardRef<
     if (onLossyConversion !== undefined)
       node.onLossyConversion = onLossyConversion;
     if (onEditorError !== undefined) node.onEditorError = onEditorError;
-    const handleonReady = (event: Event) => {
-      onReady?.(event as CustomEvent);
-    };
-    node.addEventListener('war-ready', handleonReady);
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent);
       if (value !== undefined) node.value = value;
@@ -510,10 +506,6 @@ export const WarRichTextEditor = forwardRef<
       onSelectionchange?.(event as CustomEvent);
     };
     node.addEventListener('war-selectionchange', handleonSelectionchange);
-    const handleonTransaction = (event: Event) => {
-      onTransaction?.(event as CustomEvent);
-    };
-    node.addEventListener('war-transaction', handleonTransaction);
     const handleonTransactionrejected = (event: Event) => {
       onTransactionrejected?.(event as CustomEvent);
     };
@@ -521,10 +513,6 @@ export const WarRichTextEditor = forwardRef<
       'war-transactionrejected',
       handleonTransactionrejected,
     );
-    const handleonNormalize = (event: Event) => {
-      onNormalize?.(event as CustomEvent);
-    };
-    node.addEventListener('war-normalize', handleonNormalize);
     const handleonEditablechange = (event: Event) => {
       onEditablechange?.(event as CustomEvent);
     };
@@ -558,15 +546,12 @@ export const WarRichTextEditor = forwardRef<
     };
     node.addEventListener('war-markrejected', handleonMarkrejected);
     return () => {
-      node.removeEventListener('war-ready', handleonReady);
       node.removeEventListener('war-change', handleonChange);
       node.removeEventListener('war-selectionchange', handleonSelectionchange);
-      node.removeEventListener('war-transaction', handleonTransaction);
       node.removeEventListener(
         'war-transactionrejected',
         handleonTransactionrejected,
       );
-      node.removeEventListener('war-normalize', handleonNormalize);
       node.removeEventListener('war-editablechange', handleonEditablechange);
       node.removeEventListener(
         'war-compositionstart',

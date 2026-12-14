@@ -79,9 +79,9 @@ type NativeElement = HTMLElement & {
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Meta) => void) | undefined;
-  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
-  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -134,7 +134,7 @@ type NativeElement = HTMLElement & {
   onMigrate?: ((report: WarRichTextEditorMigrationReport) => void) | undefined;
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
-  onEditorError?: ((detail: Meta) => void) | undefined;
+  onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
 };
 
 export const WarRichTextEditor = defineComponent({
@@ -227,13 +227,19 @@ export const WarRichTextEditor = defineComponent({
       >,
     },
     onMarkStateChange: {
-      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
     },
     onMarkAdjusted: {
-      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
     },
     onMarkRejected: {
-      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
     },
     platform: {
       type: null as unknown as PropType<WarRichTextEditorPlatform | undefined>,
@@ -335,16 +341,15 @@ export const WarRichTextEditor = defineComponent({
       >,
     },
     onEditorError: {
-      type: null as unknown as PropType<((detail: Meta) => void) | undefined>,
+      type: null as unknown as PropType<
+        ((detail: Record<string, unknown>) => void) | undefined
+      >,
     },
   },
   emits: {
-    ready: (event: CustomEvent) => event instanceof CustomEvent,
     change: (event: CustomEvent) => event instanceof CustomEvent,
     selectionchange: (event: CustomEvent) => event instanceof CustomEvent,
-    transaction: (event: CustomEvent) => event instanceof CustomEvent,
     transactionrejected: (event: CustomEvent) => event instanceof CustomEvent,
-    normalize: (event: CustomEvent) => event instanceof CustomEvent,
     editablechange: (event: CustomEvent) => event instanceof CustomEvent,
     compositionstart: (event: CustomEvent) => event instanceof CustomEvent,
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
@@ -468,9 +473,6 @@ export const WarRichTextEditor = defineComponent({
         {
           ...attrs,
           ref: control,
-          'on:war-ready': (event: CustomEvent) => {
-            emit('ready', event);
-          },
           'on:war-change': (event: CustomEvent) => {
             emit('change', event);
             const value = control.value?.value;
@@ -479,14 +481,8 @@ export const WarRichTextEditor = defineComponent({
           'on:war-selectionchange': (event: CustomEvent) => {
             emit('selectionchange', event);
           },
-          'on:war-transaction': (event: CustomEvent) => {
-            emit('transaction', event);
-          },
           'on:war-transactionrejected': (event: CustomEvent) => {
             emit('transactionrejected', event);
-          },
-          'on:war-normalize': (event: CustomEvent) => {
-            emit('normalize', event);
           },
           'on:war-editablechange': (event: CustomEvent) => {
             emit('editablechange', event);

@@ -313,6 +313,9 @@ interface RequestRun {
   append?: boolean;
 }
 
+/** Another list element this list transfers items to. */
+export type WarDataListPeer = WarDataList;
+
 /**
  * Accessible keyed data binding with cancellable providers and streams.
  *
@@ -1314,7 +1317,7 @@ export class WarDataList extends WarElement {
   }) => boolean | string;
   declare maxItems?: number;
   declare rejectionMessage?: string;
-  declare transferPair?: WarDataList;
+  declare transferPair?: WarDataListPeer | undefined;
   declare commitMode: 'immediate' | 'batch';
   declare syncHandler?: WarDataListSyncHandlerType;
   declare batchSyncHandler?: WarDataListBatchSyncHandlerType;

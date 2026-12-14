@@ -84,9 +84,9 @@ type NativeElement = HTMLElement & {
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Meta) => void) | undefined;
-  onMarkAdjusted?: ((detail: Meta) => void) | undefined;
-  onMarkRejected?: ((detail: Meta) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -139,7 +139,7 @@ type NativeElement = HTMLElement & {
   onMigrate?: ((report: WarRichTextEditorMigrationReport) => void) | undefined;
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
-  onEditorError?: ((detail: Meta) => void) | undefined;
+  onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
 };
 
 @Component({
@@ -156,12 +156,9 @@ type NativeElement = HTMLElement & {
   template: `
     <war-rich-text-editor
       #control
-      (war-ready)="handleonReady($event)"
       (war-change)="handleonChange($event)"
       (war-selectionchange)="handleonSelectionchange($event)"
-      (war-transaction)="handleonTransaction($event)"
       (war-transactionrejected)="handleonTransactionrejected($event)"
-      (war-normalize)="handleonNormalize($event)"
       (war-editablechange)="handleonEditablechange($event)"
       (war-compositionstart)="handleonCompositionstart($event)"
       (war-compositionend)="handleonCompositionend($event)"
@@ -229,9 +226,15 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly toolbar = input<string[] | undefined>();
   readonly keymap = input<Record<string, string | false> | undefined>();
   readonly markOptions = input<WarRichTextEditorMarkOptions | undefined>();
-  readonly onMarkStateChange = input<((detail: Meta) => void) | undefined>();
-  readonly onMarkAdjusted = input<((detail: Meta) => void) | undefined>();
-  readonly onMarkRejected = input<((detail: Meta) => void) | undefined>();
+  readonly onMarkStateChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onMarkAdjusted = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onMarkRejected = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
   readonly platform = input<WarRichTextEditorPlatform | undefined>();
   readonly pasteAsPlainText = input<boolean>();
   readonly stripUnknownMarks = input<boolean>();
@@ -297,13 +300,12 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly onLossyConversion = input<
     ((report: WarRichTextEditorLossyReport) => void) | undefined
   >();
-  readonly onEditorError = input<((detail: Meta) => void) | undefined>();
-  readonly ready = output<CustomEvent>();
+  readonly onEditorError = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
   readonly change = output<CustomEvent>();
   readonly selectionchange = output<CustomEvent>();
-  readonly transaction = output<CustomEvent>();
   readonly transactionrejected = output<CustomEvent>();
-  readonly normalize = output<CustomEvent>();
   readonly editablechange = output<CustomEvent>();
   readonly compositionstart = output<CustomEvent>();
   readonly compositionend = output<CustomEvent>();
@@ -485,12 +487,6 @@ export class WarRichTextEditor implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
-  protected handleonReady(event: Event): void {
-    const customEvent = event as CustomEvent;
-
-    this.ready.emit(customEvent);
-  }
-
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
     const value = this.control()?.nativeElement.value;
@@ -504,22 +500,10 @@ export class WarRichTextEditor implements ControlValueAccessor {
     this.selectionchange.emit(customEvent);
   }
 
-  protected handleonTransaction(event: Event): void {
-    const customEvent = event as CustomEvent;
-
-    this.transaction.emit(customEvent);
-  }
-
   protected handleonTransactionrejected(event: Event): void {
     const customEvent = event as CustomEvent;
 
     this.transactionrejected.emit(customEvent);
-  }
-
-  protected handleonNormalize(event: Event): void {
-    const customEvent = event as CustomEvent;
-
-    this.normalize.emit(customEvent);
   }
 
   protected handleonEditablechange(event: Event): void {

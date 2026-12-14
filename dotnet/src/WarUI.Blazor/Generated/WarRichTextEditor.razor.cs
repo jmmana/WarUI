@@ -77,12 +77,9 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public JsonElement? OnMigrate { get; set; }
     [Parameter] public JsonElement? OnLossyConversion { get; set; }
     [Parameter] public JsonElement? OnEditorError { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionchange { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnTransaction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTransactionrejected { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnNormalize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnEditablechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionstart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
@@ -135,12 +132,9 @@ public partial class WarRichTextEditor : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
-                ["war-ready"] = nameof(ReceiveOnReady),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-selectionchange"] = nameof(ReceiveOnSelectionchange),
-                ["war-transaction"] = nameof(ReceiveOnTransaction),
                 ["war-transactionrejected"] = nameof(ReceiveOnTransactionrejected),
-                ["war-normalize"] = nameof(ReceiveOnNormalize),
                 ["war-editablechange"] = nameof(ReceiveOnEditablechange),
                 ["war-compositionstart"] = nameof(ReceiveOnCompositionstart),
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
@@ -219,12 +213,6 @@ public partial class WarRichTextEditor : IAsyncDisposable
     }
 
     [JSInvokable]
-    public async Task ReceiveOnReady(JsonElement detail)
-    {
-        await OnReady.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
         if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
@@ -244,21 +232,9 @@ public partial class WarRichTextEditor : IAsyncDisposable
     }
 
     [JSInvokable]
-    public async Task ReceiveOnTransaction(JsonElement detail)
-    {
-        await OnTransaction.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
     public async Task ReceiveOnTransactionrejected(JsonElement detail)
     {
         await OnTransactionrejected.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveOnNormalize(JsonElement detail)
-    {
-        await OnNormalize.InvokeAsync(detail);
     }
 
     [JSInvokable]

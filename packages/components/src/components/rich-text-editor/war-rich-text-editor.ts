@@ -279,11 +279,11 @@ export class WarRichTextEditor extends WarElement {
   /** Per-mark options such as the HTML tag used when serializing. */
   declare markOptions: WarRichTextEditorMarkOptions | undefined;
   /** Called when the active state of any mark changes at the caret or selection. */
-  declare onMarkStateChange: ((detail: Meta) => void) | undefined;
+  declare onMarkStateChange: ((detail: Record<string, unknown>) => void) | undefined;
   /** Called when a typed value was limited to the allowed range. */
-  declare onMarkAdjusted: ((detail: Meta) => void) | undefined;
+  declare onMarkAdjusted: ((detail: Record<string, unknown>) => void) | undefined;
   /** Called when a mark change is refused, with the mark, value and reason. */
-  declare onMarkRejected: ((detail: Meta) => void) | undefined;
+  declare onMarkRejected: ((detail: Record<string, unknown>) => void) | undefined;
   /** Platform used to resolve the Mod key; detected from the browser when omitted. */
   declare platform: WarRichTextEditorPlatform | undefined;
   declare pasteAsPlainText: boolean;
@@ -339,7 +339,7 @@ export class WarRichTextEditor extends WarElement {
     ((report: WarRichTextEditorMigrationReport) => void) | undefined;
   declare onLossyConversion:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
-  declare onEditorError: ((detail: Meta) => void) | undefined;
+  declare onEditorError: ((detail: Record<string, unknown>) => void) | undefined;
 
   readonly internals: ElementInternals | undefined;
   #core: RichTextCore | undefined;

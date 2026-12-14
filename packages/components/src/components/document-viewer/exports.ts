@@ -47,3 +47,4 @@ export {
 } from './viewer-formats.js';
 export { WarDocumentViewerWorkerPool } from './viewer-extend.js';
 export { warDocumentViewerCanvasLimits } from './viewer-render-math.js';
+export type * from './viewer-render-types.js';

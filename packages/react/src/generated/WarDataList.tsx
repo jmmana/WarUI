@@ -2,7 +2,6 @@
 'use client';
 import '@warlockcode/warui/components/data-list/war-data-list';
 import type {
-  WarDataList,
   WarDataListA11yReport,
   WarDataListAccessor,
   WarDataListActivationMode,
@@ -48,6 +47,7 @@ import type {
   WarDataListMode,
   WarDataListPagingMode,
   WarDataListPartName,
+  WarDataListPeer,
   WarDataListPerfBudget,
   WarDataListPerfMode,
   WarDataListPreserveState,
@@ -287,7 +287,7 @@ type NativeElement = HTMLElement & {
   }) => boolean | string | undefined;
   maxItems?: number | undefined;
   rejectionMessage?: string | undefined;
-  transferPair?: WarDataList | undefined;
+  transferPair?: WarDataListPeer | undefined | undefined;
   commitMode?: 'immediate' | 'batch';
   syncHandler?: WarDataListSyncHandlerType | undefined;
   batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
@@ -1087,7 +1087,7 @@ export interface WarDataListProps extends Omit<
   }) => boolean | string | undefined;
   maxItems?: number | undefined;
   rejectionMessage?: string | undefined;
-  transferPair?: WarDataList | undefined;
+  transferPair?: WarDataListPeer | undefined | undefined;
   commitMode?: 'immediate' | 'batch';
   syncHandler?: WarDataListSyncHandlerType | undefined;
   batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;

@@ -8,7 +8,6 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
-  WarDataList,
   WarDataListA11yReport,
   WarDataListAccessor,
   WarDataListActivationMode,
@@ -54,6 +53,7 @@ import type {
   WarDataListMode,
   WarDataListPagingMode,
   WarDataListPartName,
+  WarDataListPeer,
   WarDataListPerfBudget,
   WarDataListPerfMode,
   WarDataListPreserveState,
@@ -285,7 +285,7 @@ type NativeElement = HTMLElement & {
   }) => boolean | string | undefined;
   maxItems?: number | undefined;
   rejectionMessage?: string | undefined;
-  transferPair?: WarDataList | undefined;
+  transferPair?: WarDataListPeer | undefined | undefined;
   commitMode?: 'immediate' | 'batch';
   syncHandler?: WarDataListSyncHandlerType | undefined;
   batchSyncHandler?: WarDataListBatchSyncHandlerType | undefined;
@@ -799,7 +799,7 @@ export class WarDataList {
     >();
   readonly maxItems = input<number | undefined>();
   readonly rejectionMessage = input<string | undefined>();
-  readonly transferPair = input<WarDataList | undefined>();
+  readonly transferPair = input<WarDataListPeer | undefined | undefined>();
   readonly commitMode = input<'immediate' | 'batch'>();
   readonly syncHandler = input<WarDataListSyncHandlerType | undefined>();
   readonly batchSyncHandler = input<

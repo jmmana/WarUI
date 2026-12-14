@@ -1,4 +1,5 @@
 export { WarDataList } from './war-data-list.js';
+export type { WarDataListPeer } from './war-data-list.js';
 export type {
   WarDataListTemplateResult,
   WarDataListItem,
