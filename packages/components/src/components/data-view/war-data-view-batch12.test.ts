@@ -153,7 +153,7 @@ describe('WarDataView DATA-A13 core and plugins', () => {
     const view = createDataView({
       items: data,
       columns,
-      getItemId: (i) => i.id,
+      getItemId: (i) => i.id as number,
       plugins: [sortPlugin, filterPlugin],
     });
     expect(view.hasPlugin('sort')).toBe(true);
@@ -424,7 +424,9 @@ describe('WarDataView DATA-A13 budgets and benchmarks', () => {
     expect(compareReports(report, report)).toEqual([]);
     const real = await runBenchmarks(undefined, { runs: 1 });
     expect(real.results.length).toBeGreaterThanOrEqual(3);
-    expect((JSON.parse(JSON.stringify(real)) as { schema: number }).schema).toBe(1);
+    expect(
+      (JSON.parse(JSON.stringify(real)) as { schema: number }).schema,
+    ).toBe(1);
   });
 });
 

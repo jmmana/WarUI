@@ -946,7 +946,9 @@ describe('WarDataView DATA-A09 focus restoration', () => {
       events.push((e as CustomEvent).detail),
     );
     focusRow(element, 2);
-    element.data = element.data.filter((row: any) => row.id !== 2);
+    element.data = (element.data as Record<string, unknown>[]).filter(
+      (row) => row.id !== 2,
+    );
     await element.updateComplete;
     expect(events.at(-1)).toEqual({ key: 1, reason: 'removed' });
   });
@@ -959,7 +961,7 @@ describe('WarDataView DATA-A09 focus restoration', () => {
     element.addEventListener('war-focus-restored', (e) =>
       events.push((e as CustomEvent).detail),
     );
-    element.data = element.data.slice(1);
+    element.data = (element.data as Record<string, unknown>[]).slice(1);
     await element.updateComplete;
     expect(events).toEqual([]);
     focusRow(element, 3);

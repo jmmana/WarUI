@@ -312,8 +312,8 @@ describe('WarDataList DATA-A01 adapters', () => {
           ({
             ok: true,
             status: 200,
-            json: async () => Promise.reject(new Error('x')),
-          }) as Response,
+            json: () => Promise.reject(new Error('x')),
+          }) as unknown as Response,
       )(req()),
     ).rejects.toThrow('not valid JSON');
     await expect(

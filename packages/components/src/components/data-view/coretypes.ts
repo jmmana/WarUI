@@ -63,7 +63,7 @@ const read = (item: unknown, path: string): unknown =>
 
 /** Binds the item type once; column fields are checked against it. */
 export function defineColumns<TItem>() {
-  return <const TCols extends readonly ColumnDef<TItem, never>[]>(
+  return <const TCols extends readonly ColumnDef<TItem>[]>(
     columns: TCols,
   ): TCols => columns;
 }

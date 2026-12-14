@@ -914,7 +914,9 @@ test('MARK-A02-F16 getAst returns a plain JSON tree with positions on every node
   const list = find('list');
   expect(list.position.start.line).toBe(5);
   expect(list.position.end.line).toBe(6);
-  expect((list.children![0] as { checked: boolean }).checked).toBe(true);
+  expect((list.children![0] as unknown as { checked: boolean }).checked).toBe(
+    true,
+  );
   const visited: string[] = [];
   el.walk(ast, (n) => {
     visited.push(n.type);

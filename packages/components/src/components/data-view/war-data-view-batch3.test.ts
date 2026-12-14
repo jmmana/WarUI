@@ -1,6 +1,9 @@
 import { html, render as render_ } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { WarDataViewCollation } from './types.js';
+import type {
+  WarDataViewCollation,
+  WarDataViewTemplateResult,
+} from './types.js';
 import { memoryPresetStorage } from './presets.js';
 import type { WarDataView } from './war-data-view.js';
 import './war-data-view.js';
@@ -1413,7 +1416,9 @@ describe('WarDataView DATA-A03-F18 safe template output', () => {
     const payload =
       '<script>window.hacked=1</script><p onclick="x()">Hi <em>there</em></p><a href="javascript:alert(1)">l</a><img src="x" onerror="y()">';
     element.itemTemplate = (item, _i, ctx) =>
-      item.id === 1 ? String(item.body) : ctx.html(item.body);
+      item.id === 1
+        ? (String(item.body) as unknown as WarDataViewTemplateResult)
+        : ctx.html(item.body);
     element.data = [
       { id: 1, body: payload },
       { id: 2, body: payload },

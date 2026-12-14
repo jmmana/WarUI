@@ -225,7 +225,6 @@ describe('WarDataList A04 query', () => {
     expect(list.getHighlightRanges('an item')).toEqual([[3, 7]]);
     list.highlightTag = 'em';
     list.requestUpdate();
-    list.forceUpdate?.();
   });
 
   it('F10 typed filters via the filter model', async () => {

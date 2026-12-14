@@ -140,7 +140,7 @@ describe('WarDataList DATA-A01-F19 optimistic updates', () => {
     await settle(list);
     expect(names(list)).toEqual(['one', 'two', 'three', 'new']);
     expect(list.pendingKeys.has('tmp')).toBe(true);
-    const row = list.shadowRoot!.querySelectorAll('[role="listitem"]')[3];
+    const row = list.shadowRoot!.querySelectorAll('[role="listitem"]')[3]!;
     expect(row.getAttribute('aria-busy')).toBe('true');
     finish({ id: 4, name: 'new' });
     expect((await done).status).toBe('committed');
@@ -235,8 +235,8 @@ describe('WarDataList DATA-A01-F20 state-preserving refresh', () => {
     await settle(list);
     expect(list.selectedKeys).toEqual([3]);
     expect(details).toHaveLength(1);
-    expect(details[0].restoredKeys).toEqual([3]);
-    expect(details[0].droppedKeys).toEqual([2]);
+    expect(details[0]!.restoredKeys).toEqual([3]);
+    expect(details[0]!.droppedKeys).toEqual([2]);
   });
 
   it('keeps the anchored row at the same offset and honours preserve.scroll', async () => {
@@ -268,7 +268,7 @@ describe('WarDataList DATA-A01-F20 state-preserving refresh', () => {
     list.dataProvider = () => ({ items: tickets(ids) });
     await settle(list);
     const row =
-      list.shadowRoot!.querySelectorAll<HTMLElement>('[role="listitem"]')[1];
+      list.shadowRoot!.querySelectorAll<HTMLElement>('[role="listitem"]')[1]!;
     row.focus();
     ids = [1, 3];
     list.refresh();
@@ -333,7 +333,7 @@ describe('WarDataList DATA-A01-F15 windowed range loading', () => {
     // visible 0-9 with buffer 10 covers pages 0 and 1 (ceil((10+2*10)/10)=3 max)
     expect(new Set(calls)).toEqual(new Set([0, 1]));
     expect(rowEls(list)).toHaveLength(10);
-    expect(rowEls(list)[0].textContent).toContain('Row 0');
+    expect(rowEls(list)[0]!.textContent).toContain('Row 0');
   });
 
   it('shows placeholders at once after a far jump and fills them in', async () => {
@@ -341,13 +341,13 @@ describe('WarDataList DATA-A01-F15 windowed range loading', () => {
     calls.length = 0;
     list.jumpTo(500);
     await list.updateComplete;
-    let first = rowEls(list)[0];
+    let first = rowEls(list)[0]!;
     expect(first.getAttribute('aria-busy')).toBe('true');
     expect(first.getAttribute('tabindex')).toBe('-1');
     expect(first.getAttribute('aria-posinset')).toBe('501');
     await wait(list);
     await wait(list);
-    first = rowEls(list)[0];
+    first = rowEls(list)[0]!;
     expect(first.getAttribute('aria-busy')).toBe('false');
     expect(first.textContent).toContain('Row 500');
     expect(calls).toEqual([50]);

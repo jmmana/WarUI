@@ -121,7 +121,7 @@ describe('WarDataView DATA-A08 batch', () => {
     await element.updateComplete;
   };
   it('DATA-A08-F09 collapses create-then-delete and saves one change set', async () => {
-    const batchSave = vi.fn(async () => {});
+    const batchSave = vi.fn((_changes: unknown) => Promise.resolve());
     const element = await make({ batchEdit: true, batchSave });
     const save = q(element, '[part="batch-save"]') as HTMLButtonElement;
     expect(save.disabled).toBe(true);
@@ -907,7 +907,7 @@ describe('WarDataView DATA-A08 transfer between views', () => {
     expect(removed.mock.calls[0]![0].transferId).toBe(
       received.mock.calls[0]![0].transferId,
     );
-    expect(b.announcement ?? (b as any).announcement).toBe(
+    expect((b as unknown as { announcement?: string }).announcement).toBe(
       'Moved to Playlist, position 1',
     );
     await a.updateComplete;

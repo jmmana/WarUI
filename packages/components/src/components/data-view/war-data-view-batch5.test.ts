@@ -1351,7 +1351,7 @@ describe('WarDataView DATA-A06 loading states', () => {
     let fail = false;
     const onLoadError = vi.fn();
     const error = vi.fn(
-      ({ error: e }: { retry: () => void; error: unknown }) =>
+      ({ error: e }: { retry: () => void; error?: unknown }) =>
         `failed ${String((e as Error).message)}`,
     );
     const element = view();
