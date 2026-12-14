@@ -513,10 +513,8 @@ describe('WarDataView DATA-A10 RTL', () => {
     const fs = (await import(/* @vite-ignore */ fsSpecifier)) as {
       readFileSync(path: string, encoding: 'utf8'): string;
     };
-    const source = fs.readFileSync(
-      'packages/components/src/components/data-view/war-data-view.ts',
-      'utf8',
-    );
+    const dir = `${(import.meta as unknown as { dirname: string }).dirname}/`;
+    const source = fs.readFileSync(`${dir}war-data-view.ts`, 'utf8');
     const css = source.slice(
       source.indexOf('static styles'),
       source.indexOf('static styles') + 20000,
