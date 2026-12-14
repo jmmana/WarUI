@@ -5,13 +5,19 @@ import type {
   WarMonthYearPickerActivePeriod,
   WarMonthYearPickerAnimation,
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerAvailabilityLoader,
+  WarMonthYearPickerBlackoutEntry,
+  WarMonthYearPickerBlackoutRule,
   WarMonthYearPickerCellClassFn,
   WarMonthYearPickerCellTemplateFn,
   WarMonthYearPickerChipVariant,
   WarMonthYearPickerClearPlacement,
   WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
+  WarMonthYearPickerConstraintSource,
   WarMonthYearPickerDateDisabledFn,
+  WarMonthYearPickerDependencyPolicy,
+  WarMonthYearPickerDisabledFocusMode,
   WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerDisplayMode,
   WarMonthYearPickerFiscalGranularity,
@@ -24,12 +30,16 @@ import type {
   WarMonthYearPickerIconRenderFn,
   WarMonthYearPickerInterruptPolicy,
   WarMonthYearPickerKeyBindings,
+  WarMonthYearPickerLinkedField,
+  WarMonthYearPickerLocaleText,
   WarMonthYearPickerMaxBehavior,
   WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
   WarMonthYearPickerModeLabels,
   WarMonthYearPickerModeSwitchStrategy,
   WarMonthYearPickerModeSwitcherPosition,
+  WarMonthYearPickerMonthDisabledFn,
+  WarMonthYearPickerMonthReadOnlyFn,
   WarMonthYearPickerMultiBeforeToggleFn,
   WarMonthYearPickerMultiChipFormatter,
   WarMonthYearPickerMultiItemDisabledFn,
@@ -38,6 +48,7 @@ import type {
   WarMonthYearPickerMultiValueInput,
   WarMonthYearPickerNavStepMap,
   WarMonthYearPickerOpenTo,
+  WarMonthYearPickerOutOfRangeBehavior,
   WarMonthYearPickerPageOrientation,
   WarMonthYearPickerPagingTransition,
   WarMonthYearPickerPanelNavigation,
@@ -52,6 +63,8 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReconcilePolicy,
+  WarMonthYearPickerRenderReasonFn,
   WarMonthYearPickerReopenBehavior,
   WarMonthYearPickerReverseSelection,
   WarMonthYearPickerSelectAllScope,
@@ -66,6 +79,7 @@ import type {
   WarMonthYearPickerView,
   WarMonthYearPickerViewAnnouncementFormatFn,
   WarMonthYearPickerViewTransition,
+  WarMonthYearPickerYearDisabledFn,
   WarMonthYearPickerYearListMode,
   WarMonthYearPickerYearSelectOrder,
   WarMonthYearPickerYearSelectRange,
@@ -260,6 +274,34 @@ type NativeElement = HTMLElement & {
   wheelNavigation?: boolean;
   swipeNavigation?: boolean;
   announceNavigation?: boolean;
+  min?: string | null;
+  max?: string | null;
+  hideOutOfRange?: boolean;
+  disablePast?: boolean;
+  disableFuture?: boolean;
+  referenceDate?: Date | string | null;
+  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
+  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
+  deriveYearDisabled?: boolean;
+  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
+  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
+  readOnlyPeriods?: string[] | null;
+  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
+  showDisabledReason?: boolean;
+  renderReason?: WarMonthYearPickerRenderReasonFn | null;
+  localeText?: WarMonthYearPickerLocaleText | null;
+  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
+  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
+  linkedMin?: WarMonthYearPickerLinkedField | string | null;
+  linkedMax?: WarMonthYearPickerLinkedField | string | null;
+  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
+  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
+  constraintContext?: unknown;
+  constraintKey?: string | number | null;
+  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
+  availabilityCache?: boolean;
+  announceAvailability?: boolean;
+  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -476,6 +518,34 @@ export interface WarMonthYearPickerProps extends Omit<
   | 'wheelNavigation'
   | 'swipeNavigation'
   | 'announceNavigation'
+  | 'min'
+  | 'max'
+  | 'hideOutOfRange'
+  | 'disablePast'
+  | 'disableFuture'
+  | 'referenceDate'
+  | 'isMonthDisabled'
+  | 'isYearDisabled'
+  | 'deriveYearDisabled'
+  | 'blackoutPeriods'
+  | 'blackoutRules'
+  | 'readOnlyPeriods'
+  | 'isMonthReadOnly'
+  | 'showDisabledReason'
+  | 'renderReason'
+  | 'localeText'
+  | 'disabledFocusMode'
+  | 'outOfRangeBehavior'
+  | 'linkedMin'
+  | 'linkedMax'
+  | 'dependencyPolicy'
+  | 'reconcilePolicy'
+  | 'constraintContext'
+  | 'constraintKey'
+  | 'loadAvailability'
+  | 'availabilityCache'
+  | 'announceAvailability'
+  | 'reasonPrecedence'
   | 'label'
   | 'locale'
   | 'messages'
@@ -737,6 +807,34 @@ export interface WarMonthYearPickerProps extends Omit<
   wheelNavigation?: boolean;
   swipeNavigation?: boolean;
   announceNavigation?: boolean;
+  min?: string | null;
+  max?: string | null;
+  hideOutOfRange?: boolean;
+  disablePast?: boolean;
+  disableFuture?: boolean;
+  referenceDate?: Date | string | null;
+  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
+  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
+  deriveYearDisabled?: boolean;
+  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
+  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
+  readOnlyPeriods?: string[] | null;
+  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
+  showDisabledReason?: boolean;
+  renderReason?: WarMonthYearPickerRenderReasonFn | null;
+  localeText?: WarMonthYearPickerLocaleText | null;
+  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
+  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
+  linkedMin?: WarMonthYearPickerLinkedField | string | null;
+  linkedMax?: WarMonthYearPickerLinkedField | string | null;
+  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
+  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
+  constraintContext?: unknown;
+  constraintKey?: string | number | null;
+  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
+  availabilityCache?: boolean;
+  announceAvailability?: boolean;
+  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -996,6 +1094,34 @@ export const WarMonthYearPicker = forwardRef<
     wheelNavigation,
     swipeNavigation,
     announceNavigation,
+    min,
+    max,
+    hideOutOfRange,
+    disablePast,
+    disableFuture,
+    referenceDate,
+    isMonthDisabled,
+    isYearDisabled,
+    deriveYearDisabled,
+    blackoutPeriods,
+    blackoutRules,
+    readOnlyPeriods,
+    isMonthReadOnly,
+    showDisabledReason,
+    renderReason,
+    localeText,
+    disabledFocusMode,
+    outOfRangeBehavior,
+    linkedMin,
+    linkedMax,
+    dependencyPolicy,
+    reconcilePolicy,
+    constraintContext,
+    constraintKey,
+    loadAvailability,
+    availabilityCache,
+    announceAvailability,
+    reasonPrecedence,
     label,
     locale,
     messages,
@@ -1297,6 +1423,44 @@ export const WarMonthYearPicker = forwardRef<
     if (swipeNavigation !== undefined) node.swipeNavigation = swipeNavigation;
     if (announceNavigation !== undefined)
       node.announceNavigation = announceNavigation;
+    if (min !== undefined) node.min = min;
+    if (max !== undefined) node.max = max;
+    if (hideOutOfRange !== undefined) node.hideOutOfRange = hideOutOfRange;
+    if (disablePast !== undefined) node.disablePast = disablePast;
+    if (disableFuture !== undefined) node.disableFuture = disableFuture;
+    if (referenceDate !== undefined) node.referenceDate = referenceDate;
+    if (isMonthDisabled !== undefined) node.isMonthDisabled = isMonthDisabled;
+    if (isYearDisabled !== undefined) node.isYearDisabled = isYearDisabled;
+    if (deriveYearDisabled !== undefined)
+      node.deriveYearDisabled = deriveYearDisabled;
+    if (blackoutPeriods !== undefined) node.blackoutPeriods = blackoutPeriods;
+    if (blackoutRules !== undefined) node.blackoutRules = blackoutRules;
+    if (readOnlyPeriods !== undefined) node.readOnlyPeriods = readOnlyPeriods;
+    if (isMonthReadOnly !== undefined) node.isMonthReadOnly = isMonthReadOnly;
+    if (showDisabledReason !== undefined)
+      node.showDisabledReason = showDisabledReason;
+    if (renderReason !== undefined) node.renderReason = renderReason;
+    if (localeText !== undefined) node.localeText = localeText;
+    if (disabledFocusMode !== undefined)
+      node.disabledFocusMode = disabledFocusMode;
+    if (outOfRangeBehavior !== undefined)
+      node.outOfRangeBehavior = outOfRangeBehavior;
+    if (linkedMin !== undefined) node.linkedMin = linkedMin;
+    if (linkedMax !== undefined) node.linkedMax = linkedMax;
+    if (dependencyPolicy !== undefined)
+      node.dependencyPolicy = dependencyPolicy;
+    if (reconcilePolicy !== undefined) node.reconcilePolicy = reconcilePolicy;
+    if (constraintContext !== undefined)
+      node.constraintContext = constraintContext;
+    if (constraintKey !== undefined) node.constraintKey = constraintKey;
+    if (loadAvailability !== undefined)
+      node.loadAvailability = loadAvailability;
+    if (availabilityCache !== undefined)
+      node.availabilityCache = availabilityCache;
+    if (announceAvailability !== undefined)
+      node.announceAvailability = announceAvailability;
+    if (reasonPrecedence !== undefined)
+      node.reasonPrecedence = reasonPrecedence;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;
     if (messages !== undefined) node.messages = messages;

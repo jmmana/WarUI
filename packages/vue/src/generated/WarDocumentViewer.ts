@@ -14,11 +14,13 @@ import type {
   WarDocumentViewerFetch,
   WarDocumentViewerImageOptions,
   WarDocumentViewerInfo,
+  WarDocumentViewerLayers,
   WarDocumentViewerLoadState,
   WarDocumentViewerMarkdownOptions,
   WarDocumentViewerPasswordProvider,
   WarDocumentViewerPolicy,
   WarDocumentViewerProgress,
+  WarDocumentViewerProgressive,
   WarDocumentViewerRetry,
   WarDocumentViewerSource,
   WarDocumentViewerSourceEncoding,
@@ -26,6 +28,7 @@ import type {
   WarDocumentViewerTemplateContext,
   WarDocumentViewerTemplateResult,
   WarDocumentViewerTextOptions,
+  WarDocumentViewerTiling,
   WarDocumentViewerWorkerOptions,
 } from '@warlockcode/warui';
 import {
@@ -86,6 +89,19 @@ type NativeElement = HTMLElement & {
   rangeChunkSize?: number;
   maxConcurrentRequests?: number;
   prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
   progressiveRender?: boolean;
   streamLength?: number | null;
   passwordProvider?: WarDocumentViewerPasswordProvider | null;
@@ -204,6 +220,23 @@ export const WarDocumentViewer = defineComponent({
     rangeChunkSize: Number,
     maxConcurrentRequests: Number,
     prefetchPages: Number,
+    zoom: Number,
+    yieldInterval: Number,
+    progressive: {
+      type: null as unknown as PropType<WarDocumentViewerProgressive>,
+    },
+    tiling: { type: null as unknown as PropType<WarDocumentViewerTiling> },
+    pageBackground: String,
+    pageBorder: { type: Boolean, default: undefined },
+    imageSmoothing: { type: Boolean, default: undefined },
+    imageSmoothingQuality: {
+      type: null as unknown as PropType<'low' | 'medium' | 'high'>,
+    },
+    respectInterpolateFlag: { type: Boolean, default: undefined },
+    maxCanvasPixels: Number,
+    maxCanvasDimension: Number,
+    pixelRatio: { type: null as unknown as PropType<'auto' | number> },
+    layers: { type: null as unknown as PropType<WarDocumentViewerLayers> },
     progressiveRender: { type: Boolean, default: undefined },
     streamLength: { type: null as unknown as PropType<number | null> },
     passwordProvider: {
@@ -280,6 +313,16 @@ export const WarDocumentViewer = defineComponent({
     firstpagerendered: (event: CustomEvent) => event instanceof CustomEvent,
     documentinteractive: (event: CustomEvent) => event instanceof CustomEvent,
     documentclosed: (event: CustomEvent) => event instanceof CustomEvent,
+    pagerendered: (event: CustomEvent) => event instanceof CustomEvent,
+    layerchange: (event: CustomEvent) => event instanceof CustomEvent,
+    renderqualityclamped: (event: CustomEvent) => event instanceof CustomEvent,
+    workerready: (event: CustomEvent) => event instanceof CustomEvent,
+    workererror: (event: CustomEvent) => event instanceof CustomEvent,
+    renderfallback: (event: CustomEvent) => event instanceof CustomEvent,
+    rendererror: (event: CustomEvent) => event instanceof CustomEvent,
+    previewrendered: (event: CustomEvent) => event instanceof CustomEvent,
+    tilerendered: (event: CustomEvent) => event instanceof CustomEvent,
+    pixelratiochange: (event: CustomEvent) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -345,6 +388,27 @@ export const WarDocumentViewer = defineComponent({
           node.maxConcurrentRequests = props.maxConcurrentRequests;
         if (props.prefetchPages !== undefined)
           node.prefetchPages = props.prefetchPages;
+        if (props.zoom !== undefined) node.zoom = props.zoom;
+        if (props.yieldInterval !== undefined)
+          node.yieldInterval = props.yieldInterval;
+        if (props.progressive !== undefined)
+          node.progressive = props.progressive;
+        if (props.tiling !== undefined) node.tiling = props.tiling;
+        if (props.pageBackground !== undefined)
+          node.pageBackground = props.pageBackground;
+        if (props.pageBorder !== undefined) node.pageBorder = props.pageBorder;
+        if (props.imageSmoothing !== undefined)
+          node.imageSmoothing = props.imageSmoothing;
+        if (props.imageSmoothingQuality !== undefined)
+          node.imageSmoothingQuality = props.imageSmoothingQuality;
+        if (props.respectInterpolateFlag !== undefined)
+          node.respectInterpolateFlag = props.respectInterpolateFlag;
+        if (props.maxCanvasPixels !== undefined)
+          node.maxCanvasPixels = props.maxCanvasPixels;
+        if (props.maxCanvasDimension !== undefined)
+          node.maxCanvasDimension = props.maxCanvasDimension;
+        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
+        if (props.layers !== undefined) node.layers = props.layers;
         if (props.progressiveRender !== undefined)
           node.progressiveRender = props.progressiveRender;
         if (props.streamLength !== undefined)
@@ -433,6 +497,36 @@ export const WarDocumentViewer = defineComponent({
           },
           'on:war-documentclosed': (event: CustomEvent) => {
             emit('documentclosed', event);
+          },
+          'on:war-pagerendered': (event: CustomEvent) => {
+            emit('pagerendered', event);
+          },
+          'on:war-layerchange': (event: CustomEvent) => {
+            emit('layerchange', event);
+          },
+          'on:war-renderqualityclamped': (event: CustomEvent) => {
+            emit('renderqualityclamped', event);
+          },
+          'on:war-workerready': (event: CustomEvent) => {
+            emit('workerready', event);
+          },
+          'on:war-workererror': (event: CustomEvent) => {
+            emit('workererror', event);
+          },
+          'on:war-renderfallback': (event: CustomEvent) => {
+            emit('renderfallback', event);
+          },
+          'on:war-rendererror': (event: CustomEvent) => {
+            emit('rendererror', event);
+          },
+          'on:war-previewrendered': (event: CustomEvent) => {
+            emit('previewrendered', event);
+          },
+          'on:war-tilerendered': (event: CustomEvent) => {
+            emit('tilerendered', event);
+          },
+          'on:war-pixelratiochange': (event: CustomEvent) => {
+            emit('pixelratiochange', event);
           },
         },
         [...(slots.default?.() ?? [])],

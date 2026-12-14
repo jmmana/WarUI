@@ -13,6 +13,9 @@ import {
 import type {
   WarMarkdownEditorDialect,
   WarMarkdownEditorDialectPreset,
+  WarMarkdownEditorExtensions,
+  WarMarkdownEditorHeadingNode,
+  WarMarkdownEditorHtmlAllowlist,
   WarMarkdownEditorHtmlPolicy,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
@@ -42,11 +45,21 @@ type NativeElement = HTMLElement & {
   tabSize?: number;
   insertSpaces?: boolean;
   unsupportedSyntaxStrategy?: 'raw-block' | 'read-only-island';
-  dialect?: WarMarkdownEditorDialectPreset;
+  dialect?: WarMarkdownEditorDialectPreset | (string & {});
   dialectOptions?: Partial<WarMarkdownEditorDialect> | undefined;
+  extensions?: WarMarkdownEditorExtensions | undefined;
   htmlPolicy?: WarMarkdownEditorHtmlPolicy;
+  htmlAllowlist?: WarMarkdownEditorHtmlAllowlist | undefined;
   sanitize?: boolean;
   linkBase?: string;
+  sourcePositions?: boolean;
+  jumpToSource?: boolean;
+  headingIds?: boolean;
+  headingIdPrefix?: string;
+  slugify?:
+    ((text: string, node: WarMarkdownEditorHeadingNode) => string) | undefined;
+  linkTarget?: string;
+  linkRel?: string | undefined;
   previewPosition?: 'start' | 'end';
   splitRatio?: number | undefined;
   defaultSplitRatio?: number;
@@ -96,6 +109,14 @@ type NativeElement = HTMLElement & {
       (war-ready)="handleonReady($event)"
       (war-beforemodechange)="handleonBeforemodechange($event)"
       (war-modechange)="handleonModechange($event)"
+      (war-parse)="handleonParse($event)"
+      (war-dialectchange)="handleonDialectchange($event)"
+      (war-tasktoggle)="handleonTasktoggle($event)"
+      (war-linkcreate)="handleonLinkcreate($event)"
+      (war-htmlsanitized)="handleonHtmlsanitized($event)"
+      (war-outlinechange)="handleonOutlinechange($event)"
+      (war-frontmatterchange)="handleonFrontmatterchange($event)"
+      (war-previewactivate)="handleonPreviewactivate($event)"
       (war-previewrender)="handleonPreviewrender($event)"
       (war-linkclick)="handleonLinkclick($event)"
       (war-editattempt)="handleonEditattempt($event)"
@@ -135,13 +156,24 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly unsupportedSyntaxStrategy = input<
     'raw-block' | 'read-only-island'
   >();
-  readonly dialect = input<WarMarkdownEditorDialectPreset>();
+  readonly dialect = input<WarMarkdownEditorDialectPreset | (string & {})>();
   readonly dialectOptions = input<
     Partial<WarMarkdownEditorDialect> | undefined
   >();
+  readonly extensions = input<WarMarkdownEditorExtensions | undefined>();
   readonly htmlPolicy = input<WarMarkdownEditorHtmlPolicy>();
+  readonly htmlAllowlist = input<WarMarkdownEditorHtmlAllowlist | undefined>();
   readonly sanitize = input<boolean>();
   readonly linkBase = input<string>();
+  readonly sourcePositions = input<boolean>();
+  readonly jumpToSource = input<boolean>();
+  readonly headingIds = input<boolean>();
+  readonly headingIdPrefix = input<string>();
+  readonly slugify = input<
+    ((text: string, node: WarMarkdownEditorHeadingNode) => string) | undefined
+  >();
+  readonly linkTarget = input<string>();
+  readonly linkRel = input<string | undefined>();
   readonly previewPosition = input<'start' | 'end'>();
   readonly splitRatio = input<number | undefined>();
   readonly defaultSplitRatio = input<number>();
@@ -177,6 +209,14 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly ready = output<CustomEvent>();
   readonly beforemodechange = output<CustomEvent>();
   readonly modechange = output<CustomEvent>();
+  readonly parse = output<CustomEvent>();
+  readonly dialectchange = output<CustomEvent>();
+  readonly tasktoggle = output<CustomEvent>();
+  readonly linkcreate = output<CustomEvent>();
+  readonly htmlsanitized = output<CustomEvent>();
+  readonly outlinechange = output<CustomEvent>();
+  readonly frontmatterchange = output<CustomEvent>();
+  readonly previewactivate = output<CustomEvent>();
   readonly previewrender = output<CustomEvent>();
   readonly linkclick = output<CustomEvent>();
   readonly editattempt = output<CustomEvent>();
@@ -242,12 +282,32 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       if (dialect !== undefined) control.dialect = dialect;
       const dialectOptions = this.dialectOptions();
       if (dialectOptions !== undefined) control.dialectOptions = dialectOptions;
+      const extensions = this.extensions();
+      if (extensions !== undefined) control.extensions = extensions;
       const htmlPolicy = this.htmlPolicy();
       if (htmlPolicy !== undefined) control.htmlPolicy = htmlPolicy;
+      const htmlAllowlist = this.htmlAllowlist();
+      if (htmlAllowlist !== undefined) control.htmlAllowlist = htmlAllowlist;
       const sanitize = this.sanitize();
       if (sanitize !== undefined) control.sanitize = sanitize;
       const linkBase = this.linkBase();
       if (linkBase !== undefined) control.linkBase = linkBase;
+      const sourcePositions = this.sourcePositions();
+      if (sourcePositions !== undefined)
+        control.sourcePositions = sourcePositions;
+      const jumpToSource = this.jumpToSource();
+      if (jumpToSource !== undefined) control.jumpToSource = jumpToSource;
+      const headingIds = this.headingIds();
+      if (headingIds !== undefined) control.headingIds = headingIds;
+      const headingIdPrefix = this.headingIdPrefix();
+      if (headingIdPrefix !== undefined)
+        control.headingIdPrefix = headingIdPrefix;
+      const slugify = this.slugify();
+      if (slugify !== undefined) control.slugify = slugify;
+      const linkTarget = this.linkTarget();
+      if (linkTarget !== undefined) control.linkTarget = linkTarget;
+      const linkRel = this.linkRel();
+      if (linkRel !== undefined) control.linkRel = linkRel;
       const previewPosition = this.previewPosition();
       if (previewPosition !== undefined)
         control.previewPosition = previewPosition;
@@ -380,6 +440,54 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.modechange.emit(customEvent);
+  }
+
+  protected handleonParse(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.parse.emit(customEvent);
+  }
+
+  protected handleonDialectchange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.dialectchange.emit(customEvent);
+  }
+
+  protected handleonTasktoggle(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.tasktoggle.emit(customEvent);
+  }
+
+  protected handleonLinkcreate(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.linkcreate.emit(customEvent);
+  }
+
+  protected handleonHtmlsanitized(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.htmlsanitized.emit(customEvent);
+  }
+
+  protected handleonOutlinechange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.outlinechange.emit(customEvent);
+  }
+
+  protected handleonFrontmatterchange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.frontmatterchange.emit(customEvent);
+  }
+
+  protected handleonPreviewactivate(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.previewactivate.emit(customEvent);
   }
 
   protected handleonPreviewrender(event: Event): void {

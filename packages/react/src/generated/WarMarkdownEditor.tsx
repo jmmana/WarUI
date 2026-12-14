@@ -4,6 +4,9 @@ import '@warlockcode/warui/components/markdown-editor/war-markdown-editor';
 import type {
   WarMarkdownEditorDialect,
   WarMarkdownEditorDialectPreset,
+  WarMarkdownEditorExtensions,
+  WarMarkdownEditorHeadingNode,
+  WarMarkdownEditorHtmlAllowlist,
   WarMarkdownEditorHtmlPolicy,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
@@ -40,11 +43,21 @@ type NativeElement = HTMLElement & {
   tabSize?: number;
   insertSpaces?: boolean;
   unsupportedSyntaxStrategy?: 'raw-block' | 'read-only-island';
-  dialect?: WarMarkdownEditorDialectPreset;
+  dialect?: WarMarkdownEditorDialectPreset | (string & {});
   dialectOptions?: Partial<WarMarkdownEditorDialect> | undefined;
+  extensions?: WarMarkdownEditorExtensions | undefined;
   htmlPolicy?: WarMarkdownEditorHtmlPolicy;
+  htmlAllowlist?: WarMarkdownEditorHtmlAllowlist | undefined;
   sanitize?: boolean;
   linkBase?: string;
+  sourcePositions?: boolean;
+  jumpToSource?: boolean;
+  headingIds?: boolean;
+  headingIdPrefix?: string;
+  slugify?:
+    ((text: string, node: WarMarkdownEditorHeadingNode) => string) | undefined;
+  linkTarget?: string;
+  linkRel?: string | undefined;
   previewPosition?: 'start' | 'end';
   splitRatio?: number | undefined;
   defaultSplitRatio?: number;
@@ -95,9 +108,18 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'unsupportedSyntaxStrategy'
   | 'dialect'
   | 'dialectOptions'
+  | 'extensions'
   | 'htmlPolicy'
+  | 'htmlAllowlist'
   | 'sanitize'
   | 'linkBase'
+  | 'sourcePositions'
+  | 'jumpToSource'
+  | 'headingIds'
+  | 'headingIdPrefix'
+  | 'slugify'
+  | 'linkTarget'
+  | 'linkRel'
   | 'previewPosition'
   | 'splitRatio'
   | 'defaultSplitRatio'
@@ -131,6 +153,14 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onReady'
   | 'onBeforemodechange'
   | 'onModechange'
+  | 'onParse'
+  | 'onDialectchange'
+  | 'onTasktoggle'
+  | 'onLinkcreate'
+  | 'onHtmlsanitized'
+  | 'onOutlinechange'
+  | 'onFrontmatterchange'
+  | 'onPreviewactivate'
   | 'onPreviewrender'
   | 'onLinkclick'
   | 'onEditattempt'
@@ -163,11 +193,21 @@ export interface WarMarkdownEditorProps extends Omit<
   tabSize?: number;
   insertSpaces?: boolean;
   unsupportedSyntaxStrategy?: 'raw-block' | 'read-only-island';
-  dialect?: WarMarkdownEditorDialectPreset;
+  dialect?: WarMarkdownEditorDialectPreset | (string & {});
   dialectOptions?: Partial<WarMarkdownEditorDialect> | undefined;
+  extensions?: WarMarkdownEditorExtensions | undefined;
   htmlPolicy?: WarMarkdownEditorHtmlPolicy;
+  htmlAllowlist?: WarMarkdownEditorHtmlAllowlist | undefined;
   sanitize?: boolean;
   linkBase?: string;
+  sourcePositions?: boolean;
+  jumpToSource?: boolean;
+  headingIds?: boolean;
+  headingIdPrefix?: string;
+  slugify?:
+    ((text: string, node: WarMarkdownEditorHeadingNode) => string) | undefined;
+  linkTarget?: string;
+  linkRel?: string | undefined;
   previewPosition?: 'start' | 'end';
   splitRatio?: number | undefined;
   defaultSplitRatio?: number;
@@ -201,6 +241,14 @@ export interface WarMarkdownEditorProps extends Omit<
   onReady?: (event: CustomEvent) => void;
   onBeforemodechange?: (event: CustomEvent) => void;
   onModechange?: (event: CustomEvent) => void;
+  onParse?: (event: CustomEvent) => void;
+  onDialectchange?: (event: CustomEvent) => void;
+  onTasktoggle?: (event: CustomEvent) => void;
+  onLinkcreate?: (event: CustomEvent) => void;
+  onHtmlsanitized?: (event: CustomEvent) => void;
+  onOutlinechange?: (event: CustomEvent) => void;
+  onFrontmatterchange?: (event: CustomEvent) => void;
+  onPreviewactivate?: (event: CustomEvent) => void;
   onPreviewrender?: (event: CustomEvent) => void;
   onLinkclick?: (event: CustomEvent) => void;
   onEditattempt?: (event: CustomEvent) => void;
@@ -241,9 +289,18 @@ export const WarMarkdownEditor = forwardRef<
     unsupportedSyntaxStrategy,
     dialect,
     dialectOptions,
+    extensions,
     htmlPolicy,
+    htmlAllowlist,
     sanitize,
     linkBase,
+    sourcePositions,
+    jumpToSource,
+    headingIds,
+    headingIdPrefix,
+    slugify,
+    linkTarget,
+    linkRel,
     previewPosition,
     splitRatio,
     defaultSplitRatio,
@@ -277,6 +334,14 @@ export const WarMarkdownEditor = forwardRef<
     onReady,
     onBeforemodechange,
     onModechange,
+    onParse,
+    onDialectchange,
+    onTasktoggle,
+    onLinkcreate,
+    onHtmlsanitized,
+    onOutlinechange,
+    onFrontmatterchange,
+    onPreviewactivate,
     onPreviewrender,
     onLinkclick,
     onEditattempt,
@@ -324,9 +389,18 @@ export const WarMarkdownEditor = forwardRef<
       node.unsupportedSyntaxStrategy = unsupportedSyntaxStrategy;
     if (dialect !== undefined) node.dialect = dialect;
     if (dialectOptions !== undefined) node.dialectOptions = dialectOptions;
+    if (extensions !== undefined) node.extensions = extensions;
     if (htmlPolicy !== undefined) node.htmlPolicy = htmlPolicy;
+    if (htmlAllowlist !== undefined) node.htmlAllowlist = htmlAllowlist;
     if (sanitize !== undefined) node.sanitize = sanitize;
     if (linkBase !== undefined) node.linkBase = linkBase;
+    if (sourcePositions !== undefined) node.sourcePositions = sourcePositions;
+    if (jumpToSource !== undefined) node.jumpToSource = jumpToSource;
+    if (headingIds !== undefined) node.headingIds = headingIds;
+    if (headingIdPrefix !== undefined) node.headingIdPrefix = headingIdPrefix;
+    if (slugify !== undefined) node.slugify = slugify;
+    if (linkTarget !== undefined) node.linkTarget = linkTarget;
+    if (linkRel !== undefined) node.linkRel = linkRel;
     if (previewPosition !== undefined) node.previewPosition = previewPosition;
     if (splitRatio !== undefined) node.splitRatio = splitRatio;
     if (defaultSplitRatio !== undefined)
@@ -396,6 +470,38 @@ export const WarMarkdownEditor = forwardRef<
       onModechange?.(event as CustomEvent);
     };
     node.addEventListener('war-modechange', handleonModechange);
+    const handleonParse = (event: Event) => {
+      onParse?.(event as CustomEvent);
+    };
+    node.addEventListener('war-parse', handleonParse);
+    const handleonDialectchange = (event: Event) => {
+      onDialectchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-dialectchange', handleonDialectchange);
+    const handleonTasktoggle = (event: Event) => {
+      onTasktoggle?.(event as CustomEvent);
+    };
+    node.addEventListener('war-tasktoggle', handleonTasktoggle);
+    const handleonLinkcreate = (event: Event) => {
+      onLinkcreate?.(event as CustomEvent);
+    };
+    node.addEventListener('war-linkcreate', handleonLinkcreate);
+    const handleonHtmlsanitized = (event: Event) => {
+      onHtmlsanitized?.(event as CustomEvent);
+    };
+    node.addEventListener('war-htmlsanitized', handleonHtmlsanitized);
+    const handleonOutlinechange = (event: Event) => {
+      onOutlinechange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-outlinechange', handleonOutlinechange);
+    const handleonFrontmatterchange = (event: Event) => {
+      onFrontmatterchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-frontmatterchange', handleonFrontmatterchange);
+    const handleonPreviewactivate = (event: Event) => {
+      onPreviewactivate?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewactivate', handleonPreviewactivate);
     const handleonPreviewrender = (event: Event) => {
       onPreviewrender?.(event as CustomEvent);
     };
@@ -456,6 +562,17 @@ export const WarMarkdownEditor = forwardRef<
         handleonBeforemodechange,
       );
       node.removeEventListener('war-modechange', handleonModechange);
+      node.removeEventListener('war-parse', handleonParse);
+      node.removeEventListener('war-dialectchange', handleonDialectchange);
+      node.removeEventListener('war-tasktoggle', handleonTasktoggle);
+      node.removeEventListener('war-linkcreate', handleonLinkcreate);
+      node.removeEventListener('war-htmlsanitized', handleonHtmlsanitized);
+      node.removeEventListener('war-outlinechange', handleonOutlinechange);
+      node.removeEventListener(
+        'war-frontmatterchange',
+        handleonFrontmatterchange,
+      );
+      node.removeEventListener('war-previewactivate', handleonPreviewactivate);
       node.removeEventListener('war-previewrender', handleonPreviewrender);
       node.removeEventListener('war-linkclick', handleonLinkclick);
       node.removeEventListener('war-editattempt', handleonEditattempt);

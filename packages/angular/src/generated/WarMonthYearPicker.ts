@@ -12,13 +12,19 @@ import type {
   WarMonthYearPickerActivePeriod,
   WarMonthYearPickerAnimation,
   WarMonthYearPickerAnnouncementFormatter,
+  WarMonthYearPickerAvailabilityLoader,
+  WarMonthYearPickerBlackoutEntry,
+  WarMonthYearPickerBlackoutRule,
   WarMonthYearPickerCellClassFn,
   WarMonthYearPickerCellTemplateFn,
   WarMonthYearPickerChipVariant,
   WarMonthYearPickerClearPlacement,
   WarMonthYearPickerColumnsByView,
   WarMonthYearPickerCommitMode,
+  WarMonthYearPickerConstraintSource,
   WarMonthYearPickerDateDisabledFn,
+  WarMonthYearPickerDependencyPolicy,
+  WarMonthYearPickerDisabledFocusMode,
   WarMonthYearPickerDisabledInRange,
   WarMonthYearPickerDisplayMode,
   WarMonthYearPickerFiscalGranularity,
@@ -31,12 +37,16 @@ import type {
   WarMonthYearPickerIconRenderFn,
   WarMonthYearPickerInterruptPolicy,
   WarMonthYearPickerKeyBindings,
+  WarMonthYearPickerLinkedField,
+  WarMonthYearPickerLocaleText,
   WarMonthYearPickerMaxBehavior,
   WarMonthYearPickerMinEnforcement,
   WarMonthYearPickerMode,
   WarMonthYearPickerModeLabels,
   WarMonthYearPickerModeSwitchStrategy,
   WarMonthYearPickerModeSwitcherPosition,
+  WarMonthYearPickerMonthDisabledFn,
+  WarMonthYearPickerMonthReadOnlyFn,
   WarMonthYearPickerMultiBeforeToggleFn,
   WarMonthYearPickerMultiChipFormatter,
   WarMonthYearPickerMultiItemDisabledFn,
@@ -45,6 +55,7 @@ import type {
   WarMonthYearPickerMultiValueInput,
   WarMonthYearPickerNavStepMap,
   WarMonthYearPickerOpenTo,
+  WarMonthYearPickerOutOfRangeBehavior,
   WarMonthYearPickerPageOrientation,
   WarMonthYearPickerPagingTransition,
   WarMonthYearPickerPanelNavigation,
@@ -59,6 +70,8 @@ import type {
   WarMonthYearPickerRangePoint,
   WarMonthYearPickerRangePreset,
   WarMonthYearPickerRangeValue,
+  WarMonthYearPickerReconcilePolicy,
+  WarMonthYearPickerRenderReasonFn,
   WarMonthYearPickerReopenBehavior,
   WarMonthYearPickerReverseSelection,
   WarMonthYearPickerSelectAllScope,
@@ -73,6 +86,7 @@ import type {
   WarMonthYearPickerView,
   WarMonthYearPickerViewAnnouncementFormatFn,
   WarMonthYearPickerViewTransition,
+  WarMonthYearPickerYearDisabledFn,
   WarMonthYearPickerYearListMode,
   WarMonthYearPickerYearSelectOrder,
   WarMonthYearPickerYearSelectRange,
@@ -259,6 +273,34 @@ type NativeElement = HTMLElement & {
   wheelNavigation?: boolean;
   swipeNavigation?: boolean;
   announceNavigation?: boolean;
+  min?: string | null;
+  max?: string | null;
+  hideOutOfRange?: boolean;
+  disablePast?: boolean;
+  disableFuture?: boolean;
+  referenceDate?: Date | string | null;
+  isMonthDisabled?: WarMonthYearPickerMonthDisabledFn | null;
+  isYearDisabled?: WarMonthYearPickerYearDisabledFn | null;
+  deriveYearDisabled?: boolean;
+  blackoutPeriods?: WarMonthYearPickerBlackoutEntry[] | null;
+  blackoutRules?: WarMonthYearPickerBlackoutRule[] | null;
+  readOnlyPeriods?: string[] | null;
+  isMonthReadOnly?: WarMonthYearPickerMonthReadOnlyFn | null;
+  showDisabledReason?: boolean;
+  renderReason?: WarMonthYearPickerRenderReasonFn | null;
+  localeText?: WarMonthYearPickerLocaleText | null;
+  disabledFocusMode?: WarMonthYearPickerDisabledFocusMode;
+  outOfRangeBehavior?: WarMonthYearPickerOutOfRangeBehavior;
+  linkedMin?: WarMonthYearPickerLinkedField | string | null;
+  linkedMax?: WarMonthYearPickerLinkedField | string | null;
+  dependencyPolicy?: WarMonthYearPickerDependencyPolicy;
+  reconcilePolicy?: WarMonthYearPickerReconcilePolicy;
+  constraintContext?: unknown;
+  constraintKey?: string | number | null;
+  loadAvailability?: WarMonthYearPickerAvailabilityLoader | null;
+  availabilityCache?: boolean;
+  announceAvailability?: boolean;
+  reasonPrecedence?: WarMonthYearPickerConstraintSource[] | null;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -554,6 +596,37 @@ export class WarMonthYearPicker {
   readonly wheelNavigation = input<boolean>();
   readonly swipeNavigation = input<boolean>();
   readonly announceNavigation = input<boolean>();
+  readonly min = input<string | null>();
+  readonly max = input<string | null>();
+  readonly hideOutOfRange = input<boolean>();
+  readonly disablePast = input<boolean>();
+  readonly disableFuture = input<boolean>();
+  readonly referenceDate = input<Date | string | null>();
+  readonly isMonthDisabled = input<WarMonthYearPickerMonthDisabledFn | null>();
+  readonly isYearDisabled = input<WarMonthYearPickerYearDisabledFn | null>();
+  readonly deriveYearDisabled = input<boolean>();
+  readonly blackoutPeriods = input<WarMonthYearPickerBlackoutEntry[] | null>();
+  readonly blackoutRules = input<WarMonthYearPickerBlackoutRule[] | null>();
+  readonly readOnlyPeriods = input<string[] | null>();
+  readonly isMonthReadOnly = input<WarMonthYearPickerMonthReadOnlyFn | null>();
+  readonly showDisabledReason = input<boolean>();
+  readonly renderReason = input<WarMonthYearPickerRenderReasonFn | null>();
+  readonly localeText = input<WarMonthYearPickerLocaleText | null>();
+  readonly disabledFocusMode = input<WarMonthYearPickerDisabledFocusMode>();
+  readonly outOfRangeBehavior = input<WarMonthYearPickerOutOfRangeBehavior>();
+  readonly linkedMin = input<WarMonthYearPickerLinkedField | string | null>();
+  readonly linkedMax = input<WarMonthYearPickerLinkedField | string | null>();
+  readonly dependencyPolicy = input<WarMonthYearPickerDependencyPolicy>();
+  readonly reconcilePolicy = input<WarMonthYearPickerReconcilePolicy>();
+  readonly constraintContext = input<unknown>();
+  readonly constraintKey = input<string | number | null>();
+  readonly loadAvailability =
+    input<WarMonthYearPickerAvailabilityLoader | null>();
+  readonly availabilityCache = input<boolean>();
+  readonly announceAvailability = input<boolean>();
+  readonly reasonPrecedence = input<
+    WarMonthYearPickerConstraintSource[] | null
+  >();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -1044,6 +1117,77 @@ export class WarMonthYearPicker {
       const announceNavigation = this.announceNavigation();
       if (announceNavigation !== undefined)
         control.announceNavigation = announceNavigation;
+      const min = this.min();
+      if (min !== undefined) control.min = min;
+      const max = this.max();
+      if (max !== undefined) control.max = max;
+      const hideOutOfRange = this.hideOutOfRange();
+      if (hideOutOfRange !== undefined) control.hideOutOfRange = hideOutOfRange;
+      const disablePast = this.disablePast();
+      if (disablePast !== undefined) control.disablePast = disablePast;
+      const disableFuture = this.disableFuture();
+      if (disableFuture !== undefined) control.disableFuture = disableFuture;
+      const referenceDate = this.referenceDate();
+      if (referenceDate !== undefined) control.referenceDate = referenceDate;
+      const isMonthDisabled = this.isMonthDisabled();
+      if (isMonthDisabled !== undefined)
+        control.isMonthDisabled = isMonthDisabled;
+      const isYearDisabled = this.isYearDisabled();
+      if (isYearDisabled !== undefined) control.isYearDisabled = isYearDisabled;
+      const deriveYearDisabled = this.deriveYearDisabled();
+      if (deriveYearDisabled !== undefined)
+        control.deriveYearDisabled = deriveYearDisabled;
+      const blackoutPeriods = this.blackoutPeriods();
+      if (blackoutPeriods !== undefined)
+        control.blackoutPeriods = blackoutPeriods;
+      const blackoutRules = this.blackoutRules();
+      if (blackoutRules !== undefined) control.blackoutRules = blackoutRules;
+      const readOnlyPeriods = this.readOnlyPeriods();
+      if (readOnlyPeriods !== undefined)
+        control.readOnlyPeriods = readOnlyPeriods;
+      const isMonthReadOnly = this.isMonthReadOnly();
+      if (isMonthReadOnly !== undefined)
+        control.isMonthReadOnly = isMonthReadOnly;
+      const showDisabledReason = this.showDisabledReason();
+      if (showDisabledReason !== undefined)
+        control.showDisabledReason = showDisabledReason;
+      const renderReason = this.renderReason();
+      if (renderReason !== undefined) control.renderReason = renderReason;
+      const localeText = this.localeText();
+      if (localeText !== undefined) control.localeText = localeText;
+      const disabledFocusMode = this.disabledFocusMode();
+      if (disabledFocusMode !== undefined)
+        control.disabledFocusMode = disabledFocusMode;
+      const outOfRangeBehavior = this.outOfRangeBehavior();
+      if (outOfRangeBehavior !== undefined)
+        control.outOfRangeBehavior = outOfRangeBehavior;
+      const linkedMin = this.linkedMin();
+      if (linkedMin !== undefined) control.linkedMin = linkedMin;
+      const linkedMax = this.linkedMax();
+      if (linkedMax !== undefined) control.linkedMax = linkedMax;
+      const dependencyPolicy = this.dependencyPolicy();
+      if (dependencyPolicy !== undefined)
+        control.dependencyPolicy = dependencyPolicy;
+      const reconcilePolicy = this.reconcilePolicy();
+      if (reconcilePolicy !== undefined)
+        control.reconcilePolicy = reconcilePolicy;
+      const constraintContext = this.constraintContext();
+      if (constraintContext !== undefined)
+        control.constraintContext = constraintContext;
+      const constraintKey = this.constraintKey();
+      if (constraintKey !== undefined) control.constraintKey = constraintKey;
+      const loadAvailability = this.loadAvailability();
+      if (loadAvailability !== undefined)
+        control.loadAvailability = loadAvailability;
+      const availabilityCache = this.availabilityCache();
+      if (availabilityCache !== undefined)
+        control.availabilityCache = availabilityCache;
+      const announceAvailability = this.announceAvailability();
+      if (announceAvailability !== undefined)
+        control.announceAvailability = announceAvailability;
+      const reasonPrecedence = this.reasonPrecedence();
+      if (reasonPrecedence !== undefined)
+        control.reasonPrecedence = reasonPrecedence;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

@@ -2,6 +2,9 @@
 import type {
   WarMarkdownEditorDialect,
   WarMarkdownEditorDialectPreset,
+  WarMarkdownEditorExtensions,
+  WarMarkdownEditorHeadingNode,
+  WarMarkdownEditorHtmlAllowlist,
   WarMarkdownEditorHtmlPolicy,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorMode,
@@ -37,11 +40,21 @@ type NativeElement = HTMLElement & {
   tabSize?: number;
   insertSpaces?: boolean;
   unsupportedSyntaxStrategy?: 'raw-block' | 'read-only-island';
-  dialect?: WarMarkdownEditorDialectPreset;
+  dialect?: WarMarkdownEditorDialectPreset | (string & {});
   dialectOptions?: Partial<WarMarkdownEditorDialect> | undefined;
+  extensions?: WarMarkdownEditorExtensions | undefined;
   htmlPolicy?: WarMarkdownEditorHtmlPolicy;
+  htmlAllowlist?: WarMarkdownEditorHtmlAllowlist | undefined;
   sanitize?: boolean;
   linkBase?: string;
+  sourcePositions?: boolean;
+  jumpToSource?: boolean;
+  headingIds?: boolean;
+  headingIdPrefix?: string;
+  slugify?:
+    ((text: string, node: WarMarkdownEditorHeadingNode) => string) | undefined;
+  linkTarget?: string;
+  linkRel?: string | undefined;
   previewPosition?: 'start' | 'end';
   splitRatio?: number | undefined;
   defaultSplitRatio?: number;
@@ -103,18 +116,42 @@ export const WarMarkdownEditor = defineComponent({
       type: null as unknown as PropType<'raw-block' | 'read-only-island'>,
     },
     dialect: {
-      type: null as unknown as PropType<WarMarkdownEditorDialectPreset>,
+      type: null as unknown as PropType<
+        WarMarkdownEditorDialectPreset | (string & {})
+      >,
     },
     dialectOptions: {
       type: null as unknown as PropType<
         Partial<WarMarkdownEditorDialect> | undefined
       >,
     },
+    extensions: {
+      type: null as unknown as PropType<
+        WarMarkdownEditorExtensions | undefined
+      >,
+    },
     htmlPolicy: {
       type: null as unknown as PropType<WarMarkdownEditorHtmlPolicy>,
     },
+    htmlAllowlist: {
+      type: null as unknown as PropType<
+        WarMarkdownEditorHtmlAllowlist | undefined
+      >,
+    },
     sanitize: { type: Boolean, default: undefined },
     linkBase: String,
+    sourcePositions: { type: Boolean, default: undefined },
+    jumpToSource: { type: Boolean, default: undefined },
+    headingIds: { type: Boolean, default: undefined },
+    headingIdPrefix: String,
+    slugify: {
+      type: null as unknown as PropType<
+        | ((text: string, node: WarMarkdownEditorHeadingNode) => string)
+        | undefined
+      >,
+    },
+    linkTarget: String,
+    linkRel: { type: null as unknown as PropType<string | undefined> },
     previewPosition: { type: null as unknown as PropType<'start' | 'end'> },
     splitRatio: { type: null as unknown as PropType<number | undefined> },
     defaultSplitRatio: Number,
@@ -170,6 +207,14 @@ export const WarMarkdownEditor = defineComponent({
     ready: (event: CustomEvent) => event instanceof CustomEvent,
     beforemodechange: (event: CustomEvent) => event instanceof CustomEvent,
     modechange: (event: CustomEvent) => event instanceof CustomEvent,
+    parse: (event: CustomEvent) => event instanceof CustomEvent,
+    dialectchange: (event: CustomEvent) => event instanceof CustomEvent,
+    tasktoggle: (event: CustomEvent) => event instanceof CustomEvent,
+    linkcreate: (event: CustomEvent) => event instanceof CustomEvent,
+    htmlsanitized: (event: CustomEvent) => event instanceof CustomEvent,
+    outlinechange: (event: CustomEvent) => event instanceof CustomEvent,
+    frontmatterchange: (event: CustomEvent) => event instanceof CustomEvent,
+    previewactivate: (event: CustomEvent) => event instanceof CustomEvent,
     previewrender: (event: CustomEvent) => event instanceof CustomEvent,
     linkclick: (event: CustomEvent) => event instanceof CustomEvent,
     editattempt: (event: CustomEvent) => event instanceof CustomEvent,
@@ -221,9 +266,22 @@ export const WarMarkdownEditor = defineComponent({
         if (props.dialect !== undefined) node.dialect = props.dialect;
         if (props.dialectOptions !== undefined)
           node.dialectOptions = props.dialectOptions;
+        if (props.extensions !== undefined) node.extensions = props.extensions;
         if (props.htmlPolicy !== undefined) node.htmlPolicy = props.htmlPolicy;
+        if (props.htmlAllowlist !== undefined)
+          node.htmlAllowlist = props.htmlAllowlist;
         if (props.sanitize !== undefined) node.sanitize = props.sanitize;
         if (props.linkBase !== undefined) node.linkBase = props.linkBase;
+        if (props.sourcePositions !== undefined)
+          node.sourcePositions = props.sourcePositions;
+        if (props.jumpToSource !== undefined)
+          node.jumpToSource = props.jumpToSource;
+        if (props.headingIds !== undefined) node.headingIds = props.headingIds;
+        if (props.headingIdPrefix !== undefined)
+          node.headingIdPrefix = props.headingIdPrefix;
+        if (props.slugify !== undefined) node.slugify = props.slugify;
+        if (props.linkTarget !== undefined) node.linkTarget = props.linkTarget;
+        if (props.linkRel !== undefined) node.linkRel = props.linkRel;
         if (props.previewPosition !== undefined)
           node.previewPosition = props.previewPosition;
         if (props.splitRatio !== undefined) node.splitRatio = props.splitRatio;
@@ -303,6 +361,30 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-modechange': (event: CustomEvent) => {
             emit('modechange', event);
+          },
+          'on:war-parse': (event: CustomEvent) => {
+            emit('parse', event);
+          },
+          'on:war-dialectchange': (event: CustomEvent) => {
+            emit('dialectchange', event);
+          },
+          'on:war-tasktoggle': (event: CustomEvent) => {
+            emit('tasktoggle', event);
+          },
+          'on:war-linkcreate': (event: CustomEvent) => {
+            emit('linkcreate', event);
+          },
+          'on:war-htmlsanitized': (event: CustomEvent) => {
+            emit('htmlsanitized', event);
+          },
+          'on:war-outlinechange': (event: CustomEvent) => {
+            emit('outlinechange', event);
+          },
+          'on:war-frontmatterchange': (event: CustomEvent) => {
+            emit('frontmatterchange', event);
+          },
+          'on:war-previewactivate': (event: CustomEvent) => {
+            emit('previewactivate', event);
           },
           'on:war-previewrender': (event: CustomEvent) => {
             emit('previewrender', event);

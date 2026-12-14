@@ -189,6 +189,34 @@ public partial class WarMonthYearPicker : IAsyncDisposable
     [Parameter] public bool? WheelNavigation { get; set; }
     [Parameter] public bool? SwipeNavigation { get; set; }
     [Parameter] public bool? AnnounceNavigation { get; set; }
+    [Parameter] public JsonElement? Min { get; set; }
+    [Parameter] public JsonElement? Max { get; set; }
+    [Parameter] public bool? HideOutOfRange { get; set; }
+    [Parameter] public bool? DisablePast { get; set; }
+    [Parameter] public bool? DisableFuture { get; set; }
+    [Parameter] public JsonElement? ReferenceDate { get; set; }
+    [Parameter] public JsonElement? IsMonthDisabled { get; set; }
+    [Parameter] public JsonElement? IsYearDisabled { get; set; }
+    [Parameter] public bool? DeriveYearDisabled { get; set; }
+    [Parameter] public JsonElement? BlackoutPeriods { get; set; }
+    [Parameter] public JsonElement? BlackoutRules { get; set; }
+    [Parameter] public JsonElement? ReadOnlyPeriods { get; set; }
+    [Parameter] public JsonElement? IsMonthReadOnly { get; set; }
+    [Parameter] public bool? ShowDisabledReason { get; set; }
+    [Parameter] public JsonElement? RenderReason { get; set; }
+    [Parameter] public JsonElement? LocaleText { get; set; }
+    [Parameter] public JsonElement? DisabledFocusMode { get; set; }
+    [Parameter] public JsonElement? OutOfRangeBehavior { get; set; }
+    [Parameter] public JsonElement? LinkedMin { get; set; }
+    [Parameter] public JsonElement? LinkedMax { get; set; }
+    [Parameter] public JsonElement? DependencyPolicy { get; set; }
+    [Parameter] public JsonElement? ReconcilePolicy { get; set; }
+    [Parameter] public JsonElement? ConstraintContext { get; set; }
+    [Parameter] public JsonElement? ConstraintKey { get; set; }
+    [Parameter] public JsonElement? LoadAvailability { get; set; }
+    [Parameter] public bool? AvailabilityCache { get; set; }
+    [Parameter] public bool? AnnounceAvailability { get; set; }
+    [Parameter] public JsonElement? ReasonPrecedence { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -343,6 +371,13 @@ public partial class WarMonthYearPicker : IAsyncDisposable
         ["wheel-navigation"] = WheelNavigation,
         ["swipe-navigation"] = SwipeNavigation,
         ["announce-navigation"] = AnnounceNavigation,
+        ["hide-out-of-range"] = HideOutOfRange,
+        ["disable-past"] = DisablePast,
+        ["disable-future"] = DisableFuture,
+        ["derive-year-disabled"] = DeriveYearDisabled,
+        ["show-disabled-reason"] = ShowDisabledReason,
+        ["availability-cache"] = AvailabilityCache,
+        ["announce-availability"] = AnnounceAvailability,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -601,6 +636,34 @@ public partial class WarMonthYearPicker : IAsyncDisposable
             ["wheelNavigation"] = WheelNavigation,
             ["swipeNavigation"] = SwipeNavigation,
             ["announceNavigation"] = AnnounceNavigation,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["hideOutOfRange"] = HideOutOfRange,
+            ["disablePast"] = DisablePast,
+            ["disableFuture"] = DisableFuture,
+            ["referenceDate"] = ReferenceDate,
+            ["isMonthDisabled"] = IsMonthDisabled,
+            ["isYearDisabled"] = IsYearDisabled,
+            ["deriveYearDisabled"] = DeriveYearDisabled,
+            ["blackoutPeriods"] = BlackoutPeriods,
+            ["blackoutRules"] = BlackoutRules,
+            ["readOnlyPeriods"] = ReadOnlyPeriods,
+            ["isMonthReadOnly"] = IsMonthReadOnly,
+            ["showDisabledReason"] = ShowDisabledReason,
+            ["renderReason"] = RenderReason,
+            ["localeText"] = LocaleText,
+            ["disabledFocusMode"] = DisabledFocusMode,
+            ["outOfRangeBehavior"] = OutOfRangeBehavior,
+            ["linkedMin"] = LinkedMin,
+            ["linkedMax"] = LinkedMax,
+            ["dependencyPolicy"] = DependencyPolicy,
+            ["reconcilePolicy"] = ReconcilePolicy,
+            ["constraintContext"] = ConstraintContext,
+            ["constraintKey"] = ConstraintKey,
+            ["loadAvailability"] = LoadAvailability,
+            ["availabilityCache"] = AvailabilityCache,
+            ["announceAvailability"] = AnnounceAvailability,
+            ["reasonPrecedence"] = ReasonPrecedence,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

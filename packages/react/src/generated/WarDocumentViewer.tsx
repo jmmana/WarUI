@@ -16,11 +16,13 @@ import type {
   WarDocumentViewerFetch,
   WarDocumentViewerImageOptions,
   WarDocumentViewerInfo,
+  WarDocumentViewerLayers,
   WarDocumentViewerLoadState,
   WarDocumentViewerMarkdownOptions,
   WarDocumentViewerPasswordProvider,
   WarDocumentViewerPolicy,
   WarDocumentViewerProgress,
+  WarDocumentViewerProgressive,
   WarDocumentViewerRetry,
   WarDocumentViewerSource,
   WarDocumentViewerSourceEncoding,
@@ -28,6 +30,7 @@ import type {
   WarDocumentViewerTemplateContext,
   WarDocumentViewerTemplateResult,
   WarDocumentViewerTextOptions,
+  WarDocumentViewerTiling,
   WarDocumentViewerWorkerOptions,
 } from '@warlockcode/warui';
 import {
@@ -89,6 +92,19 @@ type NativeElement = HTMLElement & {
   rangeChunkSize?: number;
   maxConcurrentRequests?: number;
   prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
   progressiveRender?: boolean;
   streamLength?: number | null;
   passwordProvider?: WarDocumentViewerPasswordProvider | null;
@@ -156,6 +172,19 @@ export interface WarDocumentViewerProps extends Omit<
   | 'rangeChunkSize'
   | 'maxConcurrentRequests'
   | 'prefetchPages'
+  | 'zoom'
+  | 'yieldInterval'
+  | 'progressive'
+  | 'tiling'
+  | 'pageBackground'
+  | 'pageBorder'
+  | 'imageSmoothing'
+  | 'imageSmoothingQuality'
+  | 'respectInterpolateFlag'
+  | 'maxCanvasPixels'
+  | 'maxCanvasDimension'
+  | 'pixelRatio'
+  | 'layers'
   | 'progressiveRender'
   | 'streamLength'
   | 'passwordProvider'
@@ -197,6 +226,16 @@ export interface WarDocumentViewerProps extends Omit<
   | 'onFirstpagerendered'
   | 'onDocumentinteractive'
   | 'onDocumentclosed'
+  | 'onPagerendered'
+  | 'onLayerchange'
+  | 'onRenderqualityclamped'
+  | 'onWorkerready'
+  | 'onWorkererror'
+  | 'onRenderfallback'
+  | 'onRendererror'
+  | 'onPreviewrendered'
+  | 'onTilerendered'
+  | 'onPixelratiochange'
 > {
   source?: WarDocumentViewerSource;
   sourceEncoding?: WarDocumentViewerSourceEncoding;
@@ -247,6 +286,19 @@ export interface WarDocumentViewerProps extends Omit<
   rangeChunkSize?: number;
   maxConcurrentRequests?: number;
   prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
   progressiveRender?: boolean;
   streamLength?: number | null;
   passwordProvider?: WarDocumentViewerPasswordProvider | null;
@@ -291,6 +343,16 @@ export interface WarDocumentViewerProps extends Omit<
   onFirstpagerendered?: (event: CustomEvent) => void;
   onDocumentinteractive?: (event: CustomEvent) => void;
   onDocumentclosed?: (event: CustomEvent) => void;
+  onPagerendered?: (event: CustomEvent) => void;
+  onLayerchange?: (event: CustomEvent) => void;
+  onRenderqualityclamped?: (event: CustomEvent) => void;
+  onWorkerready?: (event: CustomEvent) => void;
+  onWorkererror?: (event: CustomEvent) => void;
+  onRenderfallback?: (event: CustomEvent) => void;
+  onRendererror?: (event: CustomEvent) => void;
+  onPreviewrendered?: (event: CustomEvent) => void;
+  onTilerendered?: (event: CustomEvent) => void;
+  onPixelratiochange?: (event: CustomEvent) => void;
 }
 
 export const WarDocumentViewer = forwardRef<
@@ -330,6 +392,19 @@ export const WarDocumentViewer = forwardRef<
     rangeChunkSize,
     maxConcurrentRequests,
     prefetchPages,
+    zoom,
+    yieldInterval,
+    progressive,
+    tiling,
+    pageBackground,
+    pageBorder,
+    imageSmoothing,
+    imageSmoothingQuality,
+    respectInterpolateFlag,
+    maxCanvasPixels,
+    maxCanvasDimension,
+    pixelRatio,
+    layers,
     progressiveRender,
     streamLength,
     passwordProvider,
@@ -371,6 +446,16 @@ export const WarDocumentViewer = forwardRef<
     onFirstpagerendered,
     onDocumentinteractive,
     onDocumentclosed,
+    onPagerendered,
+    onLayerchange,
+    onRenderqualityclamped,
+    onWorkerready,
+    onWorkererror,
+    onRenderfallback,
+    onRendererror,
+    onPreviewrendered,
+    onTilerendered,
+    onPixelratiochange,
     ...attributes
   },
   ref,
@@ -420,6 +505,22 @@ export const WarDocumentViewer = forwardRef<
     if (maxConcurrentRequests !== undefined)
       node.maxConcurrentRequests = maxConcurrentRequests;
     if (prefetchPages !== undefined) node.prefetchPages = prefetchPages;
+    if (zoom !== undefined) node.zoom = zoom;
+    if (yieldInterval !== undefined) node.yieldInterval = yieldInterval;
+    if (progressive !== undefined) node.progressive = progressive;
+    if (tiling !== undefined) node.tiling = tiling;
+    if (pageBackground !== undefined) node.pageBackground = pageBackground;
+    if (pageBorder !== undefined) node.pageBorder = pageBorder;
+    if (imageSmoothing !== undefined) node.imageSmoothing = imageSmoothing;
+    if (imageSmoothingQuality !== undefined)
+      node.imageSmoothingQuality = imageSmoothingQuality;
+    if (respectInterpolateFlag !== undefined)
+      node.respectInterpolateFlag = respectInterpolateFlag;
+    if (maxCanvasPixels !== undefined) node.maxCanvasPixels = maxCanvasPixels;
+    if (maxCanvasDimension !== undefined)
+      node.maxCanvasDimension = maxCanvasDimension;
+    if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
+    if (layers !== undefined) node.layers = layers;
     if (progressiveRender !== undefined)
       node.progressiveRender = progressiveRender;
     if (streamLength !== undefined) node.streamLength = streamLength;
@@ -506,6 +607,49 @@ export const WarDocumentViewer = forwardRef<
       onDocumentclosed?.(event as CustomEvent);
     };
     node.addEventListener('war-documentclosed', handleonDocumentclosed);
+    const handleonPagerendered = (event: Event) => {
+      onPagerendered?.(event as CustomEvent);
+    };
+    node.addEventListener('war-pagerendered', handleonPagerendered);
+    const handleonLayerchange = (event: Event) => {
+      onLayerchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-layerchange', handleonLayerchange);
+    const handleonRenderqualityclamped = (event: Event) => {
+      onRenderqualityclamped?.(event as CustomEvent);
+    };
+    node.addEventListener(
+      'war-renderqualityclamped',
+      handleonRenderqualityclamped,
+    );
+    const handleonWorkerready = (event: Event) => {
+      onWorkerready?.(event as CustomEvent);
+    };
+    node.addEventListener('war-workerready', handleonWorkerready);
+    const handleonWorkererror = (event: Event) => {
+      onWorkererror?.(event as CustomEvent);
+    };
+    node.addEventListener('war-workererror', handleonWorkererror);
+    const handleonRenderfallback = (event: Event) => {
+      onRenderfallback?.(event as CustomEvent);
+    };
+    node.addEventListener('war-renderfallback', handleonRenderfallback);
+    const handleonRendererror = (event: Event) => {
+      onRendererror?.(event as CustomEvent);
+    };
+    node.addEventListener('war-rendererror', handleonRendererror);
+    const handleonPreviewrendered = (event: Event) => {
+      onPreviewrendered?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewrendered', handleonPreviewrendered);
+    const handleonTilerendered = (event: Event) => {
+      onTilerendered?.(event as CustomEvent);
+    };
+    node.addEventListener('war-tilerendered', handleonTilerendered);
+    const handleonPixelratiochange = (event: Event) => {
+      onPixelratiochange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-pixelratiochange', handleonPixelratiochange);
     return () => {
       node.removeEventListener('war-loadstart', handleonLoadstart);
       node.removeEventListener('war-loadprogress', handleonLoadprogress);
@@ -529,6 +673,22 @@ export const WarDocumentViewer = forwardRef<
         handleonDocumentinteractive,
       );
       node.removeEventListener('war-documentclosed', handleonDocumentclosed);
+      node.removeEventListener('war-pagerendered', handleonPagerendered);
+      node.removeEventListener('war-layerchange', handleonLayerchange);
+      node.removeEventListener(
+        'war-renderqualityclamped',
+        handleonRenderqualityclamped,
+      );
+      node.removeEventListener('war-workerready', handleonWorkerready);
+      node.removeEventListener('war-workererror', handleonWorkererror);
+      node.removeEventListener('war-renderfallback', handleonRenderfallback);
+      node.removeEventListener('war-rendererror', handleonRendererror);
+      node.removeEventListener('war-previewrendered', handleonPreviewrendered);
+      node.removeEventListener('war-tilerendered', handleonTilerendered);
+      node.removeEventListener(
+        'war-pixelratiochange',
+        handleonPixelratiochange,
+      );
     };
   });
 

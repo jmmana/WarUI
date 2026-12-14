@@ -38,9 +38,18 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public string? UnsupportedSyntaxStrategy { get; set; }
     [Parameter] public JsonElement? Dialect { get; set; }
     [Parameter] public JsonElement? DialectOptions { get; set; }
+    [Parameter] public JsonElement? Extensions { get; set; }
     [Parameter] public JsonElement? HtmlPolicy { get; set; }
+    [Parameter] public JsonElement? HtmlAllowlist { get; set; }
     [Parameter] public bool? Sanitize { get; set; }
     [Parameter] public string? LinkBase { get; set; }
+    [Parameter] public bool? SourcePositions { get; set; }
+    [Parameter] public bool? JumpToSource { get; set; }
+    [Parameter] public bool? HeadingIds { get; set; }
+    [Parameter] public string? HeadingIdPrefix { get; set; }
+    [Parameter] public JsonElement? Slugify { get; set; }
+    [Parameter] public string? LinkTarget { get; set; }
+    [Parameter] public string? LinkRel { get; set; }
     [Parameter] public string? PreviewPosition { get; set; }
     [Parameter] public JsonElement? SplitRatio { get; set; }
     [Parameter] public double? DefaultSplitRatio { get; set; }
@@ -74,6 +83,14 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforemodechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnModechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnParse { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDialectchange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTasktoggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLinkcreate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHtmlsanitized { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOutlinechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFrontmatterchange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewactivate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPreviewrender { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLinkclick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnEditattempt { get; set; }
@@ -109,6 +126,12 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["unsupported-syntax-strategy"] = UnsupportedSyntaxStrategy,
         ["sanitize"] = Sanitize,
         ["link-base"] = LinkBase,
+        ["source-positions"] = SourcePositions,
+        ["jump-to-source"] = JumpToSource,
+        ["heading-ids"] = HeadingIds,
+        ["heading-id-prefix"] = HeadingIdPrefix,
+        ["link-target"] = LinkTarget,
+        ["link-rel"] = LinkRel,
         ["preview-position"] = PreviewPosition,
         ["default-split-ratio"] = DefaultSplitRatio,
         ["min-pane-size"] = MinPaneSize,
@@ -147,6 +170,14 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-ready"] = nameof(ReceiveOnReady),
                 ["war-beforemodechange"] = nameof(ReceiveOnBeforemodechange),
                 ["war-modechange"] = nameof(ReceiveOnModechange),
+                ["war-parse"] = nameof(ReceiveOnParse),
+                ["war-dialectchange"] = nameof(ReceiveOnDialectchange),
+                ["war-tasktoggle"] = nameof(ReceiveOnTasktoggle),
+                ["war-linkcreate"] = nameof(ReceiveOnLinkcreate),
+                ["war-htmlsanitized"] = nameof(ReceiveOnHtmlsanitized),
+                ["war-outlinechange"] = nameof(ReceiveOnOutlinechange),
+                ["war-frontmatterchange"] = nameof(ReceiveOnFrontmatterchange),
+                ["war-previewactivate"] = nameof(ReceiveOnPreviewactivate),
                 ["war-previewrender"] = nameof(ReceiveOnPreviewrender),
                 ["war-linkclick"] = nameof(ReceiveOnLinkclick),
                 ["war-editattempt"] = nameof(ReceiveOnEditattempt),
@@ -186,9 +217,18 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["unsupportedSyntaxStrategy"] = UnsupportedSyntaxStrategy,
             ["dialect"] = Dialect,
             ["dialectOptions"] = DialectOptions,
+            ["extensions"] = Extensions,
             ["htmlPolicy"] = HtmlPolicy,
+            ["htmlAllowlist"] = HtmlAllowlist,
             ["sanitize"] = Sanitize,
             ["linkBase"] = LinkBase,
+            ["sourcePositions"] = SourcePositions,
+            ["jumpToSource"] = JumpToSource,
+            ["headingIds"] = HeadingIds,
+            ["headingIdPrefix"] = HeadingIdPrefix,
+            ["slugify"] = Slugify,
+            ["linkTarget"] = LinkTarget,
+            ["linkRel"] = LinkRel,
             ["previewPosition"] = PreviewPosition,
             ["splitRatio"] = SplitRatio,
             ["defaultSplitRatio"] = DefaultSplitRatio,
@@ -270,6 +310,54 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnModechange(JsonElement detail)
     {
         await OnModechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnParse(JsonElement detail)
+    {
+        await OnParse.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDialectchange(JsonElement detail)
+    {
+        await OnDialectchange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTasktoggle(JsonElement detail)
+    {
+        await OnTasktoggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLinkcreate(JsonElement detail)
+    {
+        await OnLinkcreate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHtmlsanitized(JsonElement detail)
+    {
+        await OnHtmlsanitized.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOutlinechange(JsonElement detail)
+    {
+        await OnOutlinechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFrontmatterchange(JsonElement detail)
+    {
+        await OnFrontmatterchange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewactivate(JsonElement detail)
+    {
+        await OnPreviewactivate.InvokeAsync(detail);
     }
 
     [JSInvokable]

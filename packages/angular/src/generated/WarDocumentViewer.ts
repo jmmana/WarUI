@@ -23,11 +23,13 @@ import type {
   WarDocumentViewerFetch,
   WarDocumentViewerImageOptions,
   WarDocumentViewerInfo,
+  WarDocumentViewerLayers,
   WarDocumentViewerLoadState,
   WarDocumentViewerMarkdownOptions,
   WarDocumentViewerPasswordProvider,
   WarDocumentViewerPolicy,
   WarDocumentViewerProgress,
+  WarDocumentViewerProgressive,
   WarDocumentViewerRetry,
   WarDocumentViewerSource,
   WarDocumentViewerSourceEncoding,
@@ -35,6 +37,7 @@ import type {
   WarDocumentViewerTemplateContext,
   WarDocumentViewerTemplateResult,
   WarDocumentViewerTextOptions,
+  WarDocumentViewerTiling,
   WarDocumentViewerWorkerOptions,
 } from '@warlockcode/warui';
 
@@ -88,6 +91,19 @@ type NativeElement = HTMLElement & {
   rangeChunkSize?: number;
   maxConcurrentRequests?: number;
   prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
   progressiveRender?: boolean;
   streamLength?: number | null;
   passwordProvider?: WarDocumentViewerPasswordProvider | null;
@@ -142,6 +158,16 @@ type NativeElement = HTMLElement & {
       (war-firstpagerendered)="handleonFirstpagerendered($event)"
       (war-documentinteractive)="handleonDocumentinteractive($event)"
       (war-documentclosed)="handleonDocumentclosed($event)"
+      (war-pagerendered)="handleonPagerendered($event)"
+      (war-layerchange)="handleonLayerchange($event)"
+      (war-renderqualityclamped)="handleonRenderqualityclamped($event)"
+      (war-workerready)="handleonWorkerready($event)"
+      (war-workererror)="handleonWorkererror($event)"
+      (war-renderfallback)="handleonRenderfallback($event)"
+      (war-rendererror)="handleonRendererror($event)"
+      (war-previewrendered)="handleonPreviewrendered($event)"
+      (war-tilerendered)="handleonTilerendered($event)"
+      (war-pixelratiochange)="handleonPixelratiochange($event)"
     >
     </war-document-viewer>
   `,
@@ -203,6 +229,19 @@ export class WarDocumentViewer {
   readonly rangeChunkSize = input<number>();
   readonly maxConcurrentRequests = input<number>();
   readonly prefetchPages = input<number>();
+  readonly zoom = input<number>();
+  readonly yieldInterval = input<number>();
+  readonly progressive = input<WarDocumentViewerProgressive>();
+  readonly tiling = input<WarDocumentViewerTiling>();
+  readonly pageBackground = input<string>();
+  readonly pageBorder = input<boolean>();
+  readonly imageSmoothing = input<boolean>();
+  readonly imageSmoothingQuality = input<'low' | 'medium' | 'high'>();
+  readonly respectInterpolateFlag = input<boolean>();
+  readonly maxCanvasPixels = input<number>();
+  readonly maxCanvasDimension = input<number>();
+  readonly pixelRatio = input<'auto' | number>();
+  readonly layers = input<WarDocumentViewerLayers>();
   readonly progressiveRender = input<boolean>();
   readonly streamLength = input<number | null>();
   readonly passwordProvider = input<WarDocumentViewerPasswordProvider | null>();
@@ -247,6 +286,16 @@ export class WarDocumentViewer {
   readonly firstpagerendered = output<CustomEvent>();
   readonly documentinteractive = output<CustomEvent>();
   readonly documentclosed = output<CustomEvent>();
+  readonly pagerendered = output<CustomEvent>();
+  readonly layerchange = output<CustomEvent>();
+  readonly renderqualityclamped = output<CustomEvent>();
+  readonly workerready = output<CustomEvent>();
+  readonly workererror = output<CustomEvent>();
+  readonly renderfallback = output<CustomEvent>();
+  readonly rendererror = output<CustomEvent>();
+  readonly previewrendered = output<CustomEvent>();
+  readonly tilerendered = output<CustomEvent>();
+  readonly pixelratiochange = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -328,6 +377,36 @@ export class WarDocumentViewer {
         control.maxConcurrentRequests = maxConcurrentRequests;
       const prefetchPages = this.prefetchPages();
       if (prefetchPages !== undefined) control.prefetchPages = prefetchPages;
+      const zoom = this.zoom();
+      if (zoom !== undefined) control.zoom = zoom;
+      const yieldInterval = this.yieldInterval();
+      if (yieldInterval !== undefined) control.yieldInterval = yieldInterval;
+      const progressive = this.progressive();
+      if (progressive !== undefined) control.progressive = progressive;
+      const tiling = this.tiling();
+      if (tiling !== undefined) control.tiling = tiling;
+      const pageBackground = this.pageBackground();
+      if (pageBackground !== undefined) control.pageBackground = pageBackground;
+      const pageBorder = this.pageBorder();
+      if (pageBorder !== undefined) control.pageBorder = pageBorder;
+      const imageSmoothing = this.imageSmoothing();
+      if (imageSmoothing !== undefined) control.imageSmoothing = imageSmoothing;
+      const imageSmoothingQuality = this.imageSmoothingQuality();
+      if (imageSmoothingQuality !== undefined)
+        control.imageSmoothingQuality = imageSmoothingQuality;
+      const respectInterpolateFlag = this.respectInterpolateFlag();
+      if (respectInterpolateFlag !== undefined)
+        control.respectInterpolateFlag = respectInterpolateFlag;
+      const maxCanvasPixels = this.maxCanvasPixels();
+      if (maxCanvasPixels !== undefined)
+        control.maxCanvasPixels = maxCanvasPixels;
+      const maxCanvasDimension = this.maxCanvasDimension();
+      if (maxCanvasDimension !== undefined)
+        control.maxCanvasDimension = maxCanvasDimension;
+      const pixelRatio = this.pixelRatio();
+      if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
+      const layers = this.layers();
+      if (layers !== undefined) control.layers = layers;
       const progressiveRender = this.progressiveRender();
       if (progressiveRender !== undefined)
         control.progressiveRender = progressiveRender;
@@ -466,5 +545,65 @@ export class WarDocumentViewer {
     const customEvent = event as CustomEvent;
 
     this.documentclosed.emit(customEvent);
+  }
+
+  protected handleonPagerendered(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.pagerendered.emit(customEvent);
+  }
+
+  protected handleonLayerchange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.layerchange.emit(customEvent);
+  }
+
+  protected handleonRenderqualityclamped(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.renderqualityclamped.emit(customEvent);
+  }
+
+  protected handleonWorkerready(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.workerready.emit(customEvent);
+  }
+
+  protected handleonWorkererror(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.workererror.emit(customEvent);
+  }
+
+  protected handleonRenderfallback(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.renderfallback.emit(customEvent);
+  }
+
+  protected handleonRendererror(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.rendererror.emit(customEvent);
+  }
+
+  protected handleonPreviewrendered(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.previewrendered.emit(customEvent);
+  }
+
+  protected handleonTilerendered(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.tilerendered.emit(customEvent);
+  }
+
+  protected handleonPixelratiochange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.pixelratiochange.emit(customEvent);
   }
 }

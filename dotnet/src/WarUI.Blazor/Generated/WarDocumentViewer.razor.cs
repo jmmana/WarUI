@@ -49,6 +49,19 @@ public partial class WarDocumentViewer : IAsyncDisposable
     [Parameter] public double? RangeChunkSize { get; set; }
     [Parameter] public double? MaxConcurrentRequests { get; set; }
     [Parameter] public double? PrefetchPages { get; set; }
+    [Parameter] public double? Zoom { get; set; }
+    [Parameter] public double? YieldInterval { get; set; }
+    [Parameter] public JsonElement? Progressive { get; set; }
+    [Parameter] public JsonElement? Tiling { get; set; }
+    [Parameter] public string? PageBackground { get; set; }
+    [Parameter] public bool? PageBorder { get; set; }
+    [Parameter] public bool? ImageSmoothing { get; set; }
+    [Parameter] public string? ImageSmoothingQuality { get; set; }
+    [Parameter] public bool? RespectInterpolateFlag { get; set; }
+    [Parameter] public double? MaxCanvasPixels { get; set; }
+    [Parameter] public double? MaxCanvasDimension { get; set; }
+    [Parameter] public JsonElement? PixelRatio { get; set; }
+    [Parameter] public JsonElement? Layers { get; set; }
     [Parameter] public bool? ProgressiveRender { get; set; }
     [Parameter] public JsonElement? StreamLength { get; set; }
     [Parameter] public JsonElement? PasswordProvider { get; set; }
@@ -90,6 +103,16 @@ public partial class WarDocumentViewer : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnFirstpagerendered { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDocumentinteractive { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDocumentclosed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPagerendered { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLayerchange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderqualityclamped { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnWorkerready { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnWorkererror { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderfallback { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRendererror { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewrendered { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTilerendered { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPixelratiochange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -111,6 +134,15 @@ public partial class WarDocumentViewer : IAsyncDisposable
         ["range-chunk-size"] = RangeChunkSize,
         ["max-concurrent-requests"] = MaxConcurrentRequests,
         ["prefetch-pages"] = PrefetchPages,
+        ["zoom"] = Zoom,
+        ["yield-interval"] = YieldInterval,
+        ["page-background"] = PageBackground,
+        ["page-border"] = PageBorder,
+        ["image-smoothing"] = ImageSmoothing,
+        ["image-smoothing-quality"] = ImageSmoothingQuality,
+        ["respect-interpolate-flag"] = RespectInterpolateFlag,
+        ["max-canvas-pixels"] = MaxCanvasPixels,
+        ["max-canvas-dimension"] = MaxCanvasDimension,
         ["progressive-render"] = ProgressiveRender,
         ["max-password-attempts"] = MaxPasswordAttempts,
         ["asset-base-url"] = AssetBaseUrl,
@@ -138,6 +170,16 @@ public partial class WarDocumentViewer : IAsyncDisposable
                 ["war-firstpagerendered"] = nameof(ReceiveOnFirstpagerendered),
                 ["war-documentinteractive"] = nameof(ReceiveOnDocumentinteractive),
                 ["war-documentclosed"] = nameof(ReceiveOnDocumentclosed),
+                ["war-pagerendered"] = nameof(ReceiveOnPagerendered),
+                ["war-layerchange"] = nameof(ReceiveOnLayerchange),
+                ["war-renderqualityclamped"] = nameof(ReceiveOnRenderqualityclamped),
+                ["war-workerready"] = nameof(ReceiveOnWorkerready),
+                ["war-workererror"] = nameof(ReceiveOnWorkererror),
+                ["war-renderfallback"] = nameof(ReceiveOnRenderfallback),
+                ["war-rendererror"] = nameof(ReceiveOnRendererror),
+                ["war-previewrendered"] = nameof(ReceiveOnPreviewrendered),
+                ["war-tilerendered"] = nameof(ReceiveOnTilerendered),
+                ["war-pixelratiochange"] = nameof(ReceiveOnPixelratiochange),
             });
         }
 
@@ -176,6 +218,19 @@ public partial class WarDocumentViewer : IAsyncDisposable
             ["rangeChunkSize"] = RangeChunkSize,
             ["maxConcurrentRequests"] = MaxConcurrentRequests,
             ["prefetchPages"] = PrefetchPages,
+            ["zoom"] = Zoom,
+            ["yieldInterval"] = YieldInterval,
+            ["progressive"] = Progressive,
+            ["tiling"] = Tiling,
+            ["pageBackground"] = PageBackground,
+            ["pageBorder"] = PageBorder,
+            ["imageSmoothing"] = ImageSmoothing,
+            ["imageSmoothingQuality"] = ImageSmoothingQuality,
+            ["respectInterpolateFlag"] = RespectInterpolateFlag,
+            ["maxCanvasPixels"] = MaxCanvasPixels,
+            ["maxCanvasDimension"] = MaxCanvasDimension,
+            ["pixelRatio"] = PixelRatio,
+            ["layers"] = Layers,
             ["progressiveRender"] = ProgressiveRender,
             ["streamLength"] = StreamLength,
             ["passwordProvider"] = PasswordProvider,
@@ -283,6 +338,66 @@ public partial class WarDocumentViewer : IAsyncDisposable
     public async Task ReceiveOnDocumentclosed(JsonElement detail)
     {
         await OnDocumentclosed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPagerendered(JsonElement detail)
+    {
+        await OnPagerendered.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayerchange(JsonElement detail)
+    {
+        await OnLayerchange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderqualityclamped(JsonElement detail)
+    {
+        await OnRenderqualityclamped.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnWorkerready(JsonElement detail)
+    {
+        await OnWorkerready.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnWorkererror(JsonElement detail)
+    {
+        await OnWorkererror.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderfallback(JsonElement detail)
+    {
+        await OnRenderfallback.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRendererror(JsonElement detail)
+    {
+        await OnRendererror.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewrendered(JsonElement detail)
+    {
+        await OnPreviewrendered.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTilerendered(JsonElement detail)
+    {
+        await OnTilerendered.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPixelratiochange(JsonElement detail)
+    {
+        await OnPixelratiochange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
