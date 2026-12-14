@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/require-await */
-import { themes } from '@warlockcode/warui-themes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-data-list.js';
 import type { WarDataList } from './war-data-list.js';
