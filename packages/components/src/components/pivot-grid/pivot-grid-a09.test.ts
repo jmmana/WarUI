@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { make, q, qa, record, delay } from './pivot-grid-test-kit.js';
+import { make, q, qa, record, delay, until } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import {
   buildCsv,
@@ -95,7 +95,7 @@ test('F02 export menu is accessible and limited to the listed formats', async ()
   ).toEqual(['csv', 'json']);
   const done = record(el, 'war-after-export');
   (q(el, '[data-export="json"]') as HTMLElement).click();
-  await delay(20);
+  await until(() => done.length > 0);
   expect(det(done[0]).format).toBe('json');
   el.openExportMenu();
   await el.updateComplete;

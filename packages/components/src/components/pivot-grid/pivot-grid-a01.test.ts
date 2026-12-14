@@ -28,6 +28,7 @@ import type { WarPivotGridStreamMessage } from './pivot-sources.js';
 import {
   deepFreeze,
   delay,
+  until,
   layout,
   make,
   record,
@@ -969,10 +970,10 @@ test('PIVO-A01-F13 streaming batches and coalesces, reports status, keeps last g
   });
   const errors = record(el, 'war-data-error');
   push({ type: 'upsert', record: { ...sales(1)[0], id: 500, revenue: 1000 } });
-  await delay(30);
+  await until(() => el.getCellValue([], []) === total(sales(8)) + 1000);
   expect(el.getCellValue([], [])).toBe(total(sales(8)) + 1000);
   push({ type: 'upsert', record: { revenue: 1 } }); // no key: rejected
-  await delay(30);
+  await until(() => errors.length > 0);
   expect(errors).toHaveLength(1);
   expect(el.getCellValue([], [])).toBe(total(sales(8)) + 1000);
 });
@@ -1202,7 +1203,7 @@ test('PIVO-A01-F17 provider contract: declared capabilities only, validation, ve
   });
   document.body.append(el);
   await el.updateComplete;
-  await delay(20);
+  await until(() => calls.includes('cells'));
   expect(calls).toContain('cells');
   expect(calls).not.toContain('records');
   expect(rowLabels(el)).toContain('Bee');
@@ -1355,11 +1356,11 @@ test('PIVO-A01-F19 cube provider: metadata field list, scoped members, formats, 
   });
   document.body.append(el);
   await el.updateComplete;
-  await delay(20);
+  await until(() => el.cubeFieldList.length > 0);
   expect(el.cubeFieldList).toEqual(tree);
   el.dataSource = { provider: cube, cube: 'Stock' };
   await el.updateComplete;
-  await delay(20);
+  await until(() => reconciled.length > 0);
   expect(reconciled.at(-1)?.detail).toMatchObject({
     reason: 'cube-changed',
     from: 'Sales',

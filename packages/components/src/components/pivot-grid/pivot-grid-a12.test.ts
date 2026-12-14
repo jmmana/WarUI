@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { make, q, qa, record, delay } from './pivot-grid-test-kit.js';
+import { make, q, qa, record, until } from './pivot-grid-test-kit.js';
 import {
   csvField,
   dateGroupLabel,
@@ -368,7 +368,7 @@ test('F18 accessibility strings come from the locale pack and the lang attribute
   expect(el.getAttribute('lang')).toBe('es');
   expect(el.getLocalizedText('sortedAsc')).toBe('Orden ascendente');
   el.announceMessage(el.getLocalizedText('filterMatches', { count: 2 }));
-  await delay(200);
+  await until(() => q(el, '[data-a11y-live]')?.textContent === '2 matches');
   expect(q(el, '[data-a11y-live]')!.textContent).toBe('2 matches');
 });
 

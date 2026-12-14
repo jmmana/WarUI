@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { make, q, qa, record, delay } from './pivot-grid-test-kit.js';
+import { make, q, qa, record, delay, until } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 import {
   BUDGET_PROFILES,
@@ -281,7 +281,7 @@ test('PIVO-A08-F08 cancellable, bounded and prioritised loads', async () => {
   const p = el.expandBranch(['r000']);
   expect(el.cancelBranchLoad(['r000'])).toBe(true);
   await p;
-  await delay(40);
+  await until(() => signal?.aborted === true);
   expect(signal?.aborted).toBe(true);
   expect(cancelled.length).toBe(1);
   expect(el.getBranch(['r000'])).toBeUndefined();

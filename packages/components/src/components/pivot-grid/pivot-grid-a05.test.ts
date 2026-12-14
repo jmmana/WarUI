@@ -6,6 +6,7 @@ import {
   record,
   rowLabels,
   delay,
+  until,
 } from './pivot-grid-test-kit.js';
 import type { WarPivotGrid } from './war-pivot-grid.js';
 
@@ -1108,7 +1109,7 @@ test('PIVO-A05-F21 server delegation: query payload, stale requests, members, ca
   const failures = record(el, 'war-request-error');
   expect(el.getAvailableFilterTypes()).toEqual(['members', 'label']);
   el.applyFilter('c', { type: 'label', operator: 'contains', value: 'a' });
-  await delay(20);
+  await until(() => calls.length >= 1);
   expect(calls).toHaveLength(1);
   expect(calls[0]?.state).toMatchObject({
     version: 1,
@@ -1122,7 +1123,7 @@ test('PIVO-A05-F21 server delegation: query payload, stale requests, members, ca
   );
   expect(q(el, '[role="progressbar"]')).not.toBeNull();
   el.applyFilter('c', { type: 'label', operator: 'contains', value: 'b' });
-  await delay(20);
+  await until(() => calls.length >= 2);
   expect(calls).toHaveLength(2);
   expect(calls[0]?.signal.aborted).toBe(true);
   calls[0]?.resolve([{ c: 'stale', v: 1 }]);
@@ -1142,7 +1143,7 @@ test('PIVO-A05-F21 server delegation: query payload, stale requests, members, ca
   expect(labels(el)).toEqual(['fresh']);
   expect(q(el, '[data-action="retry"]')).not.toBeNull();
   await click(el, q(el, '[data-action="retry"]'));
-  await delay(5);
+  await until(() => calls.length >= 4);
   expect(calls).toHaveLength(4);
   calls[3]?.resolve([{ c: 'ok', v: 3 }]);
   await delay(10);

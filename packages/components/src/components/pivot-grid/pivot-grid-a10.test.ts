@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { make, qa, record, delay } from './pivot-grid-test-kit.js';
+import { make, qa, record, delay, until } from './pivot-grid-test-kit.js';
 import type {
   WarPivotGrid,
   WarPivotGridStateOptions,
@@ -665,7 +665,7 @@ test('F19 cross-tab messages carry tab id and revision, never echo, and can be i
   const b = await grid(opts);
   const seen = record(b, 'war-external-state-change');
   await change(a, ['category']);
-  await delay(20);
+  await until(() => seen.length >= 1);
   expect(seen).toHaveLength(1);
   expect(det(seen[0]).tab).toBeTruthy();
   expect(det(seen[0]).revision).toBe(1);
@@ -673,7 +673,7 @@ test('F19 cross-tab messages carry tab id and revision, never echo, and can be i
   await delay(20);
   expect(seen).toHaveLength(1);
   await change(a, ['region']);
-  await delay(20);
+  await until(() => seen.length >= 2);
   expect(det(seen[1]).revision).toBe(2);
   const c = await grid({
     persistence: { ...opts.persistence, onExternalChange: 'ignore' },

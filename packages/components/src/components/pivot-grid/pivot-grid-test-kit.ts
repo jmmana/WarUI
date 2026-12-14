@@ -54,6 +54,18 @@ export function record(el: Element, name: string): CustomEvent[] {
 
 export const delay = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Polls until the condition holds, so a test waits for the real outcome of an
+ * async step and not for a fixed time that a loaded runner can overrun.
+ */
+export async function until(
+  condition: () => boolean,
+  timeoutMs = 2000,
+): Promise<void> {
+  const end = performance.now() + timeoutMs;
+  while (!condition() && performance.now() < end) await delay(2);
+}
+
 /** Row header labels of the drawn table, in order. */
 export const rowLabels = (el: Element): string[] =>
   [
