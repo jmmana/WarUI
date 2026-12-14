@@ -22,9 +22,12 @@ export function renderReact(source: ElementModel): string {
   const properties = element.properties.map(
     ({ name, type }) => `  ${name}?: ${type};`,
   );
-  const events = element.events.map(
-    ({ callback, type }) => `  ${callback}?: (event: ${type}) => void;`,
-  );
+  const events = element.events
+    .filter(
+      ({ callback }) =>
+        !element.properties.some(({ name }) => name === callback),
+    )
+    .map(({ callback, type }) => `  ${callback}?: (event: ${type}) => void;`);
   const valueEvent = VALUE_CHANGE_EVENTS[element.tag];
   if (valueEvent)
     events.push(
@@ -41,10 +44,12 @@ export function renderReact(source: ElementModel): string {
     );
   const slotProperties = slots.map(({ prop }) => `  ${prop}?: ReactNode;`);
   const keys = [
-    ...element.properties.map(({ name }) => name),
-    ...element.events.map(({ callback }) => callback),
-    ...(valueEvent ? ['onValueChange'] : []),
-    ...slots.map(({ prop }) => prop),
+    ...new Set([
+      ...element.properties.map(({ name }) => name),
+      ...element.events.map(({ callback }) => callback),
+      ...(valueEvent ? ['onValueChange'] : []),
+      ...slots.map(({ prop }) => prop),
+    ]),
   ];
   const omitted =
     keys.length > 0

@@ -10,26 +10,24 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it('renders every WarAccordion example with its default controls and runs its buttons without errors', async () => {
-  const errors: string[] = [];
-  const entries = Object.values(modules);
-  expect(entries.length).toBeGreaterThanOrEqual(269);
-  for (const { default: example } of entries) {
+const examples = Object.values(modules).map((module) => module.default);
+
+it('has every WarAccordion example', () => {
+  expect(examples.length).toBeGreaterThanOrEqual(269);
+});
+
+// One test per example keeps each run short and names a failure.
+it.each(examples.map((example) => [example.featureId, example] as const))(
+  '%s renders with its default controls and runs its buttons without errors',
+  async (_id, example) => {
     const target = document.body.appendChild(document.createElement('div'));
     const values = Object.fromEntries(
       example.controls.map((control) => [control.name, control.default]),
     );
-    try {
-      await example.render(target, values);
-      for (const button of target.querySelectorAll('button')) button.click();
-      await vi.waitFor(() => expect(target.isConnected).toBe(true));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    } catch (error) {
-      errors.push(
-        `${example.featureId}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    await example.render(target, values);
+    for (const button of target.querySelectorAll('button')) button.click();
+    await vi.waitFor(() => expect(target.isConnected).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     target.remove();
-  }
-  expect(errors).toEqual([]);
-}, 120_000);
+  },
+);

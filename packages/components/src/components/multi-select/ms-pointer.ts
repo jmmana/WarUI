@@ -162,3 +162,16 @@ export function multiSelectTagActions(
   out.push('pin');
   return out;
 }
+
+/** Index of the chip under a pointer x, clamped to the strip (A13-F13). */
+export function multiSelectTouchTarget(
+  spans: readonly { left: number; right: number }[],
+  x: number,
+): number {
+  if (spans.length === 0) return -1;
+  for (let i = 0; i < spans.length; i++) {
+    const s = spans[i];
+    if (s && x >= s.left && x <= s.right) return i;
+  }
+  return x < (spans[0]?.left ?? 0) ? 0 : spans.length - 1;
+}

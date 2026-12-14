@@ -35,12 +35,12 @@ const state = (page: Page) =>
     };
   });
 
-test('every WarDiagram viewport example paints its nodes without errors', async ({
-  page,
-}) => {
-  test.slow();
-  const errors = watchErrors(page);
-  for (const path of ['', ...features.map((id) => `${id}/`)]) {
+// One test per example page, so a slow page cannot spend the budget of the others.
+for (const path of ['', ...features.map((id) => `${id}/`)]) {
+  test(`WarDiagram viewport example ${path || 'index'} paints its nodes without errors`, async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
     await page.goto(`/components/diagram/${path}`);
     const nodes = diagram(page).locator('.diagram-node [part="node"]');
     await expect(nodes.first(), path).toBeVisible();
@@ -51,9 +51,9 @@ test('every WarDiagram viewport example paints its nodes without errors', async 
       ),
       path,
     ).toEqual(Array(3).fill('http://www.w3.org/2000/svg'));
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
 test('WarDiagram draws at the viewport scale and responds to mouse and keyboard', async ({
   page,

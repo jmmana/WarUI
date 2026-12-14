@@ -1,3 +1,4 @@
+import './autocomplete-feature-all.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { autoCompleteFindCompletion } from './autocomplete-completion.js';
 import { WarAutocomplete } from './war-autocomplete.js';

@@ -279,7 +279,18 @@ test('BACK-A02-F03 linear easing progresses evenly while ease-in starts slower',
   const run = async (easing: string): Promise<number[]> => {
     const win = fakeWindow(1000);
     const el = await add({ easing, 'duration-ms': '200' });
-    await el.scrollToTop();
+    // A controlled clock: every read advances 25 ms, so the frames sample the
+    // curve at the same progress values on every run, whatever the CI load.
+    let clock = 0;
+    const now = vi.spyOn(window.performance, 'now').mockImplementation(() => {
+      clock += 25;
+      return clock;
+    });
+    try {
+      await el.scrollToTop();
+    } finally {
+      now.mockRestore();
+    }
     el.remove();
     return win.calls.map((c) => c.top ?? 0);
   };

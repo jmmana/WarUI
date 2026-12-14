@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WarTreeGrid size budget",
+  "type": "object",
+  "required": ["unit", "compression", "budget", "releases"],
+  "properties": {
+    "unit": { "const": "bytes" },
+    "compression": { "enum": ["gzip", "raw"] },
+    "fixture": { "type": "string" },
+    "budget": {
+      "type": "object",
+      "patternProperties": {
+        "^(core|adapter\\.[a-z]+|feature\\.[a-z]+)$": {
+          "type": "object",
+          "required": ["files", "max"],
+          "properties": {
+            "files": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+            "max": { "type": "integer", "minimum": 1 }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "releases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["version", "sizes"],
+        "properties": {
+          "version": { "type": "string" },
+          "sizes": { "type": "object", "additionalProperties": { "type": "integer" } }
+        }
+      }
+    }
+  }
+}

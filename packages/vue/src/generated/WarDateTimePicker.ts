@@ -39,6 +39,7 @@ import type {
   WarDateTimePickerSlotContent,
   WarDateTimePickerSlotContext,
   WarDateTimePickerStepRounding,
+  WarDateTimePickerTimeError,
   WarDateTimePickerTimePrecision,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerTimeValidator,
@@ -403,6 +404,54 @@ type NativeElement = HTMLElement & {
   scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
   popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
   modalPopup?: boolean | undefined;
+  popupType?: 'dialog' | 'listbox' | undefined;
+  dialogLabel?: string | undefined;
+  clockStep?: number | undefined;
+  clockView?: 'hour' | 'minute' | 'second' | undefined;
+  autoSwitchView?: boolean | undefined;
+  clockAccessibleMode?: 'slider' | 'spinbutton' | undefined;
+  showInputModeToggle?: boolean | undefined;
+  clockInputMode?: 'clock' | 'text' | undefined;
+  clockAriaLabel?: string | undefined;
+  showSteppers?: boolean | undefined;
+  pointerCommit?: 'pointerup' | 'click' | undefined;
+  pointerCancel?: boolean | undefined;
+  dialHitRadius?: number | undefined;
+  targetSize?: number | undefined;
+  scrollPadding?: number | undefined;
+  popupCollision?: 'flip' | 'shift' | 'none' | undefined;
+  forcedColorsAdjust?: 'auto' | 'none' | undefined;
+  highContrastTheme?: boolean | undefined;
+  stateIndicators?: boolean | undefined;
+  showCurrentTimeMarker?: boolean | undefined;
+  popupLayout?: 'auto' | 'anchored' | 'sheet' | undefined;
+  segmentDirection?: 'locale' | 'ltr' | 'rtl' | undefined;
+  dayPeriodLabels?: { am: string; pm: string } | undefined;
+  segmentNavigation?: 'visual' | 'logical' | undefined;
+  selectOnFocus?: boolean | undefined;
+  columnOrder?: 'match-segments' | 'mirror' | undefined;
+  icons?: { trigger?: string; clear?: string } | undefined;
+  renderActionBar?:
+    | ((actions: {
+        accept: () => void;
+        cancel: () => void;
+        clear: () => void;
+        now: () => void;
+      }) => unknown)
+    | undefined;
+  showColumnHeaders?: boolean | undefined;
+  columnLabels?:
+    Partial<Record<'hour' | 'minute' | 'second', string>> | undefined;
+  showTriggerIcon?: boolean | undefined;
+  triggerAriaLabel?: string | undefined;
+  focusTrap?: boolean | undefined;
+  whenAnchorHidden?: 'close' | 'keep' | undefined;
+  editorMode?: boolean | undefined;
+  commitOnTab?: boolean | undefined;
+  escapeAction?: 'cancel' | 'commit' | undefined;
+  openOnEditStart?: boolean | undefined;
+  mapErrors?: ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined;
+  textDir?: 'auto' | 'inherit' | undefined;
   weekStrip?: boolean | undefined;
   focusRingWidth?: number | undefined;
   focusRingOffset?: number | undefined;
@@ -682,7 +731,7 @@ type NativeElement = HTMLElement & {
   localizedUi?: boolean | undefined;
   appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
   size?: 'sm' | 'md' | 'lg' | undefined;
-  density?: 'compact' | 'comfortable' | undefined;
+  density?: 'compact' | 'comfortable' | 'touch' | 'auto' | undefined;
   colorScheme?: 'light' | 'dark' | 'auto' | undefined;
   accent?: string | undefined;
   unstyled?: boolean | undefined;
@@ -1421,6 +1470,112 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<'fade' | 'scale' | 'slide' | undefined>,
     },
     modalPopup: { type: null as unknown as PropType<boolean | undefined> },
+    popupType: {
+      type: null as unknown as PropType<'dialog' | 'listbox' | undefined>,
+    },
+    dialogLabel: { type: null as unknown as PropType<string | undefined> },
+    clockStep: { type: null as unknown as PropType<number | undefined> },
+    clockView: {
+      type: null as unknown as PropType<
+        'hour' | 'minute' | 'second' | undefined
+      >,
+    },
+    autoSwitchView: { type: null as unknown as PropType<boolean | undefined> },
+    clockAccessibleMode: {
+      type: null as unknown as PropType<'slider' | 'spinbutton' | undefined>,
+    },
+    showInputModeToggle: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    clockInputMode: {
+      type: null as unknown as PropType<'clock' | 'text' | undefined>,
+    },
+    clockAriaLabel: { type: null as unknown as PropType<string | undefined> },
+    showSteppers: { type: null as unknown as PropType<boolean | undefined> },
+    pointerCommit: {
+      type: null as unknown as PropType<'pointerup' | 'click' | undefined>,
+    },
+    pointerCancel: { type: null as unknown as PropType<boolean | undefined> },
+    dialHitRadius: { type: null as unknown as PropType<number | undefined> },
+    targetSize: { type: null as unknown as PropType<number | undefined> },
+    scrollPadding: { type: null as unknown as PropType<number | undefined> },
+    popupCollision: {
+      type: null as unknown as PropType<'flip' | 'shift' | 'none' | undefined>,
+    },
+    forcedColorsAdjust: {
+      type: null as unknown as PropType<'auto' | 'none' | undefined>,
+    },
+    highContrastTheme: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    stateIndicators: { type: null as unknown as PropType<boolean | undefined> },
+    showCurrentTimeMarker: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    popupLayout: {
+      type: null as unknown as PropType<
+        'auto' | 'anchored' | 'sheet' | undefined
+      >,
+    },
+    segmentDirection: {
+      type: null as unknown as PropType<'locale' | 'ltr' | 'rtl' | undefined>,
+    },
+    dayPeriodLabels: {
+      type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
+    },
+    segmentNavigation: {
+      type: null as unknown as PropType<'visual' | 'logical' | undefined>,
+    },
+    selectOnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    columnOrder: {
+      type: null as unknown as PropType<
+        'match-segments' | 'mirror' | undefined
+      >,
+    },
+    icons: {
+      type: null as unknown as PropType<
+        { trigger?: string; clear?: string } | undefined
+      >,
+    },
+    renderActionBar: {
+      type: null as unknown as PropType<
+        | ((actions: {
+            accept: () => void;
+            cancel: () => void;
+            clear: () => void;
+            now: () => void;
+          }) => unknown)
+        | undefined
+      >,
+    },
+    showColumnHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    columnLabels: {
+      type: null as unknown as PropType<
+        Partial<Record<'hour' | 'minute' | 'second', string>> | undefined
+      >,
+    },
+    showTriggerIcon: { type: null as unknown as PropType<boolean | undefined> },
+    triggerAriaLabel: { type: null as unknown as PropType<string | undefined> },
+    focusTrap: { type: null as unknown as PropType<boolean | undefined> },
+    whenAnchorHidden: {
+      type: null as unknown as PropType<'close' | 'keep' | undefined>,
+    },
+    editorMode: { type: null as unknown as PropType<boolean | undefined> },
+    commitOnTab: { type: null as unknown as PropType<boolean | undefined> },
+    escapeAction: {
+      type: null as unknown as PropType<'cancel' | 'commit' | undefined>,
+    },
+    openOnEditStart: { type: null as unknown as PropType<boolean | undefined> },
+    mapErrors: {
+      type: null as unknown as PropType<
+        ((errors: WarDateTimePickerTimeError[]) => string[]) | undefined
+      >,
+    },
+    textDir: {
+      type: null as unknown as PropType<'auto' | 'inherit' | undefined>,
+    },
     weekStrip: { type: null as unknown as PropType<boolean | undefined> },
     focusRingWidth: { type: null as unknown as PropType<number | undefined> },
     focusRingOffset: { type: null as unknown as PropType<number | undefined> },
@@ -2076,7 +2231,9 @@ export const WarDateTimePicker = defineComponent({
     },
     size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
     density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | undefined>,
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'touch' | 'auto' | undefined
+      >,
     },
     colorScheme: {
       type: null as unknown as PropType<'light' | 'dark' | 'auto' | undefined>,
@@ -2668,6 +2825,77 @@ export const WarDateTimePicker = defineComponent({
         if (props.popupAnimation !== undefined)
           node.popupAnimation = props.popupAnimation;
         if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
+        if (props.popupType !== undefined) node.popupType = props.popupType;
+        if (props.dialogLabel !== undefined)
+          node.dialogLabel = props.dialogLabel;
+        if (props.clockStep !== undefined) node.clockStep = props.clockStep;
+        if (props.clockView !== undefined) node.clockView = props.clockView;
+        if (props.autoSwitchView !== undefined)
+          node.autoSwitchView = props.autoSwitchView;
+        if (props.clockAccessibleMode !== undefined)
+          node.clockAccessibleMode = props.clockAccessibleMode;
+        if (props.showInputModeToggle !== undefined)
+          node.showInputModeToggle = props.showInputModeToggle;
+        if (props.clockInputMode !== undefined)
+          node.clockInputMode = props.clockInputMode;
+        if (props.clockAriaLabel !== undefined)
+          node.clockAriaLabel = props.clockAriaLabel;
+        if (props.showSteppers !== undefined)
+          node.showSteppers = props.showSteppers;
+        if (props.pointerCommit !== undefined)
+          node.pointerCommit = props.pointerCommit;
+        if (props.pointerCancel !== undefined)
+          node.pointerCancel = props.pointerCancel;
+        if (props.dialHitRadius !== undefined)
+          node.dialHitRadius = props.dialHitRadius;
+        if (props.targetSize !== undefined) node.targetSize = props.targetSize;
+        if (props.scrollPadding !== undefined)
+          node.scrollPadding = props.scrollPadding;
+        if (props.popupCollision !== undefined)
+          node.popupCollision = props.popupCollision;
+        if (props.forcedColorsAdjust !== undefined)
+          node.forcedColorsAdjust = props.forcedColorsAdjust;
+        if (props.highContrastTheme !== undefined)
+          node.highContrastTheme = props.highContrastTheme;
+        if (props.stateIndicators !== undefined)
+          node.stateIndicators = props.stateIndicators;
+        if (props.showCurrentTimeMarker !== undefined)
+          node.showCurrentTimeMarker = props.showCurrentTimeMarker;
+        if (props.popupLayout !== undefined)
+          node.popupLayout = props.popupLayout;
+        if (props.segmentDirection !== undefined)
+          node.segmentDirection = props.segmentDirection;
+        if (props.dayPeriodLabels !== undefined)
+          node.dayPeriodLabels = props.dayPeriodLabels;
+        if (props.segmentNavigation !== undefined)
+          node.segmentNavigation = props.segmentNavigation;
+        if (props.selectOnFocus !== undefined)
+          node.selectOnFocus = props.selectOnFocus;
+        if (props.columnOrder !== undefined)
+          node.columnOrder = props.columnOrder;
+        if (props.icons !== undefined) node.icons = props.icons;
+        if (props.renderActionBar !== undefined)
+          node.renderActionBar = props.renderActionBar;
+        if (props.showColumnHeaders !== undefined)
+          node.showColumnHeaders = props.showColumnHeaders;
+        if (props.columnLabels !== undefined)
+          node.columnLabels = props.columnLabels;
+        if (props.showTriggerIcon !== undefined)
+          node.showTriggerIcon = props.showTriggerIcon;
+        if (props.triggerAriaLabel !== undefined)
+          node.triggerAriaLabel = props.triggerAriaLabel;
+        if (props.focusTrap !== undefined) node.focusTrap = props.focusTrap;
+        if (props.whenAnchorHidden !== undefined)
+          node.whenAnchorHidden = props.whenAnchorHidden;
+        if (props.editorMode !== undefined) node.editorMode = props.editorMode;
+        if (props.commitOnTab !== undefined)
+          node.commitOnTab = props.commitOnTab;
+        if (props.escapeAction !== undefined)
+          node.escapeAction = props.escapeAction;
+        if (props.openOnEditStart !== undefined)
+          node.openOnEditStart = props.openOnEditStart;
+        if (props.mapErrors !== undefined) node.mapErrors = props.mapErrors;
+        if (props.textDir !== undefined) node.textDir = props.textDir;
         if (props.weekStrip !== undefined) node.weekStrip = props.weekStrip;
         if (props.focusRingWidth !== undefined)
           node.focusRingWidth = props.focusRingWidth;

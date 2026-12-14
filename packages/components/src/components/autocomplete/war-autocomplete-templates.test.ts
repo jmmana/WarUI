@@ -1,3 +1,4 @@
+import './autocomplete-feature-all.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   autoCompleteAvatarSlot,
@@ -104,5 +105,28 @@ describe('A05 templates', () => {
     ]);
     expect(autoCompleteInitials('ada king lovelace')).toBe('AL');
     expect(autoCompleteAvatarSlot('x')).toBe(autoCompleteAvatarSlot('x'));
+  });
+});
+
+describe('A05 highlighter and bidi', () => {
+  it('F08 highlighter supplies the ranges', async () => {
+    const el = await create((e) => {
+      e.options = ['New York City'];
+      e.highlight = true;
+      e.highlighter = () => [
+        [0, 1],
+        [4, 5],
+      ];
+    });
+    expect(
+      [...el.shadowRoot!.querySelectorAll('mark')].map((m) => m.textContent),
+    ).toEqual(['N', 'Y']);
+  });
+  it('F25 isolateBidi wraps the label in bdi', async () => {
+    const el = await create((e) => {
+      e.options = ['كتاب X-1'];
+      e.isolateBidi = true;
+    });
+    expect(rows(el)[0]?.querySelector('bdi')?.textContent).toBe('كتاب X-1');
   });
 });

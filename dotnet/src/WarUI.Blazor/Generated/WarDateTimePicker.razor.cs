@@ -288,6 +288,46 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ScrollPolicy { get; set; }
     [Parameter] public string? PopupAnimation { get; set; }
     [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public string? PopupType { get; set; }
+    [Parameter] public string? DialogLabel { get; set; }
+    [Parameter] public JsonElement? ClockStep { get; set; }
+    [Parameter] public string? ClockView { get; set; }
+    [Parameter] public JsonElement? AutoSwitchView { get; set; }
+    [Parameter] public string? ClockAccessibleMode { get; set; }
+    [Parameter] public JsonElement? ShowInputModeToggle { get; set; }
+    [Parameter] public string? ClockInputMode { get; set; }
+    [Parameter] public string? ClockAriaLabel { get; set; }
+    [Parameter] public JsonElement? ShowSteppers { get; set; }
+    [Parameter] public string? PointerCommit { get; set; }
+    [Parameter] public JsonElement? PointerCancel { get; set; }
+    [Parameter] public JsonElement? DialHitRadius { get; set; }
+    [Parameter] public JsonElement? TargetSize { get; set; }
+    [Parameter] public JsonElement? ScrollPadding { get; set; }
+    [Parameter] public string? PopupCollision { get; set; }
+    [Parameter] public string? ForcedColorsAdjust { get; set; }
+    [Parameter] public JsonElement? HighContrastTheme { get; set; }
+    [Parameter] public JsonElement? StateIndicators { get; set; }
+    [Parameter] public JsonElement? ShowCurrentTimeMarker { get; set; }
+    [Parameter] public string? PopupLayout { get; set; }
+    [Parameter] public string? SegmentDirection { get; set; }
+    [Parameter] public JsonElement? DayPeriodLabels { get; set; }
+    [Parameter] public string? SegmentNavigation { get; set; }
+    [Parameter] public JsonElement? SelectOnFocus { get; set; }
+    [Parameter] public string? ColumnOrder { get; set; }
+    [Parameter] public JsonElement? Icons { get; set; }
+    [Parameter] public JsonElement? RenderActionBar { get; set; }
+    [Parameter] public JsonElement? ShowColumnHeaders { get; set; }
+    [Parameter] public JsonElement? ColumnLabels { get; set; }
+    [Parameter] public JsonElement? ShowTriggerIcon { get; set; }
+    [Parameter] public string? TriggerAriaLabel { get; set; }
+    [Parameter] public JsonElement? FocusTrap { get; set; }
+    [Parameter] public string? WhenAnchorHidden { get; set; }
+    [Parameter] public JsonElement? EditorMode { get; set; }
+    [Parameter] public JsonElement? CommitOnTab { get; set; }
+    [Parameter] public string? EscapeAction { get; set; }
+    [Parameter] public JsonElement? OpenOnEditStart { get; set; }
+    [Parameter] public JsonElement? MapErrors { get; set; }
+    [Parameter] public string? TextDir { get; set; }
     [Parameter] public JsonElement? WeekStrip { get; set; }
     [Parameter] public JsonElement? FocusRingWidth { get; set; }
     [Parameter] public JsonElement? FocusRingOffset { get; set; }
@@ -732,6 +772,23 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["popup-type"] = PopupType,
+        ["dialog-label"] = DialogLabel,
+        ["clock-view"] = ClockView,
+        ["clock-accessible-mode"] = ClockAccessibleMode,
+        ["clock-input-mode"] = ClockInputMode,
+        ["clock-aria-label"] = ClockAriaLabel,
+        ["pointer-commit"] = PointerCommit,
+        ["popup-collision"] = PopupCollision,
+        ["forced-colors-adjust"] = ForcedColorsAdjust,
+        ["popup-layout"] = PopupLayout,
+        ["segment-direction"] = SegmentDirection,
+        ["segment-navigation"] = SegmentNavigation,
+        ["column-order"] = ColumnOrder,
+        ["trigger-aria-label"] = TriggerAriaLabel,
+        ["when-anchor-hidden"] = WhenAnchorHidden,
+        ["escape-action"] = EscapeAction,
+        ["text-dir"] = TextDir,
         ["direction-source"] = DirectionSource,
         ["input-dir"] = InputDir,
         ["comparison-mode"] = ComparisonMode,
@@ -1100,6 +1157,46 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["scrollPolicy"] = ScrollPolicy,
             ["popupAnimation"] = PopupAnimation,
             ["modalPopup"] = ModalPopup,
+            ["popupType"] = PopupType,
+            ["dialogLabel"] = DialogLabel,
+            ["clockStep"] = ClockStep,
+            ["clockView"] = ClockView,
+            ["autoSwitchView"] = AutoSwitchView,
+            ["clockAccessibleMode"] = ClockAccessibleMode,
+            ["showInputModeToggle"] = ShowInputModeToggle,
+            ["clockInputMode"] = ClockInputMode,
+            ["clockAriaLabel"] = ClockAriaLabel,
+            ["showSteppers"] = ShowSteppers,
+            ["pointerCommit"] = PointerCommit,
+            ["pointerCancel"] = PointerCancel,
+            ["dialHitRadius"] = DialHitRadius,
+            ["targetSize"] = TargetSize,
+            ["scrollPadding"] = ScrollPadding,
+            ["popupCollision"] = PopupCollision,
+            ["forcedColorsAdjust"] = ForcedColorsAdjust,
+            ["highContrastTheme"] = HighContrastTheme,
+            ["stateIndicators"] = StateIndicators,
+            ["showCurrentTimeMarker"] = ShowCurrentTimeMarker,
+            ["popupLayout"] = PopupLayout,
+            ["segmentDirection"] = SegmentDirection,
+            ["dayPeriodLabels"] = DayPeriodLabels,
+            ["segmentNavigation"] = SegmentNavigation,
+            ["selectOnFocus"] = SelectOnFocus,
+            ["columnOrder"] = ColumnOrder,
+            ["icons"] = Icons,
+            ["renderActionBar"] = RenderActionBar,
+            ["showColumnHeaders"] = ShowColumnHeaders,
+            ["columnLabels"] = ColumnLabels,
+            ["showTriggerIcon"] = ShowTriggerIcon,
+            ["triggerAriaLabel"] = TriggerAriaLabel,
+            ["focusTrap"] = FocusTrap,
+            ["whenAnchorHidden"] = WhenAnchorHidden,
+            ["editorMode"] = EditorMode,
+            ["commitOnTab"] = CommitOnTab,
+            ["escapeAction"] = EscapeAction,
+            ["openOnEditStart"] = OpenOnEditStart,
+            ["mapErrors"] = MapErrors,
+            ["textDir"] = TextDir,
             ["weekStrip"] = WeekStrip,
             ["focusRingWidth"] = FocusRingWidth,
             ["focusRingOffset"] = FocusRingOffset,

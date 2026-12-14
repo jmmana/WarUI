@@ -18,18 +18,29 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectExpandTrigger,
   MultiSelectGroupDef,
+  MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
+  MultiSelectMachine,
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
+  MultiSelectPanelMode,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
+  MultiSelectResolveValues,
   MultiSelectSelectedSort,
+  MultiSelectSlotState,
+  MultiSelectSlotValue,
+  MultiSelectSnapshot,
+  MultiSelectStorage,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
+  MultiSelectUnresolvedReason,
+  MultiSelectUnresolvedStrategy,
   MultiSelectValidateOn,
   MultiSelectValidator,
 } from '@warlockcode/warui';
@@ -51,6 +62,8 @@ type NativeElement = HTMLElement & {
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -70,6 +83,8 @@ type NativeElement = HTMLElement & {
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -97,6 +112,9 @@ type NativeElement = HTMLElement & {
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -126,6 +144,113 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -171,6 +296,18 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -195,6 +332,9 @@ type NativeElement = HTMLElement & {
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -253,6 +393,8 @@ type NativeElement = HTMLElement & {
       (war-input)="handleonInput($event)"
       (war-limit)="handleonLimit($event)"
       (war-before-key-action)="handleonBeforeKeyAction($event)"
+      (war-node-loading)="handleonNodeLoading($event)"
+      (war-load-error)="handleonLoadError($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
       (war-tag-remove)="handleonTagRemove($event)"
@@ -280,6 +422,8 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly errorPlacement = input<'below' | 'none'>();
   readonly errorMessages = input<Record<string, string> | undefined>();
   readonly validators = input<MultiSelectValidator[]>();
+  readonly validateDeps = input<readonly unknown[] | undefined>();
+  readonly siblings = input<Readonly<Record<string, unknown>> | undefined>();
   readonly asyncValidators = input<MultiSelectAsyncValidator[]>();
   readonly touched = input<boolean>();
   readonly maxSelected = input<number | undefined>();
@@ -302,6 +446,8 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly highlight = input<boolean>();
   readonly virtualScroll = input<boolean>();
   readonly itemHeight = input<number>();
+  readonly estimatedOptionHeight = input<number | undefined>();
+  readonly measureOptions = input<boolean>();
   readonly listHeight = input<number>();
   readonly overscan = input<number>();
   readonly selectAll = input<boolean>();
@@ -330,6 +476,10 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly filterResetOn = input<readonly ('close' | 'select' | 'never')[]>();
   readonly hiddenResultCount = input<number>();
   readonly orphans = input<'keep' | 'drop' | 'flag'>();
+  readonly resolveValues = input<MultiSelectResolveValues | undefined>();
+  readonly unresolvedStrategy = input<MultiSelectUnresolvedStrategy>();
+  readonly unresolved =
+    input<ReadonlyMap<unknown, MultiSelectUnresolvedReason>>();
   readonly valueMode = input<'value' | 'option'>();
   readonly loadOn = input<'immediate' | 'open' | 'focus'>();
   readonly normalizeOption = input<((raw: unknown) => unknown) | undefined>();
@@ -365,6 +515,125 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly touchSlop = input<number>();
   readonly longPressSelect = input<boolean>();
   readonly longPressMs = input<number>();
+  readonly touchReorderDelay = input<number>();
+  readonly optionHeight = input<
+    ((label: string, index: number) => number) | undefined
+  >();
+  readonly stickyGroupHeaders = input<boolean>();
+  readonly selectionOrder = input<'insertion' | 'option'>();
+  readonly loadThreshold = input<number>();
+  readonly hasMore = input<boolean>();
+  readonly totalCount = input<number | undefined>();
+  readonly pageCacheSize = input<number>();
+  readonly pagingMode = input<'sequential' | 'random'>();
+  readonly minQueryLength = input<number>();
+  readonly resolveBatchSize = input<number>();
+  readonly anchorOnUpdate = input<boolean>();
+  readonly filterWorker = input<boolean>();
+  readonly variant = input<'outlined' | 'filled' | 'borderless'>();
+  readonly labelPlacement = input<'top' | 'floating' | 'inline'>();
+  readonly helperText = input<string>();
+  readonly fullWidth = input<boolean>();
+  readonly prefixText = input<string>();
+  readonly suffixText = input<string>();
+  readonly defaultValue = input<readonly unknown[] | undefined>();
+  readonly classNames = input<
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined
+  >();
+  readonly slotStyles = input<
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
+  >();
+  readonly unstyled = input<boolean>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly filterDuringComposition = input<boolean>();
+  readonly announcePoliteness = input<'polite' | 'assertive'>();
+  readonly messages = input<Readonly<Record<string, string>> | undefined>();
+  readonly bidiIsolation = input<boolean>();
+  readonly tagMaxWidth = input<number>();
+  readonly truncate = input<'end' | 'middle' | 'none'>();
+  readonly inputDir = input<'auto' | 'inherit'>();
+  readonly searchDebounce = input<number>();
+  readonly searchMinLength = input<number>();
+  readonly scrollEndThreshold = input<number>();
+  readonly unifiedEvents = input<boolean>();
+  readonly maxReentrantDepth = input<number>();
+  readonly beforeChangeTimeout = input<number>();
+  readonly persistence = input<
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined
+  >();
+  readonly staleSelection = input<'keep' | 'flag' | 'remove'>();
+  readonly migrate = input<
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined
+  >();
+  readonly machine = input<MultiSelectMachine | undefined>();
+  readonly loop = input<boolean>();
+  readonly hydrated = input<boolean>();
+  readonly containment = input<'none' | 'layout' | 'strict'>();
+  readonly perfMarks = input<boolean>();
+  readonly markPrefix = input<string>();
+  readonly devWarnings = input<boolean>();
+  readonly emitPerItemEvents = input<boolean>();
+  readonly coalesceChanges = input<boolean>();
+  readonly changeThrottleMs = input<number>();
+  readonly prepareIndex = input<'eager' | 'idle' | 'lazy'>();
+  readonly popupStrategy = input<'lazy' | 'eager' | 'keepAlive'>();
+  readonly modules = input<
+    Readonly<Record<string, () => Promise<unknown>>> | undefined
+  >();
+  readonly mobileBreakpoint = input<number>();
+  readonly breakpointSource = input<'viewport' | 'container'>();
+  readonly panelMode = input<'auto' | MultiSelectPanelMode>();
+  readonly mobilePanelMode = input<MultiSelectPanelMode>();
+  readonly fullscreenThreshold = input<number>();
+  readonly mobileSearchAutofocus = input<'always' | 'never' | 'auto'>();
+  readonly searchAutofocusThreshold = input<number>();
+  readonly sheetSnapPoints = input<readonly number[]>();
+  readonly sheetInitialSnap = input<number>();
+  readonly nativeFallback = input<'never' | 'mobile' | 'always'>();
+  readonly keyboardAware = input<boolean>();
+  readonly respectSafeArea = input<boolean>();
+  readonly closeOnBack = input<boolean>();
+  readonly modalityAware = input<boolean>();
+  readonly compactPlaceholder = input<string>();
+  readonly compactThreshold = input<number>();
+  readonly fullscreenTitle = input<string>();
+  readonly doneLabel = input<string>();
+  readonly mobileFooter = input<boolean>();
+  readonly animation = input<'auto' | 'full' | 'fade' | 'none'>();
+  readonly animationDuration = input<number>();
+  readonly preserveStateOnResize = input<boolean>();
+  readonly tapSlop = input<number>();
+  readonly pressDelay = input<number>();
+  readonly renderMode = input<'text' | 'html'>();
+  readonly sanitizer = input<((html: string) => string) | undefined>();
+  readonly cspNonce = input<string>();
+  readonly strictData = input<boolean>();
+  readonly labelFallback = input<'value' | 'placeholder' | 'skip'>();
+  readonly maxSearchLength = input<number>();
+  readonly maxLabelLength = input<number>();
+  readonly maxOptions = input<number>();
+  readonly ignoreKeyRepeat = input<boolean>();
+  readonly requestTimeoutMs = input<number>();
+  readonly validateResponse = input<
+    ((response: unknown) => boolean) | undefined
+  >();
+  readonly maxPasteTokens = input<number>();
+  readonly validateCreate = input<
+    ((text: string) => boolean | string) | undefined
+  >();
+  readonly createNormalize = input<boolean>();
+  readonly diagnostics = input<boolean>();
+  readonly errorReporting = input<'once' | 'every' | 'silent'>();
+  readonly pseudoLocalize = input<boolean>();
+  readonly statusMessages = input<boolean>();
   readonly beforePointerSelect = input<
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined
   >();
@@ -415,6 +684,18 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly treeData = input<readonly MultiSelectNode[]>();
   readonly cascade = input<boolean>();
   readonly treeStrategy = input<MultiSelectTreeStrategy>();
+  readonly indentSize = input<number>();
+  readonly groupHeaderHeight = input<number>();
+  readonly groupJumpKeys = input<readonly [string, string] | undefined>();
+  readonly panelLayout = input<'list' | 'columns'>();
+  readonly columnWidth = input<number>();
+  readonly expandTrigger = input<MultiSelectExpandTrigger>();
+  readonly loadChildren = input<
+    ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>) | undefined
+  >();
+  readonly loadingNodes = input<ReadonlySet<unknown>>();
+  readonly failedNodes = input<ReadonlySet<unknown>>();
+  readonly maxDepth = input<number>();
   readonly commands = input<readonly MultiSelectCommand[]>();
   readonly toolbar = input<boolean>();
   readonly bulkTemplates = input<MultiSelectBulkTemplates>();
@@ -448,6 +729,12 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly selectedSort = input<MultiSelectSelectedSort<unknown>>();
   readonly optionTemplate = input<
     ((ctx: MultiSelectOptionContext) => unknown) | undefined
+  >();
+  readonly groupHeaderTemplate = input<
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined
+  >();
+  readonly groupHeaderClass = input<
+    ((key: string) => string | undefined) | undefined
   >();
   readonly optionClass = input<
     ((item: unknown) => string | undefined) | undefined
@@ -519,6 +806,9 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
   readonly beforeKeyAction =
     output<CustomEvent<{ action: string; key: string }>>();
+  readonly nodeLoading =
+    output<CustomEvent<{ id: unknown; loading: boolean }>>();
+  readonly loadError = output<CustomEvent<{ id: unknown; error: unknown }>>();
   readonly open = output<CustomEvent<void>>();
   readonly close = output<CustomEvent<void>>();
   readonly tagRemove = output<CustomEvent<{ value: unknown; index: number }>>();
@@ -562,6 +852,10 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (errorMessages !== undefined) control.errorMessages = errorMessages;
       const validators = this.validators();
       if (validators !== undefined) control.validators = validators;
+      const validateDeps = this.validateDeps();
+      if (validateDeps !== undefined) control.validateDeps = validateDeps;
+      const siblings = this.siblings();
+      if (siblings !== undefined) control.siblings = siblings;
       const asyncValidators = this.asyncValidators();
       if (asyncValidators !== undefined)
         control.asyncValidators = asyncValidators;
@@ -603,6 +897,11 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (virtualScroll !== undefined) control.virtualScroll = virtualScroll;
       const itemHeight = this.itemHeight();
       if (itemHeight !== undefined) control.itemHeight = itemHeight;
+      const estimatedOptionHeight = this.estimatedOptionHeight();
+      if (estimatedOptionHeight !== undefined)
+        control.estimatedOptionHeight = estimatedOptionHeight;
+      const measureOptions = this.measureOptions();
+      if (measureOptions !== undefined) control.measureOptions = measureOptions;
       const listHeight = this.listHeight();
       if (listHeight !== undefined) control.listHeight = listHeight;
       const overscan = this.overscan();
@@ -659,6 +958,13 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.hiddenResultCount = hiddenResultCount;
       const orphans = this.orphans();
       if (orphans !== undefined) control.orphans = orphans;
+      const resolveValues = this.resolveValues();
+      if (resolveValues !== undefined) control.resolveValues = resolveValues;
+      const unresolvedStrategy = this.unresolvedStrategy();
+      if (unresolvedStrategy !== undefined)
+        control.unresolvedStrategy = unresolvedStrategy;
+      const unresolved = this.unresolved();
+      if (unresolved !== undefined) control.unresolved = unresolved;
       const valueMode = this.valueMode();
       if (valueMode !== undefined) control.valueMode = valueMode;
       const loadOn = this.loadOn();
@@ -717,6 +1023,227 @@ export class WarMultiSelect implements ControlValueAccessor {
         control.longPressSelect = longPressSelect;
       const longPressMs = this.longPressMs();
       if (longPressMs !== undefined) control.longPressMs = longPressMs;
+      const touchReorderDelay = this.touchReorderDelay();
+      if (touchReorderDelay !== undefined)
+        control.touchReorderDelay = touchReorderDelay;
+      const optionHeight = this.optionHeight();
+      if (optionHeight !== undefined) control.optionHeight = optionHeight;
+      const stickyGroupHeaders = this.stickyGroupHeaders();
+      if (stickyGroupHeaders !== undefined)
+        control.stickyGroupHeaders = stickyGroupHeaders;
+      const selectionOrder = this.selectionOrder();
+      if (selectionOrder !== undefined) control.selectionOrder = selectionOrder;
+      const loadThreshold = this.loadThreshold();
+      if (loadThreshold !== undefined) control.loadThreshold = loadThreshold;
+      const hasMore = this.hasMore();
+      if (hasMore !== undefined) control.hasMore = hasMore;
+      const totalCount = this.totalCount();
+      if (totalCount !== undefined) control.totalCount = totalCount;
+      const pageCacheSize = this.pageCacheSize();
+      if (pageCacheSize !== undefined) control.pageCacheSize = pageCacheSize;
+      const pagingMode = this.pagingMode();
+      if (pagingMode !== undefined) control.pagingMode = pagingMode;
+      const minQueryLength = this.minQueryLength();
+      if (minQueryLength !== undefined) control.minQueryLength = minQueryLength;
+      const resolveBatchSize = this.resolveBatchSize();
+      if (resolveBatchSize !== undefined)
+        control.resolveBatchSize = resolveBatchSize;
+      const anchorOnUpdate = this.anchorOnUpdate();
+      if (anchorOnUpdate !== undefined) control.anchorOnUpdate = anchorOnUpdate;
+      const filterWorker = this.filterWorker();
+      if (filterWorker !== undefined) control.filterWorker = filterWorker;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const labelPlacement = this.labelPlacement();
+      if (labelPlacement !== undefined) control.labelPlacement = labelPlacement;
+      const helperText = this.helperText();
+      if (helperText !== undefined) control.helperText = helperText;
+      const fullWidth = this.fullWidth();
+      if (fullWidth !== undefined) control.fullWidth = fullWidth;
+      const prefixText = this.prefixText();
+      if (prefixText !== undefined) control.prefixText = prefixText;
+      const suffixText = this.suffixText();
+      if (suffixText !== undefined) control.suffixText = suffixText;
+      const defaultValue = this.defaultValue();
+      if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const slotStyles = this.slotStyles();
+      if (slotStyles !== undefined) control.slotStyles = slotStyles;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const filterDuringComposition = this.filterDuringComposition();
+      if (filterDuringComposition !== undefined)
+        control.filterDuringComposition = filterDuringComposition;
+      const announcePoliteness = this.announcePoliteness();
+      if (announcePoliteness !== undefined)
+        control.announcePoliteness = announcePoliteness;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const bidiIsolation = this.bidiIsolation();
+      if (bidiIsolation !== undefined) control.bidiIsolation = bidiIsolation;
+      const tagMaxWidth = this.tagMaxWidth();
+      if (tagMaxWidth !== undefined) control.tagMaxWidth = tagMaxWidth;
+      const truncate = this.truncate();
+      if (truncate !== undefined) control.truncate = truncate;
+      const inputDir = this.inputDir();
+      if (inputDir !== undefined) control.inputDir = inputDir;
+      const searchDebounce = this.searchDebounce();
+      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
+      const searchMinLength = this.searchMinLength();
+      if (searchMinLength !== undefined)
+        control.searchMinLength = searchMinLength;
+      const scrollEndThreshold = this.scrollEndThreshold();
+      if (scrollEndThreshold !== undefined)
+        control.scrollEndThreshold = scrollEndThreshold;
+      const unifiedEvents = this.unifiedEvents();
+      if (unifiedEvents !== undefined) control.unifiedEvents = unifiedEvents;
+      const maxReentrantDepth = this.maxReentrantDepth();
+      if (maxReentrantDepth !== undefined)
+        control.maxReentrantDepth = maxReentrantDepth;
+      const beforeChangeTimeout = this.beforeChangeTimeout();
+      if (beforeChangeTimeout !== undefined)
+        control.beforeChangeTimeout = beforeChangeTimeout;
+      const persistence = this.persistence();
+      if (persistence !== undefined) control.persistence = persistence;
+      const staleSelection = this.staleSelection();
+      if (staleSelection !== undefined) control.staleSelection = staleSelection;
+      const migrate = this.migrate();
+      if (migrate !== undefined) control.migrate = migrate;
+      const machine = this.machine();
+      if (machine !== undefined) control.machine = machine;
+      const loop = this.loop();
+      if (loop !== undefined) control.loop = loop;
+      const hydrated = this.hydrated();
+      if (hydrated !== undefined) control.hydrated = hydrated;
+      const containment = this.containment();
+      if (containment !== undefined) control.containment = containment;
+      const perfMarks = this.perfMarks();
+      if (perfMarks !== undefined) control.perfMarks = perfMarks;
+      const markPrefix = this.markPrefix();
+      if (markPrefix !== undefined) control.markPrefix = markPrefix;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const emitPerItemEvents = this.emitPerItemEvents();
+      if (emitPerItemEvents !== undefined)
+        control.emitPerItemEvents = emitPerItemEvents;
+      const coalesceChanges = this.coalesceChanges();
+      if (coalesceChanges !== undefined)
+        control.coalesceChanges = coalesceChanges;
+      const changeThrottleMs = this.changeThrottleMs();
+      if (changeThrottleMs !== undefined)
+        control.changeThrottleMs = changeThrottleMs;
+      const prepareIndex = this.prepareIndex();
+      if (prepareIndex !== undefined) control.prepareIndex = prepareIndex;
+      const popupStrategy = this.popupStrategy();
+      if (popupStrategy !== undefined) control.popupStrategy = popupStrategy;
+      const modules = this.modules();
+      if (modules !== undefined) control.modules = modules;
+      const mobileBreakpoint = this.mobileBreakpoint();
+      if (mobileBreakpoint !== undefined)
+        control.mobileBreakpoint = mobileBreakpoint;
+      const breakpointSource = this.breakpointSource();
+      if (breakpointSource !== undefined)
+        control.breakpointSource = breakpointSource;
+      const panelMode = this.panelMode();
+      if (panelMode !== undefined) control.panelMode = panelMode;
+      const mobilePanelMode = this.mobilePanelMode();
+      if (mobilePanelMode !== undefined)
+        control.mobilePanelMode = mobilePanelMode;
+      const fullscreenThreshold = this.fullscreenThreshold();
+      if (fullscreenThreshold !== undefined)
+        control.fullscreenThreshold = fullscreenThreshold;
+      const mobileSearchAutofocus = this.mobileSearchAutofocus();
+      if (mobileSearchAutofocus !== undefined)
+        control.mobileSearchAutofocus = mobileSearchAutofocus;
+      const searchAutofocusThreshold = this.searchAutofocusThreshold();
+      if (searchAutofocusThreshold !== undefined)
+        control.searchAutofocusThreshold = searchAutofocusThreshold;
+      const sheetSnapPoints = this.sheetSnapPoints();
+      if (sheetSnapPoints !== undefined)
+        control.sheetSnapPoints = sheetSnapPoints;
+      const sheetInitialSnap = this.sheetInitialSnap();
+      if (sheetInitialSnap !== undefined)
+        control.sheetInitialSnap = sheetInitialSnap;
+      const nativeFallback = this.nativeFallback();
+      if (nativeFallback !== undefined) control.nativeFallback = nativeFallback;
+      const keyboardAware = this.keyboardAware();
+      if (keyboardAware !== undefined) control.keyboardAware = keyboardAware;
+      const respectSafeArea = this.respectSafeArea();
+      if (respectSafeArea !== undefined)
+        control.respectSafeArea = respectSafeArea;
+      const closeOnBack = this.closeOnBack();
+      if (closeOnBack !== undefined) control.closeOnBack = closeOnBack;
+      const modalityAware = this.modalityAware();
+      if (modalityAware !== undefined) control.modalityAware = modalityAware;
+      const compactPlaceholder = this.compactPlaceholder();
+      if (compactPlaceholder !== undefined)
+        control.compactPlaceholder = compactPlaceholder;
+      const compactThreshold = this.compactThreshold();
+      if (compactThreshold !== undefined)
+        control.compactThreshold = compactThreshold;
+      const fullscreenTitle = this.fullscreenTitle();
+      if (fullscreenTitle !== undefined)
+        control.fullscreenTitle = fullscreenTitle;
+      const doneLabel = this.doneLabel();
+      if (doneLabel !== undefined) control.doneLabel = doneLabel;
+      const mobileFooter = this.mobileFooter();
+      if (mobileFooter !== undefined) control.mobileFooter = mobileFooter;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const animationDuration = this.animationDuration();
+      if (animationDuration !== undefined)
+        control.animationDuration = animationDuration;
+      const preserveStateOnResize = this.preserveStateOnResize();
+      if (preserveStateOnResize !== undefined)
+        control.preserveStateOnResize = preserveStateOnResize;
+      const tapSlop = this.tapSlop();
+      if (tapSlop !== undefined) control.tapSlop = tapSlop;
+      const pressDelay = this.pressDelay();
+      if (pressDelay !== undefined) control.pressDelay = pressDelay;
+      const renderMode = this.renderMode();
+      if (renderMode !== undefined) control.renderMode = renderMode;
+      const sanitizer = this.sanitizer();
+      if (sanitizer !== undefined) control.sanitizer = sanitizer;
+      const cspNonce = this.cspNonce();
+      if (cspNonce !== undefined) control.cspNonce = cspNonce;
+      const strictData = this.strictData();
+      if (strictData !== undefined) control.strictData = strictData;
+      const labelFallback = this.labelFallback();
+      if (labelFallback !== undefined) control.labelFallback = labelFallback;
+      const maxSearchLength = this.maxSearchLength();
+      if (maxSearchLength !== undefined)
+        control.maxSearchLength = maxSearchLength;
+      const maxLabelLength = this.maxLabelLength();
+      if (maxLabelLength !== undefined) control.maxLabelLength = maxLabelLength;
+      const maxOptions = this.maxOptions();
+      if (maxOptions !== undefined) control.maxOptions = maxOptions;
+      const ignoreKeyRepeat = this.ignoreKeyRepeat();
+      if (ignoreKeyRepeat !== undefined)
+        control.ignoreKeyRepeat = ignoreKeyRepeat;
+      const requestTimeoutMs = this.requestTimeoutMs();
+      if (requestTimeoutMs !== undefined)
+        control.requestTimeoutMs = requestTimeoutMs;
+      const validateResponse = this.validateResponse();
+      if (validateResponse !== undefined)
+        control.validateResponse = validateResponse;
+      const maxPasteTokens = this.maxPasteTokens();
+      if (maxPasteTokens !== undefined) control.maxPasteTokens = maxPasteTokens;
+      const validateCreate = this.validateCreate();
+      if (validateCreate !== undefined) control.validateCreate = validateCreate;
+      const createNormalize = this.createNormalize();
+      if (createNormalize !== undefined)
+        control.createNormalize = createNormalize;
+      const diagnostics = this.diagnostics();
+      if (diagnostics !== undefined) control.diagnostics = diagnostics;
+      const errorReporting = this.errorReporting();
+      if (errorReporting !== undefined) control.errorReporting = errorReporting;
+      const pseudoLocalize = this.pseudoLocalize();
+      if (pseudoLocalize !== undefined) control.pseudoLocalize = pseudoLocalize;
+      const statusMessages = this.statusMessages();
+      if (statusMessages !== undefined) control.statusMessages = statusMessages;
       const beforePointerSelect = this.beforePointerSelect();
       if (beforePointerSelect !== undefined)
         control.beforePointerSelect = beforePointerSelect;
@@ -808,6 +1335,27 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (cascade !== undefined) control.cascade = cascade;
       const treeStrategy = this.treeStrategy();
       if (treeStrategy !== undefined) control.treeStrategy = treeStrategy;
+      const indentSize = this.indentSize();
+      if (indentSize !== undefined) control.indentSize = indentSize;
+      const groupHeaderHeight = this.groupHeaderHeight();
+      if (groupHeaderHeight !== undefined)
+        control.groupHeaderHeight = groupHeaderHeight;
+      const groupJumpKeys = this.groupJumpKeys();
+      if (groupJumpKeys !== undefined) control.groupJumpKeys = groupJumpKeys;
+      const panelLayout = this.panelLayout();
+      if (panelLayout !== undefined) control.panelLayout = panelLayout;
+      const columnWidth = this.columnWidth();
+      if (columnWidth !== undefined) control.columnWidth = columnWidth;
+      const expandTrigger = this.expandTrigger();
+      if (expandTrigger !== undefined) control.expandTrigger = expandTrigger;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const loadingNodes = this.loadingNodes();
+      if (loadingNodes !== undefined) control.loadingNodes = loadingNodes;
+      const failedNodes = this.failedNodes();
+      if (failedNodes !== undefined) control.failedNodes = failedNodes;
+      const maxDepth = this.maxDepth();
+      if (maxDepth !== undefined) control.maxDepth = maxDepth;
       const commands = this.commands();
       if (commands !== undefined) control.commands = commands;
       const toolbar = this.toolbar();
@@ -854,6 +1402,12 @@ export class WarMultiSelect implements ControlValueAccessor {
       if (selectedSort !== undefined) control.selectedSort = selectedSort;
       const optionTemplate = this.optionTemplate();
       if (optionTemplate !== undefined) control.optionTemplate = optionTemplate;
+      const groupHeaderTemplate = this.groupHeaderTemplate();
+      if (groupHeaderTemplate !== undefined)
+        control.groupHeaderTemplate = groupHeaderTemplate;
+      const groupHeaderClass = this.groupHeaderClass();
+      if (groupHeaderClass !== undefined)
+        control.groupHeaderClass = groupHeaderClass;
       const optionClass = this.optionClass();
       if (optionClass !== undefined) control.optionClass = optionClass;
       const failedAvatars = this.failedAvatars();
@@ -987,6 +1541,18 @@ export class WarMultiSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ action: string; key: string }>;
 
     this.beforeKeyAction.emit(customEvent);
+  }
+
+  protected handleonNodeLoading(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: unknown; loading: boolean }>;
+
+    this.nodeLoading.emit(customEvent);
+  }
+
+  protected handleonLoadError(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: unknown; error: unknown }>;
+
+    this.loadError.emit(customEvent);
   }
 
   protected handleonOpen(event: Event): void {

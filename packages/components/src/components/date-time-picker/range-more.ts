@@ -24,7 +24,10 @@ export function distributeFragment(
   order: readonly ('year' | 'month' | 'day')[],
   from: number,
 ): Partial<Record<'year' | 'month' | 'day', number>> {
-  const parts = fragment.trim().split(/[^\d]+/).filter(Boolean);
+  const parts = fragment
+    .trim()
+    .split(/[^\d]+/)
+    .filter(Boolean);
   const out: Partial<Record<'year' | 'month' | 'day', number>> = {};
   const iso = /^\d{4}-\d{1,2}-\d{1,2}$/.test(fragment.trim());
   if (iso) {
@@ -91,7 +94,10 @@ export function virtualWindow(
 }
 
 /** Index of the first month whose bottom edge is below the viewport top (heights per month). */
-export function topMonthAt(scrollTop: number, heights: readonly number[]): number {
+export function topMonthAt(
+  scrollTop: number,
+  heights: readonly number[],
+): number {
   let acc = 0;
   for (let i = 0; i < heights.length; i++) {
     acc += heights[i]!;
@@ -101,12 +107,19 @@ export function topMonthAt(scrollTop: number, heights: readonly number[]): numbe
 }
 
 /** Scroll offset that aligns a month header with the top of the scroll area. */
-export function offsetOfMonth(index: number, heights: readonly number[]): number {
+export function offsetOfMonth(
+  index: number,
+  heights: readonly number[],
+): number {
   return heights.slice(0, index).reduce((a, b) => a + b, 0);
 }
 
 /** Calendar grid computed in UTC so DST and the host zone never duplicate or drop a day. */
-export function monthGrid(year: number, month: number, weekStart = 0): string[] {
+export function monthGrid(
+  year: number,
+  month: number,
+  weekStart = 0,
+): string[] {
   const first = Date.UTC(year, month - 1, 1);
   const lead = (new Date(first).getUTCDay() - weekStart + 7) % 7;
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -153,7 +166,9 @@ export function fromExclusiveEnd(end: string): string {
 }
 
 /** Stamps events with a monotonic sequence number and a timestamp. */
-export function createEventStamper(now: () => number = Date.now): <T extends object>(
+export function createEventStamper(
+  now: () => number = Date.now,
+): <T extends object>(
   detail: T,
 ) => T & { sequence: number; timestamp: number } {
   let sequence = 0;
@@ -181,7 +196,9 @@ export interface PickerCapabilities {
   features: readonly string[];
   has(feature: string): boolean;
 }
-export function createCapabilities(features: readonly string[]): PickerCapabilities {
+export function createCapabilities(
+  features: readonly string[],
+): PickerCapabilities {
   const set = new Set(features);
   return { features: [...set].sort(), has: (f) => set.has(f) };
 }
@@ -194,14 +211,18 @@ export interface RtlFinding {
 export function auditRtl(
   records: readonly { selector: string; styles: Record<string, string> }[],
 ): RtlFinding[] {
-  const physical = /^(margin|padding)-(left|right)$|^(left|right)$|^border-(left|right)/;
+  const physical =
+    /^(margin|padding)-(left|right)$|^(left|right)$|^border-(left|right)/;
   const out: RtlFinding[] = [];
   for (const { selector, styles } of records)
     for (const [prop, value] of Object.entries(styles)) {
       if (physical.test(prop) && value !== '0px' && value !== 'auto')
         out.push({ selector, problem: `${prop}: ${value} is physical` });
       if (prop === 'text-align' && /^(left|right)$/.test(value))
-        out.push({ selector, problem: `text-align ${value} ignores direction` });
+        out.push({
+          selector,
+          problem: `text-align ${value} ignores direction`,
+        });
     }
   return out;
 }
@@ -212,12 +233,21 @@ export interface A11yFinding {
 }
 /** Minimal a11y runner over plain element descriptors: names, roles, grid structure. */
 export function runA11yChecks(
-  nodes: readonly { target: string; role?: string; name?: string; tag: string }[],
+  nodes: readonly {
+    target: string;
+    role?: string;
+    name?: string;
+    tag: string;
+  }[],
 ): A11yFinding[] {
   const out: A11yFinding[] = [];
   for (const n of nodes) {
-    const interactive = ['button', 'input'].includes(n.tag) || n.role === 'button' || n.role === 'gridcell';
-    if (interactive && !n.name?.trim()) out.push({ rule: 'accessible-name', target: n.target });
+    const interactive =
+      ['button', 'input'].includes(n.tag) ||
+      n.role === 'button' ||
+      n.role === 'gridcell';
+    if (interactive && !n.name?.trim())
+      out.push({ rule: 'accessible-name', target: n.target });
     if (n.role === 'gridcell' && !n.target.includes('row'))
       out.push({ rule: 'gridcell-in-row', target: n.target });
   }

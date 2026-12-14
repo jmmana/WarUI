@@ -9,18 +9,29 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectExpandTrigger,
   MultiSelectGroupDef,
+  MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
+  MultiSelectMachine,
   MultiSelectNode,
   MultiSelectOptionContext,
   MultiSelectOptionsInput,
+  MultiSelectPanelMode,
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
+  MultiSelectResolveValues,
   MultiSelectSelectedSort,
+  MultiSelectSlotState,
+  MultiSelectSlotValue,
+  MultiSelectSnapshot,
+  MultiSelectStorage,
   MultiSelectTimingEntry,
   MultiSelectTreeStrategy,
+  MultiSelectUnresolvedReason,
+  MultiSelectUnresolvedStrategy,
   MultiSelectValidateOn,
   MultiSelectValidator,
 } from '@warlockcode/warui';
@@ -49,6 +60,8 @@ type NativeElement = HTMLElement & {
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -68,6 +81,8 @@ type NativeElement = HTMLElement & {
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -95,6 +110,9 @@ type NativeElement = HTMLElement & {
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -124,6 +142,113 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -169,6 +294,18 @@ type NativeElement = HTMLElement & {
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -193,6 +330,9 @@ type NativeElement = HTMLElement & {
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -248,6 +388,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'errorPlacement'
   | 'errorMessages'
   | 'validators'
+  | 'validateDeps'
+  | 'siblings'
   | 'asyncValidators'
   | 'touched'
   | 'maxSelected'
@@ -267,6 +409,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'highlight'
   | 'virtualScroll'
   | 'itemHeight'
+  | 'estimatedOptionHeight'
+  | 'measureOptions'
   | 'listHeight'
   | 'overscan'
   | 'selectAll'
@@ -293,6 +437,9 @@ export interface WarMultiSelectProps extends Omit<
   | 'filterResetOn'
   | 'hiddenResultCount'
   | 'orphans'
+  | 'resolveValues'
+  | 'unresolvedStrategy'
+  | 'unresolved'
   | 'valueMode'
   | 'loadOn'
   | 'normalizeOption'
@@ -320,6 +467,101 @@ export interface WarMultiSelectProps extends Omit<
   | 'touchSlop'
   | 'longPressSelect'
   | 'longPressMs'
+  | 'touchReorderDelay'
+  | 'optionHeight'
+  | 'stickyGroupHeaders'
+  | 'selectionOrder'
+  | 'loadThreshold'
+  | 'hasMore'
+  | 'totalCount'
+  | 'pageCacheSize'
+  | 'pagingMode'
+  | 'minQueryLength'
+  | 'resolveBatchSize'
+  | 'anchorOnUpdate'
+  | 'filterWorker'
+  | 'variant'
+  | 'labelPlacement'
+  | 'helperText'
+  | 'fullWidth'
+  | 'prefixText'
+  | 'suffixText'
+  | 'defaultValue'
+  | 'classNames'
+  | 'slotStyles'
+  | 'unstyled'
+  | 'size'
+  | 'filterDuringComposition'
+  | 'announcePoliteness'
+  | 'messages'
+  | 'bidiIsolation'
+  | 'tagMaxWidth'
+  | 'truncate'
+  | 'inputDir'
+  | 'searchDebounce'
+  | 'searchMinLength'
+  | 'scrollEndThreshold'
+  | 'unifiedEvents'
+  | 'maxReentrantDepth'
+  | 'beforeChangeTimeout'
+  | 'persistence'
+  | 'staleSelection'
+  | 'migrate'
+  | 'machine'
+  | 'loop'
+  | 'hydrated'
+  | 'containment'
+  | 'perfMarks'
+  | 'markPrefix'
+  | 'devWarnings'
+  | 'emitPerItemEvents'
+  | 'coalesceChanges'
+  | 'changeThrottleMs'
+  | 'prepareIndex'
+  | 'popupStrategy'
+  | 'modules'
+  | 'mobileBreakpoint'
+  | 'breakpointSource'
+  | 'panelMode'
+  | 'mobilePanelMode'
+  | 'fullscreenThreshold'
+  | 'mobileSearchAutofocus'
+  | 'searchAutofocusThreshold'
+  | 'sheetSnapPoints'
+  | 'sheetInitialSnap'
+  | 'nativeFallback'
+  | 'keyboardAware'
+  | 'respectSafeArea'
+  | 'closeOnBack'
+  | 'modalityAware'
+  | 'compactPlaceholder'
+  | 'compactThreshold'
+  | 'fullscreenTitle'
+  | 'doneLabel'
+  | 'mobileFooter'
+  | 'animation'
+  | 'animationDuration'
+  | 'preserveStateOnResize'
+  | 'tapSlop'
+  | 'pressDelay'
+  | 'renderMode'
+  | 'sanitizer'
+  | 'cspNonce'
+  | 'strictData'
+  | 'labelFallback'
+  | 'maxSearchLength'
+  | 'maxLabelLength'
+  | 'maxOptions'
+  | 'ignoreKeyRepeat'
+  | 'requestTimeoutMs'
+  | 'validateResponse'
+  | 'maxPasteTokens'
+  | 'validateCreate'
+  | 'createNormalize'
+  | 'diagnostics'
+  | 'errorReporting'
+  | 'pseudoLocalize'
+  | 'statusMessages'
   | 'beforePointerSelect'
   | 'pinnedValues'
   | 'canReorder'
@@ -361,6 +603,16 @@ export interface WarMultiSelectProps extends Omit<
   | 'treeData'
   | 'cascade'
   | 'treeStrategy'
+  | 'indentSize'
+  | 'groupHeaderHeight'
+  | 'groupJumpKeys'
+  | 'panelLayout'
+  | 'columnWidth'
+  | 'expandTrigger'
+  | 'loadChildren'
+  | 'loadingNodes'
+  | 'failedNodes'
+  | 'maxDepth'
   | 'commands'
   | 'toolbar'
   | 'bulkTemplates'
@@ -383,6 +635,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'stableOrder'
   | 'selectedSort'
   | 'optionTemplate'
+  | 'groupHeaderTemplate'
+  | 'groupHeaderClass'
   | 'optionClass'
   | 'failedAvatars'
   | 'transformResponse'
@@ -420,6 +674,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'onInput'
   | 'onLimit'
   | 'onBeforeKeyAction'
+  | 'onNodeLoading'
+  | 'onLoadError'
   | 'onOpen'
   | 'onClose'
   | 'onTagRemove'
@@ -442,6 +698,8 @@ export interface WarMultiSelectProps extends Omit<
   errorPlacement?: 'below' | 'none';
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
+  validateDeps?: readonly unknown[] | undefined;
+  siblings?: Readonly<Record<string, unknown>> | undefined;
   asyncValidators?: MultiSelectAsyncValidator[];
   touched?: boolean;
   maxSelected?: number | undefined;
@@ -461,6 +719,8 @@ export interface WarMultiSelectProps extends Omit<
   highlight?: boolean;
   virtualScroll?: boolean;
   itemHeight?: number;
+  estimatedOptionHeight?: number | undefined;
+  measureOptions?: boolean;
   listHeight?: number;
   overscan?: number;
   selectAll?: boolean;
@@ -488,6 +748,9 @@ export interface WarMultiSelectProps extends Omit<
   filterResetOn?: readonly ('close' | 'select' | 'never')[];
   hiddenResultCount?: number;
   orphans?: 'keep' | 'drop' | 'flag';
+  resolveValues?: MultiSelectResolveValues | undefined;
+  unresolvedStrategy?: MultiSelectUnresolvedStrategy;
+  unresolved?: ReadonlyMap<unknown, MultiSelectUnresolvedReason>;
   valueMode?: 'value' | 'option';
   loadOn?: 'immediate' | 'open' | 'focus';
   normalizeOption?: ((raw: unknown) => unknown) | undefined;
@@ -517,6 +780,113 @@ export interface WarMultiSelectProps extends Omit<
   touchSlop?: number;
   longPressSelect?: boolean;
   longPressMs?: number;
+  touchReorderDelay?: number;
+  optionHeight?: ((label: string, index: number) => number) | undefined;
+  stickyGroupHeaders?: boolean;
+  selectionOrder?: 'insertion' | 'option';
+  loadThreshold?: number;
+  hasMore?: boolean;
+  totalCount?: number | undefined;
+  pageCacheSize?: number;
+  pagingMode?: 'sequential' | 'random';
+  minQueryLength?: number;
+  resolveBatchSize?: number;
+  anchorOnUpdate?: boolean;
+  filterWorker?: boolean;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  labelPlacement?: 'top' | 'floating' | 'inline';
+  helperText?: string;
+  fullWidth?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  defaultValue?: readonly unknown[] | undefined;
+  classNames?:
+    | Readonly<Record<string, MultiSelectSlotValue<MultiSelectSlotState>>>
+    | undefined;
+  slotStyles?:
+    Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  unstyled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  filterDuringComposition?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  messages?: Readonly<Record<string, string>> | undefined;
+  bidiIsolation?: boolean;
+  tagMaxWidth?: number;
+  truncate?: 'end' | 'middle' | 'none';
+  inputDir?: 'auto' | 'inherit';
+  searchDebounce?: number;
+  searchMinLength?: number;
+  scrollEndThreshold?: number;
+  unifiedEvents?: boolean;
+  maxReentrantDepth?: number;
+  beforeChangeTimeout?: number;
+  persistence?:
+    | {
+        adapter: MultiSelectStorage;
+        key: string;
+        fields?: readonly string[];
+        ttl?: number;
+      }
+    | undefined;
+  staleSelection?: 'keep' | 'flag' | 'remove';
+  migrate?:
+    | ((from: number, snapshot: MultiSelectSnapshot) => MultiSelectSnapshot)
+    | undefined;
+  machine?: MultiSelectMachine | undefined;
+  loop?: boolean;
+  hydrated?: boolean;
+  containment?: 'none' | 'layout' | 'strict';
+  perfMarks?: boolean;
+  markPrefix?: string;
+  devWarnings?: boolean;
+  emitPerItemEvents?: boolean;
+  coalesceChanges?: boolean;
+  changeThrottleMs?: number;
+  prepareIndex?: 'eager' | 'idle' | 'lazy';
+  popupStrategy?: 'lazy' | 'eager' | 'keepAlive';
+  modules?: Readonly<Record<string, () => Promise<unknown>>> | undefined;
+  mobileBreakpoint?: number;
+  breakpointSource?: 'viewport' | 'container';
+  panelMode?: 'auto' | MultiSelectPanelMode;
+  mobilePanelMode?: MultiSelectPanelMode;
+  fullscreenThreshold?: number;
+  mobileSearchAutofocus?: 'always' | 'never' | 'auto';
+  searchAutofocusThreshold?: number;
+  sheetSnapPoints?: readonly number[];
+  sheetInitialSnap?: number;
+  nativeFallback?: 'never' | 'mobile' | 'always';
+  keyboardAware?: boolean;
+  respectSafeArea?: boolean;
+  closeOnBack?: boolean;
+  modalityAware?: boolean;
+  compactPlaceholder?: string;
+  compactThreshold?: number;
+  fullscreenTitle?: string;
+  doneLabel?: string;
+  mobileFooter?: boolean;
+  animation?: 'auto' | 'full' | 'fade' | 'none';
+  animationDuration?: number;
+  preserveStateOnResize?: boolean;
+  tapSlop?: number;
+  pressDelay?: number;
+  renderMode?: 'text' | 'html';
+  sanitizer?: ((html: string) => string) | undefined;
+  cspNonce?: string;
+  strictData?: boolean;
+  labelFallback?: 'value' | 'placeholder' | 'skip';
+  maxSearchLength?: number;
+  maxLabelLength?: number;
+  maxOptions?: number;
+  ignoreKeyRepeat?: boolean;
+  requestTimeoutMs?: number;
+  validateResponse?: ((response: unknown) => boolean) | undefined;
+  maxPasteTokens?: number;
+  validateCreate?: ((text: string) => boolean | string) | undefined;
+  createNormalize?: boolean;
+  diagnostics?: boolean;
+  errorReporting?: 'once' | 'every' | 'silent';
+  pseudoLocalize?: boolean;
+  statusMessages?: boolean;
   beforePointerSelect?:
     ((ctx: MultiSelectPointerContext) => boolean | void) | undefined;
   pinnedValues?: readonly unknown[];
@@ -562,6 +932,18 @@ export interface WarMultiSelectProps extends Omit<
   treeData?: readonly MultiSelectNode[];
   cascade?: boolean;
   treeStrategy?: MultiSelectTreeStrategy;
+  indentSize?: number;
+  groupHeaderHeight?: number;
+  groupJumpKeys?: readonly [string, string] | undefined;
+  panelLayout?: 'list' | 'columns';
+  columnWidth?: number;
+  expandTrigger?: MultiSelectExpandTrigger;
+  loadChildren?:
+    | ((node: MultiSelectNode) => Promise<readonly MultiSelectNode[]>)
+    | undefined;
+  loadingNodes?: ReadonlySet<unknown>;
+  failedNodes?: ReadonlySet<unknown>;
+  maxDepth?: number;
   commands?: readonly MultiSelectCommand[];
   toolbar?: boolean;
   bulkTemplates?: MultiSelectBulkTemplates;
@@ -586,6 +968,9 @@ export interface WarMultiSelectProps extends Omit<
   stableOrder?: boolean;
   selectedSort?: MultiSelectSelectedSort<unknown>;
   optionTemplate?: ((ctx: MultiSelectOptionContext) => unknown) | undefined;
+  groupHeaderTemplate?:
+    ((ctx: MultiSelectGroupHeaderContext) => unknown) | undefined;
+  groupHeaderClass?: ((key: string) => string | undefined) | undefined;
   optionClass?: ((item: unknown) => string | undefined) | undefined;
   failedAvatars?: ReadonlySet<string>;
   transformResponse?: ((response: unknown) => unknown) | undefined;
@@ -639,6 +1024,10 @@ export interface WarMultiSelectProps extends Omit<
   onBeforeKeyAction?: (
     event: CustomEvent<{ action: string; key: string }>,
   ) => void;
+  onNodeLoading?: (
+    event: CustomEvent<{ id: unknown; loading: boolean }>,
+  ) => void;
+  onLoadError?: (event: CustomEvent<{ id: unknown; error: unknown }>) => void;
   onOpen?: (event: CustomEvent<void>) => void;
   onClose?: (event: CustomEvent<void>) => void;
   onTagRemove?: (event: CustomEvent<{ value: unknown; index: number }>) => void;
@@ -665,6 +1054,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       errorPlacement,
       errorMessages,
       validators,
+      validateDeps,
+      siblings,
       asyncValidators,
       touched,
       maxSelected,
@@ -684,6 +1075,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       highlight,
       virtualScroll,
       itemHeight,
+      estimatedOptionHeight,
+      measureOptions,
       listHeight,
       overscan,
       selectAll,
@@ -710,6 +1103,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       filterResetOn,
       hiddenResultCount,
       orphans,
+      resolveValues,
+      unresolvedStrategy,
+      unresolved,
       valueMode,
       loadOn,
       normalizeOption,
@@ -737,6 +1133,101 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       touchSlop,
       longPressSelect,
       longPressMs,
+      touchReorderDelay,
+      optionHeight,
+      stickyGroupHeaders,
+      selectionOrder,
+      loadThreshold,
+      hasMore,
+      totalCount,
+      pageCacheSize,
+      pagingMode,
+      minQueryLength,
+      resolveBatchSize,
+      anchorOnUpdate,
+      filterWorker,
+      variant,
+      labelPlacement,
+      helperText,
+      fullWidth,
+      prefixText,
+      suffixText,
+      defaultValue,
+      classNames,
+      slotStyles,
+      unstyled,
+      size,
+      filterDuringComposition,
+      announcePoliteness,
+      messages,
+      bidiIsolation,
+      tagMaxWidth,
+      truncate,
+      inputDir,
+      searchDebounce,
+      searchMinLength,
+      scrollEndThreshold,
+      unifiedEvents,
+      maxReentrantDepth,
+      beforeChangeTimeout,
+      persistence,
+      staleSelection,
+      migrate,
+      machine,
+      loop,
+      hydrated,
+      containment,
+      perfMarks,
+      markPrefix,
+      devWarnings,
+      emitPerItemEvents,
+      coalesceChanges,
+      changeThrottleMs,
+      prepareIndex,
+      popupStrategy,
+      modules,
+      mobileBreakpoint,
+      breakpointSource,
+      panelMode,
+      mobilePanelMode,
+      fullscreenThreshold,
+      mobileSearchAutofocus,
+      searchAutofocusThreshold,
+      sheetSnapPoints,
+      sheetInitialSnap,
+      nativeFallback,
+      keyboardAware,
+      respectSafeArea,
+      closeOnBack,
+      modalityAware,
+      compactPlaceholder,
+      compactThreshold,
+      fullscreenTitle,
+      doneLabel,
+      mobileFooter,
+      animation,
+      animationDuration,
+      preserveStateOnResize,
+      tapSlop,
+      pressDelay,
+      renderMode,
+      sanitizer,
+      cspNonce,
+      strictData,
+      labelFallback,
+      maxSearchLength,
+      maxLabelLength,
+      maxOptions,
+      ignoreKeyRepeat,
+      requestTimeoutMs,
+      validateResponse,
+      maxPasteTokens,
+      validateCreate,
+      createNormalize,
+      diagnostics,
+      errorReporting,
+      pseudoLocalize,
+      statusMessages,
       beforePointerSelect,
       pinnedValues,
       canReorder,
@@ -778,6 +1269,16 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       treeData,
       cascade,
       treeStrategy,
+      indentSize,
+      groupHeaderHeight,
+      groupJumpKeys,
+      panelLayout,
+      columnWidth,
+      expandTrigger,
+      loadChildren,
+      loadingNodes,
+      failedNodes,
+      maxDepth,
       commands,
       toolbar,
       bulkTemplates,
@@ -800,6 +1301,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       stableOrder,
       selectedSort,
       optionTemplate,
+      groupHeaderTemplate,
+      groupHeaderClass,
       optionClass,
       failedAvatars,
       transformResponse,
@@ -837,6 +1340,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       onInput,
       onLimit,
       onBeforeKeyAction,
+      onNodeLoading,
+      onLoadError,
       onOpen,
       onClose,
       onTagRemove,
@@ -868,6 +1373,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (errorPlacement !== undefined) node.errorPlacement = errorPlacement;
       if (errorMessages !== undefined) node.errorMessages = errorMessages;
       if (validators !== undefined) node.validators = validators;
+      if (validateDeps !== undefined) node.validateDeps = validateDeps;
+      if (siblings !== undefined) node.siblings = siblings;
       if (asyncValidators !== undefined) node.asyncValidators = asyncValidators;
       if (touched !== undefined) node.touched = touched;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
@@ -889,6 +1396,9 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (highlight !== undefined) node.highlight = highlight;
       if (virtualScroll !== undefined) node.virtualScroll = virtualScroll;
       if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (estimatedOptionHeight !== undefined)
+        node.estimatedOptionHeight = estimatedOptionHeight;
+      if (measureOptions !== undefined) node.measureOptions = measureOptions;
       if (listHeight !== undefined) node.listHeight = listHeight;
       if (overscan !== undefined) node.overscan = overscan;
       if (selectAll !== undefined) node.selectAll = selectAll;
@@ -917,6 +1427,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (hiddenResultCount !== undefined)
         node.hiddenResultCount = hiddenResultCount;
       if (orphans !== undefined) node.orphans = orphans;
+      if (resolveValues !== undefined) node.resolveValues = resolveValues;
+      if (unresolvedStrategy !== undefined)
+        node.unresolvedStrategy = unresolvedStrategy;
+      if (unresolved !== undefined) node.unresolved = unresolved;
       if (valueMode !== undefined) node.valueMode = valueMode;
       if (loadOn !== undefined) node.loadOn = loadOn;
       if (normalizeOption !== undefined) node.normalizeOption = normalizeOption;
@@ -945,6 +1459,123 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (touchSlop !== undefined) node.touchSlop = touchSlop;
       if (longPressSelect !== undefined) node.longPressSelect = longPressSelect;
       if (longPressMs !== undefined) node.longPressMs = longPressMs;
+      if (touchReorderDelay !== undefined)
+        node.touchReorderDelay = touchReorderDelay;
+      if (optionHeight !== undefined) node.optionHeight = optionHeight;
+      if (stickyGroupHeaders !== undefined)
+        node.stickyGroupHeaders = stickyGroupHeaders;
+      if (selectionOrder !== undefined) node.selectionOrder = selectionOrder;
+      if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
+      if (hasMore !== undefined) node.hasMore = hasMore;
+      if (totalCount !== undefined) node.totalCount = totalCount;
+      if (pageCacheSize !== undefined) node.pageCacheSize = pageCacheSize;
+      if (pagingMode !== undefined) node.pagingMode = pagingMode;
+      if (minQueryLength !== undefined) node.minQueryLength = minQueryLength;
+      if (resolveBatchSize !== undefined)
+        node.resolveBatchSize = resolveBatchSize;
+      if (anchorOnUpdate !== undefined) node.anchorOnUpdate = anchorOnUpdate;
+      if (filterWorker !== undefined) node.filterWorker = filterWorker;
+      if (variant !== undefined) node.variant = variant;
+      if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
+      if (helperText !== undefined) node.helperText = helperText;
+      if (fullWidth !== undefined) node.fullWidth = fullWidth;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (slotStyles !== undefined) node.slotStyles = slotStyles;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (size !== undefined) node.size = size;
+      if (filterDuringComposition !== undefined)
+        node.filterDuringComposition = filterDuringComposition;
+      if (announcePoliteness !== undefined)
+        node.announcePoliteness = announcePoliteness;
+      if (messages !== undefined) node.messages = messages;
+      if (bidiIsolation !== undefined) node.bidiIsolation = bidiIsolation;
+      if (tagMaxWidth !== undefined) node.tagMaxWidth = tagMaxWidth;
+      if (truncate !== undefined) node.truncate = truncate;
+      if (inputDir !== undefined) node.inputDir = inputDir;
+      if (searchDebounce !== undefined) node.searchDebounce = searchDebounce;
+      if (searchMinLength !== undefined) node.searchMinLength = searchMinLength;
+      if (scrollEndThreshold !== undefined)
+        node.scrollEndThreshold = scrollEndThreshold;
+      if (unifiedEvents !== undefined) node.unifiedEvents = unifiedEvents;
+      if (maxReentrantDepth !== undefined)
+        node.maxReentrantDepth = maxReentrantDepth;
+      if (beforeChangeTimeout !== undefined)
+        node.beforeChangeTimeout = beforeChangeTimeout;
+      if (persistence !== undefined) node.persistence = persistence;
+      if (staleSelection !== undefined) node.staleSelection = staleSelection;
+      if (migrate !== undefined) node.migrate = migrate;
+      if (machine !== undefined) node.machine = machine;
+      if (loop !== undefined) node.loop = loop;
+      if (hydrated !== undefined) node.hydrated = hydrated;
+      if (containment !== undefined) node.containment = containment;
+      if (perfMarks !== undefined) node.perfMarks = perfMarks;
+      if (markPrefix !== undefined) node.markPrefix = markPrefix;
+      if (devWarnings !== undefined) node.devWarnings = devWarnings;
+      if (emitPerItemEvents !== undefined)
+        node.emitPerItemEvents = emitPerItemEvents;
+      if (coalesceChanges !== undefined) node.coalesceChanges = coalesceChanges;
+      if (changeThrottleMs !== undefined)
+        node.changeThrottleMs = changeThrottleMs;
+      if (prepareIndex !== undefined) node.prepareIndex = prepareIndex;
+      if (popupStrategy !== undefined) node.popupStrategy = popupStrategy;
+      if (modules !== undefined) node.modules = modules;
+      if (mobileBreakpoint !== undefined)
+        node.mobileBreakpoint = mobileBreakpoint;
+      if (breakpointSource !== undefined)
+        node.breakpointSource = breakpointSource;
+      if (panelMode !== undefined) node.panelMode = panelMode;
+      if (mobilePanelMode !== undefined) node.mobilePanelMode = mobilePanelMode;
+      if (fullscreenThreshold !== undefined)
+        node.fullscreenThreshold = fullscreenThreshold;
+      if (mobileSearchAutofocus !== undefined)
+        node.mobileSearchAutofocus = mobileSearchAutofocus;
+      if (searchAutofocusThreshold !== undefined)
+        node.searchAutofocusThreshold = searchAutofocusThreshold;
+      if (sheetSnapPoints !== undefined) node.sheetSnapPoints = sheetSnapPoints;
+      if (sheetInitialSnap !== undefined)
+        node.sheetInitialSnap = sheetInitialSnap;
+      if (nativeFallback !== undefined) node.nativeFallback = nativeFallback;
+      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
+      if (respectSafeArea !== undefined) node.respectSafeArea = respectSafeArea;
+      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
+      if (modalityAware !== undefined) node.modalityAware = modalityAware;
+      if (compactPlaceholder !== undefined)
+        node.compactPlaceholder = compactPlaceholder;
+      if (compactThreshold !== undefined)
+        node.compactThreshold = compactThreshold;
+      if (fullscreenTitle !== undefined) node.fullscreenTitle = fullscreenTitle;
+      if (doneLabel !== undefined) node.doneLabel = doneLabel;
+      if (mobileFooter !== undefined) node.mobileFooter = mobileFooter;
+      if (animation !== undefined) node.animation = animation;
+      if (animationDuration !== undefined)
+        node.animationDuration = animationDuration;
+      if (preserveStateOnResize !== undefined)
+        node.preserveStateOnResize = preserveStateOnResize;
+      if (tapSlop !== undefined) node.tapSlop = tapSlop;
+      if (pressDelay !== undefined) node.pressDelay = pressDelay;
+      if (renderMode !== undefined) node.renderMode = renderMode;
+      if (sanitizer !== undefined) node.sanitizer = sanitizer;
+      if (cspNonce !== undefined) node.cspNonce = cspNonce;
+      if (strictData !== undefined) node.strictData = strictData;
+      if (labelFallback !== undefined) node.labelFallback = labelFallback;
+      if (maxSearchLength !== undefined) node.maxSearchLength = maxSearchLength;
+      if (maxLabelLength !== undefined) node.maxLabelLength = maxLabelLength;
+      if (maxOptions !== undefined) node.maxOptions = maxOptions;
+      if (ignoreKeyRepeat !== undefined) node.ignoreKeyRepeat = ignoreKeyRepeat;
+      if (requestTimeoutMs !== undefined)
+        node.requestTimeoutMs = requestTimeoutMs;
+      if (validateResponse !== undefined)
+        node.validateResponse = validateResponse;
+      if (maxPasteTokens !== undefined) node.maxPasteTokens = maxPasteTokens;
+      if (validateCreate !== undefined) node.validateCreate = validateCreate;
+      if (createNormalize !== undefined) node.createNormalize = createNormalize;
+      if (diagnostics !== undefined) node.diagnostics = diagnostics;
+      if (errorReporting !== undefined) node.errorReporting = errorReporting;
+      if (pseudoLocalize !== undefined) node.pseudoLocalize = pseudoLocalize;
+      if (statusMessages !== undefined) node.statusMessages = statusMessages;
       if (beforePointerSelect !== undefined)
         node.beforePointerSelect = beforePointerSelect;
       if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;
@@ -994,6 +1625,17 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (treeData !== undefined) node.treeData = treeData;
       if (cascade !== undefined) node.cascade = cascade;
       if (treeStrategy !== undefined) node.treeStrategy = treeStrategy;
+      if (indentSize !== undefined) node.indentSize = indentSize;
+      if (groupHeaderHeight !== undefined)
+        node.groupHeaderHeight = groupHeaderHeight;
+      if (groupJumpKeys !== undefined) node.groupJumpKeys = groupJumpKeys;
+      if (panelLayout !== undefined) node.panelLayout = panelLayout;
+      if (columnWidth !== undefined) node.columnWidth = columnWidth;
+      if (expandTrigger !== undefined) node.expandTrigger = expandTrigger;
+      if (loadChildren !== undefined) node.loadChildren = loadChildren;
+      if (loadingNodes !== undefined) node.loadingNodes = loadingNodes;
+      if (failedNodes !== undefined) node.failedNodes = failedNodes;
+      if (maxDepth !== undefined) node.maxDepth = maxDepth;
       if (commands !== undefined) node.commands = commands;
       if (toolbar !== undefined) node.toolbar = toolbar;
       if (bulkTemplates !== undefined) node.bulkTemplates = bulkTemplates;
@@ -1018,6 +1660,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       if (stableOrder !== undefined) node.stableOrder = stableOrder;
       if (selectedSort !== undefined) node.selectedSort = selectedSort;
       if (optionTemplate !== undefined) node.optionTemplate = optionTemplate;
+      if (groupHeaderTemplate !== undefined)
+        node.groupHeaderTemplate = groupHeaderTemplate;
+      if (groupHeaderClass !== undefined)
+        node.groupHeaderClass = groupHeaderClass;
       if (optionClass !== undefined) node.optionClass = optionClass;
       if (failedAvatars !== undefined) node.failedAvatars = failedAvatars;
       if (transformResponse !== undefined)
@@ -1087,6 +1733,16 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         );
       };
       node.addEventListener('war-before-key-action', handleonBeforeKeyAction);
+      const handleonNodeLoading = (event: Event) => {
+        onNodeLoading?.(
+          event as CustomEvent<{ id: unknown; loading: boolean }>,
+        );
+      };
+      node.addEventListener('war-node-loading', handleonNodeLoading);
+      const handleonLoadError = (event: Event) => {
+        onLoadError?.(event as CustomEvent<{ id: unknown; error: unknown }>);
+      };
+      node.addEventListener('war-load-error', handleonLoadError);
       const handleonOpen = (event: Event) => {
         onOpen?.(event as CustomEvent<void>);
       };
@@ -1121,6 +1777,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
           'war-before-key-action',
           handleonBeforeKeyAction,
         );
+        node.removeEventListener('war-node-loading', handleonNodeLoading);
+        node.removeEventListener('war-load-error', handleonLoadError);
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-close', handleonClose);
         node.removeEventListener('war-tag-remove', handleonTagRemove);

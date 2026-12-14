@@ -1,0 +1,266 @@
+/* eslint-disable @typescript-eslint/no-base-to-string */
+import { html, nothing, type TemplateResult } from 'lit';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type { WarDataViewEditing } from './edit.js';
+
+type Key = string | number;
+type Item = Record<string, unknown>;
+
+export interface WarDataViewFormField {
+  field: string;
+  label?: string;
+  type?: 'text' | 'number';
+  readOnly?: boolean;
+  group?: string;
+}
+
+export interface WarDataViewEditorContext {
+  draft: Item;
+  save(): boolean;
+  cancel(): void;
+}
+
+declare module './edit.js' {
+  interface WarDataViewEditing {
+    /** Dialog, docked panel, or panel that replaces the view. */
+    editMode?: 'inline' | 'dialog' | 'panel' | 'replace';
+    formFields?: (string | WarDataViewFormField)[];
+    editorTemplate?: (context: WarDataViewEditorContext) => TemplateResult;
+    editorTitle?: (item: Item) => string;
+  }
+}
+
+interface FormHost extends HTMLElement {
+  editing?: WarDataViewEditing;
+  getItemByKey?(key: Key): unknown;
+  updateItems(item: Item, replace?: boolean): unknown;
+  requestUpdate(): void;
+  readonly updateComplete: Promise<boolean>;
+}
+
+interface Form {
+  key: Key;
+  draft: Item;
+  original: Item;
+  scroll: number;
+  errors: { field: string; message: string }[];
+}
+const forms = new WeakMap<object, Form>();
+export const formOf = (host: object): Readonly<Form> | undefined =>
+  forms.get(host);
+
+const fire = (
+  host: FormHost,
+  name: string,
+  detail: unknown,
+  cancelable = false,
+): boolean =>
+  host.dispatchEvent(
+    new CustomEvent(`war-${name}`, {
+      detail,
+      cancelable,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+
+const fieldsOf = (host: FormHost): WarDataViewFormField[] =>
+  (host.editing?.formFields ?? host.editing?.editableFields ?? []).map(
+    (entry) => (typeof entry === 'string' ? { field: entry } : entry),
+  );
+
+export const isFormDirty = (host: FormHost): boolean => {
+  const form = forms.get(host);
+  return (
+    !!form &&
+    fieldsOf(host).some(
+      ({ field }) => !Object.is(form.draft[field], form.original[field]),
+    )
+  );
+};
+
+const restoreFocus = (host: FormHost, key: Key): void =>
+  host.shadowRoot
+    ?.querySelector<HTMLElement>(`[data-war-row][data-key="${String(key)}"]`)
+    ?.focus();
+
+/** Opens the dialog or panel editor; a dirty draft triggers the guard. */
+export function openEditorForm(host: FormHost, key: Key): boolean {
+  const item = host.getItemByKey?.(key) as Item | undefined;
+  const options = host.editing;
+  if (!item || !options || options.editable === false) return false;
+  const current = forms.get(host);
+  if (current && current.key === key) return true;
+  if (
+    current &&
+    isFormDirty(host) &&
+    !fire(host, 'editor-guard', { from: current.key, to: key }, true)
+  )
+    return false;
+  if (!fire(host, 'edit-start', { item, key, field: undefined }, true))
+    return false;
+  forms.set(host, {
+    key,
+    draft: { ...item },
+    original: { ...item },
+    scroll: host.scrollTop,
+    errors: [],
+  });
+  host.toggleAttribute('data-editor-replace', options.editMode === 'replace');
+  host.requestUpdate();
+  void host.updateComplete.then(() =>
+    host.shadowRoot
+      ?.querySelector<HTMLElement>('[part="edit-form"] input:not([readonly])')
+      ?.focus(),
+  );
+  return true;
+}
+
+export function closeEditorForm(
+  host: FormHost,
+  reason: 'save' | 'cancel',
+): void {
+  const form = forms.get(host);
+  if (!form) return;
+  forms.delete(host);
+  host.removeAttribute('data-editor-replace');
+  host.requestUpdate();
+  fire(host, 'editor-close', { key: form.key, reason });
+  restoreFocus(host, form.key);
+  host.scrollTop = form.scroll;
+}
+
+/** Saves every changed field in one commit event. */
+export function saveEditorForm(host: FormHost): boolean {
+  const form = forms.get(host);
+  if (!form) return false;
+  form.errors =
+    dataViewFeatures.validateValues?.(
+      host,
+      form.draft,
+      fieldsOf(host).map((entry) => entry.field),
+    ) ?? [];
+  if (form.errors.length) {
+    host.requestUpdate();
+    return false;
+  }
+  const changes: Record<string, { oldValue: unknown; newValue: unknown }> = {};
+  for (const { field, readOnly } of fieldsOf(host))
+    if (!readOnly && !Object.is(form.draft[field], form.original[field]))
+      changes[field] = {
+        oldValue: form.original[field],
+        newValue: form.draft[field],
+      };
+  for (const [field, change] of Object.entries(changes))
+    dataViewFeatures.trackChange?.(
+      host,
+      form.key,
+      field,
+      change.oldValue,
+      change.newValue,
+    );
+  const changed = Object.keys(changes).length > 0;
+  if (changed) void host.updateItems({ ...form.draft }, true);
+  fire(host, 'edit-commit', {
+    item: form.draft,
+    key: form.key,
+    changes,
+    changed,
+  });
+  closeEditorForm(host, 'save');
+  return true;
+}
+
+const focusables = (root: HTMLElement): HTMLElement[] => [
+  ...root.querySelectorAll<HTMLElement>(
+    'input:not([disabled]),button:not([disabled]),select,textarea',
+  ),
+];
+
+export function renderEditorForm(
+  host: FormHost,
+): TemplateResult | typeof nothing {
+  const form = forms.get(host);
+  const options = host.editing;
+  if (!form || !options) return nothing;
+  const mode = options.editMode === 'dialog' ? 'dialog' : 'panel';
+  const title =
+    options.editorTitle?.(form.draft) ??
+    String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
+  const context: WarDataViewEditorContext = {
+    draft: form.draft,
+    save: () => saveEditorForm(host),
+    cancel: () => closeEditorForm(host, 'cancel'),
+  };
+  const body = options.editorTemplate
+    ? options.editorTemplate(context)
+    : html`${fieldsOf(host).map((entry, index) => {
+          const id = `war-form-${String(index)}`;
+          const error = form.errors.find((e) => e.field === entry.field);
+          return html`<label for=${id} part="edit-label"
+              >${entry.label ?? entry.field}</label
+            ><input
+              id=${id}
+              data-group=${entry.group ?? ''}
+              type=${entry.type ?? 'text'}
+              ?readonly=${entry.readOnly}
+              aria-invalid=${error ? 'true' : 'false'}
+              aria-describedby=${error ? `${id}-error` : ''}
+              .value=${String(form.draft[entry.field] ?? '')}
+              @input=${(event: Event) => {
+                const raw = (event.target as HTMLInputElement).value;
+                form.draft[entry.field] =
+                  entry.type === 'number' && raw !== '' ? Number(raw) : raw;
+              }}
+            />`;
+        })}<button type="button" data-save @click=${() => saveEditorForm(host)}>
+          Save</button
+        ><button type="button" data-cancel @click=${() => context.cancel()}>
+          Cancel
+        </button>`;
+  return html`<div
+    part="edit-form"
+    role=${mode === 'dialog' ? 'dialog' : 'region'}
+    aria-modal=${mode === 'dialog' ? 'true' : ''}
+    aria-labelledby="war-edit-title"
+    data-mode=${options.editMode}
+    @keydown=${(event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        context.cancel();
+      } else if (event.key === 'Tab' && mode === 'dialog') {
+        const list = focusables(event.currentTarget as HTMLElement);
+        const active = host.shadowRoot?.activeElement as HTMLElement | null;
+        const at = active ? list.indexOf(active) : -1;
+        const next =
+          list[(at + (event.shiftKey ? -1 : 1) + list.length) % list.length];
+        event.preventDefault();
+        next?.focus();
+      }
+    }}
+  >
+    <h2 id="war-edit-title">${title}</h2>
+    ${
+      options.editMode === 'replace'
+        ? html`<button type="button" data-back @click=${() => context.cancel()}>
+            Back
+          </button>`
+        : nothing
+    }
+    ${body}
+  </div>`;
+}
+
+const base = dataViewFeatures.beginEdit;
+registerDataViewFeatures({
+  openEditorForm: openEditorForm,
+  closeEditorForm: closeEditorForm,
+  saveEditorForm: saveEditorForm,
+  renderEditorForm: renderEditorForm,
+  beginEdit: ((host: FormHost, key: Key, field?: string, initial?: string) => {
+    const mode = host.editing?.editMode;
+    return mode && mode !== 'inline'
+      ? openEditorForm(host, key)
+      : base?.(host as never, key, field, initial);
+  }) as never,
+});

@@ -1,4 +1,7 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import {
+  keyState,
+  warMultiSelectExample,
+} from '../../lib/multi-select-example.js';
 
 export default warMultiSelectExample(
   'MULT-A08-F03',
@@ -9,6 +12,6 @@ export default warMultiSelectExample(
     setup: (f) => {
       f.openOn = ['focus', 'type'];
     },
-    actions: [['Open state', (f) => ({ open: f.open })]],
+    actions: [['Open state', (f) => ({ open: keyState(f).open })]],
   },
 );

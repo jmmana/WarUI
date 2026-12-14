@@ -10,7 +10,9 @@ export default warMultiSelectExample(
       [
         'Select all, exclude 2',
         (f) => {
-          const s = new MsRemoteSelection(100, () => f.options);
+          const s = new MsRemoteSelection(100, () =>
+            Array.from(f.options as Iterable<unknown>),
+          );
           s.selectAllMatching();
           s.exclude('Brazil');
           s.exclude('Japan');

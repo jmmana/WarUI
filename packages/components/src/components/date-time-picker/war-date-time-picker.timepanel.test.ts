@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarDateTimePicker } from './war-date-time-picker.js';
+import './time-panel-plugin.js';
 import {
   angleHour,
   angleMinute,
@@ -182,7 +183,9 @@ describe('TIME-A03-F06 clock face', () => {
     await el.updateComplete;
     expect(clock(el)).toBe('15:10');
     expect(views).toEqual([{ view: 'minute', previousView: 'hour' }]);
-    expect(one(el, '[part=dial]').getAttribute('aria-label')).toBe('Minutes');
+    expect(one(el, '[part=dial-proxy]').getAttribute('aria-label')).toBe(
+      'Minutes',
+    );
   });
   it('resolves a minute click to the minute step and keeps the hour', async () => {
     const el = await create({
@@ -215,10 +218,14 @@ describe('TIME-A03-F06 clock face', () => {
       new MouseEvent('click', { bubbles: true }),
     );
     await el.updateComplete;
-    expect(one(el, '[part=dial]').getAttribute('aria-label')).toBe('Hours');
+    expect(one(el, '[part=dial-proxy]').getAttribute('aria-label')).toBe(
+      'Hours',
+    );
     one(el, '[part=clock-minute]').click();
     await el.updateComplete;
-    expect(one(el, '[part=dial]').getAttribute('aria-label')).toBe('Minutes');
+    expect(one(el, '[part=dial-proxy]').getAttribute('aria-label')).toBe(
+      'Minutes',
+    );
   });
 });
 

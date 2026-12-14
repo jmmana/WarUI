@@ -1,4 +1,13 @@
 export { WarDateTimePicker } from './war-date-time-picker.js';
+// Optional parts: a bundle that imports only `war-date-time-picker.js` leaves
+// them out; this barrel installs them so the full package behaves as before.
+export { registerWarDateTimePickerTimePanel } from './time-panel-plugin.js';
+export { registerWarDateTimePickerTheme } from './theme-plugin.js';
+export type {
+  WarDateTimePickerParts,
+  WarDateTimePickerThemePart,
+  WarDateTimePickerTimePanel,
+} from './plugins.js';
 export type {
   DateTimeMode,
   WarDateTimePickerCollisionPadding,
@@ -129,3 +138,7 @@ export type {
   WarDateTimePickerErrorDisplay,
   WarDateTimePickerValidateOn,
 } from './range-bounds.js';
+export * from './time-grid.js';
+export * from './time-perf.js';
+export * from './time-platform.js';
+export * from './time-devx.js';

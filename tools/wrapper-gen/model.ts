@@ -117,7 +117,9 @@ export function publicTypeImport(element: ElementModel): string {
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
-    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
+    .filter(
+      (name) => name !== prefix && name !== `${prefix}Props` && name !== element.eventMap,
+    )
     .sort();
   // War code view option types are plain aliases of the core namespace; the components package re-exports them.
   if (prefix === 'WarCodeView') {
@@ -305,6 +307,14 @@ export function readElements(manifest: Manifest): ElementModel[] {
           slots: (declaration.slots ?? []).map((slot) => slot.name),
           events: (declaration.events ?? [])
             .filter((event) => event.name.startsWith('war-'))
+            // An element that declares its own `on<Event>` callback property already calls it; a second event listener would clash.
+            .filter(
+              (event) =>
+                !properties.some(
+                  (property) =>
+                    property.name === `on${upperCamel(event.name.slice(4))}`,
+                ),
+            )
             .map((event) => ({
               name: event.name,
               callback: `on${upperCamel(event.name.slice(4))}`,

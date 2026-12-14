@@ -13,6 +13,14 @@
       "types": "./dist/components/*.d.ts",
       "import": "./dist/components/*.js"
     },
+    "./color-picker/adapters": {
+      "types": "./dist/color-picker-adapters.d.ts",
+      "import": "./dist/color-picker-adapters.js"
+    },
+    "./autocomplete": {
+      "types": "./dist/autocomplete.d.ts",
+      "import": "./dist/autocomplete.js"
+    },
     "./custom-elements.json": "./dist/custom-elements.json",
     "./ssr": {
       "types": "./dist/ssr.d.ts",
@@ -38,7 +46,9 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
-    "./dist/ssr.js"
+    "./dist/ssr.js",
+    "./dist/autocomplete.js",
+    "./dist/components/autocomplete/autocomplete-feature-*.js"
   ],
   "files": [
     "dist"

@@ -340,10 +340,12 @@ const checks: Record<string, Check> = {
   'DATE-A18-F07': attr('compact', 'density', 'compact'),
   'DATE-A18-F08': async (c) => {
     expect(c.el.style.getPropertyValue('--war-dtp-on-accent')).toBe(
-      'CanvasText',
+      'var(--war-color-on-surface)',
     );
     await c.button('Navy');
-    expect(c.el.style.getPropertyValue('--war-dtp-on-accent')).toBe('Canvas');
+    expect(c.el.style.getPropertyValue('--war-dtp-on-accent')).toBe(
+      'var(--war-color-surface)',
+    );
   },
   'DATE-A18-F09': token('--war-dtp-radius', '1rem'),
   'DATE-A18-F10': (c) => {

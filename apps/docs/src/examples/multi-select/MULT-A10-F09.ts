@@ -16,7 +16,12 @@ export default warMultiSelectExample(
               async ({ cursor }) => {
                 seen.push(cursor);
                 const n = Number(cursor ?? 0);
-                return { items: [n, n + 1], next: n < 4 ? n + 2 : undefined };
+                // The total tells the pager when the last cursor was served.
+                return {
+                  items: [n, n + 1],
+                  total: 6,
+                  next: n < 4 ? n + 2 : undefined,
+                };
               },
               { limit: 2 },
             );

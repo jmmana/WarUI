@@ -382,6 +382,8 @@ describe('COPY-A08-F11 lazy loading and bundlers', () => {
       './dist/index.js',
       './dist/components/**/war-*.js',
       './dist/ssr.js',
+      './dist/autocomplete.js',
+      './dist/components/autocomplete/autocomplete-feature-*.js',
     ]);
   });
 });

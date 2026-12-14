@@ -58,3 +58,33 @@ export function autoCompleteResolveKeyAction(
     if (map[action].some((k) => k.toLowerCase() === lower)) return action;
   return undefined;
 }
+
+/**
+ * Type-to-jump for select-only fields: the index of the next label that starts with
+ * `buffer` (or, in `word-prefix` mode, any word of it does). A buffer of one repeated
+ * letter cycles through the labels that start with that letter.
+ */
+export function autoCompleteTypeToJump(
+  labels: readonly string[],
+  from: number,
+  buffer: string,
+  matcher: 'prefix' | 'word-prefix' = 'prefix',
+  fold: (text: string) => string = (t) => t.toLowerCase(),
+): number {
+  const needle = fold(buffer);
+  if (!needle || labels.length === 0) return -1;
+  const repeated = [...needle].every((c) => c === needle[0]);
+  const target = repeated && needle.length > 1 ? needle[0]! : needle;
+  const hit = (label: string): boolean => {
+    const text = fold(label);
+    return matcher === 'prefix'
+      ? text.startsWith(target)
+      : text.split(/[\s\-_/]+/).some((w) => w.startsWith(target));
+  };
+  const start = repeated && needle.length > 1 ? from + 1 : from < 0 ? 0 : from;
+  for (let i = 0; i < labels.length; i++) {
+    const at = (start + i) % labels.length;
+    if (hit(labels[at]!)) return at;
+  }
+  return -1;
+}

@@ -1,4 +1,6 @@
+import './autocomplete-feature-all.js';
 export { WarAutocomplete } from './war-autocomplete.js';
+export type { AutoCompleteAdornmentContext } from './war-autocomplete.js';
 export type {
   WarAutocompleteFilterFn,
   WarAutocompleteHistoryConfig,
@@ -87,6 +89,9 @@ export {
   autoCompleteSafeLocale,
   autoCompleteSnapRange,
   autoCompleteStrings,
+  autoCompleteRegisterStrings,
+  autoCompleteHasStrings,
+  autoCompleteLoadLocale,
   autoCompleteWordStarts,
   type AutoCompleteNormalizeForm,
   type AutoCompleteStrings,
@@ -118,3 +123,120 @@ export {
   type AutoCompleteLookupItem,
   type AutoCompleteResetPolicy,
 } from './autocomplete-lookup.js';
+export {
+  autoCompleteBudgetedFilter,
+  autoCompleteDetectPii,
+  autoCompleteSanitizePaste,
+  autoCompleteSecurityReport,
+  autoCompleteSpoofCheck,
+  autoCompleteTruncateGraphemes,
+  autoCompleteUrlAllowed,
+  autoCompleteValidateRanges,
+  type AutoCompletePasteOptions,
+  type AutoCompletePasteResult,
+  type AutoCompletePiiKind,
+  type AutoCompleteSecurityConfig,
+  type AutoCompleteSpoofReport,
+  autoCompleteCreateLogger,
+  autoCompleteCreateStyle,
+  autoCompleteRedactQuery,
+  autoCompleteRenderHtml,
+  autoCompleteScopedCache,
+  autoCompleteStyleHashes,
+  autoCompleteTrustedPolicy,
+  type AutoCompleteHtmlRenderResult,
+  type AutoCompleteRedactMode,
+  type AutoCompleteSanitizerOutput,
+  type AutoCompleteScopedCache,
+  type AutoCompleteTrustedPolicy,
+} from './autocomplete-security.js';
+export {
+  autoCompleteAsyncMockSource,
+  autoCompleteExpectSequence,
+  autoCompleteMockSourceFor,
+  autoCompleteRunLocalSmokeTest,
+  autoCompleteRunPerfBenchmark,
+  autoCompleteSnapshotMode,
+  autoCompleteSourceRecorder,
+  autoCompleteStaleGuard,
+  autoCompleteSupportMatrix,
+  autoCompleteTestIdCollisions,
+  autoCompleteVisualStates,
+  autoCompleteVisualVariants,
+  type AutoCompleteAsyncMockOptions,
+  type AutoCompleteAsyncPage,
+  type AutoCompleteBenchmark,
+  type AutoCompleteRecordedCall,
+} from './autocomplete-testing-extra.js';
+export {
+  autoCompleteDatasetAdvisories,
+  autoCompleteDebugSnapshot,
+  autoCompleteDecodeConfig,
+  autoCompleteDiagnose,
+  autoCompleteEncodeConfig,
+  autoCompleteExplainMatches,
+  autoCompleteFromDatalist,
+  autoCompleteLocaleCoverage,
+  autoCompletePseudoLocale,
+  autoCompleteReportWarnings,
+  autoCompleteTranslateConfig,
+  autoCompleteUpgradeConfig,
+  autoCompleteWarningCatalog,
+  type AutoCompleteDatasetAdvisory,
+  type AutoCompleteDebugSnapshot,
+  type AutoCompleteDevConfig,
+  type AutoCompleteWarning,
+} from './autocomplete-devtools.js';
+export {
+  autoCompleteAssertContract,
+  autoCompleteCaptureAnnouncements,
+  autoCompleteCreateAsyncMockSource,
+  autoCompleteCreateMockSource,
+  autoCompleteDriver,
+  autoCompleteDriverPointer,
+  autoCompleteGenerateOptions,
+  autoCompleteRecordEvents,
+  autoCompleteRecordSource,
+  autoCompleteRunSourceContract,
+  autoCompleteSeededRandom,
+  type AsyncMockOptions,
+  type AutoCompleteDriverTarget,
+  type MockPage,
+  type MockSourceContext,
+  type RecordedCall,
+} from './autocomplete-testing.js';
+export {
+  autoCompleteContrastRatio,
+  autoCompleteDefineTheme,
+  autoCompleteExportTokens,
+  autoCompleteImportTokens,
+  autoCompleteResolveTheme,
+  autoCompleteValidateContrast,
+} from './autocomplete-theme.js';
+export type { AutoCompleteThemeDefinition } from './autocomplete-theme.js';
+export { autoCompleteFlattenGroups } from './autocomplete-tree.js';
+export { defineWarAutocomplete } from './war-autocomplete.js';
+export type { AutoCompleteStandardSchema } from './autocomplete-validation.js';
+export type { AutoCompleteScope } from './autocomplete-scope.js';
+export {
+  AutoCompleteBidirectionalPager,
+  AutoCompleteVirtualPages,
+  autoCompleteWorkerFilter,
+  type AutoCompletePage,
+  type AutoCompleteWorkerFilter,
+} from './autocomplete-paging.js';
+export {
+  autoCompleteHydrateOn,
+  autoCompleteSignals,
+  autoCompleteSvelteAction,
+  type AutoCompleteActionParams,
+  type AutoCompleteBindable,
+  type AutoCompleteHydrateTrigger,
+  type AutoCompleteSignals,
+} from './autocomplete-bindings.js';
+export {
+  autoCompleteFeature,
+  hasAutoCompleteFeature,
+  registerAutoCompleteFeature,
+  type AutoCompleteFeatureMap,
+} from './autocomplete-features.js';

@@ -157,7 +157,6 @@ export function parseTypedDate(text: string): string | undefined {
 
 /** F16: pasted text loses control characters and is truncated. */
 export const sanitizePaste = (text: string, max = 64): string =>
-   
   text.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g, '').slice(0, max);
 
 /** F17: initialisation that survives double invocation. */

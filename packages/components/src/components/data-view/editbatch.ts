@@ -1,0 +1,245 @@
+import { html, nothing, type TemplateResult } from 'lit';
+import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import type { WarDataViewEditing } from './edit.js';
+import { createdKeys, forgetCreated } from './editcreate.js';
+
+type Key = string | number;
+type Item = Record<string, unknown>;
+
+export interface WarDataViewBatchChanges {
+  created: Item[];
+  updated: { key: Key; item: Item; fields: Record<string, unknown> }[];
+  deleted: Key[];
+}
+
+export interface WarDataViewBatchResult {
+  /** Items the server rejected; they stay pending. */
+  rejected?: { key: Key; message?: string }[];
+}
+
+declare module './edit.js' {
+  interface WarDataViewEditing {
+    /** Persists a change set. Reject to keep every change. */
+    batchSave?: (
+      changes: WarDataViewBatchChanges,
+    ) => Promise<WarDataViewBatchResult | void> | WarDataViewBatchResult | void;
+    /** Ask before Cancel all discards changes. */
+    confirmCancelAll?: boolean;
+  }
+}
+
+interface BatchHost extends HTMLElement {
+  editing?: WarDataViewEditing;
+  keyField: string;
+  announcement: string;
+  getItemByKey?(key: Key): unknown;
+  updateItems(item: Item, replace?: boolean): unknown;
+  removeItems(keys: Key[]): unknown;
+  beginEdit(key: Key, field?: string): boolean;
+  cancelEdit(): boolean;
+  requestUpdate(): void;
+}
+
+interface State {
+  saving: boolean;
+  errors: { key: Key; field?: string; message: string }[];
+}
+const states = new WeakMap<object, State>();
+const stateOf = (host: object): State => {
+  let state = states.get(host);
+  if (!state) states.set(host, (state = { saving: false, errors: [] }));
+  return state;
+};
+
+export const isBatchSaving = (host: object): boolean =>
+  states.get(host)?.saving ?? false;
+
+const fire = (
+  host: BatchHost,
+  name: string,
+  detail: unknown,
+  cancelable = false,
+): boolean =>
+  host.dispatchEvent(
+    new CustomEvent(`war-${name}`, {
+      detail,
+      cancelable,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+
+/** Net change set: created-then-deleted items never appear. */
+export function getChangeSet(host: BatchHost): WarDataViewBatchChanges {
+  const made = createdKeys(host);
+  const gone = new Set(dataViewFeatures.softDeletedKeys?.(host) ?? []);
+  const set: WarDataViewBatchChanges = {
+    created: [],
+    updated: [],
+    deleted: [],
+  };
+  for (const key of made)
+    if (!gone.has(key)) set.created.push(host.getItemByKey?.(key) as Item);
+  for (const change of dataViewFeatures.getChanges?.(host) ?? []) {
+    if (made.includes(change.key) || gone.has(change.key)) continue;
+    set.updated.push({
+      key: change.key,
+      item: host.getItemByKey?.(change.key) as Item,
+      fields: Object.fromEntries(
+        Object.entries(change.fields).map(([f, v]) => [f, v.current]),
+      ),
+    });
+  }
+  for (const key of gone) if (!made.includes(key)) set.deleted.push(key);
+  return set;
+}
+
+const total = (set: WarDataViewBatchChanges): number =>
+  set.created.length + set.updated.length + set.deleted.length;
+
+/** Validates, then sends the change set once. Resolves true on success. */
+export async function saveChanges(host: BatchHost): Promise<boolean> {
+  const state = stateOf(host);
+  if (state.saving) return false;
+  host.cancelEdit();
+  const set = getChangeSet(host);
+  if (!total(set)) return true;
+  const fields = host.editing?.editableFields ?? [];
+  state.errors = [];
+  for (const item of [...set.created, ...set.updated.map((u) => u.item)]) {
+    const errors = dataViewFeatures.validateValues?.(host, item, fields) ?? [];
+    for (const error of errors)
+      state.errors.push({ key: item[host.keyField] as Key, ...error });
+  }
+  if (state.errors.length) {
+    const first = state.errors[0]!;
+    host.announcement = `${state.errors.length} validation errors`;
+    host.requestUpdate();
+    host.beginEdit(first.key, first.field);
+    return false;
+  }
+  if (!fire(host, 'before-batch-save', set, true)) return false;
+  state.saving = true;
+  host.setAttribute('aria-busy', 'true');
+  host.requestUpdate();
+  try {
+    const result = (await host.editing?.batchSave?.(set)) ?? {};
+    const rejected = new Map(
+      (result.rejected ?? []).map((entry) => [entry.key, entry]),
+    );
+    const ok = (key: Key): boolean => !rejected.has(key);
+    const createdOk = createdKeys(host).filter(ok);
+    const removable = (
+      dataViewFeatures.softDeletedKeys?.(host as never) ?? []
+    ).filter(ok);
+    for (const key of createdOk) dataViewFeatures.forgetChange?.(host, key);
+    for (const u of set.updated)
+      if (ok(u.key)) dataViewFeatures.forgetChange?.(host, u.key);
+    forgetCreated(host, createdOk);
+    dataViewFeatures.restoreDeleted?.(host as never, removable);
+    if (removable.length) void host.removeItems(removable);
+    state.errors = [...rejected.values()].map((entry) => ({
+      key: entry.key,
+      message: entry.message ?? 'Rejected by the server',
+    }));
+    host.announcement = state.errors.length
+      ? `${state.errors.length} changes were rejected`
+      : 'Changes saved';
+    fire(host, 'batch-save', {
+      changes: set,
+      rejected: [...rejected.values()],
+    });
+    return !state.errors.length;
+  } catch (cause) {
+    state.errors = [
+      {
+        key: '',
+        message: cause instanceof Error ? cause.message : 'Save failed',
+      },
+    ];
+    host.announcement = 'Save failed';
+    fire(host, 'batch-save-error', { error: cause, changes: set });
+    return false;
+  } finally {
+    state.saving = false;
+    host.removeAttribute('aria-busy');
+    host.requestUpdate();
+  }
+}
+
+/** Reverts to the original snapshot, including created and deleted items. */
+export function cancelChanges(host: BatchHost): void {
+  if (isBatchSaving(host)) return;
+  host.cancelEdit();
+  const made = createdKeys(host);
+  for (const change of dataViewFeatures.getChanges?.(host) ?? []) {
+    if (made.includes(change.key)) continue;
+    void host.updateItems({
+      [host.keyField]: change.key,
+      ...Object.fromEntries(
+        Object.entries(change.fields).map(([f, v]) => [f, v.original]),
+      ),
+    });
+  }
+  if (made.length) void host.removeItems(made);
+  forgetCreated(host, made);
+  dataViewFeatures.restoreDeleted?.(host as never);
+  dataViewFeatures.acceptChanges?.(host);
+  stateOf(host).errors = [];
+  host.announcement = 'Changes cancelled';
+  host.requestUpdate();
+}
+
+export function renderBatchBar(
+  host: BatchHost,
+): TemplateResult | typeof nothing {
+  if (!host.editing?.batchEdit) return nothing;
+  const state = stateOf(host);
+  const count = total(getChangeSet(host));
+  const off = count === 0 || state.saving;
+  return html`<div part="batch-bar" role="toolbar" aria-label="Batch changes">
+    <span part="batch-count" role="status">${count} pending</span>
+    <button
+      type="button"
+      part="batch-save"
+      ?disabled=${off}
+      aria-disabled=${String(off)}
+      @click=${() => void saveChanges(host)}
+    >
+      Save all
+    </button>
+    <button
+      type="button"
+      part="batch-cancel"
+      ?disabled=${off}
+      aria-disabled=${String(off)}
+      @click=${() => {
+        if (host.editing?.confirmCancelAll && !confirm('Discard all changes?'))
+          return;
+        cancelChanges(host);
+      }}
+    >
+      Cancel all
+    </button>
+    ${
+      state.errors.length
+        ? html`<ul part="batch-errors" role="alert" tabindex="-1">
+            ${state.errors.map(
+              (error) =>
+                html`<li>
+                  ${error.key === '' ? '' : `${String(error.key)}: `}${error.message}
+                </li>`,
+            )}
+          </ul>`
+        : nothing
+    }
+  </div>`;
+}
+
+registerDataViewFeatures({
+  saveChanges: saveChanges,
+  cancelChanges: cancelChanges,
+  getChangeSet: getChangeSet,
+  isBatchSaving: isBatchSaving,
+  renderBatchBar: renderBatchBar,
+});

@@ -8,7 +8,8 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4173' },
   webServer: [
     {
-      command: 'pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort',
+      command:
+        'pnpm exec vite --config e2e/vite.e2e.config.ts --host 127.0.0.1 --port 4173 --strictPort',
       url: 'http://127.0.0.1:4173/e2e/fixtures/war-element.html',
     },
     {
@@ -30,11 +31,13 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command:
-        'pnpm --filter warui-samples exec next dev next --hostname 127.0.0.1 --port 5183',
+      // CI serves a production build: `next dev` watches the whole repo and runs out of file watchers.
+      command: process.env.CI
+        ? 'pnpm --filter warui-samples exec sh -c "next build next && next start next --hostname 127.0.0.1 --port 5183"'
+        : 'pnpm --filter warui-samples exec next dev next --hostname 127.0.0.1 --port 5183',
       env: { NEXT_TELEMETRY_DISABLED: '1' },
       url: 'http://127.0.0.1:5183/',
-      timeout: 120_000,
+      timeout: process.env.CI ? 300_000 : 120_000,
     },
   ],
   projects: [
