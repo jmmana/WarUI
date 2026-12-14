@@ -116,22 +116,25 @@ export class AutoCompleteVirtualPages<T> {
   /** Fetches the pages the range needs and are not loaded yet; concurrent calls share one request per page. */
   async ensureRange(start: number, end: number): Promise<number> {
     let fetched = 0;
-    await Promise.all(
-      this.pagesFor(start, end).map((page) => {
-        if (this.pages.has(page)) return undefined;
-        const running = this.inflight.get(page);
-        if (running) return running;
-        fetched++;
-        const job = this.fetchPage(page * this.pageSize, this.pageSize)
-          .then((result) => {
-            this.pages.set(page, result.items);
-            if (result.total !== undefined) this.knownTotal = result.total;
-          })
-          .finally(() => this.inflight.delete(page));
-        this.inflight.set(page, job);
-        return job;
-      }),
-    );
+    const jobs: Promise<void>[] = [];
+    for (const page of this.pagesFor(start, end)) {
+      if (this.pages.has(page)) continue;
+      const running = this.inflight.get(page);
+      if (running) {
+        jobs.push(running);
+        continue;
+      }
+      fetched++;
+      const job = this.fetchPage(page * this.pageSize, this.pageSize)
+        .then((result) => {
+          this.pages.set(page, result.items);
+          if (result.total !== undefined) this.knownTotal = result.total;
+        })
+        .finally(() => this.inflight.delete(page));
+      this.inflight.set(page, job);
+      jobs.push(job);
+    }
+    await Promise.all(jobs);
     return fetched;
   }
 

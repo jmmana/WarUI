@@ -1,6 +1,15 @@
 /** Framework-neutral bindings: a Svelte action, Solid-style signals and lazy hydration. They never import a framework. */
 
 /** The part of the field these bindings read. */
+/** A primitive as text; objects give an empty string rather than `[object Object]`. */
+function asText(value: unknown): string {
+  return typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+    ? String(value)
+    : '';
+}
+
 export interface AutoCompleteBindable extends EventTarget {
   value: string;
   options?: unknown;
@@ -26,7 +35,7 @@ export function autoCompleteSvelteAction(
   };
   const onChange = (event: Event): void => {
     const detail = (event as CustomEvent<{ value?: unknown }>).detail;
-    current.onvalue?.(String(detail?.value ?? node.value));
+    current.onvalue?.(asText(detail?.value ?? node.value));
   };
   const onInput = (event: Event): void => {
     const detail = (event as CustomEvent<{ text?: string }>).detail;
@@ -75,7 +84,7 @@ export function autoCompleteSignals(
       'war-change',
       (e) =>
         setValue(
-          String((e as CustomEvent<{ value?: unknown }>).detail?.value ?? ''),
+          asText((e as CustomEvent<{ value?: unknown }>).detail?.value ?? ''),
         ),
     ],
     [
@@ -142,7 +151,7 @@ export function autoCompleteHydrateOn(
       ).requestIdleCallback;
       const handle = idle ? idle(fire) : setTimeout(fire, 0);
       cleanup = () => {
-        if (!idle) clearTimeout(handle as ReturnType<typeof setTimeout>);
+        if (!idle) clearTimeout(handle);
       };
     }
   });

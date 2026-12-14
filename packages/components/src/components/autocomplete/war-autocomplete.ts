@@ -143,7 +143,14 @@ function nestedGroupKey(
     for (const field of fields) {
       const value = (item as Record<string, unknown> | null)?.[field];
       if (value === undefined || value === null || value === '') break;
-      parts.push(String(value));
+      parts.push(
+        typeof value === 'string' ||
+          typeof value === 'number' ||
+          typeof value === 'boolean' ||
+          typeof value === 'bigint'
+          ? String(value)
+          : JSON.stringify(value),
+      );
     }
     return parts.length > 0 ? parts.join(' › ') : null;
   };
@@ -1876,10 +1883,7 @@ export class WarAutocomplete extends WarElement {
   /** How the typed text appears in events and the debug log: `length-only`, `hash` or `none` (default). */
   declare redactQuery: AutoCompleteRedactMode;
   declare loadLocale:
-    | ((
-        locale: string,
-      ) => Promise<AutoCompleteStrings>)
-    | undefined;
+    ((locale: string) => Promise<AutoCompleteStrings>) | undefined;
   /** ARIA popup type (`aria-haspopup`): `listbox` (default), `grid` for multi-column results or `dialog` for an advanced picker. */
   declare ariaPopup: 'listbox' | 'grid' | 'dialog';
   /** What the list aligns to: the field row (`wrapper`, default), the `input`, or any element. */
@@ -4807,32 +4811,34 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** A bug-report snapshot: configuration, state and warnings. The query text is redacted unless `includeQuery`. */
-  async getDebugSnapshot(
+  getDebugSnapshot(
     options: { includeQuery?: boolean } = {},
   ): Promise<ReturnType<typeof autoCompleteDebugSnapshot>> {
     const snapshot = autoCompleteFeature('devtools').autoCompleteDebugSnapshot;
-    return snapshot(
-      {
-        options: this.options,
-        dataSource: this.dataSource,
-        multiple: this.multiple,
-        freeSolo: this.freeSolo,
-        debounce: this.debounce,
-        label: this.label,
-        placeholder: this.placeholder,
-        disabled: this.disabled,
-        readonly: this.readonly,
-        virtualized: this.virtualScroll,
-        maxResults: this.maxResults,
-        autoHighlight: this.autoHighlight,
-      },
-      {
-        query: this.model.inputValue,
-        open: this.open,
-        resultCount: this.results.length,
-        activeIndex: this.tracker.index,
-      },
-      options,
+    return Promise.resolve(
+      snapshot(
+        {
+          options: this.options,
+          dataSource: this.dataSource,
+          multiple: this.multiple,
+          freeSolo: this.freeSolo,
+          debounce: this.debounce,
+          label: this.label,
+          placeholder: this.placeholder,
+          disabled: this.disabled,
+          readonly: this.readonly,
+          virtualized: this.virtualScroll,
+          maxResults: this.maxResults,
+          autoHighlight: this.autoHighlight,
+        },
+        {
+          query: this.model.inputValue,
+          open: this.open,
+          resultCount: this.results.length,
+          activeIndex: this.tracker.index,
+        },
+        options,
+      ),
     );
   }
 
@@ -4970,7 +4976,11 @@ export class WarAutocomplete extends WarElement {
 
   /** The closest dialog, drawer or modal overlay that contains the field (looking through shadow roots), if any. */
   protected overlayAncestor(): Element | undefined {
-    let node: Node | null = this;
+    return this.overlayFrom(this);
+  }
+
+  private overlayFrom(start: Node): Element | undefined {
+    let node: Node | null = start;
     while (node) {
       const el: Element | null =
         node instanceof Element

@@ -151,13 +151,14 @@ describe('finish: portal and popup types', () => {
 });
 
 describe('finish: paging, layers and locales', () => {
-  const server = (total: number) => async (offset: number, size: number) => ({
-    items: Array.from(
-      { length: Math.max(0, Math.min(size, total - offset)) },
-      (_, i) => `Item ${offset + i}`,
-    ),
-    total,
-  });
+  const server = (total: number) => (offset: number, size: number) =>
+    Promise.resolve({
+      items: Array.from(
+        { length: Math.max(0, Math.min(size, total - offset)) },
+        (_, i) => `Item ${offset + i}`,
+      ),
+      total,
+    });
 
   it('A13-F15 filters through a worker or falls back', async () => {
     const f = autoCompleteWorkerFilter(['Alpha', 'Beta', 'Gamma']);
@@ -203,10 +204,11 @@ describe('finish: paging, layers and locales', () => {
   it('A18-F25 loads a locale bundle on demand', async () => {
     const el = await create((e) => {
       e.options = ['a'];
-      e.loadLocale = async () => ({
-        ...autoCompleteStrings('en'),
-        noResults: 'Sonuc yok',
-      });
+      e.loadLocale = () =>
+        Promise.resolve({
+          ...autoCompleteStrings('en'),
+          noResults: 'Sonuc yok',
+        });
       e.locale = 'tr';
     });
     await el.updateComplete;
@@ -279,7 +281,14 @@ describe('finish: framework bindings and hydration', () => {
   it('A22-F16 hydrates once on focus', async () => {
     const host = document.createElement('div');
     let loads = 0;
-    const h = autoCompleteHydrateOn(host, async () => void loads++, 'focus');
+    const h = autoCompleteHydrateOn(
+      host,
+      () => {
+        loads++;
+        return Promise.resolve();
+      },
+      'focus',
+    );
     host.dispatchEvent(new Event('focusin'));
     host.dispatchEvent(new Event('focusin'));
     await h.ready;

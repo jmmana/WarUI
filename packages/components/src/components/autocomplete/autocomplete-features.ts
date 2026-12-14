@@ -79,5 +79,5 @@ export function autoCompleteFeature<K extends keyof AutoCompleteFeatureMap>(
     throw new Error(
       `WarAutocomplete: the "${name}" feature is not loaded. Import '@warlockcode/warui/autocomplete' or './autocomplete-feature-${name}.js'.`,
     );
-  return found as AutoCompleteFeatureMap[K];
+  return found;
 }
