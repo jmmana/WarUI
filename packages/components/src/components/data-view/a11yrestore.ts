@@ -1,0 +1,141 @@
+import { registerDataViewFeatures } from './features.js';
+
+type Key = string | number;
+
+export type FocusRestoreStrategy =
+  'next' | 'previous' | 'nearest' | 'first' | 'none';
+
+interface RestoreHost extends HTMLElement {
+  a11y?: {
+    focusRestoreStrategy?: FocusRestoreStrategy;
+    warnings?: boolean;
+    label?: string;
+  };
+  visibleKeys(): Key[];
+  focusItem?(key: Key): boolean;
+  readonly shadowRoot: ShadowRoot | null;
+}
+
+interface State {
+  hadFocus: boolean;
+  active?: Key;
+  order: Key[];
+  warned: boolean;
+}
+
+const states = new WeakMap<object, State>();
+const installed = new WeakSet<object>();
+
+const stateOf = (host: object): State => {
+  let state = states.get(host);
+  if (!state)
+    states.set(host, (state = { hadFocus: false, order: [], warned: false }));
+  return state;
+};
+
+/** Picks the key that receives focus once `removed` left `order`. */
+export function pickRestoreKey(
+  strategy: FocusRestoreStrategy,
+  order: readonly Key[],
+  removedAt: number,
+  now: readonly Key[],
+): Key | undefined {
+  if (strategy === 'none' || !now.length) return undefined;
+  if (strategy === 'first') return now[0];
+  const alive = (key: Key): boolean => now.includes(key);
+  const after = order.slice(removedAt + 1).find(alive);
+  const before = order.slice(0, removedAt).reverse().find(alive);
+  if (strategy === 'next') return after ?? before;
+  if (strategy === 'previous') return before ?? after;
+  return after ?? before ?? now[0];
+}
+
+function fire(host: RestoreHost, key: Key | undefined, reason: string): void {
+  host.dispatchEvent(
+    new CustomEvent('war-focus-restored', {
+      detail: { key, reason },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+function install(host: RestoreHost): void {
+  if (installed.has(host)) return;
+  installed.add(host);
+  const state = stateOf(host);
+  host.addEventListener('focusin', (event) => {
+    const row = (event.composedPath() as HTMLElement[]).find(
+      (el) => el instanceof HTMLElement && el.matches?.('[data-war-row]'),
+    );
+    state.hadFocus = true;
+    const raw = row?.getAttribute('data-key');
+    if (raw != null)
+      state.active =
+        host.visibleKeys().find((k) => String(k) === raw) ?? state.active;
+  });
+  host.addEventListener('focusout', (event) => {
+    const target = event.target as HTMLElement | null;
+    const to = event.relatedTarget as Node | null;
+    if (to && !host.shadowRoot?.contains(to) && !host.contains(to))
+      state.hadFocus = false;
+    else if (!to)
+      queueMicrotask(() => {
+        // Removal keeps the node disconnected; a plain blur leaves it attached.
+        if (target?.isConnected) state.hadFocus = false;
+      });
+  });
+}
+
+export function syncRestore(host: RestoreHost): void {
+  install(host);
+  const state = stateOf(host);
+  const now = host.visibleKeys();
+  if (
+    host.a11y?.warnings !== false &&
+    !state.warned &&
+    new Set(now).size !== now.length
+  ) {
+    state.warned = true;
+    console.warn(
+      'WarDataView: duplicate item keys; focus restoration falls back to index.',
+    );
+  }
+  const previous = state.order;
+  state.order = now;
+  const root = host.shadowRoot;
+  const changed =
+    previous.length !== now.length || previous.some((k, i) => k !== now[i]);
+  if (!changed) return;
+  if (!state.hadFocus || !root || root.activeElement) return;
+  if (!now.length) {
+    const empty = root.querySelector<HTMLElement>('[part="empty"]');
+    if (empty) {
+      empty.setAttribute('tabindex', '-1');
+      if (!empty.getAttribute('aria-label') && host.a11y?.label)
+        empty.setAttribute('aria-label', host.a11y.label);
+      empty.focus();
+      fire(host, undefined, 'empty');
+    }
+    return;
+  }
+  const active = state.active;
+  if (active !== undefined && now.includes(active)) {
+    host.focusItem?.(active);
+    fire(host, active, 'preserved');
+    return;
+  }
+  const at = active === undefined ? 0 : Math.max(0, previous.indexOf(active));
+  const strategy = host.a11y?.focusRestoreStrategy ?? 'nearest';
+  const target = pickRestoreKey(
+    strategy,
+    previous.length ? previous : now,
+    at,
+    now,
+  );
+  if (target === undefined) return;
+  host.focusItem?.(target);
+  fire(host, target, 'removed');
+}
+
+registerDataViewFeatures({ syncRestore: syncRestore });
