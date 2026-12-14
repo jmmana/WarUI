@@ -1,5 +1,5 @@
 export { WarColorPicker } from './war-color-picker.js';
-export { registerLocale, unregisterLocale } from './war-color-picker-i18n.js';
+export { registerLocale as registerColorPickerLocale, unregisterLocale } from './war-color-picker-i18n.js';
 export {
   registerColorDictionary,
   unregisterColorDictionary,
@@ -200,7 +200,7 @@ export {
   searchApi,
   apiSnapshot,
   diffApi,
-  auditAccessibility,
+  auditAccessibility as auditColorPickerAccessibility,
   verifyKeyRow,
   verifyAll,
   TEST_ID_PARTS,

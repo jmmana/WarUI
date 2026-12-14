@@ -31,7 +31,7 @@ export function createDataViewElement(
 
 /** F03/F04/F05: which generated wrapper source mentions the element. */
 export function wrapperSourceOk(source: string, tag = 'war-data-view') {
-  return source.includes('WarDataView') && source.includes(tag.split('-')[1]);
+  return source.includes('WarDataView') && source.includes(tag.slice('war-'.length));
 }
 
 /** F06: Svelte store contract (subscribe/set/update), no dependency. */

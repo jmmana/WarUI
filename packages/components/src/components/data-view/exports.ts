@@ -5,7 +5,7 @@ import './presets.js';
 import './querystate.js';
 import './sanitize.js';
 export { WarDataView } from './war-data-view.js';
-export { createRestProvider } from './rest.js';
+export { createRestProvider as createDataViewRestProvider } from './rest.js';
 export { createGraphQLProvider } from './graphql.js';
 export type {
   WarDataViewTemplateResult,

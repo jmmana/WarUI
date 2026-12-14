@@ -312,7 +312,7 @@ export {
   resolveKey,
   runA11yAudit,
   summarizeMarks,
-  testSelector,
+  testSelector as dataListTestSelector,
   verifiedBadge,
 } from './devtools.js';
 export type {
