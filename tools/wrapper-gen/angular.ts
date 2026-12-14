@@ -78,7 +78,9 @@ export function renderAngular(element: ElementModel): string {
   // When the element's `value` is typed wider than the form type (for example `string | RichTextNode`), the value is narrowed to the form type.
   const valueProperty = element.properties.find(({ name }) => name === 'value');
   const narrowValue =
-    !untyped && !!valueProperty && valueProperty.type !== formType;
+    !untyped &&
+    !!valueProperty &&
+    valueProperty.type.replace(/\s*\|\s*undefined/g, '') !== formType;
   const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   const writeType = numeric ? numeric.type : `${formType} | null`;
   const writeFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
