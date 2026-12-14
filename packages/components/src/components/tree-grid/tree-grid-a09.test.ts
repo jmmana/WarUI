@@ -611,9 +611,15 @@ test('TREE-A09-F09 server paged roots send one request per page, drop stale repl
   let fail = false;
   const calls: any[] = [];
   const slow = new Map<number, number>();
+  let release!: () => void;
+  const gate: Promise<void> | undefined = new Promise<void>((r) => {
+    release = r;
+  });
+  let gated = true;
   const dataSource = {
     getRoots: vi.fn(async (p: any) => {
       calls.push(p);
+      if (gated) await gate;
       await treeDelay(slow.get(p.startRow) ?? delay);
       if (fail) throw new Error('boom');
       return {
@@ -647,6 +653,8 @@ test('TREE-A09-F09 server paged roots send one request per page, drop stale repl
   await treeDelay(1);
   await el.updateComplete;
   expect(el.shadowRoot!.querySelector('.skeleton-row')).not.toBeNull();
+  gated = false;
+  release();
   await treeDelay(30);
   await settle(el);
   expect(dataSource.getRoots).toHaveBeenCalledTimes(1);
