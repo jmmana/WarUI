@@ -67,7 +67,11 @@ export function createWarDataView<T>(initial: T) {
       typeof next === 'function' ? (next as (c: T) => T)(store.get()) : next,
     );
   };
-  return [store.get, setter, store.subscribe] as const;
+  return [
+    () => store.get(),
+    setter,
+    (listener: Listener<T>) => store.subscribe(listener),
+  ] as const;
 }
 
 /** F09: zero runtime dependency policy for the core, peers for adapters. */
