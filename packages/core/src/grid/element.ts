@@ -21,11 +21,13 @@ import type {
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
 } from './element-tree.js';
-import type {
-  WarGridContextMenu,
-  WarGridHeaderMenu,
-  WarGridStatusBarOptions,
-  WarGridToolbarOptions,
+import {
+  mountChrome,
+  mountIssueSummary,
+  type WarGridContextMenu,
+  type WarGridHeaderMenu,
+  type WarGridStatusBarOptions,
+  type WarGridToolbarOptions,
 } from './element-chrome.js';
 import {
   type ElementValidation,
@@ -69,16 +71,16 @@ import {
   type WarGridChanges,
   type WarGridChangesOptions,
 } from './element-changes.js';
-import type {
-  Workspace,
-  WarGridChromeState,
-  WarGridCommand,
-  WarGridCommandPaletteOptions,
-  WarGridExportFormat,
-  WarGridExportOptions,
-  WarGridMenuOptions,
-  WarGridPersistenceOptions,
-  WarGridSideBarOptions,
+import {
+  createWorkspace,
+  type WarGridChromeState,
+  type WarGridCommand,
+  type WarGridCommandPaletteOptions,
+  type WarGridExportFormat,
+  type WarGridExportOptions,
+  type WarGridMenuOptions,
+  type WarGridPersistenceOptions,
+  type WarGridSideBarOptions,
 } from './element-workspace.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager, type GridPagerSource } from './pager-view.js';
@@ -580,63 +582,24 @@ function createClass(): CustomElementConstructor {
     private palette: boolean | WarGridCommandPaletteOptions | undefined;
     private menus: WarGridMenuOptions | undefined;
     private persist: WarGridPersistenceOptions | undefined;
-    private space: Workspace | undefined;
-    private queuedCommands = new Map<string, WarGridCommand>();
-    private spacePending: Promise<void> | undefined;
-
-    /** Builds the chrome code's workspace once it has arrived; undefined before. */
-    private ensureSpace(): Workspace | undefined {
-      if (this.space || !chromeParts) return this.space;
-      this.space = chromeParts.workspace.createWorkspace(
-        this,
-        () => ({
-          sideBar: this.side,
-          commands: this.cmds,
-          commandPalette: this.palette,
-          menu: this.menus,
-          exporting:
-            typeof this.tools?.export === 'object'
-              ? this.tools.export
-              : this.tools?.export
-                ? {}
-                : undefined,
-          persistence: this.persist,
-        }),
-        () => this.texts(),
-        (name, detail) => this.emit(name, detail),
-      );
-      for (const command of this.queuedCommands.values())
-        this.space.registerCommand(command);
-      this.queuedCommands.clear();
-      return this.space;
-    }
-
-    /** Fetches the toolbar, menus, palette, side bar and export code. */
-    private loadSpace(): Promise<void> {
-      this.spacePending ??= Promise.all([
-        import('./element-workspace.js'),
-        import('./element-chrome.js'),
-      ]).then(([workspace, chrome]) => {
-        chromeParts = { workspace, chrome };
-      });
-      this.spacePending.catch((error: unknown) => this.fail(error));
-      return this.spacePending;
-    }
-
-    private wantsChrome(): boolean {
-      return Boolean(
-        this.tools ||
-        this.status ||
-        this.headMenu ||
-        this.cellMenu ||
-        this.side ||
-        this.cmds ||
-        this.palette ||
-        this.menus ||
-        this.persist ||
-        this.checks?.summary,
-      );
-    }
+    private readonly space = createWorkspace(
+      this,
+      () => ({
+        sideBar: this.side,
+        commands: this.cmds,
+        commandPalette: this.palette,
+        menu: this.menus,
+        exporting:
+          typeof this.tools?.export === 'object'
+            ? this.tools.export
+            : this.tools?.export
+              ? {}
+              : undefined,
+        persistence: this.persist,
+      }),
+      () => this.texts(),
+      (name, detail) => this.emit(name, detail),
+    );
 
     get sideBar(): boolean | WarGridSideBarOptions | undefined {
       return this.side;
@@ -834,60 +797,40 @@ function createClass(): CustomElementConstructor {
       this.persist = value ?? undefined;
     }
     registerCommand(command: WarGridCommand): void {
-      if (this.ensureSpace()) this.space!.registerCommand(command);
-      else this.queuedCommands.set(command.id, command);
+      this.space.registerCommand(command);
     }
     unregisterCommand(id: string): boolean {
-      if (this.ensureSpace()) return this.space!.unregisterCommand(id);
-      return this.queuedCommands.delete(id);
+      return this.space.unregisterCommand(id);
     }
     executeCommand(id: string, args?: unknown): boolean {
-      const space = this.ensureSpace();
-      if (space) return space.executeCommand(id, args);
-      void this.loadSpace();
-      return false;
+      return this.space.executeCommand(id, args);
     }
     openCommandPalette(): void {
-      if (this.ensureSpace()) this.space!.openCommandPalette();
-      else
-        void this.loadSpace().then(() =>
-          this.ensureSpace()?.openCommandPalette(),
-        );
+      this.space.openCommandPalette();
     }
     openToolPanel(id: string): boolean {
-      const space = this.ensureSpace();
-      if (space) return space.openToolPanel(id);
-      void this.loadSpace();
-      return false;
+      return this.space.openToolPanel(id);
     }
     closeToolPanel(): void {
-      this.ensureSpace()?.closeToolPanel();
+      this.space.closeToolPanel();
     }
     getOpenedToolPanel(): string | null {
-      return this.ensureSpace()?.getOpenedToolPanel() ?? null;
+      return this.space.getOpenedToolPanel();
     }
     refreshToolPanel(id: string): void {
-      this.ensureSpace()?.refreshToolPanel(id);
+      this.space.refreshToolPanel(id);
     }
-    async exportData(
+    exportData(
       format: WarGridExportFormat,
       options?: WarGridExportOptions,
     ): Promise<boolean> {
-      if (!this.ensureSpace()) {
-        await this.loadSpace();
-        this.ensureSpace();
-      }
-      return this.space!.exportData(format, options);
+      return this.space.exportData(format, options);
     }
     getChromeState(): WarGridChromeState {
-      return this.ensureSpace()?.getChromeState() ?? { version: 1 };
+      return this.space.getChromeState();
     }
     applyChromeState(state: Partial<WarGridChromeState>): void {
-      if (this.ensureSpace()) this.space!.applyChromeState(state);
-      else
-        void this.loadSpace().then(() =>
-          this.ensureSpace()?.applyChromeState(state),
-        );
+      this.space.applyChromeState(state);
     }
 
     get changes(): WarGridChangesOptions | undefined {
@@ -1846,10 +1789,8 @@ function createClass(): CustomElementConstructor {
       }
       let failure: unknown;
       let shown = this.pageAt;
-      const extras = loadedServer.extras.wrapServerData(
-        this.remoteData!,
-        view.element,
-        () => this.activeLocale(),
+      const extras = loadedServer.extras.wrapServerData(this.remoteData!, view.element, () =>
+        this.activeLocale(),
       );
       const data = extras.data;
       const blocks = data.mode === 'infinite' || data.mode === 'window';
@@ -2664,33 +2605,23 @@ function createClass(): CustomElementConstructor {
 
     private mountExtras(view: GridView<Row>): void {
       const element = this as unknown as WarGridElement<Row>;
-      const space = this.wantsChrome() ? this.ensureSpace() : this.space;
-      if (!space && this.wantsChrome()) {
-        void this.loadSpace().then(() => {
-          if (this.current && this.currentView === view) this.remount();
-        });
-      }
-      if (space && chromeParts)
-        this.releases.push(
-          chromeParts.chrome.mountChrome(element, {
-            texts: this.texts(),
-            toolbar: this.tools,
-            statusBar: this.status,
-            headerMenu: this.headMenu,
-            contextMenu: this.cellMenu,
-            workspace: space,
-          }),
-          space.mount(view.element, view.gridElement),
-        );
+      this.releases.push(
+        mountChrome(element, {
+          texts: this.texts(),
+          toolbar: this.tools,
+          statusBar: this.status,
+          headerMenu: this.headMenu,
+          contextMenu: this.cellMenu,
+          workspace: this.space,
+        }),
+        this.space.mount(view.element, view.gridElement),
+      );
       if (this.tracking)
         this.releases.push(this.tracking.mount(view.element, view.gridElement));
       const checking = this.checking;
       if (!checking) return;
       if (this.checks?.summary) {
-        const summary = chromeParts!.chrome.mountIssueSummary(
-          element,
-          this.texts(),
-        );
+        const summary = mountIssueSummary(element, this.texts());
         this.drawChecks = () => summary.draw(checking.api.getIssues());
         this.drawChecks();
         this.releases.push(() => {
@@ -2874,8 +2805,6 @@ const features: {
   sync?: typeof import('./element-sync.js');
   serverBlocks?: typeof import('./element-server-blocks.js');
   serverExtras?: typeof import('./element-server-extras.js');
-  workspace?: typeof import('./element-workspace.js');
-  chrome?: typeof import('./element-chrome.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
@@ -2884,8 +2813,6 @@ export function provideGridFeatures(loaded: typeof features): void {
   if (loaded.grouping) groupingModule = loaded.grouping;
   if (loaded.serverBlocks && loaded.serverExtras)
     serverParts = { blocks: loaded.serverBlocks, extras: loaded.serverExtras };
-  if (loaded.workspace && loaded.chrome)
-    chromeParts = { workspace: loaded.workspace, chrome: loaded.chrome };
   if (loaded.sync) syncModule = loaded.sync;
   if (loaded.tree) treeModule = loaded.tree;
   if (loaded.spreadsheet) sheetModule = loaded.spreadsheet;
@@ -2899,12 +2826,6 @@ let serverParts:
   | {
       blocks: typeof import('./element-server-blocks.js');
       extras: typeof import('./element-server-extras.js');
-    }
-  | undefined;
-let chromeParts:
-  | {
-      workspace: typeof import('./element-workspace.js');
-      chrome: typeof import('./element-chrome.js');
     }
   | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
