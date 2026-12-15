@@ -156,6 +156,12 @@ const listConverter = {
 export class WarListBox extends WarElement {
   static formAssociated = true;
 
+  static override features = {
+    size: {
+      props: { size: 'md' },
+      load: () => import('./features/size.js'),
+    },
+  };
   static override styles = [
     WarElement.styles as never,
     buildThemeFallbackStyles(),

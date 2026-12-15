@@ -38,12 +38,6 @@ export const listBoxStyles = css`
   .base[data-density='spacious'] {
     --_row: 3rem;
   }
-  .base[data-size='sm'] {
-    font-size: var(--war-font-size-sm, 0.875rem);
-  }
-  .base[data-size='lg'] {
-    font-size: var(--war-font-size-lg, 1.25rem);
-  }
   .base[data-touch='comfortable'] {
     --_row: 2.75rem;
   }
