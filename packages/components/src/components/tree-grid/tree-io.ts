@@ -223,6 +223,22 @@ export class TreeIo {
     return this.grid.export(format, options);
   }
 
+  exportCsv(options?: TreeExportOptions): TreeExportJob<string | Blob> {
+    return this.grid.exportCsv(options);
+  }
+
+  exportJson(options?: TreeExportOptions): TreeExportJob<string | Blob> {
+    return this.grid.exportJson(options);
+  }
+
+  exportExcel(options?: TreeExportOptions): TreeExportJob<Blob> {
+    return this.grid.exportExcel(options);
+  }
+
+  exportPdf(options?: TreeExportOptions): TreeExportJob<Blob> {
+    return this.grid.exportPdf(options);
+  }
+
   registerExportAdapter(format: string, adapter: TreeExportAdapter): void {
     this.state.adapters.set(format, adapter);
   }
