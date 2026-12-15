@@ -12,7 +12,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { MessageValues } from '@warlockcode/warui-core';
-import { defaultTrueConverter } from '../slider/slider-model.js';
+import { defaultTrueConverter } from '../../base/converters.js';
 import { carouselMediaCss, carouselStyles } from './carousel-styles.js';
 import {
   cleanPerView,
@@ -35,6 +35,10 @@ import {
   type WarCarouselSlidesPerView,
   type WarCarouselSpring,
 } from './carousel-model.js';
+import { en as carouselMessages } from '@warlockcode/warui-core/i18n/messages/carousel';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('carousel', 'en', carouselMessages);
 
 export type WarCarouselOrientation = 'horizontal' | 'vertical';
 export type WarCarouselPagination =

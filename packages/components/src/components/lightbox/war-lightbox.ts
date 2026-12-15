@@ -15,12 +15,12 @@ import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
-import { pseudoLocalizeText } from '../slider/slider-i18n.js';
-import { defaultTrueConverter } from '../slider/slider-model.js';
+import { defaultTrueConverter } from '../../base/converters.js';
+import { pseudoLocalizeText } from '../../base/pseudo-localize.js';
 import {
-  buildSliderThemeStyles,
-  resolveSliderTheme,
-} from '../slider/slider-theme.js';
+  buildThemeFallbackStyles,
+  resolveTheme,
+} from '../../base/theme-scope.js';
 import {
   clampPan,
   detectType,
@@ -145,7 +145,7 @@ const DEFAULT_TOOLBAR: readonly WarLightboxToolbarItem[] = [
 export class WarLightbox extends WarElement {
   static override styles = [
     WarElement.styles as never,
-    buildSliderThemeStyles(),
+    buildThemeFallbackStyles(),
     lightboxStyles,
   ];
 
@@ -2366,7 +2366,7 @@ export class WarLightbox extends WarElement {
       aria-label=${this.getAttribute('aria-label') ?? label}
       aria-describedby="description"
       data-testid=${this.testid ?? nothing}
-      data-theme=${resolveSliderTheme(this, this.theme, prefersDark)}
+      data-theme=${resolveTheme(this, this.theme, prefersDark)}
       data-mode=${this.mode}
       data-transition=${this.zoomFromThumb ? 'zoom' : this.transition}
       data-size=${this.size}

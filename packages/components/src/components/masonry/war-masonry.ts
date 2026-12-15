@@ -20,6 +20,10 @@ import {
   springEasing,
   type WarMasonryTokenMigration,
 } from './masonry-extras.js';
+import { en as masonryMessages } from '@warlockcode/warui-core/i18n/messages/masonry';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('masonry', 'en', masonryMessages);
 
 const groups = new Map<string, Set<WarMasonry>>();
 

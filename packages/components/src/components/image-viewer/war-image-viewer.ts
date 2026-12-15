@@ -20,6 +20,10 @@ import {
   type WarTile,
   type WarTileSource,
 } from './image-tools.js';
+import { en as imageViewerMessages } from '@warlockcode/warui-core/i18n/messages/image-viewer';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('image-viewer', 'en', imageViewerMessages);
 
 export interface WarImageViewerNote {
   /** Position as a fraction of the image, from 0 to 1. */

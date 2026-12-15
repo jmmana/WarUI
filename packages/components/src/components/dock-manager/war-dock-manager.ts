@@ -19,6 +19,10 @@ import {
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
+import { en as dockManagerMessages } from '@warlockcode/warui-core/i18n/messages/dock-manager';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('dock-manager', 'en', dockManagerMessages);
 
 export type WarDockTabPosition = 'top' | 'bottom' | 'left' | 'right';
 export type WarDockTabSizing = 'auto' | 'fixed' | 'equal' | 'shrink';

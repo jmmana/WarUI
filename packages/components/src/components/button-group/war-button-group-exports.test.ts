@@ -488,6 +488,8 @@ describe('BUTTO-A08-F11 lazy loading and tree-shaking', () => {
       './dist/ssr.js',
       './dist/autocomplete.js',
       './dist/components/autocomplete/autocomplete-feature-*.js',
+      './dist/features/*.js',
+      './dist/locales/*.js',
     ]);
     const source = readRepoFile('./war-button-group.ts');
     expect(source).not.toContain('./button-group-framework');
