@@ -84,9 +84,14 @@ export function noteFeature(
   names.set(name, moved || names.get(name) === true);
 }
 
-const emptyObject = (value: unknown): boolean =>
-  (value as object | null)?.constructor === Object &&
-  !Object.keys(value as object).length;
+/** 1 for an empty array, 2 for an empty plain object, else 0. */
+const emptiness = (value: unknown): number =>
+  Array.isArray(value)
+    ? +!value.length
+    : (value as object | null)?.constructor === Object &&
+        !Object.keys(value as object).length
+      ? 2
+      : 0;
 
 /**
  * True when `value` is the declared default; any two empty arrays match, and
@@ -95,11 +100,7 @@ const emptyObject = (value: unknown): boolean =>
 export function isFeatureDefault(value: unknown, declared: unknown): boolean {
   return (
     Object.is(value, declared) ||
-    (Array.isArray(declared) &&
-      declared.length === 0 &&
-      Array.isArray(value) &&
-      value.length === 0) ||
-    (emptyObject(declared) && emptyObject(value))
+    (emptiness(declared) > 0 && emptiness(declared) === emptiness(value))
   );
 }
 

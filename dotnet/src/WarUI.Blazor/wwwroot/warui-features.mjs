@@ -18,9 +18,9 @@ function f(e, t, n) {
 	let i = n !== void 0 && !Object.is(n, e[t]);
 	r.set(t, i || r.get(t) === !0);
 }
-var p = (e) => e?.constructor === Object && !Object.keys(e).length;
+var p = (e) => Array.isArray(e) ? +!e.length : e?.constructor === Object && !Object.keys(e).length ? 2 : 0;
 function m(e, t) {
-	return Object.is(e, t) || Array.isArray(t) && t.length === 0 && Array.isArray(e) && e.length === 0 || p(t) && p(e);
+	return Object.is(e, t) || p(t) > 0 && p(t) === p(e);
 }
 function h(e, t, n, r) {
 	let i = e.props;
