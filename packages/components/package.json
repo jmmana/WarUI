@@ -54,6 +54,7 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
+    "./dist/components/**/full.js",
     "./dist/ssr.js",
     "./dist/autocomplete.js",
     "./dist/components/autocomplete/autocomplete-feature-*.js",
