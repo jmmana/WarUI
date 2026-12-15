@@ -197,7 +197,6 @@ import {
 } from './pivot-format-state.js';
 import {
   diffRules,
-  renderRuleEditor,
   type WarPivotGridRuleEditorOptions,
 } from './pivot-rule-editor.js';
 import {
@@ -766,6 +765,13 @@ function layerStyles(group: CSSResultGroup): CSSResult[] {
 
 export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
+
+  static override features = {
+    ruleEditor: {
+      props: ['ruleEditor'],
+      load: () => import('./features/rule-editor.js'),
+    },
+  };
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -4699,7 +4705,7 @@ export class WarPivotGrid extends WarElement {
         </div>
         ${lc.renderPanel()}
       </div>
-      ${lc.renderOverlays()}${this.renderDialog()}${this.renderRuleEditorDialog()}${this.renderLegend()}${this.renderInteractionOverlays()}`;
+      ${lc.renderOverlays()}${this.renderDialog()}${this.renderFeature('ruleEditor', this.ruleDraft, () => this.applyRuleDraft())}${this.renderLegend()}${this.renderInteractionOverlays()}`;
   }
 
   protected override firstUpdated(): void {
@@ -6830,47 +6836,6 @@ export class WarPivotGrid extends WarElement {
     this.conditionalRules = d.rules;
     this.emit('rules-change', { rules: d.rules, diff });
     this.closeRuleEditor();
-  }
-
-  private renderRuleEditorDialog(): TemplateResult | typeof nothing {
-    const d = this.ruleDraft;
-    if (!d) return nothing;
-    return renderRuleEditor({
-      draft: d.rules,
-      options: this.ruleEditor ?? {},
-      locale: this.locale,
-      error: d.error,
-      requireDescription: !!this.conditionalA11y?.enabled,
-      onChange: (i, patch) => {
-        const r = d.rules[i];
-        if (r) d.rules[i] = { ...r, ...patch } as WarPivotGridConditionalRule;
-        d.error = undefined;
-        this.requestUpdate();
-      },
-      onAdd: () => {
-        d.rules.push({
-          id: `rule-${d.rules.length}`,
-          type: 'threshold',
-          operator: 'gt',
-          value: 0,
-        });
-        this.requestUpdate();
-      },
-      onRemove: (i) => {
-        d.rules.splice(i, 1);
-        this.requestUpdate();
-      },
-      onMove: (i, delta) => {
-        const j = i + delta;
-        if (j < 0 || j >= d.rules.length) return;
-        const [r] = d.rules.splice(i, 1);
-        if (r) d.rules.splice(j, 0, r);
-        d.rules.forEach((x, k) => (x.priority = d.rules.length - k));
-        this.requestUpdate();
-      },
-      onApply: () => this.applyRuleDraft(),
-      onCancel: () => this.closeRuleEditor(),
-    });
   }
 
   /** Shows the legend of the rule descriptions. */
@@ -9651,8 +9616,8 @@ export class WarPivotGrid extends WarElement {
       data-precision-warning
     >
       Precision warning: ${cells} ${cells === 1 ? 'cell' : 'cells'} in
-      ${[...this.precisionIds.keys()].join(', ')}
-      exceed the safe integer range. Use decimal numeric mode for exact totals.
+      ${[...this.precisionIds.keys()].join(', ')} exceed the safe integer range.
+      Use decimal numeric mode for exact totals.
     </div>`;
   }
 
