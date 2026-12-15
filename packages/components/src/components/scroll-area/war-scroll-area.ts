@@ -2,7 +2,6 @@ import { themes } from '@warlockcode/warui-themes';
 import { html, nothing, type PropertyValues } from 'lit';
 import { isDevMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
-import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -19,7 +18,6 @@ import {
 } from './scroll-area-messages.js';
 import { scrollAreaStyles } from './scroll-area-styles.js';
 import type * as Gesture from './features/gesture.js';
-import type * as Motion from './features/motion.js';
 
 export type WarScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 export type WarScrollAreaOverflow = 'auto' | 'scroll' | 'hidden';
@@ -210,10 +208,6 @@ export class WarScrollArea extends WarElement {
         momentum: 'native',
       },
       load: () => import('./features/gesture.js'),
-    },
-    motion: {
-      props: [] as string[],
-      load: () => import('./features/motion.js'),
     },
   };
 
@@ -1329,28 +1323,41 @@ export class WarScrollArea extends WarElement {
     this.shift(0);
   }
 
-  /** Zooms the content; loads the motion feature on first use. */
-  async zoomTo(
-    zoom: number,
-    origin?: { x: number; y: number },
-  ): Promise<void> {
-    const motion = await loadFeature<typeof Motion>(this, 'motion');
-    motion?.zoomTo(this, zoom, origin);
+  zoomTo(zoom: number, origin?: { x: number; y: number }): void {
+    const next = Math.min(4, Math.max(0.25, zoom));
+    const viewport = this.viewport;
+    const previous = this.zoom;
+    if (!viewport || next === previous) return;
+    const point =
+      origin ??
+      (this.zoomOrigin === 'start'
+        ? { x: 0, y: 0 }
+        : { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
+    const top = (viewport.scrollTop + point.y) * (next / previous) - point.y;
+    const left =
+      (Math.abs(viewport.scrollLeft) + point.x) * (next / previous) - point.x;
+    this.zoom = next;
+    void this.updateComplete.then(() =>
+      this.scrollTo({ top, left, behavior: 'instant' }),
+    );
   }
 
-  /** Scrolls on its own; loads the motion feature on first use. */
-  async startAutoScroll(x = 0, y = this.autoScrollSpeed): Promise<void> {
-    const motion = await loadFeature<typeof Motion>(this, 'motion');
-    motion?.startAutoScroll(this, x, y);
+  startAutoScroll(x = 0, y = this.autoScrollSpeed): void {
+    this.autoDelta = { x, y };
+    const view = this.ownerDocument.defaultView;
+    if (this.auto || !view) return;
+    const step = () => {
+      this.scrollBy({
+        left: this.autoDelta.x,
+        top: this.autoDelta.y,
+        behavior: 'instant',
+      });
+      this.auto = view.requestAnimationFrame(step);
+    };
+    this.auto = view.requestAnimationFrame(step);
   }
 
-  /** Stops the automatic scrolling. */
-  stopAutoScroll(): Promise<void> {
-    this.cancelAuto();
-    return Promise.resolve();
-  }
-
-  private cancelAuto(): void {
+  stopAutoScroll(): void {
     this.ownerDocument.defaultView?.cancelAnimationFrame(this.auto);
     this.auto = 0;
   }
@@ -1527,7 +1534,7 @@ export class WarScrollArea extends WarElement {
     if (this.zoomable && (event.ctrlKey || event.metaKey)) {
       cancel();
       const box = this.viewport!.getBoundingClientRect();
-      void this.zoomTo(
+      this.zoomTo(
         this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1),
         this.zoomOrigin === 'pointer'
           ? { x: event.clientX - box.left, y: event.clientY - box.top }
@@ -1791,14 +1798,14 @@ export class WarScrollArea extends WarElement {
     this.feature<typeof Gesture>('gesture')?.pointerMove(this, event);
 
   private readonly onPointerUp = (event: PointerEvent) => {
-    this.cancelAuto();
+    this.stopAutoScroll();
     this.feature<typeof Gesture>('gesture')?.pointerUp(this, event);
   };
 
   private readonly onDragOver = (event: DragEvent) =>
     this.feature<typeof Gesture>('gesture')?.dragOver(this, event);
 
-  private readonly onDragStop = () => this.cancelAuto();
+  private readonly onDragStop = () => this.stopAutoScroll();
 
   private bar(axis: WarScrollAreaAxis) {
     const y = axis === 'y';
@@ -1876,7 +1883,7 @@ export class WarScrollArea extends WarElement {
           }}
           @pointerleave=${() => {
             this.hovering = false;
-            this.cancelAuto();
+            this.stopAutoScroll();
             this.setActivity();
             this.recalculate();
           }}
