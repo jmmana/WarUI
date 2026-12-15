@@ -7,13 +7,10 @@ import {
   type WarImageDiffSource,
   type WarTextChange,
 } from './compare-tools.js';
-import {
-  pickMetadata,
-  readExif,
-  sniffFormat,
-  type WarImageMetadata,
-  type WarTile,
-  type WarTileSource,
+import type {
+  WarImageMetadata,
+  WarTile,
+  WarTileSource,
 } from './image-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
@@ -59,6 +56,10 @@ const home: WarImageComparerView = {
   flip: false,
 };
 
+const emptyPairs: WarImageComparerPair[] = [];
+const emptyNotes: WarImageComparerNote[] = [];
+const emptyDividers: { at: number; src: string; label?: string }[] = [];
+
 /**
  * Compares two images with a divider, side by side, blended, as a difference
  * or through a lens, and measures what changed in the browser.
@@ -95,6 +96,10 @@ export class WarImageComparer extends WarKitElement {
         'diffSource',
       ],
       load: () => import('./features/analysis.js'),
+    },
+    panels: {
+      props: ['showMetadata', 'diagnosticsPanel', 'review', 'thumbnails', 'pairs'],
+      load: () => import('./features/panels.js'),
     },
   };
 
@@ -511,7 +516,7 @@ export class WarImageComparer extends WarKitElement {
     this.orientation = 'horizontal';
     this.position = 50;
     this.start = 50;
-    this.dividers = [];
+    this.dividers = emptyDividers;
     this.snap = '';
     this.step = 1;
     this.min = 0;
@@ -544,7 +549,7 @@ export class WarImageComparer extends WarKitElement {
     this.ignore = [];
     this.heatColor = '';
     this.heatOpacity = 0.5;
-    this.pairs = [];
+    this.pairs = emptyPairs;
     this.index = 0;
     this.thumbnails = false;
     this.review = false;
@@ -572,7 +577,7 @@ export class WarImageComparer extends WarKitElement {
     this.changes = null;
     this.textChanges = null;
     this.tileWindow = null;
-    this.notes = [];
+    this.notes = emptyNotes;
     this.annotating = false;
     this.result = null;
     this.view = { ...home };
@@ -761,6 +766,7 @@ export class WarImageComparer extends WarKitElement {
     try {
       const response = await fetch(src);
       const buffer = await response.arrayBuffer();
+      const { sniffFormat, readExif } = await import('./image-tools.js');
       meta.bytes = buffer.byteLength;
       meta.format =
         sniffFormat(new Uint8Array(buffer)) ??
@@ -951,14 +957,7 @@ export class WarImageComparer extends WarKitElement {
   }
 
   private renderPanels() {
-    const meta = this.metadata;
     const align = this.alignment;
-    const row = (m: WarImageMetadata) =>
-      pickMetadata(m, [], false).map(
-        ([k, v]) =>
-          html`<dt>${k}</dt>
-            <dd>${v}</dd>`,
-      );
     return html`
       ${
         align
@@ -970,27 +969,8 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.showMetadata && meta
-          ? html`<div part="metadata">
-              ${(['before', 'after'] as const).map(
-                (side) =>
-                  html`<dl aria-label=${this.name(side)}>
-                    ${row(meta[side])}
-                  </dl>`,
-              )}
-            </div>`
-          : nothing
-      }
       ${this.renderFeature('analysis')}
-      ${
-        this.diagnosticsPanel
-          ? html`<details part="diagnostics">
-              <summary>Diagnostics (local only)</summary>
-              <pre>${JSON.stringify(this.diagnostics(), null, 1)}</pre>
-            </details>`
-          : nothing
-      }
+      ${this.renderFeature('panels')}
     `;
   }
 
@@ -1548,7 +1528,6 @@ export class WarImageComparer extends WarKitElement {
   override render() {
     const status = this.renderStatus(!this.beforeSrc && !this.afterSrc);
     if (status) return this.kit(status);
-    const pair = this.pairs[this.index];
     const inner = html`
       ${this.label ? html`<span part="title">${this.isolate(this.label)}</span>` : nothing}
       ${
@@ -1591,36 +1570,8 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.review && pair
-          ? html`<div class="bar" part="review">
-              <button type="button" @click=${() => this.decide('approved')}>
-                ${this.text('comparerApprove')}
-              </button>
-              <button type="button" @click=${() => this.decide('rejected')}>
-                ${this.text('comparerReject')}
-              </button>
-              <span>${pair.name} ${pair.status ?? ''}</span>
-            </div>`
-          : nothing
-      }
-      ${
-        this.thumbnails
-          ? html`<div class="thumbs" part="thumbs">
-              ${this.pairs.map(
-                (entry, i) =>
-                  html`<button
-                    type="button"
-                    aria-current=${i === this.index}
-                    aria-label=${entry.name ?? String(i + 1)}
-                    @click=${() => this.go(i)}
-                  >
-                    <img src=${entry.after} alt="" loading="lazy" />
-                  </button>`,
-              )}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('panels', 'review')}
+      ${this.renderFeature('panels', 'thumbs')}
       ${this.renderPanels()} ${this.renderExtras()}
     `;
     return this.kit(
