@@ -39,7 +39,7 @@ export default backToTopExample(
       summary.setAttribute('role', 'status');
       target.append(el, summary);
       await el.updateComplete;
-      const s = await el.getBadgeSummary();
+      const s = el.badgeSummary;
       summary.textContent = `display: ${s.text} · exact: ${s.exact} · hidden: ${s.hidden} · summarised: ${s.summarised}`;
     },
   },

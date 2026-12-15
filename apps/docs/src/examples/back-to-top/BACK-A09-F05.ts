@@ -23,7 +23,7 @@ export default backToTopExample(
         max: 200,
       },
     ],
-    async render(target, { count }) {
+    render(target, { count }) {
       const doc = target.ownerDocument;
       const n = Math.max(1, Math.min(200, Number(count) || 1));
       const grid = doc.createElement('div');
@@ -41,7 +41,7 @@ export default backToTopExample(
         );
       }
       const elapsed = (globalThis.performance?.now?.() ?? Date.now()) - start;
-      const stats = await WarBackToTop.observerStats();
+      const stats = WarBackToTop.observerStats();
       const readout = doc.createElement('p');
       readout.setAttribute('role', 'status');
       readout.textContent = `Mounted ${n} instances in ${elapsed.toFixed(1)} ms · shared visibility observers: ${stats.visibilityObservers} · targets: ${stats.visibilityTargets}`;

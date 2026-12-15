@@ -17,7 +17,6 @@ import {
   formatRelativeTime as intlFormatRelativeTime,
 } from '@warlockcode/warui-core/i18n/formatters';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
-import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   WAR_APPEARANCES,
@@ -97,12 +96,15 @@ import {
   BACK_TO_TOP_SAMPLING_METHODS,
   BackToTopRingLog,
   DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS,
+  WAR_BACK_TO_TOP_REFERENCE_STATES,
   isInvalidBackToTopValue,
   observeBackToTopSize,
   observeBackToTopVisibility,
   sharedBackToTopObserverStats,
+  summariseBackToTopCount,
   systemBackToTopClock,
   warBackToTopTestHooks,
+  windowBackToTopSections,
   type WarBackToTopClock,
   type WarBackToTopCountSummary,
   type WarBackToTopDiagnostics,
@@ -118,7 +120,6 @@ import {
   type WarBackToTopTestPart,
   type WarBackToTopWindowResult,
 } from './back-to-top-reliability.js';
-import type * as Scale from './features/scale.js';
 import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
 import { registerMessages } from '../../base/messages.js';
 
@@ -399,25 +400,14 @@ export class WarBackToTop extends WarElement {
   }
 
   /** Counters of the shared resize and visibility observers across all instances. */
-  static async observerStats(): Promise<
-    ReturnType<typeof sharedBackToTopObserverStats>
-  > {
-    return (await import('./features/extras.js')).observerStats();
+  static observerStats(): ReturnType<typeof sharedBackToTopObserverStats> {
+    return sharedBackToTopObserverStats();
   }
 
   /** Reference states for visual regression and accessibility suites. */
-  static async getReferenceStates(): Promise<
-    readonly WarBackToTopReferenceState[]
-  > {
-    return (await import('./features/extras.js')).referenceStates;
+  static get referenceStates(): readonly WarBackToTopReferenceState[] {
+    return WAR_BACK_TO_TOP_REFERENCE_STATES;
   }
-
-  static override features = {
-    scale: {
-      props: { maxPoints: 0, sampling: 'cap', windowOffset: 0 },
-      load: () => import('./features/scale.js'),
-    },
-  };
 
   static override properties = {
     container: { reflect: true },
@@ -1549,25 +1539,22 @@ export class WarBackToTop extends WarElement {
   }
 
   /** Summarisation details for `badge` when `maxPoints > 0`. */
-  async getBadgeSummary(): Promise<WarBackToTopCountSummary> {
-    await loadFeature<typeof Scale>(this, 'scale');
-    return this.badgeSummary_();
-  }
-
-  /** Summary used while rendering: exact until the scale feature has loaded. */
-  private badgeSummary_(): WarBackToTopCountSummary {
-    const scale = this.feature<typeof Scale>('scale');
-    if (scale && this.maxPoints > 0) return scale.badgeSummary(this);
-    const exact = String(this.badge);
-    const method = this.sampling;
-    return { summarised: false, text: exact, exact, hidden: 0, method };
+  get badgeSummary(): WarBackToTopCountSummary {
+    return summariseBackToTopCount(this.badge, {
+      maxPoints: this.maxPoints,
+      sampling: this.sampling,
+      locale: this.effectiveLocale,
+    });
   }
 
   /** Windows or samples matched sections when `maxPoints > 0`. */
-  async windowedSections(): Promise<WarBackToTopWindowResult<Element>> {
-    const scale = await loadFeature<typeof Scale>(this, 'scale');
+  windowedSections(): WarBackToTopWindowResult<Element> {
     const all = this.sections ? this.queryAll(this.sections) : [];
-    return scale!.windowedSections(this, all);
+    return windowBackToTopSections(all, {
+      maxPoints: this.maxPoints,
+      offset: this.windowOffset,
+      method: this.sampling === 'window' ? 'window' : 'sample',
+    });
   }
 
   /** Current view/data health state: `ready`, `empty`, `loading`, `partial`, `invalid` or `error`. */
@@ -1722,7 +1709,7 @@ export class WarBackToTop extends WarElement {
       animated: this.animated,
       tooltipOpen: this.tooltipOpen,
       confirming: this.confirming,
-      summarised: this.badgeSummary_().summarised,
+      summarised: this.badgeSummary.summarised,
       compact: this.compact,
       partsReady: this.partsReady,
       connected: this.isConnected,
@@ -3074,7 +3061,7 @@ export class WarBackToTop extends WarElement {
       this.formatMessage(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
-    const badgeSummary = this.badge > 0 ? this.badgeSummary_() : undefined;
+    const badgeSummary = this.badge > 0 ? this.badgeSummary : undefined;
     const badgeDisplay =
       this.badge > 0
         ? badgeSummary?.summarised

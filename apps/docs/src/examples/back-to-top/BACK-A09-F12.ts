@@ -53,7 +53,7 @@ export default backToTopExample(
       if (primary) {
         await primary.updateComplete;
         const diag = primary.diagnostics();
-        panel.textContent = `states: ${sample.map((s) => s.id).join(', ')} (total ${(await WarBackToTop.getReferenceStates()).length}) · localOnly: ${diag.localOnly} · renders: ${diag.perf.renders}`;
+        panel.textContent = `states: ${sample.map((s) => s.id).join(', ')} (total ${WarBackToTop.referenceStates.length}) · localOnly: ${diag.localOnly} · renders: ${diag.perf.renders}`;
       }
     },
   },
