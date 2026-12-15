@@ -2,6 +2,7 @@ import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   bringToFront,
+  dockPane,
   getFloating,
 } from '@warlockcode/warui-core/dock/floating';
 import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
@@ -13,7 +14,6 @@ interface Internals {
   text(key: string, values?: Record<string, unknown>): string;
   adopt(next: DockLayout, reason: string): void;
   edit(change: (layout: DockLayout) => DockLayout): boolean;
-  redock(pane: DockPane | undefined): void;
   closePane(paneId: string): boolean;
   renderGroup(group: DockNode, floating?: boolean): unknown;
 }
@@ -77,7 +77,7 @@ const self = host as unknown as Internals;
         <div
           class="float-head"
           @pointerdown=${(e: PointerEvent) => onFloatPointer(self, e, win.id)}
-          @dblclick=${() => self.redock(pane)}
+          @dblclick=${() => redock(self, pane)}
         >
           <span class="title">${name}</span>
           <button
@@ -93,4 +93,38 @@ const self = host as unknown as Internals;
       </div>`;
     })}
   </div>`;
+}
+
+interface DockSelf {
+  current: DockLayout | null;
+  adopt(next: DockLayout, reason: string): void;
+  fire(name: string, detail: unknown): void;
+  fail(error: unknown): void;
+  firstDockedGroup(): DockNode | undefined;
+}
+
+/** Docks a floating pane into a group. */
+export function dockFloating(
+  host: WarDockManager,
+  paneId: string,
+  groupId: string,
+): boolean {
+  const self = host as unknown as DockSelf;
+  if (!self.current) return false;
+  try {
+    self.adopt(dockPane(self.current, paneId, { groupId }), 'dock');
+    self.fire('war-pane-float', { paneId, floating: false });
+    return true;
+  } catch (error) {
+    self.fail(error);
+    return false;
+  }
+}
+
+function redock(self: Internals, pane: DockPane | undefined): void {
+  const host = self as unknown as WarDockManager;
+  const dock = self as unknown as DockSelf;
+  if (!pane || !dock.current) return;
+  const target = dock.firstDockedGroup();
+  if (target?.id) dockFloating(host, pane.id, target.id);
 }
