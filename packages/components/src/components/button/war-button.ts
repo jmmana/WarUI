@@ -372,25 +372,25 @@ export class WarButton extends WarElement {
       },
       load: () => import('./features/color.js'),
     },
-    dashed: { props: { dashed: false }, load: () => import('./features/dashed.js') },
+    dashed: { props: ['dashed'], load: () => import('./features/dashed.js') },
     cta: {
-      props: { cta: false, attention: false },
+      props: ['cta', 'attention'],
       load: () => import('./features/cta.js'),
     },
     pressed: {
-      props: { pressed: undefined },
+      props: ['pressed'],
       load: () => import('./features/pressed.js'),
     },
     forcedColors: {
-      props: { forcedColors: false },
+      props: ['forcedColors'],
       load: () => import('./features/forced-colors.js'),
     },
     unstyled: {
-      props: { unstyled: false },
+      props: ['unstyled'],
       load: () => import('./features/unstyled.js'),
     },
     tooltip: {
-      props: { truncateTooltip: false },
+      props: ['truncateTooltip'],
       load: () => import('./features/tooltip.js'),
     },
   };
