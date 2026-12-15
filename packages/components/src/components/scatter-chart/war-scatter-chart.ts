@@ -1106,7 +1106,7 @@ export class WarScatterChart extends WarChartElement {
   }
 
   /** The tokens of the theme in use as CSS custom properties, with contrast data. */
-  override async exportTokens(scope = ':root'): Promise<string> {
+  override exportTokens(scope = ':root'): Promise<string> {
     const dark = this.ownerDocument.defaultView?.matchMedia?.(
       '(prefers-color-scheme: dark)',
     ).matches;
@@ -1120,9 +1120,11 @@ export class WarScatterChart extends WarChartElement {
     const palette =
       (themes as Record<string, Record<string, string>>)[name] ?? {};
     const ratio = contrast(palette['on-surface'], palette['surface']);
-    return ratio
-      ? `/* contrast on-surface on surface: ${ratio.toFixed(2)}:1 */\n${css}`
-      : css;
+    return Promise.resolve(
+      ratio
+        ? `/* contrast on-surface on surface: ${ratio.toFixed(2)}:1 */\n${css}`
+        : css,
+    );
   }
 
   /** What a strict content policy cares about: style elements and attributes. */
