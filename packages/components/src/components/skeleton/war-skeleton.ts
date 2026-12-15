@@ -195,6 +195,10 @@ export class WarSkeleton extends WarElement {
       props: ['responsiveLines'],
       load: () => import('./features/responsive.js'),
     },
+    unstyled: {
+      props: ['unstyled'],
+      load: () => import('./features/unstyled.js'),
+    },
   };
 
   static override properties = {
@@ -567,18 +571,6 @@ export class WarSkeleton extends WarElement {
       }
       :host(:dir(rtl)) .shimmer {
         animation-name: war-skeleton-wave-rtl;
-      }
-      :host([unstyled]) .block {
-        background: none;
-        box-shadow: none;
-        animation: none !important;
-      }
-      :host([unstyled]) .shimmer {
-        display: none;
-      }
-      :host([unstyled]) ::slotted([slot='placeholder']) {
-        background: none;
-        animation: none !important;
       }
       :host([animation='pulse']) .block {
         animation: war-skeleton-pulse var(--_dur) ease-in-out infinite;
