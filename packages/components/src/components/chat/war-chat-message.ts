@@ -23,7 +23,6 @@ import {
   safeLink,
 } from './markdown-core.js';
 import '../icon-button/war-icon-button.js';
-import '../avatar/war-avatar.js';
 import { messageStyles } from './chat-styles.js';
 import {
   resolveChatMotion,
@@ -117,6 +116,14 @@ interface Chunk {
  */
 export class WarChatMessage extends WarElement {
   static override styles = [WarElement.styles, messageStyles];
+
+  /** Loaded when one of their properties is set; `chat/full` loads all. */
+  static override features = {
+    avatar: {
+      props: ['showAvatar'],
+      load: () => import('./features/avatar.js'),
+    },
+  };
   static override properties = {
     message: { attribute: false },
     layout: { reflect: true },
@@ -894,18 +901,7 @@ export class WarChatMessage extends WarElement {
     const header =
       showAvatar || this.showName || this.showTime !== 'never'
         ? html`<div part="header">
-            ${
-              showAvatar
-                ? html`<slot name="avatar"
-                    ><war-avatar
-                      part="avatar"
-                      size="sm"
-                      .name=${m.author?.name ?? who}
-                      .src=${m.author?.avatar ?? ''}
-                    ></war-avatar
-                  ></slot>`
-                : nothing
-            }
+            ${showAvatar ? this.renderFeature('avatar') : nothing}
             ${this.showName ? html`<strong part="author">${who}</strong>` : nothing}
             ${
               this.showTime !== 'never' && m.createdAt
