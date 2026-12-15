@@ -1,6 +1,6 @@
 import { themes } from '@warlockcode/warui-themes';
 import { html, nothing, type PropertyValues } from 'lit';
-import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { isDevMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -17,6 +17,7 @@ import {
   type WarScrollAreaMessages,
 } from './scroll-area-messages.js';
 import { scrollAreaStyles } from './scroll-area-styles.js';
+import type * as Gesture from './features/gesture.js';
 
 export type WarScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 export type WarScrollAreaOverflow = 'auto' | 'scroll' | 'hidden';
@@ -196,6 +197,19 @@ export interface WarScrollAreaZoomDetail {
  */
 export class WarScrollArea extends WarElement {
   static override styles = [WarElement.styles, scrollAreaStyles];
+
+  /** Loaded when one of their properties is set; `scroll-area/full` loads all. */
+  static override features = {
+    gesture: {
+      props: {
+        dragToScroll: false,
+        pullToRefresh: false,
+        autoScrollOnDrag: false,
+        momentum: 'native',
+      },
+      load: () => import('./features/gesture.js'),
+    },
+  };
 
   static override properties = {
     orientation: { type: String, reflect: true },
@@ -653,7 +667,8 @@ export class WarScrollArea extends WarElement {
     )
       this.restoreScroll();
     this.recalculate();
-    if (isDevMode()) this.diagnose();
+    if (isDevMode())
+      void import('./scroll-area-diagnose.js').then((m) => m.diagnose(this));
   }
 
   private get config() {
@@ -1776,129 +1791,21 @@ export class WarScrollArea extends WarElement {
 
   private readonly onPointerDown = (event: PointerEvent) => {
     this.ownerDocument.defaultView?.cancelAnimationFrame(this.inertia);
-    if (event.button > 0 || this.locked) return;
-    const touch = event.pointerType === 'touch';
-    const drag =
-      (this.dragToScroll && !touch) || (touch && this.momentum !== 'native');
-    const pull =
-      this.pullToRefresh && !this.refreshing && this.getScrollState().atTop;
-    if (!drag && !pull) return;
-    this.gesture = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      lastX: event.clientX,
-      lastY: event.clientY,
-      vx: 0,
-      vy: 0,
-      moved: false,
-      pull,
-    };
+    this.feature<typeof Gesture>('gesture')?.pointerDown(this, event);
   };
 
-  private readonly onPointerMove = (event: PointerEvent) => {
-    if (this.autoScrollOnDrag && event.buttons) this.edgeScroll(event);
-    const g = this.gesture;
-    if (!g || event.pointerId !== g.id) return;
-    const dy = event.clientY - g.y;
-    if (!g.moved && Math.hypot(event.clientX - g.x, dy) < this.dragThreshold)
-      return;
-    if (!g.moved) capture(event.currentTarget as HTMLElement, event.pointerId);
-    g.moved = true;
-    if (g.pull && dy > 0) {
-      event.preventDefault();
-      this.shift(Math.min(dy, this.pullThreshold * 1.5));
-      this.pull = dy >= this.pullThreshold ? this.text.release : this.text.pull;
-      return;
-    }
-    g.vx = g.lastX - event.clientX;
-    g.vy = g.lastY - event.clientY;
-    g.lastX = event.clientX;
-    g.lastY = event.clientY;
-    const sign = this.direction === 'rtl' ? -1 : 1;
-    this.scrollBy({ left: g.vx * sign, top: g.vy, behavior: 'instant' });
-  };
+  private readonly onPointerMove = (event: PointerEvent) =>
+    this.feature<typeof Gesture>('gesture')?.pointerMove(this, event);
 
   private readonly onPointerUp = (event: PointerEvent) => {
     this.stopAutoScroll();
-    const g = this.gesture;
-    if (!g || event.pointerId !== g.id) return;
-    this.gesture = undefined;
-    if (!g.moved) return;
-    if (g.pull && event.clientY - g.y > 0) {
-      if (event.clientY - g.y >= this.pullThreshold) {
-        this.refreshing = true;
-        this.pull = this.text.refreshing;
-        this.shift(this.pullThreshold / 2);
-        this.emit('refresh', null);
-      } else this.completeRefresh();
-      return;
-    }
-    if (this.momentum === 'none' || this.reducedMotion) return;
-    const view = this.ownerDocument.defaultView!;
-    const sign = this.direction === 'rtl' ? -1 : 1;
-    let { vx, vy } = g;
-    const step = () => {
-      vx *= this.friction;
-      vy *= this.friction;
-      if (Math.abs(vx) < 0.5 && Math.abs(vy) < 0.5) return;
-      this.scrollBy({ left: vx * sign, top: vy, behavior: 'instant' });
-      this.inertia = view.requestAnimationFrame(step);
-    };
-    this.inertia = view.requestAnimationFrame(step);
+    this.feature<typeof Gesture>('gesture')?.pointerUp(this, event);
   };
 
-  private edgeScroll(event: { clientX: number; clientY: number }): void {
-    const box = this.viewport!.getBoundingClientRect();
-    const zone = this.autoScrollZone;
-    const speed = this.autoScrollSpeed;
-    const along = (at: number, start: number, end: number) =>
-      at < start + zone ? -speed : at > end - zone ? speed : 0;
-    const x =
-      this.orientation === 'vertical'
-        ? 0
-        : along(event.clientX, box.left, box.right) *
-          (this.direction === 'rtl' ? -1 : 1);
-    const y =
-      this.orientation === 'horizontal'
-        ? 0
-        : along(event.clientY, box.top, box.bottom);
-    if (x || y) this.startAutoScroll(x, y);
-    else this.stopAutoScroll();
-  }
-
-  private readonly onDragOver = (event: DragEvent) => {
-    if (this.autoScrollOnDrag) this.edgeScroll(event);
-  };
+  private readonly onDragOver = (event: DragEvent) =>
+    this.feature<typeof Gesture>('gesture')?.dragOver(this, event);
 
   private readonly onDragStop = () => this.stopAutoScroll();
-
-  private diagnose(): void {
-    const state = this.getScrollState();
-    if (this.hasOverflow && !this.label && !this.labelledby)
-      devWarn(
-        'war-scroll-area',
-        'a focusable scroll region needs `label` or `labelledby`.',
-      );
-    const sized =
-      this.height !== undefined ||
-      this.maxHeight !== undefined ||
-      this.fill ||
-      this.style.height ||
-      this.style.blockSize;
-    if (
-      !sized &&
-      this.orientation === 'vertical' &&
-      !state.overflowY &&
-      this.getMetrics().clientHeight > 2000
-    )
-      devWarn(
-        'war-scroll-area',
-        'no height limit: set `height`, `maxHeight` or `fill`, or it never scrolls.',
-      );
-    if (!['vertical', 'horizontal', 'both'].includes(this.orientation))
-      devWarn('war-scroll-area', `invalid orientation "${this.orientation}".`);
-  }
 
   private bar(axis: WarScrollAreaAxis) {
     const y = axis === 'y';
