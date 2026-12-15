@@ -70,6 +70,11 @@ export const en = {
     argument: 'count',
     variants: { one: 'Try again in # second', other: 'Try again in # seconds' },
   },
+  passwordField: 'Password',
+  passwordShow: 'Show password',
+  passwordHide: 'Hide password',
+  passwordClear: 'Clear password',
+  passwordCapsLock: 'Caps Lock is on',
 };
 
 export const es = {
@@ -152,4 +157,9 @@ export const es = {
       other: 'Vuelve a intentarlo en # segundos',
     },
   },
+  passwordField: 'Contraseña',
+  passwordShow: 'Mostrar contraseña',
+  passwordHide: 'Ocultar contraseña',
+  passwordClear: 'Borrar contraseña',
+  passwordCapsLock: 'Bloq Mayús está activado',
 };

@@ -48,6 +48,10 @@ import {
   parseSynonyms,
   type Suggestion,
 } from './suggest.js';
+import { en as searchBoxEnglish } from '@warlockcode/warui-core/i18n/messages/search-box';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('search-box', 'en', searchBoxEnglish);
 
 export type { Suggestion } from './suggest.js';
 export type WarSearchBoxSuggestion = Suggestion;

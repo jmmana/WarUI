@@ -14,6 +14,9 @@ export const en = {
   backToTopHidden: 'Back to top button hidden.',
   backToTopScrollSummary: 'Scrolled to {position} pixels.',
   backToTopSectionNavigation: 'Section navigation',
+  backToTop: 'Back to top',
+  backToBottom: 'Back to bottom',
+  readingProgress: '{percent}% read',
 };
 
 export const es = {
@@ -32,4 +35,7 @@ export const es = {
   backToTopHidden: 'Se ocultó el botón para volver arriba.',
   backToTopScrollSummary: 'Desplazamiento hasta {position} píxeles.',
   backToTopSectionNavigation: 'Navegación por secciones',
+  backToTop: 'Volver arriba',
+  backToBottom: 'Ir al final',
+  readingProgress: '{percent}% leído',
 };

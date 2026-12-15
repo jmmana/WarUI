@@ -43,6 +43,10 @@ import {
   type WarToastSnapshot,
   type WarToastType,
 } from './toast-store.js';
+import { en as toastEnglish } from '@warlockcode/warui-core/i18n/messages/toast';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('toast', 'en', toastEnglish);
 
 export type WarToasterPosition =
   | 'top-start'

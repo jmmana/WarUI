@@ -42,6 +42,10 @@ import {
   splitTime,
   workingMs,
 } from './countdown-time.js';
+import { en as countdownEnglish } from '@warlockcode/warui-core/i18n/messages/countdown';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('countdown', 'en', countdownEnglish);
 
 export type {
   WarCountdownRepeat,

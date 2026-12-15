@@ -162,6 +162,10 @@ import {
   type WarSliderSeedReplayResult,
   type WarSliderSharedObserverStats,
 } from './slider-reliability.js';
+import { en as sliderEnglish } from '@warlockcode/warui-core/i18n/messages/slider';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('slider', 'en', sliderEnglish);
 
 export type WarSliderChangeSource = 'user' | 'programmatic' | 'reset' | 'sync';
 

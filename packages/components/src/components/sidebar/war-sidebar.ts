@@ -26,6 +26,10 @@ import {
   type WarSidebarState,
 } from './sidebar-model.js';
 import { sidebarStyles } from './sidebar-styles.js';
+import { en as sidebarEnglish } from '@warlockcode/warui-core/i18n/messages/sidebar';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('sidebar', 'en', sidebarEnglish);
 
 export type { WarSidebarItem } from './sidebar-model.js';
 

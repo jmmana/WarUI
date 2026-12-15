@@ -28,6 +28,10 @@ import {
   type WarPaginationDataSource,
   type WarPaginationResponse,
 } from './pagination-data.js';
+import { en as paginationEnglish } from '@warlockcode/warui-core/i18n/messages/pagination';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('pagination', 'en', paginationEnglish);
 
 export type WarPaginationClampPolicy = 'clamp' | 'clamp-and-emit';
 export type WarPaginationDisabledStrategy = 'native' | 'aria';

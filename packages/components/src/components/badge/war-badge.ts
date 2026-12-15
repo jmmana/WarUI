@@ -69,6 +69,10 @@ import {
   type WarBadgeFeatureState,
   type WarBadgeHealth,
 } from './reliability.js';
+import { en as badgeEnglish } from '@warlockcode/warui-core/i18n/messages/badge';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('badge', 'en', badgeEnglish);
 
 const badgeMessages = new Messages();
 
