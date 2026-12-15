@@ -13,13 +13,12 @@ import {
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { provideFeature } from '../../base/features.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
   MIME,
   argb,
   buildCsv,
-  buildJson,
-  chunked,
   fileNameFor,
   type WarPivotGridCsvOptions,
   type WarPivotGridExportFormat,
@@ -170,7 +169,6 @@ import {
   defaultMenuItems,
   normalizeRange,
   renderMenu,
-  summarize,
   toHtmlTable,
   toTsv,
   type MenuState,
@@ -197,7 +195,6 @@ import {
 } from './pivot-format-state.js';
 import {
   diffRules,
-  renderRuleEditor,
   type WarPivotGridRuleEditorOptions,
 } from './pivot-rule-editor.js';
 import {
@@ -269,7 +266,6 @@ import {
   type PivotExprValidation,
 } from './pivot-expression.js';
 import type { WarPivotGridNullHandling } from './pivot-values.js';
-import { renderValueDialog } from './pivot-value-dialog.js';
 import { pivotGridStyles } from './pivot-grid-styles.js';
 import {
   DEFAULT_ORDER,
@@ -766,6 +762,53 @@ function layerStyles(group: CSSResultGroup): CSSResult[] {
 
 export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
+
+  static override features = {
+    levelMenu: {
+      props: ['levelMenu'],
+      load: () => import('./features/level-menu.js'),
+    },
+    print: {
+      props: ['printOptions'],
+      load: () => import('./features/print.js'),
+    },
+    exporting: {
+      props: ['exportOptions'],
+      load: () => import('./features/exporting.js'),
+    },
+    selectionSummary: {
+      props: ['selection'],
+      load: () => import('./features/selection-summary.js'),
+    },
+    breadcrumb: {
+      props: ['breadcrumb'],
+      load: () => import('./features/breadcrumb.js'),
+    },
+    tooltip: {
+      props: ['tooltip'],
+      load: () => import('./features/tooltip.js'),
+    },
+    drillThrough: {
+      props: ['drillThroughOptions'],
+      load: () => import('./features/drill-through.js'),
+    },
+    valueDialog: {
+      props: ['dialog'],
+      load: () => import('./features/value-dialog.js'),
+    },
+    legend: {
+      props: ['conditionalA11y'],
+      load: () => import('./features/legend.js'),
+    },
+    chartPicker: {
+      props: ['showChartTypePicker'],
+      load: () => import('./features/chart-picker.js'),
+    },
+    ruleEditor: {
+      props: ['ruleEditor'],
+      load: () => import('./features/rule-editor.js'),
+    },
+  };
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
@@ -4699,7 +4742,7 @@ export class WarPivotGrid extends WarElement {
         </div>
         ${lc.renderPanel()}
       </div>
-      ${lc.renderOverlays()}${this.renderDialog()}${this.renderRuleEditorDialog()}${this.renderLegend()}${this.renderInteractionOverlays()}`;
+      ${lc.renderOverlays()}${this.renderDialog()}${this.renderFeature('ruleEditor', this.ruleDraft, () => this.applyRuleDraft())}${this.renderFeature('legend', this.legendOpen)}${this.renderInteractionOverlays()}`;
   }
 
   protected override firstUpdated(): void {
@@ -5433,8 +5476,6 @@ export class WarPivotGrid extends WarElement {
   private anchor: { r: number; c: number } | undefined;
   private ranges: WarPivotGridRange[] = [];
   private menu: MenuState | undefined;
-  private tip: { text: string; x: number; y: number } | undefined;
-  private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private drill: WarPivotGridDrillState | undefined;
   private drillAbort: AbortController | undefined;
   private focusPath: readonly string[] = [];
@@ -5621,29 +5662,18 @@ export class WarPivotGrid extends WarElement {
     if (t) this.showTip(t, 0, 0);
   }
 
-  private showTip(t: WarPivotGridCellTarget, x: number, y: number): void {
-    const o = this.tooltip;
-    if (!o?.enabled) return;
-    clearTimeout(this.tipTimer);
-    this.tipTimer = setTimeout(() => {
-      let text = o.template ? o.template(t) : `${t.formatted ?? ''}`;
-      if (o.showRecordCount && (t.area === 'data' || t.area === 'total'))
-        text += ` (${this.getCellRecords(t.rowPath, t.colPath).length} records)`;
-      const detail = { target: t, text };
-      if (!this.emit('tooltip-showing', detail, { cancelable: true })) return;
-      this.tip = { text: detail.text, x, y };
-      this.requestUpdate();
-    }, o.showDelay ?? 0);
+  private showTip(target: WarPivotGridCellTarget, x: number, y: number): void {
+    this.feature<typeof import('./features/tooltip.js')>('tooltip')?.show(
+      this,
+      target,
+      x,
+      y,
+      (detail) => this.emit('tooltip-showing', detail, { cancelable: true }),
+    );
   }
 
   private hideTip(): void {
-    clearTimeout(this.tipTimer);
-    if (!this.tip) return;
-    const o = this.tooltip;
-    this.tipTimer = setTimeout(() => {
-      this.tip = undefined;
-      this.requestUpdate();
-    }, o?.hideDelay ?? 0);
+    this.feature<typeof import('./features/tooltip.js')>('tooltip')?.hide(this);
   }
 
   // selection
@@ -5808,10 +5838,9 @@ export class WarPivotGrid extends WarElement {
     if (this.a11yCtl.onKey(e)) return;
     if (e.key === 'Escape') {
       this.closeContextMenu();
-      if (this.tip) {
-        this.tip = undefined;
-        this.requestUpdate();
-      }
+      this.feature<typeof import('./features/tooltip.js')>('tooltip')?.clear(
+        this,
+      );
       return;
     }
     if ((this.selection?.mode ?? 'none') === 'none' || !this.drawn.length)
@@ -5882,16 +5911,9 @@ export class WarPivotGrid extends WarElement {
   }
 
   private renderSummary(): TemplateResult | typeof nothing {
-    const o = this.selection;
-    if (!o?.showSummary || !this.ranges.length) return nothing;
-    const vals: unknown[] = [];
-    this.forEachSelectedCell((c) => {
-      if (c.kind === 'value' || o.summaryIncludesTotals) vals.push(c.raw);
-    });
-    const sum = summarize(vals, o.summaryAggregates ?? ['count', 'sum', 'avg']);
-    return html`<div class="selection-summary" role="status" aria-live="polite">
-      ${Object.entries(sum).map(([k, v]) => html`<span data-agg=${k}>${k}: ${new Intl.NumberFormat(this.locale, { maximumFractionDigits: 2 }).format(v)}</span>`)}
-    </div>`;
+    if (!this.selection?.showSummary || !this.ranges.length) return nothing;
+    return this.renderFeature('selectionSummary') as
+      TemplateResult | typeof nothing;
   }
 
   // clipboard
@@ -6263,133 +6285,15 @@ export class WarPivotGrid extends WarElement {
 
   private renderDrill(): TemplateResult | typeof nothing {
     const st = this.drill;
-    const o = this.drillThroughOptions;
-    if (!st || !o) return nothing;
-    const cols = this.drillColumns(st);
-    const rows = this.drillRows(st);
-    const dialog = o.display === 'dialog';
-    const measure = st.target.measure;
-    const mf = this.values.find((v) => (v.id ?? v.field) === measure)?.field;
-    const foot = mf
-      ? rows.reduce((a, r) => a + (typeof r[mf] === 'number' ? r[mf] : 0), 0)
-      : undefined;
-    const trap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        this.closeDrillThrough();
-      } else if (dialog && e.key === 'Tab') {
-        const box = e.currentTarget as HTMLElement;
-        const els = box.querySelectorAll<HTMLElement>('button,input');
-        const first = els[0];
-        const last = els[els.length - 1];
-        const act = (box.getRootNode() as ShadowRoot).activeElement;
-        if (e.shiftKey && act === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && act === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    return html`<section
-      class=${dialog ? 'drill drill-dialog' : 'drill drill-panel'}
-      part="drill-through"
-      role=${dialog ? 'dialog' : 'complementary'}
-      aria-modal=${dialog ? 'true' : nothing}
-      aria-labelledby="drill-title"
-      data-size=${o.dialog?.size ?? 'md'}
-      data-position=${o.panelPosition ?? 'bottom'}
-      @keydown=${trap}
-    >
-      <h3 id="drill-title">${this.drillTitle(st)}</h3>
-      ${
-        o.searchable
-          ? html`<input
-              type="search"
-              data-field="search"
-              aria-label="Search"
-              .value=${st.search}
-              @input=${(e: Event) => {
-                st.search = (e.target as HTMLInputElement).value;
-                if (o.serverSide)
-                  void this.loadDrill(
-                    st,
-                    (this.drillAbort = new AbortController()),
-                  );
-                else this.requestUpdate();
-              }}
-            />`
-          : nothing
-      }
-      ${st.loading ? html`<p role="status" class="drill-status">Loading</p>` : nothing}
-      ${st.error ? html`<p role="alert" class="error">${st.error}</p>` : nothing}
-      <div class="drill-scroll">
-        <table class="drill-table">
-          <thead>
-            <tr>
-              ${cols.map(
-                (c) =>
-                  html`<th
-                    scope="col"
-                    data-field=${c.field}
-                    aria-sort=${st.sort?.field === c.field ? (st.sort.direction === 'asc' ? 'ascending' : 'descending') : nothing}
-                  >
-                    <button
-                      type="button"
-                      @click=${() => {
-                        st.sort = {
-                          field: c.field,
-                          direction:
-                            st.sort?.field === c.field &&
-                            st.sort.direction === 'asc'
-                              ? 'desc'
-                              : 'asc',
-                        };
-                        if (o.serverSide)
-                          void this.loadDrill(
-                            st,
-                            (this.drillAbort = new AbortController()),
-                          );
-                        else this.requestUpdate();
-                      }}
-                    >
-                      ${c.header}
-                    </button>
-                  </th>`,
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(
-              (r) =>
-                html`<tr>
-                  ${cols.map((c) => html`<td>${c.formatter ? c.formatter(r[c.field], r) : pivotText(r[c.field])}</td>`)}
-                </tr>`,
-            )}
-          </tbody>
-          ${
-            foot !== undefined
-              ? html`<tfoot>
-                  <tr>
-                    <td colspan=${cols.length} data-footer>${mf}: ${foot}</td>
-                  </tr>
-                </tfoot>`
-              : nothing
-          }
-        </table>
-      </div>
-      <div class="actions">
-        ${o.exportCsv ? html`<button type="button" data-action="export" @click=${() => this.exportDrillThroughCsv()}>Export CSV</button>` : nothing}
-        <button
-          type="button"
-          data-action="close"
-          @click=${() => this.closeDrillThrough()}
-        >
-          Close
-        </button>
-      </div>
-    </section>`;
+    if (!st || !this.drillThroughOptions) return nothing;
+    return this.renderFeature(
+      'drillThrough',
+      st,
+      this.drillColumns(st),
+      this.drillRows(st),
+      this.drillTitle(st),
+      () => void this.loadDrill(st, (this.drillAbort = new AbortController())),
+    ) as TemplateResult | typeof nothing;
   }
 
   // cell api
@@ -6639,25 +6543,6 @@ export class WarPivotGrid extends WarElement {
     return this.focusPath;
   }
 
-  private renderBreadcrumb(): TemplateResult | typeof nothing {
-    if (!this.breadcrumb?.visible) return nothing;
-    return html`<nav class="breadcrumb" aria-label="Drill path">
-      <button type="button" data-crumb="0" @click=${() => this.clearFocus()}>
-        All</button
-      >${this.focusPath.map(
-        (k, i) =>
-          html` <span aria-hidden="true">/</span>
-            <button
-              type="button"
-              data-crumb=${i + 1}
-              @click=${() => this.focusMember(this.focusPath.slice(0, i + 1))}
-            >
-              ${k}
-            </button>`,
-      )}
-    </nav>`;
-  }
-
   // interaction state
 
   getInteractionState(): WarPivotGridInteractionState {
@@ -6740,7 +6625,7 @@ export class WarPivotGrid extends WarElement {
   }
 
   private renderInteractionOverlays(): TemplateResult {
-    return html`${this.renderBreadcrumb()}${this.renderSummary()}${this.drill ? this.renderDrill() : nothing}${
+    return html`${this.renderFeature('breadcrumb', this.focusPath)}${this.renderSummary()}${this.drill ? this.renderDrill() : nothing}${
       this.menu
         ? renderMenu(
             this.menu,
@@ -6752,7 +6637,7 @@ export class WarPivotGrid extends WarElement {
             () => this.closeContextMenu(),
           )
         : nothing
-    }${this.tip ? html`<div class="tip" role="tooltip" data-x=${this.tip.x} data-y=${this.tip.y}>${this.tip.text}</div>` : nothing}`;
+    }${this.renderFeature('tooltip')}`;
   }
 
   // ------------------------------------------------- format features (A06)
@@ -6766,6 +6651,16 @@ export class WarPivotGrid extends WarElement {
       }
     | undefined;
   private legendOpen = false;
+  private legendLoad: Promise<void> | undefined;
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    let done = await super.getUpdateComplete();
+    while (this.legendLoad) {
+      await this.legendLoad;
+      done = await super.getUpdateComplete();
+    }
+    return done;
+  }
   private ruleEditorFocus = false;
   private readonly predicates = new Map<
     string,
@@ -6832,49 +6727,17 @@ export class WarPivotGrid extends WarElement {
     this.closeRuleEditor();
   }
 
-  private renderRuleEditorDialog(): TemplateResult | typeof nothing {
-    const d = this.ruleDraft;
-    if (!d) return nothing;
-    return renderRuleEditor({
-      draft: d.rules,
-      options: this.ruleEditor ?? {},
-      locale: this.locale,
-      error: d.error,
-      requireDescription: !!this.conditionalA11y?.enabled,
-      onChange: (i, patch) => {
-        const r = d.rules[i];
-        if (r) d.rules[i] = { ...r, ...patch } as WarPivotGridConditionalRule;
-        d.error = undefined;
-        this.requestUpdate();
-      },
-      onAdd: () => {
-        d.rules.push({
-          id: `rule-${d.rules.length}`,
-          type: 'threshold',
-          operator: 'gt',
-          value: 0,
-        });
-        this.requestUpdate();
-      },
-      onRemove: (i) => {
-        d.rules.splice(i, 1);
-        this.requestUpdate();
-      },
-      onMove: (i, delta) => {
-        const j = i + delta;
-        if (j < 0 || j >= d.rules.length) return;
-        const [r] = d.rules.splice(i, 1);
-        if (r) d.rules.splice(j, 0, r);
-        d.rules.forEach((x, k) => (x.priority = d.rules.length - k));
-        this.requestUpdate();
-      },
-      onApply: () => this.applyRuleDraft(),
-      onCancel: () => this.closeRuleEditor(),
-    });
-  }
-
   /** Shows the legend of the rule descriptions. */
   showRuleLegend(): void {
+    if (!this.feature('legend') && !this.legendLoad) {
+      this.legendLoad = import('./features/legend.js')
+        .then((module) => {
+          provideFeature(WarPivotGrid.features.legend, module);
+        })
+        .finally(() => {
+          this.legendLoad = undefined;
+        });
+    }
     this.legendOpen = true;
     this.requestUpdate();
   }
@@ -6882,41 +6745,6 @@ export class WarPivotGrid extends WarElement {
   hideRuleLegend(): void {
     this.legendOpen = false;
     this.requestUpdate();
-  }
-
-  private renderLegend(): TemplateResult | typeof nothing {
-    const a = this.conditionalA11y;
-    if (!this.legendOpen && !(a?.enabled && a.legend)) return nothing;
-    const rules = this.conditionalRules.filter(
-      (r) => r.enabled !== false && r.description,
-    );
-    return html`<section
-      class="rule-legend"
-      role="region"
-      aria-labelledby="legend-title"
-      tabindex="-1"
-    >
-      <h3 id="legend-title">Conditional formatting legend</h3>
-      <ul>
-        ${rules.map(
-          (r, i) =>
-            html`<li data-rule=${r.id ?? ''}>
-              <span
-                class="legend-swatch cf-pattern-${i % 4}"
-                aria-hidden="true"
-              ></span
-              >${r.description}
-            </li>`,
-        )}
-      </ul>
-      <button
-        type="button"
-        data-action="close-legend"
-        @click=${() => this.hideRuleLegend()}
-      >
-        Close
-      </button>
-    </section>`;
   }
 
   /** Drops cached formatters and statistics, then draws again. */
@@ -8544,185 +8372,23 @@ export class WarPivotGrid extends WarElement {
         warnings,
         cancelled: true,
       };
-    try {
-      const xl = this.xlsxOptions ?? {};
-      const table = await this.exportTable(
-        o,
-        warnings,
-        format === 'xlsx' && !!xl.exportConditionalFormats,
-      );
-      table.headers.forEach((cells, row) => {
-        const d = { row, cells };
-        this.emit('export-header', d);
-        table.headers[row] = d.cells;
-      });
-      const keep: WarPivotGridExportRow[] = [];
-      const mode =
-        format === 'csv'
-          ? (this.csvOptions?.valueMode ?? o.valueMode ?? 'formatted')
-          : 'raw';
-      await chunked(
-        table.rows.length,
-        o.chunkSize ?? 500,
-        o.signal,
-        (fraction) => this.emit('export-progress', { format, fraction }),
-        (from, to) => {
-          for (let i = from; i < to; i++) {
-            const r = table.rows[i] as WarPivotGridExportRow;
-            const rd = {
-              index: i,
-              labels: r.labels,
-              kind: r.kind,
-              path: r.path,
-              skip: false,
-            };
-            this.emit('export-row', rd);
-            if (rd.skip) continue;
-            r.values.forEach((_v, c) => {
-              const before =
-                mode === 'formatted' ? r.formatted[c] : r.values[c];
-              const cd = {
-                value: before,
-                row: i,
-                column: c,
-                kind: r.kind,
-                path: r.path,
-                formatted: r.formatted[c],
-              };
-              this.emit('export-cell', cd);
-              if (cd.value !== before) {
-                r.values[c] = cd.value as string | number | null;
-                r.formatted[c] = String(cd.value ?? '');
-              }
-            });
-            keep.push(r);
-          }
-        },
-      );
-      if (o.useWorker && !this.worker?.url)
-        warnings.push(
-          'No workerUrl; the export ran on the main thread in chunks.',
-        );
-      let data: string | Uint8Array | object;
-      if (format === 'csv') {
-        const c = this.csvOptions ?? {};
-        data = buildCsv(
-          table,
-          {
-            ...c,
-            valueMode: c.valueMode ?? o.valueMode ?? 'formatted',
-          },
-          keep,
-        );
-      } else if (format === 'xlsx') {
-        const { buildXlsx } = await import('./pivot-export-binary.js');
-        const built = buildXlsx(
-          { ...table, formats: table.formats },
-          {
-            ...xl,
-            formatMapping: { ...o.formatMapping, ...xl.formatMapping },
-            exportConditionalFormats:
-              xl.exportConditionalFormats ?? o.includeConditionalFormatting,
-          },
-          {
-            rules: this.conditionalRules
-              .filter((r) => r.enabled !== false)
-              .map((r, i) => ({
-                id: r.id ?? `rule-${i}`,
-                type: r.type,
-                ...(r.type === 'threshold'
-                  ? {
-                      operator: r.operator,
-                      ...(r.value !== undefined ? { value: r.value } : {}),
-                      ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
-                    }
-                  : {}),
-              })),
-            config: this.configRows(),
-            source: xl.includeSourceData ? this.sourceRows() : [],
-          },
-          keep,
-        );
-        data = built.bytes;
-        this.lastXlsx = built;
-      } else if (format === 'json') {
-        const j = this.jsonOptions ?? {};
-        const shape = j.shape ?? 'flat';
-        const obj = buildJson(
-          table,
-          { ...j, shape },
-          shape === 'state' || j.includeConfig
-            ? this.getPivotState()
-            : undefined,
-          keep,
-        );
-        data = obj;
-      } else {
-        const p = this.pdfOptions ?? {};
-        const { buildPdf } = await import('./pivot-export-binary.js');
-        const built = buildPdf(
-          table,
-          { ...p, title: table.title },
-          new Date(),
-          keep,
-        );
-        data = built.bytes;
-        this.lastPdf = built;
-      }
-      const mimeType = MIME[format];
-      const payload =
-        typeof data === 'string'
-          ? data
-          : data instanceof Uint8Array
-            ? data
-            : this.jsonOptions?.pretty
-              ? JSON.stringify(data, null, 2)
-              : JSON.stringify(data);
-      const blob =
-        typeof Blob === 'undefined'
-          ? undefined
-          : new Blob([payload as BlobPart], { type: mimeType });
-      const delivery =
-        (options as { download?: boolean }).download === false
-          ? 'return'
-          : (o.delivery ?? 'download');
-      if (delivery === 'download' && blob) this.download(blob, fileName);
-      let out = data;
-      if (delivery === 'dataUrl') {
-        const bytes =
-          typeof payload === 'string'
-            ? new TextEncoder().encode(payload)
-            : payload;
-        let bin = '';
-        for (const b of bytes) bin += String.fromCharCode(b);
-        out = `data:${mimeType};base64,${btoa(bin)}`;
-      }
-      const result: WarPivotGridExportResult = {
-        data: out,
-        fileName,
-        mimeType,
-        format,
-        durationMs: performance.now() - started,
-        rows: keep.length,
-        warnings,
-        ...(blob ? { blob } : {}),
-      };
-      this.emit('after-export', {
-        blob,
-        fileName,
-        format,
-        durationMs: result.durationMs,
-        result,
-      });
-      return result;
-    } catch (error) {
-      this.emit('export-error', {
-        format,
-        error,
-        aborted: (error as Error)?.name === 'AbortError',
-      });
-      throw error;
-    }
+    const { finishExport } = await import('./features/exporting.js');
+    return finishExport(
+      this,
+      {
+        emit: (name, detail) => this.emit(name, detail),
+        exportTable: this.exportTable.bind(this),
+        configRows: this.configRows.bind(this),
+        sourceRows: this.sourceRows.bind(this),
+        download: this.download.bind(this),
+      },
+      format,
+      o,
+      options,
+      started,
+      fileName,
+      warnings,
+    );
   }
 
   /** @internal */
@@ -8970,7 +8636,7 @@ export class WarPivotGrid extends WarElement {
             </div>`
           : nothing
       }
-      ${this.showChartTypePicker ? this.renderChartTypePicker() : nothing}
+      ${this.showChartTypePicker ? this.renderFeature('chartPicker') : nothing}
     </div>`;
   }
 
@@ -8995,7 +8661,13 @@ export class WarPivotGrid extends WarElement {
     this.setAttribute('data-printing', '');
     this.requestUpdate();
     await this.updateComplete;
-    this.paintPrint(o);
+    const { paint } = await import('./features/print.js');
+    paint(
+      this,
+      o,
+      (tr) => this.drawnRows[this.liOf(tr)]?.path ?? [],
+      (detail) => this.emit('print-truncated', detail),
+    );
     if (o.showPreview && !this.previewing) {
       this.previewing = true;
       this.setAttribute('data-preview', '');
@@ -9016,34 +8688,6 @@ export class WarPivotGrid extends WarElement {
   async confirmPrint(): Promise<void> {
     if (!this.previewing) return;
     await this.print({ ...this.printOptions, showPreview: false });
-  }
-
-  private paintPrint(o: WarPivotGridPrintOptions): void {
-    const trs = [
-      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('tbody tr[data-li]') ??
-        []),
-    ];
-    let shown = 0;
-    let seen: string | undefined;
-    for (const tr of trs) {
-      tr.hidden = false;
-      tr.style.removeProperty('break-before');
-      if (o.maxRows !== undefined && shown >= o.maxRows) {
-        tr.hidden = true;
-        continue;
-      }
-      shown++;
-      const path = this.drawnRows[this.liOf(tr)]?.path ?? [];
-      if (
-        o.pageBreakAtGroupLevel !== undefined &&
-        path.length === o.pageBreakAtGroupLevel + 1
-      ) {
-        if (seen !== undefined) tr.style.setProperty('break-before', 'page');
-        seen = path.join('/');
-      }
-    }
-    if (o.maxRows !== undefined && trs.length > o.maxRows)
-      this.emit('print-truncated', { shown: o.maxRows, total: trs.length });
   }
 
   private endPrint(
@@ -9136,26 +8780,6 @@ export class WarPivotGrid extends WarElement {
     this.chartTypeManual = false;
     if (this.chartTypeOptions?.autoSuggest)
       this.setChartType(this.getSuggestedChartType(), false);
-  }
-
-  private renderChartTypePicker(): TemplateResult {
-    const status = this.getChartTypeStatus();
-    return html`<div class="chart-types" role="group" aria-label="Chart type">
-      ${status.map(
-        (s) =>
-          html`<button
-              type="button"
-              data-chart-type=${s.type}
-              aria-pressed=${String(this.chartTypeValue === s.type)}
-              ?disabled=${!s.allowed}
-              aria-describedby=${s.allowed ? nothing : `chart-type-reason-${s.type}`}
-              @click=${() => this.setChartType(s.type)}
-            >
-              ${s.type}
-            </button>
-            ${s.allowed ? nothing : html`<span class="sr-only" id="chart-type-reason-${s.type}">${s.reason}</span>`}`,
-      )}
-    </div>`;
   }
 
   /** Links a chart (an adapter or an element) to the pivot; returns a handle to unbind. */
@@ -9339,52 +8963,18 @@ export class WarPivotGrid extends WarElement {
   }
 
   private renderDialog(): TemplateResult | typeof nothing {
-    const dlg = this.dialog;
-    if (!dlg) return nothing;
-    const base = this.getValueField(dlg.id);
-    if (!base) return nothing;
-    const config = { ...base, ...dlg.draft };
+    if (!this.dialog) return nothing;
     const names = [...(this.engine?.aggregators ?? [])].filter(
-      (n) => !this.allowedAggregates || this.allowedAggregates.includes(n),
+      (name) =>
+        !this.allowedAggregates || this.allowedAggregates.includes(name),
     );
-    return renderValueDialog({
-      id: dlg.id,
-      title: `Value field settings: ${base.caption ?? base.field}`,
-      config,
-      aggregates: names.map((name) => ({
+    return this.renderFeature(
+      'valueDialog',
+      names.map((name) => ({
         name,
         label: this.engine?.aggregatorLabel(name) ?? name,
       })),
-      modes: [
-        'none',
-        'percentOfGrandTotal',
-        'percentOfRowTotal',
-        'percentOfColumnTotal',
-        'percentOfParentRowTotal',
-        'percentOfParentColumnTotal',
-        'percentOfParentTotal',
-        'differenceFrom',
-        'percentDifferenceFrom',
-        'runningTotal',
-        'percentRunningTotal',
-        'rankAscending',
-        'rankDescending',
-        'index',
-      ],
-      error: dlg.error,
-      onChange: (patch) => {
-        this.dialog = { ...dlg, draft: { ...dlg.draft, ...patch } };
-      },
-      onApply: () => {
-        if (this.setValueField(dlg.id, dlg.draft)) this.closeValueFieldDialog();
-        else
-          this.dialog = {
-            ...dlg,
-            error: 'The change was rejected',
-          };
-      },
-      onCancel: () => this.closeValueFieldDialog(),
-    });
+    ) as TemplateResult | typeof nothing;
   }
 
   private tpl(
@@ -9425,34 +9015,6 @@ export class WarPivotGrid extends WarElement {
     if (!this.headerContextMenu) return;
     e.preventDefault();
     this.levelMenu = { axis, level };
-  }
-
-  private renderLevelMenu(): TemplateResult | typeof nothing {
-    const m = this.levelMenu;
-    if (!m) return nothing;
-    const act = (open: boolean) => {
-      if (open) this.expandLevel(m.axis, m.level);
-      else this.collapseLevel(m.axis, m.level);
-      this.levelMenu = undefined;
-    };
-    return html`<div class="menu" role="menu" data-menu="level">
-      <button
-        type="button"
-        role="menuitem"
-        data-action="expand-level"
-        @click=${() => act(true)}
-      >
-        Expand level
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        data-action="collapse-level"
-        @click=${() => act(false)}
-      >
-        Collapse level
-      </button>
-    </div>`;
   }
 
   private renderFlat(result: WarPivotGridResult): TemplateResult {
@@ -9651,8 +9213,8 @@ export class WarPivotGrid extends WarElement {
       data-precision-warning
     >
       Precision warning: ${cells} ${cells === 1 ? 'cell' : 'cells'} in
-      ${[...this.precisionIds.keys()].join(', ')}
-      exceed the safe integer range. Use decimal numeric mode for exact totals.
+      ${[...this.precisionIds.keys()].join(', ')} exceed the safe integer range.
+      Use decimal numeric mode for exact totals.
     </div>`;
   }
 
@@ -10245,7 +9807,7 @@ export class WarPivotGrid extends WarElement {
           }
         </tbody>
       </table>
-      ${this.settleCells(live)}${this.renderLevelMenu()}
+      ${this.settleCells(live)}${this.renderFeature('levelMenu')}
     </div>`;
   }
 }
