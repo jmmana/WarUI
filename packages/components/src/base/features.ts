@@ -164,7 +164,9 @@ export function adoptFeatureStyles(host: Host): void {
     if (!styles) continue;
     if (own && !own.includes(styles)) own.push(styles);
     const sheet = styles.styleSheet;
-    if (!(root instanceof ShadowRoot)) continue;
+    // Server rendering (connectedCallback opted in) has no shadow root class.
+    if (typeof ShadowRoot === 'undefined' || !(root instanceof ShadowRoot))
+      continue;
     if (sheet && root.adoptedStyleSheets.length) {
       if (!root.adoptedStyleSheets.includes(sheet))
         root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
