@@ -767,6 +767,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    drillThrough: {
+      props: ['drillThroughOptions'],
+      load: () => import('./features/drill-through.js'),
+    },
     valueDialog: {
       props: ['dialog'],
       load: () => import('./features/value-dialog.js'),
@@ -6281,133 +6285,15 @@ export class WarPivotGrid extends WarElement {
 
   private renderDrill(): TemplateResult | typeof nothing {
     const st = this.drill;
-    const o = this.drillThroughOptions;
-    if (!st || !o) return nothing;
-    const cols = this.drillColumns(st);
-    const rows = this.drillRows(st);
-    const dialog = o.display === 'dialog';
-    const measure = st.target.measure;
-    const mf = this.values.find((v) => (v.id ?? v.field) === measure)?.field;
-    const foot = mf
-      ? rows.reduce((a, r) => a + (typeof r[mf] === 'number' ? r[mf] : 0), 0)
-      : undefined;
-    const trap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        this.closeDrillThrough();
-      } else if (dialog && e.key === 'Tab') {
-        const box = e.currentTarget as HTMLElement;
-        const els = box.querySelectorAll<HTMLElement>('button,input');
-        const first = els[0];
-        const last = els[els.length - 1];
-        const act = (box.getRootNode() as ShadowRoot).activeElement;
-        if (e.shiftKey && act === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && act === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    return html`<section
-      class=${dialog ? 'drill drill-dialog' : 'drill drill-panel'}
-      part="drill-through"
-      role=${dialog ? 'dialog' : 'complementary'}
-      aria-modal=${dialog ? 'true' : nothing}
-      aria-labelledby="drill-title"
-      data-size=${o.dialog?.size ?? 'md'}
-      data-position=${o.panelPosition ?? 'bottom'}
-      @keydown=${trap}
-    >
-      <h3 id="drill-title">${this.drillTitle(st)}</h3>
-      ${
-        o.searchable
-          ? html`<input
-              type="search"
-              data-field="search"
-              aria-label="Search"
-              .value=${st.search}
-              @input=${(e: Event) => {
-                st.search = (e.target as HTMLInputElement).value;
-                if (o.serverSide)
-                  void this.loadDrill(
-                    st,
-                    (this.drillAbort = new AbortController()),
-                  );
-                else this.requestUpdate();
-              }}
-            />`
-          : nothing
-      }
-      ${st.loading ? html`<p role="status" class="drill-status">Loading</p>` : nothing}
-      ${st.error ? html`<p role="alert" class="error">${st.error}</p>` : nothing}
-      <div class="drill-scroll">
-        <table class="drill-table">
-          <thead>
-            <tr>
-              ${cols.map(
-                (c) =>
-                  html`<th
-                    scope="col"
-                    data-field=${c.field}
-                    aria-sort=${st.sort?.field === c.field ? (st.sort.direction === 'asc' ? 'ascending' : 'descending') : nothing}
-                  >
-                    <button
-                      type="button"
-                      @click=${() => {
-                        st.sort = {
-                          field: c.field,
-                          direction:
-                            st.sort?.field === c.field &&
-                            st.sort.direction === 'asc'
-                              ? 'desc'
-                              : 'asc',
-                        };
-                        if (o.serverSide)
-                          void this.loadDrill(
-                            st,
-                            (this.drillAbort = new AbortController()),
-                          );
-                        else this.requestUpdate();
-                      }}
-                    >
-                      ${c.header}
-                    </button>
-                  </th>`,
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(
-              (r) =>
-                html`<tr>
-                  ${cols.map((c) => html`<td>${c.formatter ? c.formatter(r[c.field], r) : pivotText(r[c.field])}</td>`)}
-                </tr>`,
-            )}
-          </tbody>
-          ${
-            foot !== undefined
-              ? html`<tfoot>
-                  <tr>
-                    <td colspan=${cols.length} data-footer>${mf}: ${foot}</td>
-                  </tr>
-                </tfoot>`
-              : nothing
-          }
-        </table>
-      </div>
-      <div class="actions">
-        ${o.exportCsv ? html`<button type="button" data-action="export" @click=${() => this.exportDrillThroughCsv()}>Export CSV</button>` : nothing}
-        <button
-          type="button"
-          data-action="close"
-          @click=${() => this.closeDrillThrough()}
-        >
-          Close
-        </button>
-      </div>
-    </section>`;
+    if (!st || !this.drillThroughOptions) return nothing;
+    return this.renderFeature(
+      'drillThrough',
+      st,
+      this.drillColumns(st),
+      this.drillRows(st),
+      this.drillTitle(st),
+      () => void this.loadDrill(st, (this.drillAbort = new AbortController())),
+    ) as TemplateResult | typeof nothing;
   }
 
   // cell api

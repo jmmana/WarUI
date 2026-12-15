@@ -524,26 +524,6 @@ export const pivotGridStyles = [
       inset-block-end: 1rem;
       inset-inline-start: 1rem;
     }
-    .drill {
-      margin-block-start: 0.5rem;
-      padding: 0.5rem;
-      border: 1px solid var(--_border);
-      background: var(--_surface);
-    }
-    .drill-dialog {
-      position: fixed;
-      inset-block-start: 10%;
-      inset-inline: 0;
-      margin-inline: auto;
-      inline-size: min(48rem, 94vw);
-      max-block-size: 80vh;
-      overflow: auto;
-      z-index: 10;
-    }
-    .drill-scroll {
-      max-block-size: 16rem;
-      overflow: auto;
-    }
     .breadcrumb {
       padding: 0.25rem 0.5rem;
     }
