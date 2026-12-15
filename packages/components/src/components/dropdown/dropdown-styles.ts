@@ -206,20 +206,6 @@ export const dropdownStyles = css`
     inline-size: var(--_column-width, 11rem);
     border-inline-end: 1px solid var(--war-color-border);
   }
-  [part='search'] {
-    inline-size: 100%;
-    box-sizing: border-box;
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    padding: var(--war-space-xs);
-    border: 1px solid var(--war-color-border);
-    border-radius: var(--war-radius-sm);
-  }
-  [part='viewport'] {
-    overflow: auto;
-    max-block-size: var(--_viewport, none);
-  }
   [data-indicator='bar'] [aria-checked='true'],
   [data-indicator='bar'] [aria-selected='true'] {
     box-shadow: inset 3px 0 var(--war-color-primary);
