@@ -4,7 +4,7 @@ import './war-diagram.js';
 
 describe('WarDiagram core', () => {
   it('renders core diagram without loading optional features', async () => {
-    const el: WarDiagram = document.createElement('war-diagram');
+    const el = document.createElement('war-diagram') as WarDiagram;
     document.body.appendChild(el);
     await el.updateComplete;
 

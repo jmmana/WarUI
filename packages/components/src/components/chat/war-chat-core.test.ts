@@ -7,7 +7,12 @@ describe('WarChat core', () => {
   it('renders core chat without loading optional avatar feature', async () => {
     const el: WarChat = document.createElement('war-chat');
     el.messages = [
-      { id: '1', role: 'assistant', parts: [{ type: 'text', text: 'Hello' }] },
+      {
+        id: '1',
+        role: 'assistant',
+        status: 'complete',
+        parts: [{ type: 'text', text: 'Hello' }],
+      },
     ];
     document.body.appendChild(el);
     await el.updateComplete;
