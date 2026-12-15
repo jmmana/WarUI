@@ -169,6 +169,10 @@ const clip = (text: string, width: number, size = 6.4): string => {
 export class WarOrgChart extends WarChartElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
+    table: {
+      props: ['tableView'],
+      load: () => import('./features/table.js'),
+    },
     controls: {
       props: ['controls'],
       load: () => import('./features/controls.js'),
@@ -1662,68 +1666,12 @@ export class WarOrgChart extends WarChartElement {
     };
   }
 
-  private tablePanel() {
-    const columns = this.columnsOf();
-    const rows = this.getTableRows();
-    return html`<table
-      class="org-table"
-      part="table-view"
-      aria-label="Chart data"
-    >
-      <thead>
-        <tr>
-          ${columns.map(
-            (c) =>
-              html`<th
-                scope="col"
-                aria-sort=${
-                  this.tableSort?.field === c
-                    ? this.tableSort.dir === 'asc'
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                }
-              >
-                <button type="button" @click=${() => this.sortTable(c)}>
-                  ${c}
-                </button>
-              </th>`,
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map((row) => {
-          const key = String(row[this.idField]);
-          return html`<tr
-            data-key=${key}
-            aria-selected=${String(this.selected.includes(key))}
-            @click=${() => (this.selected = [key])}
-          >
-            ${columns.map(
-              (c) =>
-                html`<td>
-                  <input
-                    aria-label="${c} of ${key}"
-                    .value=${warOrgChartText(row[c])}
-                    @change=${(e: Event) =>
-                      this.editCell(
-                        key,
-                        c,
-                        (e.target as HTMLInputElement).value,
-                      )}
-                  />
-                </td>`,
-            )}
-          </tr>`;
-        })}
-      </tbody>
-    </table>`;
-  }
-
   override render() {
     const chart = super.render();
     return this.tableView
-      ? html`<div class="org-split">${chart}${this.tablePanel()}</div>`
+      ? html`<div class="org-split">
+          ${chart}${this.renderFeature('table')}
+        </div>`
       : chart;
   }
 
