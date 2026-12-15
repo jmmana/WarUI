@@ -514,16 +514,6 @@ export const pivotGridStyles = [
     .context-menu button:focus-visible {
       background: color-mix(in srgb, var(--_accent) 18%, transparent);
     }
-    .tip {
-      position: fixed;
-      z-index: 30;
-      padding: 0.25rem 0.5rem;
-      background: var(--_text);
-      color: var(--_surface);
-      border-radius: 0.25rem;
-      inset-block-end: 1rem;
-      inset-inline-start: 1rem;
-    }
     .breadcrumb {
       padding: 0.25rem 0.5rem;
     }

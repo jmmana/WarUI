@@ -767,6 +767,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    tooltip: {
+      props: ['tooltip'],
+      load: () => import('./features/tooltip.js'),
+    },
     drillThrough: {
       props: ['drillThroughOptions'],
       load: () => import('./features/drill-through.js'),
@@ -5455,8 +5459,6 @@ export class WarPivotGrid extends WarElement {
   private anchor: { r: number; c: number } | undefined;
   private ranges: WarPivotGridRange[] = [];
   private menu: MenuState | undefined;
-  private tip: { text: string; x: number; y: number } | undefined;
-  private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private drill: WarPivotGridDrillState | undefined;
   private drillAbort: AbortController | undefined;
   private focusPath: readonly string[] = [];
@@ -5643,29 +5645,18 @@ export class WarPivotGrid extends WarElement {
     if (t) this.showTip(t, 0, 0);
   }
 
-  private showTip(t: WarPivotGridCellTarget, x: number, y: number): void {
-    const o = this.tooltip;
-    if (!o?.enabled) return;
-    clearTimeout(this.tipTimer);
-    this.tipTimer = setTimeout(() => {
-      let text = o.template ? o.template(t) : `${t.formatted ?? ''}`;
-      if (o.showRecordCount && (t.area === 'data' || t.area === 'total'))
-        text += ` (${this.getCellRecords(t.rowPath, t.colPath).length} records)`;
-      const detail = { target: t, text };
-      if (!this.emit('tooltip-showing', detail, { cancelable: true })) return;
-      this.tip = { text: detail.text, x, y };
-      this.requestUpdate();
-    }, o.showDelay ?? 0);
+  private showTip(target: WarPivotGridCellTarget, x: number, y: number): void {
+    this.feature<typeof import('./features/tooltip.js')>('tooltip')?.show(
+      this,
+      target,
+      x,
+      y,
+      (detail) => this.emit('tooltip-showing', detail, { cancelable: true }),
+    );
   }
 
   private hideTip(): void {
-    clearTimeout(this.tipTimer);
-    if (!this.tip) return;
-    const o = this.tooltip;
-    this.tipTimer = setTimeout(() => {
-      this.tip = undefined;
-      this.requestUpdate();
-    }, o?.hideDelay ?? 0);
+    this.feature<typeof import('./features/tooltip.js')>('tooltip')?.hide(this);
   }
 
   // selection
@@ -5830,10 +5821,9 @@ export class WarPivotGrid extends WarElement {
     if (this.a11yCtl.onKey(e)) return;
     if (e.key === 'Escape') {
       this.closeContextMenu();
-      if (this.tip) {
-        this.tip = undefined;
-        this.requestUpdate();
-      }
+      this.feature<typeof import('./features/tooltip.js')>('tooltip')?.clear(
+        this,
+      );
       return;
     }
     if ((this.selection?.mode ?? 'none') === 'none' || !this.drawn.length)
@@ -6656,7 +6646,7 @@ export class WarPivotGrid extends WarElement {
             () => this.closeContextMenu(),
           )
         : nothing
-    }${this.tip ? html`<div class="tip" role="tooltip" data-x=${this.tip.x} data-y=${this.tip.y}>${this.tip.text}</div>` : nothing}`;
+    }${this.renderFeature('tooltip')}`;
   }
 
   // ------------------------------------------------- format features (A06)
