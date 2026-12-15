@@ -66,8 +66,6 @@ import {
   type ColumnGroupsModel,
   type WarGridColumnGroups,
 } from './element-column-groups.js';
-import { mountElementServerBlocks } from './element-server-blocks.js';
-import { wrapServerData } from './element-server-extras.js';
 import {
   type ElementChanges,
   type WarGridChanges,
@@ -1775,9 +1773,23 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
+      const loadedServer = serverParts;
+      if (!loadedServer) {
+        void Promise.all([
+          import('./element-server-blocks.js'),
+          import('./element-server-extras.js'),
+        ]).then(
+          ([blocksPart, extrasPart]) => {
+            serverParts = { blocks: blocksPart, extras: extrasPart };
+            if (this.remoteData && this.current) this.remount();
+          },
+          (error: unknown) => this.fail(error),
+        );
+        return;
+      }
       let failure: unknown;
       let shown = this.pageAt;
-      const extras = wrapServerData(this.remoteData!, view.element, () =>
+      const extras = loadedServer.extras.wrapServerData(this.remoteData!, view.element, () =>
         this.activeLocale(),
       );
       const data = extras.data;
@@ -1816,7 +1828,7 @@ function createClass(): CustomElementConstructor {
         },
       };
       const server: ElementServer = blocks
-        ? mountElementServerBlocks<Row>(grid, view, options)
+        ? loadedServer.blocks.mountElementServerBlocks<Row>(grid, view, options)
         : mountElementServer<Row>(grid, view.element, options);
       this.server = server;
       const pager = blocks ? undefined : this.drawPager(view, server.query);
@@ -2791,12 +2803,16 @@ const features: {
   tree?: typeof import('./element-tree.js');
   spreadsheet?: typeof import('./element-spreadsheet.js');
   sync?: typeof import('./element-sync.js');
+  serverBlocks?: typeof import('./element-server-blocks.js');
+  serverExtras?: typeof import('./element-server-extras.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
 export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
   if (loaded.grouping) groupingModule = loaded.grouping;
+  if (loaded.serverBlocks && loaded.serverExtras)
+    serverParts = { blocks: loaded.serverBlocks, extras: loaded.serverExtras };
   if (loaded.sync) syncModule = loaded.sync;
   if (loaded.tree) treeModule = loaded.tree;
   if (loaded.spreadsheet) sheetModule = loaded.spreadsheet;
@@ -2806,6 +2822,12 @@ let groupingModule: typeof import('./element-grouping.js') | undefined;
 let treeModule: typeof import('./element-tree.js') | undefined;
 let sheetModule: typeof import('./element-spreadsheet.js') | undefined;
 let syncModule: typeof import('./element-sync.js') | undefined;
+let serverParts:
+  | {
+      blocks: typeof import('./element-server-blocks.js');
+      extras: typeof import('./element-server-extras.js');
+    }
+  | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 
