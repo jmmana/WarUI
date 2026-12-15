@@ -2,14 +2,16 @@ import { css, html, nothing, render, unsafeCSS, type PropertyValues } from 'lit'
 import { palettes } from '@warlockcode/warui-themes';
 import {
   detectDirection,
-  Messages,
-  normalizeDigits,
   resolveDirection,
   resolveLocale,
+} from '@warlockcode/warui-core/i18n/locale';
+import {
+  Messages,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';

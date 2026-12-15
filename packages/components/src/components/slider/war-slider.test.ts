@@ -48,8 +48,8 @@ import {
   bindWarSliderFormControl,
   bindWarSliderStore,
   createWarSliderHookFormBinding,
-  loadWarSlider,
 } from './slider-integrations.js';
+import { loadWarSlider } from './slider-loader.js';
 import {
   abbreviateSliderLabel,
   compareSliderLabels,

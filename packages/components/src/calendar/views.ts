@@ -1,4 +1,5 @@
-import { addUnits, monthGrid, wallParts } from '@warlockcode/warui-core';
+import { addUnits, monthGrid } from '@warlockcode/warui-core/datetime/period';
+import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import {
   columnDays,
   effectiveHidden,

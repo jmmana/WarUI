@@ -1,9 +1,5 @@
-import {
-  formatDate,
-  formatRelativeTime,
-  resolveDirection,
-  resolveLocale,
-} from '@warlockcode/warui-core';
+import { formatDate, formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import {
   emptyStateMessage,
   localizedNumber,

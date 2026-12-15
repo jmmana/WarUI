@@ -1,9 +1,5 @@
-import {
-  formatTokens,
-  monthNames,
-  parseTokens,
-  type DateTimeConfig,
-} from '@warlockcode/warui-core';
+import { formatTokens, monthNames, parseTokens } from '@warlockcode/warui-core/datetime/format';
+import { type DateTimeConfig } from '@warlockcode/warui-core/datetime/model';
 
 const NUMERIC: Record<string, number> = {
   yyyy: 4,

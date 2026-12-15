@@ -17,7 +17,8 @@ import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr, toneStyles } from '../../base/variants.js';
 import { isValidColor } from '../badge/war-badge.js';
 import { safeUrl } from '../chip/war-chip.js';
-import { Messages, resolveLocale } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { abbreviateLocaleLabel, formatLocaleDate, formatLocaleNumber, pseudoLocalize, sortLocaleLabels, textDirection } from './avatar-locale.js';
 import {
   RESOLVER_TTL_MS,

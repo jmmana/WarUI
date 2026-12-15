@@ -1,10 +1,6 @@
-import {
-  formatNumber,
-  normalizeDigits,
-  validateMessage,
-  type Message,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { validateMessage, type Message, type MessageValues } from '@warlockcode/warui-core';
 
 export const TEXT_AREA_BIDI_MODES = ['isolate', 'plaintext', 'none'] as const;
 export type WarTextAreaBidi = (typeof TEXT_AREA_BIDI_MODES)[number];

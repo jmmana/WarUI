@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DockLayout } from '@warlockcode/warui-core';
+import type { DockLayout } from '@warlockcode/warui-core/dock/layout';
 import './war-dock-manager.js';
 import type { WarDockManager } from './war-dock-manager.js';
 

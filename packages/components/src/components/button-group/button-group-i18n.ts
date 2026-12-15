@@ -1,10 +1,6 @@
-import {
-  formatMessage,
-  normalizeDigits,
-  resolveLocale,
-  validateMessage,
-  type Message,
-} from '@warlockcode/warui-core';
+import { formatMessage, validateMessage, type Message } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 
 /** Writing modes supported by `war-button-group` for horizontal and vertical scripts. */
 export const BUTTON_GROUP_WRITING_MODES = [

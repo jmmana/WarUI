@@ -1,4 +1,4 @@
-import { VirtualAxis } from '@warlockcode/warui-core';
+import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 
 /** The position cache used by a scroller. */
 export type WarVirtualScrollerCache = 'fenwick' | 'prefix';

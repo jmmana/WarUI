@@ -1,4 +1,5 @@
-import { formatNumber, resolveLocale } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 
 /** Built-in text of the stack: count announcements, the empty message and the optional group label. */
 export interface WarStackStrings {

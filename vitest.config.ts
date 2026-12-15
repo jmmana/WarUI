@@ -39,6 +39,9 @@ const packageAliases: Record<string, Record<string, string>> = {
     '@warlockcode/warui-core/i18n/messages': fileURLToPath(
       new URL('./packages/core/src/i18n/messages', import.meta.url),
     ),
+    '@warlockcode/warui-core/': fileURLToPath(
+      new URL('./packages/core/src/', import.meta.url),
+    ),
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -59,6 +62,9 @@ const packageAliases: Record<string, Record<string, string>> = {
     // Before the package alias, which would also capture this subpath.
     '@warlockcode/warui-core/i18n/messages': fileURLToPath(
       new URL('./packages/core/src/i18n/messages', import.meta.url),
+    ),
+    '@warlockcode/warui-core/': fileURLToPath(
+      new URL('./packages/core/src/', import.meta.url),
     ),
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),

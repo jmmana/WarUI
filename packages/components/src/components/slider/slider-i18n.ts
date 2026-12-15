@@ -1,12 +1,12 @@
 import {
   formatMessage,
-  formatNumber,
-  resolveLocale,
   validateMessage,
   type Message,
   type MessageCatalog,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 
 export { pseudoLocalizeText } from '../../base/pseudo-localize.js';
 

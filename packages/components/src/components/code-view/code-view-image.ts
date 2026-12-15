@@ -2,7 +2,7 @@
  * Optional image export (CODEV-A15-F12), loaded with `import()` the first time it is needed. It draws the
  * visible code to a canvas with the colours the viewer shows right now and makes no network request.
  */
-import type { codeView } from '@warlockcode/warui-core';
+import type * as codeView from '@warlockcode/warui-core/code-view';
 
 type Token = codeView.CodeToken;
 

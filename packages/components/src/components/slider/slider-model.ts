@@ -1,4 +1,4 @@
-import { normalizeDigits } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import {
   getSharedDateTimeFormatter,
   getSharedNumberFormatter,

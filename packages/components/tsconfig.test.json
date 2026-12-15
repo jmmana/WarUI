@@ -8,6 +8,9 @@
       "@warlockcode/warui-core": [
         "../core/src/index.ts"
       ],
+      "@warlockcode/warui-core/*": [
+        "../core/src/*"
+      ],
       "@warlockcode/warui-core/i18n/messages/*": [
         "../core/src/i18n/messages/*"
       ],

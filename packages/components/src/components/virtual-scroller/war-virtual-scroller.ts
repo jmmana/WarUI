@@ -2,7 +2,7 @@ import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { VirtualAxis } from '@warlockcode/warui-core';
+import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import { virtualScrollerSkinStyles } from './virtual-scroller-skin.js';
 import * as theming from './virtual-scroller-theme.js';

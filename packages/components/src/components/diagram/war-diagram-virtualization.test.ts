@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
-import { createDiagramModel, createErTableNode } from '@warlockcode/warui-core';
+import { createDiagramModel } from '@warlockcode/warui-core/diagram/model';
+import { createErTableNode } from '@warlockcode/warui-core/diagram/er';
 import { WarDiagram } from './war-diagram.js';
 
 /** 200 tables of 15 columns: 3,000 columns, as in the ChatWithData schemas. */

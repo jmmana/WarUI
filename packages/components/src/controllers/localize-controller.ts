@@ -1,10 +1,6 @@
 import { type ReactiveController } from 'lit';
-import {
-  Messages,
-  resolveDirection,
-  resolveLocale,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { type ControllerHost } from './focus-utils.js';
 
 const sharedMessages = new Messages();

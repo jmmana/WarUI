@@ -9,12 +9,14 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   Messages,
   formatMessage as intlFormatMessage,
-  formatNumber as intlFormatNumber,
-  formatRelativeTime as intlFormatRelativeTime,
-  normalizeDigits,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import {
+  formatNumber as intlFormatNumber,
+  formatRelativeTime as intlFormatRelativeTime,
+} from '@warlockcode/warui-core/i18n/formatters';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { defineWarElement } from '../../base/registration.js';
 import {
   WAR_APPEARANCES,

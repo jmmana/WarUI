@@ -1,7 +1,5 @@
-import {
-  resolveDirection,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
+import { type MessageValues } from '@warlockcode/warui-core';
 import {
   abbreviateLabel,
   arrowMove,

@@ -1,5 +1,5 @@
 import { css, unsafeCSS } from 'lit';
-import { codeView } from '@warlockcode/warui-core';
+import * as codeView from '@warlockcode/warui-core/code-view';
 import { tokenStyles } from './code-view-theme.js';
 
 const tokenRules = codeView.tokenCategories
