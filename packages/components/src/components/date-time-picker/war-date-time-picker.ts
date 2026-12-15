@@ -123,7 +123,6 @@ import {
   type PickerCapabilities,
 } from './range-more.js';
 import { extraPickerStyles } from './more-styles.js';
-import { ZoneController } from './zones-ui.js';
 import {
   EventHub,
   summarizeValidity,
@@ -139,7 +138,6 @@ import type {
   WarDateTimePickerZoneProvider,
   ZoneMessageKey,
 } from './zones.js';
-import { expressInstant } from './zones.js';
 import {
   durationLabel,
   minutesOf,
@@ -479,6 +477,28 @@ function durationAsMinutes(
  */
 export class WarDateTimePicker extends WarElement {
   static readonly formAssociated = true;
+
+  /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
+  static override features = {
+    zones: {
+      props: [
+        'displayTimeZone',
+        'valueTimeZone',
+        'valueMode',
+        'showOffsetLabel',
+        'offsetLabelFormat',
+        'showZoneSelector',
+        'zoneChangePolicy',
+        'allowZoneInInput',
+        'timeZoneProvider',
+        'showZoneBadge',
+        'timeZoneFallback',
+        'gapPolicy',
+        'overlapPolicy',
+      ],
+      load: () => import('./features/zones.js'),
+    },
+  };
   static override properties = {
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },
@@ -1840,25 +1860,30 @@ export class WarDateTimePicker extends WarElement {
     Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   /** The IANA zone dates are shown in, after aliases and the fallback. */
   get resolvedDisplayTimeZone(): string {
-    return this.zones.displayZone();
+    return this.zones?.displayZone() ?? this.timeZone;
   }
   /** The offset (minutes) kept from the inbound value in `offset` mode. */
   get preservedOffset(): number | null {
-    return this.zones.preservedOffset;
+    return this.zones?.preservedOffset ?? null;
   }
   /** Commits a wall-clock time in the display zone under `gapPolicy` and `overlapPolicy`. */
   pickWallTime(wall: number): void {
-    this.zones.pickWall(wall);
+    this.zones?.pickWall(wall);
   }
   /** Answers the repeated-time prompt of `overlapPolicy="prompt"`. */
   chooseOverlap(which: 'earlier' | 'later'): void {
-    this.zones.choose(which);
+    this.zones?.choose(which);
   }
   setZoneInstant(instant: number, overlap?: 'earlier' | 'later'): void {
     const current = this.value ?? this.model?.getValue();
+    const express =
+      this.feature<typeof import('./features/zones.js')>('zones')
+        ?.expressInstant;
     const raw =
       this.valueType === 'iso' || typeof current === 'string'
-        ? expressInstant(instant, { mode: 'utc' })
+        ? express
+          ? express(instant, { mode: 'utc' })
+          : new Date(instant).toISOString()
         : this.valueType === 'epoch' || typeof current === 'number'
           ? instant
           : new Date(instant);
@@ -1878,9 +1903,14 @@ export class WarDateTimePicker extends WarElement {
   zoneInstant(): number | null {
     return this.model?.ms ?? null;
   }
-  protected readonly zones = new ZoneController(this, (name, detail) =>
-    this.emit(name, detail),
-  );
+  protected get zones() {
+    return this.feature<typeof import('./features/zones.js')>(
+      'zones',
+    )?.controllerFor(this);
+  }
+  protected syncZoneConfig(): void {
+    this.model?.update(this.config());
+  }
   declare parsePreview: boolean | undefined;
   declare popupOffset: number | undefined;
   declare keepOnOutside: boolean | undefined;
@@ -5800,7 +5830,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private config(): DateTimeConfig {
-    this.zones.capture(this.value ?? this.defaultValue);
+    this.zones?.capture(this.value ?? this.defaultValue);
     const plain = this.plainValues;
     const valueType: ValueType | 'auto' =
       plain && this.mode === 'date'
@@ -5821,7 +5851,7 @@ export class WarDateTimePicker extends WarElement {
         ? 'UTC'
         : this.displayTimeZone === undefined
           ? this.timeZone
-          : this.zones.displayZone(),
+          : (this.zones?.displayZone() ?? this.timeZone),
       required: this.required,
       normalizeOnReceive: this.normalizeOnReceive,
       preserveTimeOnDateChange: this.preserveTimeOnDateChange,
@@ -5905,7 +5935,7 @@ export class WarDateTimePicker extends WarElement {
             ? this.formatMs(this.model.displayMs)
             : undefined,
           validity: this.model?.validity,
-          ...this.zones.detail(this.model?.ms ?? null),
+          ...(this.zones?.detail(this.model?.ms ?? null) ?? {}),
         });
       },
       onInvalid: (d) => this.emit('invalid', d),
@@ -6676,7 +6706,7 @@ export class WarDateTimePicker extends WarElement {
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
     )
-      this.zones.changed(changed.get('displayTimeZone'));
+      this.zones?.changed(changed.get('displayTimeZone'));
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.syncTimeSlots(changed);
     this.timeCheck.run(
@@ -7506,7 +7536,7 @@ export class WarDateTimePicker extends WarElement {
   private parseText(
     text: string,
   ): { wall: number } | { reason: InvalidReason } | 'empty' {
-    const typed = this.zones.convertTyped(text);
+    const typed = this.zones?.convertTyped(text) ?? { text, shift: undefined };
     const parsed = this.parseTextBase(typed.text);
     if (typed.shift && parsed !== 'empty' && 'wall' in parsed)
       return { wall: typed.shift(parsed.wall) };
@@ -11391,7 +11421,7 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${this.zones.render()} ${this.renderComparison()} ${error}
+      ${this.renderFeature('zones')} ${this.renderComparison()} ${error}
       ${this.renderAsyncStatus()} ${live}`;
     if (!popup)
       return html`<div
