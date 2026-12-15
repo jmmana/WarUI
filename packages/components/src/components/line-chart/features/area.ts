@@ -1,26 +1,50 @@
-/* eslint-disable */
-// @ts-nocheck
 import { nothing, svg } from 'lit';
-import { readField, toNumber, valueStops } from '../line-chart-core.js';
+import {
+  readField,
+  toNumber,
+  valueStops,
+  type Domain,
+  type Resolved,
+  type ResolvedSeries,
+  type XY,
+} from '../line-chart-core.js';
 import {
   areaBaseline,
   areaPath,
   bandEdges,
   signedPolygons,
+  type LineBand,
 } from '../line-chart-area.js';
 
+/** What the area module reads from the chart. */
+export interface AreaHost {
+  resolved: Resolved;
+}
+
+/** The chart's drawing helpers for one series. */
+export interface FillContext {
+  mk: (vals: readonly (number | null | undefined)[]) => (XY | null)[];
+  topPts: (XY | null)[];
+  tops: Map<string, (number | null)[]>;
+  gid: string;
+  dom: Domain;
+  at: (value: number) => number;
+  top: number;
+  ph: number;
+}
+
 /** The edges of a band, read from the series datums. */
-export function bandOf(host: any, s: any, b: any) {
+export function bandOf(host: AreaHost, s: ResolvedSeries, b: LineBand) {
   return bandEdges(
     b,
-    s.points.map((p: any) => p?.datum),
-    (d: any, field: any) => toNumber(readField(d, field)),
-    s.points.map((p: any) => p?.value ?? null),
+    s.points.map((p) => p?.datum),
+    (d: unknown, field: string) => toNumber(readField(d, field)),
+    s.points.map((p) => p?.value ?? null),
   );
 }
 
 /** Values the area baselines and bands add to the value domain. */
-export function domainValues(host: any, s: any, values: number[]): void {
+export function domainValues(host: AreaHost, s: ResolvedSeries, values: number[]): void {
   if (s.area && (s.area.baseline === undefined || s.area.baseline === 'zero'))
     values.push(0);
   if (typeof s.area?.baseline === 'number') values.push(s.area.baseline);
@@ -32,10 +56,10 @@ export function domainValues(host: any, s: any, values: number[]): void {
 
 /** The area and band paths of one series on one layer. */
 export function fills(
-  host: any,
-  s: any,
+  host: AreaHost,
+  s: ResolvedSeries,
   layer: 'below' | 'above',
-  c: any,
+  c: FillContext,
 ): unknown[] {
   const { mk, topPts, tops, gid, dom, at, top, ph } = c;
   const parts: unknown[] = [];
@@ -113,7 +137,7 @@ export function fills(
   }
   if (layer === 'below')
     for (const [bi, b] of s.bands.entries()) {
-      const e = host.bandOf(s, b);
+      const e = bandOf(host, s, b);
       const d = areaPath(
         mk(e.high),
         mk(e.low),

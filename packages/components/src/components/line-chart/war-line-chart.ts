@@ -289,7 +289,8 @@ export class WarLineChart extends WarElement {
   declare private active: number | undefined;
 
   private readonly localize = new LocalizeController(this);
-  private resolved: Resolved = {
+  /** @internal */
+  resolved: Resolved = {
     categories: [],
     series: [],
     issues: [],
