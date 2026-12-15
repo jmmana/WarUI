@@ -3,13 +3,14 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
+  createPackerWorker,
   pack,
   resolveTracks,
   type WarMasonryPackItem,
   type WarMasonryPackReply,
   type WarMasonryPackOptions,
   type WarMasonryWorkerLike,
-} from './masonry-pack.js';
+} from './masonry-model.js';
 import { masonryStyles } from './masonry-styles.js';
 import {
   detectScriptLanguage,
@@ -306,7 +307,6 @@ export class WarMasonry extends WarKitElement {
   private lengths: number[] = [];
   private job = 0;
   private ownWorker: WarMasonryWorkerLike | null = null;
-  private workerLoading = false;
   private workerKey = '';
   private workerResult: {
     key: string;
@@ -972,14 +972,7 @@ export class WarMasonry extends WarKitElement {
 
   private acquireWorker(): WarMasonryWorkerLike | null {
     if (this.packerWorker) return this.packerWorker;
-    if (!this.ownWorker && !this.workerLoading) {
-      this.workerLoading = true;
-      void import('./masonry-worker.js').then((m) => {
-        if (!this.useWorker) return;
-        this.ownWorker = m.createPackerWorker();
-        if (this.ownWorker) this.layout();
-      });
-    }
+    this.ownWorker ??= createPackerWorker();
     return this.ownWorker;
   }
 
