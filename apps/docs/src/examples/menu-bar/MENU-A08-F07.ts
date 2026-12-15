@@ -7,9 +7,9 @@ export default warMenuBarExample(
   {
     setup: ({ bar, stage, log, button }) => {
       bar.brand = '#6a1b9a';
-      void bar.getBrandReport().then((r) => log('brand ok: ' + r?.ok));
+      log('brand ok: ' + bar.brandReport?.ok);
       void stage;
     },
-    code: "bar.brand = '#6a1b9a';\nlog('brand ok: ' + (await bar.getBrandReport())?.ok);",
+    code: "bar.brand = '#6a1b9a';\nlog('brand ok: ' + bar.brandReport?.ok);",
   },
 );

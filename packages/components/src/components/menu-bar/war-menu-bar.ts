@@ -14,8 +14,13 @@ import type {
   WarContextMenu,
   WarContextMenuItem,
 } from '../context-menu/war-context-menu.js';
-import type * as Theming from './features/theming.js';
-import type { MenuBarPaletteReport } from './menu-bar-theme.js';
+import {
+  createMenuBarTheme,
+  menuBarPaletteTokens,
+  parseMenuBarBrand,
+  resolveMenuBarPalette,
+  type MenuBarPaletteReport,
+} from './menu-bar-theme.js';
 import { matchesShortcut, shortcutLabel } from '../dropdown/dropdown-model.js';
 import {
   popoverFormatters,
@@ -80,10 +85,6 @@ export class WarMenuBar extends WarElement {
     menus: {
       props: { items: undefined },
       load: () => import('./features/menus.js'),
-    },
-    theming: {
-      props: { brand: '', palette: '' },
-      load: () => import('./features/theming.js'),
     },
   };
 
@@ -493,32 +494,66 @@ export class WarMenuBar extends WarElement {
     });
   }
 
+  #themeTokens: string[] = [];
+  #themeKey = '';
+  #brandResult?: { ok: boolean; contrast: ContrastCheck[]; error?: string };
+  #paletteReport?: MenuBarPaletteReport;
   private lastPointer: 'touch' | 'pointer' = 'pointer';
   private swipe?: { x: number; y: number; edge: boolean; id: number };
 
   /** Contrast report of the current `brand`, or the reason it is invalid. */
-  async getBrandReport(): Promise<
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
-  > {
-    return (await this.loadFeatureNow<typeof Theming>('theming'))?.brandReport(
-      this,
-    );
+  get brandReport():
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+    this.#applyTheme();
+    return this.#brandResult;
   }
 
   /** How readable the palette accent is on the page. */
-  async getPaletteReport(): Promise<MenuBarPaletteReport | undefined> {
-    return (await this.loadFeatureNow<typeof Theming>('theming'))?.paletteReport(
-      this,
-    );
+  get paletteReport(): MenuBarPaletteReport | undefined {
+    this.#applyTheme();
+    return this.#paletteReport;
   }
 
   /** Brand tokens as a stylesheet block to paste. */
-  async getBrandTokensCss(): Promise<string> {
-    return (
-      (await this.loadFeatureNow<typeof Theming>('theming'))?.brandTokensCss(
-        this,
-      ) ?? ''
-    );
+  get brandTokensCss(): string {
+    const brand = parseMenuBarBrand(this.brand);
+    return brand ? createMenuBarTheme(brand).css(':root') : '';
+  }
+
+  #applyTheme(): void {
+    const key = `${this.brand}|${this.palette}`;
+    if (key === this.#themeKey) return;
+    this.#themeKey = key;
+    for (const name of this.#themeTokens) this.style.removeProperty(name);
+    this.#themeTokens = [];
+    this.#brandResult = undefined;
+    this.#paletteReport = undefined;
+    const write = (tokens: Record<string, string>) => {
+      for (const [name, value] of Object.entries(tokens)) {
+        this.style.setProperty(name, value);
+        this.#themeTokens.push(name);
+      }
+    };
+    const palette = resolveMenuBarPalette(this.palette);
+    if (palette) {
+      const out = menuBarPaletteTokens(palette);
+      write(out.tokens);
+      this.#paletteReport = out.report;
+    }
+    if (!this.brand) return;
+    try {
+      const brand = parseMenuBarBrand(this.brand);
+      if (!brand) throw new TypeError('Invalid brand');
+      const theme = createMenuBarTheme(brand);
+      write(theme.tokens);
+      this.#brandResult = { ok: theme.ok, contrast: theme.contrast };
+    } catch (error) {
+      this.#brandResult = {
+        ok: false,
+        contrast: [],
+        error: (error as Error).message,
+      };
+    }
   }
 
   /** The input type in use: the override, or what the last interaction came from. */
@@ -882,7 +917,7 @@ export class WarMenuBar extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     this.renders++;
-    this.feature<typeof Theming>('theming')?.applyTheme(this);
+    this.#applyTheme();
     if (changed.has('items')) {
       this.widths.clear();
       this.hiddenCount = 0;
