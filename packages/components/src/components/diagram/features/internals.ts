@@ -1,6 +1,12 @@
-import type { DiagramModel, DiagramNode, DiagramPoint } from '@warlockcode/warui-core/diagram/model';
+import type {
+  DiagramModel,
+  DiagramPoint,
+} from '@warlockcode/warui-core/diagram/model';
 import type { DiagramRoute } from '@warlockcode/warui-core/diagram/edges';
-import type { ErCardinality, ErColumn } from '@warlockcode/warui-core/diagram/er';
+import type {
+  ErCardinality,
+  ErColumn,
+} from '@warlockcode/warui-core/diagram/er';
 import type { DiagramExtras } from '../war-diagram-extras.js';
 
 export type ErEditorState =

@@ -35,11 +35,13 @@ export function render(host: WarDiagram, slot?: string) {
       />
     </label>
     <span class="find-count" aria-live="polite"
-      >${total
-        ? self.extras.t('find.count', { index: self.findIndex + 1, total })
-        : self.findQuery
-          ? self.extras.t('find.count', { index: 0, total: 0 })
-          : ''}</span
+      >${
+        total
+          ? self.extras.t('find.count', { index: self.findIndex + 1, total })
+          : self.findQuery
+            ? self.extras.t('find.count', { index: 0, total: 0 })
+            : ''
+      }</span
     >
     <button
       type="button"

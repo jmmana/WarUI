@@ -12,7 +12,10 @@ import {
   erColumnsOf as erColumnsOfNode,
   type ErCardinality,
 } from '@warlockcode/warui-core/diagram/er';
-import type { DiagramNode, DiagramPoint } from '@warlockcode/warui-core/diagram/model';
+import type {
+  DiagramNode,
+  DiagramPoint,
+} from '@warlockcode/warui-core/diagram/model';
 import type { WarDiagram } from '../war-diagram.js';
 import type { DiagramInternals } from './internals.js';
 
@@ -226,10 +229,7 @@ export function render(host: WarDiagram, slot?: string) {
     >
       Down
     </button>
-    <button
-      type="button"
-      @click=${() => self.removeColumn(node.id, column.id)}
-    >
+    <button type="button" @click=${() => self.removeColumn(node.id, column.id)}>
       Remove
     </button>
     <button type="button" @click=${close}>Close</button>
