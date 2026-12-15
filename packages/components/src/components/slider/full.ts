@@ -1,0 +1,21 @@
+/**
+ * WarSlider with every feature loaded synchronously: for server rendering,
+ * preloading, and tests that want no asynchronous step.
+ */
+import { provideFeatures } from '../../base/features.js';
+import { WarSlider } from './war-slider.js';
+import * as keyboardAlternatives from './features/keyboard-alternatives.js';
+import * as presets from './features/presets.js';
+import * as rating from './features/rating.js';
+import * as speed from './features/speed.js';
+import * as zoom from './features/zoom.js';
+
+provideFeatures(WarSlider, {
+  keyboardAlternatives,
+  presets,
+  rating,
+  speed,
+  zoom,
+});
+
+export * from './war-slider.js';

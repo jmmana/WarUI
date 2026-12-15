@@ -778,6 +778,29 @@ export class WarSlider extends WarElement {
   /** Exports base and slider design tokens as plain CSS text. */
   static readonly exportTokens = exportSliderTokens;
 
+  static override features = {
+    speed: {
+      props: { speed: false },
+      load: () => import('./features/speed.js'),
+    },
+    rating: {
+      props: { rating: false },
+      load: () => import('./features/rating.js'),
+    },
+    zoom: {
+      props: { zoom: false },
+      load: () => import('./features/zoom.js'),
+    },
+    presets: {
+      props: { presets: null },
+      load: () => import('./features/presets.js'),
+    },
+    keyboardAlternatives: {
+      props: { keyboardAlternatives: false, showKeymap: false },
+      load: () => import('./features/keyboard-alternatives.js'),
+    },
+  };
+
   static override properties = {
     value: {},
     defaultValue: { attribute: 'default-value' },
@@ -13662,93 +13685,15 @@ export class WarSlider extends WarElement {
                 </div>`
               : nothing;
 
-          const speedBlock = this.speed
-            ? (() => {
-                const sCfg = this.effectiveSpeedConfig;
-                const currentSpeed = this.speedPaused ? 0 : this.internalRaw;
-                const isPaused = this.speedPaused || currentSpeed <= 0;
-                const isReduced =
-                  this.motion === 'reduce' ||
-                  (this.motion !== 'full' &&
-                    sCfg.respectReducedMotion &&
-                    this.reducedMotion);
-                const animDur =
-                  !isPaused && currentSpeed > 0
-                    ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
-                    : '1s';
-                speedDurations.push(animDur);
-                return html`<div
-                  class="speed-controls"
-                  part="speed-presets"
-                  role="group"
-                  aria-label=${accessibleName}
-                >
-                  ${sCfg.presets.map((p) => {
-                    const active =
-                      !isPaused && Math.abs(p.value - this.internalRaw) < 1e-6;
-                    return html`<button
-                      type="button"
-                      class="speed-btn"
-                      part="speed-preset"
-                      aria-pressed=${active ? 'true' : 'false'}
-                      ?data-active=${active}
-                      ?disabled=${this.isInteractionLocked}
-                      @click=${() => {
-                        this.speedPaused = false;
-                        this.applyRawChange(p.value, {
-                          programmatic: false,
-                          source: 'user',
-                          cause: 'preset',
-                          emitInput: true,
-                          emitChange: true,
-                        });
-                      }}
-                    >
-                      ${p.label}
-                    </button>`;
-                  })}
-                  ${sCfg.allowPause
-                    ? html`<button
-                        type="button"
-                        class="action-btn"
-                        part="speed-pause"
-                        aria-pressed=${isPaused ? 'true' : 'false'}
-                        ?disabled=${this.isInteractionLocked}
-                        @click=${() => this.togglePause()}
-                      >
-                        ${isPaused
-                          ? this.message('sliderSpeedResume')
-                          : this.message('sliderSpeedPause')}
-                      </button>`
-                    : nothing}
-                  <button
-                    type="button"
-                    class="action-btn"
-                    part="speed-reset"
-                    ?disabled=${this.isInteractionLocked}
-                    @click=${() => this.resetSpeed()}
-                  >
-                    ${this.message('sliderResetButton')}
-                  </button>
-                  <span
-                    class="speed-preview"
-                    part="speed-preview"
-                    ?data-paused=${isPaused}
-                    ?data-reduced-motion=${isReduced}
-                  >
-                    <span class="speed-dot" aria-hidden="true"></span>
-                    <span
-                      >${isReduced
-                        ? this.message('sliderReducedMotion')
-                        : formatSpeedValue(
-                            currentSpeed,
-                            this.message('sliderSpeedPaused'),
-                          )}</span
-                    >
-                  </span>
-                </div>`;
-              })()
-            : nothing;
+          const speedFeat = this.feature<typeof import('./features/speed.js')>(
+            'speed',
+          );
+          const speedResult =
+            this.speed && speedFeat
+              ? speedFeat.renderSpeed(this, accessibleName)
+              : null;
+          if (speedResult) speedDurations.push(speedResult.speedDur);
+          const speedBlock = speedResult ? speedResult.node : nothing;
 
           this.pendingShadowStyles = {
             trackTouchAction,
@@ -13778,83 +13723,15 @@ export class WarSlider extends WarElement {
             ${stopsBlock}
             ${labelPos === 'bottom' ? headerNode : nothing}
             ${this.rating
-              ? (() => {
-                  const rStops = this.normalizedRatingStops;
-                  return html`<div
-                    class="rating-stops"
-                    part="rating-stops"
-                    role="group"
-                    aria-label=${accessibleName}
-                  >
-                    ${rStops.map((stop, idx) => {
-                      const active =
-                        !this.isNeutralUntouched &&
-                        Math.abs(stop.value - this.internalRaw) < 1e-6;
-                      return html`<button
-                        type="button"
-                        class="rating-stop"
-                        part="rating-stop"
-                        aria-pressed=${active ? 'true' : 'false'}
-                        aria-posinset=${idx + 1}
-                        aria-setsize=${rStops.length}
-                        ?data-active=${active}
-                        ?disabled=${this.isInteractionLocked}
-                        @click=${() => this.selectRatingStop(stop.value)}
-                      >
-                        ${stop.emoji
-                          ? html`<span aria-hidden="true">${stop.emoji} </span>`
-                          : nothing}
-                        <span>${stop.label}</span>
-                      </button>`;
-                    })}
-                    ${this.neutralStart && !this.isNeutralUntouched
-                      ? html`<button
-                          type="button"
-                          class="action-btn"
-                          part="rating-clear"
-                          ?disabled=${this.isInteractionLocked}
-                          @click=${() => this.clearRating()}
-                        >
-                          ${this.message('sliderRatingClear')}
-                        </button>`
-                      : nothing}
-                  </div>`;
-                })()
+              ? (this.feature<typeof import('./features/rating.js')>(
+                  'rating',
+                )?.renderRating(this, accessibleName) ?? nothing)
               : nothing}
 
             ${this.zoom
-              ? (() => {
-                  const zCfg = resolveZoomConfig(
-                    this.zoom,
-                    min,
-                    max,
-                    this.resolveDefaultRaw(),
-                  );
-                  return html`<div class="zoom-controls" part="zoom-controls">
-                    ${zCfg.showFit
-                      ? html`<button
-                          type="button"
-                          class="action-btn"
-                          part="zoom-fit"
-                          ?disabled=${this.isInteractionLocked}
-                          @click=${() => this.fitZoom()}
-                        >
-                          ${this.message('sliderZoomFit')}
-                        </button>`
-                      : nothing}
-                    ${zCfg.showReset
-                      ? html`<button
-                          type="button"
-                          class="action-btn"
-                          part="zoom-reset"
-                          ?disabled=${this.isInteractionLocked}
-                          @click=${() => this.resetZoom()}
-                        >
-                          ${this.message('sliderZoomReset')}
-                        </button>`
-                      : nothing}
-                  </div>`;
-                })()
+              ? (this.feature<typeof import('./features/zoom.js')>(
+                  'zoom',
+                )?.renderZoom(this, min, max) ?? nothing)
               : nothing}
 
             ${speedBlock}
@@ -13877,39 +13754,7 @@ export class WarSlider extends WarElement {
           : nothing}
 
         ${this.presets && this.presets.length > 0
-          ? (() => {
-              const sortedPresets = this.effectivePresets;
-              return html`<div
-                class="presets"
-                part="presets"
-                role="group"
-                aria-label=${this.message('sliderPresets')}
-              >
-                ${sortedPresets.map((preset, index) => {
-                  const parsed = this.parseExternalInput(preset.value);
-                  const active =
-                    parsed !== null && Math.abs(parsed.raw - this.internalRaw) < 1e-6;
-                  return html`<button
-                    type="button"
-                    class="preset-btn"
-                    part="preset"
-                    title=${preset.description || preset.label}
-                    aria-label=${preset.label}
-                    aria-pressed=${active ? 'true' : 'false'}
-                    aria-posinset=${index + 1}
-                    aria-setsize=${sortedPresets.length}
-                    ?data-active=${active}
-                    ?disabled=${this.isInteractionLocked || Boolean(preset.disabled)}
-                    @click=${() => this.applyPreset(index)}
-                  >
-                    ${this.renderBidi(
-                      preset.label,
-                      this.formatVisualText(preset.label, { abbreviate: true }),
-                    )}
-                  </button>`;
-                })}
-              </div>`;
-            })()
+          ? this.renderFeature('presets')
           : nothing}
 
         ${shownErrors.length > 0
@@ -14083,145 +13928,18 @@ export class WarSlider extends WarElement {
             </p>`
           : nothing}
 
-        ${this.keyboardAlternatives
-          ? html`<div
-              class="keyboard-alternatives"
-              part="keyboard-alternatives"
-              role="group"
-              aria-label=${accessibleName}
-            >
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-min"
-                ?disabled=${decDisabled}
-                @click=${() => {
-                  this.applyRawChange(min, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderAltJumpMin')}
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-decrement"
-                aria-label=${this.message('sliderDecrease')}
-                ?disabled=${decDisabled}
-                @click=${() => {
-                  this.applyRawChange(this.internalRaw - this.effectiveStep, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderDecrease')}
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-increment"
-                aria-label=${this.message('sliderIncrease')}
-                ?disabled=${incDisabled}
-                @click=${() => {
-                  this.applyRawChange(this.internalRaw + this.effectiveStep, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderIncrease')}
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-max"
-                ?disabled=${incDisabled}
-                @click=${() => {
-                  this.applyRawChange(max, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderAltJumpMax')}
-              </button>
-              ${this.holdToFill
-                ? html`<button
-                    type="button"
-                    class="action-btn"
-                    part="alt-hold-confirm"
-                    ?disabled=${this.isInteractionLocked}
-                    @click=${() => {
-                      this.applyRawChange(max, {
-                        programmatic: false,
-                        source: 'user',
-                        cause: 'hold',
-                        emitInput: true,
-                        emitChange: true,
-                      });
-                      this.enqueueAnnouncement(
-                        'status',
-                        this.message('sliderHoldComplete', {
-                          value: this.getFormattedValue(true),
-                        }),
-                      );
-                    }}
-                  >
-                    ${this.message('sliderAltHoldConfirm')}
-                  </button>`
-                : nothing}
-              ${this.effectiveTooltipMode !== 'never'
-                ? html`<button
-                    type="button"
-                    class="action-btn"
-                    part="alt-tooltip"
-                    aria-pressed=${showBubble ? 'true' : 'false'}
-                    ?disabled=${this.disabled}
-                    @click=${() => this.toggleTooltipByKey()}
-                  >
-                    ${this.message('sliderAltTooltip')}
-                  </button>`
-                : nothing}
-            </div>`
-          : nothing}
-
-        ${this.showKeymap
-          ? html`<div
-              class="keymap-panel"
-              part="keymap"
-              id=${this.keymapId}
-              role="region"
-              aria-label=${this.message('sliderKeymapTitle')}
-            >
-              <p class="keymap-title">${this.message('sliderKeymapTitle')}</p>
-              <ul class="keymap-list">
-                ${keymapEntries.map(
-                  (entry) => html`<li class="keymap-item">
-                    <kbd class="keymap-key">${entry.key}</kbd>
-                    <span>${entry.description}</span>
-                  </li>`,
-                )}
-              </ul>
-            </div>`
+        ${this.keyboardAlternatives || this.showKeymap
+          ? (this.feature<
+              typeof import('./features/keyboard-alternatives.js')
+            >('keyboardAlternatives')?.renderKeyboardAlternatives(this, {
+              accessibleName,
+              min,
+              max,
+              decDisabled,
+              incDisabled,
+              showBubble,
+              keymapEntries,
+            }) ?? nothing)
           : nothing}
 
         ${textAlternativeContent
