@@ -1,11 +1,8 @@
 import { type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import {
-  createToaster,
-  type WarToastHandle,
-  type WarToastType,
-} from './toast-store.js';
+import type { WarToastType } from './toast-store.js';
+import type * as Queue from './features/queue.js';
 
 /**
  * Declarative toast: while `open` is set, one toast exists in the toaster
@@ -34,7 +31,13 @@ export class WarToast extends WarElement {
   declare toastId: string | undefined;
   declare toasterId: string;
 
-  private handle?: WarToastHandle;
+  /** Loaded when the toast opens; `toast/full` loads it up front. */
+  static override features = {
+    queue: {
+      props: ['open'],
+      load: () => import('./features/queue.js'),
+    },
+  };
 
   constructor() {
     super();
@@ -46,40 +49,14 @@ export class WarToast extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.disposables.add(() => {
-      const handle = this.handle;
-      this.handle = undefined;
-      handle?.dismiss({ reason: 'unmount' });
-    });
+    this.disposables.add(() =>
+      this.feature<typeof Queue>('queue')?.release(this),
+    );
     this.requestUpdate();
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (!this.open) {
-      this.handle?.dismiss({ reason: 'api' });
-      return;
-    }
-    const patch = {
-      message: this.message,
-      description: this.description,
-      type: this.type,
-      duration: this.duration,
-    };
-    if (this.handle?.isActive()) {
-      if (changed.size) this.handle.update(patch);
-      return;
-    }
-    const handle = createToaster({ id: this.toasterId }).show(this.message, {
-      ...patch,
-      id: this.toastId,
-    });
-    this.handle = handle;
-    void handle.closed.then(({ reason }) => {
-      if (this.handle !== handle) return;
-      this.handle = undefined;
-      this.open = false;
-      this.emit('open-change', { open: false, reason });
-    });
+    this.feature<typeof Queue>('queue')?.sync(this, changed);
   }
 }
 
