@@ -180,25 +180,25 @@ export class WarRangeSlider extends WarElement {
 
   static override features = {
     histogram: {
-      props: ['histogram', 'data'],
+      props: { histogram: null, data: null },
       load: () => import('./features/histogram.js'),
     },
     ticks: {
-      props: ['ticks', 'stops', 'tickFormat'],
+      props: { ticks: null, stops: null, tickFormat: null },
       load: () => import('./features/ticks.js'),
     },
     tools: {
-      props: [
-        'inputs',
-        'keyboardAlternatives',
-        'presets',
-        'chip',
-        'count',
-        'brush',
-        'resetButton',
-        'clearButton',
-        'apply',
-      ],
+      props: {
+        inputs: false,
+        keyboardAlternatives: false,
+        presets: null,
+        chip: false,
+        count: null,
+        brush: false,
+        resetButton: false,
+        clearButton: false,
+        apply: false,
+      },
       load: () => import('./features/tools.js'),
     },
   };

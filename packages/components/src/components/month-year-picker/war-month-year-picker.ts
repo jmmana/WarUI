@@ -72,9 +72,6 @@ import {
 } from './month-year-picker-range.js';
 import {
   computeMultiValidity,
-  defaultPeriodShortcuts,
-  formatMultiAccessibleLabel,
-  formatMultiChipLabel,
   formatMultiOutput,
   indexToMultiItem,
   multiItemIndex,
@@ -261,11 +258,16 @@ export class WarMonthYearPicker extends WarKitElement {
   /** Loaded when one of their properties is set; `month-year-picker/full` loads all. */
   static override features = {
     multi: {
-      props: ['selectionMode', 'multiValues'],
+      props: { selectionMode: 'single' },
       load: () => import('./features/multi.js'),
     },
     range: {
-      props: ['selectionMode', 'rangeValue', 'presets', 'showInputs'],
+      props: {
+        selectionMode: 'single',
+        rangeValue: undefined,
+        presets: null,
+        showInputs: false,
+      },
       load: () => import('./features/range.js'),
     },
   };
