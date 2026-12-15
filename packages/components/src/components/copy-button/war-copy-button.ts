@@ -155,6 +155,10 @@ import {
   type WarSize,
   type WarTone,
 } from '../../base/variants.js';
+import { en as copyButtonEnglish } from '@warlockcode/warui-core/i18n/messages/copy-button';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('copy-button', 'en', copyButtonEnglish);
 
 const copyButtonMessages = new Messages();
 

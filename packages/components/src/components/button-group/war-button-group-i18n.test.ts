@@ -8,6 +8,8 @@ import {
   truncateButtonGroupMiddle,
 } from './exports.js';
 import { WarButtonGroup } from './war-button-group.js';
+// Spanish is an explicit import: the button-group texts in `es`.
+import './locales/es.js';
 
 type ButtonSpec = string | [string, Record<string, string>];
 

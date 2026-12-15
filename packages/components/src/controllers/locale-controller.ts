@@ -4,8 +4,8 @@ import { type ControllerHost } from './focus-utils.js';
 
 /**
  * Keeps a Lit host in sync with its language and writing direction. Unlike
- * `LocalizeController` it loads no message catalog, so it adds no texts to
- * the bundle; elements read their texts from `base/messages`.
+ * `LocalizeController` it holds no `Messages` instance; elements read their
+ * texts from `base/messages`.
  */
 export class LocaleController implements ReactiveController {
   private observer?: MutationObserver;

@@ -83,6 +83,10 @@ import {
   takeStoredResults,
   type WarFileUploaderBackgroundRegistration,
 } from './background.js';
+import { en as fileUploaderEnglish } from '@warlockcode/warui-core/i18n/messages/file-uploader';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('file-uploader', 'en', fileUploaderEnglish);
 
 /** One row of the file list. The application owns the upload and updates it. */
 export interface WarFileUploaderItem {

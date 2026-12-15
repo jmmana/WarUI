@@ -4,6 +4,8 @@ import { WarCard } from './war-card.js';
 import { WarCardGroup } from './war-card-group.js';
 import { dragging } from './card-group.js';
 import { firstStrong, isolate } from './card-i18n.js';
+// Spanish is an explicit import: the card texts in `es`.
+import './locales/es.js';
 
 afterEach(() => {
   vi.useRealTimers();

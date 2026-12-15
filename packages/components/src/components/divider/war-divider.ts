@@ -42,6 +42,10 @@ import {
   type WarDividerFrameReport,
   type WarDividerLimitMethod,
 } from './reliability.js';
+import { en as dividerEnglish } from '@warlockcode/warui-core/i18n/messages/divider';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('divider', 'en', dividerEnglish);
 
 const SAMPLING_METHODS: Record<string, WarDividerLimitMethod> = {
   window: 'windowing',

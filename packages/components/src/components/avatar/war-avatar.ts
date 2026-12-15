@@ -65,6 +65,10 @@ import {
   type WarAvatarStateName,
   type WarAvatarTheme,
 } from './avatar-theme.js';
+import { en as avatarEnglish } from '@warlockcode/warui-core/i18n/messages/avatar';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('avatar', 'en', avatarEnglish);
 
 const PLACEHOLDERS = ['skeleton', 'blur', 'none', 'silhouette'] as const;
 const MAX_PLACEHOLDER_DELAY = 10_000;

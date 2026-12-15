@@ -7,6 +7,8 @@ import {
 } from '@warlockcode/warui-core';
 import { type ControllerHost } from './focus-utils.js';
 
+// Reads the texts each component registered for itself (see `base/messages`);
+// it imports no catalog of every component.
 const sharedMessages = new Messages();
 
 /** Keeps a Lit host in sync with its language, writing direction and catalog. */
@@ -86,7 +88,7 @@ export class LocalizeController implements ReactiveController {
             this.host.requestUpdate();
         },
         () => {
-          // The English catalog remains available if a locale pack cannot load.
+          // The English texts remain available if a locale pack cannot load.
         },
       );
     }

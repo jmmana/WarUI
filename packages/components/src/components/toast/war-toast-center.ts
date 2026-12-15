@@ -5,6 +5,10 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarToastHistoryEntry } from './toast-history.js';
 import { createToaster, type WarToasterStore } from './toast-store.js';
+import { en as toastEnglish } from '@warlockcode/warui-core/i18n/messages/toast';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('toast', 'en', toastEnglish);
 
 export type WarToastCenterPlacement = 'inline' | 'popover' | 'drawer';
 export type WarToastCenterGroupBy = 'none' | 'day' | 'type';

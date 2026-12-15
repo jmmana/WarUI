@@ -27,6 +27,10 @@ import {
   pseudo,
   type WarPopoverFormatters,
 } from '../popover/popover-format.js';
+import { en as menuBarEnglish } from '@warlockcode/warui-core/i18n/messages/menu-bar';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('menu-bar', 'en', menuBarEnglish);
 
 export interface WarMenuBarItem extends WarContextMenuItem {
   /** Letter that opens or runs the item with Alt. */

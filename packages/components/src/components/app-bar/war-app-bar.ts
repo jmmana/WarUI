@@ -20,6 +20,10 @@ import {
   type WarAppBarPageMeta,
 } from './app-bar-context.js';
 import { appBarStyles } from './app-bar-styles.js';
+import { en as appBarEnglish } from '@warlockcode/warui-core/i18n/messages/app-bar';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('app-bar', 'en', appBarEnglish);
 
 /** Properties a `<war-ui-config>` provider can default. */
 const PROVIDED = [

@@ -8,6 +8,8 @@ import {
   tooltipReplay,
 } from './tooltip-reliability.js';
 import { WarTooltip } from './war-tooltip.js';
+// Spanish is an explicit import: the tooltip texts in `es`.
+import './locales/es.js';
 
 vi.mock('@floating-ui/dom', () => ({
   autoUpdate: (_reference: unknown, _panel: unknown, refresh: () => void) => {

@@ -4,6 +4,10 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarIconButton } from './war-icon-button.js';
+import { en as iconButtonEnglish } from '@warlockcode/warui-core/i18n/messages/icon-button';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('icon-button', 'en', iconButtonEnglish);
 
 /** One data-driven button of `war-icon-button-group`. */
 export interface WarIconButtonItem {

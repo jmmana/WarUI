@@ -47,6 +47,12 @@ async function bundle(file: string): Promise<string> {
     logLevel: 'silent',
     resolve: {
       alias: {
+        // Before the package alias, which would also capture this subpath:
+        // embedded elements import their own texts from it.
+        '@warlockcode/warui-core/i18n/messages': resolve(
+          here,
+          '../../../../core/src/i18n/messages',
+        ),
         '@warlockcode/warui-core': resolve(
           here,
           '../../../../core/src/index.ts',

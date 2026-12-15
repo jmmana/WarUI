@@ -1,6 +1,7 @@
 import { formatNumber, pluralRules } from './formatters.js';
 import { resolveLocale } from './locale.js';
-import { componentEnglish } from './messages.generated.js';
+import { en as base } from './messages/common.js';
+import { messageLanguage, registeredMessage } from './registry.js';
 
 type Variants = Readonly<Record<string, Message> & { other: Message }>;
 export type Message =
@@ -12,91 +13,6 @@ export type Message =
     };
 export type MessageCatalog = Readonly<Record<string, Message>>;
 export type MessageValues = Readonly<Record<string, string | number>>;
-
-export const english = {
-  ...componentEnglish,
-  close: 'Close',
-  copy: 'Copy',
-  copied: 'Copied',
-  copyFailed: 'Copy failed',
-  backToTop: 'Back to top',
-  moreActions: 'More actions',
-  clearSelection: 'Clear selection',
-  selectionCleared: 'Selection cleared',
-  selectionMin: 'Select at least {n}',
-  selectionMax: 'You can select up to {n}',
-  selectionRequired: 'Select an option',
-  readOnly: 'Read only',
-  actionFailed: '{label} failed',
-  actionBusy: '{label} in progress',
-  confirmQuestion: 'Are you sure?',
-  confirmYes: 'Confirm',
-  confirmNo: 'Cancel',
-  undoAction: 'Undo',
-  undoDone: '{label} done',
-  opensNewTab: 'opens in a new tab',
-  backToBottom: 'Back to bottom',
-  readingProgress: '{percent}% read',
-  copyDenied: 'Permission to use the clipboard was denied',
-  copyUnsupported: 'Copying is not supported here',
-  copyEmpty: 'Nothing to copy',
-  copyManual: 'Select the text and copy it',
-  loading: 'Loading',
-  remove: 'Remove',
-  more: '+{n} more',
-  empty: 'No results',
-  externalLink: 'external link',
-  statusActive: 'active',
-  statusSuccess: 'success',
-  statusPending: 'pending',
-  statusWarning: 'warning',
-  statusFailed: 'failed',
-  statusError: 'error',
-  statusInfo: 'info',
-  statusInactive: 'inactive',
-  pinCode: 'Verification code',
-  pinDigit: 'Digit {n} of {total}',
-  pinCharacter: 'Character {n} of {total}',
-  pinReveal: 'Show code',
-  pinIncomplete: 'Enter all {total} characters.',
-  moved: 'Moved',
-  switchOn: 'On',
-  switchOff: 'Off',
-  switchMixed: 'Mixed',
-  switchReset: 'Reset to {state}',
-  switchRequired: 'This switch must be on',
-  switchInvalid: 'This switch is invalid',
-  switchConfirm: 'Are you sure?',
-  switchConfirmYes: 'Confirm',
-  switchConfirmNo: 'Cancel',
-  switchGroup: 'Group: {label}',
-  items: {
-    type: 'plural',
-    argument: 'count',
-    variants: { one: '# item', other: '# items' },
-  },
-  selected: {
-    type: 'plural',
-    argument: 'count',
-    variants: { one: '# item selected', other: '# items selected' },
-  },
-  pagerLabel: 'Pagination',
-  pagerPrevious: 'Previous page',
-  pagerNext: 'Next page',
-  pagerPage: 'Page {page} of {count}',
-  pagerPageOnly: 'Page {page}',
-  pagerEmpty: 'No pages',
-  pagerRowsPerPage: 'Rows per page',
-  pagerAll: 'All',
-  countdownRemaining: '{time} remaining',
-  countdownElapsed: '{time} elapsed',
-  countdownFinished: 'Countdown finished',
-  passwordField: 'Password',
-  passwordShow: 'Show password',
-  passwordHide: 'Hide password',
-  passwordClear: 'Clear password',
-  passwordCapsLock: 'Caps Lock is on',
-} satisfies MessageCatalog;
 
 function own<T>(
   values: Readonly<Record<string, T>>,
@@ -186,25 +102,26 @@ export function validateMessage(message: unknown): string[] {
 
 export type LocaleLoader = () => Promise<MessageCatalog>;
 
-function language(locale: string): string {
-  return new Intl.Locale(locale).language;
-}
+const baseEnglish: MessageCatalog = base;
 
-/** Loads language catalogs on demand and formats ICU-style message choices. */
+/**
+ * Formats built-in texts with ICU-style plural and select choices. Texts come
+ * from the registry each component fills with its own English strings, from
+ * locale modules such as `@warlockcode/warui/locales/es`, from `loaders` and
+ * from `register`. It imports no catalog of every component.
+ */
 export class Messages {
-  private readonly loaded = new Map<string, MessageCatalog>([['en', english]]);
+  private readonly loaded = new Map<string, MessageCatalog>();
   private readonly pending = new Map<string, Promise<MessageCatalog>>();
   private readonly overrides = new Map<string, MessageCatalog>();
 
   constructor(
-    private readonly loaders: Readonly<Record<string, LocaleLoader>> = {
-      es: async () => (await import('./es.js')).spanish,
-    },
+    private readonly loaders: Readonly<Record<string, LocaleLoader>> = {},
     private readonly development = false,
   ) {}
 
   async load(locale: string): Promise<void> {
-    const key = language(resolveLocale(locale));
+    const key = messageLanguage(locale);
     if (this.loaded.has(key)) return;
     const loader = own(this.loaders, key);
     if (!loader) return;
@@ -228,7 +145,7 @@ export class Messages {
     locale: string,
     catalog: Readonly<Record<string, unknown>>,
   ): Record<string, string[]> {
-    const code = language(resolveLocale(locale));
+    const code = messageLanguage(locale);
     const accepted: Record<string, Message> = {
       ...this.overrides.get(code),
     };
@@ -244,26 +161,27 @@ export class Messages {
 
   /** Whether a language has its own text for a key, without the English fallback. */
   has(key: string, locale: string): boolean {
-    const code = language(resolveLocale(locale));
-    const overrides = this.overrides.get(code);
-    const catalog = this.loaded.get(code);
-    return (
-      (overrides !== undefined && own(overrides, key) !== undefined) ||
-      (catalog !== undefined && own(catalog, key) !== undefined)
-    );
+    return this.find(key, messageLanguage(locale)) !== undefined;
   }
 
   format(key: string, locale: string, values: MessageValues = {}): string {
     const normalized = resolveLocale(locale);
-    const code = language(normalized);
-    const catalog = this.loaded.get(code);
-    const overrides = this.overrides.get(code);
-    const message =
-      (overrides && own(overrides, key)) ?? (catalog && own(catalog, key));
+    const message = this.find(key, messageLanguage(normalized));
     if (message !== undefined) return render(message, values, normalized);
     if (this.development)
       console.warn(`Missing WarUI message "${key}" for ${normalized}`);
-    const fallback = own(english, key);
+    const fallback = this.find(key, 'en');
     return fallback === undefined ? key : render(fallback, values, 'en');
+  }
+
+  private find(key: string, code: string): Message | undefined {
+    const overrides = this.overrides.get(code);
+    const catalog = this.loaded.get(code);
+    return (
+      (overrides && own(overrides, key)) ??
+      (catalog && own(catalog, key)) ??
+      registeredMessage(key, code) ??
+      (code === 'en' ? own(baseEnglish, key) : undefined)
+    );
   }
 }

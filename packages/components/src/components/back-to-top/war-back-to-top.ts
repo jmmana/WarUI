@@ -118,6 +118,10 @@ import {
   type WarBackToTopTestPart,
   type WarBackToTopWindowResult,
 } from './back-to-top-reliability.js';
+import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('back-to-top', 'en', backToTopEnglish);
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
