@@ -15,6 +15,7 @@ import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Flip from './features/flip.js';
+import type * as Clear from './features/clear.js';
 import type * as Aggregate from './features/aggregate.js';
 import {
   WAR_APPEARANCES,
@@ -1040,6 +1041,10 @@ export class WarBadge extends WarElement {
       props: ['aggregate'],
       load: () => import('./features/aggregate.js'),
     },
+    clear: {
+      props: ['clearOn'],
+      load: () => import('./features/clear.js'),
+    },
     flip: {
       props: ['autoFlip'],
       load: () => import('./features/flip.js'),
@@ -1778,7 +1783,6 @@ export class WarBadge extends WarElement {
   private seen = 0;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
-  private unbindClear: (() => void) | undefined;
   private unbindAggregate: (() => void) | undefined;
   declare showOnFocus: boolean;
   declare textAlternative: WarBadgeTextAlternative;
@@ -3057,40 +3061,8 @@ export class WarBadge extends WarElement {
 
   /** Binds `clear-on` and `aggregate` to the current host and attributes. */
   private syncIntegration(): void {
-    this.bindClear();
+    this.feature<typeof Clear>('clear')?.bindClear(this);
     this.feature<typeof Aggregate>('aggregate')?.bindAggregate(this);
-  }
-
-  private bindClear(): void {
-    this.unbindClear?.();
-    this.unbindClear = undefined;
-    const mode = this.clearOn;
-    if (mode === 'none') return;
-    const target: HTMLElement = this.parentElement ?? this;
-    let dispose: () => void;
-    if (mode === 'visible') {
-      const Observer = this.ownerDocument.defaultView?.IntersectionObserver;
-      if (!Observer) return;
-      const observer = new Observer((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) this.clear();
-      });
-      observer.observe(this);
-      dispose = () => observer.disconnect();
-    } else {
-      const type = mode === 'click' ? 'click' : 'focusin';
-      const listener = (event: Event): void => {
-        if (!event.defaultPrevented) this.clear();
-      };
-      target.addEventListener(type, listener);
-      dispose = () => target.removeEventListener(type, listener);
-    }
-    const cleanup = (): void => {
-      dispose();
-      this.unbindClear = undefined;
-      this.disposables.delete(cleanup);
-    };
-    this.unbindClear = cleanup;
-    this.disposables.add(cleanup);
   }
 
   /** True when the badge is anchored to a corner of its host. */
@@ -3157,7 +3129,8 @@ export class WarBadge extends WarElement {
     this.syncStates();
     this.syncAnchoring();
     this.checkContrast();
-    if (changed.has('clearOn') || !this.hasBoundIntegration) this.bindClear();
+    if (changed.has('clearOn') || !this.hasBoundIntegration)
+      this.feature<typeof Clear>('clear')?.bindClear(this);
     if (changed.has('aggregate') || !this.hasBoundIntegration)
       this.feature<typeof Aggregate>('aggregate')?.bindAggregate(this);
     this.hasBoundIntegration = true;
