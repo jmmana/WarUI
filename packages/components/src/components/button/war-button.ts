@@ -234,6 +234,9 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
   return false;
 }
 
+/** Set once the colour feature was requested by a registered intent. */
+let colorRequested = false;
+
 /**
  * Themed native button or link supporting visual variants, semantic intents,
  * custom contrast-safe colors, inverse surfaces, elevation, gradients, toggle states,
@@ -355,9 +358,6 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @cssprop --war-button-label-text-overflow - Text overflow of the label (for example `ellipsis`).
  * @cssprop --war-button-label-white-space - White space of the label (for example `nowrap`).
  */
-/** Set once the colour feature was requested by a registered intent. */
-let colorRequested = false;
-
 export class WarButton extends WarElement {
   /** Loaded when one of their properties is set; `button/full` loads all. */
   static override features = {

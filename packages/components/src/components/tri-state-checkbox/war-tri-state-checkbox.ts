@@ -292,13 +292,14 @@ export class WarTriStateCheckbox extends WarElement {
   declare transitionDuration: number;
   declare showStateBadge: boolean;
   declare trackHistory: boolean;
+  /** @internal Read and written by the history feature. */
   history: {
     from: WarTriState;
     to: WarTriState;
     at: number;
     source: string;
   }[] = [];
-  /** Read by the history feature. */
+  /** @internal Read by the history feature. */
   recorded: WarTriState | undefined;
 
   private readonly localize = new LocalizeController(this);
