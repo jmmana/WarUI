@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
 import './war-data-list.js';
+import './full.js';
 import type { WarDataList } from './war-data-list.js';
 import {
   gridColumns,

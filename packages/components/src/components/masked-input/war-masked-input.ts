@@ -98,6 +98,19 @@ function swappedFix(display: string, raw: string): string {
  * @csspart debug - Diagnostics panel.
  */
 export class WarMaskedInput extends WarTextBox {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    ...WarTextBox.features,
+    boxes: {
+      props: ['layout'],
+      load: () => import('./features/boxes.js'),
+    },
+    remaining: {
+      props: ['remainingMessages'],
+      load: () => import('./features/remaining.js'),
+    },
+  };
+
   static override properties = {
     ...WarTextBox.properties,
     preset: {},
@@ -487,17 +500,6 @@ export class WarMaskedInput extends WarTextBox {
     } catch {
       return '';
     }
-  }
-
-  private renderRemaining() {
-    const forms = this.remainingMessages;
-    if (!forms) return nothing;
-    const count = this.segments().filter((s) => s.state !== 'filled').length;
-    const rule = new Intl.PluralRules(this.i18n.locale).select(count);
-    const text = forms[rule] ?? forms.other ?? '';
-    return html`<div class="extra" part="remaining">
-      ${this.pseudo(text.replace('{count}', String(count)))}
-    </div>`;
   }
 
   override connectedCallback(): void {
@@ -1243,26 +1245,6 @@ export class WarMaskedInput extends WarTextBox {
     overlay.style.fontSize = style.fontSize;
   }
 
-  private renderBoxes() {
-    const slots = this.slotsFor().filter((slot) => !slot.optional);
-    const chars = Array.from(this.value);
-    return html`<div class="boxes" part="boxes" aria-hidden="true">
-      ${slots.map(
-        (slot, i) =>
-          html`<span
-            class="cell"
-            data-group=${
-              slots.slice(0, i).filter((s) => s.literal !== undefined).length %
-              4
-            }
-            ?data-literal=${slot.literal !== undefined}
-            ?data-active=${i === chars.length}
-            >${this.secret && chars[i] && slot.token ? '•' : (chars[i] ?? slot.literal ?? '')}</span
-          >`,
-      )}
-    </div>`;
-  }
-
   private renderExtras() {
     const suggestion =
       this.touched && this.value && this.maskComplete
@@ -1284,9 +1266,9 @@ export class WarMaskedInput extends WarTextBox {
             >`
           : nothing
       }
-      ${this.layout ? this.renderBoxes() : nothing}
+      ${this.layout ? this.renderFeature('boxes') : nothing}
       ${this.value ? nothing : html`<slot name="empty"></slot>`}
-      ${this.renderRemaining()}
+      ${this.renderFeature('remaining')}
       ${
         this.describe
           ? html`<div class="extra" part="format-hint">

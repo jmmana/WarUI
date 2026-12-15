@@ -237,6 +237,14 @@ const resized = new Map<Element, WarSparkline>();
  * @fires {CustomEvent<WarSparklineProgressDetail>} war-progress - Worker downsampling advanced.
  */
 export class WarSparkline extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    table: {
+      props: ['tableView'],
+      load: () => import('./features/table.js'),
+    },
+  };
+
   static override styles = [WarElement.styles, sparklineStyles];
 
   static override properties = {
@@ -2399,39 +2407,6 @@ export class WarSparkline extends WarElement {
     >`;
   }
 
-  private renderTable() {
-    const text = this.text;
-    return html`<table part="table">
-      <caption class="sr">
-        ${this.label || text.data}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">${text.point}</th>
-          ${this.model.map(
-            (s) => html`<th scope="col">${s.name || text.value}</th>`,
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        ${(this.model[0]?.all ?? []).map(
-          (p, i) =>
-            html`<tr aria-current=${i === this.activeIndex ? 'true' : nothing}>
-              <th scope="row">
-                ${
-                  p.label ||
-                  (this.xType === 'time' ? this.formatDate(p.x) : i + 1)
-                }
-              </th>
-              ${this.model.map(
-                (s) => html`<td>${this.formatValue(s.all[i]?.y ?? null)}</td>`,
-              )}
-            </tr>`,
-        )}
-      </tbody>
-    </table>`;
-  }
-
   protected override render() {
     const text = this.text;
     const problem = this.visible ? this.problem() : '';
@@ -2515,8 +2490,8 @@ export class WarSparkline extends WarElement {
                 : nothing
           }
         </div>
-        ${this.tableView ? this.renderTable() : nothing} ${this.labelFor('end')}
-        ${this.renderTrend()}
+        ${this.tableView ? this.renderFeature('table') : nothing}
+        ${this.labelFor('end')} ${this.renderTrend()}
         <slot name="end"></slot>
       </div>
       ${

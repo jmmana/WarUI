@@ -22,12 +22,9 @@ import {
 import type { BuilderView, WarSearchBoxCondition } from './builder.js';
 import {
   abbreviate,
-  datePresets,
   formatSuggestionAmount,
   formatSuggestionDate,
   parseDateWords,
-  presetLabel,
-  presetRange,
   pseudoLocalize,
   ScanDetector,
   systemClock,
@@ -181,6 +178,18 @@ interface Entry {
  * @slot suffix - Content after the field.
  */
 export class WarSearchBox extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    finder: {
+      props: ['findIn'],
+      load: () => import('./features/finder.js'),
+    },
+    dates: {
+      props: ['dateParsing'],
+      load: () => import('./features/dates.js'),
+    },
+  };
+
   static override shadowRootOptions: ShadowRootInit = {
     ...WarElement.shadowRootOptions,
     delegatesFocus: true,
@@ -1406,40 +1415,6 @@ export class WarSearchBox extends WarElement {
     this.emit('date-range', { range: this.pickedRange });
   }
 
-  private renderDates() {
-    if (!this.dateParsing) return nothing;
-    const range = this.dateRange;
-    const locale = this.localize.locale;
-    const field = (key: 'from' | 'to') =>
-      html`<input
-        type="date"
-        aria-label=${this.msg(key === 'from' ? 'searchBoxDateFrom' : 'searchBoxDateTo')}
-        .value=${live(range?.[key] ?? '')}
-        @change=${(event: Event) => {
-          const value = (event.currentTarget as HTMLInputElement).value;
-          this.setRange({
-            from: range?.from ?? value,
-            to: range?.to ?? value,
-            [key]: value,
-          });
-        }}
-      />`;
-    return html`<div class="meta" part="dates">
-      ${datePresets.map(
-        (preset) =>
-          html`<button
-            type="button"
-            class="preset"
-            @click=${() => this.setRange(presetRange(preset, this.clock.now()))}
-          >
-            ${presetLabel(preset, locale)}
-          </button>`,
-      )}
-      ${field('from')} ${field('to')}
-      ${range ? html`<output>${range.from} – ${range.to}</output>` : nothing}
-    </div>`;
-  }
-
   // ---- Extra regions ------------------------------------------------------
 
   private renderExtras() {
@@ -1505,7 +1480,7 @@ export class WarSearchBox extends WarElement {
         html`<pre part="debug">
 ${JSON.stringify(this.getState(), null, 1)}</pre>`,
       );
-    return [this.renderBuilderPanel(), this.renderDates(), ...parts];
+    return [this.renderBuilderPanel(), this.renderFeature('dates'), ...parts];
   }
 
   private readonly showTip = (event: Event): void => {
@@ -1848,30 +1823,6 @@ ${JSON.stringify(this.getState(), null, 1)}</pre>`,
     this.emit('filter-remove', { filter });
   }
 
-  private renderFind() {
-    if (!this.findIn || !this.value) return nothing;
-    const { current, total } = this.findState;
-    return html`<div class="find" part="find">
-      <span>${this.msg('searchBoxFindCount', { current, total })}</span>
-      <button
-        type="button"
-        aria-label=${this.msg('searchBoxFindPrevious')}
-        ?disabled=${!total}
-        @click=${() => this.stepFind(-1)}
-      >
-        ↑
-      </button>
-      <button
-        type="button"
-        aria-label=${this.msg('searchBoxFindNext')}
-        ?disabled=${!total}
-        @click=${() => this.stepFind(1)}
-      >
-        ↓
-      </button>
-    </div>`;
-  }
-
   private renderField() {
     const name =
       this.accessibleName || (this.label ? '' : this.msg('searchBoxLabel'));
@@ -2007,7 +1958,7 @@ ${JSON.stringify(this.getState(), null, 1)}</pre>`,
         }
         <slot name="suffix"></slot>
       </div>
-      ${this.renderPopup()} ${this.renderMeta()} ${this.renderFind()}
+      ${this.renderPopup()} ${this.renderMeta()} ${this.renderFeature('finder')}
       ${this.renderExtras()}
       <div class="sr" role="status" aria-live="polite">${this.status}</div>
     `;

@@ -171,6 +171,7 @@ export class WarSplitButton extends WarDropdown {
 
   /** Loaded when one of their properties is set; `split-button/full` loads all. */
   static override features = {
+    ...WarDropdown.features,
     persist: {
       props: ['persistSelectionKey', 'storageType'],
       load: () => import('./features/persist.js'),

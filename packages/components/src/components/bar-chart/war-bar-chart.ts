@@ -81,11 +81,8 @@ import {
   type InteractionModeFn,
 } from './bar-chart-modes.js';
 import { exportCsvLarge } from './bar-chart-bigexport.js';
-import { buildPdf, rasterise, type WarBarChartPdf } from './bar-chart-pdf.js';
+import type { WarBarChartPdf } from './bar-chart-pdf.js';
 import {
-  autoRows,
-  pageCaption,
-  pageRanges,
   printDocument,
   printHtml,
   printPages,
@@ -418,6 +415,14 @@ function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
  * @cssprop --war-bar-chart-color-1 - Color of the first series; likewise up to 6.
  */
 export class WarBarChart extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    table: {
+      props: ['showDataTable', 'accessibleTable'],
+      load: () => import('./features/table.js'),
+    },
+  };
+
   static override properties = {
     plugins: { attribute: false },
     pluginOptions: { attribute: false },
@@ -1935,57 +1940,8 @@ export class WarBarChart extends WarElement {
   }
   /** One SVG per printed page, all on the value scale of the whole chart. */
   async getPrintPages(): Promise<{ svg: string; caption: string }[]> {
-    const options = this.print ?? {};
-    const rows = this.exportRows();
-    const perPage = options.paginate
-      ? options.rowsPerPage === undefined || options.rowsPerPage === 'auto'
-        ? autoRows(720, this.direct === 'horizontal' ? 24 : 12)
-        : options.rowsPerPage
-      : Math.max(1, rows.length);
-    const ranges = pageRanges(rows.length, perPage);
-    const [low, high] = this.domainNow;
-    const data = Array.isArray(this.driller.data) ? this.driller.data : [];
-    const pages: { svg: string; caption: string }[] = [];
-    for (const [i, [from, to]] of ranges.entries()) {
-      const page = document.createElement('war-bar-chart');
-      for (const key of (
-        this.constructor as typeof WarBarChart
-      ).elementProperties.keys()) {
-        const value = (this as unknown as Record<string, unknown>)[String(key)];
-        if (value !== undefined)
-          (page as unknown as Record<string, unknown>)[String(key)] = value;
-      }
-      Object.assign(page, {
-        data:
-          data.length === rows.length
-            ? data.slice(from, to)
-            : rows.slice(from, to).map((r) => r.datum),
-        zoom: undefined,
-        viewport: undefined,
-        toolbar: undefined,
-        animation: false,
-        print: undefined,
-        drilldown: undefined,
-        aggregation: undefined,
-        valueAxis: {
-          ...(this.valueAxis ?? {}),
-          min: low,
-          max: high,
-          nice: false,
-          ...(options.repeatAxes === false && i > 0 ? { hidden: true } : {}),
-        },
-        legend: options.repeatLegend === false && i > 0 ? false : this.legend,
-      });
-      page.style.cssText = 'position:fixed;left:-99999px;top:0';
-      document.body.append(page);
-      await page.updateComplete;
-      pages.push({
-        svg: page.toSVG(),
-        caption: pageCaption(options.pageCaption, i + 1, ranges.length),
-      });
-      page.remove();
-    }
-    return pages;
+    const { getPrintPages } = await import('./features/print-pages.js');
+    return getPrintPages(this);
   }
   /** Arrow key mapping of the bars. */
   declare keyboard: WarBarChartKeyboard | undefined;
@@ -2369,43 +2325,8 @@ export class WarBarChart extends WarElement {
 
   /** The chart as a PDF 1.7 file built in the browser: vector paths and text, or a raster picture. */
   async exportPDF(options: WarBarChartPdf = {}): Promise<Blob> {
-    const pdf: WarBarChartPdf = { ...this.exportOptions?.pdf, ...options };
-    await document.fonts?.ready;
-    const svgText = this.toSVG();
-    const root = new DOMParser().parseFromString(
-      svgText,
-      'image/svg+xml',
-    ).documentElement;
-    const width = Number(root.getAttribute('width'));
-    const height = Number(root.getAttribute('height'));
-    const description =
-      pdf.description ??
-      this.exportOptions?.accessibility?.description ??
-      this.generateDescription();
-    const bytes = buildPdf({
-      svg: pdf.mode === 'raster' ? undefined : root,
-      image:
-        pdf.mode === 'raster'
-          ? await rasterise(
-              svgText,
-              width,
-              height,
-              pdf.scale ?? this.exportOptions?.scale ?? 2,
-            )
-          : undefined,
-      width,
-      height,
-      options: {
-        ...pdf,
-        description,
-        language: pdf.language ?? (this.tongue || 'en'),
-        table: pdf.table,
-      },
-      title: this.exportOptions?.title ?? this.label,
-      date: new Date(),
-      locale: this.tongue || undefined,
-    });
-    return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+    const { exportPdf } = await import('./features/pdf.js');
+    return exportPdf(this, options);
   }
 
   private exports = new Map<string, AbortController>();
@@ -5536,87 +5457,6 @@ export class WarBarChart extends WarElement {
     this.tableSort = { column, sign };
   }
 
-  private renderTable() {
-    const totals = this.isStacked;
-    const heads = [
-      this.text('category'),
-      ...this.seriesList.map((_, i) => this.seriesLabel(i)),
-    ];
-    if (totals) heads.push(this.text('total'));
-    const encoded = Boolean(this.dataTableView && this.encoding);
-    if (encoded) heads.push('Class', 'Emphasis');
-    const emphasis = (i: number) => {
-      const own = this.shapes
-        .filter((shape) => shape.category === i)
-        .map((shape) => this.styles_.get(shape.id))
-        .filter((style): style is Encoded => Boolean(style));
-      const classes = [
-        ...new Set(own.flatMap((style) => (style.label ? [style.label] : []))),
-      ].join(', ');
-      const lit = own.some((style) => style.outline);
-      const dim = own.some(
-        (style) => style.opacity !== undefined && style.opacity < 1,
-      );
-      return [
-        classes || '–',
-        lit ? 'highlighted' : dim ? 'de-emphasised' : '–',
-      ];
-    };
-    const body = this.rows.map((row, i) => ({
-      name: this.categoryText(i),
-      cells: totals ? [...row.values, rowTotal(row)] : row.values,
-      extra: encoded ? emphasis(i) : [],
-    }));
-    const sort = this.tableSort;
-    if (sort)
-      body.sort(
-        (a, b) =>
-          sort.sign *
-          (sort.column
-            ? (a.cells[sort.column - 1] ?? 0) - (b.cells[sort.column - 1] ?? 0)
-            : a.name.localeCompare(b.name)),
-      );
-    return html`<table part="data-table">
-        <caption>
-          ${this.label}
-        </caption>
-        <thead>
-          <tr>
-            ${heads.map(
-              (head, i) =>
-                html`<th
-                  scope="col"
-                  aria-sort=${
-                    sort?.column === i
-                      ? sort.sign === 1
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                  }
-                >
-                  <button type="button" @click=${() => this.sortBy(i)}>
-                    ${head}
-                  </button>
-                </th>`,
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          ${this.perf.paged(body).map(
-            (row) =>
-              html`<tr>
-                <th scope="row">${row.name}</th>
-                ${row.cells.map(
-                  (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
-                )}
-                ${row.extra.map((text) => html`<td>${text}</td>`)}
-              </tr>`,
-          )}
-        </tbody>
-      </table>
-      ${this.perf.pager(body.length)}`;
-  }
-
   private fitTopN() {
     const options = this.responsive?.aggregate;
     if (!options) return undefined;
@@ -6667,7 +6507,7 @@ export class WarBarChart extends WarElement {
             </button>`
           : nothing
       }
-      ${this.showDataTable ? this.renderTable() : nothing}
+      ${this.showDataTable ? this.renderFeature('table') : nothing}
       ${
         this.accessibleTable && !this.showDataTable
           ? html`<div
@@ -6675,7 +6515,7 @@ export class WarBarChart extends WarElement {
               lang=${this.tongue || nothing}
               dir=${this.mirrored || (!this.textDirection && this.tongue !== '' && isRtl(this.tongue)) ? 'rtl' : 'ltr'}
             >
-              ${this.renderTable()}
+              ${this.renderFeature('table')}
             </div>`
           : nothing
       }
