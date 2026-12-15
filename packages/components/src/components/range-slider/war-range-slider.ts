@@ -188,6 +188,20 @@ export class WarRangeSlider extends WarElement {
       props: ['ticks', 'stops', 'tickFormat'],
       load: () => import('./features/ticks.js'),
     },
+    tools: {
+      props: [
+        'inputs',
+        'keyboardAlternatives',
+        'presets',
+        'chip',
+        'count',
+        'brush',
+        'resetButton',
+        'clearButton',
+        'apply',
+      ],
+      load: () => import('./features/tools.js'),
+    },
   };
 
   static override styles = [
@@ -1961,172 +1975,7 @@ export class WarRangeSlider extends WarElement {
   }
 
   private renderTools() {
-    const presets = this.collator
-      ? [...(this.presets ?? [])].sort((a, b) =>
-          new Intl.Collator(this.language, { numeric: true }).compare(
-            a.label,
-            b.label,
-          ),
-        )
-      : (this.presets ?? []);
-    const button = (
-      label: string,
-      run: () => void,
-      options: { pressed?: boolean; name?: string; part?: string } = {},
-    ) =>
-      html`<button
-        type="button"
-        part=${options.part ?? 'button'}
-        aria-pressed=${
-          options.pressed === undefined ? nothing : String(options.pressed)
-        }
-        aria-label=${options.name ?? nothing}
-        ?disabled=${this.disabled || this.disabledByForm}
-        @click=${run}
-      >
-        ${label}
-      </button>`;
-    const current = this.externalOf(this.points).join();
-    const results =
-      this.count && this.points.length
-        ? this.text('rangeSliderResults', {
-            count: this.count(this.points[0]!, this.points.at(-1)!),
-          })
-        : '';
-    const pristineValue = this.pointsOf(this.defaultValue).join();
-    return html`
-      ${
-        this.inputs
-          ? html`<div class="tools">
-              ${this.points.map(
-                (_, i) =>
-                  html`<input
-                    part="input"
-                    aria-label=${this.thumbName(i)}
-                    type=${
-                      this.type === 'date'
-                        ? 'date'
-                        : this.type === 'time'
-                          ? 'time'
-                          : 'text'
-                    }
-                    inputmode=${
-                      this.type === 'number' && !this.stopList.length
-                        ? 'decimal'
-                        : nothing
-                    }
-                    .value=${String(this.externalOf(this.points)[i] ?? '')}
-                    ?disabled=${this.disabled}
-                    ?readonly=${this.readOnly}
-                    @change=${(e: Event) => this.onEntry(e, i)}
-                  />`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${
-        this.keyboardAlternatives
-          ? html`<div class="tools">
-              ${this.points.map((_, i) => [
-                button('−', () => this.nudge(i, -1), {
-                  name: this.text('rangeSliderDecrease', {
-                    name: this.thumbName(i),
-                  }),
-                }),
-                html`<span>${this.thumbText(i)}</span>`,
-                button('+', () => this.nudge(i, 1), {
-                  name: this.text('rangeSliderIncrease', {
-                    name: this.thumbName(i),
-                  }),
-                }),
-                this.allowRemove && this.points.length > 2
-                  ? button(this.text('rangeSliderRemove'), () =>
-                      this.removeThumb(i),
-                    )
-                  : nothing,
-              ])}
-            </div>`
-          : nothing
-      }
-      ${
-        presets.length
-          ? html`<div class="tools" part="presets">
-              ${presets.map((preset) =>
-                button(
-                  preset.label,
-                  () => {
-                    this.touch();
-                    this.applyValue(preset.value, 'preset');
-                  },
-                  {
-                    pressed:
-                      this.externalOf(this.pointsOf(preset.value)).join() ===
-                      current,
-                  },
-                ),
-              )}
-            </div>`
-          : nothing
-      }
-      ${
-        this.chip && this.points.join() !== pristineValue
-          ? html`<div class="tools">
-              <button
-                type="button"
-                class="chip"
-                part="chip"
-                aria-label=${`${this.text('rangeSliderRemove')}: ${this.describe()}`}
-                @click=${() => this.reset()}
-              >
-                ${
-                  this.chipTemplate
-                    ? this.chipTemplate(this.describe())
-                    : `${this.label || this.text('rangeSliderFilter')}: ${this.describe()}`
-                }
-                ✕
-              </button>
-            </div>`
-          : nothing
-      }
-      ${results ? html`<div part="results">${results}</div>` : nothing}
-      ${
-        this.brush
-          ? html`<div class="tools">
-              ${button('Zoom to selection', () => {
-                const value = this.externalOf(this.points);
-                this.zoomTo(value[0] ?? null, value.at(-1) ?? null);
-              })}
-              ${button('Zoom out', () => this.zoomOut())}
-            </div>`
-          : nothing
-      }
-      ${
-        this.resetButton || this.clearButton || this.apply
-          ? html`<div class="tools" part="actions">
-              ${
-                this.resetButton
-                  ? button(this.text('rangeSliderReset'), () => this.reset())
-                  : nothing
-              }
-              ${
-                this.clearButton
-                  ? button(this.text('rangeSliderClear'), () => this.clear())
-                  : nothing
-              }
-              ${
-                this.apply
-                  ? button(
-                      this.busy
-                        ? this.text('rangeSliderLoading')
-                        : this.text('rangeSliderApply'),
-                      () => void this.submit(),
-                    )
-                  : nothing
-              }
-            </div>`
-          : nothing
-      }
-    `;
+    return this.renderFeature('tools');
   }
 
   override render(): TemplateResult {
