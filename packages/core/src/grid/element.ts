@@ -5,17 +5,14 @@ import {
   type GridApi,
   type GridOptions,
 } from './create-grid.js';
-import {
-  attachGroupKeys,
-  createGroupedGrid,
-  groupingHooks,
-  type GroupedGrid,
-  type WarGridGroupChangeDetail,
-  type WarGridGroupExpandChangeDetail,
-  type WarGridGrouping,
-  type WarGridGroupingOptions,
-  defaultGroupingTexts,
+import type {
+  GroupedGrid,
+  WarGridGroupChangeDetail,
+  WarGridGroupExpandChangeDetail,
+  WarGridGrouping,
+  WarGridGroupingOptions,
 } from './element-grouping.js';
+import { defaultGroupingTexts } from './element-grouping-texts.js';
 import {
   attachTreeKeys,
   createTreeBinding,
@@ -1976,6 +1973,7 @@ function createClass(): CustomElementConstructor {
         if (pivotModule) return this.createPivot(this.pivotOpts);
         this.loadPivot();
       }
+      if (this.groupOpts && !groupingModule) this.loadGrouping();
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
@@ -1987,9 +1985,9 @@ function createClass(): CustomElementConstructor {
         });
         return this.treed.grid as unknown as GridApi<Row>;
       }
-      if (this.groupOpts) {
+      if (this.groupOpts && groupingModule) {
         const getRowId = this.extra?.getRowId ?? this.cfg?.getRowId;
-        this.grouped = createGroupedGrid<Row>({
+        this.grouped = groupingModule.createGroupedGrid<Row>({
           rows: this.rows(),
           columns: definitions,
           getRowId,
@@ -2058,6 +2056,17 @@ function createClass(): CustomElementConstructor {
         (loaded) => {
           pivotModule = loaded;
           if (this.pivotOpts && !this.pivoted) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
+    }
+
+    /** The flat rows show until the grouping code has arrived. */
+    private loadGrouping(): void {
+      void import('./element-grouping.js').then(
+        (loaded) => {
+          groupingModule = loaded;
+          if (this.groupOpts && !this.grouped) this.rebuild();
         },
         (error: unknown) => this.fail(error),
       );
@@ -2194,7 +2203,7 @@ function createClass(): CustomElementConstructor {
                 this.treeOpts !== undefined,
               )
             : group && this.groupOpts
-              ? groupingHooks(
+              ? groupingModule!.groupingHooks(
                   this.ownerDocument,
                   group.kit,
                   this.groupOpts,
@@ -2616,7 +2625,9 @@ function createClass(): CustomElementConstructor {
           };
           this.emit('war-group-expand-change', detail);
         }),
-        attachGroupKeys(view.gridElement, kit, () => view.getActiveCell()),
+        groupingModule!.attachGroupKeys(view.gridElement, kit, () =>
+          view.getActiveCell(),
+        ),
       ];
       this.releases.push(() => {
         for (const off of offs) off();
@@ -2744,13 +2755,16 @@ function positive(value: number | undefined | null): number | undefined {
 const features: {
   validation?: typeof import('./element-validation.js');
   changes?: typeof import('./element-changes.js');
+  grouping?: typeof import('./element-grouping.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
 export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
+  if (loaded.grouping) groupingModule = loaded.grouping;
 }
 
+let groupingModule: typeof import('./element-grouping.js') | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 
