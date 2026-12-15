@@ -1142,9 +1142,8 @@ export class WarDocumentViewer extends WarElement {
       typeof Worker !== 'undefined'
     ) {
       if (!this.#pool) {
-        const { WarDocumentViewerWorkerPool } = await import(
-          './viewer-extend.js'
-        );
+        const { WarDocumentViewerWorkerPool } =
+          await import('./viewer-extend.js');
         this.#pool = new WarDocumentViewerWorkerPool(
           (url) => new Worker(url) as unknown as WorkerLike,
           Math.max(1, this.worker.poolSize ?? 2),

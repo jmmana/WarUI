@@ -36,9 +36,7 @@ export function render(host: WarDocumentViewer): TemplateResult {
         ? html`<p class="error" role="alert">
             Incorrect password (attempt
             ${request.attempt - 1}${
-              host.maxPasswordAttempts
-                ? ` of ${host.maxPasswordAttempts}`
-                : ''
+              host.maxPasswordAttempts ? ` of ${host.maxPasswordAttempts}` : ''
             })
           </p>`
         : nothing
