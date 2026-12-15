@@ -43,7 +43,7 @@
     "pretypecheck": "node ../../tools/gen-barrels.mjs",
     "typecheck": "tsc --project tsconfig.test.json --noEmit",
     "pretest": "node ../../tools/gen-barrels.mjs",
-    "test": "vitest run --config ../../vitest.config.ts --project core",
+    "test": "vitest run --config ../../vitest.config.ts --project 'core-*'",
     "prebuild": "node ../../tools/gen-barrels.mjs",
     "build": "tsc -b"
   }
