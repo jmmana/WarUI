@@ -114,7 +114,6 @@ const EXTENSION_ACCEPT: Record<string, string> = {
 const ABORT = (): DOMException =>
   new DOMException('The load was cancelled.', 'AbortError');
 
-const emptyFallback: WarDocumentViewerFallback = {};
 
 const formatPercent = (loaded: number, total: number | null): number | null =>
   total && total > 0 ? Math.min(100, Math.floor((loaded / total) * 100)) : null;
@@ -168,7 +167,7 @@ export class WarDocumentViewer extends WarElement {
       load: () => import('./features/password.js'),
     },
     fallback: {
-      props: { fallback: emptyFallback, errorTemplate: null, lastError: null },
+      props: { fallback: {}, errorTemplate: null, lastError: null },
       load: () => import('./features/fallback.js'),
     },
     fileDrop: {
@@ -576,7 +575,7 @@ export class WarDocumentViewer extends WarElement {
     this.loadId = 0;
     this.policy = {};
     this.detection = {};
-    this.fallback = emptyFallback;
+    this.fallback = {};
     this.image = {};
     this.svg = {};
     this.text = {};

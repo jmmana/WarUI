@@ -1,7 +1,11 @@
 import { LitElement, css, html } from 'lit';
 import { afterEach, expect, test, vi } from 'vitest';
 import { setDevMode } from './dev-warn.js';
-import { provideFeatures, type WarFeatures } from './features.js';
+import {
+  isFeatureDefault,
+  provideFeatures,
+  type WarFeatures,
+} from './features.js';
 import { WarElement } from './war-element.js';
 
 let sequence = 0;
@@ -477,4 +481,14 @@ test('an in-place push followed by requestUpdate() loads the feature', async () 
   el.requestUpdate();
   await el.updateComplete;
   expect(load).toHaveBeenCalledOnce();
+});
+
+test('isFeatureDefault treats any two empty plain objects as equal', () => {
+  expect(isFeatureDefault({}, {})).toBe(true);
+  expect(isFeatureDefault({ a: 1 }, {})).toBe(false);
+  expect(isFeatureDefault([], {})).toBe(false);
+  expect(isFeatureDefault(new Map(), {})).toBe(false);
+  expect(isFeatureDefault(null, {})).toBe(false);
+  expect(isFeatureDefault({}, { a: 1 })).toBe(false);
+  expect(isFeatureDefault([], [])).toBe(true);
 });

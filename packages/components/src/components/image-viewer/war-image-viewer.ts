@@ -89,7 +89,6 @@ const home: WarImageViewerView = {
   flipY: false,
 };
 
-const emptyNotes: Record<string, WarImageViewerNote[]> = {};
 
 /**
  * Shows one image of a set with zoom, pan, rotation, thumbnails, a slideshow
@@ -140,7 +139,7 @@ export class WarImageViewer extends WarKitElement {
         minimap: false,
         thumbnails: false,
         grid: false,
-        notes: emptyNotes,
+        notes: {},
         annotating: false,
         contextMenu: false,
       },
@@ -512,7 +511,7 @@ export class WarImageViewer extends WarKitElement {
     this.edited = null;
     this.duplicateGroups = null;
     this.tileWindow = null;
-    this.notes = emptyNotes;
+    this.notes = {};
     this.marks = {};
     this.broken = {};
     this.ready = false;

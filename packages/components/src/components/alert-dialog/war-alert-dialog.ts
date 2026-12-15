@@ -58,8 +58,6 @@ const icons = {
   danger: '✖',
 };
 
-const emptyStrings: string[] = [];
-const emptySteps: WarAlertDialogStep[] = [];
 
 let defaults: Partial<WarAlertDialog> = {};
 
@@ -416,7 +414,7 @@ export class WarAlertDialog extends WarElement {
       size: 'sm',
       dividers: false,
       callout: '',
-      items: emptyStrings,
+      items: [],
       placement: 'center',
       errorCode: '',
       details: '',
@@ -433,7 +431,7 @@ export class WarAlertDialog extends WarElement {
       promptLabel: '',
       promptType: 'text',
       value: '',
-      checklist: emptyStrings,
+      checklist: [],
       rememberLabel: '',
       rememberKey: '',
       holdMs: 0,
@@ -454,7 +452,7 @@ export class WarAlertDialog extends WarElement {
       guardUnload: false,
       cooldownMs: 0,
       animationDuration: 0,
-      steps: emptySteps,
+      steps: [],
       step: 0,
       crossTabKey: '',
       ...defaults,

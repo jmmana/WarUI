@@ -63,9 +63,6 @@ const home: WarImageComparerView = {
   flip: false,
 };
 
-const emptyPairs: WarImageComparerPair[] = [];
-const emptyNotes: WarImageComparerNote[] = [];
-const emptyDividers: { at: number; src: string; label?: string }[] = [];
 
 /**
  * Compares two images with a divider, side by side, blended, as a difference
@@ -540,7 +537,7 @@ export class WarImageComparer extends WarKitElement {
     this.orientation = 'horizontal';
     this.position = 50;
     this.start = 50;
-    this.dividers = emptyDividers;
+    this.dividers = [];
     this.snap = '';
     this.step = 1;
     this.min = 0;
@@ -573,7 +570,7 @@ export class WarImageComparer extends WarKitElement {
     this.ignore = [];
     this.heatColor = '';
     this.heatOpacity = 0.5;
-    this.pairs = emptyPairs;
+    this.pairs = [];
     this.index = 0;
     this.thumbnails = false;
     this.review = false;
@@ -601,7 +598,7 @@ export class WarImageComparer extends WarKitElement {
     this.changes = null;
     this.textChanges = null;
     this.tileWindow = null;
-    this.notes = emptyNotes;
+    this.notes = [];
     this.annotating = false;
     this.result = null;
     this.view = { ...home };

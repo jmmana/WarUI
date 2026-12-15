@@ -140,11 +140,6 @@ const PRESETS: Record<
 };
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
-const emptyStrings: string[] = [];
-const emptyProfiles: WarBottomSheetProfile[] = [];
-const emptyInputProfiles: WarBottomSheetInputProfiles = {};
-const emptyOverrides: Record<string, string> = {};
-const emptyActions: WarBottomSheetAction[] = [];
 
 /** Booleans that default to `true` and are switched off with `="false"`. */
 const onByDefault = {
@@ -318,7 +313,7 @@ export class WarBottomSheet extends WarElement {
         controlledSnap: false,
         profiles: [],
         swipeDirection: 'down',
-        inputProfiles: emptyInputProfiles,
+        inputProfiles: {},
         expandOnScroll: false,
         distanceThreshold: 0.5,
         velocityThreshold: 0.5,
@@ -586,8 +581,8 @@ export class WarBottomSheet extends WarElement {
     this.snapPoint = '';
     this.defaultSnapPoint = '';
     this.controlledSnap = false;
-    this.snapPointLabels = emptyStrings;
-    this.profiles = emptyProfiles;
+    this.snapPointLabels = [];
+    this.profiles = [];
     this.minHeight = 0;
     this.maxHeight = 0;
     this.topClearance = 0;
@@ -608,7 +603,7 @@ export class WarBottomSheet extends WarElement {
     this.swipeDirection = 'down';
     this.edgeReveal = false;
     this.edgeSize = 24;
-    this.inputProfiles = emptyInputProfiles;
+    this.inputProfiles = {};
     this.variant = '';
     this.radius = '';
     this.theme = 'auto';
@@ -635,7 +630,7 @@ export class WarBottomSheet extends WarElement {
     this.isolateBidi = true;
     this.locale = '';
     this.numberingSystem = '';
-    this.i18nOverrides = emptyOverrides;
+    this.i18nOverrides = {};
     this.lockBodyScroll = true;
     this.lazyMount = false;
     this.unmountOnClose = false;
@@ -647,7 +642,7 @@ export class WarBottomSheet extends WarElement {
     this.peekAt = '';
     this.footerMode = 'pinned';
     this.panel = '';
-    this.actions = emptyActions;
+    this.actions = [];
     this.pending = false;
     this.pendingCancelable = true;
     this.error = '';

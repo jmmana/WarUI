@@ -316,13 +316,12 @@ function nodeLabel(node: DiagramNode): string {
  * @csspart connector-label - A label of a connector.
  * @csspart anchor - A connection point shown by `show-anchors`.
  */
-const emptyTransformOptions: DiagramTransformOptions = {};
 
 export class WarDiagram extends WarElement {
   /** Loaded when one of their properties is set; `diagram/full` loads all. */
   static override features = {
     transform: {
-      props: { transformOptions: emptyTransformOptions },
+      props: { transformOptions: {} },
       load: () => import('./features/transform.js'),
     },
     findBar: {
@@ -1457,7 +1456,7 @@ export class WarDiagram extends WarElement {
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
     this.snapToGrid = 0;
-    this.transformOptions = emptyTransformOptions;
+    this.transformOptions = {};
     this.motion = true;
     this.animatedEdges = false;
     this.relationshipRouting = 'orthogonal';

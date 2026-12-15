@@ -92,10 +92,6 @@ export interface WarModalOpenChangeDetail {
   returnValue: string;
 }
 
-const emptyShortcuts: Record<string, string> = {};
-const emptyButtons: WarModalButton[] = [];
-const emptySteps: string[] = [];
-const emptyMedia: WarModalMedia[] = [];
 
 const openModals: WarModal[] = [];
 
@@ -277,7 +273,7 @@ export class WarModal extends WarElement {
       props: {
         buttons: [],
         defaultAction: '',
-        shortcuts: emptyShortcuts,
+        shortcuts: {},
         showKeys: false,
         textAlternative: '',
         loader: null,
@@ -739,13 +735,13 @@ export class WarModal extends WarElement {
     this.persistKey = '';
     this.noTrap = false;
     this.noRestoreFocus = false;
-    this.shortcuts = emptyShortcuts;
+    this.shortcuts = {};
     this.announcements = 'polite';
     this.noFocusOnError = false;
     this.showKeys = false;
     this.severity = '';
     this.icon = '';
-    this.buttons = emptyButtons;
+    this.buttons = [];
     this.defaultAction = '';
     this.loading = false;
     this.loadingText = '';
@@ -766,9 +762,9 @@ export class WarModal extends WarElement {
     this.confirmText = '';
     this.dirty = false;
     this.guard = null;
-    this.steps = emptySteps;
+    this.steps = [];
     this.step = 0;
-    this.media = emptyMedia;
+    this.media = [];
     this.mediaIndex = 0;
     this.template = null;
     this.data = undefined;
