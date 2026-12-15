@@ -41,7 +41,7 @@ export default backToTopExample(
         );
       }
       const elapsed = (globalThis.performance?.now?.() ?? Date.now()) - start;
-      const stats = WarBackToTop.observerStats();
+      const stats = await WarBackToTop.observerStats();
       const readout = doc.createElement('p');
       readout.setAttribute('role', 'status');
       readout.textContent = `Mounted ${n} instances in ${elapsed.toFixed(1)} ms · shared visibility observers: ${stats.visibilityObservers} · targets: ${stats.visibilityTargets}`;

@@ -96,15 +96,12 @@ import {
   BACK_TO_TOP_SAMPLING_METHODS,
   BackToTopRingLog,
   DEFAULT_BACK_TO_TOP_RENDER_BUDGET_MS,
-  WAR_BACK_TO_TOP_REFERENCE_STATES,
   isInvalidBackToTopValue,
   observeBackToTopSize,
   observeBackToTopVisibility,
   sharedBackToTopObserverStats,
-  summariseBackToTopCount,
   systemBackToTopClock,
   warBackToTopTestHooks,
-  windowBackToTopSections,
   type WarBackToTopClock,
   type WarBackToTopCountSummary,
   type WarBackToTopDiagnostics,
@@ -120,6 +117,7 @@ import {
   type WarBackToTopTestPart,
   type WarBackToTopWindowResult,
 } from './back-to-top-reliability.js';
+import type * as Scale from './features/scale.js';
 import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
 import { registerMessages } from '../../base/messages.js';
 
@@ -400,14 +398,25 @@ export class WarBackToTop extends WarElement {
   }
 
   /** Counters of the shared resize and visibility observers across all instances. */
-  static observerStats(): ReturnType<typeof sharedBackToTopObserverStats> {
-    return sharedBackToTopObserverStats();
+  static async observerStats(): Promise<
+    ReturnType<typeof sharedBackToTopObserverStats>
+  > {
+    return (await import('./features/extras.js')).observerStats();
   }
 
   /** Reference states for visual regression and accessibility suites. */
-  static get referenceStates(): readonly WarBackToTopReferenceState[] {
-    return WAR_BACK_TO_TOP_REFERENCE_STATES;
+  static async getReferenceStates(): Promise<
+    readonly WarBackToTopReferenceState[]
+  > {
+    return (await import('./features/extras.js')).referenceStates;
   }
+
+  static override features = {
+    scale: {
+      props: { maxPoints: 0, sampling: 'cap', windowOffset: 0 },
+      load: () => import('./features/scale.js'),
+    },
+  };
 
   static override properties = {
     container: { reflect: true },
@@ -1539,22 +1548,25 @@ export class WarBackToTop extends WarElement {
   }
 
   /** Summarisation details for `badge` when `maxPoints > 0`. */
-  get badgeSummary(): WarBackToTopCountSummary {
-    return summariseBackToTopCount(this.badge, {
-      maxPoints: this.maxPoints,
-      sampling: this.sampling,
-      locale: this.effectiveLocale,
-    });
+  async getBadgeSummary(): Promise<WarBackToTopCountSummary> {
+    await this.loadFeatureNow<typeof Scale>('scale');
+    return this.badgeSummary_();
+  }
+
+  /** Summary used while rendering: exact until the scale feature has loaded. */
+  private badgeSummary_(): WarBackToTopCountSummary {
+    const scale = this.feature<typeof Scale>('scale');
+    if (scale && this.maxPoints > 0) return scale.badgeSummary(this);
+    const exact = String(this.badge);
+    const method = this.sampling;
+    return { summarised: false, text: exact, exact, hidden: 0, method };
   }
 
   /** Windows or samples matched sections when `maxPoints > 0`. */
-  windowedSections(): WarBackToTopWindowResult<Element> {
+  async windowedSections(): Promise<WarBackToTopWindowResult<Element>> {
+    const scale = await this.loadFeatureNow<typeof Scale>('scale');
     const all = this.sections ? this.queryAll(this.sections) : [];
-    return windowBackToTopSections(all, {
-      maxPoints: this.maxPoints,
-      offset: this.windowOffset,
-      method: this.sampling === 'window' ? 'window' : 'sample',
-    });
+    return scale!.windowedSections(this, all);
   }
 
   /** Current view/data health state: `ready`, `empty`, `loading`, `partial`, `invalid` or `error`. */
@@ -1709,7 +1721,7 @@ export class WarBackToTop extends WarElement {
       animated: this.animated,
       tooltipOpen: this.tooltipOpen,
       confirming: this.confirming,
-      summarised: this.badgeSummary.summarised,
+      summarised: this.badgeSummary_().summarised,
       compact: this.compact,
       partsReady: this.partsReady,
       connected: this.isConnected,
@@ -3061,7 +3073,7 @@ export class WarBackToTop extends WarElement {
       this.formatMessage(
         this.scrollDirection === 'down' ? 'backToBottom' : 'backToTop',
       );
-    const badgeSummary = this.badge > 0 ? this.badgeSummary : undefined;
+    const badgeSummary = this.badge > 0 ? this.badgeSummary_() : undefined;
     const badgeDisplay =
       this.badge > 0
         ? badgeSummary?.summarised

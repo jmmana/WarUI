@@ -144,7 +144,7 @@ describe('BACK-A09-F02 Large data sets', () => {
     const button = el.shadowRoot?.querySelector('[part="base"]');
     expect(badge?.textContent?.trim()).toBe('≈1.5M');
     expect(button?.getAttribute('aria-label')).toContain('summarised');
-    expect(el.badgeSummary.summarised).toBe(true);
+    expect((await el.getBadgeSummary()).summarised).toBe(true);
   });
 
   test('windows and samples large section datasets accurately', () => {
@@ -330,7 +330,7 @@ describe('BACK-A09-F05 Many instances on one page', () => {
 
     for (const inst of instances) inst.remove();
     expect(unobserved).toBe(20);
-    expect(WarBackToTop.observerStats().visibilityTargets).toBe(0);
+    expect((await WarBackToTop.observerStats()).visibilityTargets).toBe(0);
   });
 
   test('shares Intl.NumberFormat instances per locale', () => {
@@ -595,10 +595,10 @@ describe('BACK-A09-F11 Deterministic output and fake time', () => {
 
 describe('BACK-A09-F12 Visual regression and diagnostics', () => {
   test('provides reference states, deterministic seeded replay, and local-only diagnostics', async () => {
-    expect(WarBackToTop.referenceStates.length).toBe(
+    expect((await WarBackToTop.getReferenceStates()).length).toBe(
       WAR_BACK_TO_TOP_REFERENCE_STATES.length,
     );
-    expect(WarBackToTop.referenceStates.length).toBeGreaterThanOrEqual(10);
+    expect((await WarBackToTop.getReferenceStates()).length).toBeGreaterThanOrEqual(10);
 
     const run1 = seededBackToTopReferenceStates(42, 6).map((s) => s.id);
     const run2 = seededBackToTopReferenceStates(42, 6).map((s) => s.id);
