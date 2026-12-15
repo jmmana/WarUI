@@ -7,7 +7,7 @@ import {
   tooltipPaletteReport,
   tooltipPaletteTokens,
 } from '../tooltip-custom-theme.js';
-import { safeTooltipTokens } from '../tooltip-theme.js';
+import { exportTooltipTokens, safeTooltipTokens } from '../tooltip-theme.js';
 
 type Host = Record<string, any>;
 
@@ -41,4 +41,16 @@ export function collect(host: Host, scheme: any) {
 
 export function paletteReport(source: any, scheme: any) {
   return tooltipPaletteReport(source, scheme);
+}
+
+/** Every token in effect as plain CSS for design tools, with contrast data. */
+export function exportTokens(
+  scheme: any,
+  applied: Record<string, string>,
+  scope: string,
+): string {
+  return exportTooltipTokens(scheme, scope, {
+    contrast: true,
+    overrides: applied,
+  });
 }

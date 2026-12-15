@@ -16,6 +16,7 @@ import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import {
   buildHighlightSegments,
@@ -71,7 +72,6 @@ import {
   filterMentionItems,
   findTextMatches,
   formatByteSize,
-  getFormattingShortcutDocs,
   indentSelectedLines,
   isAcceptedDropFile,
   matchSnippetShortcut,
@@ -115,7 +115,6 @@ import {
   type WarTextAreaToolbarItem,
 } from './text-area-presentation-helpers.js';
 import {
-  applyRemoteEditToText,
   buildAnnotationSegments,
   buildRemoteCursorSegments,
   computeTextDiff,
@@ -123,7 +122,6 @@ import {
   DEFAULT_LARGE_IMPORT_WARN_BYTES,
   DEFAULT_MAX_RECENT_VALUES,
   DEFAULT_MAX_VERSIONS,
-  encodeTextBytes,
   formatSavedTimestamp,
   normalizeAutosaveInterval,
   normalizeLineEndings,
@@ -132,7 +130,6 @@ import {
   pushRecentValue,
   reconcileAnnotations,
   resolveMentionsFromText,
-  trimVersionsToLimit,
   type WarTextAreaAnnotation,
   type WarTextAreaAnnotationReply,
   type WarTextAreaDiffResult,
@@ -168,7 +165,6 @@ import {
 } from './text-area-patterns-helpers.js';
 import {
   ANNOUNCE_GROUP_MS,
-  buildKeyboardAlternatives,
   buildKeymap,
   buildLineItems,
   buildTextAreaDescription,
@@ -180,7 +176,6 @@ import {
   normalizeTextAlternativeMode,
   resolveComputedAccessibleName,
   resolveElementTextByIds,
-  summarizeChangesOverTime,
   windowLineItems,
   type WarTextAreaAnnounceLevel,
   type WarTextAreaChangeSnapshot,
@@ -273,6 +268,7 @@ import {
 } from './text-area-reliability-helpers.js';
 import { en as textAreaEnglish } from '@warlockcode/warui-core/i18n/messages/text-area';
 import { registerMessages } from '../../base/messages.js';
+import type * as Api from './features/api.js';
 import type * as Emoji from './features/emoji.js';
 import type * as RecentValues from './features/recent-values.js';
 import type * as Annotations from './features/annotations.js';
@@ -1385,7 +1381,20 @@ export class WarTextArea extends WarElement {
       props: { recentValuesOpen: false },
       load: () => import('./features/recent-values.js'),
     },
+    /** Optional public methods; loaded by the first call to one of them. */
+    api: {
+      props: {},
+      load: () => import('./features/api.js'),
+    },
   };
+
+  /** Loads the `api` feature (once) and returns its module. */
+  private async apiFeature(): Promise<typeof Api> {
+    return (
+      this.feature<typeof Api>('api') ??
+      (await loadFeature<typeof Api>(this, 'api'))!
+    );
+  }
 
   static formAssociated = true;
   static development = false;
@@ -6641,28 +6650,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Returns documented quick formatting and interaction shortcuts. */
-  getShortcutReference(): readonly WarTextAreaShortcutDoc[] {
-    const docs = [...getFormattingShortcutDocs()];
-    const sendMode = resolveSendOnEnter(
-      this.sendOnEnter,
-      this.pattern === 'chat',
-    );
-    if (sendMode !== 'none') {
-      docs.push({
-        keys:
-          sendMode === 'enter'
-            ? 'Enter (Shift+Enter for new line)'
-            : sendMode === 'shift-enter'
-              ? 'Shift+Enter'
-              : sendMode === 'ctrl-enter'
-                ? 'Ctrl+Enter'
-                : sendMode === 'meta-enter'
-                  ? 'Cmd+Enter'
-                  : 'Ctrl/Cmd+Enter',
-        action: this.t('textAreaSendButton'),
-      });
-    }
-    return docs;
+  async getShortcutReference(): Promise<readonly WarTextAreaShortcutDoc[]> {
+    return (await this.apiFeature()).getShortcutReference(this);
   }
 
   /** Current dictation state (`idle`, `listening`, or `error`). */
@@ -6768,26 +6757,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Keyboard and button alternatives for every pointer-only interaction. */
-  get keyboardAlternatives(): readonly WarTextAreaKeyboardAlternative[] {
-    const box = this.resolveEffectiveBoxConfig();
-    const toolbarItems = resolveToolbarItems(this.toolbar, this.toolbarPosition);
-    return buildKeyboardAlternatives({
-      resizeEnabled: normalizeResize(this.resize) !== 'none',
-      attachable: box.attachable,
-      dropText: this.dropText,
-      hasTooltip: Boolean(this.tooltip.trim()),
-      clearable: this.clearable,
-      copyButton: box.copyButton,
-      fullscreenEnabled: this.fullscreen,
-      hasToolbar:
-        toolbarItems.headerItems.length > 0 ||
-        toolbarItems.footerItems.length > 0 ||
-        this.historyControls ||
-        this.emojiPicker ||
-        this.snippets.length > 0 ||
-        this.findEnabled,
-      hasSnippets: this.snippets.length > 0,
-    });
+  async getKeyboardAlternatives(): Promise<readonly WarTextAreaKeyboardAlternative[]> {
+    return (await this.apiFeature()).getKeyboardAlternatives(this);
   }
 
   /** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. */
@@ -6800,7 +6771,7 @@ export class WarTextArea extends WarElement {
   }
 
   /** Item-level semantic state for the host and active line. */
-  get itemState(): {
+  async getItemState(): Promise<{
     name: string;
     value: string;
     role: string;
@@ -6811,28 +6782,8 @@ export class WarTextArea extends WarElement {
     disabled: boolean;
     readonly: boolean;
     invalid: boolean;
-  } {
-    const parsePos = (attr: string): number | undefined => {
-      const raw = Number(this.getAttribute(attr));
-      return Number.isInteger(raw) && raw > 0 ? raw : undefined;
-    };
-    const items = this.getLineItems();
-    const active = items.find((it) => it.active);
-    const hasMention =
-      normalizeMentionTriggers(this.triggers, this.mentions.length > 0).length >
-      0;
-    return {
-      name: this.accessibleName,
-      value: this.value,
-      role: hasMention ? 'combobox' : 'textbox',
-      position: parsePos('aria-posinset') ?? active?.position,
-      size: parsePos('aria-setsize') ?? items.length,
-      activeLine: active?.lineNumber ?? 1,
-      lineCount: items.length,
-      disabled: this.isEffectivelyDisabled,
-      readonly: this.readOnly,
-      invalid: this.computeValidationState().visibleErrors.length > 0,
-    };
+  }> {
+    return (await this.apiFeature()).getItemState(this);
   }
 
   /** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). */
@@ -6873,25 +6824,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Summarises what changed since the last update in concise words and announces politely. */
-  describeChanges(options: { announce?: boolean } = {}): string {
-    const current = this.captureChangeSnapshot();
-    const baseline = this.changeBaseline ?? current;
-    const { summary, changed } = summarizeChangesOverTime(
-      baseline,
-      current,
-      this.accessibleName,
-    );
-    const resolvedSummary = changed ? summary : this.t('textAreaNoChanges');
-    this.changeBaseline = current;
-    this.changeSummary = resolvedSummary;
-    this.emit<WarTextAreaChangeSummaryDetail>('text-area-change-summary', {
-      summary: resolvedSummary,
-      changed,
-    });
-    if (options.announce !== false && this.announceLevel !== 'off') {
-      this.announce(resolvedSummary);
-    }
-    return resolvedSummary;
+  async describeChanges(options: { announce?: boolean } = {}): Promise<string> {
+    return (await this.apiFeature()).describeChanges(this, options);
   }
 
   /**
@@ -7863,7 +7797,7 @@ export class WarTextArea extends WarElement {
       }
     }
     if (changed.has('remoteChange') && this.remoteChange) {
-      this.applyRemoteChange(this.remoteChange);
+      void this.applyRemoteChange(this.remoteChange);
     }
     if (changed.has('saveState') || changed.has('savedAt')) {
       if (this.saveState === 'saved' && this.savedAt === undefined) {
@@ -9432,42 +9366,14 @@ export class WarTextArea extends WarElement {
   }
 
   /** Adds a comment/annotation on the current selection or provided range. */
-  addAnnotation(input: {
+  async addAnnotation(input: {
     start?: number;
     end?: number;
     body: string;
     author?: string;
     id?: string;
-  }): WarTextAreaAnnotation | undefined {
-    const body = input.body.trim();
-    if (!body) return undefined;
-    const activeRange = this.getActiveSelectionRange();
-    const rawStart = input.start ?? activeRange.start;
-    const rawEnd = input.end ?? activeRange.end;
-    const start = clampSelectionIndex(rawStart, this.value.length);
-    const end = Math.max(start, clampSelectionIndex(rawEnd, this.value.length));
-    const quote = this.value.slice(start, end);
-    const annotation: WarTextAreaAnnotation = {
-      id: input.id ?? `ann-${this.now()}-${this.annotations.length + 1}`,
-      start,
-      end,
-      quote,
-      author: input.author,
-      body,
-      createdAt: this.now(),
-      resolved: false,
-      replies: [],
-    };
-    this.annotations = [...this.annotations, annotation];
-    this.activeAnnotationId = annotation.id;
-    this.annotationComposerOpen = false;
-    this.annotationComposerText = '';
-    this.announce(this.t('textAreaAnnotationAdded'));
-    this.emit<WarTextAreaAnnotationsChangeDetail>(
-      'text-area-annotations-change',
-      { annotations: [...this.annotations] },
-    );
-    return annotation;
+  }): Promise<WarTextAreaAnnotation | undefined> {
+    return (await this.apiFeature()).addAnnotation(this, input);
   }
 
   /** Adds a reply to an existing annotation thread. */
@@ -9533,22 +9439,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Saves a revision snapshot locally, enforcing `maxVersions`. */
-  saveVersion(label?: string, author?: string): WarTextAreaVersion {
-    const version: WarTextAreaVersion = {
-      id: `ver-${this.now()}-${this.versions.length + 1}`,
-      value: this.value,
-      ...(label ? { label } : {}),
-      ...(author ? { author } : {}),
-      timestamp: this.now(),
-    };
-    const limit = normalizePositiveLimit(this.maxVersions) ?? DEFAULT_MAX_VERSIONS;
-    this.versions = trimVersionsToLimit([...this.versions, version], limit);
-    this.selectedVersionId = version.id;
-    this.emit<WarTextAreaVersionSaveDetail>('text-area-version-save', {
-      version,
-      versions: [...this.versions],
-    });
-    return version;
+  async saveVersion(label?: string, author?: string): Promise<WarTextAreaVersion> {
+    return (await this.apiFeature()).saveVersion(this, label, author);
   }
 
   /** Computes a local diff between two versions or raw text strings. */
@@ -9575,27 +9467,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Restores a previously saved revision version by ID. */
-  restoreVersion(versionId: string): boolean {
-    const target = this.versions.find((v) => v.id === versionId);
-    if (!target) return false;
-    const previousValue = this.value;
-    if (!this.controlled) {
-      this.commitEditedValue(
-        target.value,
-        target.value.length,
-        target.value.length,
-        'programmatic',
-        { groupKind: 'discrete' },
-      );
-    } else {
-      this.setValue(target.value);
-    }
-    this.announce(this.t('textAreaVersionRestored'));
-    this.emit<WarTextAreaVersionRestoreDetail>('text-area-version-restore', {
-      version: target,
-      previousValue,
-    });
-    return true;
+  async restoreVersion(versionId: string): Promise<boolean> {
+    return (await this.apiFeature()).restoreVersion(this, versionId);
   }
 
   /** Opens the revision history and diff panel. */
@@ -9612,60 +9485,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Applies a remote collaborator edit while keeping the local caret stable. */
-  applyRemoteChange(change: WarTextAreaRemoteChange): boolean {
-    if (!change || typeof change !== 'object') return false;
-    const previous = this.value;
-    const ta = this.textareaElement;
-    const curStart = ta ? ta.selectionStart : (this.selectionStart ?? previous.length);
-    const curEnd = ta ? ta.selectionEnd : (this.selectionEnd ?? curStart);
-
-    const applied = applyRemoteEditToText(previous, curStart, curEnd, change);
-    this.pendingInternalValue = applied.value;
-    this.value = applied.value;
-    this.committedValue = applied.value;
-    this.selectionStart = applied.selectionStart;
-    this.selectionEnd = applied.selectionEnd;
-    this.savedSelection = {
-      start: applied.selectionStart,
-      end: applied.selectionEnd,
-    };
-    this.mentionTokens = reconcileMentionTokens(
-      this.mentionTokens,
-      applied.value,
-    );
-    this.annotations = reconcileAnnotations(
-      this.annotations,
-      previous,
-      applied.value,
-    );
-
-    if (ta) {
-      ta.value = applied.value;
-      this.applySelectionToElement(applied.selectionStart, applied.selectionEnd);
-    }
-    this.syncFormValue();
-    this.syncHostFlags();
-    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-    this.emitMentionsIfChanged();
-
-    const now = this.now();
-    if (now - this.lastRemoteAnnounceAt > 1200) {
-      this.lastRemoteAnnounceAt = now;
-      this.announce(
-        change.author
-          ? this.t('textAreaRemoteEditedBy', { author: change.author })
-          : this.t('textAreaRemoteUpdated'),
-      );
-    }
-
-    this.emit<WarTextAreaRemoteChangeDetail>('text-area-remote-change', {
-      change,
-      value: applied.value,
-      previousValue: previous,
-      selectionStart: applied.selectionStart,
-      selectionEnd: applied.selectionEnd,
-    });
-    return true;
+  async applyRemoteChange(change: WarTextAreaRemoteChange): Promise<boolean> {
+    return (await this.apiFeature()).applyRemoteChange(this, change);
   }
 
   /** Resolves all mentions present in the text into stable IDs and display metadata. */
@@ -9866,12 +9687,12 @@ export class WarTextArea extends WarElement {
   }
 
   /** Exports current text as a local file download with encoding and line-ending options. */
-  exportFile(options?: {
+  async exportFile(options?: {
     fileName?: string;
     encoding?: WarTextAreaFileEncoding;
     lineEnding?: WarTextAreaLineEnding;
     mimeType?: string;
-  }): {
+  }): Promise<{
     ok: boolean;
     fileName: string;
     encoding: WarTextAreaFileEncoding;
@@ -9879,68 +9700,8 @@ export class WarTextArea extends WarElement {
     size: number;
     content: string;
     error?: string;
-  } {
-    const encoding =
-      options?.encoding ?? this.selectedEncoding ?? this.defaultEncoding;
-    const lineEnding =
-      options?.lineEnding ?? this.selectedLineEnding ?? this.defaultLineEnding;
-    const fileName =
-      options?.fileName?.trim() ||
-      `${this.name?.trim() || 'notes'}.txt`;
-    const content = normalizeLineEndings(this.value, lineEnding);
-    const bytes = encodeTextBytes(content, encoding);
-    const mimeType = options?.mimeType || `text/plain;charset=${encoding}`;
-
-    try {
-      if (
-        typeof Blob !== 'undefined' &&
-        typeof URL !== 'undefined' &&
-        typeof URL.createObjectURL === 'function'
-      ) {
-        const blob = new Blob([bytes as unknown as BlobPart], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const anchor = this.ownerDocument.createElement('a');
-        anchor.href = url;
-        anchor.download = fileName;
-        anchor.style.display = 'none';
-        this.ownerDocument.body.append(anchor);
-        anchor.click();
-        anchor.remove();
-        if (typeof URL.revokeObjectURL === 'function') {
-          URL.revokeObjectURL(url);
-        }
-      }
-      this.announce(this.t('textAreaExportSuccess', { name: fileName }));
-      this.emit<WarTextAreaExportDetail>('text-area-export', {
-        fileName,
-        encoding,
-        lineEnding,
-        size: bytes.byteLength,
-      });
-      return {
-        ok: true,
-        fileName,
-        encoding,
-        lineEnding,
-        size: bytes.byteLength,
-        content,
-      };
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : this.t('textAreaExportError');
-      this.announce(msg);
-      return {
-        ok: false,
-        fileName,
-        encoding,
-        lineEnding,
-        size: bytes.byteLength,
-        content,
-        error: msg,
-      };
-    }
+  }> {
+    return (await this.apiFeature()).exportFile(this, options);
   }
 
   /** Returns the current per-field list of recent values. */
@@ -10004,16 +9765,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Returns the documented lifecycle event order for user edits and validation. */
-  getEventOrderReference(): readonly string[] {
-    return [
-      'war-text-area-focus',
-      'war-text-area-input',
-      'war-text-area-select',
-      'war-text-area-change',
-      'war-text-area-blur',
-      'war-text-area-validate',
-      'war-text-area-invalid',
-    ];
+  async getEventOrderReference(): Promise<readonly string[]> {
+    return (await this.apiFeature()).getEventOrderReference();
   }
 
   /** Emits a chat or email send event and clears the draft when `clearOnSend` is enabled. */
@@ -13783,7 +13536,7 @@ export class WarTextArea extends WarElement {
                     ?disabled=${this.disabled}
                     @click=${() => {
                       void this.ensureFeatureAndRun('import-export', () => {
-                        this.exportFile();
+                        void this.exportFile();
                       });
                     }}
                   >

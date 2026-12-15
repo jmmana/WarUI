@@ -452,19 +452,19 @@ test('TOOL-A08-F07: contrast is checked and failing combinations are flagged', (
 
 test('TOOL-A08-F07: the brand property restyles one tooltip and reports the result', async () => {
   const { tip } = await add({ brand: hex('1e3a8a') });
-  expect(tip.brandReport?.ok).toBe(true);
-  expect(tip.exportTokens()).toContain(
+  expect((await tip.getBrandReport())?.ok).toBe(true);
+  expect(await tip.exportTokens()).toContain(
     `--war-tooltip-background: ${hex('1e3a8a')}`,
   );
   tip.brand = JSON.stringify({ color: hex('b91c1c'), radius: '0' });
   await tip.updateComplete;
-  expect(tip.exportTokens()).toContain('--war-tooltip-radius: 0');
+  expect(await tip.exportTokens()).toContain('--war-tooltip-radius: 0');
 });
 
 test('TOOL-A08-F07: invalid brand colours report an error instead of throwing', async () => {
   const { tip } = await add({ brand: 'not-a-colour' });
-  expect(tip.brandReport?.ok).toBe(false);
-  expect(tip.brandReport?.error).toBeTruthy();
+  expect((await tip.getBrandReport())?.ok).toBe(false);
+  expect((await tip.getBrandReport())?.error).toBeTruthy();
   expect(() => createTooltipTheme({ color: 'nope' })).toThrow(TypeError);
 });
 
@@ -480,9 +480,9 @@ test('TOOL-A08-F08: several palettes exist and colour-blind safe options are mar
 test('TOOL-A08-F08: a palette colours the bubble border and the trigger underline', async () => {
   const { tip } = await add({ palette: 'okabe-ito' });
   expect(tip.hasAttribute('data-palette')).toBe(true);
-  const report = tip.paletteReport!;
+  const report = (await tip.getPaletteReport())!;
   expect(report.colorBlindSafe).toBe(true);
-  expect(tip.exportTokens()).toContain(
+  expect(await tip.exportTokens()).toContain(
     `--war-tooltip-accent: ${report.accent}`,
   );
   expect(tooltipThemeStyles.cssText).toContain('--war-tooltip-trigger-accent');
@@ -492,11 +492,11 @@ test('TOOL-A08-F08: a palette colours the bubble border and the trigger underlin
 test('TOOL-A08-F08: custom palettes win over named ones and bad colours are ignored', async () => {
   const custom = [hex('0072b2'), hex('d55e00')];
   const { tip } = await add({ palette: 'blues', colorScale: custom });
-  expect(custom).toContain(tip.paletteReport!.accent);
+  expect(custom).toContain((await tip.getPaletteReport())!.accent);
   tip.colorScale = ['nope'];
   tip.palette = undefined;
   await tip.updateComplete;
-  expect(tip.paletteReport).toBeUndefined();
+  expect(await tip.getPaletteReport()).toBeUndefined();
   expect(tip.hasAttribute('data-palette')).toBe(false);
 });
 
@@ -524,10 +524,10 @@ test('TOOL-A08-F09: font family, weight, line height and numeric style are token
 
 test('TOOL-A08-F09: fontScale scales the rem based sizes and clamps extremes', async () => {
   const { tip } = await add({ fontScale: 2 });
-  expect(tip.exportTokens()).toContain('--war-font-size-sm: 1.75rem');
+  expect(await tip.exportTokens()).toContain('--war-font-size-sm: 1.75rem');
   tip.fontScale = 99;
   await tip.updateComplete;
-  expect(tip.exportTokens()).toContain('--war-font-size-sm: 2.625rem');
+  expect(await tip.exportTokens()).toContain('--war-font-size-sm: 2.625rem');
 });
 
 test('TOOL-A08-F09: text wraps and never overlaps the graphic', () => {

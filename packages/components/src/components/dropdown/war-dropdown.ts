@@ -1,6 +1,7 @@
 import { cssomStyle } from '../../base/cssom-style.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarPopover } from '../popover/war-popover.js';
 import {
@@ -11,12 +12,12 @@ import {
   valueOf,
 } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
-import { createDropdownTheme, parseDropdownBrand } from './dropdown-theme.js';
 import { shareKeydown } from './dropdown-shared.js';
 import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
 import type * as Reorder from './features/reorder.js';
 import type * as Remote from './features/remote.js';
 import type * as Search from './features/search.js';
+import type * as Theming from './features/theming.js';
 import type * as Storage from './features/storage.js';
 import type * as Virtual from './features/virtual.js';
 
@@ -133,6 +134,10 @@ export class WarDropdown extends WarPopover {
     reorder: {
       props: { reorderable: false },
       load: () => import('./features/reorder.js'),
+    },
+    theming: {
+      props: { brand: '' },
+      load: () => import('./features/theming.js'),
     },
     virtual: {
       props: { virtual: false },
@@ -1346,52 +1351,28 @@ export class WarDropdown extends WarPopover {
       this.feature<typeof Remote>('remote')?.reopen(this);
   }
 
-  private brandTokens: string[] = [];
-  private brandResult?: { ok: boolean; contrast: unknown[]; error?: string };
-
   /** Contrast report of the current `brand`, or the reason it is invalid. */
-  get brandReport():
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
-    if (this.brand !== this.brandSeen) this.applyBrand();
-    return this.brandResult as
-      { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined;
+  async getBrandReport(): Promise<
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
+  > {
+    return (await loadFeature<typeof Theming>(this, 'theming'))?.brandReport(
+      this,
+    );
   }
 
   /** Tokens written by `brand`, ready to paste into a stylesheet. */
-  get brandTokensCss(): string {
-    const brand = parseDropdownBrand(this.brand);
-    return brand ? createDropdownTheme(brand).css(':root') : '';
-  }
-
-  private brandSeen = '';
-
-  private applyBrand(): void {
-    this.brandSeen = this.brand;
-    for (const name of this.brandTokens) this.style.removeProperty(name);
-    this.brandTokens = [];
-    this.brandResult = undefined;
-    if (!this.brand) return;
-    try {
-      const brand = parseDropdownBrand(this.brand);
-      if (!brand) throw new TypeError('Invalid brand');
-      const theme = createDropdownTheme(brand);
-      for (const [name, value] of Object.entries(theme.tokens)) {
-        this.style.setProperty(name, value);
-        this.brandTokens.push(name);
-      }
-      this.brandResult = { ok: theme.ok, contrast: theme.contrast };
-    } catch (error) {
-      this.brandResult = {
-        ok: false,
-        contrast: [],
-        error: (error as Error).message,
-      };
-    }
+  async getBrandTokensCss(): Promise<string> {
+    return (
+      (await loadFeature<typeof Theming>(this, 'theming'))?.brandTokensCss(
+        this,
+      ) ?? ''
+    );
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has('brand')) this.applyBrand();
+    if (changed.has('brand'))
+      this.feature<typeof Theming>('theming')?.applyBrand(this);
     if (changed.has('anchor') || !this.hasUpdated) this.rebind();
     this.feature<typeof Remote>('remote')?.sync(this);
     this.feature<typeof Storage>('storage')?.restore(this);

@@ -24,33 +24,3 @@ export const chartFeatureLoaders: Record<
 > = {
   export: () => import('../bar-chart/bar-chart-export.js'),
 };
-
-const tokenNames = [
-  'primary',
-  'success',
-  'warning',
-  'danger',
-  'info',
-  'secondary',
-  'surface',
-  'on-surface',
-  'border',
-];
-
-/** Every token the chart reads, one `--name: value;` line each. */
-export function exportTokens(element: HTMLElement): string {
-  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
-  const names = [
-    ...tokenNames.map((name) => `--war-color-${name}`),
-    ...Array.from({ length: 12 }, (_, i) => `--war-chart-color-${i + 1}`),
-    '--war-chart-background',
-    '--war-chart-label-color',
-    '--war-chart-label-size',
-    '--war-chart-track-color',
-    '--war-chart-font-size',
-    '--war-chart-line-height',
-  ];
-  return names
-    .map((name) => `${name}: ${style?.getPropertyValue(name).trim() ?? ''};`)
-    .join('\n');
-}

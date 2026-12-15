@@ -93,7 +93,7 @@ describe('war-scatter-chart', () => {
 
   it('exports the shown points', async () => {
     const chart = await mount();
-    expect(chart.toCSV()).toContain('a,1,2');
+    expect(await chart.toCSV()).toContain('a,1,2');
   });
 });
 
@@ -195,7 +195,7 @@ describe('large data', () => {
 describe('tokens and strict policies', () => {
   it('exports the tokens with contrast data', async () => {
     const element = await mount({ theme: 'dark' });
-    const css = element.exportTokens('.chart');
+    const css = await element.exportTokens('.chart');
     expect(css).toContain('--war-color-surface');
     expect(css).toContain('.chart');
     expect(css).toMatch(/contrast on-surface on surface: \d+\.\d\d:1/);

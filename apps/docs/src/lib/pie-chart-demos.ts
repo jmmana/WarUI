@@ -807,8 +807,8 @@ const demos: Record<string, ChartDemo> = {
           out.textContent = 'PNG needs a browser canvas';
         }),
       );
-      button('Show SVG source size', () => {
-        out.textContent = `${element.toSVG().length} characters of SVG`;
+      button('Show SVG source size', async () => {
+        out.textContent = `${(await element.toSVG()).length} characters of SVG`;
       });
     },
   },
@@ -877,8 +877,8 @@ const demos: Record<string, ChartDemo> = {
     expected: 'The shown values and shares export as CSV.',
     setup({ element, button, panel }) {
       const out = panel('CSV');
-      button('Preview CSV', () => {
-        out.textContent = element.toCSV();
+      button('Preview CSV', async () => {
+        out.textContent = await element.toCSV();
       });
       button('Download CSV', () => element.download('csv'));
       button('Download JSON', () => element.download('json'));

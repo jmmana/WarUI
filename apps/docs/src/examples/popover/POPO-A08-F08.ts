@@ -20,8 +20,8 @@ export default warPopoverExample(
         '#b91c1c, #15803d',
       ])
         pick.append(el('option', name, { value: name }));
-      const report = () => {
-        const r = pop.paletteReport;
+      const report = async () => {
+        const r = await pop.getPaletteReport();
         log(
           r
             ? `${r.kind}, colour-blind safe: ${r.colorBlindSafe}, accent ${r.accent} (${r.accentRatio}:1); the heading text also names the palette`
@@ -31,11 +31,11 @@ export default warPopoverExample(
       pick.addEventListener('change', () => {
         pop.accentPalette = pick.value;
         pop.heading = `Palette: ${pick.value}`;
-        report();
+        void report();
       });
       stage.append(pick);
-      report();
+      void report();
     },
-    code: "pop.accentPalette = 'okabe-ito'; // or '#b91c1c, #15803d'\\nconsole.log(pop.paletteReport);",
+    code: "pop.accentPalette = 'okabe-ito'; // or '#b91c1c, #15803d'\\nconsole.log(await pop.getPaletteReport());",
   },
 );

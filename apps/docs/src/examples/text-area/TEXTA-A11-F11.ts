@@ -35,11 +35,10 @@ export default textAreaExample(
       ]) as WarTextArea;
       el.clock = () => epoch;
 
-      const ver = el.saveVersion('deterministic-snap');
-      const info = readout(
-        doc,
-        `clock=${ver.timestamp} | formattedDate="${el.formattedDate ?? ''}" | formattedNum="${el.formatNumber(12345.67)}"`,
-      );
+      const info = readout(doc, '');
+      void el.saveVersion('deterministic-snap').then((ver) => {
+        info.textContent = `clock=${ver.timestamp} | formattedDate="${el.formattedDate ?? ''}" | formattedNum="${el.formatNumber(12345.67)}"`;
+      });
       target.append(stack(doc, el, info));
     },
   },

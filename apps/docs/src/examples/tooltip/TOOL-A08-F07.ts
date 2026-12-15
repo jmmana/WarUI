@@ -28,17 +28,18 @@ export default appearanceExample(
         }),
         open: true,
       });
-      const report = tooltip.brandReport;
-      output(
-        report?.error
-          ? `Invalid brand: ${report.error}`
-          : (report?.contrast ?? [])
-              .map(
-                (row) =>
-                  `${row.pass ? 'pass' : 'FAIL'} ${row.name} ${row.ratio}:1`,
-              )
-              .join('\n'),
-      ).style.whiteSpace = 'pre';
+      void tooltip.getBrandReport().then((report) => {
+        output(
+          report?.error
+            ? `Invalid brand: ${report.error}`
+            : (report?.contrast ?? [])
+                .map(
+                  (row) =>
+                    `${row.pass ? 'pass' : 'FAIL'} ${row.name} ${row.ratio}:1`,
+                )
+                .join('\n'),
+        ).style.whiteSpace = 'pre';
+      });
     },
   },
   '<button type="button">Upgrade</button>',

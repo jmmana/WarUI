@@ -542,7 +542,10 @@ const demos: Record<string, ChartDemo> = {
     expected: 'Data and computed metrics as CSV text.',
     setup: ({ element, button, panel }) => {
       const out = panel('CSV');
-      button('Preview CSV', () => (out.textContent = element.toCSV()));
+      button(
+        'Preview CSV',
+        async () => (out.textContent = await element.toCSV()),
+      );
       button('Download CSV', () => element.download('csv'));
     },
   },

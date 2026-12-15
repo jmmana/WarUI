@@ -755,12 +755,4 @@ export class TooltipThemeController implements ReactiveController {
       // custom states are not available
     }
   }
-
-  /** All tokens in effect for this tooltip as plain CSS, with contrast data. */
-  exportTokens(scope = ':root'): string {
-    return exportTooltipTokens(this.#scheme, scope, {
-      contrast: true,
-      overrides: this.#tokens,
-    });
-  }
 }

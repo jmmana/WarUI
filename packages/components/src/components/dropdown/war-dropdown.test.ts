@@ -180,15 +180,15 @@ describe('war-dropdown', () => {
       brand: JSON.stringify({ color: `${'#'}1e3a8a`, radius: '12px' }),
     });
     expect(drop.style.getPropertyValue('--war-dropdown-radius')).toBe('12px');
-    expect(drop.brandReport?.contrast.length).toBeGreaterThan(4);
-    expect(drop.brandReport?.ok).toBe(true);
-    expect(drop.brandTokensCss).toContain('--war-dropdown-highlight');
+    expect((await drop.getBrandReport())?.contrast.length).toBeGreaterThan(4);
+    expect((await drop.getBrandReport())?.ok).toBe(true);
+    expect(await drop.getBrandTokensCss()).toContain('--war-dropdown-highlight');
     drop.brand = `${'#'}ffff99`;
     await drop.updateComplete;
-    expect(drop.brandReport?.contrast.some((row) => !row.pass)).toBe(true);
+    expect((await drop.getBrandReport())?.contrast.some((row) => !row.pass)).toBe(true);
     drop.brand = 'nope';
     await drop.updateComplete;
-    expect(drop.brandReport?.error).toBeTruthy();
+    expect((await drop.getBrandReport())?.error).toBeTruthy();
     expect(drop.style.getPropertyValue('--war-dropdown-radius')).toBe('');
   });
 

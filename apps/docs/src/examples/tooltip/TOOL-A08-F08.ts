@@ -30,11 +30,12 @@ export default appearanceExample(
           : null,
         open: true,
       });
-      const report = tooltip.paletteReport;
-      output(
-        report
-          ? `${report.kind}, colour-blind safe: ${report.colorBlindSafe}; bubble accent ${report.accent} (${report.accentRatio}:1)`
-          : 'No palette applied (custom colours must be hex).',
+      void tooltip.getPaletteReport().then((report) =>
+        output(
+          report
+            ? `${report.kind}, colour-blind safe: ${report.colorBlindSafe}; bubble accent ${report.accent} (${report.accentRatio}:1)`
+            : 'No palette applied (custom colours must be hex).',
+        ),
       );
     },
   },

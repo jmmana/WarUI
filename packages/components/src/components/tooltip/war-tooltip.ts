@@ -1,5 +1,6 @@
 import type { VirtualElement } from '@floating-ui/dom';
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -53,6 +54,7 @@ import {
   type WarTooltipKey,
   type WarTooltipKeyboardAlternative,
 } from './tooltip-accessibility.js';
+import type * as Theming from './features/theming.js';
 import { tooltipAppearanceStyles } from './tooltip-appearance.js';
 import { TooltipLoading } from './tooltip-loading.js';
 import { defaultTrue, virtualReference } from './tooltip-placement.js';
@@ -1231,19 +1233,27 @@ export class WarTooltip extends WarElement {
   }
 
   /** Outcome of `brand`: contrast checks, or the error. */
-  get brandReport():
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+  async getBrandReport(): Promise<
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
+  > {
+    await loadFeature<typeof Theming>(this, 'theming');
     return this.#theme.brandReport;
   }
 
   /** Accents picked from `palette` or `colorScale` and their contrast. */
-  get paletteReport(): TooltipPaletteReport | undefined {
+  async getPaletteReport(): Promise<TooltipPaletteReport | undefined> {
+    await loadFeature<typeof Theming>(this, 'theming');
     return this.#theme.paletteReport;
   }
 
   /** Every token in effect as plain CSS for design tools, with contrast data. */
-  exportTokens(scope = ':root'): string {
-    return this.#theme.exportTokens(scope);
+  async exportTokens(scope = ':root'): Promise<string> {
+    const theming = await loadFeature<typeof Theming>(this, 'theming');
+    return theming?.exportTokens(
+      this.#theme.scheme,
+      this.#theme.appliedTokens,
+      scope,
+    ) ?? '';
   }
 
   /** Repositions an open tooltip, including when observation is disabled. */

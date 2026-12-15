@@ -22,23 +22,23 @@ describe('war-popover brand, palette, adapters, summaries, lazy parts', () => {
   it('builds a brand theme with contrast checks and plain tokens', async () => {
     const pop = await make({ brand: JSON.stringify({ color: `${'#'}1e3a8a`, radius: '12px' }) });
     expect(pop.style.getPropertyValue('--war-popover-radius')).toBe('12px');
-    expect(pop.brandReport?.ok).toBe(true);
-    expect(pop.brandTokensCss).toContain('--war-popover-border-color');
+    expect((await pop.getBrandReport())?.ok).toBe(true);
+    expect(await pop.getBrandTokensCss()).toContain('--war-popover-border-color');
     pop.brand = `${'#'}ffff99`;
-    expect(pop.brandReport?.contrast.some((c) => !c.pass)).toBe(true);
+    expect((await pop.getBrandReport())?.contrast.some((c) => !c.pass)).toBe(true);
     pop.brand = 'nope';
-    expect(pop.brandReport?.error).toBeTruthy();
+    expect((await pop.getBrandReport())?.error).toBeTruthy();
     expect(pop.style.getPropertyValue('--war-popover-radius')).toBe('');
   });
 
   it('applies palettes, colour-blind safe ones and custom lists', async () => {
     const pop = await make({ accentPalette: 'okabe-ito' });
-    expect(pop.paletteReport?.colorBlindSafe).toBe(true);
+    expect((await pop.getPaletteReport())?.colorBlindSafe).toBe(true);
     expect(pop.style.getPropertyValue('--war-palette-1')).not.toBe('');
     pop.accentPalette = `${'#'}112233, ${'#'}aabbcc`;
-    expect(pop.paletteReport?.kind).toBe('categorical');
+    expect((await pop.getPaletteReport())?.kind).toBe('categorical');
     pop.accentPalette = 'unknown';
-    expect(pop.paletteReport).toBeUndefined();
+    expect(await pop.getPaletteReport()).toBeUndefined();
   });
 
   it('converts both ways through adapters, built in or custom', async () => {

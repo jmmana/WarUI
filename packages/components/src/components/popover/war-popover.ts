@@ -12,6 +12,7 @@ import {
 } from '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -32,13 +33,8 @@ import {
   type WarPopoverAdapter,
   type WarPopoverAdapterName,
 } from './popover-adapters.js';
-import {
-  createPopoverTheme,
-  parsePopoverBrand,
-  popoverPaletteTokens,
-  resolvePopoverPalette,
-  type PopoverPaletteReport,
-} from './popover-theme.js';
+import type { PopoverPaletteReport } from './popover-theme.js';
+import type * as Theme from './features/theme.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { en as popoverEnglish } from '@warlockcode/warui-core/i18n/messages/popover';
 import { registerMessages } from '../../base/messages.js';
@@ -192,6 +188,10 @@ export class WarPopover extends WarElement {
     picker: {
       props: { picker: 'none' },
       load: () => import('./features/picker.js'),
+    },
+    theme: {
+      props: { brand: '', accentPalette: '' },
+      load: () => import('./features/theme.js'),
     },
   };
 
@@ -1572,64 +1572,29 @@ export class WarPopover extends WarElement {
     this.fire('step', { step });
   }
 
-  #brandTokens: string[] = [];
-  #brandResult?: { ok: boolean; contrast: ContrastCheck[]; error?: string };
-  #paletteReport?: PopoverPaletteReport;
-  #brandKey = '';
-
   /** Contrast report of the current `brand`, or the reason it is invalid. */
-  get brandReport():
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
-    this.#applyTheme();
-    return this.#brandResult;
+  async getBrandReport(): Promise<
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
+  > {
+    return (await loadFeature<typeof Theme>(this, 'theme'))?.brandReport(
+      this,
+    );
   }
 
   /** How readable the palette accent is on the page. */
-  get paletteReport(): PopoverPaletteReport | undefined {
-    this.#applyTheme();
-    return this.#paletteReport;
+  async getPaletteReport(): Promise<PopoverPaletteReport | undefined> {
+    return (await loadFeature<typeof Theme>(this, 'theme'))?.paletteReport(
+      this,
+    );
   }
 
   /** Brand tokens as a stylesheet block to paste. */
-  get brandTokensCss(): string {
-    const brand = parsePopoverBrand(this.brand);
-    return brand ? createPopoverTheme(brand).css(':root') : '';
-  }
-
-  #applyTheme(): void {
-    const key = `${this.brand}|${this.accentPalette}`;
-    if (key === this.#brandKey) return;
-    this.#brandKey = key;
-    for (const name of this.#brandTokens) this.style.removeProperty(name);
-    this.#brandTokens = [];
-    this.#brandResult = undefined;
-    this.#paletteReport = undefined;
-    const write = (tokens: Record<string, string>) => {
-      for (const [name, value] of Object.entries(tokens)) {
-        this.style.setProperty(name, value);
-        this.#brandTokens.push(name);
-      }
-    };
-    const palette = resolvePopoverPalette(this.accentPalette);
-    if (palette) {
-      const out = popoverPaletteTokens(palette);
-      write(out.tokens);
-      this.#paletteReport = out.report;
-    }
-    if (!this.brand) return;
-    try {
-      const brand = parsePopoverBrand(this.brand);
-      if (!brand) throw new TypeError('Invalid brand');
-      const theme = createPopoverTheme(brand);
-      write(theme.tokens);
-      this.#brandResult = { ok: theme.ok, contrast: theme.contrast };
-    } catch (error) {
-      this.#brandResult = {
-        ok: false,
-        contrast: [],
-        error: (error as Error).message,
-      };
-    }
+  async getBrandTokensCss(): Promise<string> {
+    return (
+      (await loadFeature<typeof Theme>(this, 'theme'))?.brandTokensCss(
+        this,
+      ) ?? ''
+    );
   }
 
   /** The model the popover shows converted back to the shape of `rawData`. */
@@ -1650,7 +1615,7 @@ export class WarPopover extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     this.renders++;
-    this.#applyTheme();
+    this.feature<typeof Theme>('theme')?.applyTheme(this);
     if (changed.has('rawData') || changed.has('dataAdapter')) {
       const adapter = this.#adapter();
       if (adapter && this.rawData !== undefined) {

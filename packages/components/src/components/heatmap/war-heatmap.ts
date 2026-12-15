@@ -1149,7 +1149,7 @@ export class WarHeatmap extends WarChartElement {
     context.restore();
   }
 
-  override toSVG(): string {
+  override async toSVG(): Promise<string> {
     const node = this.renderRoot.querySelector('svg');
     const canvas = this.renderRoot.querySelector<HTMLCanvasElement>(
       'canvas[part="paint"]',
@@ -1165,7 +1165,7 @@ export class WarHeatmap extends WarChartElement {
     image.setAttribute('height', node.getAttribute('height') ?? '');
     node.prepend(image);
     try {
-      return super.toSVG();
+      return await super.toSVG();
     } finally {
       image.remove();
     }
