@@ -4,11 +4,19 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     lib: {
-      entry: fileURLToPath(
-        new URL('../../packages/components/dist/index.js', import.meta.url),
-      ),
+      // The Spanish texts are a second entry: without it the bundle registers
+      // only English, and every component without its own Spanish stays English.
+      entry: {
+        warui: fileURLToPath(
+          new URL('../../packages/components/dist/index.js', import.meta.url),
+        ),
+        'locale-es': fileURLToPath(
+          new URL('../../packages/components/dist/locales/es.js', import.meta.url),
+        ),
+      },
       formats: ['es'],
-      fileName: () => 'warui.mjs',
+      fileName: (_format, name) =>
+        name === 'warui' ? 'warui.mjs' : `warui-${name}.mjs`,
     },
     outDir: fileURLToPath(
       new URL('../../dotnet/src/WarUI.Blazor/wwwroot/', import.meta.url),

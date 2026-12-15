@@ -1,4 +1,4 @@
-import { d as e } from "./warui-lit.mjs";
+import { i as e } from "./warui-lit.mjs";
 // packages/components/dist/base/variants.js
 var t = [
 	"primary",

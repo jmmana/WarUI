@@ -1,4 +1,5 @@
 import './warui.mjs';
+import './warui-locale-es.mjs';
 
 const subscriptions = new WeakMap();
 const assigned = new WeakMap();
