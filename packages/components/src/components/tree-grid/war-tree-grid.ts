@@ -56,6 +56,8 @@ import {
 import { TreeServer, type TreeServerProps } from './tree-server.js';
 import {
   TreeIo,
+  TreeExportError,
+  type TreeExportJob,
   type TreeExportAdapter,
   type TreeExportFormat,
   type TreeExportOptions,
@@ -206,6 +208,10 @@ export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = {
+    exporting: {
+      props: ['exportOptions'],
+      load: () => import('./features/exporting.js'),
+    },
     importing: {
       props: ['importOptions'],
       load: () => import('./features/importing.js'),
@@ -296,7 +302,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeAliases.properties,
     rendererRecycling: { attribute: 'renderer-recycling', type: Boolean },
     rendererPoolSize: { attribute: 'renderer-pool-size', type: Number },
-    ...TreeIo.properties,
+    exportOptions: { attribute: false },
     importOptions: { attribute: false },
     ...TreePrint.properties,
     ...TreeState.properties,
@@ -817,20 +823,42 @@ export class WarTreeGrid extends WarElement {
   }
 
   // ------------------------------------------------- export, import, state
-  export(format: TreeExportFormat, options?: TreeExportOptions) {
-    return this.io.export(format, options);
+  private exportJob<T>(
+    run: (
+      exporter: import('./features/exporting.js').TreeExport,
+    ) => import('./tree-io.js').TreeExportJob<T>,
+  ) {
+    const generation = this.io.generation;
+    let inner: import('./tree-io.js').TreeExportJob<T> | undefined;
+    let cancelled = false;
+    const job = import('./features/exporting.js').then((module) => {
+      if (this.io.generation !== generation)
+        throw new TreeExportError('destroyed', 'the grid was removed');
+      provideFeature(WarTreeGrid.features.exporting, module);
+      inner = run(module.get(this, this.io));
+      if (cancelled) inner.cancel?.();
+      return inner;
+    }) as import('./tree-io.js').TreeExportJob<T>;
+    job.cancel = () => {
+      cancelled = true;
+      inner?.cancel?.();
+    };
+    return job;
+  }
+  export(format: TreeExportFormat, options?: TreeExportOptions): TreeExportJob {
+    return this.exportJob((io) => io.export(format, options));
   }
   exportCsv(options?: TreeExportOptions) {
-    return this.io.exportCsv(options);
+    return this.exportJob((io) => io.exportCsv(options));
   }
   exportJson(options?: TreeExportOptions) {
-    return this.io.exportJson(options);
+    return this.exportJob((io) => io.exportJson(options));
   }
   exportExcel(options?: TreeExportOptions) {
-    return this.io.exportExcel(options);
+    return this.exportJob((io) => io.exportExcel(options));
   }
   exportPdf(options?: TreeExportOptions) {
-    return this.io.exportPdf(options);
+    return this.exportJob((io) => io.exportPdf(options));
   }
   getExportRows(scope?: TreeExportScope, options?: TreeExportOptions) {
     return this.io.getExportRows(scope, options);
