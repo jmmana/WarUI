@@ -2,11 +2,11 @@ import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
+import type { HistoryConfig } from '@warlockcode/warui-core/listbox/history-store';
 import type {
-  HistoryConfig,
   SectionItem,
   SectionProvider,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/listbox/suggestion-sections';
 import { autoCompleteFeature } from './autocomplete-features.js';
 export function ensureSections(h: WarAutocomplete): void {
   const rc = h.recentSearches;

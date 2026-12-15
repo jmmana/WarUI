@@ -1,14 +1,16 @@
+import { detectDirection } from '@warlockcode/warui-core/i18n/locale';
 import {
-  detectDirection,
   formatCount,
-  formatMessage,
   formatNumber,
   formatRelativeTime,
-  normalizeDigits,
+} from '@warlockcode/warui-core/i18n/formatters';
+import {
+  formatMessage,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 
 /** Writing modes supported by `war-copy-button` for horizontal and vertical scripts. */
 export const COPY_WRITING_MODES = [

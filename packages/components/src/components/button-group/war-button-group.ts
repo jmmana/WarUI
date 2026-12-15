@@ -39,13 +39,12 @@ import {
 } from './button-group-theming.js';
 import {
   Messages,
-  detectDirection,
   formatMessage,
-  resolveDirection,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
 import {
   BUTTON_GROUP_BIDI,
   BUTTON_GROUP_UNIT_SYSTEMS,

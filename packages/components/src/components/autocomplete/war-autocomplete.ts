@@ -9,34 +9,40 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { ActiveTracker } from '@warlockcode/warui-core/listbox/active-tracker';
+import { type AdapterHooks } from '@warlockcode/warui-core/listbox/interceptors';
+import { type DataAdapter } from '@warlockcode/warui-core/listbox/adapter';
+import { type LruCacheOptions } from '@warlockcode/warui-core/listbox/result-cache';
 import {
-  ActiveTracker,
-  type AdapterHooks,
-  type DataAdapter,
-  type LruCacheOptions,
   type HistoryStore,
-  type SectionComposer,
   type HistoryConfig,
+} from '@warlockcode/warui-core/listbox/history-store';
+import {
+  type SectionComposer,
   type Section,
   type SectionItem,
   type SectionProvider,
+} from '@warlockcode/warui-core/listbox/suggestion-sections';
+import {
   type AsyncMessages,
   type Page,
-  OptionModel,
-  SearchEngine,
   type AsyncSource,
+} from '@warlockcode/warui-core/listbox/async-source';
+import { OptionModel, type OptionItem } from '@warlockcode/warui-core/listbox/options';
+import { SearchEngine } from '@warlockcode/warui-core/listbox/search-engine';
+import {
   type GroupModel,
-  type VirtualAxis,
   type GroupHeaderRow,
   type GroupModelConfig,
+  type GroupRow,
+} from '@warlockcode/warui-core/listbox/group-model';
+import { type VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
+import {
   type MultiValueModel,
   type MultiChange,
   type MultiBeforeChange,
-  type GroupRow,
-  ValueModel,
-  type OptionItem,
-  type ValueChangeDetail,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/listbox/multi-value-model';
+import { ValueModel, type ValueChangeDetail } from '@warlockcode/warui-core/listbox/value-model';
 import {
   autoCompleteAvatar,
   autoCompleteHighlightText,

@@ -8,15 +8,14 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   Messages,
-  detectDirection,
   formatMessage,
-  formatNumber,
-  normalizeDigits,
-  resolveDirection,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';

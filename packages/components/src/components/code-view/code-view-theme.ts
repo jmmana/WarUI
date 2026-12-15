@@ -1,4 +1,4 @@
-import { codeView } from '@warlockcode/warui-core';
+import * as codeView from '@warlockcode/warui-core/code-view';
 type TokenCategory = codeView.TokenCategory;
 
 /** Theme colour roles used for each token category, and the extra cue that does not rely on colour. */

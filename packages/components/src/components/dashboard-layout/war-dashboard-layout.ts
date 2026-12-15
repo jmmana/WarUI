@@ -12,29 +12,38 @@ import {
   dashboardLockAxis,
   dashboardPointerTypeAllowed,
   dashboardValidateDrop,
+} from '@warlockcode/warui-core/dashboard/drag-policy';
+import {
   computeGeometry,
-  constrainSize,
-  createBreakpointTracker,
-  defaultBreakpoints,
-  moveLayoutItem,
-  reflowLayout,
-  resizeLayoutItem,
-  resolveLayout,
   snapToCell,
   itemPixelRect,
   containerHeight,
-  type CollisionConfig,
   type GridGeometry,
-  type LayoutItem,
-  type ReflowStrategy,
+} from '@warlockcode/warui-core/dashboard/grid-geometry';
+import {
+  constrainSize,
   type SizeConstraints,
+} from '@warlockcode/warui-core/dashboard/layout-normalize';
+import {
+  createBreakpointTracker,
+  defaultBreakpoints,
+} from '@warlockcode/warui-core/dashboard/breakpoints';
+import {
+  moveLayoutItem,
+  resizeLayoutItem,
+  type CollisionConfig,
+  type LayoutItem,
+} from '@warlockcode/warui-core/dashboard/collision-modes';
+import { reflowLayout, type ReflowStrategy } from '@warlockcode/warui-core/dashboard/layout-reflow';
+import { resolveLayout } from '@warlockcode/warui-core/dashboard/layout-resolve';
+import {
   dashboardBodyOverflow,
   dashboardChromeParts,
   dashboardHeaderModel,
   dashboardSplitActions,
   type DashboardChrome,
   type DashboardHeaderAction,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/dashboard/panel-definitions';
 import { en as dashboardLayoutMessages } from '@warlockcode/warui-core/i18n/messages/dashboard-layout';
 import { registerMessages } from '../../base/messages.js';
 

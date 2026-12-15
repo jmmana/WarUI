@@ -1,9 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import {
-  instantToWall,
-  resolveZone,
-  wallToInstant,
-} from '@warlockcode/warui-core';
+import { instantToWall, resolveZone, wallToInstant } from '@warlockcode/warui-core/datetime/zone';
 import {
   announceAdjustment,
   changeDisplayZone,

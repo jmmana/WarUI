@@ -1,9 +1,7 @@
 import { css, html, nothing, type CSSResultGroup } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type {
-  GridEventMap,
-  GridGroupingOptions,
-} from '@warlockcode/warui-core';
+import type { GridEventMap } from '@warlockcode/warui-core/grid/events';
+import type { GridGroupingOptions } from '@warlockcode/warui-core/grid/grouping';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 

@@ -1,6 +1,6 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { codeView } from '@warlockcode/warui-core';
+import * as codeView from '@warlockcode/warui-core/code-view';
 type CodeDiagnostic = codeView.CodeDiagnostic;
 type CodeToken = codeView.CodeToken;
 type FormatSqlOptions = codeView.FormatSqlOptions;

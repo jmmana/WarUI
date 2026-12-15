@@ -5,7 +5,7 @@ import {
   resolveZone,
   wallParts,
   wallToInstant,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/datetime/zone';
 
 const MINUTE = 60_000;
 const HOUR = 3_600_000;

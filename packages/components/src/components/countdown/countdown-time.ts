@@ -5,7 +5,7 @@ import {
   resolveZone,
   wallParts,
   wallToInstant,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/datetime/zone';
 
 const DAY = 86_400_000;
 const MAX_WORK_DAYS = 3660;

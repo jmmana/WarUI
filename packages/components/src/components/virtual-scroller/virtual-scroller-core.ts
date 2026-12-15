@@ -1,4 +1,4 @@
-import { VirtualAxis } from '@warlockcode/warui-core';
+import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 
 /**
  * The headless core (A13). It imports no framework and no DOM global; the

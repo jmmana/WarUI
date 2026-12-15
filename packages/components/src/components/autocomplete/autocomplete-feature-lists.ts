@@ -3,7 +3,8 @@ import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
 import { styleMap } from 'lit/directives/style-map.js';
-import type { GroupHeaderRow, OptionItem } from '@warlockcode/warui-core';
+import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
+import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteFeature } from './autocomplete-features.js';
 export function renderVirtualGroups(
   h: WarAutocomplete,

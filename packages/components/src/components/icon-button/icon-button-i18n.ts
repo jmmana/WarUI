@@ -2,11 +2,11 @@
 import {
   Messages,
   formatMessage,
-  normalizeDigits,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 
 /** Message catalog used by every WarIconButton; `setIconButtonMessages` adds or replaces texts per language. */
 export const iconButtonMessages = new Messages();

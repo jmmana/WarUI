@@ -1,9 +1,5 @@
-import {
-  TreeModel,
-  TreeSelection,
-  type TreeNode,
-  type TreeRow,
-} from '@warlockcode/warui-core';
+import { TreeModel, type TreeNode, type TreeRow } from '@warlockcode/warui-core/listbox/tree-model';
+import { TreeSelection } from '@warlockcode/warui-core/listbox/tree-selection';
 
 export type TreeCascade = 'none' | 'down' | 'both';
 export type TreeValueMode = 'leaves' | 'parents' | 'all';

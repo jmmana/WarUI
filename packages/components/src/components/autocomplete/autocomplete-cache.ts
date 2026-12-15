@@ -1,4 +1,4 @@
-import { LruCache, type ResultStore } from '@warlockcode/warui-core';
+import { LruCache, type ResultStore } from '@warlockcode/warui-core/listbox/result-cache';
 
 /** Storage backend of the result cache (memory, sessionStorage or custom). */
 export interface AutoCompleteCacheAdapter<V> {
