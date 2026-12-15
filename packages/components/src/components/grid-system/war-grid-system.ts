@@ -76,8 +76,18 @@ const CONTAINERS: Record<string, string> = {
  * @cssprop --war-grid-system-cell-bg - Cell background.
  * @cssprop --war-grid-system-cell-radius - Cell corners.
  */
+type Masonry = typeof import('./features/masonry.js');
+
 export class WarGridSystem extends WarKitElement {
   static readonly suffix = 'grid-system';
+
+  /** Loaded when `masonry` is set; `grid-system/full` loads all. */
+  static override features = {
+    masonry: {
+      props: ['masonry'],
+      load: () => import('./features/masonry.js'),
+    },
+  };
 
   static override styles = [WarKitElement.styles as never, gridSystemStyles];
 
@@ -509,24 +519,7 @@ export class WarGridSystem extends WarKitElement {
 
   /** Masonry: one-pixel rows, each cell spans as many rows as its height needs. */
   private pack(grid: HTMLElement): void {
-    const cells = this.cells();
-    if (!this.masonry) {
-      for (const cell of cells) cell.removeAttribute('data-masonry');
-      return;
-    }
-    const gap =
-      parseFloat(getComputedStyle(grid).columnGap) ||
-      parseFloat(getComputedStyle(grid).rowGap) ||
-      0;
-    grid.style.gridAutoRows = '1px';
-    grid.style.rowGap = '0';
-    for (const cell of cells) {
-      if (cell.hidden) continue;
-      cell.setAttribute('data-masonry', '');
-      cell.style.alignSelf = 'start';
-      const height = cell.getBoundingClientRect().height;
-      cell.style.gridRow = `span ${Math.max(1, Math.ceil(height + gap))}`;
-    }
+    this.feature<Masonry>('masonry')?.pack(grid, this.cells(), this.masonry);
   }
 
   private requestStats(): void {
