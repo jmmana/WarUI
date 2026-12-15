@@ -790,6 +790,7 @@ export class WarDateTimePicker extends WarElement {
     errorMessage: { attribute: 'error-message' },
     escapeReverts: { type: Boolean, attribute: 'escape-reverts' },
     inputModeHint: { attribute: 'input-mode-hint' },
+    enterKeyHint: { attribute: 'enterkeyhint' },
     autocomplete: {},
     announce: { type: Boolean },
     announcementMessages: { attribute: false },
@@ -1826,6 +1827,8 @@ export class WarDateTimePicker extends WarElement {
   declare errorMessage: string | undefined;
   declare escapeReverts: boolean;
   declare inputModeHint: 'numeric' | 'text' | 'none' | undefined;
+  /** Native `enterkeyhint` of the inner input; reactive, so setting it later re-renders. */
+  declare enterKeyHint: string;
   declare autocomplete: string;
   declare announce: boolean;
   declare announcementMessages:
@@ -2395,6 +2398,7 @@ export class WarDateTimePicker extends WarElement {
 
   constructor() {
     super();
+    this.enterKeyHint = '';
     this.value = undefined;
     this.defaultValue = undefined;
     this.valueType = 'auto';
