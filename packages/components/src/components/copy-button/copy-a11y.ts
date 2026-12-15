@@ -105,14 +105,11 @@ export function resolveIdListText(
 ): string {
   if (!ids) return '';
   const queryRoot =
-    root && 'getElementById' in root
-      ? (root as Document | ShadowRoot)
-      : doc;
+    root && 'getElementById' in root ? (root as Document | ShadowRoot) : doc;
   const parts: string[] = [];
   for (const raw of ids.trim().split(/\s+/)) {
     if (!raw) continue;
-    const found =
-      queryRoot.getElementById?.(raw) ?? doc.getElementById(raw);
+    const found = queryRoot.getElementById?.(raw) ?? doc.getElementById(raw);
     const text = found?.textContent?.trim();
     if (text) parts.push(text);
   }
@@ -295,7 +292,9 @@ export function computeChangeSummary(
   if (!changes.length) return t('copyButtonNoChanges');
   const listed = changes.slice(0, MAX_LISTED_CHANGES);
   if (changes.length > listed.length) {
-    listed.push(t('copyButtonChangeMore', { n: changes.length - listed.length }));
+    listed.push(
+      t('copyButtonChangeMore', { n: changes.length - listed.length }),
+    );
   }
   return t('copyButtonChanged', { changes: listed.join('; ') });
 }

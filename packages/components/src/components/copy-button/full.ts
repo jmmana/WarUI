@@ -1,0 +1,9 @@
+/** WarCopyButton with every feature loaded synchronously. */
+import { provideFeatures } from '../../base/features.js';
+import { WarCopyButton } from './war-copy-button.js';
+import * as adorn from './features/adorn.js';
+import * as toast from './features/toast.js';
+
+provideFeatures(WarCopyButton, { adorn, toast });
+
+export * from './war-copy-button.js';

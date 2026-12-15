@@ -31,11 +31,6 @@ export const dropdownButtonStyles = css`
     --_height: var(--war-dropdown-button-height, 3rem);
     --war-dropdown-item-height: 2.75rem;
   }
-  :host([touch-targets]) {
-    --_height: var(--war-dropdown-button-height, 2.75rem);
-    --war-dropdown-item-height: 2.75rem;
-    --war-split-menu-item-min-height: 2.75rem;
-  }
   [part~='base'] {
     font-size: calc(1em * var(--war-dropdown-button-font-scale, 1));
     font-family: var(--war-dropdown-button-font-family, inherit);
