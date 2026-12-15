@@ -512,6 +512,21 @@ export class WarDateTimePicker extends WarElement {
       ],
       load: () => import('./features/compare.js'),
     },
+    presets: {
+      props: [
+        'presets',
+        'presetLayout',
+        'presetPlacement',
+        'pinnablePresets',
+        'presetDropdownLabel',
+        'presetTemplate',
+        'presetHints',
+        'presetBuilder',
+        'presetApply',
+        'presetCompact',
+      ],
+      load: () => import('./features/presets.js'),
+    },
   };
   static override properties = {
     value: { attribute: false },
@@ -3146,136 +3161,11 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderPresetDropdown() {
-    return html`<label part="preset-dropdown"
-      >${this.presetDropdownLabel ?? 'Presets'}
-      <select
-        @change=${(e: Event) => {
-          const id = (e.target as HTMLSelectElement).value;
-          if (id) this.choosePreset(id);
-        }}
-      >
-        <option value="">-</option>
-        ${this.presetList().map(
-          (preset) =>
-            html`<option value=${preset.id} ?disabled=${preset.disabled}>
-              ${this.presetLabel(preset)}
-            </option>`,
-        )}
-      </select></label
-    >`;
+    return this.renderFeature('presets', 'dropdown');
   }
 
   private renderPresets() {
-    const active = this.staged ?? this.getActivePreset();
-    let group: string | undefined;
-    return html`<div
-      part="presets"
-      role="group"
-      aria-label=${this.text('presets')}
-      @keydown=${this.onPresetKey}
-    >
-      ${this.presetList().map((preset) => {
-        const range = resolvePreset(preset, this.presetContext());
-        const heading = preset.group !== group ? preset.group : undefined;
-        group = preset.group;
-        return html`${
-            heading ? html`<div part="preset-group">${heading}</div>` : nothing
-          }<button
-            type="button"
-            part="preset"
-            data-preset=${preset.id}
-            aria-pressed=${preset.id === active ? 'true' : 'false'}
-            aria-keyshortcuts=${ifDefined(preset.key)}
-            title=${ifDefined(preset.description)}
-            ?disabled=${this.locked || preset.disabled || !range || !this.presetAllowed(range)}
-            @click=${() => {
-              this.choosePreset(preset.id);
-            }}
-            @pointerenter=${() => this.previewPreset(range)}
-            @pointerleave=${() => this.previewPreset(undefined)}
-            @focus=${() => this.previewPreset(range)}
-            @blur=${() => this.previewPreset(undefined)}
-          >
-            ${this.presetTemplate ? this.presetTemplate(preset, range ?? undefined) : this.presetLabel(preset)}${
-              this.pinnablePresets
-                ? html`<span
-                    part="preset-pin"
-                    role="button"
-                    tabindex="0"
-                    aria-pressed=${this.pinned.includes(preset.id) ? 'true' : 'false'}
-                    aria-label=${`Pin ${this.presetLabel(preset)}`}
-                    @click=${(e: Event) => {
-                      e.stopPropagation();
-                      this.togglePinnedPreset(preset.id);
-                    }}
-                    >${this.pinned.includes(preset.id) ? '★' : '☆'}</span
-                  >`
-                : nothing
-            }${
-              this.presetHints && range
-                ? html`<small
-                    >${this.formatDay(range.start)} –
-                    ${this.formatDay(range.end)}</small
-                  >`
-                : nothing
-            }
-          </button>`;
-      })}
-      ${
-        this.presetBuilder
-          ? html`<div part="preset-builder">
-              <label
-                >${this.text('lastN')}
-                <input type="number" min="1" value="3" size="3"
-              /></label>
-              <select aria-label="Unit">
-                <option value="day">day</option>
-                <option value="week">week</option>
-                <option value="month">month</option>
-              </select>
-              <button
-                type="button"
-                part="preset-build"
-                @click=${(event: Event) => {
-                  const box = (event.target as HTMLElement).parentElement!;
-                  this.choosePreset(
-                    `last:${box.querySelector('input')!.value}:${box.querySelector('select')!.value}`,
-                  );
-                }}
-              >
-                ${this.text('apply')}
-              </button>
-            </div>`
-          : nothing
-      }
-      ${
-        this.presetApply === 'staged'
-          ? html`<button
-              type="button"
-              part="preset-apply"
-              ?disabled=${!this.staged}
-              @click=${() => {
-                if (this.staged) this.applyPreset(this.staged);
-              }}
-            >
-              ${this.text('apply')}
-            </button>`
-          : nothing
-      }
-      ${
-        this.presetCompact && !this.customOpen
-          ? html`<button
-              type="button"
-              part="custom-range"
-              @click=${() => {
-                this.customOpen = true;
-              }}
-            >
-              ${this.text('customRange')}
-            </button>`
-          : nothing
-      }
-    </div>`;
+    return this.renderFeature('presets');
   }
 
   private withPresets(body: unknown) {
