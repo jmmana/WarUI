@@ -200,6 +200,10 @@ export class WarRating extends WarElement {
       props: ['showLabel', 'labelFormat'],
       load: () => import('./features/readout.js'),
     },
+    unstyled: {
+      props: ['unstyled'],
+      load: () => import('./features/unstyled.js'),
+    },
   };
 
   static override styles = [
@@ -391,19 +395,6 @@ export class WarRating extends WarElement {
       }
       .on {
         color: var(--_active);
-      }
-      .base[data-unstyled] {
-        border-radius: 0;
-      }
-      .base[data-unstyled] .item,
-      .base[data-unstyled] .on,
-      .base[data-unstyled][data-hovering] .on,
-      .base[data-unstyled][data-invalid] .item,
-      .base[data-unstyled] .label {
-        color: inherit;
-      }
-      .base[data-unstyled][data-disabled] {
-        opacity: 1;
       }
       .item[data-fill='none'] .on {
         display: none;
