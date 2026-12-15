@@ -767,6 +767,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    chartPicker: {
+      props: ['showChartTypePicker'],
+      load: () => import('./features/chart-picker.js'),
+    },
     ruleEditor: {
       props: ['ruleEditor'],
       load: () => import('./features/rule-editor.js'),
@@ -8935,7 +8939,7 @@ export class WarPivotGrid extends WarElement {
             </div>`
           : nothing
       }
-      ${this.showChartTypePicker ? this.renderChartTypePicker() : nothing}
+      ${this.showChartTypePicker ? this.renderFeature('chartPicker') : nothing}
     </div>`;
   }
 
@@ -9101,26 +9105,6 @@ export class WarPivotGrid extends WarElement {
     this.chartTypeManual = false;
     if (this.chartTypeOptions?.autoSuggest)
       this.setChartType(this.getSuggestedChartType(), false);
-  }
-
-  private renderChartTypePicker(): TemplateResult {
-    const status = this.getChartTypeStatus();
-    return html`<div class="chart-types" role="group" aria-label="Chart type">
-      ${status.map(
-        (s) =>
-          html`<button
-              type="button"
-              data-chart-type=${s.type}
-              aria-pressed=${String(this.chartTypeValue === s.type)}
-              ?disabled=${!s.allowed}
-              aria-describedby=${s.allowed ? nothing : `chart-type-reason-${s.type}`}
-              @click=${() => this.setChartType(s.type)}
-            >
-              ${s.type}
-            </button>
-            ${s.allowed ? nothing : html`<span class="sr-only" id="chart-type-reason-${s.type}">${s.reason}</span>`}`,
-      )}
-    </div>`;
   }
 
   /** Links a chart (an adapter or an element) to the pivot; returns a handle to unbind. */
