@@ -265,3 +265,45 @@ test('a full entry exposes feature CSS in styles and elementStyles', () => {
     extraStyles,
   );
 });
+
+/** A feature prop with no initializer: its default is always undefined. */
+function defineBare() {
+  const load = vi.fn(() => Promise.resolve(featureModule()));
+  class Bare extends WarElement {
+    static override properties = { bare: {} };
+    static override features: WarFeatures = {
+      bare: { props: ['bare'], load },
+    };
+    declare bare: string | undefined;
+  }
+  return { Bare, load, name: tag() };
+}
+
+test('an attribute in HTML loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBare();
+  customElements.define(name, Bare);
+  document.body.innerHTML = `<${name} bare="x"></${name}>`;
+  const el = document.body.firstElementChild as InstanceType<typeof Bare>;
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a property set before upgrade loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBare();
+  const el = document.createElement(name) as InstanceType<typeof Bare>;
+  el.bare = 'x';
+  document.body.append(el);
+  customElements.define(name, Bare);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a property set right after createElement loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBare();
+  customElements.define(name, Bare);
+  const el = document.createElement(name) as InstanceType<typeof Bare>;
+  el.bare = 'x';
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
