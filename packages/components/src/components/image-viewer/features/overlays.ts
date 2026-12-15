@@ -5,13 +5,20 @@
  */
 import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import type { WarImageViewer, WarImageViewerItem } from '../war-image-viewer.js';
+import type {
+  WarImageViewer,
+  WarImageViewerItem,
+} from '../war-image-viewer.js';
 import type { ImageViewerInternals } from './internals.js';
 
 const internal = (host: WarImageViewer) =>
   host as unknown as ImageViewerInternals;
 
-function renderThumb(host: WarImageViewer, item: WarImageViewerItem, i: number) {
+function renderThumb(
+  host: WarImageViewer,
+  item: WarImageViewerItem,
+  i: number,
+) {
   return html`<button
     type="button"
     aria-current=${i === host.index}

@@ -4,7 +4,10 @@
  * Roadmap IDs: IMAG2-A03-F05, IMAG2-A04-F01, IMAG2-A05-F06, IMAG2-A06-F05, IMAG2-A11-F12.
  */
 import { html, nothing } from 'lit';
-import type { WarImageViewer, WarImageViewerItem } from '../war-image-viewer.js';
+import type {
+  WarImageViewer,
+  WarImageViewerItem,
+} from '../war-image-viewer.js';
 import type { ImageViewerInternals } from './internals.js';
 
 const internal = (host: WarImageViewer) =>

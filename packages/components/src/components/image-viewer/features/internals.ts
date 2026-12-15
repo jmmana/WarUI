@@ -1,5 +1,8 @@
 import type { TemplateResult } from 'lit';
-import type { WarImageViewerItem, WarImageViewerMark } from '../war-image-viewer.js';
+import type {
+  WarImageViewerItem,
+  WarImageViewerMark,
+} from '../war-image-viewer.js';
 import type { WarTile } from '../image-tools.js';
 
 /**
