@@ -6,6 +6,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
+import type * as Cluster from './features/cluster.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
@@ -20,7 +21,6 @@ import type {
 } from '../chart-kit/chart-types.js';
 import {
   binGrid,
-  cluster,
   coarsen,
   combineValues,
   correlationGrid,
@@ -138,6 +138,14 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * @cssprop --war-heatmap-high - Colour of the highest value.
  */
 export class WarHeatmap extends WarChartElement {
+  /** Loaded when one of their properties leaves its default. */
+  static override features = {
+    cluster: {
+      props: { cluster: '' },
+      load: () => import('./features/cluster.js'),
+    },
+  };
+
   static override properties: PropertyDeclarations = {
     variant: { type: String, reflect: true },
     rows: { attribute: false },
@@ -597,10 +605,16 @@ export class WarHeatmap extends WarChartElement {
     }
     this.merges = [];
     if (this.cluster && g.rows.length > 1) {
-      const tree = cluster(g.values, this.cluster, this.distance);
-      this.merges = tree.merges;
-      this.leaves = tree.order;
-      g = rows(tree.order);
+      const tree = this.feature<typeof Cluster>('cluster')?.run(
+        g.values,
+        this.cluster,
+        this.distance,
+      );
+      if (tree) {
+        this.merges = tree.merges;
+        this.leaves = tree.order;
+        g = rows(tree.order);
+      }
     }
     if (this.refinementSteps > 0 && this.refineStep < this.refinementSteps)
       g = coarsen(g, 2 ** (this.refinementSteps - this.refineStep));
