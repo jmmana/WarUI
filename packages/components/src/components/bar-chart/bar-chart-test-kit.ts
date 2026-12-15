@@ -1,6 +1,6 @@
 /** Mounting helpers shared by the bar chart tests. */
 import type { WarBarChart } from './war-bar-chart.js';
-import './war-bar-chart.js';
+import './full.js';
 
 export const data = [
   { month: 'Jan', sales: 40, costs: 20 },

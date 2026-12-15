@@ -418,6 +418,14 @@ function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
  * @cssprop --war-bar-chart-color-1 - Color of the first series; likewise up to 6.
  */
 export class WarBarChart extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    table: {
+      props: ['showDataTable', 'accessibleTable'],
+      load: () => import('./features/table.js'),
+    },
+  };
+
   static override properties = {
     plugins: { attribute: false },
     pluginOptions: { attribute: false },
@@ -5536,87 +5544,6 @@ export class WarBarChart extends WarElement {
     this.tableSort = { column, sign };
   }
 
-  private renderTable() {
-    const totals = this.isStacked;
-    const heads = [
-      this.text('category'),
-      ...this.seriesList.map((_, i) => this.seriesLabel(i)),
-    ];
-    if (totals) heads.push(this.text('total'));
-    const encoded = Boolean(this.dataTableView && this.encoding);
-    if (encoded) heads.push('Class', 'Emphasis');
-    const emphasis = (i: number) => {
-      const own = this.shapes
-        .filter((shape) => shape.category === i)
-        .map((shape) => this.styles_.get(shape.id))
-        .filter((style): style is Encoded => Boolean(style));
-      const classes = [
-        ...new Set(own.flatMap((style) => (style.label ? [style.label] : []))),
-      ].join(', ');
-      const lit = own.some((style) => style.outline);
-      const dim = own.some(
-        (style) => style.opacity !== undefined && style.opacity < 1,
-      );
-      return [
-        classes || '–',
-        lit ? 'highlighted' : dim ? 'de-emphasised' : '–',
-      ];
-    };
-    const body = this.rows.map((row, i) => ({
-      name: this.categoryText(i),
-      cells: totals ? [...row.values, rowTotal(row)] : row.values,
-      extra: encoded ? emphasis(i) : [],
-    }));
-    const sort = this.tableSort;
-    if (sort)
-      body.sort(
-        (a, b) =>
-          sort.sign *
-          (sort.column
-            ? (a.cells[sort.column - 1] ?? 0) - (b.cells[sort.column - 1] ?? 0)
-            : a.name.localeCompare(b.name)),
-      );
-    return html`<table part="data-table">
-        <caption>
-          ${this.label}
-        </caption>
-        <thead>
-          <tr>
-            ${heads.map(
-              (head, i) =>
-                html`<th
-                  scope="col"
-                  aria-sort=${
-                    sort?.column === i
-                      ? sort.sign === 1
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                  }
-                >
-                  <button type="button" @click=${() => this.sortBy(i)}>
-                    ${head}
-                  </button>
-                </th>`,
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          ${this.perf.paged(body).map(
-            (row) =>
-              html`<tr>
-                <th scope="row">${row.name}</th>
-                ${row.cells.map(
-                  (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
-                )}
-                ${row.extra.map((text) => html`<td>${text}</td>`)}
-              </tr>`,
-          )}
-        </tbody>
-      </table>
-      ${this.perf.pager(body.length)}`;
-  }
-
   private fitTopN() {
     const options = this.responsive?.aggregate;
     if (!options) return undefined;
@@ -6667,7 +6594,7 @@ export class WarBarChart extends WarElement {
             </button>`
           : nothing
       }
-      ${this.showDataTable ? this.renderTable() : nothing}
+      ${this.showDataTable ? this.renderFeature('table') : nothing}
       ${
         this.accessibleTable && !this.showDataTable
           ? html`<div
@@ -6675,7 +6602,7 @@ export class WarBarChart extends WarElement {
               lang=${this.tongue || nothing}
               dir=${this.mirrored || (!this.textDirection && this.tongue !== '' && isRtl(this.tongue)) ? 'rtl' : 'ltr'}
             >
-              ${this.renderTable()}
+              ${this.renderFeature('table')}
             </div>`
           : nothing
       }
