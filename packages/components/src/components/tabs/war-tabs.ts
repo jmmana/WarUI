@@ -104,6 +104,14 @@ function watchSize(
  * @fires {CustomEvent<{ source: string; message: string }>} war-error - A recoverable problem.
  */
 export class WarTabs extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    menu: {
+      props: ['menu'],
+      load: () => import('./features/menu.js'),
+    },
+  };
+
   static override styles = [WarElement.styles, tabsStyles];
 
   static override properties = {
@@ -2330,48 +2338,7 @@ export class WarTabs extends WarElement {
   }
 
   private renderMenu(hidden: Tab[]) {
-    if (!this.menu) return nothing;
-    const { type, value } = this.menu;
-    const entries: [string, () => void][] =
-      type === 'more'
-        ? hidden.map((tab) => [
-            tab.label,
-            () => this.choose(tab.value, 'pointer'),
-          ])
-        : this.actions(value);
-    return html`<div
-      class="popup menu"
-      part="menu"
-      role="menu"
-      @keydown=${(event: KeyboardEvent) => {
-        const items = [
-          ...this.renderRoot.querySelectorAll<HTMLElement>('.menu button'),
-        ];
-        const index = items.indexOf(event.target as HTMLElement);
-        if (event.key === 'Escape') {
-          this.menu = null;
-          this.focusTab(value || this.current());
-        } else if (event.key === 'ArrowDown')
-          items[(index + 1) % items.length]?.focus();
-        else if (event.key === 'ArrowUp') items.at(index - 1)?.focus();
-        else return;
-        event.preventDefault();
-      }}
-    >
-      ${entries.map(
-        ([text, run]) =>
-          html`<button
-            type="button"
-            role="menuitem"
-            @click=${() => {
-              this.menu = null;
-              run();
-            }}
-          >
-            ${text}
-          </button>`,
-      )}
-    </div>`;
+    return this.renderFeature('menu', hidden);
   }
 
   private visible(current: string): { tabs: Tab[]; hidden: Tab[] } {
