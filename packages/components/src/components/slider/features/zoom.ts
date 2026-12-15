@@ -25,27 +25,31 @@ export function renderZoom(
   const self = host as unknown as HostInternals;
   const zCfg = resolveZoomConfig(self.zoom, min, max, self.resolveDefaultRaw());
   return html`<div class="zoom-controls" part="zoom-controls">
-    ${zCfg.showFit
-      ? html`<button
-          type="button"
-          class="action-btn"
-          part="zoom-fit"
-          ?disabled=${self.isInteractionLocked}
-          @click=${() => self.fitZoom()}
-        >
-          ${self.message('sliderZoomFit')}
-        </button>`
-      : nothing}
-    ${zCfg.showReset
-      ? html`<button
-          type="button"
-          class="action-btn"
-          part="zoom-reset"
-          ?disabled=${self.isInteractionLocked}
-          @click=${() => self.resetZoom()}
-        >
-          ${self.message('sliderZoomReset')}
-        </button>`
-      : nothing}
+    ${
+      zCfg.showFit
+        ? html`<button
+            type="button"
+            class="action-btn"
+            part="zoom-fit"
+            ?disabled=${self.isInteractionLocked}
+            @click=${() => self.fitZoom()}
+          >
+            ${self.message('sliderZoomFit')}
+          </button>`
+        : nothing
+    }
+    ${
+      zCfg.showReset
+        ? html`<button
+            type="button"
+            class="action-btn"
+            part="zoom-reset"
+            ?disabled=${self.isInteractionLocked}
+            @click=${() => self.resetZoom()}
+          >
+            ${self.message('sliderZoomReset')}
+          </button>`
+        : nothing
+    }
   </div>`;
 }

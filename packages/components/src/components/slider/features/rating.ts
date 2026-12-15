@@ -51,22 +51,26 @@ export function renderRating(
         ?disabled=${self.isInteractionLocked}
         @click=${() => self.selectRatingStop(stop.value)}
       >
-        ${stop.emoji
-          ? html`<span aria-hidden="true">${stop.emoji} </span>`
-          : nothing}
+        ${
+          stop.emoji
+            ? html`<span aria-hidden="true">${stop.emoji} </span>`
+            : nothing
+        }
         <span>${stop.label}</span>
       </button>`;
     })}
-    ${self.neutralStart && !self.isNeutralUntouched
-      ? html`<button
-          type="button"
-          class="action-btn"
-          part="rating-clear"
-          ?disabled=${self.isInteractionLocked}
-          @click=${() => self.clearRating()}
-        >
-          ${self.message('sliderRatingClear')}
-        </button>`
-      : nothing}
+    ${
+      self.neutralStart && !self.isNeutralUntouched
+        ? html`<button
+            type="button"
+            class="action-btn"
+            part="rating-clear"
+            ?disabled=${self.isInteractionLocked}
+            @click=${() => self.clearRating()}
+          >
+            ${self.message('sliderRatingClear')}
+          </button>`
+        : nothing
+    }
   </div>`;
 }

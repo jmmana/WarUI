@@ -87,20 +87,24 @@ export function renderSpeed(
         ${p.label}
       </button>`;
     })}
-    ${sCfg.allowPause
-      ? html`<button
-          type="button"
-          class="action-btn"
-          part="speed-pause"
-          aria-pressed=${isPaused ? 'true' : 'false'}
-          ?disabled=${self.isInteractionLocked}
-          @click=${() => self.togglePause()}
-        >
-          ${isPaused
-            ? self.message('sliderSpeedResume')
-            : self.message('sliderSpeedPause')}
-        </button>`
-      : nothing}
+    ${
+      sCfg.allowPause
+        ? html`<button
+            type="button"
+            class="action-btn"
+            part="speed-pause"
+            aria-pressed=${isPaused ? 'true' : 'false'}
+            ?disabled=${self.isInteractionLocked}
+            @click=${() => self.togglePause()}
+          >
+            ${
+              isPaused
+                ? self.message('sliderSpeedResume')
+                : self.message('sliderSpeedPause')
+            }
+          </button>`
+        : nothing
+    }
     <button
       type="button"
       class="action-btn"
@@ -118,12 +122,11 @@ export function renderSpeed(
     >
       <span class="speed-dot" aria-hidden="true"></span>
       <span
-        >${isReduced
-          ? self.message('sliderReducedMotion')
-          : formatSpeedValue(
-              currentSpeed,
-              self.message('sliderSpeedPaused'),
-            )}</span
+        >${
+          isReduced
+            ? self.message('sliderReducedMotion')
+            : formatSpeedValue(currentSpeed, self.message('sliderSpeedPaused'))
+        }</span
       >
     </span>
   </div>`;
