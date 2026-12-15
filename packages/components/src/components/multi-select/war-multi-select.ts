@@ -707,6 +707,10 @@ export class WarMultiSelect extends WarElement {
       props: ['toolbar'],
       load: () => import('./features/toolbar.js'),
     },
+    columns: {
+      props: ['panelLayout'],
+      load: () => import('./features/columns.js'),
+    },
   };
 
   static override styles: CSSResultGroup = [
@@ -6340,39 +6344,6 @@ export class WarMultiSelect extends WarElement {
     </div>`;
   }
 
-  /** Cascading columns of the tree along the open path (F21). */
-  private renderColumns() {
-    return html`<div part="columns" role="presentation">
-      ${this.columns(this.columnPath).map(
-        (col, depth) =>
-          html`<div part="column" role="group" data-depth=${depth}>
-            ${col.map((node) => {
-              const has = Boolean(node.children?.length);
-              const selected = this.model.has(node.id);
-              return html`<button
-                part=${selected ? 'column-node column-node-selected' : 'column-node'}
-                type="button"
-                ?disabled=${node.disabled}
-                aria-selected=${String(selected)}
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${() => {
-                  if (has)
-                    this.columnPath = [
-                      ...this.columnPath.slice(0, depth),
-                      node.id,
-                    ];
-                  else if (selected) this.deselect(node.id);
-                  else this.select(node.id);
-                }}
-              >
-                ${node.label ?? String(node.id)}${has ? ' ›' : ''}
-              </button>`;
-            })}
-          </div>`,
-      )}
-    </div>`;
-  }
-
   private bulkPressed(): string {
     const state = this.bulk().state('visible');
     return state === 'some' ? 'mixed' : String(state === 'all');
@@ -6808,7 +6779,7 @@ export class WarMultiSelect extends WarElement {
                         ${this.noResultsText}
                       </div>`
               : this.panelLayout === 'columns' && this.treeData.length > 0
-                ? this.renderColumns()
+                ? this.renderFeature('columns')
                 : this.virtualActive
                   ? this.renderVirtual()
                   : this.virtualGroups

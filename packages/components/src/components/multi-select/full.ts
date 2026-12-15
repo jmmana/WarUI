@@ -4,6 +4,7 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import { WarMultiSelect } from './war-multi-select.js';
+import * as columns from './features/columns.js';
 import * as toolbar from './features/toolbar.js';
 
-provideFeatures(WarMultiSelect, { toolbar });
+provideFeatures(WarMultiSelect, { columns, toolbar });
