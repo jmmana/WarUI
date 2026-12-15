@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarDataList } from './war-data-list.js';
 import * as toolbar from './features/toolbar.js';
+import * as pager from './features/pager.js';
 
-provideFeatures(WarDataList, { toolbar });
+provideFeatures(WarDataList, { toolbar, pager });
 
 export * from './war-data-list.js';

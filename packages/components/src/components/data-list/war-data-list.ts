@@ -109,11 +109,9 @@ import {
 } from './editing.js';
 import {
   clampPage,
-  formatRangeSummary,
   pageCount,
   pageForFirstItem,
   pageSlice,
-  pagerButtons,
   parsePagingState,
   parseScrollState,
   rangeSummary,
@@ -327,6 +325,10 @@ export class WarDataList extends WarElement {
     toolbar: {
       props: ['searchable', 'showSortSelector', 'showActiveFilters', 'facets'],
       load: () => import('./features/toolbar.js'),
+    },
+    pager: {
+      props: ['pagingMode'],
+      load: () => import('./features/pager.js'),
     },
   };
 
@@ -3352,7 +3354,7 @@ export class WarDataList extends WarElement {
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
         ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.renderFeature('toolbar') : nothing}
-        ${this.pagerView('top')}
+        ${this.renderFeature('pager', 'top')}
         ${this.showSelectAllCheckbox ? this.renderSelectAll() : nothing}
         ${this.selectionBarPosition !== 'bottom' ? this.selectionBarTemplate() : nothing}
         ${this.headerTemplate ? html`<div class=${`header${this.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${this.headerTemplate(context)}</div>` : nothing}
@@ -3409,7 +3411,7 @@ export class WarDataList extends WarElement {
               </button>`
           : nothing
       }
-      ${this.pagerView('bottom')} ${this.newItemsIndicator()}
+      ${this.renderFeature('pager', 'bottom')} ${this.newItemsIndicator()}
       ${this.selectionBarPosition === 'bottom' ? this.selectionBarTemplate() : nothing}
       ${this.renderMenu()}
       ${this.layoutToggle ? html`<div class="toggle" role="group" aria-label="Layout">${this.layoutToggle.options.map((option) => html`<button type="button" aria-pressed=${String(option === layout)} @click=${() => this.setLayout(option, 'user')}>${option}</button>`)}</div>` : nothing}
@@ -5314,83 +5316,6 @@ export class WarDataList extends WarElement {
     this.dirty = true;
     this.forceAll = true;
     this.requestUpdate();
-  }
-  private pagerView(position: 'top' | 'bottom') {
-    if (this.pagingMode !== 'pages') return nothing;
-    if (this.pagerPosition !== 'both' && this.pagerPosition !== position)
-      return nothing;
-    const info = this.getPageInfo();
-    const labels = this.pagerLabels ?? {};
-    const options = this.pageSizeOptions ?? [10, 20, 50, 100];
-    return html`<nav
-      class="pager"
-      part="pager"
-      aria-label=${labels.page ?? 'Pagination'}
-    >
-      ${
-        this.showRangeSummary
-          ? html`<span class="range-summary" role="status"
-              >${formatRangeSummary(
-                { from: info.from, to: info.to, total: info.total },
-                this.rangeSummaryTemplate,
-                this.groupLocale,
-              )}</span
-            >`
-          : nothing
-      }
-      <button
-        type="button"
-        ?disabled=${info.page <= 1}
-        @click=${() => this.previousPage()}
-      >
-        ${labels.previous ?? 'Previous'}
-      </button>
-      ${pagerButtons(info.page, info.pageCount, this.pagerMaxButtons).map(
-        (button) =>
-          button.type === 'ellipsis'
-            ? html`<span class="ellipsis" aria-hidden="true">…</span>`
-            : html`<button
-                type="button"
-                aria-current=${button.current ? 'page' : nothing}
-                aria-label=${`Page ${button.page}`}
-                @click=${() => this.goToPage(button.page!)}
-              >
-                ${button.page}
-              </button>`,
-      )}
-      <button
-        type="button"
-        ?disabled=${info.page >= info.pageCount}
-        @click=${() => this.nextPage()}
-      >
-        ${labels.next ?? 'Next'}
-      </button>
-      ${
-        this.showPageSizeSelector
-          ? html`<label
-              >${labels.pageSize ?? 'Per page'}
-              <select
-                @change=${(event: Event) => this.setPageSize(Number((event.target as HTMLSelectElement).value))}
-              >
-                ${options.map((option) => html`<option value=${option} ?selected=${option === info.pageSize}>${option}</option>`)}
-              </select></label
-            >`
-          : nothing
-      }
-      ${
-        this.showPageJump
-          ? html`<label
-              >${labels.jump ?? 'Go to page'}
-              <input
-                type="number"
-                min="1"
-                max=${info.pageCount}
-                .value=${String(info.page)}
-                @change=${(event: Event) => this.goToPage(Number((event.target as HTMLInputElement).value))}
-            /></label>`
-          : nothing
-      }
-    </nav>`;
   }
   // scrolling
   private scroller(): HTMLElement | null {
