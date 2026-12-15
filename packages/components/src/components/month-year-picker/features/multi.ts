@@ -12,7 +12,7 @@ import {
   formatMultiChipLabel,
   multiItemKey,
   type WarMonthYearPickerMultiValueItem,
-  type WarMonthYearPickerPeriodShortcut,
+  type WarMonthYearPickerMultiPeriodShortcut,
 } from '../month-year-picker-multi.js';
 import type { WarMonthYearPicker } from '../war-month-year-picker.js';
 

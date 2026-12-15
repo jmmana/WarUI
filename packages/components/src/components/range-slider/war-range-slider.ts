@@ -10,7 +10,6 @@ import {
 } from '@warlockcode/warui-themes';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import type { FeatureMap } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
@@ -179,7 +178,7 @@ const listConverter = {
 export class WarRangeSlider extends WarElement {
   static formAssociated = true;
 
-  static override features: FeatureMap = {
+  static override features = {
     histogram: {
       props: ['histogram', 'data'],
       load: () => import('./features/histogram.js'),

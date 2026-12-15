@@ -9,13 +9,34 @@
 import { html, nothing } from 'lit';
 import type { MessageValues } from '@warlockcode/warui-core';
 import type { WarRangeSliderValue } from '../range-slider-model.js';
-import type { WarRangeSlider, WarRangeSliderSource } from '../war-range-slider.js';
+import type {
+  WarRangeSlider,
+  WarRangeSliderSource,
+} from '../war-range-slider.js';
 
-type HostInternals = WarRangeSlider & {
+interface HostInternals {
+  collator: boolean;
+  presets: WarRangeSlider['presets'];
   language: string;
+  disabled: boolean;
   disabledByForm: boolean;
+  readOnly: boolean;
   points: number[];
+  count: WarRangeSlider['count'];
+  defaultValue: WarRangeSlider['defaultValue'];
+  inputs: boolean;
+  type: WarRangeSlider['type'];
   stopList: readonly unknown[];
+  keyboardAlternatives: boolean;
+  allowRemove: boolean;
+  chip: boolean;
+  chipTemplate: WarRangeSlider['chipTemplate'];
+  label: string;
+  brush: boolean;
+  resetButton: boolean;
+  clearButton: boolean;
+  apply: boolean;
+  busy: boolean;
   externalOf(points: readonly number[]): (number | string | null)[];
   pointsOf(value: WarRangeSliderValue | null): number[];
   text(key: string, values?: MessageValues): string;
@@ -23,13 +44,19 @@ type HostInternals = WarRangeSlider & {
   thumbText(index: number): string;
   onEntry(event: Event, index: number): void;
   nudge(index: number, delta: number): void;
+  removeThumb(index: number): void;
   touch(): void;
   applyValue(value: WarRangeSliderValue, source: WarRangeSliderSource): void;
   describe(): string;
-};
+  reset(): void;
+  clear(): void;
+  submit(): Promise<void>;
+  zoomTo(min: number | string | null, max: number | string | null): void;
+  zoomOut(): void;
+}
 
 export function render(host: WarRangeSlider) {
-  const self = host as HostInternals;
+  const self = host as unknown as HostInternals;
   const presets = self.collator
     ? [...(self.presets ?? [])].sort((a, b) =>
         new Intl.Collator(self.language, { numeric: true }).compare(

@@ -6,28 +6,40 @@
  */
 import { html, nothing } from 'lit';
 import { computeTicks } from '../../slider/slider-model.js';
-import type { WarRangeSlider, WarRangeSliderTextFormat } from '../war-range-slider.js';
+import type {
+  WarRangeSlider,
+  WarRangeSliderTextFormat,
+} from '../war-range-slider.js';
 
 interface StopItem {
   index: number;
   label: string;
 }
 
-type HostInternals = WarRangeSlider & {
+interface HostInternals {
   visible: boolean;
+  orientation: WarRangeSlider['orientation'];
   shownBounds: { min: number; max: number };
   stopList: StopItem[];
+  ticks: WarRangeSlider['ticks'];
   rules: { step: number };
+  scale: WarRangeSlider['scale'];
+  scaleExponent: WarRangeSlider['scaleExponent'];
+  scaleFn: WarRangeSlider['scaleFn'];
+  axis: WarRangeSlider['axis'];
+  type: WarRangeSlider['type'];
   language: string;
+  timeZone: string;
   width: number;
+  tickFormat: WarRangeSlider['tickFormat'];
   formatValue(raw: number): string;
   fail(error: unknown): void;
   spot(raw: number): string;
   custom(fn: WarRangeSliderTextFormat, raw: number): string;
-};
+}
 
 export function render(host: WarRangeSlider) {
-  const self = host as HostInternals;
+  const self = host as unknown as HostInternals;
   if (!self.visible || self.orientation === 'vertical') return nothing;
   const { min, max } = self.shownBounds;
   const stops = self.stopList;
