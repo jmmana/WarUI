@@ -21,7 +21,6 @@ import {
   audioPlayerSafeFilename,
   audioPlayerSearch,
   audioPlayerShareUrl,
-  audioPlayerShortcuts,
   audioPlayerShuffleOrder,
   audioPlayerSpokenTime,
   type WarAudioPlayerChapter,
@@ -148,6 +147,10 @@ export class WarAudioPlayer extends WarKitElement {
         'zoomLevel',
       ],
       load: () => import('./features/visualizer.js'),
+    },
+    panels: {
+      props: ['chapters', 'showChapterList', 'showShortcutsHelp', 'devInspector'],
+      load: () => import('./features/panels.js'),
     },
   };
 
@@ -1781,13 +1784,11 @@ export class WarAudioPlayer extends WarKitElement {
   }
   private renderPanels(): TemplateResult {
     return html`${this.renderFeature('transcript')}
-      ${this.menu === 'chapters' ? html`<ul class="menu" part="chapter-list" role="menu">${this.chapters.map((c, i) => html`<li role="none"><button type="button" role="menuitem" ?aria-current=${i === this.chapterIndex} @click=${() => (this.goToChapter(i), (this.menu = ''))}>${c.title}</button></li>`)}</ul>` : nothing}
-      ${this.showShortcutsHelp ? html`<div class="help" part="help" role="dialog" aria-label=${this.lbl('shortcuts')}><dl>${audioPlayerShortcuts.map(([k, v]) => html`<dt>${k === ' ' ? this.lbl('space') : k}</dt><dd>${this.lbl(v)}</dd>`)}</dl><span class="mod">${this.lbl(/Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl')}</span></div>` : nothing}
+      ${this.renderFeature('panels')}
       ${this.renderFeature('playlist')}
       ${this.renderFeature('visualizer', 'meter')}
       ${this.autoplayBlockedState && this.muted ? html`<button type="button" class="unmute" part="unmute-prompt" @click=${() => this.toggleMute()}>${this.lbl('tapToUnmute')}</button>` : nothing}
-      ${this.error ? html`<div class="error" part="error" role="alert">${this.error} <button type="button" @click=${() => this.retry()}>${this.lbl('retry')}</button></div>` : nothing}
-      ${this.devInspector ? html`<ul class="inspector" part="inspector">${this.inspect().map((m) => html`<li>${m}</li>`)}</ul>` : nothing}`;
+      ${this.error ? html`<div class="error" part="error" role="alert">${this.error} <button type="button" @click=${() => this.retry()}>${this.lbl('retry')}</button></div>` : nothing}`;
   }
   protected override render(): TemplateResult {
     if (this.loading) return html`<div class="root skeleton" part="base" aria-busy="true" role="status"></div>`;
