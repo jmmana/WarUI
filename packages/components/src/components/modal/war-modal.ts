@@ -1,5 +1,4 @@
-import { palettes } from '@warlockcode/warui-themes';
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { onServer, releaseServerDialog } from '../../base/server-dialog.js';
 import { WarElement } from '../../base/war-element.js';
@@ -7,9 +6,18 @@ import { FocusRestoreController } from '../../controllers/focus-restore.js';
 import { FocusTrapController } from '../../controllers/focus-trap.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
-import { modalText } from './modal-i18n.js';
-import { applyModalBrand } from './modal-brand.js';
-import { modalStyles } from './modal-styles.js';
+import { modalCoreStyles } from './modal-core-styles.js';
+import type * as Actions from './features/actions.js';
+import type * as Countdown from './features/countdown.js';
+import type * as Frame from './features/frame.js';
+import type * as Guards from './features/guards.js';
+import type * as I18n from './features/i18n.js';
+import type * as Layout from './features/layout.js';
+import type * as Media from './features/media.js';
+import type * as Route from './features/route.js';
+import type * as Theming from './features/theming.js';
+import type * as WindowControls from './features/window-controls.js';
+import type * as Wizard from './features/wizard.js';
 
 export type WarModalReason =
   | 'api'
@@ -40,12 +48,35 @@ export interface WarModalButton {
   keepOpen?: boolean;
 }
 
-const severityIcons = {
-  '': '',
-  info: 'ℹ',
-  success: '✓',
-  warning: '⚠',
-  danger: '✖',
+const coreMessages: Record<string, string> = {
+  close: 'Close',
+  loading: 'Loading…',
+  retry: 'Retry',
+  failed: 'Something went wrong.',
+  empty: 'Nothing to show.',
+  invalid: 'The data is not valid.',
+  opened: '{name} opened',
+  closed: '{name} closed',
+  attention: 'This dialog needs your answer.',
+  back: 'Back',
+  next: 'Next',
+  finish: 'Finish',
+  previous: 'Previous',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  extend: 'More time',
+  dontShow: 'Do not show this again',
+  typeToConfirm: 'Type {text} to confirm',
+  minimize: 'Minimise',
+  maximize: 'Maximise',
+  restore: 'Restore',
+  move: 'Move with arrow keys',
+  resize: 'Resize with arrow keys',
+  step: 'Step {step} of {total}',
+  keys: 'Escape closes. Tab and Shift+Tab move between controls.',
+  discard: 'Discard unsaved changes?',
+  keep: 'Keep editing',
+  discardConfirm: 'Discard',
 };
 
 /** Rejection of `result()` when the dialog is dismissed. */
@@ -61,6 +92,11 @@ export interface WarModalOpenChangeDetail {
   reason: WarModalReason;
   returnValue: string;
 }
+
+const emptyShortcuts: Record<string, string> = {};
+const emptyButtons: WarModalButton[] = [];
+const emptySteps: string[] = [];
+const emptyMedia: WarModalMedia[] = [];
 
 const openModals: WarModal[] = [];
 
@@ -122,7 +158,131 @@ const focusable =
  * @fires {CustomEvent<WarModalOpenChangeDetail>} war-close-request - Cancelable; fired before a dismissal.
  */
 export class WarModal extends WarElement {
-  static override styles = [WarElement.styles, modalStyles];
+  static override styles = [WarElement.styles, modalCoreStyles];
+
+  /** Loaded when one of their properties is set; `modal/full` loads all. */
+  static override features = {
+    theming: {
+      props: [
+        'brand',
+        'palette',
+        'density',
+        'fontScale',
+        'writingMode',
+        'theme',
+      ],
+      load: () => import('./features/theming.js'),
+    },
+    i18n: {
+      props: ['locale', 'messages', 'pseudoLocale', 'numberingSystem'],
+      load: () => import('./features/i18n.js'),
+    },
+    windowControls: {
+      props: [
+        'movable',
+        'resizable',
+        'minWidth',
+        'minHeight',
+        'maximizable',
+        'minimizable',
+        'view',
+        'persistKey',
+        'storage',
+      ],
+      load: () => import('./features/window-controls.js'),
+    },
+    media: {
+      props: ['media', 'mediaIndex'],
+      load: () => import('./features/media.js'),
+    },
+    wizard: {
+      props: ['steps', 'step'],
+      load: () => import('./features/wizard.js'),
+    },
+    guards: {
+      props: [
+        'dirty',
+        'guard',
+        'dangerLevel',
+        'confirmText',
+        'dontShowAgain',
+        'dismissDays',
+        'onConfirm',
+      ],
+      load: () => import('./features/guards.js'),
+    },
+    frame: {
+      props: ['frameSrc', 'frameSandbox', 'frameOrigin'],
+      load: () => import('./features/frame.js'),
+    },
+    countdown: {
+      props: ['autoClose', 'noPauseOnHover'],
+      load: () => import('./features/countdown.js'),
+    },
+    route: {
+      props: ['route', 'closeOnBack'],
+      load: () => import('./features/route.js'),
+    },
+    chrome: {
+      props: [
+        'spotlight',
+        'spotlightPadding',
+        'backdropVariant',
+        'backdropOpacity',
+        'elevation',
+        'severity',
+        'icon',
+        'headerBadge',
+        'dividers',
+        'noSticky',
+        'attentionEffect',
+        'loading',
+        'loadingText',
+        'heroHeight',
+      ],
+      load: () => import('./features/chrome.js'),
+    },
+    layout: {
+      props: [
+        'placement',
+        'offset',
+        'fullscreen',
+        'fullscreenBelow',
+        'variant',
+        'edge',
+        'noResponsive',
+        'flush',
+        'noSafeAreas',
+        'noKeyboardAware',
+        'mode',
+        'layout',
+        'compactBelow',
+        'container',
+        'originElement',
+        'transition',
+        'duration',
+        'motion',
+      ],
+      load: () => import('./features/layout.js'),
+    },
+    actions: {
+      props: [
+        'buttons',
+        'defaultAction',
+        'shortcuts',
+        'showKeys',
+        'textAlternative',
+        'loader',
+        'template',
+        'data',
+        'keepAlive',
+        'empty',
+        'emptyContent',
+        'invalid',
+      ],
+      load: () => import('./features/actions.js'),
+    },
+  };
 
   static override properties = {
     open: { type: Boolean, reflect: true },
@@ -571,13 +731,13 @@ export class WarModal extends WarElement {
     this.persistKey = '';
     this.noTrap = false;
     this.noRestoreFocus = false;
-    this.shortcuts = {};
+    this.shortcuts = emptyShortcuts;
     this.announcements = 'polite';
     this.noFocusOnError = false;
     this.showKeys = false;
     this.severity = '';
     this.icon = '';
-    this.buttons = [];
+    this.buttons = emptyButtons;
     this.defaultAction = '';
     this.loading = false;
     this.loadingText = '';
@@ -598,9 +758,9 @@ export class WarModal extends WarElement {
     this.confirmText = '';
     this.dirty = false;
     this.guard = null;
-    this.steps = [];
+    this.steps = emptySteps;
     this.step = 0;
-    this.media = [];
+    this.media = emptyMedia;
     this.mediaIndex = 0;
     this.template = null;
     this.data = undefined;
@@ -670,9 +830,7 @@ export class WarModal extends WarElement {
 
   /** Adds time to a running auto-close countdown. */
   extend(milliseconds = this.autoClose): void {
-    if (!this.ticking) return;
-    this.left += milliseconds;
-    this.requestUpdate();
+    this.feature<typeof Countdown>('countdown')?.extend(this, milliseconds);
   }
 
   /** Restores the original position and size. */
@@ -820,15 +978,8 @@ export class WarModal extends WarElement {
     if (this.open) this.opened = true;
     if (changed.has('locale') && changed.get('locale') !== undefined)
       this.emit('locale-change', { locale: this.locale });
-    if (changed.has('brand')) this.applyBrand();
-  }
-
-  private applyBrand(): void {
-    try {
-      if (this.brand) applyModalBrand(this, { color: this.brand });
-    } catch (error) {
-      this.emit('error', { error });
-    }
+    if (changed.has('brand'))
+      this.feature<typeof Theming>('theming')?.applyBrand(this);
   }
 
   /**
@@ -848,7 +999,7 @@ export class WarModal extends WarElement {
 
   private surfaceNames: string[] = [];
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
     this.applySurfaceStyle();
     this.renders++;
     this.renderTime = performance.now() - this.renderTime;
@@ -859,29 +1010,36 @@ export class WarModal extends WarElement {
     if (this.open && !this.unlock) this.showDialog();
     else if (!this.open) {
       if (this.unlock) this.hideDialog();
-      this.leavePortal();
+      this.feature<typeof Layout>('layout')?.leavePortal(this);
+      if (changed.has('route') && this.route)
+        this.feature<typeof Route>('route')?.onHistory(this);
+    } else if (this.unlock) {
+      if (
+        (changed.has('route') || changed.has('closeOnBack')) &&
+        !this.routed &&
+        (this.route || this.closeOnBack)
+      )
+        this.feature<typeof Route>('route')?.enterRoute(this);
+      if (changed.has('autoClose') && !this.ticking && this.autoClose > 0)
+        this.feature<typeof Countdown>('countdown')?.startTimer(this);
+      if (changed.has('loader') && this.loader && !this.loaded)
+        void this.feature<typeof Actions>('actions')?.load(this);
+      if (
+        changed.has('compactBelow') &&
+        this.compactBelow > 0 &&
+        !this.observer &&
+        this.dialog
+      )
+        this.feature<typeof Layout>('layout')?.observe(this, this.dialog);
+      if (changed.has('persistKey') && !this.box && this.persistKey)
+        this.feature<typeof WindowControls>('windowControls')?.restoreSize(
+          this,
+        );
     }
   }
 
-  private enterPortal(): boolean {
-    if (!this.container || this.home) return false;
-    const target = this.ownerDocument.querySelector(this.container);
-    if (!target || target === this.parentNode) return false;
-    this.home = this.ownerDocument.createComment('war-modal');
-    this.before(this.home);
-    target.append(this);
-    return true;
-  }
-
-  private leavePortal(): void {
-    const home = this.home;
-    if (!home) return;
-    this.home = undefined;
-    if (home.isConnected) home.replaceWith(this);
-  }
-
   private showDialog(): void {
-    if (this.enterPortal()) return;
+    if (this.feature<typeof Layout>('layout')?.enterPortal(this)) return;
     const dialog = this.dialog;
     if (!dialog || !this.isConnected) return;
     const others = openModals.filter((other) => other !== this);
@@ -907,25 +1065,17 @@ export class WarModal extends WarElement {
     const release =
       this.shownModal && !this.noScrollLock ? this.lockPage() : () => undefined;
     this.unlock = release;
-    this.restoreSize();
-    this.observe(dialog);
-    this.applyOrigin(dialog);
-    this.enterRoute();
-    if (this.mode !== 'dialog') {
-      const above = openModals.filter(
-        (other) => other !== this && other.mode === this.mode,
-      );
-      const used = above.reduce(
-        (sum, other) => sum + (other.dialog?.offsetHeight || 80) + 8,
-        0,
-      );
-      dialog.style.setProperty('--_stack', `${used}px`);
-    }
-    void this.load();
+    this.feature<typeof WindowControls>('windowControls')?.restoreSize(this);
+    const layout = this.feature<typeof Layout>('layout');
+    layout?.observe(this, dialog);
+    layout?.applyOrigin(this, dialog);
+    this.feature<typeof Route>('route')?.enterRoute(this);
+    layout?.stackNotice(this, dialog, openModals);
+    void this.feature<typeof Actions>('actions')?.load(this);
     this.emit('after-open', {});
     // Notices never steal focus.
     if (this.mode !== 'dialog') {
-      this.startTimer();
+      this.feature<typeof Countdown>('countdown')?.startTimer(this);
       return;
     }
     const stops = this.stops();
@@ -940,7 +1090,7 @@ export class WarModal extends WarElement {
     target.focus();
     if (this.shownModal && !this.noTrap) this.trap.activate();
     // Started after the initial focus so that it does not pause the countdown.
-    this.startTimer();
+    this.feature<typeof Countdown>('countdown')?.startTimer(this);
   }
 
   private lockPage(): () => void {
@@ -958,16 +1108,6 @@ export class WarModal extends WarElement {
     };
   }
 
-  private applyOrigin(dialog: HTMLElement): void {
-    const from = this.originElement?.getBoundingClientRect();
-    if (!from) {
-      dialog.style.transformOrigin = '';
-      return;
-    }
-    const to = dialog.getBoundingClientRect();
-    dialog.style.transformOrigin = `${from.x + from.width / 2 - to.x}px ${from.y + from.height / 2 - to.y}px`;
-  }
-
   private hideDialog(): void {
     if (!this.unlock) return;
     const index = openModals.indexOf(this);
@@ -977,14 +1117,15 @@ export class WarModal extends WarElement {
     this.trap.deactivate();
     this.unlock();
     this.unlock = undefined;
-    this.stopTimer();
+    this.feature<typeof Countdown>('countdown')?.stopTimer(this);
     this.observer?.disconnect();
+    this.observer = undefined;
     const dialog = this.dialog;
     if (dialog?.open) {
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
     }
-    this.leaveRoute();
+    this.feature<typeof Route>('route')?.leaveRoute(this);
     for (const node of this.inerted) node.removeAttribute('inert');
     this.inerted = [];
     this.restorer.restore(
@@ -995,16 +1136,6 @@ export class WarModal extends WarElement {
       { restoreFocus: !this.noRestoreFocus && this.mode === 'dialog' },
     );
     this.emit('after-close', {});
-  }
-
-  private observe(dialog: HTMLElement): void {
-    if (this.compactBelow <= 0 || typeof ResizeObserver !== 'function') return;
-    this.observer = new ResizeObserver(([entry]) => {
-      const width = entry?.contentRect.width ?? 0;
-      // Hidden containers report zero and need no work.
-      if (width) this.measure(width);
-    });
-    this.observer.observe(dialog);
   }
 
   /** Applies the compact layout for a measured width. */
@@ -1027,98 +1158,16 @@ export class WarModal extends WarElement {
     }
   }
 
-  private enterRoute(): void {
-    const view = this.ownerDocument.defaultView;
-    if (!view || (!this.route && !this.closeOnBack)) return;
-    const hash = this.route ? `#${this.route}` : view.location.hash;
-    if (this.route && view.location.hash === hash) return;
-    view.history.pushState({ warModal: true }, '', hash || view.location.href);
-    this.routed = true;
-  }
-
-  private leaveRoute(): void {
-    const view = this.ownerDocument.defaultView;
-    if (!view) return;
-    if (this.routed) {
-      this.routed = false;
-      view.history.back();
-    } else if (this.route && view.location.hash === `#${this.route}`)
-      view.history.replaceState(null, '', view.location.pathname);
-  }
-
   private readonly onHistory = (): void => {
-    const view = this.ownerDocument.defaultView;
-    if (!view || (!this.route && !this.closeOnBack)) return;
-    const matches = this.route
-      ? view.location.hash === `#${this.route}`
-      : false;
-    if (matches) this.show();
-    else if (this.open && this.unlock) {
-      this.routed = false;
-      this.dismiss('back');
-      if (this.open) this.enterRoute();
-    }
+    this.feature<typeof Route>('route')?.onHistory(this);
   };
 
   private readonly onViewport = (update: boolean | Event = true): void => {
-    const view = this.ownerDocument.defaultView;
-    if (!view) return;
-    this.narrow =
-      this.fullscreenBelow > 0 && view.innerWidth < this.fullscreenBelow;
-    const visible = view.visualViewport?.height;
-    if (!this.noKeyboardAware && this.unlock && visible) {
-      const offset = view.visualViewport?.offsetTop ?? 0;
-      const covered = Math.max(0, view.innerHeight - visible - offset);
-      if (this.dialog) {
-        const keyboard = covered > 80;
-        this.dialog.style.marginBottom = keyboard ? `${covered}px` : '';
-        // A tall dialog scrolls inside what the keyboard leaves visible.
-        this.dialog.style.maxHeight = keyboard
-          ? `calc(${visible}px - env(safe-area-inset-top, 0px) - 1rem)`
-          : '';
-      }
-    }
-    if (update !== false) this.requestUpdate();
+    this.feature<typeof Layout>('layout')?.onViewport(this, update);
   };
 
-  private startTimer(): void {
-    this.stopTimer();
-    if (this.autoClose <= 0) return;
-    this.left = this.autoClose;
-    this.ticking = setInterval(() => {
-      if (
-        this.held ||
-        this.paused ||
-        this.ownerDocument.visibilityState === 'hidden'
-      )
-        return;
-      this.left -= 250;
-      if (this.left <= 0) {
-        this.stopTimer();
-        this.dismiss('timeout');
-      } else this.requestUpdate();
-    }, 250);
-    this.requestUpdate();
-  }
-
-  private stopTimer(): void {
-    clearInterval(this.ticking);
-    this.ticking = undefined;
-    this.held = false;
-  }
-
   private hold(value: boolean): void {
-    if (!this.noPauseOnHover) this.held = value;
-  }
-
-  private restoreSize(): void {
-    const saved = this.store('size');
-    if (!saved) return;
-    const [width, height] = saved.split('x').map(Number);
-    if (width && height) {
-      this.box = { width, height };
-      this.requestUpdate();
-    }
+    this.feature<typeof Countdown>('countdown')?.hold(this, value);
   }
 
   /** Draws attention to the open dialog with motion and a text cue. */
@@ -1241,7 +1290,7 @@ export class WarModal extends WarElement {
     this.open = false;
     this.settle('api', '');
     this.remove();
-    this.leavePortal();
+    this.feature<typeof Layout>('layout')?.leavePortal(this);
     this.home = undefined;
     this.remove();
   }
@@ -1296,39 +1345,17 @@ export class WarModal extends WarElement {
 
   /** Validates the current wizard step and advances; false when blocked. */
   next(): boolean {
-    const fields = this.querySelectorAll<HTMLInputElement>(
-      `:scope > [slot="step-${this.step}"] :is(input, select, textarea)`,
-    );
-    for (const field of fields) if (!field.reportValidity()) return false;
-    if (this.step >= this.steps.length - 1) {
-      this.activate('finish');
-      return true;
-    }
-    this.step++;
-    this.errors = [];
-    this.say(
-      this.text('step', { step: this.step + 1, total: this.steps.length }),
-    );
-    return true;
+    return this.feature<typeof Wizard>('wizard')?.next(this) ?? false;
   }
 
   /** Goes to the previous wizard step. */
   back(): void {
-    if (this.step > 0) this.step--;
+    this.feature<typeof Wizard>('wizard')?.back(this);
   }
 
   /** Shows another media item, wrapping around. */
   showMedia(index: number): void {
-    const total = this.media.length;
-    if (!total) return;
-    this.mediaIndex = (index + total) % total;
-    this.zoom = 1;
-    this.requestUpdate();
-  }
-
-  private zoomBy(delta: number): void {
-    this.zoom = Math.min(4, Math.max(0.5, this.zoom + delta));
-    this.requestUpdate();
+    this.feature<typeof Media>('media')?.showMedia(this, index);
   }
 
   /** Builds the printable copy: content without any controls. */
@@ -1371,7 +1398,7 @@ export class WarModal extends WarElement {
   async retry(): Promise<void> {
     this.failure = undefined;
     this.loaded = undefined;
-    await this.load();
+    await this.feature<typeof Actions>('actions')?.load(this);
   }
 
   private fail(error: unknown): void {
@@ -1380,37 +1407,19 @@ export class WarModal extends WarElement {
     this.requestUpdate();
   }
 
-  private async load(): Promise<void> {
-    if (!this.loader || this.loaded) return;
-    const slot = { value: undefined as unknown };
-    this.loaded = slot;
-    this.loading = true;
-    try {
-      slot.value = await this.loader();
-    } catch (error) {
-      this.loaded = undefined;
-      this.fail(error);
-    } finally {
-      this.loading = false;
-      this.requestUpdate();
-    }
-  }
-
   private readonly onMessage = (event: MessageEvent): void => {
-    const frame = this.renderRoot.querySelector('iframe');
-    if (!frame || event.source !== frame.contentWindow) return;
-    if (!this.frameOrigin || event.origin !== this.frameOrigin) return;
-    this.emit('message', { data: event.data as unknown });
-    const data = event.data as { type?: string; value?: unknown } | null;
-    if (data?.type === 'war-modal-close')
-      this.dismiss('action', typeof data.value === 'string' ? data.value : '');
+    this.feature<typeof Frame>('frame')?.onMessage(this, event);
   };
 
   private async confirmDismiss(
     reason: WarModalReason,
     returnValue: string,
   ): Promise<void> {
-    if (await this.guard!(reason)) this.finishDismiss(reason, returnValue);
+    await this.feature<typeof Guards>('guards')?.confirmDismiss(
+      this,
+      reason,
+      returnValue,
+    );
   }
 
   /** Runs the action of a button value, as a click would. */
@@ -1426,26 +1435,7 @@ export class WarModal extends WarElement {
       this.dismiss('action', value);
       return;
     }
-    void this.runConfirm(value);
-  }
-
-  private async runConfirm(value: string): Promise<void> {
-    this.failure = undefined;
-    this.busy = true;
-    let keep = false;
-    try {
-      const outcome = this.onConfirm!(value, this);
-      keep =
-        (outcome instanceof Promise
-          ? ((await outcome) as unknown)
-          : outcome) === false;
-    } catch (error) {
-      this.fail(error);
-      keep = true;
-    }
-    this.busy = false;
-    // The work is done, so unsaved-change guards no longer apply.
-    if (!keep) this.finishDismiss('action', value);
+    void this.feature<typeof Guards>('guards')?.runConfirm(this, value);
   }
 
   private confirmed(): boolean {
@@ -1481,53 +1471,6 @@ export class WarModal extends WarElement {
     this.requestUpdate();
   }
 
-  private drag(
-    event: PointerEvent,
-    apply: (x: number, y: number) => void,
-  ): void {
-    const target = event.target as HTMLElement;
-    if (event.button > 0 || target.closest('button:not(.resize)')) return;
-    const doc = this.ownerDocument;
-    let { clientX, clientY } = event;
-    const move = (next: PointerEvent) => {
-      apply(next.clientX - clientX, next.clientY - clientY);
-      ({ clientX, clientY } = next);
-    };
-    const stop = () => {
-      doc.removeEventListener('pointermove', move);
-      doc.removeEventListener('pointerup', stop);
-    };
-    doc.addEventListener('pointermove', move);
-    doc.addEventListener('pointerup', stop);
-  }
-
-  private arrows(
-    event: KeyboardEvent,
-    apply: (x: number, y: number) => void,
-  ): void {
-    const delta: Record<string, [number, number]> = {
-      ArrowLeft: [-16, 0],
-      ArrowRight: [16, 0],
-      ArrowUp: [0, -16],
-      ArrowDown: [0, 16],
-    };
-    const step = delta[event.key];
-    if (!step) return;
-    event.preventDefault();
-    apply(...step);
-  }
-
-  private swipeStart(event: PointerEvent): void {
-    if (this.variant !== 'sheet') return;
-    const start = event.clientY;
-    const doc = this.ownerDocument;
-    const end = (next: PointerEvent) => {
-      const travel = (next.clientY - start) * (this.edge === 'top' ? -1 : 1);
-      if (travel > 80) this.dismiss('swipe');
-    };
-    doc.addEventListener('pointerup', end, { once: true });
-  }
-
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || this.handled.has(event)) return;
     this.handled.add(event);
@@ -1540,16 +1483,12 @@ export class WarModal extends WarElement {
       } else if (!this.noEscape) this.dismiss('escape');
       return;
     }
-    if (this.runShortcut(event) || this.rove(event)) return;
     if (
-      this.media.length &&
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
-    ) {
-      const forward =
-        (event.key === 'ArrowRight') !== (this.direction === 'rtl');
-      this.showMedia(this.mediaIndex + (forward ? 1 : -1));
+      this.feature<typeof Actions>('actions')?.runShortcut(this, event) ||
+      this.rove(event)
+    )
       return;
-    }
+    if (this.feature<typeof Media>('media')?.onKeyDown(this, event)) return;
     const origin = event.composedPath()[0] as HTMLElement;
     if (
       event.key === 'Enter' &&
@@ -1563,23 +1502,6 @@ export class WarModal extends WarElement {
       this.activate(this.defaultAction);
     }
   };
-
-  private runShortcut(event: KeyboardEvent): boolean {
-    const combo = [
-      event.ctrlKey || event.metaKey ? 'ctrl' : '',
-      event.altKey ? 'alt' : '',
-      event.shiftKey ? 'shift' : '',
-      event.key.toLowerCase(),
-    ]
-      .filter(Boolean)
-      .join('+');
-    const value = this.shortcuts[combo];
-    if (!value) return false;
-    event.preventDefault();
-    event.stopPropagation();
-    this.activate(value);
-    return true;
-  }
 
   /** Arrow keys move inside a `data-war-group` container. */
   private rove(event: KeyboardEvent): boolean {
@@ -1691,35 +1613,23 @@ export class WarModal extends WarElement {
     }
   };
 
-  private windowButton(
-    state: 'minimized' | 'maximized',
-    glyph: string,
-  ): TemplateResult {
-    const active = this.view === state;
-    const key = active
-      ? 'restore'
-      : state === 'minimized'
-        ? 'minimize'
-        : 'maximize';
-    return html`<button
-      part=${state === 'minimized' ? 'minimize' : 'maximize'}
-      type="button"
-      aria-label=${this.text(key)}
-      @click=${() => {
-        this.view = active ? 'normal' : state;
-      }}
-    >
-      <span aria-hidden="true">${active ? '❐' : glyph}</span>
-    </button>`;
-  }
-
   private text(key: string, values: Record<string, string | number> = {}) {
-    return modalText(key, values, {
-      locale: this.locale || this.closest('[lang]')?.getAttribute('lang') || '',
-      messages: this.messages ?? undefined,
-      pseudo: this.pseudoLocale,
-      numberingSystem: this.numberingSystem,
-    });
+    const i18n = this.feature<typeof I18n>('i18n');
+    if (i18n) return i18n.text(this, key, values);
+    let template = coreMessages[key] ?? key;
+    if (key === 'errors')
+      template =
+        Number(values.count) === 1
+          ? '{count} field needs attention'
+          : '{count} fields need attention';
+    else if (key === 'remaining')
+      template =
+        Number(values.count) === 1
+          ? 'Closes in {count} second'
+          : 'Closes in {count} seconds';
+    return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+      values[name] === undefined ? match : String(values[name]),
+    );
   }
 
   private renderHeader() {
@@ -1728,20 +1638,16 @@ export class WarModal extends WarElement {
       part="header"
       ?data-drag=${draggable}
       @pointerdown=${(event: PointerEvent) => {
-        if (draggable) this.drag(event, (x, y) => this.moveBy(x, y));
-        this.swipeStart(event);
+        if (draggable)
+          this.feature<typeof WindowControls>('windowControls')?.drag(
+            this,
+            event,
+            (x, y) => this.moveBy(x, y),
+          );
+        this.feature<typeof Layout>('layout')?.swipeStart(this, event);
       }}
     >
-      ${
-        this.severity || this.icon
-          ? html`<span class="icon" part="icon" aria-hidden="true"
-              >${this.icon || severityIcons[this.severity]}</span
-            >`
-          : nothing
-      }
-      ${
-        this.severity ? html`<span class="sr">${this.severity}</span>` : nothing
-      }
+      ${this.renderFeature('chrome', 'icon')}
       <div class="titles">
         ${
           this.heading
@@ -1755,27 +1661,8 @@ export class WarModal extends WarElement {
         }
         <slot name="header"></slot>
       </div>
-      ${
-        this.headerBadge
-          ? html`<span class="badge" part="badge">${this.headerBadge}</span>`
-          : nothing
-      }
-      ${
-        draggable
-          ? html`<button
-              part="move"
-              type="button"
-              aria-label=${this.text('move')}
-              @keydown=${(event: KeyboardEvent) =>
-                this.arrows(event, (x, y) => this.moveBy(x, y))}
-              @dblclick=${() => this.resetPosition()}
-            >
-              <span aria-hidden="true">✥</span>
-            </button>`
-          : nothing
-      }
-      ${this.minimizable ? this.windowButton('minimized', '▁') : nothing}
-      ${this.maximizable ? this.windowButton('maximized', '□') : nothing}
+      ${this.renderFeature('chrome', 'badge')}
+      ${this.renderFeature('windowControls', 'header')}
       ${
         this.hideClose
           ? nothing
@@ -1835,7 +1722,7 @@ export class WarModal extends WarElement {
           </div>`
         : nothing
     }
-    ${this.renderSteps()} ${this.renderMedia()}
+    ${this.renderFeature('wizard', 'body')} ${this.renderFeature('media')}
     ${
       this.empty || this.invalid
         ? html`<div
@@ -1853,149 +1740,8 @@ export class WarModal extends WarElement {
           </div>`
         : html`<slot></slot>`
     }
-    ${this.template ? this.template(this.data) : nothing}
-    ${this.loaded?.value ?? nothing} ${this.renderFrame()}
-    ${
-      this.textAlternative
-        ? html`<p part="alternative">${this.textAlternative}</p>`
-        : nothing
-    }
-    ${this.showKeys ? html`<p part="keys">${this.text('keys')}</p>` : nothing}`;
-  }
-
-  private renderFrame() {
-    if (!this.frameSrc || !this.open) return nothing;
-    return html`${
-        this.framed
-          ? nothing
-          : html`<p role="status">${this.text('loading')}</p>`
-      }<iframe
-        part="frame"
-        title=${this.heading || this.label}
-        sandbox=${this.frameSandbox}
-        src=${this.frameSrc}
-        @load=${() => {
-          this.framed = true;
-          this.requestUpdate();
-        }}
-      ></iframe>`;
-  }
-
-  private renderSteps() {
-    if (!this.steps.length) return nothing;
-    return html`<ol part="steps">
-        ${this.steps.map(
-          (label, index) =>
-            html`<li aria-current=${index === this.step ? 'step' : nothing}>
-              ${label}
-            </li>`,
-        )}
-      </ol>
-      <slot name="step-${this.step}"></slot>`;
-  }
-
-  private renderMedia() {
-    const item = this.media[this.mediaIndex];
-    if (!item) return nothing;
-    const control = (key: string, glyph: string, action: () => void) =>
-      html`<button type="button" aria-label=${this.text(key)} @click=${action}>
-        ${glyph}
-      </button>`;
-    return html`<figure class="media" part="media" style="--_zoom:${this.zoom}">
-      ${
-        item.type === 'video'
-          ? html`<video
-              src=${item.src}
-              controls
-              aria-label=${item.alt}
-            ></video>`
-          : html`<img src=${item.src} alt=${item.alt} />`
-      }
-      <figcaption>
-        ${item.caption ?? item.alt}
-        (${this.mediaIndex + 1}/${this.media.length})
-      </figcaption>
-      ${control('previous', '‹', () => this.showMedia(this.mediaIndex - 1))}
-      ${control('next', '›', () => this.showMedia(this.mediaIndex + 1))}
-      ${control('zoomOut', '−', () => this.zoomBy(-0.5))}
-      ${control('zoomIn', '+', () => this.zoomBy(0.5))}
-    </figure>`;
-  }
-
-  private renderGuards() {
-    return html`${
-      this.discarding
-        ? html`<span part="discard" role="alert">
-            ${this.text('discard')}
-            <button
-              type="button"
-              @click=${() => {
-                this.discarding = false;
-                this.requestUpdate();
-              }}
-            >
-              ${this.text('keep')}
-            </button>
-            <button
-              type="button"
-              data-variant="danger"
-              @click=${() => this.finishDismiss('close-button', '')}
-            >
-              ${this.text('discardConfirm')}
-            </button>
-          </span>`
-        : nothing
-    }
-    ${
-      this.dangerLevel === 'type'
-        ? html`<label part="confirm-text"
-            >${this.text('typeToConfirm', { text: this.confirmText })}
-            <input
-              autocomplete="off"
-              .value=${this.typed}
-              @input=${(event: Event) => {
-                this.typed = (event.target as HTMLInputElement).value;
-                this.requestUpdate();
-              }}
-          /></label>`
-        : nothing
-    }
-    ${
-      this.dontShowAgain
-        ? html`<label part="remember"
-            ><input
-              type="checkbox"
-              .checked=${this.never}
-              @change=${(event: Event) => {
-                this.never = (event.target as HTMLInputElement).checked;
-              }}
-            />
-            ${this.text('dontShow')}</label
-          >`
-        : nothing
-    }
-    ${
-      this.steps.length
-        ? html`<button
-              type="button"
-              ?disabled=${this.step === 0}
-              @click=${() => this.back()}
-            >
-              ${this.text('back')}
-            </button>
-            <button
-              type="button"
-              data-variant="primary"
-              data-step-next
-              ?disabled=${this.busy}
-              @click=${() => this.next()}
-            >
-              ${this.text(
-                this.step >= this.steps.length - 1 ? 'finish' : 'next',
-              )}
-            </button>`
-        : nothing
-    }`;
+    ${this.renderFeature('actions', 'body-extras')}
+    ${this.renderFeature('frame')}`;
   }
 
   private renderFooter() {
@@ -2011,84 +1757,15 @@ export class WarModal extends WarElement {
       data-layout=${this.footerLayout}
       ?hidden=${!filled}
     >
-      ${this.renderGuards()}
+      ${this.renderFeature('guards')} ${this.renderFeature('wizard', 'footer')}
       <slot name="footer" @slotchange=${() => this.requestUpdate()}></slot>
-      ${this.buttons.map(
-        (button, index) =>
-          html`<button
-            type="button"
-            part="button"
-            data-value=${button.value}
-            data-variant=${button.variant ?? 'secondary'}
-            ?data-default=${button.value === this.defaultAction}
-            ?disabled=${
-              button.disabled ||
-              this.busy ||
-              this.loading ||
-              (button.variant === 'danger' && !this.confirmed())
-            }
-            aria-posinset=${index + 1}
-            aria-setsize=${this.buttons.length}
-            aria-describedby=${button.hint ? `tip-${index}` : nothing}
-            @click=${() => this.activate(button.value)}
-            @focus=${() => this.showTip(button.hint ? button.value : '')}
-            @pointerenter=${() => this.showTip(button.hint ? button.value : '')}
-            @blur=${() => this.showTip('')}
-          >
-            ${button.label}
-          </button>`,
-      )}
-      ${this.buttons.map((button, index) =>
-        button.hint
-          ? html`<span
-              class="hint"
-              role="tooltip"
-              part="tooltip"
-              id="tip-${index}"
-              ?hidden=${this.tip !== button.value}
-              >${button.hint}</span
-            >`
-          : nothing,
-      )}
+      ${this.renderFeature('actions', 'buttons')}
     </footer>`;
   }
 
   private showTip(value: string): void {
     this.tip = value;
     this.requestUpdate();
-  }
-
-  private renderSpotlight() {
-    const target = this.spotlight
-      ? this.ownerDocument.querySelector(this.spotlight)
-      : null;
-    if (!target || !this.open) return nothing;
-    const rect = target.getBoundingClientRect();
-    const pad = this.spotlightPadding;
-    return html`<div
-      class="spotlight"
-      part="spotlight"
-      aria-hidden="true"
-      style="left:${rect.x - pad}px;top:${rect.y - pad}px;width:${
-        rect.width + 2 * pad
-      }px;height:${rect.height + 2 * pad}px"
-    ></div>`;
-  }
-
-  private renderCountdown() {
-    if (this.autoClose <= 0 || !this.ticking) return nothing;
-    const seconds = Math.ceil(this.left / 1000);
-    return html`<div class="hint" part="countdown">
-      <span>${this.text('remaining', { count: seconds })}</span>
-      <progress
-        aria-label=${this.text('remaining', { count: seconds })}
-        max=${this.autoClose}
-        value=${Math.min(this.left, this.autoClose)}
-      ></progress>
-      <button type="button" @click=${() => this.extend()}>
-        ${this.text('extend')}
-      </button>
-    </div>`;
   }
 
   private surfaceStyle(): Record<string, string> {
@@ -2114,16 +1791,9 @@ export class WarModal extends WarElement {
       ],
       ['--war-modal-writing-mode', this.writingMode],
     );
-    if (this.palette)
-      palettes[
-        this.palette === 'categorical'
-          ? 'okabe-ito'
-          : this.palette === 'diverging'
-            ? 'orange-blue'
-            : 'blues'
-      ].colors.forEach((color, index) =>
-        vars.push([`--war-palette-${index + 1}`, color]),
-      );
+    const paletteVars =
+      this.feature<typeof Theming>('theming')?.paletteVars(this);
+    if (paletteVars) vars.push(...paletteVars);
     if (this.box && this.view === 'normal')
       vars.push(
         ['width', `${this.box.width}px`],
@@ -2208,7 +1878,7 @@ export class WarModal extends WarElement {
     >
       ${this.lazyParts && !this.opened ? nothing : this.renderPanel(full)}
       <span class="sr" id="description">${this.description}</span>
-      ${this.renderSpotlight()}
+      ${this.renderFeature('chrome', 'spotlight')}
     </dialog>`;
   }
 
@@ -2234,32 +1904,9 @@ export class WarModal extends WarElement {
       >
         ${this.renderBody()}
       </div>
-      ${this.renderCountdown()} ${this.renderFooter()}
-      ${
-        this.resizable && !full
-          ? html`<button
-              class="resize"
-              part="resize"
-              type="button"
-              aria-label=${this.text('resize')}
-              @pointerdown=${(event: PointerEvent) =>
-                this.drag(event, (x, y) => this.resizeBy(x, y))}
-              @keydown=${(event: KeyboardEvent) =>
-                this.arrows(event, (x, y) => this.resizeBy(x, y))}
-            >
-              <span aria-hidden="true">◢</span>
-            </button>`
-          : nothing
-      }
-      ${
-        this.loading
-          ? html`<div class="overlay" part="overlay" role="status">
-              <slot name="loading"
-                >${this.loadingText || this.text('loading')}</slot
-              >
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('countdown')} ${this.renderFooter()}
+      ${this.renderFeature('windowControls', 'resize', full)}
+      ${this.renderFeature('chrome', 'overlay')}
     </div>`;
   }
 }
