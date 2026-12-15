@@ -120,7 +120,7 @@ export class WarChatMessage extends WarElement {
   /** Loaded when one of their properties is set; `chat/full` loads all. */
   static override features = {
     avatar: {
-      props: ['showAvatar'],
+      props: { showAvatar: 'none' },
       load: () => import('./features/avatar.js'),
     },
   };

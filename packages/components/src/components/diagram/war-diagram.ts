@@ -90,7 +90,6 @@ import {
   ER_ROW_HEIGHT,
   createErRelationship,
   applyErRelationship,
-  erCardinalityOf,
   erPortPoint,
   refreshErTableNode,
   validateErRelationship,
@@ -323,15 +322,15 @@ export class WarDiagram extends WarElement {
   /** Loaded when one of their properties is set; `diagram/full` loads all. */
   static override features = {
     transform: {
-      props: ['transformOptions'],
+      props: { transformOptions: emptyTransformOptions },
       load: () => import('./features/transform.js'),
     },
     findBar: {
-      props: ['searchEnabled', 'findOpen'],
+      props: { searchEnabled: false, findOpen: false },
       load: () => import('./features/find-bar.js'),
     },
     erEditor: {
-      props: ['editor', 'effect'],
+      props: { editor: undefined, effect: undefined },
       load: () => import('./features/er-editor.js'),
     },
   };
