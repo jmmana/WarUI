@@ -1,0 +1,485 @@
+{
+  "comment": "Budgets in KB gzip (measured + 15 %). All informational (\"enforce\": false) in phase 0; budgets become enforced per migrated component in phase 2 of #3800.",
+  "entries": {
+    "accordion/war-accordion": {
+      "budget": 46.9,
+      "enforce": false
+    },
+    "alert/war-alert": {
+      "budget": 77.6,
+      "enforce": false
+    },
+    "alert-dialog/war-alert-dialog": {
+      "budget": 37.5,
+      "enforce": false
+    },
+    "anchor/war-anchor": {
+      "budget": 17.8,
+      "enforce": false
+    },
+    "app-bar/war-app-bar": {
+      "budget": 118.5,
+      "enforce": false
+    },
+    "audio-player/war-audio-player": {
+      "budget": 97.7,
+      "enforce": false
+    },
+    "autocomplete/war-autocomplete": {
+      "budget": 54.4,
+      "enforce": false
+    },
+    "avatar/war-avatar": {
+      "budget": 125.7,
+      "enforce": false
+    },
+    "back-to-top/war-back-to-top": {
+      "budget": 83.3,
+      "enforce": false
+    },
+    "backdrop/war-backdrop": {
+      "budget": 73.7,
+      "enforce": false
+    },
+    "badge/war-badge": {
+      "budget": 83.4,
+      "enforce": false
+    },
+    "bar-chart/war-bar-chart": {
+      "budget": 136.3,
+      "enforce": false
+    },
+    "bottom-sheet/war-bottom-sheet": {
+      "budget": 74.4,
+      "enforce": false
+    },
+    "breadcrumb/war-breadcrumb": {
+      "budget": 128.1,
+      "enforce": false
+    },
+    "button/war-button": {
+      "budget": 49.5,
+      "enforce": false
+    },
+    "button-group/war-button-group": {
+      "budget": 108.1,
+      "enforce": false
+    },
+    "candlestick-chart/war-candlestick-chart": {
+      "budget": 44.4,
+      "enforce": false
+    },
+    "card/war-card": {
+      "budget": 98.8,
+      "enforce": false
+    },
+    "carousel/war-carousel": {
+      "budget": 114.6,
+      "enforce": false
+    },
+    "cascading-select/war-cascading-select": {
+      "budget": 26.3,
+      "enforce": false
+    },
+    "chat/war-chat": {
+      "budget": 211.6,
+      "enforce": false
+    },
+    "checkbox/war-checkbox": {
+      "budget": 65.4,
+      "enforce": false
+    },
+    "checkbox-group/war-checkbox-group": {
+      "budget": 71.7,
+      "enforce": false
+    },
+    "chip/war-chip": {
+      "budget": 79.8,
+      "enforce": false
+    },
+    "code-view/war-code-view": {
+      "budget": 89.5,
+      "enforce": false
+    },
+    "collapse/war-collapse": {
+      "budget": 79.9,
+      "enforce": false
+    },
+    "color-picker/war-color-picker": {
+      "budget": 16.5,
+      "enforce": false
+    },
+    "combo-box/war-combo-box": {
+      "budget": 99.7,
+      "enforce": false
+    },
+    "context-menu/war-context-menu": {
+      "budget": 98,
+      "enforce": false
+    },
+    "copy-button/war-copy-button": {
+      "budget": 100.8,
+      "enforce": false
+    },
+    "countdown/war-countdown": {
+      "budget": 69.1,
+      "enforce": false
+    },
+    "currency-input/war-currency-input": {
+      "budget": 31.3,
+      "enforce": false
+    },
+    "dashboard-layout/war-dashboard-layout": {
+      "budget": 94,
+      "enforce": false
+    },
+    "data-list/war-data-list": {
+      "budget": 72.3,
+      "enforce": false
+    },
+    "data-pager/war-data-pager": {
+      "budget": 69.7,
+      "enforce": false
+    },
+    "data-view/war-data-view": {
+      "budget": 46.7,
+      "enforce": false
+    },
+    "date-time-picker/war-date-time-picker": {
+      "budget": 164.3,
+      "enforce": false
+    },
+    "diagram/war-diagram": {
+      "budget": 92,
+      "enforce": false
+    },
+    "divider/war-divider": {
+      "budget": 76.2,
+      "enforce": false
+    },
+    "dock-manager/war-dock-manager": {
+      "budget": 88.5,
+      "enforce": false
+    },
+    "document-viewer/war-document-viewer": {
+      "budget": 35,
+      "enforce": false
+    },
+    "drawer/war-drawer": {
+      "budget": 71.5,
+      "enforce": false
+    },
+    "dropdown/war-dropdown": {
+      "budget": 94.9,
+      "enforce": false
+    },
+    "dropdown-button/war-dropdown-button": {
+      "budget": 102.5,
+      "enforce": false
+    },
+    "empty-state/war-empty-state": {
+      "budget": 26.4,
+      "enforce": false
+    },
+    "fab/war-fab": {
+      "budget": 87.3,
+      "enforce": false
+    },
+    "file-uploader/war-file-uploader": {
+      "budget": 79.1,
+      "enforce": false
+    },
+    "funnel-chart/war-funnel-chart": {
+      "budget": 29.2,
+      "enforce": false
+    },
+    "gauge/war-gauge": {
+      "budget": 26.8,
+      "enforce": false
+    },
+    "grid/war-grid": {
+      "budget": 207.5,
+      "enforce": false
+    },
+    "grid-group-panel/war-grid-group-panel": {
+      "budget": 10.5,
+      "enforce": false
+    },
+    "grid-system/war-grid-system": {
+      "budget": 85,
+      "enforce": false
+    },
+    "heatmap/war-heatmap": {
+      "budget": 42.8,
+      "enforce": false
+    },
+    "icon-button/war-icon-button": {
+      "budget": 75,
+      "enforce": false
+    },
+    "image-comparer/war-image-comparer": {
+      "budget": 91.2,
+      "enforce": false
+    },
+    "image-viewer/war-image-viewer": {
+      "budget": 89.5,
+      "enforce": false
+    },
+    "in-place-editor/war-in-place-editor": {
+      "budget": 89.3,
+      "enforce": false
+    },
+    "input-group/war-input-group": {
+      "budget": 71.9,
+      "enforce": false
+    },
+    "kanban/war-kanban": {
+      "budget": 11.5,
+      "enforce": false
+    },
+    "lightbox/war-lightbox": {
+      "budget": 92.7,
+      "enforce": false
+    },
+    "line-chart/war-line-chart": {
+      "budget": 79.2,
+      "enforce": false
+    },
+    "list-box/war-list-box": {
+      "budget": 92,
+      "enforce": false
+    },
+    "markdown-editor/war-markdown-editor": {
+      "budget": 43.2,
+      "enforce": false
+    },
+    "masked-input/war-masked-input": {
+      "budget": 87.6,
+      "enforce": false
+    },
+    "masonry/war-masonry": {
+      "budget": 91.4,
+      "enforce": false
+    },
+    "mega-menu/war-mega-menu": {
+      "budget": 88.5,
+      "enforce": false
+    },
+    "menu-bar/war-menu-bar": {
+      "budget": 106.6,
+      "enforce": false
+    },
+    "modal/war-modal": {
+      "budget": 27.9,
+      "enforce": false
+    },
+    "month-year-picker/war-month-year-picker": {
+      "budget": 120.6,
+      "enforce": false
+    },
+    "multi-select/war-multi-select": {
+      "budget": 71.5,
+      "enforce": false
+    },
+    "numeric-text-box/war-numeric-text-box": {
+      "budget": 25,
+      "enforce": false
+    },
+    "org-chart/war-org-chart": {
+      "budget": 40.4,
+      "enforce": false
+    },
+    "pagination/war-pagination": {
+      "budget": 72.7,
+      "enforce": false
+    },
+    "password-input/war-password-input": {
+      "budget": 68.5,
+      "enforce": false
+    },
+    "pie-chart/war-pie-chart": {
+      "budget": 30.2,
+      "enforce": false
+    },
+    "pin-input/war-pin-input": {
+      "budget": 71.1,
+      "enforce": false
+    },
+    "pivot-grid/war-pivot-grid": {
+      "budget": 152.1,
+      "enforce": false
+    },
+    "popover/war-popover": {
+      "budget": 83.4,
+      "enforce": false
+    },
+    "progress-bar/war-progress-bar": {
+      "budget": 67.9,
+      "enforce": false
+    },
+    "radar-chart/war-radar-chart": {
+      "budget": 33,
+      "enforce": false
+    },
+    "radio-group/war-radio-group": {
+      "budget": 22.8,
+      "enforce": false
+    },
+    "range-slider/war-range-slider": {
+      "budget": 95.6,
+      "enforce": false
+    },
+    "rating/war-rating": {
+      "budget": 66.9,
+      "enforce": false
+    },
+    "resizable-box/war-resizable-box": {
+      "budget": 83.2,
+      "enforce": false
+    },
+    "result-page/war-result-page": {
+      "budget": 19.7,
+      "enforce": false
+    },
+    "rich-text-editor/war-rich-text-editor": {
+      "budget": 43.5,
+      "enforce": false
+    },
+    "sankey-diagram/war-sankey-diagram": {
+      "budget": 34,
+      "enforce": false
+    },
+    "scatter-chart/war-scatter-chart": {
+      "budget": 37.5,
+      "enforce": false
+    },
+    "scroll-area/war-scroll-area": {
+      "budget": 23.9,
+      "enforce": false
+    },
+    "search-box/war-search-box": {
+      "budget": 85.7,
+      "enforce": false
+    },
+    "select/war-select": {
+      "budget": 57.5,
+      "enforce": false
+    },
+    "sidebar/war-sidebar": {
+      "budget": 74.6,
+      "enforce": false
+    },
+    "signature-pad/war-signature-pad": {
+      "budget": 87.5,
+      "enforce": false
+    },
+    "skeleton/war-skeleton": {
+      "budget": 18.9,
+      "enforce": false
+    },
+    "slider/war-slider": {
+      "budget": 160.2,
+      "enforce": false
+    },
+    "sparkline/war-sparkline": {
+      "budget": 28.6,
+      "enforce": false
+    },
+    "speed-dial/war-speed-dial": {
+      "budget": 89.9,
+      "enforce": false
+    },
+    "spinner/war-spinner": {
+      "budget": 45.1,
+      "enforce": false
+    },
+    "split-button/war-split-button": {
+      "budget": 100.3,
+      "enforce": false
+    },
+    "splitter/war-splitter": {
+      "budget": 88.2,
+      "enforce": false
+    },
+    "stack/war-stack": {
+      "budget": 21.3,
+      "enforce": false
+    },
+    "stepper/war-stepper": {
+      "budget": 92.1,
+      "enforce": false
+    },
+    "sunburst/war-sunburst": {
+      "budget": 33.3,
+      "enforce": false
+    },
+    "switch/war-switch": {
+      "budget": 74.9,
+      "enforce": false
+    },
+    "tabs/war-tabs": {
+      "budget": 77.9,
+      "enforce": false
+    },
+    "text-area/war-text-area": {
+      "budget": 178.5,
+      "enforce": false
+    },
+    "text-box/war-text-box": {
+      "budget": 74.8,
+      "enforce": false
+    },
+    "timeline/war-timeline": {
+      "budget": 30.2,
+      "enforce": false
+    },
+    "toast/war-toast": {
+      "budget": 21.7,
+      "enforce": false
+    },
+    "toggle-button/war-toggle-button": {
+      "budget": 65,
+      "enforce": false
+    },
+    "tooltip/war-tooltip": {
+      "budget": 106.9,
+      "enforce": false
+    },
+    "tour/war-tour": {
+      "budget": 90.3,
+      "enforce": false
+    },
+    "transfer-list/war-transfer-list": {
+      "budget": 64.7,
+      "enforce": false
+    },
+    "tree-grid/war-tree-grid": {
+      "budget": 175.2,
+      "enforce": false
+    },
+    "treemap/war-treemap": {
+      "budget": 33.1,
+      "enforce": false
+    },
+    "tri-state-checkbox/war-tri-state-checkbox": {
+      "budget": 62.4,
+      "enforce": false
+    },
+    "virtual-scroller/war-virtual-scroller": {
+      "budget": 151.9,
+      "enforce": false
+    },
+    "window/war-window": {
+      "budget": 74.3,
+      "enforce": false
+    },
+    "word-cloud/war-word-cloud": {
+      "budget": 34.7,
+      "enforce": false
+    },
+    "lit (floor)": {
+      "budget": 7,
+      "enforce": false
+    }
+  }
+}
