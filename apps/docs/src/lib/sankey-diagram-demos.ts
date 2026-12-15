@@ -651,7 +651,10 @@ const demos: Record<string, ChartDemo> = {
     expected: 'The data leaves as CSV or JSON.',
     setup: ({ element, button, panel }) => {
       const out = panel('CSV');
-      button('Preview CSV', () => (out.textContent = element.toCSV()));
+      button(
+        'Preview CSV',
+        async () => (out.textContent = await element.toCSV()),
+      );
       button('Download CSV', () => element.download('csv'));
       button('Download JSON', () => element.download('json'));
     },

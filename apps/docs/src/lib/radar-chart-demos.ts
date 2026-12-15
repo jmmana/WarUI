@@ -688,7 +688,10 @@ const demos: Record<string, ChartDemo> = {
     props: { indicators, table: 'visible' },
     setup: ({ element, button, panel }) => {
       const out = panel('CSV');
-      button('Preview CSV', () => (out.textContent = element.toCSV()));
+      button(
+        'Preview CSV',
+        async () => (out.textContent = await element.toCSV()),
+      );
       button('Download CSV', () => element.download('csv'));
     },
   },

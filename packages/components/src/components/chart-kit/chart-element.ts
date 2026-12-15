@@ -16,14 +16,12 @@ import { cssomStyle } from '../../base/cssom-style.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { toCsv, toSvgText } from '../bar-chart/bar-chart-serialize.js';
 import {
   renderLegend,
   type LegendEntry,
 } from '../bar-chart/bar-chart-legend.js';
 import {
   chartFeatureLoaders,
-  exportTokens,
   type ChartExportFeature,
   type WarChartFeature,
 } from './chart-features.js';
@@ -685,17 +683,9 @@ export abstract class WarChartElement extends WarElement {
     this.emit('frame-change', { frame, label: this.frames?.[frame]?.label });
   }
 
-  private get svgElement(): SVGSVGElement {
-    const node = this.renderRoot.querySelector('svg');
-    if (!node) throw new Error('The chart has nothing to export');
-    return node;
-  }
-
-  toSVG(): string {
-    return toSvgText(this.svgElement, {
-      title: this.heading || undefined,
-      caption: this.caption || undefined,
-    });
+  /** The chart as SVG text (optional export code, loaded on first use). */
+  async toSVG(): Promise<string> {
+    return (await import('./features/export.js')).toSVG(this);
   }
 
   /**
@@ -735,18 +725,18 @@ export abstract class WarChartElement extends WarElement {
   }
 
   /** All design tokens the chart reads, as `--name: value;` lines. */
-  exportTokens(): string {
-    return exportTokens(this);
+  async exportTokens(): Promise<string> {
+    return (await import('./features/export.js')).exportTokens(this);
   }
 
   async toPNG(scale = 2): Promise<Blob> {
     const feature = await this.loadFeature('export');
-    return feature.toPng(this.toSVG(), scale);
+    return feature.toPng(await this.toSVG(), scale);
   }
 
-  toCSV(): string {
-    const { header, rows } = this.getTableData();
-    return toCsv(header, rows);
+  /** The table data as CSV text (optional export code, loaded on first use). */
+  async toCSV(): Promise<string> {
+    return (await import('./features/export.js')).toCSV(this);
   }
 
   async download(kind: WarChartExportKind = 'png'): Promise<void> {
@@ -762,9 +752,9 @@ export abstract class WarChartElement extends WarElement {
         : new Blob(
             [
               kind === 'svg'
-                ? this.toSVG()
+                ? await this.toSVG()
                 : kind === 'csv'
-                  ? this.toCSV()
+                  ? await this.toCSV()
                   : JSON.stringify(this.getItems(), null, 2),
             ],
             { type: type[kind] },
@@ -781,9 +771,8 @@ export abstract class WarChartElement extends WarElement {
 
   print(): void {
     const title = this.heading || this.text.chart;
-    const svgText = this.toSVG();
-    void this.loadFeature('export')
-      .then((feature) => feature.printSvg(svgText, title))
+    void Promise.all([this.toSVG(), this.loadFeature('export')])
+      .then(([svgText, feature]) => feature.printSvg(svgText, title))
       .catch(() => undefined);
   }
 

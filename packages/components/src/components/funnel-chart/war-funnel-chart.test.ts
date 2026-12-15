@@ -60,7 +60,7 @@ describe('war-funnel-chart', () => {
       completed: 25,
       lost: 175,
     });
-    expect(chart.toCSV()).toContain('Cart,100,50,50,100');
+    expect(await chart.toCSV()).toContain('Cart,100,50,50,100');
   });
 
   it('forecasts later stages and shows a range', async () => {

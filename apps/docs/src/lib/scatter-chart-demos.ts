@@ -647,7 +647,10 @@ const demos: Record<string, ChartDemo> = {
     expected: 'Shown points export as CSV or JSON.',
     setup({ element, button, panel }) {
       const out = panel('CSV');
-      button('Preview CSV', () => (out.textContent = element.toCSV()));
+      button(
+        'Preview CSV',
+        async () => (out.textContent = await element.toCSV()),
+      );
       button('Download CSV', () => element.download('csv'));
       button('Download JSON', () => element.download('json'));
     },
@@ -1031,8 +1034,8 @@ const demos: Record<string, ChartDemo> = {
     props: { nonce: 'abc123', theme: 'dark', yTitle: 'Score' },
     setup({ element, button, panel }) {
       const out = panel('Result');
-      button('Export tokens', () => {
-        const css = element.exportTokens('.my-chart');
+      button('Export tokens', async () => {
+        const css = await element.exportTokens('.my-chart');
         out.textContent = `${css.split('\n').length} lines\n${css.split('\n').slice(0, 8).join('\n')}`;
       });
       button('Style policy', () => {

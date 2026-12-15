@@ -116,8 +116,8 @@ describe('war-word-cloud', () => {
 
   it('exports the drawing as svg', async () => {
     const element = await mount();
-    expect(element.exportSvg()).toContain('<svg');
-    expect(element.exportSvg()).toContain('alpha');
+    expect(await element.exportSvg()).toContain('<svg');
+    expect(await element.exportSvg()).toContain('alpha');
   });
 
   it('takes a toolbar slot and prints without controls', async () => {

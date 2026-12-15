@@ -22,7 +22,7 @@ afterEach(() => {
 describe('token export (A08-F12)', () => {
   it('lists every token, one line each', async () => {
     const chart = await mount({ theme: 'dark' });
-    const lines = chart.exportTokens().split('\n');
+    const lines = (await chart.exportTokens()).split('\n');
     expect(lines).toContain(
       '--war-color-primary: ' +
         chart.style.getPropertyValue('--war-color-primary') +

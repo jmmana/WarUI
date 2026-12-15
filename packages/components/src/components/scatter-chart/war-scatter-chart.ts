@@ -1106,7 +1106,7 @@ export class WarScatterChart extends WarChartElement {
   }
 
   /** The tokens of the theme in use as CSS custom properties, with contrast data. */
-  exportTokens(scope = ':root'): string {
+  override async exportTokens(scope = ':root'): Promise<string> {
     const dark = this.ownerDocument.defaultView?.matchMedia?.(
       '(prefers-color-scheme: dark)',
     ).matches;
