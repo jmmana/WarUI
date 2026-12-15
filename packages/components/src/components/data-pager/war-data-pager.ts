@@ -246,6 +246,14 @@ const sizesConverter = {
  * @cssprop --war-data-pager-font-scale - Text size multiplier.
  */
 export class WarDataPager extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    jumper: {
+      props: ['jumper'],
+      load: () => import('./features/jumper.js'),
+    },
+  };
+
   static override properties = {
     page: { type: Number, reflect: true },
     pageSize: { type: Number, attribute: 'page-size', reflect: true },
@@ -1615,43 +1623,7 @@ export class WarDataPager extends WarElement {
   }
 
   private renderJumper(state: WarPagerState) {
-    const max = (state.pageCount ?? 1) - 1 + state.pageBase;
-    return html`<span part="jumper" class="group"
-      ><label
-        >${this.text('pagerJumpLabel')}
-        <input
-          type="number"
-          part="jump-input"
-          min=${state.pageBase}
-          max=${max}
-          aria-invalid=${this.jumpInvalid ? 'true' : 'false'}
-          @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Enter') this.jump(e.target as HTMLInputElement);
-          }}
-        /> </label
-      ><button
-        type="button"
-        part="jump-go"
-        @click=${(e: Event) =>
-          this.jump(
-            (e.target as HTMLElement)
-              .closest('[part~="jumper"]')!
-              .querySelector('input')!,
-          )}
-      >
-        ${this.text('pagerJumpGo')}
-      </button>
-      ${
-        this.jumpInvalid
-          ? html`<span part="jump-error" role="alert"
-              >${this.text('pagerJumpInvalid', {
-                min: state.pageBase,
-                max,
-              })}</span
-            >`
-          : ''
-      }</span
-    >`;
+    return this.renderFeature('jumper', state);
   }
 
   private updatedText(): string {
