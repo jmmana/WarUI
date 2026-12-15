@@ -12,8 +12,6 @@ import {
   type WarTextChange,
 } from './compare-tools.js';
 import {
-  TileCache,
-  coverTiles,
   pickMetadata,
   pixelText,
   readExif,
@@ -86,6 +84,14 @@ const home: WarImageComparerView = {
  */
 export class WarImageComparer extends WarKitElement {
   static readonly suffix = 'image-comparer';
+
+  /** Loaded when one of their properties is set; `image-comparer/full` loads all. */
+  static override features = {
+    tiles: {
+      props: ['beforeTiles', 'afterTiles'],
+      load: () => import('./features/tiles.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -464,7 +470,6 @@ export class WarImageComparer extends WarKitElement {
     'before' | 'after',
     { level: number; tiles: WarTile[] }
   > | null;
-  private readonly tileCache = new TileCache<string>(64);
   private opener: Element | null = null;
   declare notes: WarImageComparerNote[];
   declare annotating: boolean;
@@ -934,76 +939,6 @@ export class WarImageComparer extends WarKitElement {
     };
   }
 
-  private updateTiles(): void {
-    if (!this.beforeTiles && !this.afterTiles) return;
-    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
-    if (!stage) return;
-    const box = {
-      width: stage.clientWidth || 600,
-      height: stage.clientHeight || 375,
-    };
-    const next = {} as NonNullable<WarImageComparer['tileWindow']>;
-    for (const side of ['before', 'after'] as const) {
-      const source = this[`${side}Tiles`];
-      next[side] = source
-        ? coverTiles(source, box, this.view.zoom, {
-            x: this.view.x,
-            y: this.view.y,
-          })
-        : { level: 0, tiles: [] };
-      for (const tile of next[side].tiles)
-        this.tileCache.set(tile.url, tile.url);
-    }
-    const key = (w: typeof next | null) =>
-      w
-        ? ['before', 'after']
-            .map(
-              (k) =>
-                `${w[k as 'before'].level}:${w[k as 'before'].tiles.map((t) => t.url).join()}`,
-            )
-            .join('|')
-        : '';
-    if (key(next) !== key(this.tileWindow)) this.tileWindow = next;
-  }
-
-  private tileLayer(side: 'before' | 'after', source: WarTileSource) {
-    const w = this.tileWindow?.[side];
-    const v = this.view;
-    const second = side === 'after';
-    return html`<div
-      class="tiles"
-      part="tiles-${side}"
-      role="img"
-      aria-label=${this.name(side)}
-      style=${styleMap({
-        position: 'absolute',
-        inset: '0',
-        margin: 'auto',
-        aspectRatio: `${source.width} / ${source.height}`,
-        maxInlineSize: '100%',
-        maxBlockSize: '100%',
-        transform: `translate(${v.x + (second ? this.offsetX : 0)}px, ${v.y + (second ? this.offsetY : 0)}px) scale(${v.zoom * (second ? this.scale : 1)})`,
-      })}
-    >
-      ${(w?.tiles ?? []).map(
-        (t) =>
-          html`<img
-            class="tile"
-            alt=""
-            draggable="false"
-            data-level=${t.level}
-            src=${t.url}
-            style=${styleMap({
-              left: `${t.left * 100}%`,
-              top: `${t.top * 100}%`,
-              width: `${t.w * 100}%`,
-              height: `${t.h * 100}%`,
-            })}
-          />`,
-      )}
-    </div>`;
-  }
-
   private renderPanels() {
     const meta = this.metadata;
     const align = this.alignment;
@@ -1354,7 +1289,6 @@ export class WarImageComparer extends WarKitElement {
       changed.has('afterSrc')
     )
       void this.loadHistogram();
-    if (this.beforeTiles || this.afterTiles) this.updateTiles();
     if (changed.has('detect') && this.detect === 'structural')
       void this.detectChanges();
     if (changed.has('beforeText') || changed.has('afterText'))
@@ -1380,7 +1314,7 @@ export class WarImageComparer extends WarKitElement {
         : part === 'after'
           ? this.afterTiles
           : null;
-    if (tiles) return this.tileLayer(part as 'before' | 'after', tiles);
+    if (tiles) return this.renderFeature('tiles', part);
     const shown = this.broken[src] ? this.fallback : src;
     const v = this.view;
     const second = part === 'after';
