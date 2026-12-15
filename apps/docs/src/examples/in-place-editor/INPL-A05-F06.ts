@@ -16,7 +16,7 @@ export default warInPlaceEditorExample(
       });
       await s.updateComplete;
       demo.button('Try it', async () => {
-        const metres = await s.convertTo('meter');
+        const metres = s.convertTo('meter');
         s.startEdit();
         await s.updateComplete;
         void metres;
@@ -24,7 +24,7 @@ export default warInPlaceEditorExample(
       });
     },
     code: `Object.assign(s, { type: 'number', value: 5, units: ['kilometer', 'meter'], unit: 'kilometer', unitFactors: { kilometer: 1000, meter: 1 } });
-const metres = await s.convertTo('meter');
+const metres = s.convertTo('meter');
 s.startEdit();
 await s.updateComplete;`,
   },

@@ -115,7 +115,7 @@ describe('A05 features', () => {
       unit: 'kilometer',
       unitFactors: { kilometer: 1000, meter: 1 },
     });
-    const metres = await s.convertTo('meter');
+    const metres = s.convertTo('meter');
     s.startEdit();
     await s.updateComplete;
     expect(metres).toBe(5000);
