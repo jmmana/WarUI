@@ -7,6 +7,8 @@ import {
   type ChartBox,
 } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
+import type * as Effects from './features/effects.js';
+import type * as Rotate from './features/rotate.js';
 import { arcPath, polar, shares, spread } from './pie-chart-geometry.js';
 
 export type WarPieChartType =
@@ -107,6 +109,18 @@ export class WarPieChart extends WarChartElement {
     sliceShape: { attribute: false },
   };
 
+  /** Loaded when one of their properties leaves its default. */
+  static override features = {
+    rotate: {
+      props: { rotatable: false },
+      load: () => import('./features/rotate.js'),
+    },
+    effects: {
+      props: { tilt: 0, sliceShadow: false },
+      load: () => import('./features/effects.js'),
+    },
+  };
+
   declare type: WarPieChartType;
   /** Several rings, one per series, outermost last. */
   declare series: WarPieChartSeries[] | undefined;
@@ -149,7 +163,6 @@ export class WarPieChart extends WarChartElement {
 
   private warnings: string[] = [];
   private reported = '';
-  private drag: { start: number; from: number; moved: boolean } | null = null;
 
   constructor() {
     super();
@@ -584,50 +597,17 @@ export class WarPieChart extends WarChartElement {
     return this.visible().reduce((a, m) => a + (toNumber(m.value) ?? 0), 0);
   }
 
-  private angleOf(event: PointerEvent): number {
-    const box = this.renderRoot.querySelector('svg')!.getBoundingClientRect();
-    return (
-      (Math.atan2(
-        event.clientX - box.x - box.width / 2,
-        box.y + box.height / 2 - event.clientY,
-      ) *
-        180) /
-      Math.PI
-    );
-  }
+  private readonly down = (event: PointerEvent) =>
+    this.feature<typeof Rotate>('rotate')?.down(this, event);
 
-  private rotate(degrees: number): void {
-    this.rotation = Math.round(((degrees % 360) + 360) % 360);
-    this.emit('rotate', { rotation: this.rotation });
-  }
+  private readonly move = (event: PointerEvent) =>
+    this.feature<typeof Rotate>('rotate')?.move(this, event);
 
-  private readonly down = (event: PointerEvent) => {
-    if (!this.rotatable) return;
-    this.drag = {
-      start: this.angleOf(event),
-      from: this.rotation,
-      moved: false,
-    };
-  };
+  private readonly up = (event: Event) =>
+    this.feature<typeof Rotate>('rotate')?.up(this, event);
 
-  private readonly move = (event: PointerEvent) => {
-    if (!this.drag || !(event.buttons & 1)) return;
-    const turn = this.angleOf(event) - this.drag.start;
-    if (Math.abs(turn) > 3) this.drag.moved = true;
-    if (this.drag.moved) this.rotate(this.drag.from + turn);
-  };
-
-  private readonly up = (event: Event) => {
-    // A drag must not also select the slice under the pointer.
-    if (event.type === 'click' && this.drag?.moved) event.stopPropagation();
-    if (event.type === 'click') this.drag = null;
-  };
-
-  private readonly keys = (event: KeyboardEvent) => {
-    if (!this.rotatable || (event.key !== '[' && event.key !== ']')) return;
-    event.preventDefault();
-    this.rotate(this.rotation + (event.key === ']' ? 15 : -15));
-  };
+  private readonly keys = (event: KeyboardEvent) =>
+    this.feature<typeof Rotate>('rotate')?.keys(this, event);
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -649,13 +629,8 @@ export class WarPieChart extends WarChartElement {
   protected override updated(): void {
     const node = this.renderRoot.querySelector<SVGSVGElement>('svg');
     if (!node) return;
-    node.style.transform = this.tilt
-      ? `perspective(600px) rotateX(${this.tilt}deg)`
-      : '';
-    node.style.filter = this.sliceShadow
-      ? 'drop-shadow(var(--war-chart-shadow, 0 4px 6px color-mix(in srgb, var(--war-color-on-surface) 35%, transparent)))'
-      : '';
-    node.style.touchAction = this.rotatable ? 'none' : '';
+    this.feature<typeof Effects>('effects')?.apply(this, node);
+    this.feature<typeof Rotate>('rotate')?.apply(this, node);
   }
 }
 

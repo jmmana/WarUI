@@ -1,5 +1,6 @@
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
 import { exportTokens, themes } from '@warlockcode/warui-themes';
+import type * as Density from './features/density.js';
 import { defineWarElement } from '../../base/registration.js';
 import { niceTicks } from '../bar-chart/bar-chart-layout.js';
 import {
@@ -91,7 +92,7 @@ export interface WarScatterStats {
   quartilesY: [number, number, number];
 }
 
-interface Frame {
+export interface Frame {
   left: number;
   right: number;
   top: number;
@@ -145,6 +146,14 @@ const shapes: WarScatterShape[] = [
  * @cssprop --war-chart-grid-color - Grid and axis colour.
  */
 export class WarScatterChart extends WarChartElement {
+  /** Loaded when one of their properties leaves its default. */
+  static override features = {
+    density: {
+      props: { heatCells: 0, marginals: false },
+      load: () => import('./features/density.js'),
+    },
+  };
+
   static override properties: PropertyDeclarations = {
     series: { attribute: false },
     xField: { type: String, attribute: 'x-field' },
@@ -799,54 +808,6 @@ export class WarScatterChart extends WarChartElement {
     return out;
   }
 
-  private heat(marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
-    const columns = this.heatCells;
-    const size = (f.right - f.left) / columns;
-    const cells = new Map<string, { i: number; j: number; count: number }>();
-    for (const m of marks) {
-      const i = Math.floor((f.x.to(m.x!) - f.left) / size);
-      const j = Math.floor((f.y.to(m.y!) - f.top) / size);
-      const cell = cells.get(`${i},${j}`) ?? { i, j, count: 0 };
-      cell.count++;
-      cells.set(`${i},${j}`, cell);
-    }
-    const max = Math.max(1, ...[...cells.values()].map((c) => c.count));
-    return [...cells.values()].map(
-      (c) =>
-        svg`<rect part="cell" x=${f.left + c.i * size} y=${f.top + c.j * size} width=${size} height=${size} style="fill:var(--war-color-primary);opacity:${0.15 + (0.85 * c.count) / max}"><title>${c.count}</title></rect>`,
-    );
-  }
-
-  private histograms(marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
-    const bins = 16;
-    const count = (
-      pixel: (m: WarChartMark) => number,
-      from: number,
-      to: number,
-    ) => {
-      const out = new Array<number>(bins).fill(0);
-      for (const m of marks) {
-        const i = Math.floor(((pixel(m) - from) / (to - from)) * bins);
-        out[Math.max(0, Math.min(bins - 1, i))]!++;
-      }
-      return out;
-    };
-    const xs = count((m) => f.x.to(m.x!), f.left, f.right);
-    const ys = count((m) => f.y.to(m.y!), f.top, f.bottom);
-    const w = (f.right - f.left) / bins;
-    const h = (f.bottom - f.top) / bins;
-    const style = 'fill:var(--war-color-primary);opacity:0.5';
-    return [
-      ...xs.map((n, i) => {
-        const size = (n / Math.max(...xs)) * 28;
-        return svg`<rect part="marginal" x=${f.left + i * w + 1} y=${f.top - 3 - size} width=${w - 2} height=${size} style=${style}></rect>`;
-      }),
-      ...ys.map((n, i) => {
-        const size = (n / Math.max(...ys)) * 28;
-        return svg`<rect part="marginal" x=${f.right + 3} y=${f.top + i * h + 1} width=${size} height=${h - 2} style=${style}></rect>`;
-      }),
-    ];
-  }
 
   protected override draw(
     marks: WarChartMark[],
@@ -921,7 +882,7 @@ export class WarScatterChart extends WarChartElement {
     const shown = step > 1 ? inView.filter((_, i) => i % step === 0) : inView;
     const clip = `${this.uid}-clip`;
     const points = this.heatCells
-      ? this.heat(marks, f)
+      ? (this.feature<typeof Density>('density')?.heat(this, marks, f) ?? [])
       : shown.map((m, index) => {
           const axis = second.has(m.series ?? '') && y2 ? y2 : f.y;
           // Golden-ratio offsets: spread out, yet the same on every render.
@@ -993,7 +954,9 @@ export class WarScatterChart extends WarChartElement {
       svg`<defs><clipPath id=${clip}><rect x=${left - 8} y=${top - 8} width=${right - left + 16} height=${bottom - top + 16}></rect></clipPath>
         <marker id="${this.uid}-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" style="fill:var(--war-color-on-surface)"></path></marker></defs>`,
       ...this.axes(f, box, y2, y2Domain),
-      ...(this.marginals ? this.histograms(marks, f) : []),
+      ...(this.marginals
+        ? (this.feature<typeof Density>('density')?.histograms(marks, f) ?? [])
+        : []),
       svg`<g clip-path="url(#${clip})">${this.overlays(main, f)}${before}${points}
         ${(this.annotations ?? []).map(
           (a) =>
