@@ -19,6 +19,7 @@ import {
   type WarRadioGroupMessages,
 } from './logic.js';
 import { radioGroupStyles } from './styles.js';
+import type * as Persistence from './features/persistence.js';
 import type {
   WarRadioGroupCause,
   WarRadioGroupChangeDetail,
@@ -188,6 +189,14 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     scrollStart: { state: true },
     asyncError: { state: true },
     panel: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `radio-group/full` loads all. */
+  static override features = {
+    persistence: {
+      props: ['persistKey'],
+      load: () => import('./features/persistence.js'),
+    },
   };
 
   static override styles = [WarElement.styles, radioGroupStyles];
@@ -702,7 +711,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
         );
         if (this.historyLimit <= 0) this.past = [];
       }
-      this.persist(value);
+      this.feature<typeof Persistence>('persistence')?.persist(this, value);
     }
     // A new choice stops any preview that is still playing.
     for (const media of this.renderRoot.querySelectorAll<HTMLMediaElement>(
@@ -786,7 +795,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     this.submitted = false;
     this.asyncError = '';
     this.past = [];
-    if (this.persistKey) this.storage()?.removeItem(this.persistKey);
+    this.feature<typeof Persistence>('persistence')?.forget(this);
     this.requestUpdate();
   }
 
@@ -942,22 +951,6 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     this.eventLog = [];
   }
 
-  private storage(): Storage | undefined {
-    try {
-      return this.ownerDocument.defaultView?.localStorage;
-    } catch {
-      return undefined;
-    }
-  }
-
-  private persist(value: string): void {
-    if (!this.persistKey || this.sensitive) return;
-    try {
-      this.storage()?.setItem(this.persistKey, value);
-    } catch (error) {
-      this.emit('error', { source: 'storage', error });
-    }
-  }
 
   /* ---------- keyboard ---------- */
 
@@ -1086,14 +1079,13 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
   }
 
   protected override firstUpdated(): void {
-    if (this.persistKey && !this.sensitive && !this.value) {
-      const stored = this.storage()?.getItem(this.persistKey);
-      if (stored) this.value = stored;
-    }
+    this.feature<typeof Persistence>('persistence')?.restore(this);
   }
 
   override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('persistKey'))
+      this.feature<typeof Persistence>('persistence')?.restore(this);
     if (changed.has('breakpoint') && this.breakpoint && !this.unwatch)
       this.unwatch = watchWidth(this, (width) => {
         // A hidden container reports no width; keep the last layout.
