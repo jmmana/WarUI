@@ -7558,6 +7558,7 @@ export class WarDataList extends WarElement {
     this.hostWatch?.disconnect();
     this.hostWatch = undefined;
     clearTimeout(this.transitionTimer);
+    clearTimeout(this.liveTimer);
     this.cancel('unmount');
     super.disconnectedCallback();
   }
