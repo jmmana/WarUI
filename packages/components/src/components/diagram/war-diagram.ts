@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } f
 import { guard } from 'lit/directives/guard.js';
 import type { DiagramPort } from '@warlockcode/warui-core/diagram/model';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
+import type { DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
 import {
@@ -319,7 +319,16 @@ function nodeLabel(node: DiagramNode): string {
  * @csspart connector-label - A label of a connector.
  * @csspart anchor - A connection point shown by `show-anchors`.
  */
+const emptyTransformOptions: DiagramTransformOptions = {};
+
 export class WarDiagram extends WarElement {
+  /** Loaded when one of their properties is set; `diagram/full` loads all. */
+  static override features = {
+    transform: {
+      props: ['transformOptions'],
+      load: () => import('./features/transform.js'),
+    },
+  };
   static override properties = {
     model: { attribute: false },
     viewport: { attribute: false, state: true },
@@ -469,7 +478,6 @@ export class WarDiagram extends WarElement {
   };
 
   static override styles = [
-    transformStyles,
     WarElement.styles,
     unsafeCSS(`:host{${DIAGRAM_TOKENS.map((t) => `--war-diagram-${t.name}:${t.default};`).join('')}}
 :host([data-war-theme='light']){${palette('light')}}
@@ -1075,7 +1083,11 @@ export class WarDiagram extends WarElement {
   declare selectedIds: string[];
   /** Direct manipulation: marquee, lasso, resize and rotate handles, guides, keyboard transform mode. */
   declare transformOptions: DiagramTransformOptions;
-  private readonly transformer = new DiagramTransformController(this as never);
+  private get transformer() {
+    return this.feature<typeof import('./features/transform.js')>(
+      'transform',
+    )?.controllerFor(this);
+  }
   /** Which clicks may select: nothing, one element, or several (Shift toggles). API calls ignore it. */
   declare selectionMode: 'none' | 'single' | 'multiple';
   /** Clicking empty canvas clears the selection. */
@@ -1440,7 +1452,7 @@ export class WarDiagram extends WarElement {
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
     this.snapToGrid = 0;
-    this.transformOptions = {};
+    this.transformOptions = emptyTransformOptions;
     this.motion = true;
     this.animatedEdges = false;
     this.relationshipRouting = 'orthogonal';
@@ -3282,8 +3294,8 @@ export class WarDiagram extends WarElement {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
-    this.transformer.options = this.transformOptions ?? {};
-    if (this.transformer.pointerDown(event)) return;
+    const tf = this.feature<typeof import('./features/transform.js')>('transform');
+    if (tf?.pointerDown(this, event)) return;
     this.startLongPress(event);
     this.down = {
       target: resolveDiagramPointerTarget(event.target as Element),
@@ -3501,7 +3513,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
-    if (this.transformer.pointerMove(event)) return;
+    if (this.feature<typeof import('./features/transform.js')>('transform')?.pointerMove(this, event)) return;
     if (this.longPress && this.pressed === undefined) this.cancelLongPress();
     else if (this.longPress && Math.hypot(event.clientX - (this.pressed?.x ?? event.clientX), event.clientY - (this.pressed?.y ?? event.clientY)) > 4)
       this.cancelLongPress();
@@ -3638,7 +3650,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
-    if (this.transformer.pointerUp(event)) return;
+    if (this.feature<typeof import('./features/transform.js')>('transform')?.pointerUp(this, event)) return;
     this.cancelLongPress();
     if (this.resizing?.pointerId === event.pointerId) {
       this.emit('node-resize', {
@@ -3760,8 +3772,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    this.transformer.options = this.transformOptions ?? {};
-    if (this.transformer.keyDown(event)) {
+    if (this.feature<typeof import('./features/transform.js')>('transform')?.keyDown(this, event)) {
       event.preventDefault();
       return;
     }
@@ -3886,24 +3897,39 @@ export class WarDiagram extends WarElement {
   // ---- transform host adapter ----------------------------------------
 
   private renderTransform() {
-    this.transformer.options = this.transformOptions ?? {};
-    return this.transformer.render();
+    return this.renderFeature('transform');
   }
 
   /** Adds a port to a node (see `transformOptions.ports`). */
   addPort(nodeId: string, port: DiagramPort): boolean {
-    this.transformer.portController.options = this.transformOptions?.ports;
-    return this.transformer.portController.addPort(nodeId, port);
+    return (
+      this.feature<typeof import('./features/transform.js')>('transform')?.addPort(
+        this,
+        nodeId,
+        port,
+      ) ?? false
+    );
   }
 
   updatePort(nodeId: string, portId: string, patch: Partial<Omit<DiagramPort, 'id'>>): boolean {
-    this.transformer.portController.options = this.transformOptions?.ports;
-    return this.transformer.portController.updatePort(nodeId, portId, patch);
+    return (
+      this.feature<typeof import('./features/transform.js')>('transform')?.updatePort(
+        this,
+        nodeId,
+        portId,
+        patch,
+      ) ?? false
+    );
   }
 
   removePort(nodeId: string, portId: string): boolean {
-    this.transformer.portController.options = this.transformOptions?.ports;
-    return this.transformer.portController.removePort(nodeId, portId);
+    return (
+      this.feature<typeof import('./features/transform.js')>('transform')?.removePort(
+        this,
+        nodeId,
+        portId,
+      ) ?? false
+    );
   }
 
   selectFromGesture(ids: readonly string[], additive: boolean): void {
