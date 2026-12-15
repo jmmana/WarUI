@@ -209,27 +209,27 @@ export class WarTreeGrid extends WarElement {
 
   static override features = {
     exporting: {
-      props: ['exportOptions'],
+      props: { exportOptions: undefined },
       load: () => import('./features/exporting.js'),
     },
     importing: {
-      props: ['importOptions'],
+      props: { importOptions: undefined },
       load: () => import('./features/importing.js'),
     },
     print: {
-      props: ['printOptions'],
+      props: { printOptions: undefined },
       load: () => import('./features/print.js'),
     },
     renderers: {
-      props: ['rendererRecycling', 'rendererPoolSize'],
+      props: { rendererRecycling: undefined, rendererPoolSize: undefined },
       load: () => import('./features/renderers.js'),
     },
     status: {
-      props: ['statusBar'],
+      props: { statusBar: undefined },
       load: () => import('./features/status.js'),
     },
     toolbar: {
-      props: ['toolbar', 'toolbarRender'],
+      props: { toolbar: undefined, toolbarRender: undefined },
       load: () => import('./features/toolbar.js'),
     },
   };

@@ -765,47 +765,47 @@ export class WarPivotGrid extends WarElement {
 
   static override features = {
     levelMenu: {
-      props: ['levelMenu'],
+      props: { levelMenu: undefined },
       load: () => import('./features/level-menu.js'),
     },
     print: {
-      props: ['printOptions'],
+      props: { printOptions: undefined },
       load: () => import('./features/print.js'),
     },
     exporting: {
-      props: ['exportOptions'],
+      props: { exportOptions: undefined },
       load: () => import('./features/exporting.js'),
     },
     selectionSummary: {
-      props: ['selection'],
+      props: { selection: undefined },
       load: () => import('./features/selection-summary.js'),
     },
     breadcrumb: {
-      props: ['breadcrumb'],
+      props: { breadcrumb: undefined },
       load: () => import('./features/breadcrumb.js'),
     },
     tooltip: {
-      props: ['tooltip'],
+      props: { tooltip: undefined },
       load: () => import('./features/tooltip.js'),
     },
     drillThrough: {
-      props: ['drillThroughOptions'],
+      props: { drillThroughOptions: undefined },
       load: () => import('./features/drill-through.js'),
     },
     valueDialog: {
-      props: ['dialog'],
+      props: { dialog: undefined },
       load: () => import('./features/value-dialog.js'),
     },
     legend: {
-      props: ['conditionalA11y'],
+      props: { conditionalA11y: undefined },
       load: () => import('./features/legend.js'),
     },
     chartPicker: {
-      props: ['showChartTypePicker'],
+      props: { showChartTypePicker: undefined },
       load: () => import('./features/chart-picker.js'),
     },
     ruleEditor: {
-      props: ['ruleEditor'],
+      props: { ruleEditor: undefined },
       load: () => import('./features/rule-editor.js'),
     },
   };
