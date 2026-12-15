@@ -1,0 +1,11 @@
+/**
+ * WarBadge with every feature loaded synchronously: for server rendering,
+ * preloading, and tests that want no asynchronous step.
+ */
+import { provideFeatures } from '../../base/features.js';
+import { WarBadge } from './war-badge.js';
+import * as aggregate from './features/aggregate.js';
+
+provideFeatures(WarBadge, { aggregate });
+
+export * from './war-badge.js';

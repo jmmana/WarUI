@@ -14,6 +14,7 @@ import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/lo
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import type * as Aggregate from './features/aggregate.js';
 import {
   WAR_APPEARANCES,
   WAR_TONES,
@@ -1030,6 +1031,14 @@ export class WarBadge extends WarElement {
     compact: { state: true },
     partsReady: { state: true },
     featureStates: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `badge/full` loads all. */
+  static override features = {
+    aggregate: {
+      props: ['aggregate'],
+      load: () => import('./features/aggregate.js'),
+    },
   };
 
   static override styles: CSSResultGroup = [
@@ -3044,7 +3053,7 @@ export class WarBadge extends WarElement {
   /** Binds `clear-on` and `aggregate` to the current host and attributes. */
   private syncIntegration(): void {
     this.bindClear();
-    this.bindAggregate();
+    this.feature<typeof Aggregate>('aggregate')?.bindAggregate(this);
   }
 
   private bindClear(): void {
@@ -3076,57 +3085,6 @@ export class WarBadge extends WarElement {
       this.disposables.delete(cleanup);
     };
     this.unbindClear = cleanup;
-    this.disposables.add(cleanup);
-  }
-
-  private aggregateContainer(): Element | undefined {
-    const selector = String(this.aggregate ?? '').trim();
-    if (!selector) return undefined;
-    try {
-      const root = this.getRootNode() as Document | ShadowRoot;
-      return root.querySelector(selector) ?? undefined;
-    } catch {
-      this.warn(`invalid aggregate selector "${selector}" ignored.`);
-      return undefined;
-    }
-  }
-
-  private sumChildren(container: Element): number {
-    let sum = 0;
-    for (const child of container.querySelectorAll<WarBadge>(this.localName)) {
-      if (child === this || child.hasAttribute('aggregate')) continue;
-      const amount = Number(child.getAttribute('value'));
-      if (Number.isFinite(amount) && amount > 0) sum += Math.round(amount);
-      if (sum >= MAX_COUNT) return MAX_COUNT;
-    }
-    return sum;
-  }
-
-  private bindAggregate(): void {
-    this.unbindAggregate?.();
-    this.unbindAggregate = undefined;
-    if (!this.aggregate) return;
-    const update = (): void => {
-      const container = this.aggregateContainer();
-      this.setValue(container ? this.sumChildren(container) : 0, 'aggregate');
-    };
-    update();
-    const container = this.aggregateContainer();
-    const View = this.ownerDocument.defaultView?.MutationObserver;
-    if (!container || !View) return;
-    const observer = new View(update);
-    observer.observe(container, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['value', 'aggregate'],
-    });
-    const cleanup = (): void => {
-      observer.disconnect();
-      this.unbindAggregate = undefined;
-      this.disposables.delete(cleanup);
-    };
-    this.unbindAggregate = cleanup;
     this.disposables.add(cleanup);
   }
 
@@ -3248,7 +3206,7 @@ export class WarBadge extends WarElement {
     this.checkContrast();
     if (changed.has('clearOn') || !this.hasBoundIntegration) this.bindClear();
     if (changed.has('aggregate') || !this.hasBoundIntegration)
-      this.bindAggregate();
+      this.feature<typeof Aggregate>('aggregate')?.bindAggregate(this);
     this.hasBoundIntegration = true;
     if (changed.has('column'))
       this.setHostVar(
