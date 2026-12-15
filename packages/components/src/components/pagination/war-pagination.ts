@@ -1,4 +1,5 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { readJson, writeStored } from '../../features/shared/persistence.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -1186,30 +1187,26 @@ export class WarPagination extends WarElement {
       if (this.urlHistory === 'push') history.pushState(history.state, '', url);
       else history.replaceState(history.state, '', url);
     }
+    // Storage can be blocked or full; paging still works.
     if (this.persistKey)
-      try {
-        localStorage.setItem(
-          this.persistKey,
-          JSON.stringify({ page, pageSize }),
-        );
-      } catch {
-        // Storage can be blocked or full; paging still works.
-      }
+      writeStored(
+        localStorage,
+        this.persistKey,
+        JSON.stringify({ page, pageSize }),
+      );
   }
 
   private restore(): void {
     if (!this.persistKey) return;
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(this.persistKey) ?? 'null',
-      ) as { page?: unknown; pageSize?: unknown } | null;
-      if (!saved) return;
-      if (typeof saved.pageSize === 'number') this.pageSize = saved.pageSize;
-      if (typeof saved.page === 'number') this.page = saved.page;
-      this.emit('restored', { page: this.page, pageSize: this.pageSize });
-    } catch {
-      // Unreadable state is ignored.
-    }
+    // Unreadable state is ignored.
+    const saved = readJson<{ page?: unknown; pageSize?: unknown }>(
+      localStorage,
+      this.persistKey,
+    );
+    if (!saved) return;
+    if (typeof saved.pageSize === 'number') this.pageSize = saved.pageSize;
+    if (typeof saved.page === 'number') this.page = saved.page;
+    this.emit('restored', { page: this.page, pageSize: this.pageSize });
   }
 
   clearPersistedState(): void {
