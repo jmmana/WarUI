@@ -1889,7 +1889,7 @@ export class WarDateTimePicker extends WarElement {
     Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   /** The IANA zone dates are shown in, after aliases and the fallback. */
   get resolvedDisplayTimeZone(): string {
-    return this.zones?.displayZone() ?? this.timeZone;
+    return this.zones?.displayZone() ?? this.timeZone ?? 'UTC';
   }
   /** The offset (minutes) kept from the inbound value in `offset` mode. */
   get preservedOffset(): number | null {

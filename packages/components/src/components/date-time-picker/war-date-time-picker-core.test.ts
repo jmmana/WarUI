@@ -4,9 +4,9 @@ import './war-date-time-picker.js';
 
 describe('WarDateTimePicker core', () => {
   it('renders core picker without loading optional features', async () => {
-    const el: WarDateTimePicker = document.createElement(
+    const el = document.createElement(
       'war-date-time-picker',
-    );
+    ) as WarDateTimePicker;
     document.body.appendChild(el);
     await el.updateComplete;
 

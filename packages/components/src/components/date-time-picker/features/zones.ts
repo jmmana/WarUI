@@ -15,7 +15,12 @@ const controllers = new WeakMap<WarDateTimePicker, ZoneController>();
 export function controllerFor(host: WarDateTimePicker): ZoneController {
   let ctrl = controllers.get(host);
   if (!ctrl) {
-    ctrl = new ZoneController(host, (name, detail) => host.emit(name, detail));
+    ctrl = new ZoneController(host, (name, detail) =>
+      (host as unknown as { emit(n: string, d?: unknown): boolean }).emit(
+        name,
+        detail,
+      ),
+    );
     controllers.set(host, ctrl);
   }
   return ctrl;
