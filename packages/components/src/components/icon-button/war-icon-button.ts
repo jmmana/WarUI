@@ -49,14 +49,9 @@ import {
   mergeBurst,
   type WarIconButtonVerbosity,
 } from './icon-button-a11y.js';
-import {
-  parseResponsive,
-  claimShortcut,
-  matchesShortcut,
-  parseShortcut,
-  shortcutId,
-  toMs,
-} from './icon-button-actions.js';
+import { toMs } from './icon-button-actions.js';
+import type * as Responsive from './features/responsive.js';
+import type * as Shortcut from './features/shortcut.js';
 
 export {
   clearWarIconCache,
@@ -226,6 +221,18 @@ export function safeBackground(value: unknown): string | undefined {
 export class WarIconButton extends WarElement {
   static readonly formAssociated = true;
   static development = false;
+  /** Loaded when one of their properties is set; `icon-button/full` loads all. */
+  static override features = {
+    shortcut: {
+      props: ['shortcut'],
+      load: () => import('./features/shortcut.js'),
+    },
+    responsive: {
+      props: ['responsive'],
+      load: () => import('./features/responsive.js'),
+    },
+  };
+
   static override properties = {
     icon: { reflect: true },
     iconSet: { attribute: 'icon-set', reflect: true },
@@ -1006,7 +1013,6 @@ export class WarIconButton extends WarElement {
   private timers: Record<string, ReturnType<typeof setTimeout> | undefined> =
     {};
   private repeatCount = 0;
-  private shortcutRelease: (() => void) | undefined;
   declare private view: IconView;
   declare private hasSlotted: boolean;
   declare private labelNarrow: boolean;
@@ -1191,6 +1197,8 @@ export class WarIconButton extends WarElement {
   override disconnectedCallback(): void {
     this.stopMessages?.();
     this.slotWatch?.disconnect();
+    this.stopResponsive?.();
+    this.stopResponsive = undefined;
     super.disconnectedCallback();
   }
 
@@ -1324,8 +1332,8 @@ export class WarIconButton extends WarElement {
         });
     }
     this.syncStates();
-    if (changed.has('shortcut') && this.shortcut !== this.syncedShortcut)
-      this.syncShortcut();
+    if (changed.has('shortcut')) this.syncShortcut();
+    if (changed.has('responsive')) this.watchResponsive();
   }
 
   /** Records what changed (for `describeChanges`) and announces it in verbose mode, merging bursts into one message. */
@@ -1604,33 +1612,15 @@ export class WarIconButton extends WarElement {
     }
   }
 
+  private stopResponsive: (() => void) | undefined;
+
   /** Applies `responsive` rules such as "480:sm,320:hidden" (max viewport width : size or hidden). */
   private watchResponsive(): void {
-    const view = this.ownerDocument.defaultView;
-    const rules = parseResponsive(this.responsive);
-    if (!view?.matchMedia || !rules.length) {
-      this.removeAttribute('data-responsive-size');
-      this.removeAttribute('data-responsive-hidden');
-      return;
-    }
-    const lists = rules.map((r) => ({
-      r,
-      mq: view.matchMedia(`(max-width: ${r.max}px)`),
-    }));
-    const apply = (): void => {
-      const hit = lists
-        .filter((l) => l.mq.matches)
-        .sort((a, b) => a.r.max - b.r.max)[0];
-      this.toggleAttribute('data-responsive-hidden', hit?.r.value === 'hidden');
-      if (hit && hit.r.value !== 'hidden')
-        this.setAttribute('data-responsive-size', hit.r.value);
-      else this.removeAttribute('data-responsive-size');
-    };
-    for (const l of lists) l.mq.addEventListener('change', apply);
-    apply();
-    this.disposables.add(() => {
-      for (const l of lists) l.mq.removeEventListener('change', apply);
-    });
+    this.stopResponsive?.();
+    this.stopResponsive = this.feature<typeof Responsive>('responsive')?.watch(
+      this,
+      this.responsive,
+    );
   }
 
   private get busy(): boolean {
@@ -1866,22 +1856,12 @@ export class WarIconButton extends WarElement {
       if (this.menuOpen && !event.composedPath().includes(this))
         this.menuOpen = false;
     };
-    const onShortcut = (event: KeyboardEvent): void => {
-      const parsed = parseShortcut(this.shortcut);
-      if (!parsed || !matchesShortcut(event, parsed)) return;
-      const owners = this.shortcutOwners;
-      if (owners && owners[0] !== this) return;
-      const target = event.target as HTMLElement | null;
-      const typing =
-        !!target?.closest?.(
-          'input,textarea,select,[contenteditable=""],[contenteditable="true"]',
-        ) && !(parsed.ctrl || parsed.meta || parsed.alt);
-      if (typing || this.hardDisabled || this.busy) return;
-      event.preventDefault();
-      (
-        this.shadowRoot?.querySelector('[part=base]') as HTMLElement | null
-      )?.click();
-    };
+    const onShortcut = (event: KeyboardEvent): void =>
+      this.feature<typeof Shortcut>('shortcut')?.handle(
+        this,
+        this.shortcutHost,
+        event,
+      );
     this.addEventListener('pointerdown', down);
     for (const name of ['pointerup', 'pointercancel', 'pointerleave'])
       this.addEventListener(name, stopPress);
@@ -1891,11 +1871,10 @@ export class WarIconButton extends WarElement {
     this.addEventListener('focusout', out);
     doc.addEventListener('click', outside, true);
     doc.addEventListener('keydown', onShortcut);
-    this.syncShortcut();
+    this.syncShortcut(true);
     this.disposables.add(() => {
       stopPress();
-      this.shortcutRelease?.();
-      this.shortcutRelease = undefined;
+      this.feature<typeof Shortcut>('shortcut')?.release(this);
       for (const name of ['press', 'confirm', 'debounce', 'feedback'])
         this.timer(name);
       this.removeEventListener('pointerdown', down);
@@ -1922,32 +1901,24 @@ export class WarIconButton extends WarElement {
     });
   }
 
-  private shortcutOwners: readonly object[] | undefined;
-  private syncedShortcut: string | undefined;
+  private get shortcutHost(): Shortcut.ShortcutHost {
+    return {
+      shortcut: this.shortcut,
+      ownerDocument: this.ownerDocument,
+      blocked: () => this.hardDisabled || this.busy,
+      press: () =>
+        this.shadowRoot?.querySelector<HTMLElement>('[part=base]')?.click(),
+      report: (detail) => this.emit('icon-button-shortcut-conflict', detail),
+    };
+  }
 
   /** Claims the shortcut and reports `icon-button-shortcut-conflict` when another button holds it. */
-  private syncShortcut(): void {
-    this.shortcutRelease?.();
-    this.shortcutRelease = undefined;
-    this.shortcutOwners = undefined;
-    this.syncedShortcut = this.shortcut;
-    const parsed = parseShortcut(this.shortcut);
-    if (this.shortcut && !parsed) {
-      this.emit('icon-button-shortcut-conflict', {
-        shortcut: this.shortcut,
-        reason: 'invalid',
-      });
-      return;
-    }
-    if (!parsed) return;
-    const claim = claimShortcut(this.ownerDocument, shortcutId(parsed), this);
-    this.shortcutOwners = claim.owners;
-    this.shortcutRelease = claim.release;
-    if (claim.owners.length > 1)
-      this.emit('icon-button-shortcut-conflict', {
-        shortcut: this.shortcut,
-        reason: 'duplicate',
-      });
+  private syncShortcut(force = false): void {
+    this.feature<typeof Shortcut>('shortcut')?.sync(
+      this,
+      this.shortcutHost,
+      force,
+    );
   }
 
   private renderGlyph(): unknown {
