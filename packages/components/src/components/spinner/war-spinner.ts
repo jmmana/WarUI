@@ -31,11 +31,6 @@ import {
   type WarSpinnerI18n,
   type WarSpinnerStrings,
 } from './spinner-i18n.js';
-import { barsStyles, renderBars } from './bars.js';
-import { dotsStyles, renderDots } from './dots.js';
-import { imageStyles, renderImage } from './image.js';
-import { orbitStyles, renderOrbit } from './orbit.js';
-import { pulseStyles, renderPulse } from './pulse.js';
 import { renderRing, ringStyles } from './ring.js';
 import {
   DEFAULT_ORBIT_SPEEDS,
@@ -606,6 +601,30 @@ export class WarSpinner extends WarElement {
     imageFailed: { state: true },
     artworkVersion: { state: true },
     messageIndex: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `spinner/full` loads all. */
+  static override features = {
+    drawings: {
+      props: [
+        'type',
+        'dotCount',
+        'dotMotion',
+        'barCount',
+        'barWidth',
+        'phaseDelay',
+        'barLayout',
+        'rippleCount',
+        'orbits',
+        'orbitSpeeds',
+        'src',
+        'imageMotion',
+        'revealProgress',
+        'frames',
+        'frameInterval',
+      ],
+      load: () => import('./features/drawings.js'),
+    },
   };
 
   static override styles: CSSResultGroup = [
@@ -1303,12 +1322,7 @@ export class WarSpinner extends WarElement {
       }
     `,
     ringStyles,
-    dotsStyles,
-    barsStyles,
-    pulseStyles,
-    orbitStyles,
     textStyles,
-    imageStyles,
   ];
 
   declare type: string;
@@ -4195,15 +4209,15 @@ export class WarSpinner extends WarElement {
     const ctx = this.context;
     switch (kind) {
       case 'image':
-        return renderImage(ctx);
+        return this.renderFeature('drawings', 'image', ctx);
       case 'dots':
-        return renderDots(ctx);
+        return this.renderFeature('drawings', 'dots', ctx);
       case 'bars':
-        return renderBars(ctx);
+        return this.renderFeature('drawings', 'bars', ctx);
       case 'pulse':
-        return renderPulse(ctx);
+        return this.renderFeature('drawings', 'pulse', ctx);
       case 'orbit':
-        return renderOrbit(ctx);
+        return this.renderFeature('drawings', 'orbit', ctx);
       case 'text':
         return renderText(ctx);
       case 'artwork':

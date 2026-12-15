@@ -381,6 +381,14 @@ export class WarButton extends WarElement {
       props: ['pressed'],
       load: () => import('./features/pressed.js'),
     },
+    forcedColors: {
+      props: ['forcedColors'],
+      load: () => import('./features/forced-colors.js'),
+    },
+    unstyled: {
+      props: ['unstyled'],
+      load: () => import('./features/unstyled.js'),
+    },
     tooltip: {
       props: ['truncateTooltip'],
       load: () => import('./features/tooltip.js'),
