@@ -7,15 +7,7 @@ import {
 } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import {
-  dashboardCanStartDrag,
-  dashboardDragThresholdPassed,
-  dashboardLockAxis,
-  dashboardPointerTypeAllowed,
-  dashboardValidateDrop,
-} from '@warlockcode/warui-core/dashboard/drag-policy';
-import {
   computeGeometry,
-  snapToCell,
   itemPixelRect,
   containerHeight,
   type GridGeometry,
@@ -54,6 +46,7 @@ export type WarDashboardReflowStrategy = ReflowStrategy;
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dashboardStyles } from './dashboard-styles.js';
+import type * as Pointer from './features/pointer.js';
 
 export interface DashboardItem extends LayoutItem, SizeConstraints {
   title?: string;
@@ -261,6 +254,18 @@ export class WarDashboardLayout extends WarKitElement {
   static readonly suffix = 'dashboard-layout';
 
   static override styles = [WarKitElement.styles as never, dashboardStyles];
+
+  /** Loaded when one of their properties is set; `dashboard-layout/full` loads all. */
+  static override features = {
+    pointer: {
+      props: { editable: false },
+      load: () => import('./features/pointer.js'),
+    },
+    hidden: {
+      props: { hiddenPanelAccess: false, opened: '' },
+      load: () => import('./features/hidden.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -1109,111 +1114,12 @@ export class WarDashboardLayout extends WarKitElement {
     item: DashboardItem,
     mode: Drag['mode'],
   ): void {
-    if (event.button !== 0) return;
-    this.modality = 'pointer';
-    const opts = this.dragOptions;
-    if (mode === 'move') {
-      if (!dashboardPointerTypeAllowed(event.pointerType || 'mouse', opts.pointerTypes))
-        return;
-      const panel = event.currentTarget as HTMLElement;
-      const hit = event.target as Element;
-      if (
-        !dashboardCanStartDrag(hit, panel, {
-          handle: opts.handle,
-          cancel: opts.cancel,
-        })
-      )
-        return;
-    }
-    const threshold = mode === 'move' ? (opts.threshold ?? 0) : 0;
-    let started = false;
-    const sx = event.clientX;
-    const sy = event.clientY;
-    const target = event.currentTarget as HTMLElement;
-    if (threshold <= 0) {
-      if (!this.begin(item, mode, false, sx, sy)) return;
-      started = true;
-    }
-    target.setPointerCapture?.(event.pointerId);
-    const grid = this.renderRoot.querySelector<HTMLElement>(
-      '.grid',
-    ) as HTMLElement;
-    const move = (e: PointerEvent) => {
-      if (!started) {
-        if (!dashboardDragThresholdPassed(e.clientX - sx, e.clientY - sy, threshold))
-          return;
-        if (!this.begin(item, mode, false, sx, sy)) {
-          detach();
-          return;
-        }
-        started = true;
-      }
-      const drag = this.drag;
-      if (!drag) return;
-      const locked = dashboardLockAxis(
-        e.clientX - drag.startX,
-        e.clientY - drag.startY,
-        mode === 'move' ? (opts.axis ?? 'none') : 'none',
-      );
-      const dx = locked.dx;
-      const dy = locked.dy;
-      const geometry = this.view.geometry;
-      const rect = itemPixelRect(geometry, drag.origin);
-      const tile = this.tileFor(drag.id);
-      if (drag.mode === 'move') {
-        tile?.style.setProperty('--_dx', `${dx}px`);
-        tile?.style.setProperty('--_dy', `${dy}px`);
-        const cell = snapToCell(
-          geometry,
-          rect.left + dx + geometry.columnWidths[0]! / 2,
-          rect.top + dy + geometry.rowHeight / 2,
-        );
-        if (cell.x !== drag.target.x || cell.y !== drag.target.y)
-          this.preview(cell.x, cell.y, drag.origin.w, drag.origin.h);
-      } else {
-        const cell = snapToCell(
-          geometry,
-          rect.left + rect.width + dx - 1,
-          rect.top + rect.height + dy - 1,
-        );
-        const w = cell.x - drag.origin.x + 1;
-        const h = cell.y - drag.origin.y + 1;
-        if (w !== drag.target.w || h !== drag.target.h)
-          this.preview(drag.origin.x, drag.origin.y, w, h);
-      }
-    };
-    const detach = () => {
-      target.removeEventListener('pointermove', move);
-      target.removeEventListener('pointerup', up);
-      target.removeEventListener('pointercancel', cancel);
-      target.removeEventListener('keydown', esc);
-    };
-    const up = (e: PointerEvent) => {
-      detach();
-      target.releasePointerCapture?.(e.pointerId);
-      if (!started) return;
-      const at = this.drag?.target;
-      const ok =
-        !opts.canDrop || !at || mode !== 'move'
-          ? true
-          : dashboardValidateDrop(opts.canDrop, { id: item.id, x: at.x, y: at.y }).valid;
-      this.finish(ok);
-    };
-    const cancel = (e: PointerEvent) => {
-      detach();
-      target.releasePointerCapture?.(e.pointerId);
-      if (started) this.finish(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !started) return;
-      detach();
-      this.finish(false);
-    };
-    void grid;
-    target.addEventListener('keydown', esc);
-    target.addEventListener('pointermove', move);
-    target.addEventListener('pointerup', up);
-    target.addEventListener('pointercancel', cancel);
+    this.feature<typeof Pointer>('pointer')?.pointerDown(
+      this,
+      event,
+      item,
+      mode,
+    );
   }
 
   // ---------------------------------------------------- keyboard
@@ -1679,40 +1585,7 @@ export class WarDashboardLayout extends WarKitElement {
           }
           <slot @slotchange=${() => this.requestUpdate()}></slot>
         </div>
-        ${
-          this.hiddenPanelAccess && view.hidden.length
-            ? html`<nav
-                class="hidden-menu"
-                part="hidden-menu"
-                aria-label=${this.text('dashHidden')}
-              >
-                ${view.hidden.map(
-                  (item) =>
-                    html`<button
-                      type="button"
-                      @click=${() => this.openHiddenPanel(item.id)}
-                    >
-                      ${item.title ?? item.id}
-                    </button>`,
-                )}
-              </nav>`
-            : nothing
-        }
-        ${
-          opened
-            ? html`<section
-                role="dialog"
-                aria-label=${opened.title ?? opened.id}
-                class="hidden-open"
-                part="hidden-open"
-              >
-                <button type="button" @click=${() => this.closeHiddenPanel()}>
-                  Close
-                </button>
-                <slot name=${`slot-${opened.id}`}>${opened.content ?? ''}</slot>
-              </section>`
-            : nothing
-        }
+        ${this.renderFeature('hidden', view, opened)}
         ${this.renderExtras()}`,
     );
   }
