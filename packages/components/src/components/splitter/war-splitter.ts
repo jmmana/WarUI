@@ -1,5 +1,6 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -625,13 +626,13 @@ export class WarSplitter extends WarKitElement {
 
   /** Undoes the last layout change; loads the history feature on first use. */
   async undo(): Promise<boolean> {
-    const history = await this.loadFeatureModule<typeof History>('history');
+    const history = await loadFeature<typeof History>(this, 'history');
     return history ? history.undo(this) : false;
   }
 
   /** Redoes the last undone change; loads the history feature on first use. */
   async redo(): Promise<boolean> {
-    const history = await this.loadFeatureModule<typeof History>('history');
+    const history = await loadFeature<typeof History>(this, 'history');
     return history ? history.redo(this) : false;
   }
 
@@ -1355,7 +1356,7 @@ export class WarSplitter extends WarKitElement {
     target: number,
     zone: 'start' | 'end' | 'tab',
   ): Promise<boolean> {
-    const dnd = await this.loadFeatureModule<typeof Dnd>('dnd');
+    const dnd = await loadFeature<typeof Dnd>(this, 'dnd');
     return dnd ? dnd.dock(this, key, target, zone) : false;
   }
 
@@ -1389,13 +1390,13 @@ export class WarSplitter extends WarKitElement {
 
   /** Detaches a pane into a floating window that keeps its position. */
   async float(key: number, x = 24, y = 24): Promise<boolean> {
-    const floating = await this.loadFeatureModule<typeof Floating>('floating');
+    const floating = await loadFeature<typeof Floating>(this, 'floating');
     return floating ? floating.float(this, key, x, y) : false;
   }
 
   /** Returns a floating pane to the place it came from. */
   async unfloat(key: number): Promise<boolean> {
-    const floating = await this.loadFeatureModule<typeof Floating>('floating');
+    const floating = await loadFeature<typeof Floating>(this, 'floating');
     return floating ? floating.unfloat(this, key) : false;
   }
 

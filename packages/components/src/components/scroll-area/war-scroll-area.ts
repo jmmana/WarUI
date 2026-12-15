@@ -2,6 +2,7 @@ import { themes } from '@warlockcode/warui-themes';
 import { html, nothing, type PropertyValues } from 'lit';
 import { isDevMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -1333,13 +1334,13 @@ export class WarScrollArea extends WarElement {
     zoom: number,
     origin?: { x: number; y: number },
   ): Promise<void> {
-    const motion = await this.loadFeatureModule<typeof Motion>('motion');
+    const motion = await loadFeature<typeof Motion>(this, 'motion');
     motion?.zoomTo(this, zoom, origin);
   }
 
   /** Scrolls on its own; loads the motion feature on first use. */
   async startAutoScroll(x = 0, y = this.autoScrollSpeed): Promise<void> {
-    const motion = await this.loadFeatureModule<typeof Motion>('motion');
+    const motion = await loadFeature<typeof Motion>(this, 'motion');
     motion?.startAutoScroll(this, x, y);
   }
 

@@ -3,7 +3,6 @@ import {
   featureModule,
   featuresLoading,
   flushFeatures,
-  loadFeature,
   noteFeature,
   noteUnloadedFeatures,
   renderFeature,
@@ -85,13 +84,6 @@ export abstract class WarElement extends LitElement {
   /** The loaded module of a feature, or undefined until it has loaded. */
   protected feature<T>(name: string): T | undefined {
     return featureModule<T>(this, name);
-  }
-
-  /** Loads a feature on demand and resolves with its module. */
-  protected loadFeatureModule<T extends object>(
-    name: string,
-  ): Promise<T | undefined> {
-    return loadFeature<T>(this, name);
   }
 
   /** Renders a feature's part of the template, or `nothing` until it loads. */

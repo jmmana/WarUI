@@ -1,5 +1,6 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -945,7 +946,7 @@ export class WarMasonry extends WarKitElement {
     const worker = this.feature<typeof PackWorker>('worker');
     if (worker) return worker.packNow(this, items, options);
     // The worker code is still loading: wait for it, then lay out again.
-    void this.loadFeatureModule<typeof PackWorker>('worker').then(
+    void loadFeature<typeof PackWorker>(this, 'worker').then(
       (module) => {
         if (!module) this.useWorker = false;
         this.layout();

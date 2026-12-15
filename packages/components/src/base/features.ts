@@ -130,15 +130,7 @@ export function flushFeatures(host: Host): void {
     for (const [name, moved] of names)
       if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
-    const run = feature
-      .load()
-      .then(
-        (module) => provideFeature(feature, module),
-        (error: unknown) =>
-          devWarn(host.localName, `a feature failed to load: ${String(error)}`),
-      )
-      .finally(() => loading.delete(feature));
-    loading.set(feature, run);
+    start(host, feature);
   }
   names.clear();
 }
@@ -154,22 +146,25 @@ export async function loadFeature<T extends object>(
 ): Promise<T | undefined> {
   const feature = statics(host).features?.[name];
   if (!feature) return undefined;
-  if (!modules.has(feature)) {
-    let run = loading.get(feature);
-    if (!run) {
-      run = feature
-        .load()
-        .then(
-          (module) => provideFeature(feature, module),
-          (error: unknown) =>
-            devWarn(host.localName, `a feature failed to load: ${String(error)}`),
-        )
-        .finally(() => loading.delete(feature));
-      loading.set(feature, run);
-    }
-    await run;
-  }
+  if (!modules.has(feature)) await start(host, feature);
   return modules.get(feature) as T | undefined;
+}
+
+/** Starts loading a feature unless it is already loading. */
+function start(host: Host, feature: WarFeature): Promise<unknown> {
+  let run = loading.get(feature);
+  if (!run) {
+    run = feature
+      .load()
+      .then(
+        (module) => provideFeature(feature, module),
+        (error: unknown) =>
+          devWarn(host.localName, `a feature failed to load: ${String(error)}`),
+      )
+      .finally(() => loading.delete(feature));
+    loading.set(feature, run);
+  }
+  return run;
 }
 
 /**

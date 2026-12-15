@@ -13,6 +13,7 @@ import {
   type DockLayout,
 } from '@warlockcode/warui-core/dock/layout';
 import { type DockNode, type DockPane } from '@warlockcode/warui-core/dock/document-area';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import type * as Floating from './features/floating.js';
@@ -279,7 +280,7 @@ export class WarDockManager extends WarKitElement {
 
   /** Docks a floating pane into a group; loads the floating feature on first use. */
   async dockFloating(paneId: string, groupId: string): Promise<boolean> {
-    const floating = await this.loadFeatureModule<typeof Floating>('floating');
+    const floating = await loadFeature<typeof Floating>(this, 'floating');
     return floating ? floating.dockFloating(this, paneId, groupId) : false;
   }
 

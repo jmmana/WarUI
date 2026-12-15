@@ -1,5 +1,6 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -494,7 +495,7 @@ export class WarResizableBox extends WarKitElement {
 
   /** Forgets the saved size; loads the storage feature on first use. */
   async clearSavedSize(): Promise<void> {
-    const storage = await this.loadFeatureModule<typeof Storage>('storage');
+    const storage = await loadFeature<typeof Storage>(this, 'storage');
     if (this.storageKey) storage?.clear(this.storageKey);
   }
 
@@ -503,7 +504,7 @@ export class WarResizableBox extends WarKitElement {
     const storage = this.feature<typeof Storage>('storage');
     if (storage) storage.save(this.storageKey, this.getSize());
     else
-      void this.loadFeatureModule<typeof Storage>('storage').then(
+      void loadFeature<typeof Storage>(this, 'storage').then(
         (module) => module?.save(this.storageKey, this.getSize()),
       );
   }

@@ -43,6 +43,7 @@ registerMessages('dashboard-layout', 'en', dashboardLayoutMessages);
 
 export type WarDashboardBreakpoint = (typeof defaultBreakpoints)[number];
 export type WarDashboardReflowStrategy = ReflowStrategy;
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dashboardStyles } from './dashboard-styles.js';
@@ -845,13 +846,13 @@ export class WarDashboardLayout extends WarKitElement {
   async setTheme(
     name: 'auto' | 'light' | 'dark' | 'high-contrast',
   ): Promise<void> {
-    const theming = await this.loadFeatureModule<typeof Theming>('theming');
+    const theming = await loadFeature<typeof Theming>(this, 'theming');
     theming?.setTheme(this, name);
   }
 
   /** Reads the dashboard tokens; loads the theming feature on first use. */
   async getTokens(): Promise<Record<string, string>> {
-    const theming = await this.loadFeatureModule<typeof Theming>('theming');
+    const theming = await loadFeature<typeof Theming>(this, 'theming');
     return theming ? theming.getTokens(this) : {};
   }
 
