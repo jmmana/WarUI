@@ -67,7 +67,7 @@ export abstract class WarElement extends LitElement {
   private async featuresSettled(update: Promise<boolean>): Promise<boolean> {
     let done = await update;
     flushFeatures(this);
-    for (let run; (run = featuresLoading(this)); ) {
+    for (let run; (run = featuresLoading(this));) {
       await run;
       done = await super.getUpdateComplete();
     }

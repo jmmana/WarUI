@@ -273,23 +273,72 @@ export class WarTextBox extends WarElement {
   /** Loaded when one of their properties is set; `text-box/full` loads all. */
   static override features = {
     mask: {
-      props: ['mask', 'unmask', 'maskType', 'maskTokens', 'masks', 'formatOnBlur', 'parseOnFocus'],
+      props: [
+        'mask',
+        'unmask',
+        'maskType',
+        'maskTokens',
+        'masks',
+        'formatOnBlur',
+        'parseOnFocus',
+      ],
       load: () => import('./features/mask.js'),
     },
     paste: {
-      props: ['cleanPaste', 'pasteTransform', 'allowedChars', 'textCase', 'trim', 'unicodeForm', 'normalizeDigits'],
+      props: [
+        'cleanPaste',
+        'pasteTransform',
+        'allowedChars',
+        'textCase',
+        'trim',
+        'unicodeForm',
+        'normalizeDigits',
+      ],
       load: () => import('./features/paste.js'),
     },
     counter: {
-      props: ['counter', 'countMode', 'maxWords', 'counterFormatter', 'counterThreshold', 'localizedCounter', 'ignoreWhitespace'],
+      props: [
+        'counter',
+        'countMode',
+        'maxWords',
+        'counterFormatter',
+        'counterThreshold',
+        'localizedCounter',
+        'ignoreWhitespace',
+      ],
       load: () => import('./features/counter.js'),
     },
     multiline: {
-      props: ['multiline', 'rows', 'autoGrow', 'noShrink', 'minRows', 'maxRows', 'resize', 'resizeStep', 'wrap', 'wrapColumn', 'tabBehavior', 'tabSize', 'insertSpaces', 'enterBehavior', 'sizeToPlaceholder', 'cols'],
+      props: [
+        'multiline',
+        'rows',
+        'autoGrow',
+        'noShrink',
+        'minRows',
+        'maxRows',
+        'resize',
+        'resizeStep',
+        'wrap',
+        'wrapColumn',
+        'tabBehavior',
+        'tabSize',
+        'insertSpaces',
+        'enterBehavior',
+        'sizeToPlaceholder',
+        'cols',
+      ],
       load: () => import('./features/multiline.js'),
     },
     actions: {
-      props: ['clearable', 'revealable', 'copyable', 'searchable', 'actions', 'escapeClears', 'statusIcons'],
+      props: [
+        'clearable',
+        'revealable',
+        'copyable',
+        'searchable',
+        'actions',
+        'escapeClears',
+        'statusIcons',
+      ],
       load: () => import('./features/actions.js'),
     },
     suggestions: {
@@ -305,7 +354,13 @@ export class WarTextBox extends WarElement {
       load: () => import('./features/autofill.js'),
     },
     timing: {
-      props: ['debounceMs', 'throttleMs', 'noThrottleTrailing', 'coalesce', 'perfMarks'],
+      props: [
+        'debounceMs',
+        'throttleMs',
+        'noThrottleTrailing',
+        'coalesce',
+        'perfMarks',
+      ],
       load: () => import('./features/timing.js'),
     },
     testing: {
@@ -807,7 +862,9 @@ export class WarTextBox extends WarElement {
   }
 
   get pending(): boolean {
-    return this.feature<typeof Validation>('validation')?.pending(this) ?? false;
+    return (
+      this.feature<typeof Validation>('validation')?.pending(this) ?? false
+    );
   }
 
   get validationState():
