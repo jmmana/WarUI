@@ -130,6 +130,8 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
   { key: 'Escape', action: 'close', description: 'Close the open panel' },
 ]);
 
+type Persist = typeof import('./features/persist.js');
+
 /**
  * Disclosure panel with a native trigger and optional animated content.
  * @tag war-collapse
@@ -224,6 +226,14 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @fires war-collapse-interaction - Plain local interaction details.
  */
 export class WarCollapse extends WarElement {
+  /** Loaded when `persistKey` is set; `collapse/full` loads all. */
+  static override features = {
+    persist: {
+      props: ['persistKey'],
+      load: () => import('./features/persist.js'),
+    },
+  };
+
   static override properties = {
     open: { type: Boolean, reflect: true },
     defaultOpen: { type: Boolean, attribute: 'default-open' },
@@ -1868,14 +1878,11 @@ export class WarCollapse extends WarElement {
 
   private saveOpen(): void {
     if (!this.storageKey || this.controlled) return;
-    try {
-      this.ownerDocument.defaultView?.localStorage.setItem(
-        this.storageKey,
-        String(this.open === true),
-      );
-    } catch {
-      /* A blocked store leaves disclosure behaviour available. */
-    }
+    this.feature<Persist>('persist')?.save(
+      this.ownerDocument.defaultView,
+      this.storageKey,
+      this.open === true,
+    );
   }
 
   private syncHash(detail: WarCollapseToggleDetail): void {
