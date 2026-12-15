@@ -255,3 +255,13 @@ test('the component constructor runs exactly once per element', async () => {
   expect(constructed).toBe(1);
   el.remove();
 });
+
+test('a full entry exposes feature CSS in styles and elementStyles', () => {
+  const { Class } = define(vi.fn(() => Promise.resolve(featureModule())));
+  provideFeatures(Class, { extra: featureModule() });
+  const flat = [Class.styles].flat(Infinity);
+  expect(flat).toContain(extraStyles);
+  expect((Class as unknown as { elementStyles: unknown[] }).elementStyles).toContain(
+    extraStyles,
+  );
+});
