@@ -5,6 +5,8 @@
 //   node scripts/size.mjs --write    rewrite the size table in PROGRESS.md and docs/progress/size.json
 //   node scripts/size.mjs --json     only rewrite docs/progress/size.json (read by `pnpm progress` and the docs)
 // Needs `pnpm run build` first (reads packages/components/dist).
+// Dynamic imports (lazily loaded features, exporters, extra locales) are not
+// counted: an entry's size is what a page downloads when it imports it.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +25,16 @@ const budgetPath = `${root}packages/components/size-budget.json`;
 const progressPath = `${root}PROGRESS.md`;
 const sizeJsonPath = `${root}docs/progress/size.json`;
 const external = ['react', 'react-dom', 'vue', '@angular/*'];
+const lazyImportsExternal = {
+  name: 'lazy-imports-external',
+  setup(b) {
+    b.onResolve({ filter: /.*/ }, (args) =>
+      args.kind === 'dynamic-import'
+        ? { path: args.path, external: true }
+        : undefined,
+    );
+  },
+};
 
 async function gzipBytes(options) {
   const out = await build({
@@ -33,6 +45,7 @@ async function gzipBytes(options) {
     write: false,
     logLevel: 'silent',
     external,
+    plugins: [lazyImportsExternal],
     ...options,
   });
   return gzipSync(out.outputFiles[0].contents, { level: 9 }).length;
@@ -98,7 +111,7 @@ if (args.has('--write')) {
     '## Bundle size per entry',
     '',
     `Measured ${date} with \`node scripts/size.mjs --write\` (${rows.length} entries).`,
-    'Method: each built entry in `packages/components/dist/components/<name>/` (`war-<name>.js`, `full.js`) is bundled alone with esbuild (React, Vue and Angular external), then gzipped at level 9. Budgets live in `packages/components/size-budget.json` and are informational until phase 2 of #3800.',
+    'Method: each built entry in `packages/components/dist/components/<name>/` (`war-<name>.js`, `full.js`) is bundled alone with esbuild (React, Vue and Angular external; dynamic imports, which load lazily, are not counted), then gzipped at level 9. Budgets live in `packages/components/size-budget.json` and are informational until phase 2 of #3800.',
     '',
     'A host can measure an entry itself:',
     '',
