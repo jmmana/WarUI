@@ -418,7 +418,7 @@ export class WarBarChart extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     table: {
-      props: ['showDataTable', 'accessibleTable'],
+      props: { showDataTable: false, accessibleTable: undefined },
       load: () => import('./features/table.js'),
     },
   };

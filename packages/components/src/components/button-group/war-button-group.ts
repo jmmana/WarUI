@@ -676,15 +676,15 @@ export class WarButtonGroup extends WarElement {
   /** Loaded when one of their properties is set; `button-group/full` loads all. */
   static override features = {
     sticky: {
-      props: ['sticky', 'stickyOffset'],
+      props: { sticky: 'none', stickyOffset: 0 },
       load: () => import('./features/sticky.js'),
     },
     floating: {
-      props: ['floating'],
+      props: { floating: false },
       load: () => import('./features/floating.js'),
     },
     separator: {
-      props: ['separator'],
+      props: { separator: 'none' },
       load: () => import('./features/separator.js'),
     },
   };

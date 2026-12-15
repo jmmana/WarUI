@@ -90,6 +90,9 @@ export interface WarBreadcrumbItem {
   hideZeroBadge?: boolean;
 }
 
+/** Shared initial value of `favorites`, so the feature loader can compare it by identity. */
+const noFavorites = Object.freeze([]) as never[];
+
 /**
  * An ordered navigation trail.
  * @tag war-breadcrumb
@@ -326,7 +329,7 @@ export class WarBreadcrumb extends WarElement {
   /** Loaded when one of their properties is set; `breadcrumb/full` loads all. */
   static override features = {
     menu: {
-      props: ['siblingsMenu', 'childrenMenu', 'favorites'],
+      props: { siblingsMenu: false, childrenMenu: false, favorites: noFavorites },
       load: () => import('./features/menu.js'),
     },
   };
@@ -1105,7 +1108,7 @@ export class WarBreadcrumb extends WarElement {
     this.acceptTypes = [];
     this.contextMenu = false;
     this.menuItems = [];
-    this.favorites = [];
+    this.favorites = noFavorites;
     this.favoriteButton = false;
     this.splitItems = false;
     this.shortcuts = false;

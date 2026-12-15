@@ -180,28 +180,32 @@ export class WarCheckbox extends WarElement {
   /** Loaded when one of their properties is set; `checkbox/full` loads all. */
   static override features = {
     group: {
-      props: [
-        'exclusive',
-        'parentId',
-        'childIds',
-        'minSelected',
-        'maxSelected',
-        'mirrorId',
-        'optimistic',
-        'performanceMetrics',
-      ],
+      props: {
+        exclusive: false,
+        parentId: '',
+        childIds: '',
+        minSelected: 0,
+        maxSelected: 0,
+        mirrorId: '',
+        optimistic: false,
+        performanceMetrics: false,
+      },
       load: () => import('./features/group.js'),
     },
     persistence: {
-      props: ['persist', 'storageKey'],
+      props: { persist: false, storageKey: '' },
       load: () => import('./features/persistence.js'),
     },
     triState: {
-      props: ['triState', 'cycleOrder'],
+      props: { triState: false, cycleOrder: 'unchecked indeterminate checked' },
       load: () => import('./features/tri-state.js'),
     },
     feedback: {
-      props: ['showValid', 'validMessage', 'validationSummary'],
+      props: {
+        showValid: false,
+        validMessage: '',
+        validationSummary: undefined,
+      },
       load: () => import('./features/feedback.js'),
     },
   };

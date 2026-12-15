@@ -1038,15 +1038,15 @@ export class WarBadge extends WarElement {
   /** Loaded when one of their properties is set; `badge/full` loads all. */
   static override features = {
     aggregate: {
-      props: ['aggregate'],
+      props: { aggregate: undefined },
       load: () => import('./features/aggregate.js'),
     },
     clear: {
-      props: ['clearOn'],
+      props: { clearOn: 'none' },
       load: () => import('./features/clear.js'),
     },
     flip: {
-      props: ['autoFlip'],
+      props: { autoFlip: false },
       load: () => import('./features/flip.js'),
     },
   };

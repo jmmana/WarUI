@@ -229,7 +229,7 @@ export class WarCollapse extends WarElement {
   /** Loaded when `persistKey` is set; `collapse/full` loads all. */
   static override features = {
     persist: {
-      props: ['persistKey'],
+      props: { persistKey: undefined },
       load: () => import('./features/persist.js'),
     },
   };

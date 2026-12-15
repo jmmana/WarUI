@@ -684,7 +684,7 @@ export class WarCard extends WarElement {
   /** Loaded when one of their properties is set; `card/full` loads all. */
   static override features = {
     unstyled: {
-      props: ['unstyled'],
+      props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
   };

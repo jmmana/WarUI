@@ -362,35 +362,35 @@ export class WarButton extends WarElement {
   /** Loaded when one of their properties is set; `button/full` loads all. */
   static override features = {
     color: {
-      props: [
-        'customColor',
-        'labelColor',
-        'contrastMode',
-        'gradientFrom',
-        'gradientTo',
-        'gradientAngle',
-      ],
+      props: {
+        customColor: undefined,
+        labelColor: undefined,
+        contrastMode: 'auto',
+        gradientFrom: undefined,
+        gradientTo: undefined,
+        gradientAngle: 135,
+      },
       load: () => import('./features/color.js'),
     },
-    dashed: { props: ['dashed'], load: () => import('./features/dashed.js') },
+    dashed: { props: { dashed: false }, load: () => import('./features/dashed.js') },
     cta: {
-      props: ['cta', 'attention'],
+      props: { cta: false, attention: false },
       load: () => import('./features/cta.js'),
     },
     pressed: {
-      props: ['pressed'],
+      props: { pressed: undefined },
       load: () => import('./features/pressed.js'),
     },
     forcedColors: {
-      props: ['forcedColors'],
+      props: { forcedColors: false },
       load: () => import('./features/forced-colors.js'),
     },
     unstyled: {
-      props: ['unstyled'],
+      props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
     tooltip: {
-      props: ['truncateTooltip'],
+      props: { truncateTooltip: false },
       load: () => import('./features/tooltip.js'),
     },
   };
