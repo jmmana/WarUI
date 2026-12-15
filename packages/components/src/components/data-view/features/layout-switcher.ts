@@ -1,12 +1,8 @@
-/* eslint-disable */
-// @ts-nocheck
+import { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
 
-export function render(host: any): WarDataViewTemplateResult | typeof nothing {
+export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   const modes = host.layoutModes;
   if (
     !host.layoutSwitcher ||
@@ -49,7 +45,7 @@ export function render(host: any): WarDataViewTemplateResult | typeof nothing {
           tabindex=${mode === host.layout ? '0' : '-1'}
           @click=${() => host.setLayout(mode, 'user')}
         >
-          ${host.constructor.customLayouts.get(mode)?.label ?? mode}
+          ${(host.constructor as typeof WarDataView).customLayouts.get(mode)?.label ?? mode}
         </button>`,
     )}
   </div>`;

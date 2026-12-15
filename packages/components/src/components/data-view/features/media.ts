@@ -1,14 +1,10 @@
-/* eslint-disable */
-// @ts-nocheck
+import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
-import { styleMap } from 'lit/directives/style-map.js';
-import type { WarDataViewItem, WarDataViewKey, WarDataViewGroupContext } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
+import type { WarDataViewItem } from '../types.js';
 
-export function render(host: any,  item: WarDataViewItem, ): WarDataViewTemplateResult | typeof nothing {
+export function render(host: WarDataView,  item: WarDataViewItem, ): WarDataViewTemplateResult | typeof nothing {
   if (
     !host.mediaField ||
     (host.layout === 'masonry' && !host.forceMediaRatio)
@@ -31,7 +27,7 @@ export function render(host: any,  item: WarDataViewItem, ): WarDataViewTemplate
         if (box.dataset.state !== 'fallback') box.dataset.state = 'loaded';
         const detail = { item, src };
         host.imageLoad?.(detail);
-        host.emit('image-load', detail);
+        emit(host, 'image-load', detail);
       }}
       @error=${(event: Event) => {
         const image = event.target as HTMLImageElement;
@@ -40,7 +36,7 @@ export function render(host: any,  item: WarDataViewItem, ): WarDataViewTemplate
         if (box.dataset.state === 'error') return;
         const detail = { item, src: image.currentSrc || src, fallback };
         host.imageError?.(detail);
-        host.emit('image-error', detail);
+        emit(host, 'image-error', detail);
         if (!fallback && host.mediaFallbackSrc) {
           box.dataset.state = 'fallback';
           image.setAttribute('src', host.mediaFallbackSrc);
@@ -70,4 +66,10 @@ function display(value: unknown): string {
     typeof value === 'boolean'
     ? String(value)
     : '';
+}
+
+function emit(host: WarDataView, name: string, detail: unknown): void {
+  host.dispatchEvent(
+    new CustomEvent(`war-${name}`, { detail, bubbles: true, composed: true }),
+  );
 }

@@ -1,12 +1,6 @@
-/* eslint-disable */
-// @ts-nocheck
-import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import type { WarDataViewTemplateResult } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
+import type { WarDataView } from "../war-data-view.js";
 
-export function warn(host: any): void {
+export function warn(host: WarDataView): void {
   const header =
     host.renderRoot.querySelector<HTMLElement>('[part="header"]');
   const footer =

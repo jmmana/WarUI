@@ -1,12 +1,8 @@
-/* eslint-disable */
-// @ts-nocheck
+import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
 
-export function multiSortPanel(host: any): WarDataViewTemplateResult {
+export function multiSortPanel(host: WarDataView): WarDataViewTemplateResult {
   const levels = host.sortDescriptors;
   const label = (field: string): string =>
     host.sortOptions.find((o) => o.field === field)?.label ?? field;
@@ -109,7 +105,7 @@ export function multiSortPanel(host: any): WarDataViewTemplateResult {
   </ol>`;
 }
 
-export function render(host: any): WarDataViewTemplateResult | typeof nothing {
+export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   if (!host.sortOptions.length) return nothing;
   const current = host.sortDescriptors[0];
   const options: { field: string | null; label: string }[] = [

@@ -652,7 +652,7 @@ export class WarDataView extends WarElement {
   declare imageLoad?: (detail: { item: WarDataViewItem; src: string }) => void;
   private mediaObserver?: IntersectionObserver;
   private mediaObserverMargin?: string;
-  private readonly mediaLoaded = new Set<string>();
+  /** @internal */ readonly mediaLoaded = new Set<string>();
   declare mediaFocalPoint?: { x: number; y: number };
   declare mediaPlaceholder?: string;
   declare forceMediaRatio: boolean;
@@ -740,7 +740,7 @@ export class WarDataView extends WarElement {
   /** Injectable clock for date facets. */
   declare now: () => Date;
   declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
-  declare private facetTick: number;
+  /** @internal */ declare facetTick: number;
   /** server: no local sorting, searching or filtering; the query goes to dataSource. */
   declare mode: 'client' | 'server';
   declare dataSource?: WarDataViewServerSource;
@@ -751,7 +751,7 @@ export class WarDataView extends WarElement {
   declare onFacetCountsChange?: (
     facets: Record<string, WarDataViewServerFacet>,
   ) => void;
-  declare private serverFacets: Record<string, WarDataViewServerFacet>;
+  /** @internal */ declare serverFacets: Record<string, WarDataViewServerFacet>;
   declare facetCountsLoading: boolean;
   /** Built-in (read-only) presets listed ahead of the stored ones. */
   declare presets: WarDataViewPreset[];
@@ -760,9 +760,9 @@ export class WarDataView extends WarElement {
   declare presetScope: WarDataViewPresetScope[];
   declare defaultPresetId: string;
   declare onPresetChange?: (detail: WarDataViewPresetChange) => void;
-  declare private activePresetId: string;
-  declare private presetError: string;
-  declare private presetSaving: boolean;
+  /** @internal */ declare activePresetId: string;
+  /** @internal */ declare presetError: string;
+  /** @internal */ declare presetSaving: boolean;
   private storedPresets: WarDataViewPreset[] = [];
   /** Mirrors the query state into the URL query string. */
   declare urlSync: WarDataViewUrlSync | undefined;
@@ -781,16 +781,16 @@ export class WarDataView extends WarElement {
   /** and: facets narrow the expression result; replace: the expression ignores facets. */
   declare expressionCombineMode: 'and' | 'replace';
   declare operators: Record<string, WarDataViewOperator>;
-  private facetUi = {
+  /** @internal */ facetUi = {
     expanded: new Set<string>(),
     collapsed: new Set<string>(),
     search: {} as Record<string, string>,
   };
-  private preFacet: [WarDataViewKey, WarDataViewItem][] = [];
-  declare private searchDraft: string;
+  /** @internal */ preFacet: [WarDataViewKey, WarDataViewItem][] = [];
+  /** @internal */ declare searchDraft: string;
   private scores = new Map<WarDataViewKey, number>();
   private defaultEmpty = () => html`No data`;
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  /** @internal */ searchTimer: ReturnType<typeof setTimeout> | undefined;
   declare toolbarPosition: 'top' | 'bottom';
   declare layoutTemplates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
@@ -1570,7 +1570,7 @@ export class WarDataView extends WarElement {
       ranges.push([at, at + needle.length]);
     return ranges;
   }
-  private sortLabel(): string {
+  /** @internal */ sortLabel(): string {
     const first = this.sortDescriptors[0];
     if (!first && this.rankingActive())
       return `${this.sortDropdownLabel}: Relevance`;
@@ -2159,12 +2159,12 @@ export class WarDataView extends WarElement {
     this.onSearchScopeChange?.(detail);
     this.emit('search-scope-change', detail);
   }
-  private searchFieldList(): WarDataViewSearchField[] | undefined {
+  /** @internal */ searchFieldList(): WarDataViewSearchField[] | undefined {
     return this.searchFields?.map((entry) =>
       typeof entry === 'string' ? { field: entry } : entry,
     );
   }
-  private searchInput(value: string): void {
+  /** @internal */ searchInput(value: string): void {
     this.searchDraft = value;
     this.onSearchInput?.({ query: value });
     clearTimeout(this.searchTimer);
@@ -2496,7 +2496,7 @@ export class WarDataView extends WarElement {
   getItemByKey(key: WarDataViewKey): WarDataViewItem | undefined {
     return this.keyed.get(key);
   }
-  private visible(): [WarDataViewKey, WarDataViewItem][] {
+  /** @internal */ visible(): [WarDataViewKey, WarDataViewItem][] {
     let entries = [...this.keyed];
     if (this.mode === 'server') return entries;
     if (this.filter)
@@ -3856,7 +3856,7 @@ export class WarDataView extends WarElement {
     }
   }
 
-  private safeTemplate(
+  /** @internal */ safeTemplate(
     template: WarDataViewTemplate,
   ): WarDataViewTemplateResult {
     try {
@@ -4307,7 +4307,7 @@ export class WarDataView extends WarElement {
     );
     this.toggleAttribute('data-coarse', coarse);
   }
-  private static readonly customLayouts = new Map<
+  /** @internal */ static readonly customLayouts = new Map<
     string,
     WarDataViewLayoutDefinition
   >();
@@ -5346,7 +5346,7 @@ export class WarDataView extends WarElement {
       ? nothing
       : html`<div role="separator" part="separator">${content}</div>`;
   }
-  private rowTemplate(
+  /** @internal */ rowTemplate(
     key: WarDataViewKey,
     item: WarDataViewItem,
     index: number,

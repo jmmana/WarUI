@@ -1,10 +1,9 @@
-/* eslint-disable */
-// @ts-nocheck
-import { html, nothing } from 'lit';
+import type { WarDataView } from "../war-data-view.js";
+import { nothing } from 'lit';
 import type { WarDataViewTemplateResult } from '../types.js';
 import { dataViewFeatures as F, facetId } from '../features.js';
 
-export function render(host: any): WarDataViewTemplateResult | typeof nothing {
+export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   host.visible();
   const now = host.now();
   return (

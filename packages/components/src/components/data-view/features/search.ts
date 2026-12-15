@@ -1,12 +1,8 @@
-/* eslint-disable */
-// @ts-nocheck
+import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
-import { dataViewFeatures as F } from '../features.js';
 
-export function render(host: any): WarDataViewTemplateResult | typeof nothing {
+export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   if (!host.searchable) return nothing;
   const fields = host.searchFieldList();
   const min = host.searchMinLength;

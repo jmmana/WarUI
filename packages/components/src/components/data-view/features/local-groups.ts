@@ -1,14 +1,11 @@
-/* eslint-disable */
-// @ts-nocheck
+import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { WarDataViewItem, WarDataViewKey, WarDataViewGroupContext } from '../types.js';
 import { dataViewFeatures as F } from '../features.js';
 
-export function render(host: any): WarDataViewTemplateResult {
+export function render(host: WarDataView): WarDataViewTemplateResult {
   let index = 0;
   return html`${host.localGroups.map((group, g) => {
     const entries = (
