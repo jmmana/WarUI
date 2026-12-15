@@ -23,7 +23,7 @@ export default backToTopExample(
         max: 200,
       },
     ],
-    render(target, { count }) {
+    async render(target, { count }) {
       const doc = target.ownerDocument;
       const n = Math.max(1, Math.min(200, Number(count) || 1));
       const grid = doc.createElement('div');

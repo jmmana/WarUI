@@ -42,6 +42,7 @@ describe.each([
   test('A08-F12 exports every token as text', async () => {
     const { buttons, panel } = await open('A08-F12');
     buttons('Export tokens').click();
+    await vi.dynamicImportSettled();
     expect(panel('Tokens').textContent).toContain('--war-color-primary:');
     expect(panel('Tokens').textContent).toContain('--war-chart-color-12:');
   });

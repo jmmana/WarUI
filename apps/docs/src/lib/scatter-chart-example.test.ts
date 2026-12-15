@@ -54,6 +54,7 @@ describe('scatter-chart strict policy and writing mode examples', () => {
   test('SCAT-A08-F12 exports tokens and reports the style policy', async () => {
     const { target } = await run('SCAT-A08-F12');
     click(target, 'Export tokens');
+    await vi.dynamicImportSettled();
     expect(target.textContent).toMatch(/\d+ lines/);
     expect(target.textContent).toContain('--war');
     click(target, 'Style policy');
