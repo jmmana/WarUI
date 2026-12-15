@@ -701,6 +701,18 @@ export class WarMultiSelect extends WarElement {
     tick: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `multi-select/full` loads all. */
+  static override features = {
+    toolbar: {
+      props: ['toolbar'],
+      load: () => import('./features/toolbar.js'),
+    },
+    columns: {
+      props: ['panelLayout'],
+      load: () => import('./features/columns.js'),
+    },
+  };
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
@@ -1000,19 +1012,6 @@ export class WarMultiSelect extends WarElement {
       }
       :host([tag-shape='square']) [part~='chip'] {
         border-radius: 0;
-      }
-      [part='toolbar'] {
-        display: flex;
-        gap: var(--war-space-xs);
-        inline-size: 100%;
-        align-items: center;
-      }
-      [part='toolbar-command'] {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: 0;
-        cursor: pointer;
       }
       :host([panel-animation]) [part='listbox'] {
         animation: war-ms-open var(--war-ms-panel-duration, 150ms) ease-out;
@@ -2620,32 +2619,6 @@ export class WarMultiSelect extends WarElement {
     if (!r) return false;
     this.model.setValue(r.values, { reason: 'api' });
     return r.descriptor;
-  }
-
-  private renderToolbar() {
-    if (!this.toolbar || this.model.size === 0) return nothing;
-    const states = multiSelectCommandStates(this.commands, this.model.values);
-    return html`<div
-      part="toolbar"
-      role="toolbar"
-      aria-label="Selection actions"
-    >
-      <span part="toolbar-count">${this.selectionSummary}</span>
-      ${states
-        .filter((c) => c.visible)
-        .map(
-          (c) =>
-            html`<button
-              part="toolbar-command"
-              type="button"
-              ?disabled=${!c.enabled}
-              title=${ifDefined(c.reason || undefined)}
-              @click=${() => void this.runCommand(c.id)}
-            >
-              ${c.label}
-            </button>`,
-        )}
-    </div>`;
   }
 
   /** 'Showing N of M' from the server total. */
@@ -6371,39 +6344,6 @@ export class WarMultiSelect extends WarElement {
     </div>`;
   }
 
-  /** Cascading columns of the tree along the open path (F21). */
-  private renderColumns() {
-    return html`<div part="columns" role="presentation">
-      ${this.columns(this.columnPath).map(
-        (col, depth) =>
-          html`<div part="column" role="group" data-depth=${depth}>
-            ${col.map((node) => {
-              const has = Boolean(node.children?.length);
-              const selected = this.model.has(node.id);
-              return html`<button
-                part=${selected ? 'column-node column-node-selected' : 'column-node'}
-                type="button"
-                ?disabled=${node.disabled}
-                aria-selected=${String(selected)}
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${() => {
-                  if (has)
-                    this.columnPath = [
-                      ...this.columnPath.slice(0, depth),
-                      node.id,
-                    ];
-                  else if (selected) this.deselect(node.id);
-                  else this.select(node.id);
-                }}
-              >
-                ${node.label ?? String(node.id)}${has ? ' ›' : ''}
-              </button>`;
-            })}
-          </div>`,
-      )}
-    </div>`;
-  }
-
   private bulkPressed(): string {
     const state = this.bulk().state('visible');
     return state === 'some' ? 'mixed' : String(state === 'all');
@@ -6717,7 +6657,7 @@ export class WarMultiSelect extends WarElement {
       >
         ${this.label && this.labelPlacement !== 'top' ? html`<span part="label" data-placement=${this.labelPlacement}>${this.label}</span>` : nothing}
         ${this.prefixText ? html`<span part="prefix">${this.prefixText}</span>` : nothing}
-        ${this.renderTagMenu()}${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
+        ${this.renderTagMenu()}${this.renderFeature('toolbar')}${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
           type="text"
@@ -6839,7 +6779,7 @@ export class WarMultiSelect extends WarElement {
                         ${this.noResultsText}
                       </div>`
               : this.panelLayout === 'columns' && this.treeData.length > 0
-                ? this.renderColumns()
+                ? this.renderFeature('columns')
                 : this.virtualActive
                   ? this.renderVirtual()
                   : this.virtualGroups
