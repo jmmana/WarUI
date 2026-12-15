@@ -17,9 +17,12 @@ import {
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import type * as Announce from './features/announce.js';
+import type * as Navigation from './features/navigation.js';
+import type * as Persistence from './features/persistence.js';
+import type * as Reorder from './features/reorder.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { WarUITestMode } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   middleTruncateCheckboxLabel,
@@ -228,6 +231,26 @@ export class WarCheckboxGroup extends WarElement {
     testHooks: { type: Boolean, attribute: 'test-hooks' },
     diagnostics: { type: Boolean, reflect: true },
     renderOption: { attribute: false },
+  };
+
+  /** Loaded when one of their properties is set; `checkbox-group/full` loads all. */
+  static override features = {
+    navigation: {
+      props: ['roving', 'rangeSelect'],
+      load: () => import('./features/navigation.js'),
+    },
+    reorder: {
+      props: ['reorderable'],
+      load: () => import('./features/reorder.js'),
+    },
+    persistence: {
+      props: ['persistKey'],
+      load: () => import('./features/persistence.js'),
+    },
+    announce: {
+      props: ['announce', 'announceLevel'],
+      load: () => import('./features/announce.js'),
+    },
   };
 
   static override styles = css`
@@ -898,6 +921,8 @@ export class WarCheckboxGroup extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     this.renderStart = performance.now();
+    if (changed.has('persistKey'))
+      this.feature<typeof Persistence>('persistence')?.restore(this);
     if (changed.has('options')) this.renderFailure = false;
     if (
       changed.has('options') ||
@@ -1248,7 +1273,7 @@ export class WarCheckboxGroup extends WarElement {
         this.handleLinkedChange as EventListener,
       );
     this.readMarkupData();
-    this.restorePersistedValue();
+    this.feature<typeof Persistence>('persistence')?.restore(this);
     this.observeLayout();
   }
 
@@ -1491,26 +1516,6 @@ export class WarCheckboxGroup extends WarElement {
 
   protected override shouldUpdate(changed: PropertyValues<this>): boolean {
     return !this.paused || changed.has('paused');
-  }
-
-  private restorePersistedValue(): void {
-    if (
-      !this.persistKey ||
-      typeof localStorage === 'undefined' ||
-      this.value !== undefined
-    )
-      return;
-    try {
-      const parsed: unknown = JSON.parse(
-        localStorage.getItem(this.persistKey) ?? 'null',
-      );
-      if (Array.isArray(parsed)) {
-        this.internalValue = parsed;
-        this.selectionTouched = true;
-      }
-    } catch {
-      /* Storage may be unavailable or contain an invalid payload. */
-    }
   }
 
   private readonly handleSlottedChange = (
@@ -1766,11 +1771,15 @@ export class WarCheckboxGroup extends WarElement {
     if (!this.controlled && this.value === undefined) {
       this.internalValue = [...next];
       this.selectionTouched = true;
-      this.persistValue();
+      this.feature<typeof Persistence>('persistence')?.save(this);
     }
     if (!this.controlled && this.value === undefined)
       this.emit('checkbox-group-change', detail);
-    this.queueAnnouncement(this.describeChanges(previousValue, next));
+    if (this.announce)
+      this.feature<typeof Announce>('announce')?.queue(
+        this,
+        this.describeChanges(previousValue, next),
+      );
     if (this.validateOn === 'change') void this.validate();
     this.emit('checkbox-group-interaction', {
       type: 'selection',
@@ -1778,15 +1787,6 @@ export class WarCheckboxGroup extends WarElement {
       selectedCount: next.length,
     });
     this.requestUpdate();
-  }
-
-  private persistValue(): void {
-    if (!this.persistKey || typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(this.persistKey, JSON.stringify(this.internalValue));
-    } catch {
-      /* Storage is optional. */
-    }
   }
 
   get keymap(): Readonly<Record<string, string>> {
@@ -1827,19 +1827,6 @@ export class WarCheckboxGroup extends WarElement {
       removed,
       count: current.length,
     });
-  }
-
-  private queueAnnouncement(message: string): void {
-    if (!this.announce || this.announceLevel === 'off') return;
-    this.pendingAnnouncement = message;
-    if (this.announcementTimer) clearTimeout(this.announcementTimer);
-    this.announcementTimer = setTimeout(
-      () => {
-        this.announcementTimer = undefined;
-        this.requestUpdate();
-      },
-      WarUITestMode.instantTransitions ? 0 : 80,
-    );
   }
 
   private toggle(value: unknown, checked: boolean, range = false): void {
@@ -1899,107 +1886,13 @@ export class WarCheckboxGroup extends WarElement {
       inputs[event.key === 'Home' ? 0 : inputs.length - 1]?.focus();
       return;
     }
-    if (
-      this.roving &&
-      ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)
-    ) {
-      event.preventDefault();
-      const forward = this.textDirection === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-      const direction = ['ArrowDown', forward].includes(event.key) ? 1 : -1;
-      const options = this.flatten(
-        this.visibleOptions(this.mappedOptions()),
-      ).filter((item) => !this.isDisabled(item));
-      const current = options.findIndex((item) =>
-        Object.is(item.value, option.value),
-      );
-      const next = options.length
-        ? options[(current + direction + options.length) % options.length]
-        : undefined;
-      if (next) {
-        const nextIndex = this.flatten(
-          this.visibleOptions(this.mappedOptions()),
-        ).findIndex((item) => Object.is(item.value, next.value));
-        inputs[nextIndex]?.focus();
-      }
-      return;
-    }
-    if (
-      this.roving &&
-      event.key.length === 1 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey
-    ) {
-      this.typeahead += event.key.toLocaleLowerCase(this.localize.locale);
-      if (this.typeaheadTimer) clearTimeout(this.typeaheadTimer);
-      this.typeaheadTimer = setTimeout(() => {
-        this.typeahead = '';
-      }, 700);
-      const options = this.flatten(this.visibleOptions(this.mappedOptions()));
-      const start = options.findIndex((item) =>
-        Object.is(item.value, option.value),
-      );
-      for (let offset = 1; offset <= options.length; offset++) {
-        const candidateIndex = (start + offset) % options.length;
-        const candidate = options[candidateIndex];
-        if (
-          candidate &&
-          !this.isDisabled(candidate) &&
-          (candidate.label ?? displayValue(candidate.value))
-            .toLocaleLowerCase(this.localize.locale)
-            .startsWith(this.typeahead)
-        ) {
-          inputs[candidateIndex]?.focus();
-          break;
-        }
-      }
-      return;
-    }
-    if (
-      !this.rangeSelect ||
-      !event.shiftKey ||
-      !['ArrowDown', 'ArrowUp'].includes(event.key)
-    )
-      return;
-    event.preventDefault();
-    if (this.rangeAnchor === undefined) this.rangeAnchor = option.value;
-    const direction = event.key === 'ArrowDown' ? 1 : -1;
-    const nextIndex = index + direction;
-    const next = this.flatten(this.visibleOptions(this.mappedOptions()))[
-      nextIndex
-    ];
-    if (next && !this.isDisabled(next)) {
-      this.toggle(next.value, true, true);
-      this.renderRoot
-        .querySelectorAll<HTMLInputElement>(
-          '[data-value-index] input[type="checkbox"]',
-        )
-        [nextIndex]?.focus();
-    }
-  }
-
-  private reorderOption(from: number, to: number): void {
-    const options = [...this.mappedOptions()];
-    if (
-      from < 0 ||
-      to < 0 ||
-      from >= options.length ||
-      to >= options.length ||
-      from === to
-    )
-      return;
-    const [moved] = options.splice(from, 1);
-    if (!moved) return;
-    options.splice(to, 0, moved);
-    this.options = options;
-    this.normalizeCache = undefined;
-    this.emit('checkbox-group-reorder', {
-      options,
-      moved: moved.value,
-      from,
-      to,
-    });
-    this.requestUpdate();
+    this.feature<typeof Navigation>('navigation')?.handle(
+      this,
+      event,
+      option,
+      index,
+      inputs,
+    );
   }
 
   private optionTemplate(
@@ -2062,7 +1955,8 @@ export class WarCheckboxGroup extends WarElement {
       @drop=${(event: DragEvent) => {
         if (!this.reorderable) return;
         event.preventDefault();
-        this.reorderOption(
+        this.feature<typeof Reorder>('reorder')?.reorder(
+          this,
           Number(event.dataTransfer?.getData('text/plain')),
           optionIndex,
         );
@@ -2084,16 +1978,14 @@ export class WarCheckboxGroup extends WarElement {
         @focusout=${this.handleTouched}
         @keydown=${(event: KeyboardEvent) => {
           if (
-            this.reorderable &&
-            event.altKey &&
-            ['ArrowUp', 'ArrowDown'].includes(event.key)
-          ) {
-            event.preventDefault();
-            this.reorderOption(
+            !this.reorderable ||
+            !this.feature<typeof Reorder>('reorder')?.altKey(
+              this,
+              event,
               optionIndex,
-              optionIndex + (event.key === 'ArrowUp' ? -1 : 1),
-            );
-          } else this.handleRangeKeydown(event, option, index);
+            )
+          )
+            this.handleRangeKeydown(event, option, index);
         }}
         @blur=${this.handleTouched}
         @click=${(event: MouseEvent) => {
