@@ -25,6 +25,7 @@ import {
   type WarSwitchState,
 } from './switch-state.js';
 import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
+import type * as Persistence from './features/persistence.js';
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 
 export type {
@@ -310,6 +311,14 @@ export class WarSwitch extends WarElement {
     shown: { state: true },
     pending: { state: true },
     announcement: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `switch/full` loads all. */
+  static override features = {
+    persistence: {
+      props: ['persistKey', 'syncTabs', 'conflictRule', 'failSafe'],
+      load: () => import('./features/persistence.js'),
+    },
   };
 
   static override styles: CSSResultGroup = [
@@ -819,7 +828,8 @@ export class WarSwitch extends WarElement {
   #busy = false;
   #queue: { checked: boolean; at: number }[] = [];
   #optimisticInfo: WarSwitchChangeDetail | undefined;
-  #restoring = false;
+  /** Set while a saved state is applied; read by the persistence feature. */
+  private restoring = false;
   #log: { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] = [];
   #stats = { changes: 0, pointer: 0, keyboard: 0, programmatic: 0, reset: 0, lastChangeAt: 0 };
   #remote: boolean | undefined;
@@ -1239,55 +1249,8 @@ export class WarSwitch extends WarElement {
     return this.msg('switchScheduledFor', { when: text });
   }
 
-  private stored(): { c: boolean; i: boolean; t: number } | undefined {
-    if (!this.persistKey) return undefined;
-    try {
-      const raw = localStorage.getItem(this.persistKey);
-      if (raw === null) return undefined;
-      const data = JSON.parse(raw) as { c?: unknown; i?: unknown; t?: unknown };
-      if (typeof data.c !== 'boolean') throw new Error('bad state');
-      return { c: data.c, i: data.i === true, t: Number(data.t) || 0 };
-    } catch {
-      if (this.failSafe) {
-        this.checked = this.failSafe === 'on';
-        this.emit('failsafe', { state: this.state });
-      }
-      return undefined;
-    }
-  }
-
-  private restore(): void {
-    const saved = this.stored();
-    if (!saved) return;
-    const useIt =
-      this.conflictRule === 'default'
-        ? false
-        : this.conflictRule === 'newest'
-          ? saved.t >= this.updatedAt
-          : true;
-    if (!useIt) return;
-    this.#restoring = true;
-    this.checked = saved.c;
-    this.indeterminate = saved.i;
-    this.#restoring = false;
-  }
-
-  private persist(): void {
-    if (!this.persistKey || this.#restoring) return;
-    try {
-      localStorage.setItem(
-        this.persistKey,
-        JSON.stringify({ c: this.checked, i: this.indeterminate, t: this.now() }),
-      );
-    } catch {
-      /* storage may be unavailable */
-    }
-  }
-
   private readonly onStorage = (event: StorageEvent): void => {
-    if (!this.syncTabs || !this.persistKey || event.key !== this.persistKey) return;
-    this.restore();
-    this.emit('tab-sync', { state: this.state });
+    this.feature<typeof Persistence>('persistence')?.onStorage(this, event);
   };
 
   private readonly onOnline = (): void => {
@@ -1415,7 +1378,7 @@ export class WarSwitch extends WarElement {
           if (this.state !== 'on') node.checked = false;
           node.requestUpdate();
         }
-    this.persist();
+    this.feature<typeof Persistence>('persistence')?.persist(this);
     if (this.offlineQueue && typeof navigator !== 'undefined' && navigator.onLine === false)
       this.#queue.push({ checked: this.checked, at: this.now() });
     if (this.autosave) {
@@ -2151,7 +2114,7 @@ export class WarSwitch extends WarElement {
     this.#scheme?.addEventListener?.('change', this.onScheme);
     this.adoptFallback();
     if (this.hasUpdated && this.resizeMode === 'auto') this.watchWidth();
-    this.restore();
+    this.feature<typeof Persistence>('persistence')?.restore(this);
     if (this.autosave) {
       try {
         const saved = localStorage.getItem(this.autosave);
@@ -2306,6 +2269,8 @@ export class WarSwitch extends WarElement {
           query !== '' && !(m.textContent ?? '').toLowerCase().includes(query),
         );
     }
+    if (changed.has('persistKey'))
+      this.feature<typeof Persistence>('persistence')?.restore(this);
     if (changed.has('schedule')) {
       clearTimeout(this.#scheduleTimer);
       const at = Date.parse(this.schedule);
