@@ -3,18 +3,14 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
-  TileCache,
   averageHash,
   cropRect,
   groupSimilar,
-  levelFor,
   pickMetadata,
   pixelText,
   readExif,
   slidesHtml,
   sniffFormat,
-  tileLevels,
-  visibleTiles,
   type WarImageMetadata,
   type WarSlideLayout,
   type WarTile,
@@ -110,6 +106,14 @@ const home: WarImageViewerView = {
  */
 export class WarImageViewer extends WarKitElement {
   static readonly suffix = 'image-viewer';
+
+  /** Loaded when one of their properties is set; `image-viewer/full` loads all. */
+  static override features = {
+    tiles: {
+      props: ['tiles'],
+      load: () => import('./features/tiles.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -409,7 +413,6 @@ export class WarImageViewer extends WarKitElement {
   declare private edited: { url: string; width: number; height: number } | null;
   declare private duplicateGroups: string[][] | null;
   declare private tileWindow: { level: number; tiles: WarTile[] } | null;
-  private readonly tileCache = new TileCache<string>(64);
   private metadataFor = '';
   /** Notes added by users, by image address. */
   declare notes: Record<string, WarImageViewerNote[]>;
@@ -983,49 +986,6 @@ export class WarImageViewer extends WarKitElement {
     };
   }
 
-  /** Tiles and level that cover what is on screen now. */
-  private updateTiles(): void {
-    const source = this.tiles;
-    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
-    if (!source || !stage) return;
-    const w = stage.clientWidth || this.hostWidth || 600;
-    const h = stage.clientHeight || 288;
-    const aspect = source.width / source.height;
-    const shownW = Math.min(w, h * aspect);
-    const shownH = shownW / aspect;
-    const z = this.zoom;
-    const win = {
-      x0: Math.max(0, 0.5 + (-w / 2 - this.view.x) / (z * shownW)),
-      x1: Math.min(1, 0.5 + (w / 2 - this.view.x) / (z * shownW)),
-      y0: Math.max(0, 0.5 + (-h / 2 - this.view.y) / (z * shownH)),
-      y1: Math.min(1, 0.5 + (h / 2 - this.view.y) / (z * shownH)),
-    };
-    const level = levelFor(source, shownW, z);
-    const last = tileLevels(source) - 1;
-    const wanted = [
-      ...visibleTiles(source, last, { x0: 0, y0: 0, x1: 1, y1: 1 }),
-      ...(level < last ? visibleTiles(source, level, win) : []),
-    ];
-    // Memory stays bounded: the cache keeps the most recent tile addresses only.
-    for (const tile of wanted) this.tileCache.set(tile.url, tile.url);
-    const next = { level, tiles: wanted.slice(0, 96) };
-    const same =
-      this.tileWindow?.level === level &&
-      this.tileWindow.tiles.map((t) => t.url).join() ===
-        next.tiles.map((t) => t.url).join();
-    if (same) return;
-    const changedLevel = this.tileWindow?.level !== level;
-    this.tileWindow = next;
-    if (changedLevel)
-      this.speak(
-        this.text('viewerTileLevel', {
-          zoom: z.toFixed(1),
-          level: last - level + 1,
-        }),
-        'minimal',
-      );
-  }
-
   /** Named combinations for screenshot and accessibility checks. */
   static readonly referenceStates: Record<string, Record<string, unknown>> = {
     default: {},
@@ -1182,7 +1142,6 @@ export class WarImageViewer extends WarKitElement {
       changed.has('hidePrivate')
     )
       void this.loadMetadata();
-    if (this.tiles) this.updateTiles();
     if (changed.has('playing') || changed.has('index')) {
       if (this.playing)
         this.later(
@@ -1335,7 +1294,7 @@ export class WarImageViewer extends WarKitElement {
       >
         ${
           this.tiles
-            ? this.renderTiles(this.tiles)
+            ? this.renderFeature('tiles')
             : src
               ? html`<img
                   part="image"
@@ -1467,41 +1426,6 @@ export class WarImageViewer extends WarKitElement {
         }}
       />
       ${(mark.comments ?? []).map((c) => html`<q>${this.isolate(c)}</q>`)}
-    </div>`;
-  }
-
-  private renderTiles(source: WarTileSource) {
-    const w = this.tileWindow;
-    return html`<div
-      class="tiles"
-      part="tiles"
-      role="img"
-      aria-label=${this.current?.alt ?? this.label ?? ''}
-      style=${styleMap({
-        aspectRatio: `${source.width} / ${source.height}`,
-        position: 'relative',
-        inlineSize: '100%',
-        maxBlockSize: '100%',
-        margin: 'auto',
-      })}
-    >
-      ${(w?.tiles ?? []).map(
-        (tile) =>
-          html`<img
-            data-level=${tile.level}
-            alt=""
-            draggable="false"
-            src=${tile.url}
-            style=${styleMap({
-              position: 'absolute',
-              left: `${tile.left * 100}%`,
-              top: `${tile.top * 100}%`,
-              width: `${tile.w * 100}%`,
-              height: `${tile.h * 100}%`,
-              imageRendering: this.rendering,
-            })}
-          />`,
-      )}
     </div>`;
   }
 
