@@ -47,6 +47,7 @@ public partial class WarSplitter : IAsyncDisposable
     [Parameter] public bool? KeyboardAvoidance { get; set; }
     [Parameter] public double? SafeAreaOffset { get; set; }
     [Parameter] public bool? ShowSize { get; set; }
+    [Parameter] public bool? Floated { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -125,6 +126,7 @@ public partial class WarSplitter : IAsyncDisposable
         ["keyboard-avoidance"] = KeyboardAvoidance,
         ["safe-area-offset"] = SafeAreaOffset,
         ["show-size"] = ShowSize,
+        ["floated"] = Floated,
         ["label"] = Label,
         ["locale"] = Locale,
         ["calendar"] = Calendar,
@@ -211,6 +213,7 @@ public partial class WarSplitter : IAsyncDisposable
             ["keyboardAvoidance"] = KeyboardAvoidance,
             ["safeAreaOffset"] = SafeAreaOffset,
             ["showSize"] = ShowSize,
+            ["floated"] = Floated,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

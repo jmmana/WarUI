@@ -416,6 +416,12 @@ type NativeElement = HTMLElement & {
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
   anchorKey?: WarDataViewKey | undefined;
+  searchDraft?: string;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
 };
 
 export interface WarDataViewProps extends Omit<
@@ -672,6 +678,12 @@ export interface WarDataViewProps extends Omit<
   | 'onQueryChange'
   | 'data'
   | 'anchorKey'
+  | 'searchDraft'
+  | 'serverFacets'
+  | 'activePresetId'
+  | 'presetError'
+  | 'presetSaving'
+  | 'facetTick'
 > {
   keyField?: string;
   keyFn?: WarDataViewKeyFn | undefined;
@@ -975,6 +987,12 @@ export interface WarDataViewProps extends Omit<
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
   anchorKey?: WarDataViewKey | undefined;
+  searchDraft?: string;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
 }
 
 export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
@@ -1232,6 +1250,12 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       onQueryChange,
       data,
       anchorKey,
+      searchDraft,
+      serverFacets,
+      activePresetId,
+      presetError,
+      presetSaving,
+      facetTick,
       ...attributes
     },
     ref,
@@ -1552,6 +1576,12 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (onQueryChange !== undefined) node.onQueryChange = onQueryChange;
       if (data !== undefined) node.data = data;
       if (anchorKey !== undefined) node.anchorKey = anchorKey;
+      if (searchDraft !== undefined) node.searchDraft = searchDraft;
+      if (serverFacets !== undefined) node.serverFacets = serverFacets;
+      if (activePresetId !== undefined) node.activePresetId = activePresetId;
+      if (presetError !== undefined) node.presetError = presetError;
+      if (presetSaving !== undefined) node.presetSaving = presetSaving;
+      if (facetTick !== undefined) node.facetTick = facetTick;
     });
 
     return createElement('war-data-view', { ...attributes, ref: element });

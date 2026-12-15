@@ -269,6 +269,12 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? OnQueryChange { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public JsonElement? AnchorKey { get; set; }
+    [Parameter] public string? SearchDraft { get; set; }
+    [Parameter] public JsonElement? ServerFacets { get; set; }
+    [Parameter] public string? ActivePresetId { get; set; }
+    [Parameter] public string? PresetError { get; set; }
+    [Parameter] public bool? PresetSaving { get; set; }
+    [Parameter] public double? FacetTick { get; set; }
 
 
 
@@ -367,6 +373,11 @@ public partial class WarDataView : IAsyncDisposable
         ["stripAtStart"] = StripAtStart,
         ["stripAtEnd"] = StripAtEnd,
         ["equal-height-rows"] = EqualHeightRows,
+        ["searchDraft"] = SearchDraft,
+        ["activePresetId"] = ActivePresetId,
+        ["presetError"] = PresetError,
+        ["presetSaving"] = PresetSaving,
+        ["facetTick"] = FacetTick,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -636,6 +647,12 @@ public partial class WarDataView : IAsyncDisposable
             ["onQueryChange"] = OnQueryChange,
             ["data"] = Data,
             ["anchorKey"] = AnchorKey,
+            ["searchDraft"] = SearchDraft,
+            ["serverFacets"] = ServerFacets,
+            ["activePresetId"] = ActivePresetId,
+            ["presetError"] = PresetError,
+            ["presetSaving"] = PresetSaving,
+            ["facetTick"] = FacetTick,
         });
     }
 

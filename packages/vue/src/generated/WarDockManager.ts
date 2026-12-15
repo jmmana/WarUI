@@ -33,7 +33,8 @@ type NativeElement = HTMLElement & {
   menuOpen?: string;
   maximizedId?: string;
   hotZone?: string;
-  overflowing?: Record<string, boolean>;
+  overflowing?: Record<string, boolean> | null;
+  floats?: boolean;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -102,7 +103,10 @@ export const WarDockManager = defineComponent({
     menuOpen: String,
     maximizedId: String,
     hotZone: String,
-    overflowing: { type: null as unknown as PropType<Record<string, boolean>> },
+    overflowing: {
+      type: null as unknown as PropType<Record<string, boolean> | null>,
+    },
+    floats: { type: Boolean, default: undefined },
     compact: { type: Boolean, default: undefined },
     label: String,
     locale: String,
@@ -219,6 +223,7 @@ export const WarDockManager = defineComponent({
         if (props.hotZone !== undefined) node.hotZone = props.hotZone;
         if (props.overflowing !== undefined)
           node.overflowing = props.overflowing;
+        if (props.floats !== undefined) node.floats = props.floats;
         if (props.compact !== undefined) node.compact = props.compact;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;

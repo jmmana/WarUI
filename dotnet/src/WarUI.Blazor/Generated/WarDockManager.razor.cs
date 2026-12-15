@@ -35,6 +35,7 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public string? MaximizedId { get; set; }
     [Parameter] public string? HotZone { get; set; }
     [Parameter] public JsonElement? Overflowing { get; set; }
+    [Parameter] public bool? Floats { get; set; }
     [Parameter] public bool? Compact { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -99,6 +100,7 @@ public partial class WarDockManager : IAsyncDisposable
         ["menuOpen"] = MenuOpen,
         ["maximizedId"] = MaximizedId,
         ["hotZone"] = HotZone,
+        ["floats"] = Floats,
         ["compact"] = Compact,
         ["label"] = Label,
         ["locale"] = Locale,
@@ -171,6 +173,7 @@ public partial class WarDockManager : IAsyncDisposable
             ["maximizedId"] = MaximizedId,
             ["hotZone"] = HotZone,
             ["overflowing"] = Overflowing,
+            ["floats"] = Floats,
             ["compact"] = Compact,
             ["label"] = Label,
             ["locale"] = Locale,

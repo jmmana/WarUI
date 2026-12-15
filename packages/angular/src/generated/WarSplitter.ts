@@ -46,6 +46,7 @@ type NativeElement = HTMLElement & {
   keyboardAvoidance?: boolean;
   safeAreaOffset?: number;
   showSize?: boolean;
+  floated?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -143,6 +144,7 @@ export class WarSplitter {
   readonly keyboardAvoidance = input<boolean>();
   readonly safeAreaOffset = input<number>();
   readonly showSize = input<boolean>();
+  readonly floated = input<boolean>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -265,6 +267,8 @@ export class WarSplitter {
       if (safeAreaOffset !== undefined) control.safeAreaOffset = safeAreaOffset;
       const showSize = this.showSize();
       if (showSize !== undefined) control.showSize = showSize;
+      const floated = this.floated();
+      if (floated !== undefined) control.floated = floated;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();
