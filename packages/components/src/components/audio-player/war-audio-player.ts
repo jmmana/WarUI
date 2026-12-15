@@ -34,6 +34,7 @@ const peakCache = new Map<string, number[]>();
 const localBus = new Map<string, Set<(m: { type?: string; id?: string; at?: number }) => void>>();
 let syncSeq = 0;
 let shared: { ctx: AudioContext; users: number } | undefined;
+const emptyArr: readonly never[] = [];
 
 type Spec = Record<string, { type?: unknown; attribute?: string | false; reflect?: boolean }>;
 const kebab = (n: string) => n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
@@ -102,6 +103,27 @@ export class WarAudioPlayer extends WarKitElement {
   static readonly suffix = 'audio-player';
   static override styles = [WarKitElement.styles as never, audioPlayerStyles];
   static testMode = false;
+
+  /** Loaded when one of their properties is set; `audio-player/full` loads all. */
+  static override features = {
+    transcript: {
+      props: [
+        'transcriptSrc',
+        'cues',
+        'showTranscript',
+        'autoScrollTranscript',
+        'searchableTranscript',
+        'showCaptions',
+        'wordHighlight',
+        'tracks',
+        'activeTrackLang',
+        'showSpeakers',
+        'speakerFilter',
+        'showTranscriptExport',
+      ],
+      load: () => import('./features/transcript.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -342,18 +364,18 @@ export class WarAudioPlayer extends WarKitElement {
       timeDisplayMode: 'elapsed-total', loop: 'none', loopStart: -1, loopEnd: -1, autoplay: false,
       autoplayPolicy: 'muted-fallback', preload: 'metadata', lazyLoad: false, exclusivePlayback: true,
       playbackGroup: 'default', storageKey: '', persistPosition: true, persistSettings: true, visualizer: 'bar',
-      peaks: [], barWidth: 3, barGap: 2, barRadius: 2, barAlign: 'center', autoGeneratePeaks: true, peakSamples: 120,
+      peaks: emptyArr, barWidth: 3, barGap: 2, barRadius: 2, barAlign: 'center', autoGeneratePeaks: true, peakSamples: 120,
       fftSize: 256, smoothingTimeConstant: 0.8, strokeWidth: 2, liveMode: false, stereoChannels: false,
-      showLevelMeter: false, clipThresholdDb: -0.5, annotations: [], zoomLevel: 1, autoScrollZoom: true,
-      respectReducedMotion: true, chapters: [], showChapterTicks: true, showChapterList: false, transcriptSrc: '',
-      cues: [], showTranscript: false, autoScrollTranscript: true, searchableTranscript: true, showCaptions: false,
-      wordHighlight: true, tracks: [], activeTrackLang: '', showSpeakers: true, speakerFilter: '', syncUrlParam: '',
-      bookmarks: [], showTranscriptExport: false, audioDescriptionSrc: '', audioDescriptionActive: false,
+      showLevelMeter: false, clipThresholdDb: -0.5, annotations: emptyArr, zoomLevel: 1, autoScrollZoom: true,
+      respectReducedMotion: true, chapters: emptyArr, showChapterTicks: true, showChapterList: false, transcriptSrc: '',
+      cues: emptyArr, showTranscript: false, autoScrollTranscript: true, searchableTranscript: true, showCaptions: false,
+      wordHighlight: true, tracks: emptyArr, activeTrackLang: '', showSpeakers: true, speakerFilter: '', syncUrlParam: '',
+      bookmarks: emptyArr, showTranscriptExport: false, audioDescriptionSrc: '', audioDescriptionActive: false,
       enableMediaSession: true, trackTitle: '', artist: '', album: '', artwork: '', artworkAlt: '',
-      artworkShape: 'rounded', spinArtwork: false, badge: '', marqueeTitle: false, playlist: [],
+      artworkShape: 'rounded', spinArtwork: false, badge: '', marqueeTitle: false, playlist: emptyArr,
       activeTrackIndex: 0, shuffle: false, reorderableQueue: false, gapless: true, crossfadeDuration: 0,
       isLive: false, liveEdgeTolerance: 3, activeCodec: '', downloadFilename: '', showSleepTimer: false,
-      sleepTimerMinutes: 0, eqPreset: 'flat', eqBands: [], showEq: false, onRefreshSource: null,
+      sleepTimerMinutes: 0, eqPreset: 'flat', eqBands: emptyArr, showEq: false, onRefreshSource: null,
       autoRetryCount: 1, clipMode: false, clipStart: 0, clipEnd: 0, minClipDuration: 1, maxClipDuration: 0,
       searchablePlaylist: false, showTrackFavorites: false, variant: 'standard', expanded: true,
       dismissible: false, voiceNote: false, unplayed: false, ambientBackdrop: false, showShortcutsHelp: false,
@@ -1757,18 +1779,9 @@ export class WarAudioPlayer extends WarKitElement {
     </div>`;
   }
   private renderPanels(): TemplateResult {
-    const cues = this.visibleCues;
-    return html`${this.showCaptions && this.caption ? html`<div class="captions" part="captions" lang=${this.activeTrackLang || nothing}>${this.caption}</div>` : nothing}
+    return html`${this.renderFeature('transcript')}
       ${this.menu === 'chapters' ? html`<ul class="menu" part="chapter-list" role="menu">${this.chapters.map((c, i) => html`<li role="none"><button type="button" role="menuitem" ?aria-current=${i === this.chapterIndex} @click=${() => (this.goToChapter(i), (this.menu = ''))}>${c.title}</button></li>`)}</ul>` : nothing}
       ${this.showShortcutsHelp ? html`<div class="help" part="help" role="dialog" aria-label=${this.lbl('shortcuts')}><dl>${audioPlayerShortcuts.map(([k, v]) => html`<dt>${k === ' ' ? this.lbl('space') : k}</dt><dd>${this.lbl(v)}</dd>`)}</dl><span class="mod">${this.lbl(/Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl')}</span></div>` : nothing}
-      ${this.showTranscript
-        ? html`<div class="transcript" part="transcript" lang=${this.activeTrackLang || nothing} role="region" aria-label=${this.lbl('transcript')}>
-            ${this.searchableTranscript ? html`<input type="search" aria-label="Search transcript" .value=${this.searchQuery} @input=${(e: Event) => this.searchTranscript((e.target as HTMLInputElement).value)} />` : nothing}
-            ${this.showTranscriptExport ? html`<button type="button" class="export" @click=${() => void this.copyTranscript()}>Copy</button>` : nothing}
-            ${this.showSpeakers && this.speakers.length ? html`<select class="speakers" aria-label="Speaker" @change=${(e: Event) => this.setSpeakerFilter((e.target as HTMLSelectElement).value)}><option value="">All</option>${this.speakers.map((s) => html`<option value=${s}>${s}</option>`)}</select>` : nothing}
-            <ol>${cues.map((c) => html`<li data-active=${this.cues.indexOf(c) === this.cueIndex} data-hit=${this.searchHits.includes(this.cues.indexOf(c))}><button type="button" @click=${() => this.seek(c.start)}>${this.showSpeakers && c.speaker ? html`<b>${c.speaker}</b> ` : nothing}${this.wordHighlight && c.words && this.cues.indexOf(c) === this.cueIndex ? c.words.map((w, i) => html`<span class=${i === this.activeWord ? 'word on' : 'word'}>${w.text} </span>`) : this.bdi(c.text)}</button></li>`)}</ol>
-          </div>`
-        : nothing}
       ${this.playlist.length > 1
         ? html`<div class="queue" part="queue">
             ${this.searchablePlaylist ? html`<input type="search" aria-label="Search queue" .value=${this.queueFilter} @input=${(e: Event) => this.setQueueFilter((e.target as HTMLInputElement).value)} />` : nothing}
