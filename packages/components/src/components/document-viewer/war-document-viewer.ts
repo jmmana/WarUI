@@ -10,13 +10,12 @@ import { WarElement } from '../../base/war-element.js';
 import { createBuiltInDecoders } from './viewer-decoders.js';
 import {
   createConverterDecoder,
-  WarDocumentViewerWorkerPool,
+  type WarDocumentViewerWorkerPool,
   type WorkerLike,
 } from './viewer-extend.js';
 import {
   checkPolicy,
   decideFormat,
-  runDecoderConformance,
   WarDocumentViewerDiagnostics,
   WarDocumentViewerRegistry,
   withDecodeTimeout,
@@ -154,6 +153,14 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  */
 export class WarDocumentViewer extends WarElement {
   static override styles = [WarElement.styles, viewerStyles];
+
+  /** Loaded when one of their properties is set; `document-viewer/full` loads all. */
+  static override features = {
+    password: {
+      props: ['passwordPrompt', 'passwordProvider', 'passwordPromptTemplate'],
+      load: () => import('./features/password.js'),
+    },
+  };
   static override properties: PropertyDeclarations = {
     source: { attribute: false },
     sourceEncoding: { attribute: 'source-encoding' },
@@ -1021,10 +1028,11 @@ export class WarDocumentViewer extends WarElement {
   }
 
   /** Runs the conformance checks on a decoder. */
-  runConformance(
+  async runConformance(
     decoder: WarDocumentViewerDecoder,
     fixtures: { valid: Uint8Array; corrupt: Uint8Array },
   ): Promise<WarDocumentViewerConformanceResult[]> {
+    const { runDecoderConformance } = await import('./viewer-formats.js');
     return runDecoderConformance(decoder, fixtures);
   }
 
@@ -1123,10 +1131,15 @@ export class WarDocumentViewer extends WarElement {
       this.worker?.enabled &&
       typeof Worker !== 'undefined'
     ) {
-      this.#pool ??= new WarDocumentViewerWorkerPool(
-        (url) => new Worker(url) as unknown as WorkerLike,
-        Math.max(1, this.worker.poolSize ?? 2),
-      );
+      if (!this.#pool) {
+        const { WarDocumentViewerWorkerPool } = await import(
+          './viewer-extend.js'
+        );
+        this.#pool = new WarDocumentViewerWorkerPool(
+          (url) => new Worker(url) as unknown as WorkerLike,
+          Math.max(1, this.worker.poolSize ?? 2),
+        );
+      }
       try {
         prepared = await this.#pool.run(decoder.workerUrl, {
           bytes: bytes.slice(),
@@ -1481,48 +1494,28 @@ export class WarDocumentViewer extends WarElement {
     </div>`;
   }
 
-  #renderPassword(): WarDocumentViewerTemplateResult {
-    const request = this.passwordPrompt;
-    if (!request) return html``;
-    const submit = (value: string): void => this.#passwordResolve?.(value);
-    const cancel = (): void => this.cancelLoad();
-    if (this.passwordPromptTemplate)
-      return this.passwordPromptTemplate({ ...request, submit, cancel });
-    return html`<form
-      class="overlay password"
-      part="password"
-      role="dialog"
-      aria-label="Password required"
-      @submit=${(event: Event) => {
-        event.preventDefault();
-        const input = (event.target as HTMLFormElement).elements.namedItem(
-          'password',
-        ) as HTMLInputElement;
-        submit(input.value);
-      }}
-    >
-      <p>This document is password protected.</p>
-      ${
-        request.reason === 'incorrect'
-          ? html`<p class="error" role="alert">
-              Incorrect password (attempt
-              ${request.attempt - 1}${
-                this.maxPasswordAttempts
-                  ? ` of ${this.maxPasswordAttempts}`
-                  : ''
-              })
-            </p>`
-          : nothing
-      }
-      <input
-        name="password"
-        type="password"
-        autocomplete="off"
-        aria-label="Password"
-      />
-      <button type="submit">Open</button>
-      <button type="button" @click=${cancel}>Cancel</button>
-    </form>`;
+  protected resolvePassword(value: string | null): void {
+    this.#passwordResolve?.(value);
+  }
+
+  protected message(error: WarDocumentViewerError): string {
+    return this.#message(error);
+  }
+
+  protected templateContext(): WarDocumentViewerTemplateContext {
+    return this.#context();
+  }
+
+  protected get lastBytes(): Uint8Array | null {
+    return this.#lastBytes;
+  }
+
+  protected get lastFacts(): {
+    fileName: string;
+    mimeType: string;
+    format?: string;
+  } {
+    return this.#lastFacts;
   }
 
   protected override render(): WarDocumentViewerTemplateResult {
@@ -1590,7 +1583,7 @@ export class WarDocumentViewer extends WarElement {
           : nothing
       }
       ${state === 'loading' ? this.#renderLoading() : nothing}
-      ${state === 'password' ? this.#renderPassword() : nothing}
+      ${state === 'password' ? this.renderFeature('password') : nothing}
       ${state === 'error' ? this.#renderError() : nothing}
       ${
         this.dragging
