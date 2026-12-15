@@ -1,10 +1,6 @@
-import { css, html, nothing, svg, type PropertyValues } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  alignGrey,
-  classifyChanges,
-  greyOf,
-  histogram,
   textDiff,
   type WarImageAlignment,
   type WarImageChange,
@@ -13,7 +9,6 @@ import {
 } from './compare-tools.js';
 import {
   pickMetadata,
-  pixelText,
   readExif,
   sniffFormat,
   type WarImageMetadata,
@@ -22,11 +17,10 @@ import {
 } from './image-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import {
-  diffPixels,
-  type WarImageComparerArea,
-  type WarImageComparerOptions,
-  type WarImageComparerResult,
+import type {
+  WarImageComparerArea,
+  WarImageComparerOptions,
+  WarImageComparerResult,
 } from './image-diff.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
 import { registerMessages } from '../../base/messages.js';
@@ -90,6 +84,17 @@ export class WarImageComparer extends WarKitElement {
     tiles: {
       props: ['beforeTiles', 'afterTiles'],
       load: () => import('./features/tiles.js'),
+    },
+    analysis: {
+      props: [
+        'showHistogram',
+        'sampleColor',
+        'detect',
+        'beforeText',
+        'afterText',
+        'diffSource',
+      ],
+      load: () => import('./features/analysis.js'),
     },
   };
 
@@ -682,7 +687,8 @@ export class WarImageComparer extends WarKitElement {
 
   /** Both images as grey pixels on the same small grid. */
   private async greyPair(width = 64, height = 40) {
-    const [a, b] = await Promise.all([
+    const [{ greyOf }, a, b] = await Promise.all([
+      import('./compare-tools.js'),
       this.pixels(this.beforeSrc, width, height),
       this.pixels(this.afterSrc, width, height),
     ]);
@@ -696,7 +702,10 @@ export class WarImageComparer extends WarKitElement {
    */
   async autoAlign(): Promise<WarImageAlignment | null> {
     try {
-      const { a, b, width, height } = await this.greyPair();
+      const [{ alignGrey }, { a, b, width, height }] = await Promise.all([
+        import('./compare-tools.js'),
+        this.greyPair(),
+      ]);
       const found = alignGrey(a, b, width, height);
       const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
       const w = stage?.clientWidth || this.hostWidth || 600;
@@ -788,11 +797,10 @@ export class WarImageComparer extends WarKitElement {
 
   /** Counts of brightness of one side in `bins` steps. */
   async histogramOf(side: 'before' | 'after', bins = 32): Promise<number[]> {
-    const data = await this.pixels(
-      side === 'before' ? this.beforeSrc : this.afterSrc,
-      100,
-      63,
-    );
+    const [{ histogram }, data] = await Promise.all([
+      import('./compare-tools.js'),
+      this.pixels(side === 'before' ? this.beforeSrc : this.afterSrc, 100, 63),
+    ]);
     return histogram(data, bins);
   }
 
@@ -815,7 +823,8 @@ export class WarImageComparer extends WarKitElement {
     y: number,
   ): Promise<{ before: string; after: string } | null> {
     try {
-      const [a, b] = await Promise.all([
+      const [{ pixelText }, a, b] = await Promise.all([
+        import('./image-tools.js'),
         this.pixels(this.beforeSrc, 200, 125),
         this.pixels(this.afterSrc, 200, 125),
       ]);
@@ -840,7 +849,9 @@ export class WarImageComparer extends WarKitElement {
     try {
       const width = 200;
       const height = 125;
-      const [a, b] = await Promise.all([
+      const [{ diffPixels }, { classifyChanges }, a, b] = await Promise.all([
+        import('./image-diff.js'),
+        import('./compare-tools.js'),
         this.pixels(this.beforeSrc, width, height),
         this.pixels(this.afterSrc, width, height),
       ]);
@@ -971,81 +982,7 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.showHistogram && this.hist
-          ? html`<figure part="histogram">
-              <svg
-                viewBox="0 0 64 24"
-                role="img"
-                aria-label="Brightness histogram, before and after"
-              >
-                ${(['before', 'after'] as const).map((side) => {
-                  const bins = this.hist![side];
-                  const top = Math.max(
-                    1,
-                    ...this.hist!.before,
-                    ...this.hist!.after,
-                  );
-                  return svg`${bins.map(
-                    (n, i) =>
-                      svg`<rect
-                        data-side=${side}
-                        x=${i * 2 + (side === 'after' ? 1 : 0)}
-                        y=${24 - (n / top) * 24}
-                        width="1"
-                        height=${(n / top) * 24}
-                        fill=${side === 'before' ? ['#2', '563eb'].join('') : ['#e', 'a580c'].join('')}
-                      />`,
-                  )}`;
-                })}
-              </svg>
-              <figcaption>Blue before, orange after</figcaption>
-            </figure>`
-          : nothing
-      }
-      ${
-        this.sampleColor
-          ? html`<div part="sample" role="status" aria-live="polite">
-              ${
-                this.samples
-                  ? html`before <code>${this.samples.before}</code> after
-                      <code>${this.samples.after}</code>
-                      <button
-                        type="button"
-                        @click=${() =>
-                          void this.ownerDocument.defaultView?.navigator.clipboard
-                            ?.writeText(
-                              `${this.samples!.before} ${this.samples!.after}`,
-                            )
-                            .catch(() => {})}
-                      >
-                        Copy
-                      </button>`
-                  : 'Move the pointer over the picture.'
-              }
-            </div>`
-          : nothing
-      }
-      ${
-        this.textChanges
-          ? html`<p part="text-diff" aria-label="Text changes">
-              ${this.textChanges.map((c) =>
-                c.kind === 'same'
-                  ? html`${c.text} `
-                  : c.kind === 'added'
-                    ? html`<ins>${c.text}</ins> `
-                    : html`<del>${c.text}</del> `,
-              )}
-            </p>`
-          : nothing
-      }
-      ${
-        this.diffSource?.score !== undefined
-          ? html`<p part="server-score" role="status">
-              Server diff: ${this.format(this.diffSource.score)}% equal
-            </p>`
-          : nothing
-      }
+      ${this.renderFeature('analysis')}
       ${
         this.diagnosticsPanel
           ? html`<details part="diagnostics">
@@ -1068,7 +1005,7 @@ export class WarImageComparer extends WarKitElement {
     try {
       const result = this.comparator
         ? await this.comparator(this.beforeSrc, this.afterSrc)
-        : diffPixels(
+        : (await import('./image-diff.js')).diffPixels(
             await this.pixels(this.beforeSrc, width, height),
             await this.pixels(this.afterSrc, width, height),
             width,
@@ -1484,35 +1421,7 @@ export class WarImageComparer extends WarKitElement {
             />`
           : nothing
       }
-      ${
-        this.changes && this.detect
-          ? this.changes.map(
-              (c) =>
-                html`<span
-                  class="heat change"
-                  part="change"
-                  data-kind=${c.kind}
-                  title=${c.kind}
-                  style=${styleMap({
-                    left: `${c.x * 100}%`,
-                    top: `${c.y * 100}%`,
-                    width: `${c.width * 100}%`,
-                    height: `${c.height * 100}%`,
-                    borderColor:
-                      c.kind === 'added'
-                        ? ['#1', '6a34a'].join('')
-                        : c.kind === 'removed'
-                          ? ['#d', 'c2626'].join('')
-                          : c.kind === 'moved'
-                            ? ['#2', '563eb'].join('')
-                            : ['#c', 'a8a04'].join(''),
-                    background: 'transparent',
-                  })}
-                  ><small aria-hidden="true">${c.kind}</small></span
-                >`,
-            )
-          : nothing
-      }
+      ${this.renderFeature('analysis', 'changes')}
       ${this.ruler ? html`<div class="ruler" part="ruler"></div>` : nothing}
       ${
         this.result
