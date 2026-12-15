@@ -795,6 +795,10 @@ export class WarSlider extends WarElement {
       props: { presets: null },
       load: () => import('./features/presets.js'),
     },
+    keyboardAlternatives: {
+      props: { keyboardAlternatives: false, showKeymap: false },
+      load: () => import('./features/keyboard-alternatives.js'),
+    },
   };
 
   static override properties = {
@@ -13924,145 +13928,18 @@ export class WarSlider extends WarElement {
             </p>`
           : nothing}
 
-        ${this.keyboardAlternatives
-          ? html`<div
-              class="keyboard-alternatives"
-              part="keyboard-alternatives"
-              role="group"
-              aria-label=${accessibleName}
-            >
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-min"
-                ?disabled=${decDisabled}
-                @click=${() => {
-                  this.applyRawChange(min, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderAltJumpMin')}
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-decrement"
-                aria-label=${this.message('sliderDecrease')}
-                ?disabled=${decDisabled}
-                @click=${() => {
-                  this.applyRawChange(this.internalRaw - this.effectiveStep, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderDecrease')}
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-increment"
-                aria-label=${this.message('sliderIncrease')}
-                ?disabled=${incDisabled}
-                @click=${() => {
-                  this.applyRawChange(this.internalRaw + this.effectiveStep, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderIncrease')}
-              </button>
-              <button
-                type="button"
-                class="action-btn"
-                part="alt-max"
-                ?disabled=${incDisabled}
-                @click=${() => {
-                  this.applyRawChange(max, {
-                    programmatic: false,
-                    source: 'user',
-                    cause: 'button',
-                    emitInput: true,
-                    emitChange: true,
-                  });
-                  this.enqueueAnnouncement('value', this.getFormattedValue(true));
-                }}
-              >
-                ${this.message('sliderAltJumpMax')}
-              </button>
-              ${this.holdToFill
-                ? html`<button
-                    type="button"
-                    class="action-btn"
-                    part="alt-hold-confirm"
-                    ?disabled=${this.isInteractionLocked}
-                    @click=${() => {
-                      this.applyRawChange(max, {
-                        programmatic: false,
-                        source: 'user',
-                        cause: 'hold',
-                        emitInput: true,
-                        emitChange: true,
-                      });
-                      this.enqueueAnnouncement(
-                        'status',
-                        this.message('sliderHoldComplete', {
-                          value: this.getFormattedValue(true),
-                        }),
-                      );
-                    }}
-                  >
-                    ${this.message('sliderAltHoldConfirm')}
-                  </button>`
-                : nothing}
-              ${this.effectiveTooltipMode !== 'never'
-                ? html`<button
-                    type="button"
-                    class="action-btn"
-                    part="alt-tooltip"
-                    aria-pressed=${showBubble ? 'true' : 'false'}
-                    ?disabled=${this.disabled}
-                    @click=${() => this.toggleTooltipByKey()}
-                  >
-                    ${this.message('sliderAltTooltip')}
-                  </button>`
-                : nothing}
-            </div>`
-          : nothing}
-
-        ${this.showKeymap
-          ? html`<div
-              class="keymap-panel"
-              part="keymap"
-              id=${this.keymapId}
-              role="region"
-              aria-label=${this.message('sliderKeymapTitle')}
-            >
-              <p class="keymap-title">${this.message('sliderKeymapTitle')}</p>
-              <ul class="keymap-list">
-                ${keymapEntries.map(
-                  (entry) => html`<li class="keymap-item">
-                    <kbd class="keymap-key">${entry.key}</kbd>
-                    <span>${entry.description}</span>
-                  </li>`,
-                )}
-              </ul>
-            </div>`
+        ${this.keyboardAlternatives || this.showKeymap
+          ? (this.feature<
+              typeof import('./features/keyboard-alternatives.js')
+            >('keyboardAlternatives')?.renderKeyboardAlternatives(this, {
+              accessibleName,
+              min,
+              max,
+              decDisabled,
+              incDisabled,
+              showBubble,
+              keymapEntries,
+            }) ?? nothing)
           : nothing}
 
         ${textAlternativeContent
