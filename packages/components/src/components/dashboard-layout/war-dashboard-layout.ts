@@ -43,12 +43,10 @@ registerMessages('dashboard-layout', 'en', dashboardLayoutMessages);
 
 export type WarDashboardBreakpoint = (typeof defaultBreakpoints)[number];
 export type WarDashboardReflowStrategy = ReflowStrategy;
-import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dashboardStyles } from './dashboard-styles.js';
 import type * as Pointer from './features/pointer.js';
-import type * as Theming from './features/theming.js';
 
 export interface DashboardItem extends LayoutItem, SizeConstraints {
   title?: string;
@@ -266,10 +264,6 @@ export class WarDashboardLayout extends WarKitElement {
     hidden: {
       props: { hiddenPanelAccess: false, opened: '' },
       load: () => import('./features/hidden.js'),
-    },
-    theming: {
-      props: [] as string[],
-      load: () => import('./features/theming.js'),
     },
   };
 
@@ -842,18 +836,37 @@ export class WarDashboardLayout extends WarKitElement {
     ];
   }
 
-  /** Switches theme and tells listeners; loads the theming feature on first use. */
-  async setTheme(
-    name: 'auto' | 'light' | 'dark' | 'high-contrast',
-  ): Promise<void> {
-    const theming = await loadFeature<typeof Theming>(this, 'theming');
-    theming?.setTheme(this, name);
+  /** Switches theme and tells listeners. */
+  setTheme(name: 'auto' | 'light' | 'dark' | 'high-contrast'): void {
+    const previous = this.theme;
+    this.theme = name;
+    this.send('theme-change', { theme: name, previous, source: 'api' });
   }
 
-  /** Reads the dashboard tokens; loads the theming feature on first use. */
-  async getTokens(): Promise<Record<string, string>> {
-    const theming = await loadFeature<typeof Theming>(this, 'theming');
-    return theming ? theming.getTokens(this) : {};
+  getTokens(): Record<string, string> {
+    const style = this.ownerDocument.defaultView?.getComputedStyle(this);
+    const names = [
+      'gap-column',
+      'gap-row',
+      'tile-bg',
+      'tile-border',
+      'radius-tile',
+      'header-height',
+      'handle-size',
+      'placeholder-bg',
+      'focus-color',
+      'focus-width',
+      'duration-reflow',
+      'easing',
+      'density-scale',
+      'tile-padding',
+    ];
+    return Object.fromEntries(
+      names.map((name) => [
+        `--war-dash-${name}`,
+        style?.getPropertyValue(`--war-dash-${name}`).trim() ?? '',
+      ]),
+    );
   }
 
   openHiddenPanel(id: string): void {
