@@ -62,7 +62,8 @@ import {
   type TreeExportScope,
   type TreeIoProps,
 } from './tree-io.js';
-import { TreeImport, type TreeImportOptions } from './tree-import.js';
+import type { TreeImportOptions } from './features/importing.js';
+import { provideFeature } from '../../base/features.js';
 import { TreePrint, type TreePrintOptions } from './tree-print.js';
 import {
   TreeState,
@@ -205,6 +206,10 @@ export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = {
+    importing: {
+      props: ['importOptions'],
+      load: () => import('./features/importing.js'),
+    },
     print: {
       props: ['printOptions'],
       load: () => import('./features/print.js'),
@@ -287,7 +292,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeAliases.properties,
     ...TreeRenderers.properties,
     ...TreeIo.properties,
-    ...TreeImport.properties,
+    importOptions: { attribute: false },
     ...TreePrint.properties,
     ...TreeState.properties,
     totalRootCount: { attribute: 'total-root-count', type: Number },
@@ -337,7 +342,9 @@ export class WarTreeGrid extends WarElement {
   readonly renderers: TreeRenderers;
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
-  readonly importer: TreeImport;
+  get importer() {
+    return this.feature<typeof import('./features/importing.js')>('importing')?.get(this);
+  }
   readonly printer: TreePrint;
   readonly viewState: TreeState;
   private bodyScroll = 0;
@@ -399,7 +406,6 @@ export class WarTreeGrid extends WarElement {
     this.renderers = new TreeRenderers(this);
     this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
-    this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
     this.viewState = new TreeState(this);
   }
@@ -791,23 +797,31 @@ export class WarTreeGrid extends WarElement {
   registerExportAdapter(format: string, adapter: TreeExportAdapter): void {
     this.io.registerExportAdapter(format, adapter);
   }
-  importJson(source: unknown, options?: TreeImportOptions) {
-    return this.importer.importJson(source, options);
+  private async loadImporter() {
+    const module = await import('./features/importing.js');
+    provideFeature(WarTreeGrid.features.importing, module);
+    return module.get(this);
   }
-  importCsv(source: string, options?: TreeImportOptions) {
-    return this.importer.importCsv(source, options);
+  async importJson(source: unknown, options?: TreeImportOptions) {
+    return (await this.loadImporter()).importJson(source, options);
   }
-  importPreview(
+  async importCsv(source: string, options?: TreeImportOptions) {
+    return (await this.loadImporter()).importCsv(source, options);
+  }
+  async importPreview(
     source: string,
     options?: TreeImportOptions & { format?: 'csv' | 'json' },
   ) {
-    return this.importer.importPreview(source, options);
+    return (await this.loadImporter()).importPreview(source, options);
   }
   getImportReport(page?: { page?: number; pageSize?: number }) {
-    return this.importer.getImportReport(page);
+    return this.importer?.getImportReport(page) ?? {
+      inserted: 0, updated: 0, skipped: 0, errors: 0, total: 0, pages: 1,
+      page: page?.page ?? 0, issues: [],
+    };
   }
   exportImportReportCsv(): string {
-    return this.importer.exportImportReportCsv();
+    return this.importer?.exportImportReportCsv() ?? 'line,field,value,code,message';
   }
   print(options?: TreePrintOptions) {
     return this.printer.print(options);
