@@ -1,5 +1,6 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -13,6 +14,8 @@ import {
 } from './splitter-model.js';
 import { splitterStyles } from './splitter-styles.js';
 import type * as Dnd from './features/dnd.js';
+import type * as Floating from './features/floating.js';
+import type * as History from './features/history.js';
 import { en as splitterMessages } from '@warlockcode/warui-core/i18n/messages/splitter';
 import { registerMessages } from '../../base/messages.js';
 
@@ -110,6 +113,10 @@ export class WarSplitter extends WarKitElement {
     floating: {
       props: { floatable: false, floated: false },
       load: () => import('./features/floating.js'),
+    },
+    history: {
+      props: [] as string[],
+      load: () => import('./features/history.js'),
     },
   };
 
@@ -617,18 +624,16 @@ export class WarSplitter extends WarKitElement {
     return this.redoStack.length > 0;
   }
 
-  undo(): boolean {
-    const layout = this.undoStack.pop();
-    if (!layout) return false;
-    this.redoStack.push(this.getLayout());
-    return this.setLayout(layout, 'undo');
+  /** Undoes the last layout change; loads the history feature on first use. */
+  async undo(): Promise<boolean> {
+    const history = await loadFeature<typeof History>(this, 'history');
+    return history ? history.undo(this) : false;
   }
 
-  redo(): boolean {
-    const layout = this.redoStack.pop();
-    if (!layout) return false;
-    this.undoStack.push(this.getLayout());
-    return this.setLayout(layout, 'undo');
+  /** Redoes the last undone change; loads the history feature on first use. */
+  async redo(): Promise<boolean> {
+    const history = await loadFeature<typeof History>(this, 'history');
+    return history ? history.redo(this) : false;
   }
 
   /** Moves focus into a pane. */
@@ -1281,7 +1286,7 @@ export class WarSplitter extends WarKitElement {
                   ? html`<button
                       type="button"
                       aria-label=${this.text('splitterFloat', { name })}
-                      @click=${() => this.float(item.key)}
+                      @click=${() => void this.float(item.key)}
                     >
                       ⇱
                     </button>`
@@ -1346,47 +1351,13 @@ export class WarSplitter extends WarKitElement {
    * Docks `key` on `target`. `start` and `end` put it before or after the
    * target as its own pane, `tab` stacks it behind the target.
    */
-  dock(key: number, target: number, zone: 'start' | 'end' | 'tab'): boolean {
-    if (key === target || !this.items[key] || !this.items[target]) return false;
-    this.floats.delete(key);
-    let done: boolean;
-    if (zone === 'tab') {
-      this.checkpoint();
-      const group = this.stacks.find((g) => g.includes(target)) ?? [target];
-      if (!this.stacks.includes(group)) this.stacks.push(group);
-      for (const other of this.stacks)
-        if (other !== group && other.includes(key))
-          other.splice(other.indexOf(key), 1);
-      if (!group.includes(key)) group.push(key);
-      done = this.setLayout({
-        hidden: [
-          ...[...this.closed].filter((k) => !group.includes(k)),
-          ...group.filter((k) => k !== target),
-        ],
-      });
-    } else {
-      this.leaveStack(key);
-      const rest = this.order.filter((k) => k !== key);
-      const to = rest.indexOf(target) + (zone === 'end' ? 1 : 0);
-      this.checkpoint();
-      const order = [...rest];
-      order.splice(to, 0, key);
-      done = this.setLayout({
-        order,
-        hidden: [...this.closed].filter((k) => k !== key),
-      });
-    }
-    if (done) {
-      this.send('dock', { pane: key, target, zone, order: [...this.order] });
-      this.speak(
-        this.text('splitterDocked', {
-          name: this.paneName(key),
-          target: this.paneName(target),
-        }),
-      );
-    }
-    this.requestUpdate();
-    return done;
+  async dock(
+    key: number,
+    target: number,
+    zone: 'start' | 'end' | 'tab',
+  ): Promise<boolean> {
+    const dnd = await loadFeature<typeof Dnd>(this, 'dnd');
+    return dnd ? dnd.dock(this, key, target, zone) : false;
   }
 
   private leaveStack(key: number): void {
@@ -1418,19 +1389,15 @@ export class WarSplitter extends WarKitElement {
   }
 
   /** Detaches a pane into a floating window that keeps its position. */
-  float(key: number, x = 24, y = 24): boolean {
-    if (!this.items[key] || this.floats.has(key)) return false;
-    const at = this.order.indexOf(key);
-    this.leaveStack(key);
-    this.checkpoint();
-    const done = this.setLayout({ hidden: [...this.closed, key] });
-    if (!done) return false;
-    this.floats.set(key, { x, y, at });
-    this.floated = true;
-    this.send('float', { pane: key, floating: true, x, y });
-    this.speak(this.text('splitterFloated', { name: this.paneName(key) }));
-    this.requestUpdate();
-    return true;
+  async float(key: number, x = 24, y = 24): Promise<boolean> {
+    const floating = await loadFeature<typeof Floating>(this, 'floating');
+    return floating ? floating.float(this, key, x, y) : false;
+  }
+
+  /** Returns a floating pane to the place it came from. */
+  async unfloat(key: number): Promise<boolean> {
+    const floating = await loadFeature<typeof Floating>(this, 'floating');
+    return floating ? floating.unfloat(this, key) : false;
   }
 
   /** Moves a floating pane. */
@@ -1441,24 +1408,6 @@ export class WarSplitter extends WarKitElement {
     pane.y = Math.max(0, y);
     this.send('float', { pane: key, floating: true, x: pane.x, y: pane.y });
     this.requestUpdate();
-  }
-
-  /** Returns a floating pane to the place it came from. */
-  unfloat(key: number): boolean {
-    const pane = this.floats.get(key);
-    if (!pane) return false;
-    this.floats.delete(key);
-    this.checkpoint();
-    const order = this.order.filter((k) => k !== key);
-    order.splice(Math.min(pane.at, order.length), 0, key);
-    const done = this.setLayout({
-      order,
-      hidden: [...this.closed].filter((k) => k !== key),
-    });
-    this.send('float', { pane: key, floating: false, x: pane.x, y: pane.y });
-    this.speak(this.text('splitterDockedBack', { name: this.paneName(key) }));
-    this.requestUpdate();
-    return done;
   }
 
   private stackOf(key: number): number[] {

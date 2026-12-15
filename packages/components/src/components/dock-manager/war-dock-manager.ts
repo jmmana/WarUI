@@ -2,7 +2,6 @@ import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import {
-  dockPane,
   floatPane,
   getFloating,
 } from '@warlockcode/warui-core/dock/floating';
@@ -14,8 +13,10 @@ import {
   type DockLayout,
 } from '@warlockcode/warui-core/dock/layout';
 import { type DockNode, type DockPane } from '@warlockcode/warui-core/dock/document-area';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
+import type * as Floating from './features/floating.js';
 import { dockStyles } from './dock-styles.js';
 import { en as dockManagerMessages } from '@warlockcode/warui-core/i18n/messages/dock-manager';
 import { registerMessages } from '../../base/messages.js';
@@ -277,22 +278,10 @@ export class WarDockManager extends WarKitElement {
     }
   }
 
-  dockFloating(paneId: string, groupId: string): boolean {
-    if (!this.current) return false;
-    try {
-      this.adopt(dockPane(this.current, paneId, { groupId }), 'dock');
-      this.fire('war-pane-float', { paneId, floating: false });
-      return true;
-    } catch (error) {
-      this.fail(error);
-      return false;
-    }
-  }
-
-  private redock(pane: DockPane | undefined): void {
-    if (!pane || !this.current) return;
-    const target = this.firstDockedGroup();
-    if (target?.id) this.dockFloating(pane.id, target.id);
+  /** Docks a floating pane into a group; loads the floating feature on first use. */
+  async dockFloating(paneId: string, groupId: string): Promise<boolean> {
+    const floating = await loadFeature<typeof Floating>(this, 'floating');
+    return floating ? floating.dockFloating(this, paneId, groupId) : false;
   }
 
   private firstDockedGroup(): DockNode | undefined {
