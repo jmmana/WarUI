@@ -36,8 +36,6 @@ import {
   type WarGridToolbarOptions,
 } from './element-chrome.js';
 import {
-  createElementValidation,
-  drawIssue,
   type ElementValidation,
   type WarGridValidation,
   type WarGridValidationOptions,
@@ -962,9 +960,25 @@ function createClass(): CustomElementConstructor {
     }
     set validation(value: WarGridValidationOptions<Row> | undefined | null) {
       if (sameShallow(this.checks, value ?? undefined)) return;
-      this.checks = value ?? undefined;
-      this.checking = this.checks && this.createChecks(this.checks);
+      const options = value ?? undefined;
+      this.checks = options;
+      if (!options || features.validation) {
+        this.checking = options && this.createChecks(options);
+        this.remount();
+        return;
+      }
+      // The rules code arrives on first use; the grid shows without it.
+      this.checking = undefined;
       this.remount();
+      void import('./element-validation.js').then(
+        (loaded) => {
+          features.validation = loaded;
+          if (this.checks !== options) return;
+          this.checking = this.createChecks(options);
+          this.remount();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
     get validationApi(): WarGridValidation<Row> | undefined {
       return this.checking?.api;
@@ -1011,7 +1025,7 @@ function createClass(): CustomElementConstructor {
     private createChecks(
       options: WarGridValidationOptions<Row>,
     ): ElementValidation<Row> {
-      return createElementValidation<Row>(options, {
+      return features.validation!.createElementValidation<Row>(options, {
         rows: () => {
           const api = this.current;
           if (!api || api.isDisposed()) return [];
@@ -2256,7 +2270,7 @@ function createClass(): CustomElementConstructor {
             const issue =
               id === undefined ? undefined : checking.issueOf(id, columnId);
             if (!issue) return false;
-            drawIssue(host, value, issue, this.texts());
+            features.validation!.drawIssue(host, value, issue, this.texts());
             return true;
           },
         }),
@@ -2711,6 +2725,16 @@ function positive(value: number | undefined | null): number | undefined {
  * Registers the `<war-grid>` custom element. Registering twice is safe and
  * returns the tag name. Returns the tag without registering when no registry exists.
  */
+/** Loaded lazy parts; `full.ts` fills them in before the first grid exists. */
+const features: {
+  validation?: typeof import('./element-validation.js');
+} = {};
+
+/** Gives the grid its lazy parts up front, so options apply without a wait. */
+export function provideGridFeatures(loaded: typeof features): void {
+  Object.assign(features, loaded);
+}
+
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 
