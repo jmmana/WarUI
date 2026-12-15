@@ -50,30 +50,39 @@ export function noteFeature(
   previous?: unknown,
 ): void {
   if (typeof name !== 'string') return;
-  if (previous !== undefined) {
-    let defaults = pristine.get(host.constructor);
-    if (!defaults) pristine.set(host.constructor, (defaults = {}));
-    if (!(name in defaults)) defaults[name] = previous;
-  }
+    const defaults = defaultsOf(host);
+  if (!(name in defaults))
+    defaults[name] =
+      previous !== undefined
+        ? previous
+        : inConstructor()
+          ? (host as unknown as Record<string, unknown>)[name]
+          : undefined;
   let names = touched.get(host);
   if (!names) touched.set(host, (names = new Set()));
   names.add(name);
 }
 
+/** True when the running code is a constructor, so a first set is initial. */
+function inConstructor(): boolean {
+  const frames = (new Error().stack ?? '').split('\n').slice(1);
+  for (const frame of frames) {
+    if (/requestUpdate|reactive-element|noteFeature|inConstructor|\bset\b|\.set /.test(frame))
+      continue;
+    return /\bnew\s|constructor/.test(frame);
+  }
+  return false;
+}
+
 /**
- * Class defaults, learned from the first instance's own values (no extra
- * instance is ever constructed). A property is set during construction with no
- * previous value; the first later change reports the default as its previous
- * value. Names still unknown at the first update read the instance value.
+ * Class defaults, never learned from a value someone set. A property set while
+ * the constructor runs has that value as its default; a first set from anywhere
+ * else reports the default as its previous value (undefined when the field has
+ * no initializer). No extra instance is ever constructed.
  */
 function defaultsOf(host: Host): Record<string, unknown> {
-  const ctor = host.constructor;
-  let defaults = pristine.get(ctor);
-  if (!defaults) pristine.set(ctor, (defaults = {}));
-  const values = host as unknown as Record<string, unknown>;
-  for (const feature of declared(host))
-    for (const name of feature.props)
-      if (!(name in defaults)) defaults[name] = values[name];
+  let defaults = pristine.get(host.constructor);
+  if (!defaults) pristine.set(host.constructor, (defaults = {}));
   return defaults;
 }
 
