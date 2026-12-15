@@ -1082,6 +1082,40 @@ export class WarDataView extends WarElement {
   get signal(): WarDataViewSignal {
     return this.currentSignal;
   }
+  static override features = {
+    sort: {
+      props: { sortOptions: [], multiSort: false },
+      load: () => import('./features/sort.js'),
+    },
+    search: {
+      props: { searchable: false },
+      load: () => import('./features/search.js'),
+    },
+    layoutSwitcher: {
+      props: { layoutSwitcher: false },
+      load: () => import('./features/layout-switcher.js'),
+    },
+    presets: {
+      props: { presets: [], presetStorage: undefined },
+      load: () => import('./features/presets.js'),
+    },
+    localGroups: {
+      props: { groupBy: undefined },
+      load: () => import('./features/local-groups.js'),
+    },
+    media: {
+      props: { mediaField: undefined },
+      load: () => import('./features/media.js'),
+    },
+    facets: {
+      props: { facets: [] },
+      load: () => import('./features/facets.js'),
+    },
+    stickyWarn: {
+      props: { stickyHeader: false, stickyFooter: false },
+      load: () => import('./features/sticky-warn.js'),
+    },
+  };
   static override styles = [
     css`
       [part='facet-histogram'] {
@@ -1501,108 +1535,6 @@ export class WarDataView extends WarElement {
     this.setSort(levels, source);
     this.announcement = `Sort level moved to position ${to + 1} of ${levels.length}`;
   }
-  private multiSortPanel(): WarDataViewTemplateResult {
-    const levels = this.sortDescriptors;
-    const label = (field: string): string =>
-      this.sortOptions.find((o) => o.field === field)?.label ?? field;
-    const atMax = levels.length >= Math.max(1, this.maxSortLevels);
-    return html`<ol part="sort-levels" aria-label="Sort levels">
-      ${levels.map(
-        (level, index) =>
-          html`<li
-            part="sort-level"
-            aria-label=${`Sort level ${index + 1} of ${levels.length}: ${label(level.field)}, ${level.direction === 'desc' ? 'descending' : 'ascending'}`}
-          >
-            <select
-              part="sort-level-field"
-              aria-label=${`Field for level ${index + 1}`}
-              @change=${(event: Event) => {
-                const next = this.getSort();
-                next[index] = {
-                  ...level,
-                  field: (event.target as HTMLSelectElement).value,
-                };
-                this.setSort(next, 'user');
-              }}
-            >
-              ${this.sortOptions.map(
-                (o) =>
-                  html`<option
-                    value=${o.field}
-                    ?selected=${o.field === level.field}
-                    ?disabled=${
-                      o.field !== level.field &&
-                      levels.some((l) => l.field === o.field)
-                    }
-                  >
-                    ${o.label ?? o.field}
-                  </option>`,
-              )}
-            </select>
-            <button
-              type="button"
-              part="sort-level-direction"
-              aria-label=${level.direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
-              @click=${() => {
-                const next = this.getSort();
-                next[index] = {
-                  ...level,
-                  direction: level.direction === 'desc' ? 'asc' : 'desc',
-                };
-                this.setSort(next, 'user');
-              }}
-            >
-              ${level.direction === 'desc' ? '↓' : '↑'}
-            </button>
-            <button
-              type="button"
-              part="sort-level-up"
-              aria-label=${`Move level ${index + 1} up`}
-              ?disabled=${index === 0}
-              @click=${() => this.moveSortLevel(index, index - 1, 'user')}
-            >
-              ▲
-            </button>
-            <button
-              type="button"
-              part="sort-level-down"
-              aria-label=${`Move level ${index + 1} down`}
-              ?disabled=${index === levels.length - 1}
-              @click=${() => this.moveSortLevel(index, index + 1, 'user')}
-            >
-              ▼
-            </button>
-            <button
-              type="button"
-              part="sort-level-remove"
-              aria-label=${`Remove level ${index + 1}`}
-              @click=${() => this.removeSortLevel(index, 'user')}
-            >
-              ✕
-            </button>
-          </li>`,
-      )}
-      <li part="sort-level-actions">
-        <button
-          type="button"
-          part="sort-add-level"
-          ?disabled=${atMax || levels.length >= this.sortOptions.length}
-          @click=${() => this.addSortLevel(undefined, 'asc', 'user')}
-        >
-          Add level
-        </button>
-        ${atMax ? html`<span part="sort-level-hint">Maximum levels reached</span>` : nothing}
-        <button
-          type="button"
-          part="sort-reset"
-          ?disabled=${!levels.length}
-          @click=${() => this.setSort(null, 'user')}
-        >
-          Reset
-        </button>
-      </li>
-    </ol>`;
-  }
   private rankingActive(): boolean {
     return Boolean(
       this.fuzzy?.enabled &&
@@ -1653,135 +1585,7 @@ export class WarDataView extends WarElement {
     return `${this.sortDropdownLabel}: ${label} ${first.direction === 'desc' ? '↓' : '↑'}${more}`;
   }
   private sortTemplate(): WarDataViewTemplateResult | typeof nothing {
-    if (!this.sortOptions.length) return nothing;
-    const current = this.sortDescriptors[0];
-    const options: { field: string | null; label: string }[] = [
-      ...(this.showUnsorted ? [{ field: null, label: 'Unsorted' }] : []),
-      ...this.sortOptions.map((o) => ({
-        field: o.field,
-        label: o.label ?? o.field,
-      })),
-    ];
-    const choose = (field: string | null): void => {
-      const option = this.sortOptions.find((o) => o.field === field);
-      this.setSort(
-        field === null
-          ? null
-          : {
-              field,
-              direction:
-                current?.field === field
-                  ? current.direction
-                  : (option?.defaultDirection ?? 'asc'),
-            },
-        'user',
-      );
-      this.sortMenuOpen = false;
-      void this.updateComplete.then(() =>
-        this.renderRoot
-          .querySelector<HTMLElement>('[part="sort-button"]')
-          ?.focus(),
-      );
-    };
-    const move = (event: KeyboardEvent): void => {
-      const items = [
-        ...this.renderRoot.querySelectorAll<HTMLElement>(
-          '[part="sort-option"]',
-        ),
-      ];
-      const at = items.indexOf(event.target as HTMLElement);
-      if (event.key === 'ArrowDown')
-        items[Math.min(items.length - 1, at + 1)]?.focus();
-      else if (event.key === 'ArrowUp') items[Math.max(0, at - 1)]?.focus();
-      else if (event.key === 'Escape') {
-        this.sortMenuOpen = false;
-        void this.updateComplete.then(() =>
-          this.renderRoot
-            .querySelector<HTMLElement>('[part="sort-button"]')
-            ?.focus(),
-        );
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        (event.target as HTMLElement).click();
-      } else return;
-      event.preventDefault();
-    };
-    return html`<div part="sort" role="group" aria-label="Sort">
-      <button
-        type="button"
-        part="sort-button"
-        ?disabled=${this.mode === 'server' && this.serverCapabilities.sort === false}
-        title=${this.mode === 'server' && this.serverCapabilities.sort === false ? 'The server does not support sorting' : ''}
-        aria-haspopup="listbox"
-        aria-expanded=${String(this.sortMenuOpen)}
-        @click=${() => {
-          this.sortMenuOpen = !this.sortMenuOpen;
-          if (this.sortMenuOpen)
-            void this.updateComplete.then(() =>
-              this.renderRoot
-                .querySelector<HTMLElement>(
-                  '[part="sort-option"][aria-selected="true"], [part="sort-option"]',
-                )
-                ?.focus(),
-            );
-        }}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === 'ArrowDown' && !this.sortMenuOpen) {
-            event.preventDefault();
-            (event.currentTarget as HTMLElement).click();
-          }
-        }}
-      >
-        ${this.sortLabel()}
-      </button>
-      ${
-        this.showSortDirection
-          ? html`<button
-              type="button"
-              part="sort-direction"
-              aria-pressed=${String(current?.direction === 'desc')}
-              aria-label=${current?.direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
-              ?disabled=${!current}
-              @click=${() =>
-                current &&
-                this.setSort(
-                  {
-                    field: current.field,
-                    direction: current.direction === 'desc' ? 'asc' : 'desc',
-                  },
-                  'user',
-                )}
-            >
-              ${current?.direction === 'desc' ? '↓' : '↑'}
-            </button>`
-          : nothing
-      }
-      ${
-        this.sortMenuOpen && this.multiSort
-          ? this.multiSortPanel()
-          : this.sortMenuOpen
-            ? html`<div
-                role="listbox"
-                part="sort-list"
-                aria-label="Sort by"
-                @keydown=${move}
-              >
-                ${options.map(
-                  (option) =>
-                    html`<div
-                      role="option"
-                      part="sort-option"
-                      tabindex="-1"
-                      aria-selected=${String((current?.field ?? null) === option.field)}
-                      @click=${() => choose(option.field)}
-                    >
-                      ${option.label}
-                    </div>`,
-                )}
-              </div>`
-            : nothing
-      }
-    </div>`;
+    return this.renderFeature('sort') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Context handed to the toolbar slot; its methods drive the view directly. */
   get toolbarContext(): WarDataViewToolbarContext {
@@ -2223,48 +2027,7 @@ export class WarDataView extends WarElement {
     );
   }
   private presetsTemplate(): WarDataViewTemplateResult | typeof nothing {
-    const all = this.getPresets();
-    if (!all.length && !this.presetStorage) return nothing;
-    const active = all.find((p) => p.id === this.activePresetId);
-    return html`<div part="presets" role="group" aria-label="Presets">
-      <select
-        part="preset-select"
-        aria-label=${`Presets${this.presetModified ? ', modified' : ''}`}
-        @change=${(event: Event) => {
-          const id = (event.target as HTMLSelectElement).value;
-          if (id) this.applyPreset(id);
-        }}
-      >
-        <option value="">Presets</option>
-        ${all.map((p) => html`<option value=${p.id} ?selected=${p.id === this.activePresetId}>${p.name}</option>`)}
-      </select>
-      ${this.presetModified ? html`<span part="preset-modified">Modified</span>` : nothing}
-      ${
-        this.presetSaving
-          ? html`<input
-              part="preset-name"
-              aria-label="Preset name"
-              @keydown=${(event: KeyboardEvent) => {
-                if (event.key === 'Enter') {
-                  void this.savePreset(
-                    (event.target as HTMLInputElement).value,
-                  ).then((saved) => {
-                    if (saved) this.presetSaving = false;
-                  });
-                } else if (event.key === 'Escape') this.presetSaving = false;
-              }}
-            />`
-          : html`<button
-              type="button"
-              part="preset-save"
-              @click=${() => (this.presetSaving = true)}
-            >
-              Save current view
-            </button>`
-      }
-      ${active && !active.builtIn ? html`<button type="button" part="preset-delete" @click=${() => void this.deletePreset(active.id)}>Delete</button>` : nothing}
-      ${this.presetError ? html`<span part="preset-error" role="alert">${this.presetError}</span>` : nothing}
-    </div>`;
+    return this.renderFeature('presets') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Sort, search, scope, facets and expression as one serializable object. */
   getQueryState(): WarDataViewQueryState {
@@ -2358,46 +2121,7 @@ export class WarDataView extends WarElement {
     this.emit('filter-change', detail);
   }
   private facetPanel(): WarDataViewTemplateResult | typeof nothing {
-    this.visible();
-    const now = this.now();
-    return (
-      F.renderFacetPanel?.(
-        {
-          facets: this.facets,
-          state: this.facetState,
-          itemsFor: (facet) => {
-            const mode =
-              (this.facetState[facetId(facet)] as { mode?: string } | undefined)
-                ?.mode ?? facet.matchMode;
-            const own = facet.disjunctive === false || mode === 'all';
-            return this.preFacet
-              .filter(([, item]) =>
-                this.facets.every(
-                  (other) =>
-                    (other === facet && !own) ||
-                    (F.matchesFacet ?? (() => true))(
-                      item,
-                      other,
-                      this.facetState[facetId(other)],
-                      now,
-                    ),
-                ),
-              )
-              .map(([, item]) => item);
-          },
-          ...this.facetUi,
-          server: this.mode === 'server' ? this.serverFacets : undefined,
-          countsLoading: this.facetCountsLoading,
-          loadOptions: (id, query) => void this.loadFacetOptions(id, query),
-          set: (facet, value) =>
-            this.setFacetValue(facetId(facet), value, 'user'),
-          rerender: () => {
-            this.facetTick += 1;
-          },
-        },
-        now,
-      ) ?? nothing
-    );
+    return this.renderFeature('facets') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Number of items matching the current search, filters and expression. */
   get resultCount(): number {
@@ -2454,76 +2178,7 @@ export class WarDataView extends WarElement {
       );
   }
   private searchTemplate(): WarDataViewTemplateResult | typeof nothing {
-    if (!this.searchable) return nothing;
-    const fields = this.searchFieldList();
-    const min = this.searchMinLength;
-    const short =
-      this.searchDraft.trim().length > 0 &&
-      this.searchDraft.trim().length < min;
-    const scope = fields?.find((f) => f.field === this.searchScope);
-    return html`<div part="search" role="search">
-      <input
-        type="search"
-        part="search-input"
-        ?disabled=${this.mode === 'server' && this.serverCapabilities.search === false}
-        title=${this.mode === 'server' && this.serverCapabilities.search === false ? 'The server does not support search' : ''}
-        aria-label=${this.searchPlaceholder}
-        placeholder=${this.searchPlaceholder}
-        .value=${this.searchDraft}
-        aria-describedby="search-hint search-scope-note"
-        @input=${(event: Event) =>
-          this.searchInput((event.target as HTMLInputElement).value)}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            clearTimeout(this.searchTimer);
-            this.setSearch(this.searchDraft, 'user');
-          } else if (event.key === 'Escape' && this.searchDraft) {
-            event.preventDefault();
-            this.setSearch('', 'user');
-          }
-        }}
-      />
-      ${
-        this.searchDraft
-          ? html`<button
-              type="button"
-              part="search-clear"
-              aria-label="Clear search"
-              @click=${() => this.setSearch('', 'user')}
-            >
-              ×
-            </button>`
-          : nothing
-      }
-      ${
-        this.searchScopeSelector && fields?.length
-          ? html`<select
-              part="search-scope"
-              aria-label="Search in"
-              @change=${(event: Event) =>
-                this.setSearchScope((event.target as HTMLSelectElement).value)}
-            >
-              <option value="" ?selected=${!scope}>All fields</option>
-              ${fields.map(
-                (f) =>
-                  html`<option value=${f.field} ?selected=${f === scope}>
-                    ${f.label ?? f.field}
-                  </option>`,
-              )}
-            </select>`
-          : nothing
-      }
-      <span id="search-scope-note" class="war-visually-hidden"
-        >${scope ? `Searching ${scope.label ?? scope.field}` : 'Searching all fields'}</span
-      >
-      <span id="search-hint" part="search-hint" ?hidden=${!short}
-        >${short ? `Type at least ${min} characters` : ''}</span
-      >
-      <span part="search-count" role="status" aria-live="polite"
-        >${this.resultCount} ${this.resultCount === 1 ? 'item' : 'items'}</span
-      >
-    </div>`;
+    return this.renderFeature('search') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Clears search text and filters, then moves focus to the first item. */
   clearFilters(): void {
@@ -2644,59 +2299,7 @@ export class WarDataView extends WarElement {
   private mediaBox(
     item: WarDataViewItem,
   ): WarDataViewTemplateResult | typeof nothing {
-    if (
-      !this.mediaField ||
-      (this.layout === 'masonry' && !this.forceMediaRatio)
-    )
-      return nothing;
-    const alt = this.mediaAltField ? display(item[this.mediaAltField]) : '';
-    const src = display(item[this.mediaField]);
-    const deferred =
-      this.mediaLazy &&
-      typeof IntersectionObserver !== 'undefined' &&
-      !this.mediaLoaded.has(src);
-    return html`<div class="media" part="media">
-      <img
-        src=${ifDefined(deferred ? undefined : src)}
-        data-src=${src}
-        alt=${alt}
-        loading=${this.mediaLazy ? 'lazy' : 'eager'}
-        @load=${(event: Event) => {
-          const box = (event.target as HTMLElement).parentElement!;
-          if (box.dataset.state !== 'fallback') box.dataset.state = 'loaded';
-          const detail = { item, src };
-          this.imageLoad?.(detail);
-          this.emit('image-load', detail);
-        }}
-        @error=${(event: Event) => {
-          const image = event.target as HTMLImageElement;
-          const box = image.parentElement!;
-          const fallback = box.dataset.state === 'fallback';
-          if (box.dataset.state === 'error') return;
-          const detail = { item, src: image.currentSrc || src, fallback };
-          this.imageError?.(detail);
-          this.emit('image-error', detail);
-          if (!fallback && this.mediaFallbackSrc) {
-            box.dataset.state = 'fallback';
-            image.setAttribute('src', this.mediaFallbackSrc);
-          } else box.dataset.state = 'error';
-        }}
-      />
-      ${
-        this.mediaPlaceholderTemplate
-          ? html`<div part="placeholder" aria-hidden="true">
-              ${this.safeTemplate(() => this.mediaPlaceholderTemplate!(item))}
-            </div>`
-          : nothing
-      }
-      ${
-        this.mediaFallbackTemplate
-          ? html`<div part="fallback">
-              ${this.safeTemplate(() => this.mediaFallbackTemplate!(item))}
-            </div>`
-          : nothing
-      }
-    </div>`;
+    return this.renderFeature('media', item) as WarDataViewTemplateResult | typeof nothing;
   }
   getLayout(): WarDataViewLayout {
     return this.layout;
@@ -2719,52 +2322,7 @@ export class WarDataView extends WarElement {
     return true;
   }
   private layoutSwitcherTemplate(): WarDataViewTemplateResult | typeof nothing {
-    const modes = this.layoutModes;
-    if (
-      !this.layoutSwitcher ||
-      modes.length < 2 ||
-      this.layoutSwitcherPosition === 'none'
-    )
-      return nothing;
-    return html`<div
-      role="radiogroup"
-      aria-label="Layout"
-      part="layout-switcher"
-      data-position=${this.layoutSwitcherPosition}
-      @keydown=${(event: KeyboardEvent) => {
-        const step =
-          event.key === 'ArrowRight' || event.key === 'ArrowDown'
-            ? 1
-            : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-              ? -1
-              : 0;
-        if (!step) return;
-        event.preventDefault();
-        const next =
-          modes[
-            (modes.indexOf(this.layout) + step + modes.length) % modes.length
-          ]!;
-        this.setLayout(next, 'user');
-        void this.updateComplete.then(() =>
-          this.renderRoot
-            .querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-            ?.focus(),
-        );
-      }}
-    >
-      ${modes.map(
-        (mode) =>
-          html`<button
-            type="button"
-            role="radio"
-            aria-checked=${String(mode === this.layout)}
-            tabindex=${mode === this.layout ? '0' : '-1'}
-            @click=${() => this.setLayout(mode, 'user')}
-          >
-            ${WarDataView.customLayouts.get(mode)?.label ?? mode}
-          </button>`,
-      )}
-    </div>`;
+    return this.renderFeature('layoutSwitcher') as WarDataViewTemplateResult | typeof nothing;
   }
   private scheduleMasonry(): void {
     if (this.layout !== 'masonry') {
@@ -4563,15 +4121,7 @@ export class WarDataView extends WarElement {
     if (this.virtual) this.requestUpdate();
   };
   private warnShortContainer(): void {
-    const header =
-      this.renderRoot.querySelector<HTMLElement>('[part="header"]');
-    const footer =
-      this.renderRoot.querySelector<HTMLElement>('[part="footer"]');
-    const needed = (header?.offsetHeight ?? 0) + (footer?.offsetHeight ?? 0);
-    if (needed && this.clientHeight && this.clientHeight < needed)
-      console.warn(
-        'WarDataView: container is shorter than sticky header plus footer',
-      );
+    this.feature<typeof import('./features/sticky-warn.js')>('stickyWarn')?.warn(this);
   }
   /** Resolves templateSelector against the named templates registry. */
   private selectTemplate(
@@ -5774,129 +5324,7 @@ export class WarDataView extends WarElement {
     this.setGroups(undefined, false, 'api', level);
   }
   private localGroupsTemplate(): WarDataViewTemplateResult {
-    let index = 0;
-    return html`${this.localGroups.map((group, g) => {
-      const entries = (
-        group as unknown as {
-          entries: [WarDataViewKey, WarDataViewItem][];
-        }
-      ).entries;
-      const template =
-        this.layoutGroupHeaderTemplates?.[this.layout] ??
-        this.groupHeaderTemplate;
-      const id = `group-${g}`;
-      const headerClass = (g: WarDataViewGroupContext): string => {
-        const extra = this.groupOptions?.groupHeaderClass;
-        return (typeof extra === 'function' ? extra(g) : extra) ?? '';
-      };
-      const level = group.level ?? 0;
-      const position = this.groupOptions?.groupSummaryPosition ?? 'header';
-      const sticky = F.stickyFor?.(this.stickyGroupHeaders, level) ?? {
-        on: this.stickyGroupHeaders === true,
-        top: '0px',
-      };
-      return html`<div
-        role="presentation"
-        part="group"
-        data-level=${level}
-        style=${styleMap({
-          'padding-inline-start': `${level * this.groupIndent}px`,
-          '--war-data-view-section-spacing':
-            F.sectionGapFor?.(this.groupOptions) ?? '0px',
-        })}
-      >
-        <div
-          role="heading"
-          aria-level=${level + 3}
-          part="group-header"
-          class=${headerClass(group)}
-          data-key=${group.key}
-          data-sticky=${String(sticky.on)}
-          style=${styleMap(sticky.on ? { 'inset-block-start': sticky.top } : {})}
-        >
-          ${F.renderGroupCheckbox?.(this as never, group as never)}${
-            template
-              ? html`<div
-                  role="button"
-                  tabindex="0"
-                  id="${id}-header"
-                  aria-setsize=${group.siblings ?? nothing}
-                  aria-posinset=${group.position ?? nothing}
-                  aria-expanded=${String(!group.collapsed)}
-                  aria-controls="${id}-region"
-                  @click=${(event: Event) =>
-                    F.isGroupToggleEvent?.(event) !== false && group.toggle()}
-                  @keydown=${(event: KeyboardEvent) => {
-                    if (
-                      event.target === event.currentTarget &&
-                      (event.key === 'Enter' || event.key === ' ')
-                    ) {
-                      event.preventDefault();
-                      group.toggle();
-                    }
-                  }}
-                >
-                  ${this.safeTemplate(() => template(group))}
-                </div>`
-              : html`<button
-                  type="button"
-                  id="${id}-header"
-                  aria-setsize=${group.siblings ?? nothing}
-                  aria-posinset=${group.position ?? nothing}
-                  aria-expanded=${String(!group.collapsed)}
-                  aria-controls="${id}-region"
-                  @click=${() => group.toggle()}
-                >
-                  ${group.label}${group.countText ? ` ${group.countText}` : ''}${group.summaryText && position !== 'footer' ? ` — ${group.summaryText}` : ''}
-                </button>`
-          }
-        </div>
-        ${
-          group.collapsed
-            ? nothing
-            : html`<div
-                role="group"
-                id="${id}-region"
-                aria-labelledby="${id}-header"
-                style=${styleMap(F.sectionStyle?.(group, this.groupOptions) ?? {})}
-              >
-                ${
-                  group.count === 0 && this.groupOptions?.emptyGroupMessage
-                    ? html`<div part="group-empty">
-                        ${this.groupOptions.emptyGroupMessage}
-                      </div>`
-                    : nothing
-                }
-                ${entries.map(([key, item], at) =>
-                  this.rowTemplate(key, item, index++, entries[at - 1]?.[1]),
-                )}
-              </div>`
-        }
-        ${
-          group.summaryText && position !== 'header' && !group.collapsed
-            ? html`<div part="group-footer">${group.summaryText}</div>`
-            : nothing
-        }
-        ${
-          this.groupOptions?.groupFooterTemplate && !group.collapsed
-            ? html`<div part="group-footer">
-                ${this.safeTemplate(() =>
-                  this.groupOptions!.groupFooterTemplate!(group),
-                )}
-              </div>`
-            : nothing
-        }
-      </div>`;
-    })}${
-      this.groupOptions?.grandTotal
-        ? html`<div part="grand-total">
-            ${F.grandTotalText?.(
-              this.visible().map(([, item]) => item),
-              this.groupOptions,
-            )}
-          </div>`
-        : nothing
-    }`;
+    return this.renderFeature('localGroups') as WarDataViewTemplateResult;
   }
   /** Renders the separator between two consecutive items, or nothing. */
   private separatorResult(
