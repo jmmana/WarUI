@@ -1,4 +1,5 @@
 import { themes } from '@warlockcode/warui-themes';
+import type * as Interact from './features/interact.js';
 import { html, nothing, svg, type PropertyValues } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
@@ -9,7 +10,6 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
   clamp,
   finite,
-  fromRatio,
   snap,
   toRatio,
   type WarGaugeDomain,
@@ -200,6 +200,14 @@ let ids = 0;
  */
 export class WarGauge extends WarElement {
   static override styles = [WarElement.styles, gaugeStyles];
+
+  /** Loaded when one of their properties leaves its default. */
+  static override features = {
+    interact: {
+      props: { interactive: false },
+      load: () => import('./features/interact.js'),
+    },
+  };
   static readonly formAssociated = true;
 
   static override properties = {
@@ -1284,41 +1292,14 @@ export class WarGauge extends WarElement {
       this.emit<WarGaugeValueDetail>('change', { value: next });
   }
 
-  private pointValue(event: PointerEvent): number {
-    const drawing = this.renderRoot.querySelector('svg')!;
-    const box = drawing.getBoundingClientRect();
-    const geometry = this.geometry();
-    const view = geometry.view;
-    const x = view.x + ((event.clientX - box.left) / box.width) * view.width;
-    const y = view.y + ((event.clientY - box.top) / box.height) * view.height;
-    return fromRatio(geometry.ratioAt(x, y), this.domain);
-  }
+  private readonly onPointerDown = (event: PointerEvent) =>
+    this.feature<typeof Interact>('interact')?.down(this, event);
 
-  private readonly onPointerDown = (event: PointerEvent) => {
-    if (!this.editable || event.button > 0) return;
-    event.preventDefault();
-    const plot = event.currentTarget as HTMLElement;
-    try {
-      plot.setPointerCapture?.(event.pointerId);
-    } catch {
-      // The pointer is already gone.
-    }
-    this.renderRoot.querySelector<HTMLElement>('[part~="base"]')?.focus();
-    this.dragStart = this.value;
-    this.commit(this.pointValue(event), 'input');
-  };
+  private readonly onPointerMove = (event: PointerEvent) =>
+    this.feature<typeof Interact>('interact')?.move(this, event);
 
-  private readonly onPointerMove = (event: PointerEvent) => {
-    if (this.dragStart !== undefined)
-      this.commit(this.pointValue(event), 'input');
-  };
-
-  private readonly onPointerUp = () => {
-    if (this.dragStart === undefined) return;
-    const moved = this.dragStart !== this.value;
-    this.dragStart = undefined;
-    if (moved) this.emit<WarGaugeValueDetail>('change', { value: this.value });
-  };
+  private readonly onPointerUp = () =>
+    this.feature<typeof Interact>('interact')?.up(this);
 
   private cancelDrag(): void {
     if (this.dragStart === undefined) return;
@@ -1336,23 +1317,7 @@ export class WarGauge extends WarElement {
       return this.activate();
     }
     if (!this.editable) return;
-    const rtl = this.direction === 'rtl';
-    const { min, max } = this.domain;
-    const current = this.value ?? min;
-    const steps: Record<string, number> = {
-      ArrowUp: current + this.step,
-      ArrowDown: current - this.step,
-      ArrowRight: current + (rtl ? -this.step : this.step),
-      ArrowLeft: current - (rtl ? -this.step : this.step),
-      PageUp: current + this.largeStep,
-      PageDown: current - this.largeStep,
-      Home: min,
-      End: max,
-    };
-    const next = steps[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    this.commit(next, 'change');
+    this.feature<typeof Interact>('interact')?.key(this, event);
   };
 
   private activate(): void {
