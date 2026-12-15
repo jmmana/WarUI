@@ -1,4 +1,4 @@
-import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import type { Messages, MessageValues } from '@warlockcode/warui-core';
 import { pseudoLocalizeText } from './pseudo-localize.js';
 
 /** The locale options a component must expose for `formatLocaleValue` (some are private on the component). */
