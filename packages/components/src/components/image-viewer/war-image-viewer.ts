@@ -3,13 +3,8 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
-  averageHash,
-  groupSimilar,
-  pickMetadata,
   pixelText,
-  readExif,
   slidesHtml,
-  sniffFormat,
   type WarImageMetadata,
   type WarSlideLayout,
   type WarTile,
@@ -119,6 +114,18 @@ export class WarImageViewer extends WarKitElement {
     editor: {
       props: ['editor', 'cropRatio', 'straighten'],
       load: () => import('./features/editor.js'),
+    },
+    panels: {
+      props: [
+        'permissions',
+        'shareInfo',
+        'metadataFields',
+        'hidePrivate',
+        'diagnosticsPanel',
+        'info',
+        'editable',
+      ],
+      load: () => import('./features/panels.js'),
     },
   };
 
@@ -771,6 +778,7 @@ export class WarImageViewer extends WarKitElement {
     try {
       const response = await fetch(src);
       const buffer = await response.arrayBuffer();
+      const { sniffFormat, readExif } = await import('./image-tools.js');
       meta.bytes = buffer.byteLength;
       meta.format =
         sniffFormat(new Uint8Array(buffer)) ??
@@ -808,6 +816,7 @@ export class WarImageViewer extends WarKitElement {
     this.metadataFor = src;
     const meta = await this.readMetadata(src);
     if (this.metadataFor !== src) return;
+    const { pickMetadata } = await import('./image-tools.js');
     this.metadata = pickMetadata(
       meta,
       this.metadataFields.split(/[\s,]+/).filter(Boolean),
@@ -850,6 +859,7 @@ export class WarImageViewer extends WarKitElement {
     options: { threshold?: number; step?: number } = {},
   ): Promise<string[][]> {
     const { threshold = 0.95, step = 4 } = options;
+    const { averageHash, groupSimilar } = await import('./image-tools.js');
     const list = this.shown;
     const hashes: string[] = [];
     const known: number[] = [];
@@ -1376,110 +1386,8 @@ export class WarImageViewer extends WarKitElement {
     </div>`;
   }
 
-  private renderMarks(item: WarImageViewerItem) {
-    const mark = this.marks[item.src] ?? {};
-    return html`<div class="marks" part="marks">
-      <button
-        type="button"
-        aria-pressed=${Boolean(mark.selected)}
-        @click=${() => this.mark({ selected: !mark.selected })}
-      >
-        ${this.text('viewerSelect')}
-      </button>
-      <button
-        type="button"
-        aria-pressed=${Boolean(mark.favorite)}
-        @click=${() => this.mark({ favorite: !mark.favorite })}
-      >
-        ${this.text('viewerFavorite')}
-      </button>
-      ${[1, 2, 3, 4, 5].map(
-        (n) =>
-          html`<button
-            type="button"
-            aria-label=${this.text('viewerRate', { value: n })}
-            @click=${() => this.mark({ rating: n })}
-          >
-            ${n <= (mark.rating ?? 0) ? '★' : '☆'}
-          </button>`,
-      )}
-      <button type="button" @click=${() => this.mark({ deleted: true })}>
-        ${this.text('viewerDelete')}
-      </button>
-      <input
-        part="comment"
-        aria-label=${this.text('viewerComment')}
-        placeholder=${this.text('viewerComment')}
-        @change=${(e: Event) => {
-          const input = e.target as HTMLInputElement;
-          if (input.value)
-            this.mark({ comments: [...(mark.comments ?? []), input.value] });
-          input.value = '';
-        }}
-      />
-      ${(mark.comments ?? []).map((c) => html`<q>${this.isolate(c)}</q>`)}
-    </div>`;
-  }
-
-  private renderPanels(item: WarImageViewerItem) {
-    const allowed = this.permissions;
-    const expired =
-      this.shareInfo?.expires && new Date(this.shareInfo.expires) < new Date();
-    const off = allowed
-      ? (['download', 'print', 'share', 'edit'] as const).filter(
-          (k) => allowed[k] === false,
-        )
-      : [];
-    return html`
-      ${
-        allowed || this.shareInfo
-          ? html`<p part="permissions" id="permission-note" role="status">
-              ${off.length ? `View only: ${off.join(', ')} off.` : 'Full access.'}
-              ${this.shareInfo?.url ? html`<a href=${this.shareInfo.url}>${this.shareInfo.url}</a>` : nothing}
-              ${this.shareInfo?.expires ? (expired ? ' Link expired.' : ` Link expires ${this.shareInfo.expires}.`) : nothing}
-            </p>`
-          : nothing
-      }
-      ${this.renderFeature('inspector')}
-      ${
-        this.metadataFields && this.metadata
-          ? html`<dl part="metadata" aria-label="Metadata">
-              ${
-                this.metadata.length
-                  ? this.metadata.map(
-                      ([k, v]) =>
-                        html`<dt>${k}</dt>
-                          <dd>${v}</dd>`,
-                    )
-                  : html`<dd>No metadata</dd>`
-              }
-            </dl>`
-          : nothing
-      }
-      ${this.renderFeature('editor')}
-      ${
-        this.duplicateGroups
-          ? html`<ul part="duplicates" aria-label="Similar images">
-              ${
-                this.duplicateGroups.length
-                  ? this.duplicateGroups.map(
-                      (g) =>
-                        html`<li>${g.length} similar: ${g.join(', ')}</li>`,
-                    )
-                  : html`<li>No duplicates found</li>`
-              }
-            </ul>`
-          : nothing
-      }
-      ${
-        this.diagnosticsPanel
-          ? html`<details part="diagnostics">
-              <summary>Diagnostics (local only)</summary>
-              <pre>${JSON.stringify(this.diagnostics(), null, 1)}</pre>
-            </details>`
-          : nothing
-      }
-    `;
+  private renderPanels() {
+    return html`${this.renderFeature('panels')}${this.renderFeature('inspector')}${this.renderFeature('editor')}`;
   }
 
   private thumb(item: WarImageViewerItem, i: number) {
@@ -1521,25 +1429,8 @@ export class WarImageViewer extends WarKitElement {
           : nothing
       }
       ${this.toolbar === 'bottom' ? this.renderBar() : nothing}
-      ${this.editable ? this.renderMarks(item) : nothing}
-      ${
-        this.info
-          ? html`<dl part="info">
-              ${Object.entries({
-                ...(item.alt ? { name: item.alt } : {}),
-                ...(item.date
-                  ? { date: this.format(new Date(item.date)) }
-                  : {}),
-                ...(item.tags ? { tags: item.tags.join(', ') } : {}),
-                ...item.meta,
-              }).map(
-                ([key, value]) =>
-                  html`<dt>${key}</dt>
-                    <dd>${this.isolate(value)}</dd>`,
-              )}
-            </dl>`
-          : nothing
-      }
+      ${this.renderFeature('panels', 'marks')}
+      ${this.renderFeature('panels', 'info')}
       ${
         this.thumbnails
           ? html`<div class="thumbs" part="thumbs">
@@ -1550,7 +1441,7 @@ export class WarImageViewer extends WarKitElement {
       <div hidden>
         ${ahead.map((entry) => html`<img data-preload src=${entry.src} alt="" />`)}
       </div>
-      ${this.renderPanels(item)} ${this.renderExtras()}
+      ${this.renderPanels()} ${this.renderExtras()}
     `);
   }
 }
