@@ -140,6 +140,6 @@ describe('element extension points', () => {
     });
     await el.updateComplete;
     expect(installed).toHaveBeenCalledWith(el);
-    expect(await el.getPluginErrors()).toEqual([]);
+    expect(el.pluginErrors).toEqual([]);
   });
 });

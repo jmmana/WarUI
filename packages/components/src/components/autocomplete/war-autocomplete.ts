@@ -119,7 +119,6 @@ import type { AutoCompleteScope } from './autocomplete-scope.js';
 import {
   autoCompleteFeature,
   hasAutoCompleteFeature,
-  loadAutoCompleteFeature,
 } from './autocomplete-features.js';
 import type { autoCompleteDebugSnapshot } from './autocomplete-devtools.js';
 import type { AutoCompleteTreeRow } from './autocomplete-tree.js';
@@ -3519,13 +3518,17 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Aggregated timings (`filter`, `open`, `render`, `scroll`) when `enable-metrics` is on. */
-  async getMetricsSnapshot(): Promise<ReturnType<AutoCompleteMetrics['snapshot']>> {
-    return (await loadAutoCompleteFeature('api')).getMetricsSnapshot(this);
+  getMetricsSnapshot(): ReturnType<AutoCompleteMetrics['snapshot']> {
+    return this.metrics.snapshot();
   }
 
   /** Cached filter results: hits, misses and narrowed lookups. */
-  async getFilterCacheStats(): Promise<{ hits: number; misses: number; size: number }> {
-    return (await loadAutoCompleteFeature('api')).getFilterCacheStats(this);
+  getFilterCacheStats(): { hits: number; misses: number; size: number } {
+    return {
+      hits: this.memoStats.hits,
+      misses: this.memoStats.misses,
+      size: this.memoStore?.size ?? 0,
+    };
   }
 
   /** The list scroll offset, for restoring it later. */
@@ -4593,27 +4596,41 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Sets design tokens (CSS custom properties) on this field only; fires `war-theme-change`. */
-  async setTokens(tokens: Readonly<Record<string, string>>): Promise<void> {
-    return (await loadAutoCompleteFeature('api')).setTokens(this, tokens);
+  setTokens(tokens: Readonly<Record<string, string>>): void {
+    for (const [k, v] of Object.entries(tokens)) {
+      const name = k.startsWith('--') ? k : `--${k}`;
+      this.themeTokens[name] = v;
+      this.style.setProperty(name, v);
+    }
+    this.emit('theme-change', { tokens: { ...this.themeTokens } });
   }
 
-  async getThemeTokens(): Promise<Readonly<Record<string, string>>> {
-    return (await loadAutoCompleteFeature('api')).getThemeTokens(this);
+  getThemeTokens(): Readonly<Record<string, string>> {
+    return { ...this.themeTokens };
   }
 
   /** Applies a named theme to this field (`data-war-theme`) and tells listeners. */
-  async setTheme(name: string): Promise<void> {
-    return (await loadAutoCompleteFeature('api')).setTheme(this, name);
+  setTheme(name: string): void {
+    this.setAttribute('data-war-theme', name);
+    const tokens = autoCompleteFeature('theme').autoCompleteResolveTheme(name);
+    if (tokens) this.setTokens(tokens);
+    this.emit('theme-change', { theme: name });
   }
 
   /** The tokens set on this field as `json`, `css` or a `defineTheme` snippet. */
-  async exportTokens(format: 'css' | 'json' | 'snippet' = 'json'): Promise<string> {
-    return (await loadAutoCompleteFeature('api')).exportTokens(this, format);
+  exportTokens(format: 'css' | 'json' | 'snippet' = 'json'): string {
+    return autoCompleteFeature('theme').autoCompleteExportTokens(
+      this.themeTokens,
+      format,
+    );
   }
 
   /** Applies tokens from `exportTokens('json')`; returns whether the data was valid. */
-  async importTokens(json: string): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).importTokens(this, json);
+  importTokens(json: string): boolean {
+    const tokens = autoCompleteFeature('theme').autoCompleteImportTokens(json);
+    if (!tokens) return false;
+    this.setTokens(tokens);
+    return true;
   }
 
   private ensureSections(): void {
@@ -4630,35 +4647,44 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** The remembered recent searches, newest first. */
-  async getRecent(): Promise<readonly string[]> {
-    return (await loadAutoCompleteFeature('api')).getRecent(this);
+  getRecent(): readonly string[] {
+    return this.history?.recents().map((e) => e.text) ?? [];
   }
 
-  async removeRecent(text: string): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).removeRecent(this, text);
+  removeRecent(text: string): boolean {
+    const done = this.history?.remove(text) ?? false;
+    if (done) this.refreshSections();
+    return done;
   }
 
   /** Records an entry as if it had been searched; returns whether it was stored. */
-  async addRecent(text: string): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).addRecent(this, text);
+  addRecent(text: string): boolean {
+    const done = this.history?.record(text, 'select') ?? false;
+    if (done) this.refreshSections();
+    return done;
   }
 
   /** Replaces the recent list with these texts (newest first). */
-  async setRecent(list: readonly string[]): Promise<void> {
-    return (await loadAutoCompleteFeature('api')).setRecent(this, list);
+  setRecent(list: readonly string[]): void {
+    this.history?.clear();
+    for (const text of [...list].reverse())
+      this.history?.record(text, 'select');
+    this.refreshSections();
   }
 
   /** The history as JSON text, to save or move. */
-  async exportRecent(): Promise<string> {
-    return (await loadAutoCompleteFeature('api')).exportRecent(this);
+  exportRecent(): string {
+    return this.history?.export() ?? '[]';
   }
 
   /** Loads a history from `exportRecent()`; `merge` (default) keeps what is there. */
-  async importRecent(
+  importRecent(
     json: string,
     options: { mode?: 'replace' | 'merge' } = {},
-  ): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).importRecent(this, json, options);
+  ): boolean {
+    const ok = this.history?.import(json, options.mode ?? 'merge') ?? false;
+    if (ok) this.refreshSections();
+    return ok;
   }
 
   /** Starts an edit from a grid cell: opens the list and optionally seeds the input with the key that began the edit. */
@@ -4703,16 +4729,19 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Allows or blocks writing the history to persistent storage (memory is always kept). */
-  async setConsent(granted: boolean): Promise<void> {
-    return (await loadAutoCompleteFeature('api')).setConsent(this, granted);
+  setConsent(granted: boolean): void {
+    this.consentGranted = granted;
+    this.history?.reload();
+    this.refreshSections();
   }
 
-  async clearRecent(options: { includePins?: boolean } = {}): Promise<void> {
-    return (await loadAutoCompleteFeature('api')).clearRecent(this, options);
+  clearRecent(options: { includePins?: boolean } = {}): void {
+    this.history?.clear(options.includePins === false);
+    this.refreshSections();
   }
 
-  async pinRecent(text: string, pinned = true): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).pinRecent(this, text, pinned);
+  pinRecent(text: string, pinned = true): boolean {
+    return this.history?.pin(text, pinned) ?? false;
   }
 
   /** Records a search in the history (used on select / Enter / blur). */
@@ -4765,18 +4794,36 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** The field as a state machine: `closed`, `open`, `loading`, `empty` or `error`. */
-  async getMachineState(): Promise<'closed' | 'open' | 'loading' | 'empty' | 'error'> {
-    return (await loadAutoCompleteFeature('api')).getMachineState(this);
+  getMachineState(): 'closed' | 'open' | 'loading' | 'empty' | 'error' {
+    if (this.requestError) return 'error';
+    if (!this.open) return 'closed';
+    if (this.requestPending) return 'loading';
+    return this.results.length === 0 ? 'empty' : 'open';
   }
 
   /** Whether `send(event)` would do something in the current state. */
-  async canSend(event: 'open' | 'close' | 'clear' | 'select'): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).canSend(this, event);
+  canSend(event: 'open' | 'close' | 'clear' | 'select'): boolean {
+    const state = this.getMachineState();
+    switch (event) {
+      case 'open':
+        return state === 'closed' || state === 'error';
+      case 'close':
+        return state !== 'closed';
+      case 'clear':
+        return this.model.inputValue !== '' || this.value !== '';
+      case 'select':
+        return state === 'open' && this.tracker.index >= 0;
+    }
   }
 
   /** Moves the machine: `open`, `close`, `clear` or `select` (the highlighted option). */
-  async send(event: 'open' | 'close' | 'clear' | 'select'): Promise<boolean> {
-    return (await loadAutoCompleteFeature('api')).send(this, event);
+  send(event: 'open' | 'close' | 'clear' | 'select'): boolean {
+    if (!this.canSend(event)) return false;
+    if (event === 'open') this.setOpen(true);
+    else if (event === 'close') this.setOpen(false);
+    else if (event === 'clear') this.clear();
+    else if (this.tracker.active) this.choose(this.tracker.active);
+    return true;
   }
 
   /** A bug-report snapshot: configuration, state and warnings. The query text is redacted unless `includeQuery`. */
@@ -4812,34 +4859,62 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** With `debug` on: request start, end and error events with their times, oldest first. */
-  async getDebugTimeline(): Promise<{ phase: string; query: string; at: number }[]> {
-    return (await loadAutoCompleteFeature('api')).getDebugTimeline(this);
+  getDebugTimeline(): { phase: string; query: string; at: number }[] {
+    return this.eventLog
+      .filter((e) => e.name === 'request')
+      .map((e) => {
+        const d = e.detail as { phase: string; query: string };
+        return { phase: d.phase, query: d.query, at: e.timestamp };
+      });
   }
 
   /** The key bindings and the ARIA state the field uses right now. */
-  async getKeyboardMap(): Promise<{
+  getKeyboardMap(): {
     keys: Record<string, readonly string[]>;
     aria: ReturnType<WarAutocomplete['getA11yState']>;
     emptyPanel: Record<string, string>;
-  }> {
-    return (await loadAutoCompleteFeature('api')).getKeyboardMap(this);
+  } {
+    return {
+      keys: { ...autoCompleteDefaultKeys, ...(this.keyBindings ?? {}) },
+      aria: this.getA11yState(),
+      emptyPanel: {
+        ArrowDown: 'Next suggestion',
+        ArrowUp: 'Previous suggestion',
+        Enter: 'Search for the suggestion',
+        Delete: 'Remove the highlighted recent search',
+        Escape: 'Close the panel',
+      },
+    };
   }
 
   /** Spoken summary of the empty-query sections, such as `3 recent, 2 pinned suggestions available`. Override with `emptyPanelSummary`. */
-  async getEmptyPanelSummary(): Promise<string> {
-    return (await loadAutoCompleteFeature('api')).getEmptyPanelSummary(this);
+  getEmptyPanelSummary(): string {
+    const counts = this.sectionRows
+      .filter((section) => section.items.length > 0)
+      .map((section) => ({
+        id: section.id,
+        label: section.label,
+        count: section.items.length,
+      }));
+    if (counts.length === 0) return '';
+    if (this.emptyPanelSummary) return this.emptyPanelSummary(counts);
+    return `${counts.map((c) => `${c.count} ${c.label.toLowerCase()}`).join(', ')} suggestions available`;
   }
 
   /** Announces the empty-query summary to screen readers; returns the text. */
-  async announceEmptyPanel(): Promise<string> {
-    return (await loadAutoCompleteFeature('api')).announceEmptyPanel(this);
+  announceEmptyPanel(): string {
+    const text = this.getEmptyPanelSummary();
+    if (text) this.announce(text);
+    return text;
   }
 
   /** With `debug` on: the last 200 events with their order and time, oldest first. */
-  async getEventLog(): Promise<
-    readonly { name: string; sequence: number; timestamp: number }[]
-  > {
-    return (await loadAutoCompleteFeature('api')).getEventLog(this);
+  getEventLog(): readonly {
+    name: string;
+    sequence: number;
+    timestamp: number;
+  }[] {
+    return [...this.eventLog];
   }
 
   /** Subscribes to an event by its short name (`change`, `open`, ...): same payload as `war-*`. */
@@ -4858,8 +4933,8 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Errors found when ordering the plugins (missing requires, conflicts, cycles). */
-  async getPluginErrors(): Promise<readonly string[]> {
-    return (await loadAutoCompleteFeature('api')).getPluginErrors(this);
+  get pluginErrors(): readonly string[] {
+    return autoCompleteResolvePlugins(this.plugins ?? []).errors;
   }
 
   private syncPlugins(): void {
@@ -4947,11 +5022,15 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Where the popup lives: the document, a shadow root or a same-origin iframe. */
-  async getPortalContext(): Promise<{
+  getPortalContext(): {
     kind: 'document' | 'shadow-root' | 'iframe';
     root: Node;
-  }> {
-    return (await loadAutoCompleteFeature('api')).getPortalContext(this);
+  } {
+    const root = this.getRootNode();
+    if (root instanceof ShadowRoot) return { kind: 'shadow-root', root };
+    const win = this.ownerDocument.defaultView;
+    const inFrame = Boolean(win && win.frameElement);
+    return { kind: inFrame ? 'iframe' : 'document', root };
   }
 
   /** Whether the popup is drawn in the top layer with viewport positioning. */
@@ -5198,8 +5277,8 @@ export class WarAutocomplete extends WarElement {
   }
 
   /** Items the security audit would flag in the current configuration. */
-  async securityReport(): Promise<string[]> {
-    return (await loadAutoCompleteFeature('api')).securityReport(this);
+  securityReport(): string[] {
+    return autoCompleteFeature('extras').securityReport(this);
   }
 
   private readonly onPaste = (event: ClipboardEvent): void => {

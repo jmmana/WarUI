@@ -114,7 +114,7 @@ describe('element privacy', () => {
     });
     el.recordRecent('a@b.co');
     el.recordRecent('apple');
-    expect(await el.getRecent()).toEqual(['apple']);
+    expect(el.getRecent()).toEqual(['apple']);
   });
   it('F17 sensitive mode turns history, autofill and spellcheck off', async () => {
     const el = await make((e) => {
@@ -123,7 +123,7 @@ describe('element privacy', () => {
       e.nativeAutocomplete = 'on';
     });
     el.recordRecent('x');
-    expect(await el.getRecent()).toEqual([]);
+    expect(el.getRecent()).toEqual([]);
     const i = el.shadowRoot!.querySelector('[part=input]')!;
     expect(i.getAttribute('autocomplete')).toBe('off');
     expect(i.getAttribute('spellcheck')).toBe('false');
@@ -150,7 +150,7 @@ describe('element privacy', () => {
     el.addEventListener('war-security-warning', (e) =>
       seen.push((e as CustomEvent).detail),
     );
-    expect(await el.securityReport()).toContain('no maximum query length');
+    expect(el.securityReport()).toContain('no maximum query length');
     expect(seen.length).toBeGreaterThan(0);
   });
 });

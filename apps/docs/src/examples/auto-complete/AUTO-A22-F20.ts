@@ -10,9 +10,9 @@ export default warAutocompleteExample(
     actions: [
       [
         'Set tokens',
-        async (f) => {
-          await f.setTokens({ 'war-ac-match-weight': '800' });
-          return await f.getThemeTokens();
+        (f) => {
+          f.setTokens({ 'war-ac-match-weight': '800' });
+          return f.getThemeTokens();
         },
       ],
     ],

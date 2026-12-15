@@ -9,7 +9,7 @@ export default warAutocompleteExample(
     ['debounce', 0],
   ],
   {
-    actions: [['Timeline', async (f) => await f.getDebugTimeline()]],
+    actions: [['Timeline', (f) => f.getDebugTimeline()]],
     setup: (f) => {
       f.dataSource = () =>
         new Promise((resolve) =>

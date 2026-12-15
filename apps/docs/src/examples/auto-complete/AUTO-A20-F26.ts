@@ -15,13 +15,13 @@ export default warAutocompleteExample(
     actions: [
       [
         'Add recent and announce',
-        async (f) => {
-          await f.addRecent('Alpha');
-          await f.addRecent('Beta');
-          return await f.announceEmptyPanel();
+        (f) => {
+          f.addRecent('Alpha');
+          f.addRecent('Beta');
+          return f.announceEmptyPanel();
         },
       ],
-      ['Keyboard map', async (f) => (await f.getKeyboardMap()).emptyPanel],
+      ['Keyboard map', (f) => f.getKeyboardMap().emptyPanel],
     ],
   },
 );

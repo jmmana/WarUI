@@ -10,7 +10,7 @@ export default warAutocompleteExample(
     ['virtual-scroll', true],
   ],
   {
-    actions: [['Cache stats', async (f) => await f.getFilterCacheStats()]],
+    actions: [['Cache stats', (f) => f.getFilterCacheStats()]],
     setup: (f) => {
       f.options = bigList;
       f.itemHeight = 32;

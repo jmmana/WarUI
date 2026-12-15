@@ -10,7 +10,7 @@ export default warAutocompleteExample(
     actions: [
       [
         'Define and apply',
-        async (f) => {
+        (f) => {
           autoCompleteDefineTheme('roomy', {
             tokens: { 'war-autocomplete-gap': '12px' },
           });
@@ -18,8 +18,8 @@ export default warAutocompleteExample(
             extends: 'roomy',
             tokens: { 'war-autocomplete-max-height': '10rem' },
           });
-          await f.setTheme('roomy-tall');
-          return await f.getThemeTokens();
+          f.setTheme('roomy-tall');
+          return f.getThemeTokens();
         },
       ],
     ],

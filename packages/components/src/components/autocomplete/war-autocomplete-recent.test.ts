@@ -40,7 +40,7 @@ describe('A20 recent and empty-query sections', () => {
     el.recordRecent('Cherry');
     el.recordRecent('Banana');
     await flush(el);
-    expect(await el.getRecent()).toEqual(['Banana', 'Cherry']);
+    expect(el.getRecent()).toEqual(['Banana', 'Cherry']);
     expect(rows(el, 'recent')).toEqual(['Banana', 'Cherry']);
   });
   it('F05/F06 removes one recent and clears all', async () => {
@@ -52,10 +52,10 @@ describe('A20 recent and empty-query sections', () => {
     await flush(el);
     el.shadowRoot!.querySelector<HTMLElement>('[part=recent-remove]')!.click();
     await flush(el);
-    expect(await el.getRecent()).toEqual(['Apple']);
+    expect(el.getRecent()).toEqual(['Apple']);
     el.shadowRoot!.querySelector<HTMLElement>('[part=history-clear]')!.click();
     await flush(el);
-    expect(await el.getRecent()).toEqual([]);
+    expect(el.getRecent()).toEqual([]);
   });
   it('F02 persists only when storage is given', async () => {
     const el = await create((e) => {
@@ -85,12 +85,12 @@ describe('A20 recent and empty-query sections', () => {
     });
     el.recordRecent('a@b.c');
     el.recordRecent('ok');
-    expect(await el.getRecent()).toEqual(['ok']);
+    expect(el.getRecent()).toEqual(['ok']);
     const priv = await create((e) => {
       e.recentSearches = { private: true };
     });
     priv.recordRecent('x');
-    expect(await priv.getRecent()).toEqual([]);
+    expect(priv.getRecent()).toEqual([]);
   });
   it('F17 provider contexts follow suggestionContext', async () => {
     const el = await create((e) => {

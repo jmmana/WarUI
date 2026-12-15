@@ -10,9 +10,9 @@ export default warAutocompleteExample(
     actions: [
       [
         'clearRecent',
-        async (f) => {
-          await f.clearRecent();
-          return await f.getRecent();
+        (f) => {
+          f.clearRecent();
+          return f.getRecent();
         },
       ],
     ],

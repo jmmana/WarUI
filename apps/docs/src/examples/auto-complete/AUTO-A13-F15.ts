@@ -12,7 +12,7 @@ export default warAutocompleteExample(
   'autoCompleteWorkerFilter filters 50,000 names in a dedicated worker and falls back to the main thread when workers are unavailable.',
   [['debounce', 0]],
   {
-    setup: async (f) => {
+    setup: (f) => {
       const worker = autoCompleteWorkerFilter(metrics);
       f.dataSource = async ({ query }) => {
         const found = await worker.filter(query);

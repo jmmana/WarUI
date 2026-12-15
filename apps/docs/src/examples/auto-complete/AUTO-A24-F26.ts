@@ -7,7 +7,7 @@ export default warAutocompleteExample(
   'securityReport() lists risky combinations and fires war-security-warning.',
   [['sensitive', true]],
   {
-    actions: [['securityReport', async (f) => await f.securityReport()]],
+    actions: [['securityReport', (f) => f.securityReport()]],
     setup: (f) => {
       f.options = countries;
       f.recentSearches = {};

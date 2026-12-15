@@ -18,7 +18,6 @@ import type * as lists from './autocomplete-feature-lists.js';
 import type * as extras from './autocomplete-feature-extras.js';
 import type * as validation from './autocomplete-feature-validation.js';
 import type * as tags from './autocomplete-feature-tags.js';
-import type * as api from './autocomplete-feature-api.js';
 
 export interface AutoCompleteFeatureMap {
   /** Server data sources: paging, retries, caching and adapters. */
@@ -53,8 +52,6 @@ export interface AutoCompleteFeatureMap {
   lists: typeof lists;
   extras: typeof extras;
   validation: typeof validation;
-  /** Recent searches, theme tokens, state machine and diagnostics methods (async public API). */
-  api: typeof api;
 }
 
 const registry: Partial<AutoCompleteFeatureMap> = {};
@@ -83,16 +80,4 @@ export function autoCompleteFeature<K extends keyof AutoCompleteFeatureMap>(
       `WarAutocomplete: the "${name}" feature is not loaded. Import '@warlockcode/warui/autocomplete' or './autocomplete-feature-${name}.js'.`,
     );
   return found;
-}
-
-const loaders: { [K in keyof AutoCompleteFeatureMap]?: () => Promise<unknown> } = {
-  api: () => import('./autocomplete-feature-api.js'),
-};
-
-/** Loads a feature on demand (a dynamic `import()` for the features that have a loader) and returns it. */
-export async function loadAutoCompleteFeature<K extends keyof AutoCompleteFeatureMap>(
-  name: K,
-): Promise<AutoCompleteFeatureMap[K]> {
-  if (!hasAutoCompleteFeature(name)) await loaders[name]?.();
-  return autoCompleteFeature(name);
 }

@@ -16,4 +16,3 @@ import './autocomplete-feature-treeview.js';
 import './autocomplete-feature-lists.js';
 import './autocomplete-feature-extras.js';
 import './autocomplete-feature-validation.js';
-import './autocomplete-feature-api.js';

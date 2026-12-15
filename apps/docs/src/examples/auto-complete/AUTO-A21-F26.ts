@@ -14,7 +14,7 @@ export default warAutocompleteExample(
           const driver = autoCompleteDriver(f);
           await driver.type('al');
           await driver.selectOption('Alpha');
-          return (await f.getEventLog()).map((e) => e.name);
+          return f.getEventLog().map((e) => e.name);
         },
       ],
     ],

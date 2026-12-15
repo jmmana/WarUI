@@ -17,7 +17,7 @@ export default warAutocompleteExample(
           f.show();
         },
       ],
-      ['Portal context', async (f) => (await f.getPortalContext()).kind],
+      ['Portal context', (f) => f.getPortalContext().kind],
     ],
   },
 );

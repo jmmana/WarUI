@@ -9,18 +9,18 @@ export default warAutocompleteExample(
     actions: [
       [
         'Pin Alpha',
-        async (f) => {
-          await f.addRecent('Alpha');
-          await f.addRecent('Beta');
-          await f.pinRecent('Alpha');
-          return await f.getRecent();
+        (f) => {
+          f.addRecent('Alpha');
+          f.addRecent('Beta');
+          f.pinRecent('Alpha');
+          return f.getRecent();
         },
       ],
       [
         'Clear except pins',
-        async (f) => {
-          await f.clearRecent({ includePins: false });
-          return await f.getRecent();
+        (f) => {
+          f.clearRecent({ includePins: false });
+          return f.getRecent();
         },
       ],
     ],

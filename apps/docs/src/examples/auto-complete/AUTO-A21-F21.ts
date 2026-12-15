@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'after/before/requires/conflicts resolve deterministically and report bad combinations.',
   [],
   {
-    actions: [['Plugin errors', async (f) => await f.getPluginErrors()]],
+    actions: [['Plugin errors', (f) => f.pluginErrors]],
     setup: (f) => {
       f.options = ['One', 'Two'];
       f.use({ name: 'b', after: ['a'] })

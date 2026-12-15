@@ -7,7 +7,7 @@ export default warAutocompleteExample(
   'Arrow keys keep working on stale results while a slow request runs.',
   [['debounce', '0']],
   {
-    setup: async (f) => {
+    setup: (f) => {
       f.options = countries;
       f.dataSource = async ({ query }) => {
         await new Promise((r) => setTimeout(r, 800));

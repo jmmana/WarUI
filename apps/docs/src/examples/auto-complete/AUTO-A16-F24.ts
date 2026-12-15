@@ -6,9 +6,9 @@ export default warAutocompleteExample(
   'setTokens sets design tokens on one field; here the gap and the maximum list height.',
   [],
   {
-    setup: async (f) => {
+    setup: (f) => {
       f.options = ['Bogota', 'Lima', 'Quito'];
-      await f.setTokens({
+      f.setTokens({
         'war-autocomplete-gap': '12px',
         'war-autocomplete-max-height': '10rem',
       });
