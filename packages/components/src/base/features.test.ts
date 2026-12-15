@@ -229,3 +229,29 @@ test('updateComplete adds no extra microtasks when no feature is loading', async
   plain.plain = 'again';
   expect(await ticks(plain.updateComplete)).toBe(withFeatures);
 });
+
+test('the component constructor runs exactly once per element', async () => {
+  let constructed = 0;
+  class Counted extends WarElement {
+    static override properties = { extra: {} };
+    static override features: WarFeatures = {
+      extra: { props: ['extra'], load: () => Promise.resolve(featureModule()) },
+    };
+    declare extra: string;
+    constructor() {
+      super();
+      constructed++;
+      this.extra = '';
+    }
+  }
+  const name = tag();
+  customElements.define(name, Counted);
+  const el = document.createElement(name) as Counted;
+  document.body.append(el);
+  el.extra = 'x';
+  await el.updateComplete;
+  el.extra = 'y';
+  await el.updateComplete;
+  expect(constructed).toBe(1);
+  el.remove();
+});
