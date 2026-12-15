@@ -11,7 +11,6 @@ import {
   CONTEXTS,
   CONTEXT_PRESETS,
   isBreakpoint,
-  keyboardValue,
   parseResponsive,
   resizeLimits,
   resolveResponsive,
