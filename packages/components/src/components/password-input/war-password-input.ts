@@ -5,12 +5,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { passwordInputStyles } from './styles.js';
-import {
-  renderKeyboard,
-  renderMeter,
-  renderRules,
-  type PasswordView,
-} from './panels.js';
+import type { PasswordView } from './panels.js';
 import {
   generatePassphrase,
   generatePassword,
@@ -186,6 +181,22 @@ export class WarPasswordInput extends WarElement {
     helpOpen: { state: true },
     formDisabled: { state: true },
     lastCharacter: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `password-input/full` loads all. */
+  static override features = {
+    meter: {
+      props: ['strengthMeter'],
+      load: () => import('./features/meter.js'),
+    },
+    rules: {
+      props: ['showRules', 'rulesOnFocus'],
+      load: () => import('./features/rules.js'),
+    },
+    keyboard: {
+      props: ['virtualKeyboard'],
+      load: () => import('./features/keyboard.js'),
+    },
   };
 
   static override styles = passwordInputStyles;
@@ -965,7 +976,7 @@ export class WarPasswordInput extends WarElement {
               <div id="match" part="match" role="status">${mismatch}</div>`
           : nothing
       }
-      ${this.strengthMeter ? renderMeter(this.view(), this.value ? this.score : 0, !!this.value, this.meterStyle) : nothing}
+      ${this.strengthMeter ? this.renderFeature('meter') : nothing}
       ${
         estimate
           ? html`<div part="estimate">
@@ -976,10 +987,10 @@ export class WarPasswordInput extends WarElement {
       ${
         (this.showRules || (this.rulesOnFocus && this.focused)) &&
         this.rules.length
-          ? renderRules(this.view(), this.rules, this.ruleOrder)
+          ? this.renderFeature('rules')
           : nothing
       }
-      ${this.virtualKeyboard && !blocked ? renderKeyboard(this.view(), this.shift, (key) => this.press(key)) : nothing}
+      ${this.virtualKeyboard && !blocked ? this.renderFeature('keyboard') : nothing}
       ${lock ? html`<div part="lockout" role="status">${lock}</div>` : nothing}
       ${
         used && !Number.isNaN(used.getTime())
