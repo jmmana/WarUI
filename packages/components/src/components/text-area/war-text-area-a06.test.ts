@@ -19,6 +19,8 @@ import {
   type WarTextAreaSmsChangeDetail,
   type WarTextAreaTranslationsChangeDetail,
 } from './war-text-area.js';
+// Spanish is an explicit import: the text-area texts in `es`.
+import './locales/es.js';
 
 registerWarTextArea();
 

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { WarCard } from './war-card.js';
 import { WarCardGroup } from './war-card-group.js';
+// Spanish is an explicit import: the card texts in `es`.
+import './locales/es.js';
 
 beforeEach(() => {
   WarUITestMode.silentWarnings = false;

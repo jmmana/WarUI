@@ -40,6 +40,10 @@ import {
   type PopoverPaletteReport,
 } from './popover-theme.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
+import { en as popoverEnglish } from '@warlockcode/warui-core/i18n/messages/popover';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('popover', 'en', popoverEnglish);
 
 export type WarPopoverPlacement = Placement;
 export type WarPopoverReason =

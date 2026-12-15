@@ -70,6 +70,14 @@ import {
   type TooltipPaletteReport,
 } from './tooltip-theme.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
+import { en as tooltipEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip';
+import { en as tooltipIntegrationEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-integration';
+import { en as tooltipLocaleEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-locale';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tooltip', 'en', tooltipEnglish);
+registerMessages('tooltip-integration', 'en', tooltipIntegrationEnglish);
+registerMessages('tooltip-locale', 'en', tooltipLocaleEnglish);
 
 export type {
   WarTooltipRectangle,

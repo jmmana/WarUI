@@ -26,6 +26,10 @@ import {
   type WarMaskedInputPreset,
   type WarMaskedInputPresetContext,
 } from './mask-presets.js';
+import { en as maskedInputEnglish } from '@warlockcode/warui-core/i18n/messages/masked-input';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('masked-input', 'en', maskedInputEnglish);
 
 export type WarMaskedInputState = 'empty' | 'partial' | 'complete';
 export type WarMaskedInputSubmit = 'masked' | 'raw' | 'typed';

@@ -24,6 +24,10 @@ import {
   type WarTabsItem,
   type WarTabsState,
 } from './types.js';
+import { en as tabsEnglish } from '@warlockcode/warui-core/i18n/messages/tabs';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tabs', 'en', tabsEnglish);
 
 export type {
   WarTabsAdapter,

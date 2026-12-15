@@ -41,6 +41,10 @@ import {
   type WarTextBoxInputAdapter,
 } from './text-box-assist.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { en as textBoxEnglish } from '@warlockcode/warui-core/i18n/messages/text-box';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('text-box', 'en', textBoxEnglish);
 
 export interface WarTextBoxValueDetail {
   value: string;

@@ -59,6 +59,11 @@ export const en = {
   copyButtonChangeLoading: 'copying started',
   copyButtonChangeLoaded: 'copying finished',
   copyButtonChangeMore: 'and {n} more',
+  copyFailed: 'Copy failed',
+  copyDenied: 'Permission to use the clipboard was denied',
+  copyUnsupported: 'Copying is not supported here',
+  copyEmpty: 'Nothing to copy',
+  copyManual: 'Select the text and copy it',
 } as const;
 
 export const es = {
@@ -123,4 +128,9 @@ export const es = {
   copyButtonChangeLoading: 'copia iniciada',
   copyButtonChangeLoaded: 'copia terminada',
   copyButtonChangeMore: 'y {n} más',
+  copyFailed: 'Error al copiar',
+  copyDenied: 'Se denegó el permiso para usar el portapapeles',
+  copyUnsupported: 'Copiar no es compatible aquí',
+  copyEmpty: 'Nada que copiar',
+  copyManual: 'Selecciona el texto y cópialo',
 } as const;

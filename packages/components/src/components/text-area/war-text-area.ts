@@ -275,6 +275,10 @@ import {
   type WarTextAreaPerfMetrics,
   type WarTextAreaReferenceStateSpec,
 } from './text-area-reliability-helpers.js';
+import { en as textAreaEnglish } from '@warlockcode/warui-core/i18n/messages/text-area';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('text-area', 'en', textAreaEnglish);
 
 export interface WarTextAreaInputDetail {
   value: string;

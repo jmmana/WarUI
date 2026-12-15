@@ -13,6 +13,10 @@ import {
   type WarDrawerDragRegion,
   type WarDrawerSwipeDetail,
 } from './drawer-swipe.js';
+import { en as drawerEnglish } from '@warlockcode/warui-core/i18n/messages/drawer';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('drawer', 'en', drawerEnglish);
 
 export type WarDrawerPlacement =
   'left' | 'right' | 'top' | 'bottom' | 'start' | 'end';

@@ -4,6 +4,10 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarWindow } from './war-window.js';
 import { windows } from './window-manager.js';
+import { en as windowEnglish } from '@warlockcode/warui-core/i18n/messages/window';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('window', 'en', windowEnglish);
 
 /**
  * Bar with one entry per open `war-window`, and an optional keyboard switcher.

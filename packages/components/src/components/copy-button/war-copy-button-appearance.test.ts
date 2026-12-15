@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
 import { WarCopyButton } from './war-copy-button.js';
 import { flipPlacement } from './copy-layout.js';
+// Spanish is an explicit import: the copy-button texts in `es`.
+import './locales/es.js';
 
 let clipboard: { writeText: Mock<(text: string) => Promise<void>> };
 

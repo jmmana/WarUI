@@ -28,6 +28,10 @@ import {
   totalOf,
   wholeOr,
 } from './paging.js';
+import { en as dataPagerEnglish } from '@warlockcode/warui-core/i18n/messages/data-pager';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('data-pager', 'en', dataPagerEnglish);
 
 export type WarPageReason =
   'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
