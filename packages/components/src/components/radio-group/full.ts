@@ -5,9 +5,11 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarRadioGroup } from './war-radio-group.js';
 import * as persistence from './features/persistence.js';
+import * as remote from './features/remote.js';
 
 provideFeatures(WarRadioGroup, {
   persistence,
+  remote,
 });
 
 export * from './war-radio-group.js';

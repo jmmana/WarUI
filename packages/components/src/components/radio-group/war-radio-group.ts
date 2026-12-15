@@ -19,6 +19,7 @@ import {
   type WarRadioGroupMessages,
 } from './logic.js';
 import { radioGroupStyles } from './styles.js';
+import type * as Remote from './features/remote.js';
 import type * as Persistence from './features/persistence.js';
 import type {
   WarRadioGroupCause,
@@ -56,7 +57,6 @@ function watchWidth(host: Element, callback: (width: number) => void) {
   };
 }
 
-const cached = new Map<string, readonly WarRadioGroupOption[]>();
 const tones = ['primary', 'success', 'warning', 'danger'];
 
 /**
@@ -196,6 +196,10 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     persistence: {
       props: ['persistKey'],
       load: () => import('./features/persistence.js'),
+    },
+    remote: {
+      props: ['loadItems', 'cacheKey'],
+      load: () => import('./features/remote.js'),
     },
   };
 
@@ -914,28 +918,8 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
       this.errorState = '';
       return;
     }
-    this.request?.abort();
-    const request = new AbortController();
-    this.request = request;
-    const hit = this.cacheKey ? cached.get(this.cacheKey) : undefined;
-    if (hit) {
-      this.options = hit;
-      return;
-    }
-    this.loading = true;
-    this.errorState = '';
-    try {
-      const options = await this.loadItems(request.signal);
-      if (request.signal.aborted) return;
-      if (this.cacheKey) cached.set(this.cacheKey, options);
-      this.options = options;
-      this.loading = false;
-    } catch (error) {
-      if (request.signal.aborted) return;
-      this.loading = false;
-      this.errorState = this.text('failed');
-      this.emit('error', { source: 'load', error });
-    }
+    // Before the feature loads, setting `loadItems` runs this again on load.
+    await this.feature<typeof Remote>('remote')?.retry(this);
   }
 
   /** Stops or resumes rendering, for bulk updates. */
