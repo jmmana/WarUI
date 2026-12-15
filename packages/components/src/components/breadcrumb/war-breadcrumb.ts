@@ -51,6 +51,7 @@ import {
 } from './breadcrumb-extras.js';
 import { en as breadcrumbEnglish } from '@warlockcode/warui-core/i18n/messages/breadcrumb';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('breadcrumb', 'en', breadcrumbEnglish);
 
@@ -91,7 +92,6 @@ export interface WarBreadcrumbItem {
 }
 
 /** Shared initial value of `favorites`, so the feature loader can compare it by identity. */
-const noFavorites = Object.freeze([]) as never[];
 
 /**
  * An ordered navigation trail.
@@ -327,12 +327,12 @@ export class WarBreadcrumb extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `breadcrumb/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     menu: {
-      props: { siblingsMenu: false, childrenMenu: false, favorites: noFavorites },
+      props: { siblingsMenu: false, childrenMenu: false, favorites: [] },
       load: () => import('./features/menu.js'),
     },
-  };
+  });
 
   static override styles = css`
     :host {
@@ -1108,7 +1108,7 @@ export class WarBreadcrumb extends WarElement {
     this.acceptTypes = [];
     this.contextMenu = false;
     this.menuItems = [];
-    this.favorites = noFavorites;
+    this.favorites = [];
     this.favoriteButton = false;
     this.splitItems = false;
     this.shortcuts = false;

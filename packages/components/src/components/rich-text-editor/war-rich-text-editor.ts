@@ -54,7 +54,6 @@ import {
   type RichTextSelection,
 } from './rte-state.js';
 import {
-  ariaShortcut,
   bindingMatches,
   detectPlatform,
   resolveKeymap,
@@ -70,6 +69,7 @@ import {
   richTextValueAttr,
   type RichTextPaletteEntry,
 } from './rte-marks.js';
+import type { ToolbarContext } from './features/toolbar.js';
 import { richTextStyles } from './rte-styles.js';
 import {
   domToPos,
@@ -108,6 +108,7 @@ import type {
   WarRichTextEditorTrackedPosition,
   WarRichTextEditorTransaction,
 } from './rte-public.js';
+import { defineFeatures } from '../../base/features.js';
 
 type Meta = Record<string, unknown>;
 /** Keymap entries that toggle the mark of the same name. */
@@ -146,6 +147,13 @@ const MARK_COMMANDS = new Set([
 export class WarRichTextEditor extends WarElement {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...richTextStyles];
+  /** Loaded when a toolbar is configured; `rich-text-editor/full` loads it up front. */
+  static override features = defineFeatures({
+    toolbar: {
+      props: { toolbar: undefined },
+      load: () => import('./features/toolbar.js'),
+    },
+  });
   static override properties: PropertyDeclarations = {
     value: { attribute: false },
     defaultValue: { attribute: false },
@@ -428,6 +436,23 @@ export class WarRichTextEditor extends WarElement {
     this.requestUpdate();
   }
   #lastHighlight = '';
+  #toolbarContext(): ToolbarContext {
+    return {
+      host: this,
+      focus: () => this.#surface?.focus(),
+      highlightConfig: () => this.#highlightConfig(),
+      highlightColor: () => this.#highlightColor(),
+      lastHighlight: () => this.#lastHighlight,
+      setHighlight: (color) => this.#setHighlight(color),
+      sizeConfig: () => this.#sizeConfig(),
+      valueState: (mark) => this.#valueState(mark),
+      valueEntries: (mark) => this.#valueEntries(mark),
+      valueMessage: () => this.#valueMessage,
+      applySize: (raw, user) => this.#applySize(raw, user),
+      applyValue: (mark, raw) => this.#applyValue(mark, raw),
+      onToolbar: (name) => this.#onToolbar(name),
+    };
+  }
   #highlightColor(): string {
     const m = activeMarks(this.core.state).find((x) => x.type === 'highlight');
     return attrStr(m?.attrs?.['color']);
@@ -452,55 +477,10 @@ export class WarRichTextEditor extends WarElement {
     } else this.core.runAsUser('setMark', 'highlight');
     this.#surface?.focus();
   }
-  #renderHighlight(editable: boolean): WarRichTextEditorTemplateResult {
-    const { palette, multicolor } = this.#highlightConfig();
-    const state = this.isMarkActive('highlight');
-    const current = this.#highlightColor();
-    const last = this.#lastHighlight || palette[0]?.color || '';
-    return html`<span class="split" part="toolbar-split">
-      <button
-        type="button"
-        part="toolbar-button"
-        data-command="highlight"
-        aria-label="Highlight"
-        aria-pressed=${state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'}
-        ?disabled=${!editable}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() =>
-          this.#setHighlight(
-            this.isMarkActive('highlight') === 'all' ? null : last,
-          )}
-      >
-        Highlight
-      </button>
-      ${
-        multicolor
-          ? html`<select
-              part="toolbar-select"
-              data-command="highlight-color"
-              aria-label="Highlight color"
-              ?disabled=${!editable}
-              @change=${(e: Event) => {
-                const v = (e.target as HTMLSelectElement).value;
-                this.#setHighlight(v === '' ? null : v);
-              }}
-            >
-              <option value="" ?selected=${state === 'none'}>
-                No highlight
-              </option>
-              ${palette.map(
-                (p) =>
-                  html`<option
-                    value=${p.color}
-                    ?selected=${state !== 'none' && p.color === current}
-                  >
-                    ${p.name}
-                  </option>`,
-              )}
-            </select>`
-          : nothing
-      }
-    </span>`;
+  #renderToolbar(): unknown {
+    return this.toolbar?.length
+      ? this.renderFeature('toolbar', this.#toolbarContext())
+      : nothing;
   }
   #fontPolicy(): { fontStacks: string[]; fontPolicy: 'strip' | 'map' } {
     return {
@@ -566,86 +546,6 @@ export class WarRichTextEditor extends WarElement {
     this.requestUpdate();
     return ok;
   }
-  #renderSize(editable: boolean): WarRichTextEditorTemplateResult {
-    const c = this.#sizeConfig();
-    const st = this.#valueState('fontSize');
-    const allowCustom = this.markOptions?.['fontSize']?.allowCustom !== false;
-    const step = (dir: 1 | -1) => (): void => {
-      this.core.runAsUser('stepFontSize', dir, c);
-      this.#surface?.focus();
-    };
-    return html`<span class="split" part="toolbar-split">
-      <button
-        type="button"
-        part="toolbar-button"
-        data-command="decreaseFontSize"
-        aria-label="Decrease font size"
-        ?disabled=${!editable}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${step(-1)}
-      >
-        A-
-      </button>
-      <select
-        part="toolbar-select"
-        data-command="fontSize"
-        aria-label="Font size"
-        data-current=${st.current || nothing}
-        ?disabled=${!editable}
-        @change=${(e: Event) => {
-          const v = (e.target as HTMLSelectElement).value;
-          if (v !== '__mixed') this.#applySize(v);
-          this.#surface?.focus();
-        }}
-      >
-        <option value="" ?selected=${!st.has && !st.mixed}>Default</option>
-        ${
-          st.mixed
-            ? html`<option value="__mixed" selected disabled>Mixed</option>`
-            : nothing
-        }
-        ${[...c.presets]
-          .sort((a, b) => a - b)
-          .map((p) => {
-            const v = `${p}${c.unit}`;
-            return html`<option
-              value=${v}
-              ?selected=${!st.mixed && st.current === v}
-            >
-              ${p}
-            </option>`;
-          })}
-      </select>
-      ${
-        allowCustom
-          ? html`<input
-              type="text"
-              inputmode="decimal"
-              part="toolbar-input"
-              data-command="fontSize-custom"
-              aria-label="Custom font size"
-              ?disabled=${!editable}
-              @change=${(e: Event) => {
-                const input = e.target as HTMLInputElement;
-                if (this.#applySize(input.value)) input.value = '';
-              }}
-            />`
-          : nothing
-      }
-      <button
-        type="button"
-        part="toolbar-button"
-        data-command="increaseFontSize"
-        aria-label="Increase font size"
-        ?disabled=${!editable}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${step(1)}
-      >
-        A+
-      </button>
-      <span class="message" role="alert">${this.#valueMessage}</span>
-    </span>`;
-  }
   #valueMessage = '';
   #valueEntries(mark: string): { label: string; value: string }[] {
     const o = this.markOptions?.[mark];
@@ -709,121 +609,6 @@ export class WarRichTextEditor extends WarElement {
     });
     this.requestUpdate();
     return ok;
-  }
-  #renderValue(
-    mark: string,
-    editable: boolean,
-  ): WarRichTextEditorTemplateResult {
-    const label = richTextToolbarLabels[mark] ?? mark;
-    const entries = this.#valueEntries(mark);
-    const st = this.#valueState(mark);
-    const custom =
-      (mark === 'textColor' || mark === 'backgroundColor') &&
-      this.markOptions?.[mark]?.allowCustom === true;
-    const known = entries.some((e) => e.value === st.current);
-    return html`<span class="split" part="toolbar-split">
-      <select
-        part="toolbar-select"
-        data-command=${mark}
-        aria-label=${label}
-        data-current=${st.current || nothing}
-        ?disabled=${!editable}
-        @change=${(e: Event) => {
-          const v = (e.target as HTMLSelectElement).value;
-          if (v !== '__mixed') this.#applyValue(mark, v);
-          this.#surface?.focus();
-        }}
-      >
-        <option value="" ?selected=${!st.has && !st.mixed}>
-          ${mark === 'fontFamily' ? 'Default' : 'Default color'}
-        </option>
-        ${
-          st.mixed
-            ? html`<option value="__mixed" selected disabled>Mixed</option>`
-            : nothing
-        }
-        ${
-          st.has && !st.mixed && !known
-            ? html`<option value=${st.current} selected>${st.current}</option>`
-            : nothing
-        }
-        ${entries.map(
-          (en) =>
-            html`<option
-              value=${en.value}
-              ?selected=${!st.mixed && st.current === en.value}
-            >
-              ${en.label}
-            </option>`,
-        )}
-      </select>
-      ${
-        custom
-          ? html`<input
-              type="text"
-              part="toolbar-input"
-              data-command=${`${mark}-custom`}
-              aria-label=${`Custom ${label.toLowerCase()}`}
-              ?disabled=${!editable}
-              @change=${(e: Event) => {
-                const input = e.target as HTMLInputElement;
-                if (this.#applyValue(mark, input.value)) input.value = '';
-              }}
-            />`
-          : nothing
-      }
-      <span class="message" role="alert">${this.#valueMessage}</span>
-    </span>`;
-  }
-  #renderToolbar(): WarRichTextEditorTemplateResult | typeof nothing {
-    const items = this.toolbar;
-    if (!items?.length) return nothing;
-    const platform = this.platform ?? detectPlatform();
-    const keymap = this.effectiveKeymap;
-    const editable = this.core.editable;
-    return html`<div
-      class="toolbar"
-      part="toolbar"
-      role="toolbar"
-      aria-label="Formatting"
-    >
-      ${items.map((name) => {
-        if (name === 'highlight') return this.#renderHighlight(editable);
-        if (name === 'fontSize') return this.#renderSize(editable);
-        if (richTextValueAttr[name]) return this.#renderValue(name, editable);
-        const isMark = MARK_COMMANDS.has(name);
-        const state = isMark ? this.isMarkActive(name) : 'none';
-        const binding = keymap[name];
-        const blocker = isMark ? blockingMark(this.core.state, name) : null;
-        return html`<button
-          type="button"
-          part="toolbar-button"
-          data-command=${name}
-          aria-label=${richTextToolbarLabels[name] ?? name}
-          aria-pressed=${
-            isMark
-              ? state === 'all'
-                ? 'true'
-                : state === 'some'
-                  ? 'mixed'
-                  : 'false'
-              : nothing
-          }
-          aria-keyshortcuts=${binding ? ariaShortcut(binding, platform) : nothing}
-          ?disabled=${!editable}
-          aria-disabled=${blocker ? 'true' : nothing}
-          title=${
-            blocker
-              ? `Not available inside ${richTextToolbarLabels[blocker]?.toLowerCase() ?? blocker}`
-              : nothing
-          }
-          @mousedown=${(e: Event) => e.preventDefault()}
-          @click=${() => this.#onToolbar(name)}
-        >
-          ${richTextToolbarLabels[name] ?? name}
-        </button>`;
-      })}
-    </div>`;
   }
   /** Runs a keymap or toolbar command as the user. */
   #runCommand(name: string): void {
@@ -1929,7 +1714,7 @@ export class WarRichTextEditor extends WarElement {
     const editable = this.core.editable;
     const labelled = this.labelledBy;
     return html`<div class="frame" part="frame">
-      ${this.#renderToolbar()}
+      ${this.renderFeature('toolbar', this.#toolbarContext())}
       <div
         class="surface"
         part="surface"

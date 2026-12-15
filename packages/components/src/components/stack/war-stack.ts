@@ -65,6 +65,7 @@ import {
   type WarStackTheme,
 } from './stack-geometry.js';
 import { stackDividerFlags } from '../divider/divider-contexts.js';
+import { defineFeatures } from '../../base/features.js';
 
 const DEFAULT_GAP = 'md';
 const ROLES = ['group', 'list', 'region'] as const;
@@ -259,12 +260,12 @@ const flag = {
  */
 export class WarStack extends WarElement {
   /** Loaded when `rovingFocus` is set; `stack/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     roving: {
       props: { rovingFocus: false },
       load: () => import('./features/roving-focus.js'),
     },
-  };
+  });
 
   static override properties = {
     axis: { reflect: true },

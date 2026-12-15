@@ -35,13 +35,7 @@ import {
   type Resolved,
   type ResolvedSeries,
 } from './line-chart-core.js';
-import {
-  areaBaseline,
-  areaPath,
-  bandEdges,
-  lineChartDecimate,
-  signedPolygons,
-} from './line-chart-area.js';
+import { lineChartDecimate } from './line-chart-decimate.js';
 import {
   lineChartChanged,
   lineChartShape,
@@ -268,6 +262,9 @@ export class WarLineChart extends WarElement {
   declare private keySeries: string | undefined;
   declare private announcement: string;
   private markPos: LineMarkerPos[] = [];
+  /** The area and band module; loaded once a series uses either. */
+  private areaFeature?: typeof import('./features/area.js');
+  private areaLoad?: Promise<void>;
   /** A promise, a function returning one, a subscribable or an async iterable that supplies data. */
   declare source: unknown;
   declare dataVersion: unknown;
@@ -292,7 +289,8 @@ export class WarLineChart extends WarElement {
   declare private active: number | undefined;
 
   private readonly localize = new LocalizeController(this);
-  private resolved: Resolved = {
+  /** @internal */
+  resolved: Resolved = {
     categories: [],
     series: [],
     issues: [],
@@ -720,6 +718,25 @@ export class WarLineChart extends WarElement {
       this.version++;
       this.active = undefined;
     }
+    if (
+      !this.areaLoad &&
+      this.resolved.series.some((s) => s.area || s.bands.length)
+    )
+      this.areaLoad = import('./features/area.js').then((module) => {
+        this.areaFeature = module;
+        this.requestUpdate('areaFeature');
+      });
+  }
+
+  protected override getUpdateComplete(): Promise<boolean> {
+    const done = super.getUpdateComplete();
+    if (this.areaFeature || !this.series?.some((s) => s.area || s.band))
+      return done;
+    return done.then((ok) =>
+      this.areaLoad && !this.areaFeature
+        ? this.areaLoad.then(() => super.getUpdateComplete())
+        : ok,
+    );
   }
 
   override connectedCallback(): void {
@@ -833,12 +850,11 @@ export class WarLineChart extends WarElement {
   }
 
   private bandOf(s: ResolvedSeries, b: LineBand) {
-    return bandEdges(
+    return this.areaFeature?.bandOf(
+      this,
+      s,
       b,
-      s.points.map((p) => p?.datum),
-      (d, field) => toNumber(readField(d, field)),
-      s.points.map((p) => p?.value ?? null),
-    );
+    ) ?? { low: [], high: [] };
   }
 
   private domain(axis: 'y' | 'y2' = 'y'): Domain {
@@ -854,16 +870,11 @@ export class WarLineChart extends WarElement {
         } else
           for (const p of s.points)
             if (p && p.value !== null) values.push(p.value);
-        if (
-          s.area &&
-          (s.area.baseline === undefined || s.area.baseline === 'zero')
-        )
-          values.push(0);
-        if (typeof s.area?.baseline === 'number') values.push(s.area.baseline);
-        for (const b of s.bands) {
-          const e = this.bandOf(s, b);
-          for (const v of [...e.low, ...e.high]) if (v !== null) values.push(v);
-        }
+        this.areaFeature?.domainValues(
+          this,
+          s,
+          values,
+        );
       }
     const y = (axis === 'y2' ? this.y2Axis : this.yAxis) ?? {};
     return niceDomain(values, {
@@ -1222,93 +1233,8 @@ export class WarLineChart extends WarElement {
         );
       const topPts = mk(s.points.map((p, i) => (topV ? topV[i] : p?.value)));
       const dim = this.emphasized !== undefined && this.emphasized !== s.id;
-      const parts: unknown[] = [];
-      const a = s.area;
-      if (a && (a.layer ?? 'below') === layer) {
-        const o = a.range;
-        const cut = (pts: ReturnType<typeof mk>) =>
-          o ? pts.map((p, i) => (i >= o[0] && i <= o[1] ? p : null)) : pts;
-        const other = a.between
-          ? this.resolved.series.find((t) => t.id === a.between)
-          : undefined;
-        const otherPts = other
-          ? mk(other.points.map((p, i) => tops.get(other.id)?.[i] ?? p?.value))
-          : undefined;
-        const base = at(areaBaseline(a.baseline, dom));
-        const bottom =
-          otherPts ?? topPts.map((p) => (p ? { x: p.x, y: base } : null));
-        const fillColor = a.color ?? s.color;
-        const opts = { tension: s.tension, clamp: s.clamp };
-        const common = `area ${s.id}`;
-        const defs: unknown[] = [];
-        let fill = `var(--war-linechart-area-${s.slot + 1}, ${fillColor})`;
-        if (a.pattern) {
-          const pid = `${gid}-pat`;
-          const body =
-            a.pattern === 'dots'
-              ? svg`<circle cx="4" cy="4" r="1.5" fill=${fillColor}></circle>`
-              : a.pattern === 'lines'
-                ? svg`<path d="M0 4H8" stroke=${fillColor} stroke-width="1.5"></path>`
-                : a.pattern === 'cross'
-                  ? svg`<path d="M0 8L8 0M0 0L8 8" stroke=${fillColor} stroke-width="1"></path>`
-                  : svg`<path d="M0 8L8 0" stroke=${fillColor} stroke-width="1.5"></path>`;
-          defs.push(
-            svg`<pattern id=${pid} patternUnits="userSpaceOnUse" width="8" height="8">${body}</pattern>`,
-          );
-          fill = `url(#${pid})`;
-        } else if (a.threshold) {
-          const st = valueStops({ threshold: a.threshold }, dom) ?? [];
-          defs.push(
-            svg`<linearGradient id=${`${gid}-th`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1=${top} y2=${top + ph}>${st.map((g) => svg`<stop offset=${g.offset} stop-color=${g.color}></stop>`)}</linearGradient>`,
-          );
-          fill = `url(#${gid}-th)`;
-        } else if (a.gradient) {
-          const g = a.gradient === true ? {} : a.gradient;
-          const rad = (((g.angle ?? 90) - 90) * Math.PI) / 180;
-          const x2 = 0.5 + Math.sin(rad) / 2;
-          const y2 = 0.5 + Math.cos(rad) / 2;
-          const stops = g.stops ?? [
-            { offset: 0, color: fillColor },
-            { offset: 1, color: fillColor },
-          ];
-          defs.push(
-            svg`<linearGradient id=${`${gid}-fill`} x1=${1 - x2} y1=${1 - y2} x2=${x2} y2=${y2}>${stops.map((t, i) => svg`<stop offset=${t.offset} stop-color=${t.color} stop-opacity=${g.stops ? nothing : i === 0 ? 0.7 : 0}></stop>`)}</linearGradient>`,
-          );
-          fill = `url(#${gid}-fill)`;
-        }
-        const opacity = a.opacity ?? (a.gradient || a.pattern ? 1 : 0.2);
-        if (a.signed && otherPts) {
-          const polys = signedPolygons(cut(topPts), cut(otherPts));
-          parts.push(
-            svg`<path class="area signed" data-side="above" d=${polys.above} fill=${a.signed.above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${a.signed.below} fill-opacity=${opacity}></path>`,
-          );
-        } else {
-          const d = areaPath(
-            cut(topPts),
-            cut(bottom),
-            s.curve,
-            s.missing === 'connect',
-            opts,
-          );
-          parts.push(
-            svg`${defs}<path class=${common} part="area" d=${d} fill=${fill} fill-opacity=${opacity}></path>`,
-          );
-        }
-      }
-      if (layer === 'below')
-        for (const [bi, b] of s.bands.entries()) {
-          const e = this.bandOf(s, b);
-          const d = areaPath(
-            mk(e.high),
-            mk(e.low),
-            s.curve,
-            s.missing === 'connect',
-            {},
-          );
-          parts.push(
-            svg`<path class="band" part="band" data-band=${bi} d=${d} fill=${b.color ?? s.color} fill-opacity=${b.opacity ?? 0.15}></path>`,
-          );
-        }
+      const fills = this.areaFeature;
+      const parts: unknown[] = fills ? fills.fills(this, s, layer, { mk, topPts, tops, gid, dom, at, top, ph }) : [];
       return parts.length
         ? svg`<g class="fill-group ${dim ? 'dimmed' : ''}" data-fill=${s.id} aria-hidden="true">${parts}</g>`
         : nothing;

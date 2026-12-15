@@ -12,6 +12,7 @@
     "test": "pnpm -r run test",
     "size": "node scripts/size.mjs",
     "size:check": "node scripts/size.mjs --check",
+    "check:lazy": "node scripts/check-lazy.mjs",
     "size:tree-grid": "node tools/tree-size-report.mjs --check",
     "build": "pnpm -r run build",
     "format": "prettier --write .",

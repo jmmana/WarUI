@@ -123,7 +123,6 @@ import {
   type PickerCapabilities,
 } from './range-more.js';
 import { extraPickerStyles } from './more-styles.js';
-import { ZoneController } from './zones-ui.js';
 import {
   EventHub,
   summarizeValidity,
@@ -139,7 +138,6 @@ import type {
   WarDateTimePickerZoneProvider,
   ZoneMessageKey,
 } from './zones.js';
-import { expressInstant } from './zones.js';
 import {
   durationLabel,
   minutesOf,
@@ -326,6 +324,7 @@ import type {
   WarDateTimePickerFormatContext,
   WarDateTimePickerParseContext,
 } from './time-panel.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type { WarDateTimePickerPreset, WarDateTimePickerMessages };
 export type {
@@ -479,6 +478,55 @@ function durationAsMinutes(
  */
 export class WarDateTimePicker extends WarElement {
   static readonly formAssociated = true;
+
+  /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
+  static override features = defineFeatures({
+    zones: {
+      props: {
+        displayTimeZone: undefined,
+        valueTimeZone: undefined,
+        valueMode: undefined,
+        showOffsetLabel: undefined,
+        offsetLabelFormat: undefined,
+        showZoneSelector: undefined,
+        zoneChangePolicy: undefined,
+        allowZoneInInput: undefined,
+        timeZoneProvider: undefined,
+        timeZoneFallback: undefined,
+        gapPolicy: undefined,
+        overlapPolicy: undefined,
+      },
+      load: () => import('./features/zones.js'),
+    },
+    compare: {
+      props: {
+        showCompareToggle: undefined,
+        compareEnabled: undefined,
+        compareMode: undefined,
+        compareValue: undefined,
+        multipleRanges: undefined,
+        ranges: undefined,
+        combinedApply: undefined,
+        comparisonInputLayout: undefined,
+      },
+      load: () => import('./features/compare.js'),
+    },
+    presets: {
+      props: {
+        presets: undefined,
+        presetLayout: undefined,
+        presetPlacement: undefined,
+        pinnablePresets: undefined,
+        presetDropdownLabel: undefined,
+        presetTemplate: undefined,
+        presetHints: undefined,
+        presetBuilder: undefined,
+        presetApply: undefined,
+        presetCompact: undefined,
+      },
+      load: () => import('./features/presets.js'),
+    },
+  });
   static override properties = {
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },
@@ -1840,25 +1888,30 @@ export class WarDateTimePicker extends WarElement {
     Partial<Record<WarDateTimePickerZoneMessageKey, string>> | undefined;
   /** The IANA zone dates are shown in, after aliases and the fallback. */
   get resolvedDisplayTimeZone(): string {
-    return this.zones.displayZone();
+    return this.zones?.displayZone() ?? this.timeZone ?? 'UTC';
   }
   /** The offset (minutes) kept from the inbound value in `offset` mode. */
   get preservedOffset(): number | null {
-    return this.zones.preservedOffset;
+    return this.zones?.preservedOffset ?? null;
   }
   /** Commits a wall-clock time in the display zone under `gapPolicy` and `overlapPolicy`. */
   pickWallTime(wall: number): void {
-    this.zones.pickWall(wall);
+    this.zones?.pickWall(wall);
   }
   /** Answers the repeated-time prompt of `overlapPolicy="prompt"`. */
   chooseOverlap(which: 'earlier' | 'later'): void {
-    this.zones.choose(which);
+    this.zones?.choose(which);
   }
   setZoneInstant(instant: number, overlap?: 'earlier' | 'later'): void {
     const current = this.value ?? this.model?.getValue();
+    const express =
+      this.feature<typeof import('./features/zones.js')>('zones')
+        ?.expressInstant;
     const raw =
       this.valueType === 'iso' || typeof current === 'string'
-        ? expressInstant(instant, { mode: 'utc' })
+        ? express
+          ? express(instant, { mode: 'utc' })
+          : new Date(instant).toISOString()
         : this.valueType === 'epoch' || typeof current === 'number'
           ? instant
           : new Date(instant);
@@ -1878,9 +1931,14 @@ export class WarDateTimePicker extends WarElement {
   zoneInstant(): number | null {
     return this.model?.ms ?? null;
   }
-  protected readonly zones = new ZoneController(this, (name, detail) =>
-    this.emit(name, detail),
-  );
+  protected get zones() {
+    return this.feature<typeof import('./features/zones.js')>(
+      'zones',
+    )?.controllerFor(this);
+  }
+  protected syncZoneConfig(): void {
+    this.model?.update(this.config());
+  }
   declare parsePreview: boolean | undefined;
   declare popupOffset: number | undefined;
   declare keepOnOutside: boolean | undefined;
@@ -3102,136 +3160,11 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderPresetDropdown() {
-    return html`<label part="preset-dropdown"
-      >${this.presetDropdownLabel ?? 'Presets'}
-      <select
-        @change=${(e: Event) => {
-          const id = (e.target as HTMLSelectElement).value;
-          if (id) this.choosePreset(id);
-        }}
-      >
-        <option value="">-</option>
-        ${this.presetList().map(
-          (preset) =>
-            html`<option value=${preset.id} ?disabled=${preset.disabled}>
-              ${this.presetLabel(preset)}
-            </option>`,
-        )}
-      </select></label
-    >`;
+    return this.renderFeature('presets', 'dropdown');
   }
 
   private renderPresets() {
-    const active = this.staged ?? this.getActivePreset();
-    let group: string | undefined;
-    return html`<div
-      part="presets"
-      role="group"
-      aria-label=${this.text('presets')}
-      @keydown=${this.onPresetKey}
-    >
-      ${this.presetList().map((preset) => {
-        const range = resolvePreset(preset, this.presetContext());
-        const heading = preset.group !== group ? preset.group : undefined;
-        group = preset.group;
-        return html`${
-            heading ? html`<div part="preset-group">${heading}</div>` : nothing
-          }<button
-            type="button"
-            part="preset"
-            data-preset=${preset.id}
-            aria-pressed=${preset.id === active ? 'true' : 'false'}
-            aria-keyshortcuts=${ifDefined(preset.key)}
-            title=${ifDefined(preset.description)}
-            ?disabled=${this.locked || preset.disabled || !range || !this.presetAllowed(range)}
-            @click=${() => {
-              this.choosePreset(preset.id);
-            }}
-            @pointerenter=${() => this.previewPreset(range)}
-            @pointerleave=${() => this.previewPreset(undefined)}
-            @focus=${() => this.previewPreset(range)}
-            @blur=${() => this.previewPreset(undefined)}
-          >
-            ${this.presetTemplate ? this.presetTemplate(preset, range ?? undefined) : this.presetLabel(preset)}${
-              this.pinnablePresets
-                ? html`<span
-                    part="preset-pin"
-                    role="button"
-                    tabindex="0"
-                    aria-pressed=${this.pinned.includes(preset.id) ? 'true' : 'false'}
-                    aria-label=${`Pin ${this.presetLabel(preset)}`}
-                    @click=${(e: Event) => {
-                      e.stopPropagation();
-                      this.togglePinnedPreset(preset.id);
-                    }}
-                    >${this.pinned.includes(preset.id) ? '★' : '☆'}</span
-                  >`
-                : nothing
-            }${
-              this.presetHints && range
-                ? html`<small
-                    >${this.formatDay(range.start)} –
-                    ${this.formatDay(range.end)}</small
-                  >`
-                : nothing
-            }
-          </button>`;
-      })}
-      ${
-        this.presetBuilder
-          ? html`<div part="preset-builder">
-              <label
-                >${this.text('lastN')}
-                <input type="number" min="1" value="3" size="3"
-              /></label>
-              <select aria-label="Unit">
-                <option value="day">day</option>
-                <option value="week">week</option>
-                <option value="month">month</option>
-              </select>
-              <button
-                type="button"
-                part="preset-build"
-                @click=${(event: Event) => {
-                  const box = (event.target as HTMLElement).parentElement!;
-                  this.choosePreset(
-                    `last:${box.querySelector('input')!.value}:${box.querySelector('select')!.value}`,
-                  );
-                }}
-              >
-                ${this.text('apply')}
-              </button>
-            </div>`
-          : nothing
-      }
-      ${
-        this.presetApply === 'staged'
-          ? html`<button
-              type="button"
-              part="preset-apply"
-              ?disabled=${!this.staged}
-              @click=${() => {
-                if (this.staged) this.applyPreset(this.staged);
-              }}
-            >
-              ${this.text('apply')}
-            </button>`
-          : nothing
-      }
-      ${
-        this.presetCompact && !this.customOpen
-          ? html`<button
-              type="button"
-              part="custom-range"
-              @click=${() => {
-                this.customOpen = true;
-              }}
-            >
-              ${this.text('customRange')}
-            </button>`
-          : nothing
-      }
-    </div>`;
+    return this.renderFeature('presets');
   }
 
   private withPresets(body: unknown) {
@@ -4991,125 +4924,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderCompare() {
-    if (this.selection !== 'range') return nothing;
-    const c = this.getComparisonRange();
-    const mode = this.compareMode ?? 'previous-period';
-    const modes: WarDateTimePickerCompareMode[] = [
-      'previous-period',
-      'previous-year',
-      'weekday-aligned',
-      'week-aligned-year',
-      'custom',
-    ];
-    return html`${
-      this.showCompareToggle || this.compareEnabled
-        ? html`<div part="compare">
-            <label
-              ><input
-                type="checkbox"
-                part="compare-toggle"
-                .checked=${!!this.compareEnabled}
-                @change=${(e: Event) => {
-                  this.compareEnabled = (e.target as HTMLInputElement).checked;
-                  this.emitCombined('toggle');
-                }}
-              />
-              Compare</label
-            >
-            ${
-              this.compareEnabled
-                ? html`<select
-                      part="compare-mode"
-                      aria-label="Comparison mode"
-                      @change=${(e: Event) => {
-                        this.compareMode = (e.target as HTMLSelectElement)
-                          .value as WarDateTimePickerCompareMode;
-                        this.emitCombined('mode');
-                      }}
-                    >
-                      ${modes.map(
-                        (m) =>
-                          html`<option value=${m} ?selected=${m === mode}>
-                            ${m}
-                          </option>`,
-                      )}
-                    </select>
-                    ${
-                      mode === 'custom'
-                        ? html`<input
-                            part="compare-input"
-                            aria-label="Comparison range"
-                            .value=${this.compareValue ? `${this.formatDay(this.compareValue.start)}${this.rangeSeparator ?? ' – '}${this.formatDay(this.compareValue.end)}` : ''}
-                            @change=${(e: Event) => {
-                              this.commitCompareText(
-                                (e.target as HTMLInputElement).value,
-                              );
-                            }}
-                          />`
-                        : nothing
-                    }
-                    <span part="compare-legend">
-                      <i part="legend-primary"></i> Selected
-                      <i part="legend-comparison"></i>
-                      ${c ? `${this.formatDay(c.start)} – ${this.formatDay(c.end)}` : 'Comparison'}
-                    </span>
-                    <span part="compare-summary"
-                      >${this.getComparisonSummary() ?? ''}</span
-                    >`
-                : nothing
-            }
-          </div>`
-        : nothing
-    }${
-      this.multipleRanges || this.ranges?.length
-        ? html`<ul part="range-list" aria-label="Ranges">
-            ${(this.ranges ?? []).map(
-              (r, i) =>
-                html`<li part="range-item" data-index=${i}>
-                  <span
-                    >${r.label ?? `${this.formatDay(r.start)} – ${this.formatDay(r.end)}`}</span
-                  >
-                  <button
-                    type="button"
-                    part="range-up"
-                    aria-label="Move up"
-                    ?disabled=${i === 0}
-                    @click=${() => this.moveRange(i, i - 1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    part="range-remove"
-                    aria-label=${`Remove range ${i + 1}`}
-                    @click=${() => this.removeRange(i)}
-                  >
-                    ×
-                  </button>
-                </li>`,
-            )}
-          </ul>`
-        : nothing
-    }${
-      this.combinedApply
-        ? html`<div part="combined-actions">
-            <button
-              type="button"
-              part="combined-apply"
-              @click=${() => this.applyCombined()}
-            >
-              Apply
-            </button>
-            <button
-              type="button"
-              part="combined-cancel"
-              @click=${() => this.cancelCombined()}
-            >
-              Cancel
-            </button>
-          </div>`
-        : nothing
-    }`;
+    return this.renderFeature('compare');
   }
 
   /** Where a day sits relative to the comparison and extra ranges. */
@@ -5562,17 +5377,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderComparison() {
-    const c = this.comparisonRange;
-    if (!c || this.comparisonInputLayout === 'hidden') return nothing;
-    return html`<div
-      part="comparison-text"
-      data-layout=${this.comparisonInputLayout ?? 'inline'}
-    >
-      <span part="comparison-label"
-        >${this.comparisonLabel ?? 'Compared with'}</span
-      >
-      ${c.start}${this.comparisonSeparator ?? ' – '}${c.end}
-    </div>`;
+    return this.renderFeature('compare', 'comparison');
   }
 
   private rangePosition(wall: number): {
@@ -5800,7 +5605,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private config(): DateTimeConfig {
-    this.zones.capture(this.value ?? this.defaultValue);
+    this.zones?.capture(this.value ?? this.defaultValue);
     const plain = this.plainValues;
     const valueType: ValueType | 'auto' =
       plain && this.mode === 'date'
@@ -5821,7 +5626,7 @@ export class WarDateTimePicker extends WarElement {
         ? 'UTC'
         : this.displayTimeZone === undefined
           ? this.timeZone
-          : this.zones.displayZone(),
+          : (this.zones?.displayZone() ?? this.timeZone),
       required: this.required,
       normalizeOnReceive: this.normalizeOnReceive,
       preserveTimeOnDateChange: this.preserveTimeOnDateChange,
@@ -5905,7 +5710,7 @@ export class WarDateTimePicker extends WarElement {
             ? this.formatMs(this.model.displayMs)
             : undefined,
           validity: this.model?.validity,
-          ...this.zones.detail(this.model?.ms ?? null),
+          ...(this.zones?.detail(this.model?.ms ?? null) ?? {}),
         });
       },
       onInvalid: (d) => this.emit('invalid', d),
@@ -6676,7 +6481,7 @@ export class WarDateTimePicker extends WarElement {
       changed.has('displayTimeZone') &&
       changed.get('displayTimeZone') !== undefined
     )
-      this.zones.changed(changed.get('displayTimeZone'));
+      this.zones?.changed(changed.get('displayTimeZone'));
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.syncTimeSlots(changed);
     this.timeCheck.run(
@@ -7506,7 +7311,7 @@ export class WarDateTimePicker extends WarElement {
   private parseText(
     text: string,
   ): { wall: number } | { reason: InvalidReason } | 'empty' {
-    const typed = this.zones.convertTyped(text);
+    const typed = this.zones?.convertTyped(text) ?? { text, shift: undefined };
     const parsed = this.parseTextBase(typed.text);
     if (typed.shift && parsed !== 'empty' && 'wall' in parsed)
       return { wall: typed.shift(parsed.wall) };
@@ -11391,7 +11196,7 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${this.zones.render()} ${this.renderComparison()} ${error}
+      ${this.renderFeature('zones')} ${this.renderComparison()} ${error}
       ${this.renderAsyncStatus()} ${live}`;
     if (!popup)
       return html`<div

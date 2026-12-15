@@ -70,7 +70,7 @@ import type { WarTextAreaSize, WarTextAreaVariant } from './text-area-presentati
 // F08 — Typed API, Slots & Event Map
 // ---------------------------------------------------------------------------
 
-export const TEXT_AREA_SLOTS = Object.freeze([
+export const TEXT_AREA_SLOTS = /* @__PURE__ */ Object.freeze([
   'label',
   'tooltip',
   'empty',
@@ -157,7 +157,7 @@ export type WarTextAreaEventDetail<K extends WarTextAreaEventName> =
   WarTextAreaEventMap[K] extends CustomEvent<infer TDetail> ? TDetail : never;
 
 /** Event names in canonical order for generic listeners, tooling, and documentation. */
-export const textAreaEventNames: readonly WarTextAreaEventName[] = Object.freeze([
+export const textAreaEventNames: readonly WarTextAreaEventName[] = /* @__PURE__ */ Object.freeze([
   'war-change',
   'war-text-area-input',
   'war-text-area-change',
@@ -597,7 +597,7 @@ export interface WarTextAreaFormRecipe {
   readonly snippet: string;
 }
 
-export const TEXT_AREA_FORM_RECIPES: readonly WarTextAreaFormRecipe[] = Object.freeze([
+export const TEXT_AREA_FORM_RECIPES: readonly WarTextAreaFormRecipe[] = /* @__PURE__ */ Object.freeze([
   {
     id: 'react-hook-form',
     framework: 'react',
@@ -876,7 +876,7 @@ export interface WarTextAreaBundleModuleInfo {
 }
 
 export const WAR_TEXT_AREA_BUNDLE_MODULES: readonly WarTextAreaBundleModuleInfo[] =
-  Object.freeze([
+  /* @__PURE__ */ Object.freeze([
     {
       id: 'core',
       entry: '@warlockcode/warui/components/text-area/war-text-area.js',

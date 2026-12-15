@@ -414,6 +414,12 @@ type NativeElement = HTMLElement & {
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
   anchorKey?: WarDataViewKey | undefined;
+  searchDraft?: string;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
 };
 
 @Component({
@@ -783,6 +789,12 @@ export class WarDataView {
   readonly onQueryChange = input<WarDataViewQueryChangeHandler | undefined>();
   readonly data = input<WarDataViewData>();
   readonly anchorKey = input<WarDataViewKey | undefined>();
+  readonly searchDraft = input<string>();
+  readonly serverFacets = input<object>();
+  readonly activePresetId = input<string>();
+  readonly presetError = input<string>();
+  readonly presetSaving = input<boolean>();
+  readonly facetTick = input<number>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1377,6 +1389,18 @@ export class WarDataView {
       if (data !== undefined) control.data = data;
       const anchorKey = this.anchorKey();
       if (anchorKey !== undefined) control.anchorKey = anchorKey;
+      const searchDraft = this.searchDraft();
+      if (searchDraft !== undefined) control.searchDraft = searchDraft;
+      const serverFacets = this.serverFacets();
+      if (serverFacets !== undefined) control.serverFacets = serverFacets;
+      const activePresetId = this.activePresetId();
+      if (activePresetId !== undefined) control.activePresetId = activePresetId;
+      const presetError = this.presetError();
+      if (presetError !== undefined) control.presetError = presetError;
+      const presetSaving = this.presetSaving();
+      if (presetSaving !== undefined) control.presetSaving = presetSaving;
+      const facetTick = this.facetTick();
+      if (facetTick !== undefined) control.facetTick = facetTick;
     });
   }
 }

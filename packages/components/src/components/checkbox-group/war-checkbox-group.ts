@@ -30,6 +30,7 @@ import {
 } from './checkbox-group-locale.js';
 import { en as checkboxGroupEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox-group';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('checkbox-group', 'en', checkboxGroupEnglish);
 
@@ -238,7 +239,7 @@ export class WarCheckboxGroup extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `checkbox-group/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     navigation: {
       props: { roving: false, rangeSelect: false },
       load: () => import('./features/navigation.js'),
@@ -255,7 +256,7 @@ export class WarCheckboxGroup extends WarElement {
       props: { announce: false, announceLevel: 'polite' },
       load: () => import('./features/announce.js'),
     },
-  };
+  });
 
   static override styles = css`
     :host {

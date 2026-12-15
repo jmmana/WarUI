@@ -24,6 +24,13 @@ type NativeElement = HTMLElement & {
   filterModel?: unknown;
   totalRootCount?: number | undefined;
   opt?: unknown;
+  toolbar?: unknown;
+  toolbarRender?: unknown;
+  statusBar?: unknown;
+  rendererRecycling?: boolean;
+  rendererPoolSize?: number;
+  exportOptions?: unknown;
+  importOptions?: unknown;
 };
 
 @Component({
@@ -70,6 +77,13 @@ export class WarTreeGrid {
   readonly filterModel = input<unknown>();
   readonly totalRootCount = input<number | undefined>();
   readonly opt = input<unknown>();
+  readonly toolbar = input<unknown>();
+  readonly toolbarRender = input<unknown>();
+  readonly statusBar = input<unknown>();
+  readonly rendererRecycling = input<boolean>();
+  readonly rendererPoolSize = input<number>();
+  readonly exportOptions = input<unknown>();
+  readonly importOptions = input<unknown>();
   readonly dataBound = output<CustomEvent>();
   readonly rowExpand = output<CustomEvent>();
   readonly rowCollapse = output<CustomEvent>();
@@ -120,6 +134,22 @@ export class WarTreeGrid {
       if (totalRootCount !== undefined) control.totalRootCount = totalRootCount;
       const opt = this.opt();
       if (opt !== undefined) control.opt = opt;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const toolbarRender = this.toolbarRender();
+      if (toolbarRender !== undefined) control.toolbarRender = toolbarRender;
+      const statusBar = this.statusBar();
+      if (statusBar !== undefined) control.statusBar = statusBar;
+      const rendererRecycling = this.rendererRecycling();
+      if (rendererRecycling !== undefined)
+        control.rendererRecycling = rendererRecycling;
+      const rendererPoolSize = this.rendererPoolSize();
+      if (rendererPoolSize !== undefined)
+        control.rendererPoolSize = rendererPoolSize;
+      const exportOptions = this.exportOptions();
+      if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const importOptions = this.importOptions();
+      if (importOptions !== undefined) control.importOptions = importOptions;
     });
   }
 

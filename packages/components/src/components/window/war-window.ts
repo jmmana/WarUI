@@ -1,5 +1,4 @@
 import { html, nothing, type PropertyValues } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -18,9 +17,12 @@ import {
   type WarWindowZone,
 } from './window-geometry.js';
 import { readStored, windows, windowStorage } from './window-manager.js';
-import { windowStyles } from './window-styles.js';
 import { en as windowEnglish } from '@warlockcode/warui-core/i18n/messages/window';
 import { registerMessages } from '../../base/messages.js';
+import { windowCoreStyles } from './window-core-styles.js';
+import type * as Drop from './features/drop.js';
+import type * as SnapOverlay from './features/snap-overlay.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('window', 'en', windowEnglish);
 
@@ -132,8 +134,6 @@ const ARROWS: Record<string, readonly [number, number]> = {
 const FOCUSABLE =
   'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
 
-let dragged: WarWindow | null = null;
-
 /**
  * Movable, resizable desktop-like window with states, stacking and modal mode.
  * @tag war-window
@@ -176,7 +176,45 @@ let dragged: WarWindow | null = null;
  * @fires {CustomEvent<WarWindowDropDetail>} war-drop - Something was dropped on a `drop-target` window.
  */
 export class WarWindow extends WarElement {
-  static override styles = [WarElement.styles, windowStyles];
+  static override styles = [WarElement.styles, windowCoreStyles];
+
+  /** Loaded when one of their properties is set; `window/full` loads all. */
+  static override features = defineFeatures({
+    iframe: {
+      props: { src: '', sandbox: '' },
+      load: () => import('./features/iframe.js'),
+    },
+    tabs: {
+      props: { group: '' },
+      load: () => import('./features/tabs.js'),
+    },
+    snapOverlay: {
+      props: {
+        snap: false,
+        inertia: false,
+        friction: 0.9,
+      },
+      load: () => import('./features/snap-overlay.js'),
+    },
+    status: {
+      props: {
+        busy: false,
+        busyMessage: '',
+        dirty: false,
+        dirtyMessage: '',
+        diagnosticsPanel: false,
+        badge: '',
+        frameless: false,
+        density: 'normal',
+        grips: false,
+      },
+      load: () => import('./features/status.js'),
+    },
+    drop: {
+      props: { dropTarget: false },
+      load: () => import('./features/drop.js'),
+    },
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },
@@ -1817,16 +1855,7 @@ export class WarWindow extends WarElement {
   }
 
   private glide(vx: number, vy: number): void {
-    if (this.reducedMotion) return;
-    const frame = (): void => {
-      vx *= this.friction;
-      vy *= this.friction;
-      if (!this.shown || Math.abs(vx) + Math.abs(vy) < 1) return;
-      const box = this.getBounds();
-      if (this.setBounds({ x: box.x + vx, y: box.y + vy }, 'user'))
-        this.scheduleFrame(frame);
-    };
-    this.scheduleFrame(frame);
+    this.feature<typeof SnapOverlay>('snapOverlay')?.glide(this, vx, vy);
   }
 
   private onGripPointer(edge: WarWindowEdge, event: PointerEvent): void {
@@ -1856,30 +1885,19 @@ export class WarWindow extends WarElement {
   }
 
   private readonly onDragStart = (event: Event): void => {
-    dragged = event.currentTarget as WarWindow;
+    this.feature<typeof Drop>('drop')?.onDragStart(event);
   };
 
   private readonly onDragOver = (event: DragEvent): void => {
-    if (!this.dropTarget) return;
-    event.preventDefault();
-    this.setAttribute('data-drop-over', '');
+    this.feature<typeof Drop>('drop')?.onDragOver(this, event);
   };
 
   private readonly onDragLeave = (event: DragEvent): void => {
-    if (!this.contains(event.relatedTarget as Node | null))
-      this.removeAttribute('data-drop-over');
+    this.feature<typeof Drop>('drop')?.onDragLeave(this, event);
   };
 
   private readonly onDrop = (event: DragEvent): void => {
-    if (!this.dropTarget) return;
-    event.preventDefault();
-    this.removeAttribute('data-drop-over');
-    this.emit<WarWindowDropDetail>('drop', {
-      data: event.dataTransfer?.getData('text/plain') ?? '',
-      source: dragged,
-      originalEvent: event,
-    });
-    dragged = null;
+    this.feature<typeof Drop>('drop')?.onDrop(this, event);
   };
 
   private readonly onFooterSlot = (event: Event): void => {
@@ -1993,98 +2011,6 @@ export class WarWindow extends WarElement {
     });
   }
 
-  private frame() {
-    if (!this.src || !this.shown) return nothing;
-    const src = this.safeSrc;
-    if (!src || this.frameError)
-      return html`<div class="status" role="alert">
-        ${this.text('windowFrameError')}
-      </div>`;
-    return html`${
-        this.frameLoading
-          ? html`<div class="status" role="status">
-              ${this.text('windowLoading')}
-            </div>`
-          : nothing
-      }
-      <iframe
-        part="iframe"
-        title=${this.heading || this.text('windowLabel')}
-        sandbox=${this.sandbox}
-        src=${src}
-        @load=${() => {
-          this.frameLoading = false;
-          this.requestUpdate();
-          this.emit<WarWindowLifecycleDetail>('frame-load', { cause: 'load' });
-        }}
-        @error=${() => {
-          this.frameError = true;
-          this.requestUpdate();
-        }}
-      ></iframe>`;
-  }
-
-  private tabs() {
-    const members = this.groupMembers();
-    if (members.length < 2) return nothing;
-    return html`<div
-      class="tabs"
-      role="tablist"
-      aria-label=${this.text('windowTabs')}
-    >
-      ${members.map(
-        (member) =>
-          html`<button
-            type="button"
-            role="tab"
-            aria-selected=${member === this ? 'true' : 'false'}
-            @click=${() => member.select()}
-            @dblclick=${() => member.detach()}
-          >
-            ${member.heading || member.id}
-          </button>`,
-      )}
-      ${this.button('detach', this.text('windowDetach'), '↗', () =>
-        this.detach(),
-      )}
-    </div>`;
-  }
-
-  private overlay() {
-    const origin = this.origin();
-    const area = this.area();
-    const rtl = this.rtl;
-    // `styleMap` writes through the CSSOM, which strict style policies allow.
-    const place = (box: WarWindowBounds) =>
-      styleMap({
-        left: `${origin.x + (rtl ? area.width - box.x - box.width : box.x)}px`,
-        top: `${origin.y + box.y}px`,
-        width: `${box.width}px`,
-        height: `${box.height}px`,
-      });
-    return html`${
-      this.previewBox
-        ? html`<div
-            class="preview"
-            part="snap-preview"
-            style=${place(this.previewBox)}
-          ></div>`
-        : nothing
-    }
-    ${this.guides.map(
-      (guide) =>
-        html`<div
-          class="guide"
-          part="guide"
-          style=${place(
-            guide.axis === 'x'
-              ? { x: guide.at, y: 0, width: 1, height: area.height }
-              : { x: 0, y: guide.at, width: area.width, height: 1 },
-          )}
-        ></div>`,
-    )}`;
-  }
-
   override render() {
     // Windows never opened create no chrome, so hundreds of them stay cheap.
     if (!this.everShown) return nothing;
@@ -2142,22 +2068,13 @@ export class WarWindow extends WarElement {
               }
             </slot>
           </div>
-          ${
-            this.badge
-              ? html`<span class="badge" part="badge">${this.badge}</span>`
-              : nothing
-          }
-          ${
-            this.dirty
-              ? html`<span class="badge" part="dirty" title="*">*</span>`
-              : nothing
-          }
+          ${this.renderFeature('status', 'badges')}
           <div class="actions" part="actions">
             <slot name="actions"></slot>
           </div>
           ${this.controls()}
         </header>
-        ${this.tabs()}
+        ${this.renderFeature('tabs')}
         ${
           this.mode
             ? html`<div class="hint" role="status">
@@ -2167,19 +2084,7 @@ export class WarWindow extends WarElement {
               </div>`
             : nothing
         }
-        ${
-          this.asking
-            ? html`<div class="ask" role="alertdialog" aria-label=${name}>
-                <span>${this.dirtyMessage || this.text('windowDiscard')}</span>
-                <button type="button" @click=${() => this.answer?.(true)}>
-                  ${this.text('windowDiscardYes')}
-                </button>
-                <button type="button" @click=${() => this.answer?.(false)}>
-                  ${this.text('windowKeep')}
-                </button>
-              </div>`
-            : nothing
-        }
+        ${this.renderFeature('status', 'ask', name)}
         <div
           class="body"
           part="body"
@@ -2187,25 +2092,7 @@ export class WarWindow extends WarElement {
           role="group"
           aria-label=${name}
         >
-          ${
-            this.busy
-              ? html`<div class="busy" part="busy" role="status">
-                  <progress></progress>
-                  <span>${this.busyMessage || this.text('windowLoading')}</span>
-                  <button
-                    type="button"
-                    @click=${() => {
-                      this.busy = false;
-                      this.emit<WarWindowLifecycleDetail>('busy-cancel', {
-                        cause: 'user',
-                      });
-                    }}
-                  >
-                    ${this.text('windowCancel')}
-                  </button>
-                </div>`
-              : nothing
-          }
+          ${this.renderFeature('status', 'busy')}
           ${
             this.loadState === 'loading'
               ? html`<div class="status" role="status">
@@ -2239,7 +2126,7 @@ export class WarWindow extends WarElement {
                 </div>`
               : nothing
           }
-          ${this.frame()}
+          ${this.renderFeature('iframe')}
           <slot ?hidden=${!!this.failure}>
             <slot name="empty"></slot>
           </slot>
@@ -2273,13 +2160,8 @@ export class WarWindow extends WarElement {
       <div class="sr" role="status" aria-live="polite">
         ${this.announcement}
       </div>
-      ${
-        this.diagnosticsPanel
-          ? html`<pre part="diagnostics" class="alt">
-${JSON.stringify(this.diagnostics())}</pre>`
-          : nothing
-      }
-      ${this.overlay()}`;
+      ${this.renderFeature('status', 'diagnostics')}
+      ${this.renderFeature('snapOverlay')}`;
   }
 }
 

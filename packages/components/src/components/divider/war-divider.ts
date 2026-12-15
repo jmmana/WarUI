@@ -44,6 +44,7 @@ import {
 } from './reliability.js';
 import { en as dividerEnglish } from '@warlockcode/warui-core/i18n/messages/divider';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('divider', 'en', dividerEnglish);
 
@@ -306,12 +307,12 @@ type Resize = typeof import('./features/resize.js');
  */
 export class WarDivider extends WarElement {
   /** Loaded when `resizable` is set; `divider/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     resize: {
       props: { resizable: false },
       load: () => import('./features/resize.js'),
     },
-  };
+  });
 
   static override properties = {
     orientation: { reflect: true },

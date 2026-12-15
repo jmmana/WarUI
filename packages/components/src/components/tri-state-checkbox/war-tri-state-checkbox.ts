@@ -5,6 +5,7 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { en as triStateCheckboxEnglish } from '@warlockcode/warui-core/i18n/messages/tri-state-checkbox';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('tri-state-checkbox', 'en', triStateCheckboxEnglish);
 
@@ -102,7 +103,7 @@ export class WarTriStateCheckbox extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `tri-state-checkbox/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     appearance: {
       props: {
         theme: 'auto',
@@ -117,7 +118,7 @@ export class WarTriStateCheckbox extends WarElement {
       props: { showStateBadge: false },
       load: () => import('./features/badge.js'),
     },
-  };
+  });
 
   static override styles = css`
     :host {

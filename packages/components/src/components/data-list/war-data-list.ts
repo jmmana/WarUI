@@ -245,6 +245,7 @@ import {
   triState,
   typeaheadMatch,
 } from './selection.js';
+import { defineFeatures } from '../../base/features.js';
 
 const ITEM_SELECTOR =
   '[role="listitem"],[role="treeitem"],[role="option"],[role="row"],[role="article"]';
@@ -320,7 +321,7 @@ export type WarDataListPeer = WarDataList;
  */
 export class WarDataList extends WarElement {
   /** Loaded when a toolbar property is set; `data-list/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     indexbar: {
       props: { indexBar: false },
       load: () => import('./features/indexbar.js'),
@@ -338,7 +339,7 @@ export class WarDataList extends WarElement {
       props: { pagingMode: 'none' },
       load: () => import('./features/pager.js'),
     },
-  };
+  });
 
   static override properties = {
     items: { attribute: false, noAccessor: true },

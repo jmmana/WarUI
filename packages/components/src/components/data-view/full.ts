@@ -1,0 +1,31 @@
+/**
+ * WarDataView with its optional template features loaded synchronously: for
+ * server rendering, preloading, and tests that want no asynchronous step.
+ */
+import { provideFeatures } from '../../base/features.js';
+import { WarDataView } from './war-data-view.js';
+import * as sort from './features/sort.js';
+import * as search from './features/search.js';
+import * as layoutSwitcher from './features/layout-switcher.js';
+import * as presets from './features/presets.js';
+import * as localGroups from './features/local-groups.js';
+import * as media from './features/media.js';
+import * as facets from './features/facets.js';
+import * as remote from './features/remote.js';
+import * as masonry from './features/masonry.js';
+import * as stickyWarn from './features/sticky-warn.js';
+
+provideFeatures(WarDataView, {
+  sort,
+  search,
+  layoutSwitcher,
+  presets,
+  localGroups,
+  media,
+  facets,
+  remote,
+  masonry,
+  stickyWarn,
+});
+
+export * from './war-data-view.js';

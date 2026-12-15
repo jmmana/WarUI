@@ -2,6 +2,8 @@ import { css, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { fabTesting } from '../fab/fab-testing.js';
 import { WarFab, type WarFabAction } from '../fab/war-fab.js';
+import type * as Responsive from './features/responsive.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarSpeedDialColorIntent =
   'default' | 'primary' | 'accent' | 'danger';
@@ -107,6 +109,18 @@ export function createSpeedDialDriver(dial: WarSpeedDial) {
  * @csspart action-label - Label of an action.
  */
 export class WarSpeedDial extends WarFab {
+  static override features = defineFeatures({
+    ...WarFab.features,
+    look: {
+      props: { actionShape: 'circle', align: undefined, unstyled: false },
+      load: () => import('./features/look.js'),
+    },
+    responsive: {
+      props: { responsiveDirection: undefined },
+      load: () => import('./features/responsive.js'),
+    },
+  });
+
   static override properties = {
     ...WarFab.properties,
     defaultOpen: { type: Boolean, attribute: 'default-open' },
@@ -156,21 +170,6 @@ export class WarSpeedDial extends WarFab {
         user-select: none;
         touch-action: manipulation;
       }
-      :host([action-shape='rounded']) [part~='action'] {
-        border-radius: var(--war-radius-md);
-      }
-      :host([action-shape='square']) [part~='action'] {
-        border-radius: 0;
-      }
-      :host([align='start']) [part~='actions'] {
-        align-items: flex-start;
-      }
-      :host([align='center']) [part~='actions'] {
-        align-items: center;
-      }
-      :host([align='end']) [part~='actions'] {
-        align-items: flex-end;
-      }
       [part~='action'][data-intent='primary'] {
         background: var(--war-color-primary);
         color: var(--war-color-on-primary);
@@ -188,11 +187,6 @@ export class WarSpeedDial extends WarFab {
       }
       [part~='action']:active {
         transform: scale(0.95);
-      }
-      :host([unstyled]) [part~='base'],
-      :host([unstyled]) [part~='action'] {
-        all: unset;
-        cursor: pointer;
       }
     `,
   ];
@@ -273,7 +267,8 @@ export class WarSpeedDial extends WarFab {
       if (this.closeOnScroll && this.open && event.target !== this)
         this.closeDial();
     };
-    const resize = () => this.applyResponsive();
+    const resize = () =>
+      this.feature<typeof Responsive>('responsive')?.apply(this);
     this.ownerDocument.addEventListener('scroll', scroll, true);
     view?.addEventListener('resize', resize);
     this.disposables.add(() => {
@@ -344,15 +339,6 @@ export class WarSpeedDial extends WarFab {
     return allowed && select;
   }
 
-  private applyResponsive(): void {
-    const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
-    const rule = this.responsiveDirection?.find(
-      (entry) =>
-        width >= (entry.minWidth ?? 0) && width <= (entry.maxWidth ?? Infinity),
-    );
-    if (rule) this.dialDirection = rule.direction;
-  }
-
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('staticLabels'))
       this.showLabels = this.staticLabels ? 'always' : 'hover';
@@ -361,7 +347,8 @@ export class WarSpeedDial extends WarFab {
       this.mode = this.fixed ? 'fixed' : 'anchored';
     if (changed.has('animated') && !this.animated) this.motion = 'reduce';
     else if (changed.get('animated') === false) this.motion = 'auto';
-    if (changed.has('responsiveDirection')) this.applyResponsive();
+    if (changed.has('responsiveDirection'))
+      this.feature<typeof Responsive>('responsive')?.apply(this);
     super.willUpdate(changed);
   }
 

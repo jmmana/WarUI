@@ -44,6 +44,7 @@ type NativeElement = HTMLElement & {
   keyboardAvoidance?: boolean;
   safeAreaOffset?: number;
   showSize?: boolean;
+  floated?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -131,6 +132,7 @@ export const WarSplitter = defineComponent({
     keyboardAvoidance: { type: Boolean, default: undefined },
     safeAreaOffset: Number,
     showSize: { type: Boolean, default: undefined },
+    floated: { type: Boolean, default: undefined },
     label: String,
     locale: String,
     messages: {
@@ -263,6 +265,7 @@ export const WarSplitter = defineComponent({
         if (props.safeAreaOffset !== undefined)
           node.safeAreaOffset = props.safeAreaOffset;
         if (props.showSize !== undefined) node.showSize = props.showSize;
+        if (props.floated !== undefined) node.floated = props.floated;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;

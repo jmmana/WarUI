@@ -31,6 +31,7 @@ import type * as Schedule from './features/schedule.js';
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 import { en as switchEnglish } from '@warlockcode/warui-core/i18n/messages/war-switch';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('war-switch', 'en', switchEnglish);
 
@@ -320,7 +321,7 @@ export class WarSwitch extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `switch/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     conflict: {
       props: { conflict: 'server' },
       load: () => import('./features/conflict.js'),
@@ -338,7 +339,7 @@ export class WarSwitch extends WarElement {
       },
       load: () => import('./features/persistence.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

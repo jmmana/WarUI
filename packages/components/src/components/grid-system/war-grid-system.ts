@@ -15,6 +15,7 @@ import {
 import { gridSystemStyles } from './grid-system-styles.js';
 import { en as gridSystemMessages } from '@warlockcode/warui-core/i18n/messages/grid-system';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('grid-system', 'en', gridSystemMessages);
 
@@ -82,12 +83,12 @@ export class WarGridSystem extends WarKitElement {
   static readonly suffix = 'grid-system';
 
   /** Loaded when `masonry` is set; `grid-system/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     masonry: {
       props: { masonry: false },
       load: () => import('./features/masonry.js'),
     },
-  };
+  });
 
   static override styles = [WarKitElement.styles as never, gridSystemStyles];
 

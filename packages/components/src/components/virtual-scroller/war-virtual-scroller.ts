@@ -3,6 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
+import type * as Swipe from './features/swipe.js';
 import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import { virtualScrollerSkinStyles } from './virtual-scroller-skin.js';
 import * as theming from './virtual-scroller-theme.js';
@@ -68,6 +69,7 @@ import {
   type WarVirtualScrollerGroupBy,
   type WarVirtualScrollerRow,
 } from './virtual-scroller-groups.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** The mounted and visible index ranges, end exclusive. */
 export type WarVirtualScrollerTemplateResult = TemplateResult;
@@ -167,6 +169,14 @@ export class WarVirtualScroller extends WarKitElement {
     virtualScrollerStyles,
     virtualScrollerSkinStyles,
   ];
+
+  /** Loaded when one of their properties is set; `virtual-scroller/full` loads all. */
+  static override features = defineFeatures({
+    swipe: {
+      props: { swipeActions: null },
+      load: () => import('./features/swipe.js'),
+    },
+  });
 
   static override properties = {
     ...WarKitElement.properties,
@@ -5608,7 +5618,8 @@ export class WarVirtualScroller extends WarKitElement {
         this.press = null;
       }
     }
-    if (this.swipe) this.moveSwipe(event);
+    if (this.swipe)
+      this.feature<typeof Swipe>('swipe')?.moveSwipe(this, event);
     if (this.pullState) this.movePull(event);
     if (this.drag) this.moveDrag(event);
   };
@@ -5616,7 +5627,7 @@ export class WarVirtualScroller extends WarKitElement {
   private readonly onPointerUp = (event: PointerEvent): void => {
     if (this.press) clearTimeout(this.press.timer);
     this.press = null;
-    if (this.swipe) this.endSwipe();
+    if (this.swipe) this.feature<typeof Swipe>('swipe')?.endSwipe(this);
     if (this.swipe === null && this.suppressClick)
       setTimeout(() => (this.suppressClick = false), 0);
     if (this.pullState) this.endPull();
@@ -5626,36 +5637,6 @@ export class WarVirtualScroller extends WarKitElement {
   };
 
   // swipe
-  private moveSwipe(event: PointerEvent): void {
-    const s = this.swipe!;
-    const dx = event.clientX - s.x;
-    const dy = event.clientY - s.y;
-    s.dx = dx;
-    if (s.locked === null && Math.hypot(dx, dy) > 8) {
-      const angle = (Math.atan2(Math.abs(dx), Math.abs(dy)) * 180) / Math.PI;
-      s.locked = angle >= this.swipeAngle;
-      if (!s.locked) this.swipe = null;
-    }
-    if (this.swipe?.locked) this.requestUpdate();
-  }
-
-  private endSwipe(): void {
-    const s = this.swipe!;
-    this.swipe = null;
-    if (!s.locked) return;
-    this.suppressClick = true;
-    setTimeout(() => (this.suppressClick = false), 0);
-    const side =
-      s.dx > 0 ? this.swipeActions?.leading : this.swipeActions?.trailing;
-    if (!side?.length) return;
-    const key = this.keyOf(s.index);
-    if (Math.abs(s.dx) >= this.swipeThreshold * 2) {
-      this.swipeOpen = undefined;
-      this.send('swipeaction', { action: side[0]!.id, key });
-    } else if (Math.abs(s.dx) >= this.swipeThreshold) this.swipeOpen = key;
-    this.requestUpdate();
-  }
-
   /** Closes the open swipe row. */
   closeSwipe(): void {
     this.swipeOpen = undefined;
@@ -6868,37 +6849,6 @@ export class WarVirtualScroller extends WarKitElement {
     if (this.selectionMode !== 'none') this.onItemClick(event);
   };
 
-  private renderSwipe(
-    i: number,
-  ): WarVirtualScrollerTemplateResult | typeof nothing {
-    const actions = this.swipeActions;
-    if (!actions) return nothing;
-    const key = this.keyOf(i);
-    if (
-      this.swipeOpen !== key &&
-      !(this.swipe?.locked && this.swipe.index === i)
-    )
-      return nothing;
-    const side = (
-      list: { id: string; label?: string }[] | undefined,
-      edge: string,
-    ) =>
-      list?.length
-        ? html`<span class="swipeactions" part="swipe-actions" data-edge=${edge}
-            >${list.map(
-              (a) =>
-                html`<button
-                  type="button"
-                  data-action=${a.id}
-                  @click=${() => this.runSwipeAction(a.id)}
-                >
-                  ${a.label ?? a.id}
-                </button>`,
-            )}</span
-          >`
-        : nothing;
-    return html`${side(actions.leading, 'start')}${side(actions.trailing, 'end')}`;
-  }
 
   private renderRefresh(): WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.pullToRefresh || (!this.pullState?.dy && !this.refreshing))
@@ -8842,7 +8792,7 @@ export class WarVirtualScroller extends WarKitElement {
                 ?data-error=${this.fetchRange && this.src.statusOf(i) === 'error'}
               >
                 ${this.showCheckboxes && this.selectionMode !== 'none' && (this.rows?.[i]?.kind ?? 'item') === 'item' ? html`<span class="check" part="checkbox" aria-hidden="true" ?data-checked=${this.isSelected(this.keyOf(i))}></span>` : nothing}
-                ${grid ? html`<div role="gridcell" class="gridcell">${this.content(i, fast)}</div>` : this.content(i, fast)}${this.renderSwipe(i)}${this.renderMoveButtons(i)}
+                ${grid ? html`<div role="gridcell" class="gridcell">${this.content(i, fast)}</div>` : this.content(i, fast)}${this.feature<typeof Swipe>('swipe')?.renderSwipe(this, i) ?? nothing}${this.renderMoveButtons(i)}
               </div>`;
             },
           )}

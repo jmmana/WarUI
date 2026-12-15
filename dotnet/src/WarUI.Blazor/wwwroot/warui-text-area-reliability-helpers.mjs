@@ -1,36 +1,7 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-// packages/components/dist/components/text-area/text-area-reliability-helpers.js
-var t = /* @__PURE__ */ e({
-	DEFAULT_COMPACT_WIDTH_PX: () => 280,
-	DEFAULT_LARGE_DATA_THRESHOLD: () => s,
-	DEFAULT_MEDIUM_WIDTH_PX: () => 480,
-	DEFAULT_RENDER_BUDGET_MS: () => 16,
-	MAX_EVENT_LOG_ENTRIES: () => 50,
-	WAR_TEXT_AREA_ENGINE_NOTES: () => M,
-	WAR_TEXT_AREA_REFERENCE_STATES: () => N,
-	applyIncrementalPatch: () => p,
-	computeIncrementalDiff: () => f,
-	createPerfTracker: () => r,
-	formatBoundaryError: () => T,
-	getSharedNumberFormatter: () => x,
-	getSharedObserverStats: () => C,
-	getSharedPluralRules: () => S,
-	loadTextAreaFeatureModule: () => w,
-	normalizeRenderBudget: () => i,
-	normalizeResizeMode: () => O,
-	normalizeSamplingMode: () => c,
-	observeSharedIntersection: () => _,
-	observeSharedResize: () => g,
-	parseMinSizeConstraint: () => k,
-	recordRenderSample: () => a,
-	resolveContainerTier: () => A,
-	sanitizeNumericConstraint: () => D,
-	sanitizeTextAreaValueInput: () => E,
-	snapshotPerfMetrics: () => o,
-	summarizeLargeText: () => u,
-	windowLineSlice: () => d
-}), n = 16;
-function r() {
+// packages/components/dist/components/text-area/text-area-reliability-core.js
+var t = 16;
+function n() {
 	return {
 		lastRenderMs: 0,
 		totalRenderMs: 0,
@@ -42,22 +13,22 @@ function r() {
 		yieldedFrames: 0
 	};
 }
-function i(e) {
+function r(e) {
 	let t = typeof e == "number" ? e : Number(e);
 	return Number.isFinite(t) && t > 0 ? t : 16;
 }
-function a(e, t, n) {
+function i(e, t, n) {
 	let r = Number.isFinite(t) && t >= 0 ? t : 0;
 	e.lastRenderMs = r, e.totalRenderMs += r, r > e.maxRenderMs && (e.maxRenderMs = r), e.renderCount += 1;
 	let i = r > n;
 	return i && (e.overBudgetCount += 1), !i;
 }
-function o(e, t) {
-	let n = i(t), r = e.renderCount > 0 ? e.totalRenderMs / e.renderCount : 0;
+function a(e, t) {
+	let n = r(t), i = e.renderCount > 0 ? e.totalRenderMs / e.renderCount : 0;
 	return {
 		renderBudgetMs: n,
 		lastRenderMs: Math.round(e.lastRenderMs * 1e3) / 1e3,
-		avgRenderMs: Math.round(r * 1e3) / 1e3,
+		avgRenderMs: Math.round(i * 1e3) / 1e3,
 		maxRenderMs: Math.round(e.maxRenderMs * 1e3) / 1e3,
 		renderCount: e.renderCount,
 		overBudgetCount: e.overBudgetCount,
@@ -67,19 +38,19 @@ function o(e, t) {
 		withinBudget: e.lastRenderMs <= n
 	};
 }
-var s = 5e4;
-function c(e) {
+var o = 5e4;
+function s(e) {
 	return e === "head-tail" || e === "stride" || e === "summary" || e === "none" ? e : "none";
 }
-function l(e) {
+function c(e) {
 	if (!e) return 0;
 	let t = 1;
 	for (let n = 0; n < e.length; n += 1) e.charCodeAt(n) === 10 && (t += 1);
 	return t;
 }
-function u(e, t = {}) {
-	let n = typeof e == "string" ? e : "", r = n.length, i = l(n), a = t.maxPoints, o = typeof a == "number" && Number.isFinite(a) && a > 0, u = o ? Math.max(1, Math.floor(a)) : s, d = c(t.sampling), f = !!t.windowing;
-	if (r === 0 || !(r > u || o && i > u || d !== "none" && r > u) && !f) return {
+function l(e, t = {}) {
+	let n = typeof e == "string" ? e : "", r = n.length, i = c(n), a = t.maxPoints, l = typeof a == "number" && Number.isFinite(a) && a > 0, u = l ? Math.max(1, Math.floor(a)) : o, d = s(t.sampling), f = !!t.windowing;
+	if (r === 0 || !(r > u || l && i > u || d !== "none" && r > u) && !f) return {
 		totalChars: r,
 		totalLines: i,
 		shownChars: r,
@@ -109,7 +80,7 @@ function u(e, t = {}) {
 	};
 	let p = f || d === "none" ? "windowing" : d;
 	if (p === "head-tail") {
-		let e = Math.max(1, Math.floor(u / 2)), t = `${n.slice(0, e)}\n…\n${n.slice(Math.max(e, r - (u - e)))}`, a = Math.min(r, u), o = Math.min(i, l(t));
+		let e = Math.max(1, Math.floor(u / 2)), t = `${n.slice(0, e)}\n…\n${n.slice(Math.max(e, r - (u - e)))}`, a = Math.min(r, u), o = Math.min(i, c(t));
 		return {
 			totalChars: r,
 			totalLines: i,
@@ -128,7 +99,7 @@ function u(e, t = {}) {
 	if (p === "stride") {
 		let e = Math.max(1, Math.ceil(r / u)), t = "";
 		for (let i = 0; i < r && t.length < u; i += e) t += n[i] ?? "";
-		let a = t.length, o = Math.min(i, l(t));
+		let a = t.length, o = Math.min(i, c(t));
 		return {
 			totalChars: r,
 			totalLines: i,
@@ -145,7 +116,7 @@ function u(e, t = {}) {
 		};
 	}
 	if (p === "summary") {
-		let e = Math.min(u, Math.min(240, r)), t = n.slice(0, e), a = Math.min(i, l(t));
+		let e = Math.min(u, Math.min(240, r)), t = n.slice(0, e), a = Math.min(i, c(t));
 		return {
 			totalChars: r,
 			totalLines: i,
@@ -163,7 +134,7 @@ function u(e, t = {}) {
 	}
 	let m = Math.max(0, Math.min(r, Math.floor(t.anchorOffset ?? 0))), h = Math.floor(u / 2), g = Math.max(0, m - h), _ = Math.min(r, g + u);
 	_ - g < u && (g = Math.max(0, _ - u));
-	let v = n.slice(g, _), y = v.length, b = Math.min(i, l(v));
+	let v = n.slice(g, _), y = v.length, b = Math.min(i, c(v));
 	return {
 		totalChars: r,
 		totalLines: i,
@@ -179,7 +150,7 @@ function u(e, t = {}) {
 		accuracyRule: "Viewport/caret windowing renders only maxPoints characters around the active position."
 	};
 }
-function d(e, t, n = 0) {
+function u(e, t, n = 0) {
 	let r = e.length;
 	if (t <= 0 || r <= t) return {
 		items: e,
@@ -197,7 +168,7 @@ function d(e, t, n = 0) {
 		windowed: !0
 	};
 }
-function f(e, t) {
+function d(e, t) {
 	if (e === t) return {
 		start: 0,
 		end: 0,
@@ -215,7 +186,7 @@ function f(e, t) {
 		changed: !0
 	};
 }
-function p(e, t) {
+function f(e, t) {
 	if (typeof t == "string") return t;
 	if (typeof t.value == "string") return t.value;
 	if (typeof t.append == "string") return `${e}${t.append}`;
@@ -225,19 +196,19 @@ function p(e, t) {
 	}
 	return e;
 }
-var m = /* @__PURE__ */ new WeakMap();
-function h(e) {
-	let t = m.get(e);
+var p = /* @__PURE__ */ new WeakMap();
+function m(e) {
+	let t = p.get(e);
 	return t || (t = {
 		resizeObserver: null,
 		resizeCallbacks: /* @__PURE__ */ new Map(),
 		intersectionObserver: null,
 		intersectionCallbacks: /* @__PURE__ */ new Map()
-	}, m.set(e, t)), t;
+	}, p.set(e, t)), t;
 }
-function g(e, t) {
+function h(e, t) {
 	if (typeof ResizeObserver > "u") return () => {};
-	let n = h(e.ownerDocument);
+	let n = m(e.ownerDocument);
 	return n.resizeObserver ||= new ResizeObserver((e) => {
 		for (let t of e) {
 			let e = n.resizeCallbacks.get(t.target);
@@ -247,9 +218,9 @@ function g(e, t) {
 		n.resizeCallbacks.delete(e), n.resizeObserver?.unobserve(e), n.resizeCallbacks.size === 0 && (n.resizeObserver?.disconnect(), n.resizeObserver = null);
 	};
 }
-function _(e, t) {
+function g(e, t) {
 	if (typeof IntersectionObserver > "u") return t(!0), () => {};
-	let n = h(e.ownerDocument);
+	let n = m(e.ownerDocument);
 	return n.intersectionObserver ||= new IntersectionObserver((e) => {
 		for (let t of e) {
 			let e = n.intersectionCallbacks.get(t.target);
@@ -259,45 +230,45 @@ function _(e, t) {
 		n.intersectionCallbacks.delete(e), n.intersectionObserver?.unobserve(e), n.intersectionCallbacks.size === 0 && (n.intersectionObserver?.disconnect(), n.intersectionObserver = null);
 	};
 }
-var v = 64, y = /* @__PURE__ */ new Map();
-function b(e, t) {
-	if (y.has(e)) return y.get(e);
-	if (y.size >= v) {
-		let e = y.keys().next().value;
-		e !== void 0 && y.delete(e);
+var _ = 64, v = /* @__PURE__ */ new Map();
+function y(e, t) {
+	if (v.has(e)) return v.get(e);
+	if (v.size >= _) {
+		let e = v.keys().next().value;
+		e !== void 0 && v.delete(e);
 	}
 	let n = t();
-	return y.set(e, n), n;
+	return v.set(e, n), n;
+}
+function b(e, t) {
+	return y(`num:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.NumberFormat(e, t));
 }
 function x(e, t) {
-	return b(`num:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.NumberFormat(e, t));
+	return y(`pl:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.PluralRules(e, t));
 }
-function S(e, t) {
-	return b(`pl:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.PluralRules(e, t));
-}
-function C(e = globalThis.document) {
-	let t = e ? m.get(e) : void 0;
+function S(e = globalThis.document) {
+	let t = e ? p.get(e) : void 0;
 	return {
 		resizeObserverCount: +!!t?.resizeObserver,
 		intersectionObserverCount: +!!t?.intersectionObserver,
 		observedResizeTargets: t?.resizeCallbacks.size ?? 0,
 		observedIntersectionTargets: t?.intersectionCallbacks.size ?? 0,
-		cachedFormatterCount: y.size
+		cachedFormatterCount: v.size
 	};
 }
-async function w(e, n) {
-	if (typeof n == "function") return n(e);
+async function C(e, t) {
+	if (typeof t == "function") return t(e);
 	switch (e) {
-		case "editing": return import("./warui-text-area-editing-helpers.mjs").then((e) => e.D);
-		case "collaboration": return import("./warui-text-area-collaboration-helpers.mjs").then((e) => e.v);
-		case "import-export": return import("./warui-text-area-i18n-helpers.mjs").then((e) => e._);
-		case "diagnostics": return Promise.resolve().then(() => t);
+		case "editing": return import("./warui-text-area-editing-helpers.mjs").then((e) => e.t);
+		case "collaboration": return import("./warui-text-area-collaboration-helpers.mjs").then((e) => e.t);
+		case "import-export": return import("./warui-text-area-i18n-helpers.mjs").then((e) => e.t);
+		case "diagnostics": return Promise.resolve().then(() => N);
 	}
 }
-function T(e) {
+function w(e) {
 	return e instanceof Error && e.message.trim() ? e.message.trim() : typeof e == "string" && e.trim() ? e.trim() : "Unexpected component error";
 }
-function E(e) {
+function T(e) {
 	return e == null ? {
 		value: "",
 		invalidReason: null
@@ -315,7 +286,7 @@ function E(e) {
 		invalidReason: "Unsupported non-string value"
 	};
 }
-function D(e) {
+function E(e) {
 	if (e == null || e === "") return {
 		value: void 0,
 		invalidReason: null
@@ -329,10 +300,10 @@ function D(e) {
 		invalidReason: null
 	};
 }
-function O(e) {
+function D(e) {
 	return e === "auto" || e === "observer" || e === "compact" || e === "none" ? e : "auto";
 }
-function k(e) {
+function O(e) {
 	let t = (e ?? "").trim();
 	if (!t) return {
 		minWidthPx: 280,
@@ -348,16 +319,16 @@ function k(e) {
 		minHeightPx: r(n[1], 0)
 	};
 }
-function A(e, t = 280) {
+function k(e, t = 280) {
 	if (e <= 0) return "compact";
 	let n = Math.max(120, t);
 	return e < n ? "compact" : e < Math.max(n + 120, 480) ? "medium" : "full";
 }
-var j = 50, M = Object.freeze([
+var A = 50, j = /* @__PURE__ */ Object.freeze([
 	"Grapheme counting uses Intl.Segmenter when available and falls back to Unicode code-point iteration in older JS engines.",
 	"Date and number punctuation can vary slightly across ICU versions unless fixedLocale and explicit timeZone are provided.",
 	"Animation and debounce tests should inject clock() or fake timers and set motion=\"reduce\" for deterministic completion."
-]), N = Object.freeze([
+]), M = Object.freeze([
 	{
 		id: "default",
 		label: "Default",
@@ -504,5 +475,34 @@ var j = 50, M = Object.freeze([
 		},
 		value: "High contrast content"
 	}
-]);
-export { E as C, d as E, D as S, u as T, _, N as a, a as b, r as c, C as d, S as f, c as g, O as h, M as i, T as l, i as m, n, p as o, w as p, j as r, f as s, s as t, x as u, g as v, o as w, A as x, k as y };
+]), N = /* @__PURE__ */ e({
+	DEFAULT_COMPACT_WIDTH_PX: () => 280,
+	DEFAULT_LARGE_DATA_THRESHOLD: () => o,
+	DEFAULT_MEDIUM_WIDTH_PX: () => 480,
+	DEFAULT_RENDER_BUDGET_MS: () => 16,
+	MAX_EVENT_LOG_ENTRIES: () => 50,
+	WAR_TEXT_AREA_ENGINE_NOTES: () => j,
+	WAR_TEXT_AREA_REFERENCE_STATES: () => M,
+	applyIncrementalPatch: () => f,
+	computeIncrementalDiff: () => d,
+	createPerfTracker: () => n,
+	formatBoundaryError: () => w,
+	getSharedNumberFormatter: () => b,
+	getSharedObserverStats: () => S,
+	getSharedPluralRules: () => x,
+	loadTextAreaFeatureModule: () => C,
+	normalizeRenderBudget: () => r,
+	normalizeResizeMode: () => D,
+	normalizeSamplingMode: () => s,
+	observeSharedIntersection: () => g,
+	observeSharedResize: () => h,
+	parseMinSizeConstraint: () => O,
+	recordRenderSample: () => i,
+	resolveContainerTier: () => k,
+	sanitizeNumericConstraint: () => E,
+	sanitizeTextAreaValueInput: () => T,
+	snapshotPerfMetrics: () => a,
+	summarizeLargeText: () => l,
+	windowLineSlice: () => u
+});
+export { T as C, u as E, E as S, l as T, g as _, M as a, i as b, n as c, S as d, x as f, s as g, D as h, j as i, w as l, r as m, t as n, f as o, C as p, A as r, d as s, o as t, b as u, h as v, a as w, k as x, O as y };

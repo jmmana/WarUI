@@ -28,6 +28,7 @@ import {
   type WarTimelineMessages,
 } from './timeline-messages.js';
 import { timelineStyles } from './timeline-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarTimelineOrientation = 'vertical' | 'horizontal';
 export type WarTimelineCommand =
@@ -127,7 +128,7 @@ let ids = 0;
  */
 export class WarTimeline extends WarElement {
   /** Loaded when `overview` or `data-table` is set; `timeline/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     overview: {
       props: { overview: false },
       load: () => import('./features/overview.js'),
@@ -136,7 +137,7 @@ export class WarTimeline extends WarElement {
       props: { dataTable: false },
       load: () => import('./features/table.js'),
     },
-  };
+  });
 
   static override styles = [WarElement.styles, timelineStyles];
 

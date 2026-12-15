@@ -11,6 +11,7 @@ import {
   type WarResultPageMessages,
 } from './result-page-messages.js';
 import { resultPageStyles } from './result-page-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export { WarUIConfig };
 
@@ -166,12 +167,12 @@ export class WarResultPage extends WarElement {
   static override styles = [WarElement.styles, resultPageStyles];
 
   /** Loaded when one of their properties is set; `result-page/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     details: {
       props: { details: '', detailsLabel: '', detailsExpanded: false },
       load: () => import('./features/details.js'),
     },
-  };
+  });
 
   static override properties = {
     status: { type: String, reflect: true },

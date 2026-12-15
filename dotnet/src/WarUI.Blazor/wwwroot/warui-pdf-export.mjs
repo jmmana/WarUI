@@ -248,8 +248,189 @@ function p(e) {
 		}
 	};
 }
+// packages/core/dist/grid/pdf-security.js
+var m = Uint8Array.from([
+	40,
+	191,
+	78,
+	94,
+	78,
+	117,
+	138,
+	65,
+	100,
+	0,
+	78,
+	86,
+	255,
+	250,
+	1,
+	8,
+	46,
+	46,
+	0,
+	182,
+	208,
+	104,
+	62,
+	128,
+	47,
+	12,
+	169,
+	254,
+	100,
+	83,
+	105,
+	122
+]), h = Array.from({ length: 64 }, (e, t) => Math.floor(Math.abs(Math.sin(t + 1)) * 2 ** 32) >>> 0), g = [
+	7,
+	12,
+	17,
+	22,
+	5,
+	9,
+	14,
+	20,
+	4,
+	11,
+	16,
+	23,
+	6,
+	10,
+	15,
+	21
+];
+function _(e) {
+	let t = e.length, n = new Uint8Array((t + 8 >> 6 << 6) + 64);
+	n.set(e), n[t] = 128;
+	let r = new DataView(n.buffer);
+	r.setUint32(n.length - 8, t << 3 >>> 0, !0), r.setUint32(n.length - 4, Math.floor(t / 2 ** 29), !0);
+	let i = 0x67452301, a = 0xefcdab89, o = 0x98badcfe, s = 271733878;
+	for (let e = 0; e < n.length; e += 64) {
+		let t = i, n = a, c = o, l = s;
+		for (let i = 0; i < 64; i++) {
+			let a, o;
+			i < 16 ? (a = n & c | ~n & l, o = i) : i < 32 ? (a = l & n | ~l & c, o = (5 * i + 1) % 16) : i < 48 ? (a = n ^ c ^ l, o = (3 * i + 5) % 16) : (a = c ^ (n | ~l), o = 7 * i % 16);
+			let s = t + a + h[i] + r.getUint32(e + o * 4, !0) >>> 0, u = g[(i >> 4) * 4 + i % 4];
+			t = l, l = c, c = n, n = n + ((s << u | s >>> 32 - u) >>> 0) >>> 0;
+		}
+		i = i + t >>> 0, a = a + n >>> 0, o = o + c >>> 0, s = s + l >>> 0;
+	}
+	let c = /* @__PURE__ */ new Uint8Array(16), l = new DataView(c.buffer);
+	return [
+		i,
+		a,
+		o,
+		s
+	].forEach((e, t) => l.setUint32(t * 4, e, !0)), c;
+}
+function v(e, t) {
+	let n = Uint8Array.from({ length: 256 }, (e, t) => t);
+	for (let t = 0, r = 0; t < 256; t++) r = r + n[t] + e[t % e.length] & 255, [n[t], n[r]] = [n[r], n[t]];
+	let r = new Uint8Array(t.length);
+	for (let e = 0, i = 0, a = 0; e < t.length; e++) i = i + 1 & 255, a = a + n[i] & 255, [n[i], n[a]] = [n[a], n[i]], r[e] = t[e] ^ n[n[i] + n[a] & 255];
+	return r;
+}
+var y = (() => {
+	let e = /* @__PURE__ */ new Uint8Array(256), t = 1, n = 1;
+	do {
+		t = t ^ t << 1 & 255 ^ (t & 128 ? 27 : 0), n ^= n << 1, n ^= n << 2, n ^= n << 4, n &= 255, n & 128 && (n ^= 9);
+		let r = n ^ (n << 1 | n >> 7) ^ (n << 2 | n >> 6) ^ (n << 3 | n >> 5) ^ (n << 4 | n >> 4);
+		e[t] = (r ^ 99) & 255;
+	} while (t !== 1);
+	return e[0] = 99, e;
+})(), b = (e) => (e << 1 ^ (e & 128 ? 27 : 0)) & 255;
+function x(e) {
+	let t = /* @__PURE__ */ new Uint8Array(176);
+	t.set(e);
+	let n = 1;
+	for (let e = 16; e < 176; e += 4) {
+		let r = [
+			t[e - 4],
+			t[e - 3],
+			t[e - 2],
+			t[e - 1]
+		];
+		e % 16 == 0 && (r = [
+			y[r[1]] ^ n,
+			y[r[2]],
+			y[r[3]],
+			y[r[0]]
+		], n = b(n));
+		for (let n = 0; n < 4; n++) t[e + n] = t[e - 16 + n] ^ r[n];
+	}
+	return t;
+}
+function S(e, t) {
+	let n = Uint8Array.from(e), r = (e) => {
+		for (let r = 0; r < 16; r++) n[r] = n[r] ^ t[e * 16 + r];
+	};
+	r(0);
+	for (let e = 1; e <= 10; e++) {
+		for (let e = 0; e < 16; e++) n[e] = y[n[e]];
+		let t = Uint8Array.from(n);
+		for (let e = 0; e < 4; e++) for (let r = 0; r < 4; r++) n[e * 4 + r] = t[(e + r) % 4 * 4 + r];
+		if (e < 10) for (let e = 0; e < 4; e++) {
+			let [t, r, i, a] = [
+				n[e * 4],
+				n[e * 4 + 1],
+				n[e * 4 + 2],
+				n[e * 4 + 3]
+			];
+			n[e * 4] = b(t) ^ b(r) ^ r ^ i ^ a, n[e * 4 + 1] = t ^ b(r) ^ b(i) ^ i ^ a, n[e * 4 + 2] = t ^ r ^ b(i) ^ b(a) ^ a, n[e * 4 + 3] = b(t) ^ t ^ r ^ i ^ b(a);
+		}
+		r(e);
+	}
+	return n;
+}
+function C(e, t, n) {
+	let r = x(e), i = 16 - n.length % 16, a = new Uint8Array(n.length + i).fill(i);
+	a.set(n);
+	let o = new Uint8Array(16 + a.length);
+	o.set(t);
+	let s = t;
+	for (let e = 0; e < a.length; e += 16) s = S(a.slice(e, e + 16).map((e, t) => e ^ s[t]), r), o.set(s, 16 + e);
+	return o;
+}
+var w = (e) => Uint8Array.from(e, (e) => e.charCodeAt(0) & 255), T = (e) => [...e].map((e) => e.toString(16).padStart(2, "0")).join("").toUpperCase(), E = (...e) => {
+	let t = new Uint8Array(e.reduce((e, t) => e + t.length, 0)), n = 0;
+	for (let r of e) t.set(r, n), n += r.length;
+	return t;
+}, D = (e) => E(w(e), m).slice(0, 32);
+function O(e = {}) {
+	let t = -3904;
+	return e.print !== !1 && (t |= 2052), e.modify !== !1 && (t |= 1032), e.copy !== !1 && (t |= 528), e.annotate !== !1 && (t |= 32), t | 0;
+}
+function k(e) {
+	let t = [];
+	for (let [n, r] of [["user", e.userPassword], ["owner", e.ownerPassword]]) r && r.length < 6 && t.push(`pdf-weak-${n}-password`);
+	return t;
+}
+function A(e, t) {
+	let n = (e) => t?.slice(0, e) ?? crypto.getRandomValues(new Uint8Array(e)), r = e.userPassword ?? "", i = e.ownerPassword ? e.ownerPassword : T(n(16)), a = O(e.permissions), o = n(16), s = k(e), c = _(D(i));
+	for (let e = 0; e < 50; e++) c = _(c.slice(0, 16));
+	c = c.slice(0, 16);
+	let l = v(c, D(r));
+	for (let e = 1; e <= 19; e++) l = v(c.map((t) => t ^ e), l);
+	let u = /* @__PURE__ */ new Uint8Array(4);
+	new DataView(u.buffer).setInt32(0, a, !0);
+	let d = _(E(D(r), l, u, o));
+	for (let e = 0; e < 50; e++) d = _(d.slice(0, 16));
+	d = d.slice(0, 16);
+	let f = v(d, _(E(m, o)));
+	for (let e = 1; e <= 19; e++) f = v(d.map((t) => t ^ e), f);
+	return f = E(f, /* @__PURE__ */ new Uint8Array(16)), {
+		idHex: T(o),
+		permissionBits: a,
+		warnings: s,
+		dictionary: `<< /Filter /Standard /V 4 /R 4 /Length 128 /CF << /StdCF << /CFM /AESV2 /AuthEvent /DocOpen /Length 16 >> >> /StmF /StdCF /StrF /StdCF /O <${T(l)}> /U <${T(f)}> /P ${a} >>`,
+		encrypt(e, n) {
+			return C(_(E(d, Uint8Array.of(e & 255, e >> 8 & 255, e >> 16 & 255, 0, 0), w("sAlT"))).slice(0, 16), t ? /* @__PURE__ */ new Uint8Array(16) : crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16)), n);
+		}
+	};
+}
 // packages/core/dist/grid/pdf-text.js
-var m = /* @__PURE__ */ new Map();
+var j = /* @__PURE__ */ new Map();
 [
 	[
 		1569,
@@ -545,25 +726,25 @@ var m = /* @__PURE__ */ new Map();
 		64510,
 		64511
 	]
-].forEach(([e, ...t]) => m.set(e, t));
-var h = {
+].forEach(([e, ...t]) => j.set(e, t));
+var M = {
 	1570: [65269, 65270],
 	1571: [65271, 65272],
 	1573: [65273, 65274],
 	1575: [65275, 65276]
-}, g = (e) => e >= 1552 && e <= 1562 || e >= 1611 && e <= 1631 || e === 1648 || e >= 1750 && e <= 1756 || e >= 1759 && e <= 1764 || e >= 1767 && e <= 1768 || e >= 1770 && e <= 1773, _ = (e) => {
-	let t = m.get(e);
+}, N = (e) => e >= 1552 && e <= 1562 || e >= 1611 && e <= 1631 || e === 1648 || e >= 1750 && e <= 1756 || e >= 1759 && e <= 1764 || e >= 1767 && e <= 1768 || e >= 1770 && e <= 1773, P = (e) => {
+	let t = j.get(e);
 	return e === 1600 || e === 8205 || t !== void 0 && t[2] !== 0;
-}, v = (e) => e === 1600 || e === 8205 || m.has(e) && e !== 1569;
-function y(e, t) {
+}, F = (e) => e === 1600 || e === 8205 || j.has(e) && e !== 1569;
+function I(e, t) {
 	let n = [], r = (t, n) => {
 		for (let r = t + n; r >= 0 && r < e.length; r += n) {
 			let t = e[r];
-			if (!g(t)) return t;
+			if (!N(t)) return t;
 		}
 	};
 	for (let i = 0; i < e.length; i++) {
-		let a = e[i], o = m.get(a);
+		let a = e[i], o = j.get(a);
 		if (!o) {
 			n.push({
 				cp: a,
@@ -571,7 +752,7 @@ function y(e, t) {
 			});
 			continue;
 		}
-		let s = r(i, -1), c = s !== void 0 && _(s), l = e[i + 1], u = a === 1604 && l !== void 0 ? h[l] : void 0;
+		let s = r(i, -1), c = s !== void 0 && P(s), l = e[i + 1], u = a === 1604 && l !== void 0 ? M[l] : void 0;
 		if (u) {
 			let e = u[+!!c];
 			if (t(e)) {
@@ -582,7 +763,7 @@ function y(e, t) {
 				continue;
 			}
 		}
-		let d = r(i, 1), f = o[2] !== 0 && d !== void 0 && v(d), p = c ? f ? o[3] : o[1] : f ? o[2] : o[0];
+		let d = r(i, 1), f = o[2] !== 0 && d !== void 0 && F(d), p = c ? f ? o[3] : o[1] : f ? o[2] : o[0];
 		n.push({
 			cp: p && t(p) ? p : a,
 			source: String.fromCodePoint(a)
@@ -590,8 +771,8 @@ function y(e, t) {
 	}
 	return n;
 }
-var b = /[\p{L}\p{Nd}\p{Mc}]/u, x = /\p{Mn}/u, S = /\p{Zs}/u;
-function C(e) {
+var L = /[\p{L}\p{Nd}\p{Mc}]/u, R = /\p{Mn}/u, z = /\p{Zs}/u;
+function B(e) {
 	if (e >= 48 && e <= 57 || e >= 1776 && e <= 1785) return "EN";
 	if (e >= 1632 && e <= 1641 || e === 1643 || e === 1644) return "AN";
 	if (e === 43 || e === 45) return "ES";
@@ -599,13 +780,13 @@ function C(e) {
 	if (e === 44 || e === 46 || e === 47 || e === 58 || e === 160 || e === 1548) return "CS";
 	if (e === 8206) return "L";
 	if (e === 8207) return "R";
-	if (g(e) || e >= 1425 && e <= 1479 && e !== 1470 && e !== 1472 && e !== 1475 && e !== 1478) return "NSM";
+	if (N(e) || e >= 1425 && e <= 1479 && e !== 1470 && e !== 1472 && e !== 1475 && e !== 1478) return "NSM";
 	if (e >= 1424 && e <= 1535 || e >= 1984 && e <= 2143 || e >= 64285 && e <= 64335 || e >= 67584 && e <= 69631) return "R";
 	if (e >= 1536 && e <= 1983 || e >= 2144 && e <= 2303 || e >= 64336 && e <= 65023 || e >= 65136 && e <= 65279) return "AL";
 	let t = String.fromCodePoint(e);
-	return S.test(t) || e === 9 ? "WS" : x.test(t) ? "NSM" : b.test(t) ? "L" : "ON";
+	return z.test(t) || e === 9 ? "WS" : R.test(t) ? "NSM" : L.test(t) ? "L" : "ON";
 }
-function w(e, t) {
+function V(e, t) {
 	let n = e.slice(), r = n.length, i = t ? "R" : "L";
 	for (let e = 0; e < r; e++) n[e] === "NSM" && (n[e] = e ? n[e - 1] : i);
 	let a = i;
@@ -645,7 +826,7 @@ function w(e, t) {
 	for (let n = r - 1; n >= 0 && e[n] === "WS"; n--) s[n] = t;
 	return s;
 }
-function T(e) {
+function H(e) {
 	let t = e.map((e, t) => t), n = Math.max(0, ...e), r = Math.min(...e.filter((e) => e % 2 == 1), n + 1);
 	for (let i = n; i >= r; i--) for (let n = 0; n < t.length; n++) {
 		if (e[t[n]] < i) continue;
@@ -656,7 +837,7 @@ function T(e) {
 	}
 	return t;
 }
-var E = {
+var U = {
 	40: 41,
 	41: 40,
 	60: 62,
@@ -670,19 +851,19 @@ var E = {
 	8249: 8250,
 	8250: 8249
 };
-function D(e, t) {
+function W(e, t) {
 	for (let t of e) {
-		let e = C(t.codePointAt(0));
+		let e = B(t.codePointAt(0));
 		if (e === "L") return 0;
 		if (e === "R" || e === "AL") return 1;
 	}
 	return +(t === "rtl");
 }
-var O = (e) => e >= 11904 && e <= 40959 || e >= 44032 && e <= 55215 || e >= 63744 && e <= 64255 || e >= 65280 && e <= 65519 || e >= 131072 && e <= 201551;
-function k(e) {
+var G = (e) => e >= 11904 && e <= 40959 || e >= 44032 && e <= 55215 || e >= 63744 && e <= 64255 || e >= 65280 && e <= 65519 || e >= 131072 && e <= 201551;
+function ee(e) {
 	let t = /* @__PURE__ */ new Set(), n = (t) => e.some((e) => e.glyph(t) !== 0) || a(t) !== 0, r = (r, i) => {
 		let o = [...r.replace(/\t/gu, " ")].map((e) => e.codePointAt(0));
-		return (o.some((e) => e >= 1536 && e <= 1791) ? y(o, n) : o.map((e) => ({
+		return (o.some((e) => e >= 1536 && e <= 1791) ? I(o, n) : o.map((e) => ({
 			cp: e,
 			source: String.fromCodePoint(e)
 		}))).map(({ cp: n, source: r }) => {
@@ -728,12 +909,12 @@ function k(e) {
 		});
 	}, i = (e, t) => {
 		let n = e.length;
-		for (; n > 0 && C(e[n - 1].cp) === "WS";) n--;
-		let r = e.slice(0, n).filter((e) => e.glyph !== 0), i = e.slice(0, n).map((e) => e.source).join(""), o = w(r.map((e) => C(e.cp)), t), s = T(o), c = r.some((e, t) => s[t] !== t || e.source !== String.fromCodePoint(e.cp)), l = [];
+		for (; n > 0 && B(e[n - 1].cp) === "WS";) n--;
+		let r = e.slice(0, n).filter((e) => e.glyph !== 0), i = e.slice(0, n).map((e) => e.source).join(""), o = V(r.map((e) => B(e.cp)), t), s = H(o), c = r.some((e, t) => s[t] !== t || e.source !== String.fromCodePoint(e.cp)), l = [];
 		for (let e of s) {
 			let t = r[e];
-			if (o[e] % 2 == 1 && E[t.cp] !== void 0) {
-				let e = E[t.cp], n = t.font.kind === "standard" ? a(e) : t.font.glyph(e);
+			if (o[e] % 2 == 1 && U[t.cp] !== void 0) {
+				let e = U[t.cp], n = t.font.kind === "standard" ? a(e) : t.font.glyph(e);
 				n && (t = {
 					...t,
 					glyph: n
@@ -763,41 +944,41 @@ function k(e) {
 			return Math.max(n, i);
 		},
 		lines(e, t, n, a) {
-			let o = r(e, n), s = D(e, a), c = [], l = [], u = 0, d = -1;
+			let o = r(e, n), s = W(e, a), c = [], l = [], u = 0, d = -1;
 			for (let e = 0; e < o.length; e++) {
 				let n = o[e];
 				if (n.cp === 10) {
 					c.push(i(l, s)), l = [], u = 0, d = -1;
 					continue;
 				}
-				let r = C(n.cp) === "WS";
+				let r = B(n.cp) === "WS";
 				if (l.length && !r && u + n.width > t + .001) {
 					if (d >= 0) {
 						let e = l.slice(d + 1);
 						c.push(i(l.slice(0, d + 1), s)), l = e;
 					} else c.push(i(l, s)), l = [];
-					for (; l.length && C(l[0].cp) === "WS";) l.shift();
+					for (; l.length && B(l[0].cp) === "WS";) l.shift();
 					u = l.reduce((e, t) => e + t.width, 0), d = -1, l.forEach((e, t) => {
-						(C(e.cp) === "WS" || O(e.cp)) && (d = t);
+						(B(e.cp) === "WS" || G(e.cp)) && (d = t);
 					});
 				}
 				if (!l.length && r) continue;
 				l.push(n), u += n.width;
 				let a = o[e + 1];
-				(r || n.cp === 45 || n.cp === 47 || O(n.cp) || a !== void 0 && O(a.cp)) && (d = l.length - 1);
+				(r || n.cp === 45 || n.cp === 47 || G(n.cp) || a !== void 0 && G(a.cp)) && (d = l.length - 1);
 			}
 			return c.push(i(l, s)), c;
 		}
 	};
 }
 // packages/core/dist/grid/pdf-export.js
-var A = {
+var K = {
 	A4: [595.28, 841.89],
 	A3: [841.89, 1190.55],
 	Letter: [612, 792],
 	Legal: [612, 1008]
 };
-function j(e) {
+function te(e) {
 	return typeof e == "number" ? {
 		top: e,
 		right: e,
@@ -811,22 +992,22 @@ function j(e) {
 		...e
 	};
 }
-var M = (e, t) => ({
+var q = (e, t) => ({
 	role: e,
 	kids: [],
 	refs: [],
 	...t !== void 0 && { attributes: t }
 });
-function N(e, t = {}, n = {}) {
+function J(e, t = {}, n = {}) {
 	let r = n.warn ?? (() => void 0), i = (e) => Array.isArray(e);
 	if (t.subsetFonts === !1) throw RangeError("PDF fonts are always subset; subsetFonts: false is not supported.");
 	let a = (e) => {
 		let n = t.fontFallbacks?.indexOf(e.family) ?? -1;
 		return n < 0 ? 2 ** 53 - 1 : n;
-	}, o = k([...[...t.fonts ?? []].map((e, t) => ({
+	}, o = ee([...[...t.fonts ?? []].map((e, t) => ({
 		face: e,
 		order: t
-	})).sort((e, t) => a(e.face) - a(t.face) || e.order - t.order).map(({ face: e }) => e.src), ...t.font === void 0 ? [] : i(t.font) ? t.font : [t.font]].map((e) => p(e))), s = e.direction ?? "ltr", c = s === "rtl", l = t.tagged !== !1, u = typeof t.pageSize == "string" || t.pageSize === void 0 ? A[t.pageSize ?? "A4"] ?? A.A4 : t.pageSize, [d, f] = [Math.min(u[0], u[1]), Math.max(u[0], u[1])], [m, h] = t.orientation === "landscape" ? [f, d] : [d, f], g = j(t.margins), _ = m - g.left - g.right;
+	})).sort((e, t) => a(e.face) - a(t.face) || e.order - t.order).map(({ face: e }) => e.src), ...t.font === void 0 ? [] : i(t.font) ? t.font : [t.font]].map((e) => p(e))), s = e.direction ?? "ltr", c = s === "rtl", l = t.tagged !== !1, u = typeof t.pageSize == "string" || t.pageSize === void 0 ? K[t.pageSize ?? "A4"] ?? K.A4 : t.pageSize, [d, f] = [Math.min(u[0], u[1]), Math.max(u[0], u[1])], [m, h] = t.orientation === "landscape" ? [f, d] : [d, f], g = te(t.margins), _ = m - g.left - g.right;
 	if (_ < 72 || h - g.top - g.bottom < 144) throw RangeError("The PDF margins leave no room for the table.");
 	let v = t.fit === "none" ? Math.min(4, Math.max(.25, t.scale ?? 1)) : 1, y = (t.fontSize ?? 9) * v, b = {
 		noRows: t.labels?.noRows ?? "No rows",
@@ -852,14 +1033,14 @@ function N(e, t = {}, n = {}) {
 		let e = _ / D.reduce((e, t) => e + t, 0);
 		e < 1 && t.minFontSize !== void 0 && y * e < t.minFontSize && (r("pdf-min-font-size"), t.horizontalOverflow === "paginate" && (O = "splitColumns"));
 	}
-	let N = y, F;
-	if (!S.length) F = [{
+	let j = y, M;
+	if (!S.length) M = [{
 		indexes: [],
 		widths: []
 	}];
 	else if (O === "fitWidth") {
 		let e = _ / D.reduce((e, t) => e + t, 0);
-		e < 1 && (N = Math.max(t.minFontSize ?? y * .55, y * e)), F = [{
+		e < 1 && (j = Math.max(t.minFontSize ?? y * .55, y * e)), M = [{
 			indexes: S.map((e, t) => t),
 			widths: D.map((t) => t * e)
 		}];
@@ -868,11 +1049,11 @@ function N(e, t = {}, n = {}) {
 		S.forEach((n, i) => {
 			let a = D[i];
 			!e.length || t + a <= _ + .01 ? (e.push(i), t += Math.min(a, _)) : r("pdf-columns-clipped", n.id);
-		}), F = [{
+		}), M = [{
 			indexes: e,
 			widths: e.map((e) => Math.min(D[e], _))
 		}];
-	} else if (D.reduce((e, t) => e + t, 0) <= _ + .01) F = [{
+	} else if (D.reduce((e, t) => e + t, 0) <= _ + .01) M = [{
 		indexes: S.map((e, t) => t),
 		widths: D
 	}];
@@ -880,9 +1061,9 @@ function N(e, t = {}, n = {}) {
 		let e = t.repeatColumns ?? t.keyColumns ?? [S[0].id], n = S.flatMap((t, n) => e.includes(t.id) ? [n] : []), i = n.map((e) => D[e]), a = i.reduce((e, t) => e + t, 0);
 		a > _ / 2 && (i = i.map((e) => e * _ / 2 / a)), n.length === S.length && (n = [], i = []);
 		let o = _ - i.reduce((e, t) => e + t, 0);
-		F = [];
+		M = [];
 		let s = [], c = 0, l = () => {
-			F.push({
+			M.push({
 				indexes: [...n, ...s],
 				widths: [...i, ...s.map((e) => Math.min(D[e], o))]
 			}), s = [], c = 0;
@@ -892,23 +1073,23 @@ function N(e, t = {}, n = {}) {
 			(D[t] >= _ * .45 - .01 || D[t] > o + .01) && r("pdf-column-shrunk", e.id);
 			let i = Math.min(D[t], o);
 			s.length && c + i > o + .01 && l(), s.push(t), c += i;
-		}), (s.length || !F.length) && l();
+		}), (s.length || !M.length) && l();
 	}
-	let I = N * C, R = t.footer || t.pageNumbers !== !1 ? N + 8 : 0, z = h - g.top, B = g.bottom + R, H = N * 1.6, U = x ? o.lines(x, _, {
-		size: H,
+	let N = j * C, P = t.footer || t.pageNumbers !== !1 ? j + 8 : 0, F = h - g.top, I = g.bottom + P, L = j * 1.6, R = x ? o.lines(x, _, {
+		size: L,
 		bold: !0
-	}, s) : [], W = U.length ? U.length * H * C + 6 : 0, G = t.repeatHeader !== !1, K = M("Document"), q = [], J;
-	l && U.length && (J = M("H1"), K.kids.push(J));
-	let Y = (e, t) => c ? g.left + _ - e - t : g.left + e, X = (e, t, n, r) => e === "" ? [] : o.lines(e, Math.max(N, t - 6 - r), {
-		size: N,
+	}, s) : [], z = R.length ? R.length * L * C + 6 : 0, B = t.repeatHeader !== !1, V = q("Document"), H = [], U;
+	l && R.length && (U = q("H1"), V.kids.push(U));
+	let W = (e, t) => c ? g.left + _ - e - t : g.left + e, G = (e, t, n, r) => e === "" ? [] : o.lines(e, Math.max(j, t - 6 - r), {
+		size: j,
 		bold: n
 	}, s);
-	if (F.forEach((n, r) => {
+	if (M.forEach((n, r) => {
 		let i = [];
 		n.widths.reduce((e, t, n) => (i[n] = e, e + t), 0);
-		let a = n.widths.reduce((e, t) => e + t, 0), c = n.indexes.map((e) => S[e].id), u = l ? M("Table", t.tableSummary ? `<< /O /Table /Summary ${L(t.tableSummary)} >>` : void 0) : void 0;
-		u && K.kids.push(u);
-		let d = u ? M("THead") : void 0, f = u ? M("TBody") : void 0;
+		let a = n.widths.reduce((e, t) => e + t, 0), c = n.indexes.map((e) => S[e].id), u = l ? q("Table", t.tableSummary ? `<< /O /Table /Summary ${Q(t.tableSummary)} >>` : void 0) : void 0;
+		u && V.kids.push(u);
+		let d = u ? q("THead") : void 0, f = u ? q("TBody") : void 0;
 		d && e.header && u.kids.push(d), f && u.kids.push(f);
 		let p = [], m = e.header?.rows ?? [], h = e.header?.merges ?? [], v = /* @__PURE__ */ new Set();
 		m.forEach((e, t) => {
@@ -931,13 +1112,13 @@ function N(e, t = {}, n = {}) {
 		});
 		let y = (e, t) => n.widths.slice(e, e + t).reduce((e, t) => e + t, 0), x = p.map((e) => ({
 			...e,
-			lines: X(e.text, y(e.position, e.colSpan), !0, 0)
-		})), C = m.map((e, t) => Math.max(I + 4, ...x.filter((e) => e.row === t && e.rowSpan === 1).map((e) => e.lines.length * I + 4))), w = C.reduce((e, t) => e + t, 0), T = /* @__PURE__ */ new Map();
+			lines: G(e.text, y(e.position, e.colSpan), !0, 0)
+		})), C = m.map((e, t) => Math.max(N + 4, ...x.filter((e) => e.row === t && e.rowSpan === 1).map((e) => e.lines.length * N + 4))), w = C.reduce((e, t) => e + t, 0), T = /* @__PURE__ */ new Map();
 		d && m.forEach((e, t) => {
-			let n = M("TR");
+			let n = q("TR");
 			d.kids.push(n);
 			for (let e of p.filter((e) => e.row === t)) {
-				let t = M("TH", `<< /O /Table /Scope /Column${e.colSpan > 1 ? ` /ColSpan ${e.colSpan}` : ""}${e.rowSpan > 1 ? ` /RowSpan ${e.rowSpan}` : ""} >>`);
+				let t = q("TH", `<< /O /Table /Scope /Column${e.colSpan > 1 ? ` /ColSpan ${e.colSpan}` : ""}${e.rowSpan > 1 ? ` /RowSpan ${e.rowSpan}` : ""} >>`);
 				n.kids.push(t), T.set(e, t);
 			}
 		});
@@ -953,56 +1134,56 @@ function N(e, t = {}, n = {}) {
 					rows: [],
 					continued: !1
 				}
-			}, q.push(E), D = z, U.length && (E.cells.push({
+			}, H.push(E), D = F, R.length && (E.cells.push({
 				x: g.left,
 				top: D,
 				width: _,
-				lines: U,
+				lines: R,
 				align: "start",
-				size: H,
+				size: L,
 				indent: 0,
 				gray: 0,
-				node: q.length === 1 ? J : void 0
-			}), D -= W), m.length && (O || G)) {
+				node: H.length === 1 ? U : void 0
+			}), D -= z), m.length && (O || B)) {
 				E.summary.header = O ? "table" : "repeated";
 				let e = C.map((e, t) => D - C.slice(0, t).reduce((e, t) => e + t, 0));
 				E.fills.push({
-					x: Y(0, a),
+					x: W(0, a),
 					y: D - w,
 					width: a,
 					height: w,
 					gray: .9
 				});
 				for (let n of x) {
-					let r = y(n.position, n.colSpan), a = e[n.row], o = C.slice(n.row, n.row + n.rowSpan).reduce((e, t) => e + t, 0), s = Y(i[n.position], r);
+					let r = y(n.position, n.colSpan), a = e[n.row], o = C.slice(n.row, n.row + n.rowSpan).reduce((e, t) => e + t, 0), s = W(i[n.position], r);
 					E.cells.push({
 						x: s,
 						top: a,
 						width: r,
 						lines: n.lines,
 						align: "center",
-						size: N,
+						size: j,
 						indent: 0,
 						gray: 0,
 						node: O ? T.get(n) : void 0
-					}), t.gridLines !== !1 && P(E, s, a - o, r, o);
+					}), t.gridLines !== !1 && Y(E, s, a - o, r, o);
 				}
 				D -= w;
 			}
 			O = !1;
-		}, A = () => z - W - (m.length && G ? w : 0) - B;
+		}, A = () => F - z - (m.length && B ? w : 0) - I;
 		if (k(), !e.rows.length) {
 			let e = o.lines(b.noRows, a, {
-				size: N,
+				size: j,
 				bold: !1
-			}, s), t = l ? M("P") : void 0;
-			t && K.kids.push(t), E.cells.push({
-				x: Y(0, a),
+			}, s), t = l ? q("P") : void 0;
+			t && V.kids.push(t), E.cells.push({
+				x: W(0, a),
 				top: D - 2,
 				width: a,
 				lines: e,
 				align: "center",
-				size: N,
+				size: j,
 				indent: 0,
 				gray: .35,
 				node: t
@@ -1015,52 +1196,52 @@ function N(e, t = {}, n = {}) {
 					columnIndex: t,
 					position: r,
 					indent: i,
-					lines: X(e.text[t] ?? "", n.widths[r], c, i)
+					lines: G(e.text[t] ?? "", n.widths[r], c, i)
 				};
-			}), u = f ? M("TR") : void 0;
+			}), u = f ? q("TR") : void 0;
 			u && f.kids.push(u);
-			let d = l.map(() => u ? M("TD") : void 0);
+			let d = l.map(() => u ? q("TD") : void 0);
 			if (u) for (let e of d) u.kids.push(e);
 			let p = Math.max(1, ...l.map((e) => e.lines.length)), m = 0;
 			for (; m < p;) {
-				let c = p - m, u = Math.floor((D - B - 4) / I), f = Math.floor((A() - 4) / I), h;
+				let c = p - m, u = Math.floor((D - I - 4) / N), f = Math.floor((A() - 4) / N), h;
 				if (u >= c) h = c;
 				else if (u < f && (c <= f || u < 2)) {
 					k();
 					continue;
 				} else h = Math.max(1, u - 1);
-				let g = h * I + 4, _ = D, v = e.kind === "group" ? .93 : e.kind === "leaf" ? void 0 : .96;
+				let g = h * N + 4, _ = D, v = e.kind === "group" ? .93 : e.kind === "leaf" ? void 0 : .96;
 				if (v !== void 0 && E.fills.push({
-					x: Y(0, a),
+					x: W(0, a),
 					y: _ - g,
 					width: a,
 					height: g,
 					gray: v
 				}), l.forEach((r, a) => {
-					let o = n.widths[a], s = Y(i[a], o), c = S[r.columnIndex].align === "end" && e.kind === "leaf" || e.kind !== "leaf" && a > 0 ? "end" : "start";
+					let o = n.widths[a], s = W(i[a], o), c = S[r.columnIndex].align === "end" && e.kind === "leaf" || e.kind !== "leaf" && a > 0 ? "end" : "start";
 					E.cells.push({
 						x: s,
 						top: _ - 2,
 						width: o,
 						lines: r.lines.slice(m, m + h),
 						align: c,
-						size: N,
+						size: j,
 						indent: r.indent,
 						gray: 0,
 						node: d[a]
-					}), t.gridLines !== !1 && P(E, s, _ - g, o, g);
+					}), t.gridLines !== !1 && Y(E, s, _ - g, o, g);
 				}), E.summary.rows.at(-1) !== r && E.summary.rows.push(r), D -= g, m += h, m < p) {
 					let e = o.lines(b.continued, a, {
-						size: N * .85,
+						size: j * .85,
 						bold: !1
 					}, s);
 					E.cells.push({
-						x: Y(0, a),
+						x: W(0, a),
 						top: D - 1,
 						width: a,
 						lines: e,
 						align: "end",
-						size: N * .85,
+						size: j * .85,
 						indent: 0,
 						gray: .4,
 						node: void 0
@@ -1080,10 +1261,10 @@ function N(e, t = {}, n = {}) {
 				rows: [],
 				continued: !1
 			}
-		}, n = l ? M("H1") : void 0;
-		n && K.kids.unshift(n);
+		}, n = l ? q("H1") : void 0;
+		n && V.kids.unshift(n);
 		let r = o.lines(t.coverPage.title, _, {
-			size: N * 2.4,
+			size: j * 2.4,
 			bold: !0
 		}, s);
 		if (e.cells.push({
@@ -1092,47 +1273,47 @@ function N(e, t = {}, n = {}) {
 			width: _,
 			lines: r,
 			align: "start",
-			size: N * 2.4,
+			size: j * 2.4,
 			indent: 0,
 			gray: 0,
 			node: n
 		}), t.coverPage.subtitle) {
 			let n = o.lines(t.coverPage.subtitle, _, {
-				size: N * 1.2,
+				size: j * 1.2,
 				bold: !1
 			}, s);
 			e.cells.push({
 				x: g.left,
-				top: h * .6 - r.length * N * 2.4 * C - 8,
+				top: h * .6 - r.length * j * 2.4 * C - 8,
 				width: _,
 				lines: n,
 				align: "start",
-				size: N * 1.2,
+				size: j * 1.2,
 				indent: 0,
 				gray: .3,
 				node: void 0
 			});
 		}
-		q.unshift(e);
+		H.unshift(e);
 	}
-	let Z = t.date ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), Q = (e, t) => e.replaceAll("{page}", String(t + 1)).replaceAll("{pages}", String(q.length)).replaceAll("{date}", Z);
-	return q.forEach((e, n) => {
-		let r = g.bottom + N, i = t.footer ? o.lines(Q(t.footer, n), _ * .6, {
-			size: N * .9,
+	let J = t.date ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), X = (e, t) => e.replaceAll("{page}", String(t + 1)).replaceAll("{pages}", String(H.length)).replaceAll("{date}", J);
+	H.forEach((e, n) => {
+		let r = g.bottom + j, i = t.footer ? o.lines(X(t.footer, n), _ * .6, {
+			size: j * .9,
 			bold: !1
 		}, s) : [];
 		if (t.header) {
-			let r = o.lines(Q(t.header, n), _, {
-				size: N * .9,
+			let r = o.lines(X(t.header, n), _, {
+				size: j * .9,
 				bold: !1
 			}, s);
 			e.cells.push({
 				x: g.left,
-				top: h - g.top + N * 1.4,
+				top: h - g.top + j * 1.4,
 				width: _,
 				lines: r.slice(0, 1),
 				align: "start",
-				size: N * .9,
+				size: j * .9,
 				indent: 0,
 				gray: .3,
 				node: void 0
@@ -1144,13 +1325,13 @@ function N(e, t = {}, n = {}) {
 			width: _,
 			lines: i.slice(0, 1),
 			align: "start",
-			size: N * .9,
+			size: j * .9,
 			indent: 0,
 			gray: .3,
 			node: void 0
 		}), t.pageNumbers !== !1) {
-			let t = o.lines(b.page(n + 1, q.length), _, {
-				size: N * .9,
+			let t = o.lines(b.page(n + 1, H.length), _, {
+				size: j * .9,
 				bold: !1
 			}, s);
 			e.cells.push({
@@ -1159,18 +1340,22 @@ function N(e, t = {}, n = {}) {
 				width: _,
 				lines: t,
 				align: "end",
-				size: N * .9,
+				size: j * .9,
 				indent: 0,
 				gray: .3,
 				node: void 0
 			});
 		}
-	}), {
-		bytes: V(q, {
+	});
+	let Z = t.security, $ = Z && (Z.userPassword || Z.ownerPassword || Z.permissions) ? A(Z) : void 0;
+	for (let e of k(Z ?? {})) r(e);
+	return {
+		bytes: oe(H, {
+			encryption: $,
 			width: m,
 			height: h,
 			tagged: l,
-			document: K,
+			document: V,
 			title: x ?? "",
 			lang: t.lang ?? e.locale ?? "en",
 			author: t.author,
@@ -1179,14 +1364,14 @@ function N(e, t = {}, n = {}) {
 			padX: 3,
 			watermark: t.watermark
 		}),
-		pageCount: q.length,
-		pages: q.map(({ summary: e }) => ({ ...e })),
+		pageCount: H.length,
+		pages: H.map(({ summary: e }) => ({ ...e })),
 		width: m,
 		height: h,
-		fontSize: N
+		fontSize: j
 	};
 }
-function P(e, t, n, r, i) {
+function Y(e, t, n, r, i) {
 	e.rules.push({
 		x1: t,
 		y1: n,
@@ -1209,30 +1394,58 @@ function P(e, t, n, r, i) {
 		y2: n + i
 	});
 }
-var F = new TextEncoder(), I = (e) => {
+var X = new TextEncoder(), Z = (e) => {
 	let t = e.toFixed(2);
 	return t.includes(".") ? t.replace(/\.?0+$/u, "") || "0" : t;
 };
-function L(e) {
+function Q(e) {
 	if (/^[\x20-\x7e]*$/u.test(e)) return `(${e.replace(/[\\()]/gu, (e) => `\\${e}`)})`;
 	let t = "FEFF";
 	for (let n = 0; n < e.length; n++) t += e.charCodeAt(n).toString(16).padStart(4, "0").toUpperCase();
 	return `<${t}>`;
 }
-function R(e) {
+function $(e) {
 	let t = "(";
 	for (let n of e) t += n === 40 || n === 41 || n === 92 ? `\\${String.fromCharCode(n)}` : n >= 32 && n < 127 ? String.fromCharCode(n) : `\\${n.toString(8).padStart(3, "0")}`;
 	return `${t})`;
 }
-function z(e) {
+function ne(e) {
 	let t = "";
 	for (let n = 0; n < e.length; n++) t += e.charCodeAt(n).toString(16).padStart(4, "0").toUpperCase();
 	return t;
 }
-function B(e) {
+function re(e) {
 	return e.replace(/[<>&"']/gu, (e) => `&#${e.charCodeAt(0)};`);
 }
-function V(t, n) {
+function ie(e, t, n) {
+	let r = [];
+	for (let i of n) {
+		if (typeof i == "string") {
+			r.push(ae(i, (n) => e.encrypt(t, n)));
+			continue;
+		}
+		let n = e.encrypt(t, i), a = r[r.length - 1];
+		typeof a == "string" && (r[r.length - 1] = a.replace(/\/Length \d+/u, `/Length ${n.length}`)), r.push(n);
+	}
+	return r;
+}
+function ae(e, t) {
+	let n = (e) => `<${[...t(e)].map((e) => e.toString(16).padStart(2, "0")).join("").toUpperCase()}>`, r = "";
+	for (let t = 0; t < e.length;) {
+		let i = e[t];
+		if ((i === "<" || i === ">") && e[t + 1] === i) r += i + i, t += 2;
+		else if (i === "(") {
+			let i = [];
+			for (t++; t < e.length && e[t] !== ")";) e[t] === "\\" && t++, i.push(e.charCodeAt(t++) & 255);
+			t++, r += n(Uint8Array.from(i));
+		} else if (i === "<") {
+			let i = e.indexOf(">", t), a = e.slice(t + 1, i);
+			r += n(Uint8Array.from(a.match(/../gu) ?? [], (e) => parseInt(e, 16))), t = i + 1;
+		} else r += i, t++;
+	}
+	return r;
+}
+function oe(t, n) {
 	let r = /* @__PURE__ */ new Map();
 	for (let e of t) for (let t of e.cells) for (let e of t.lines) for (let t of e.runs) {
 		let e = r.get(t.font);
@@ -1253,11 +1466,11 @@ function V(t, n) {
 		};
 		e(n.document), u = i++;
 	}
-	let d = n.watermark ? i++ : 0, f = n.watermark ? i++ : 0, p = i++, m = i++, h = i, g = /* @__PURE__ */ new Map(), _ = (e, ...t) => g.set(e, t), v = (e, t) => [
+	let d = n.watermark ? i++ : 0, f = n.watermark ? i++ : 0, p = i++, m = i++, h = n.encryption ? i++ : 0, g = i, _ = /* @__PURE__ */ new Map(), v = (e, ...t) => _.set(e, t), y = (e, t) => [
 		`<< ${e} /Length ${t.length} >>\nstream\n`,
 		t,
 		"\nendstream"
-	], y = [];
+	], b = [];
 	if (t.forEach((e, t) => {
 		let i = [], c = [], l = n.watermark, u = () => {
 			if (!l || !l.text) return [];
@@ -1265,23 +1478,23 @@ function V(t, n) {
 				0,
 				2,
 				4
-			].map((e) => I(parseInt(c.slice(e, e + 2), 16) / 255));
+			].map((e) => Z(parseInt(c.slice(e, e + 2), 16) / 255));
 			return [
 				`/Artifact BMC q /WmGs gs ${u} ${d} ${f} rg`,
-				`BT /WmF ${I(e)} Tf ${I(r)} ${I(i)} ${I(-i)} ${I(r)} ${I(o)} ${I(s)} Tm ${L(l.text.replace(/[^\x20-\x7e]/gu, "?"))} Tj ET`,
+				`BT /WmF ${Z(e)} Tf ${Z(r)} ${Z(i)} ${Z(-i)} ${Z(r)} ${Z(o)} ${Z(s)} Tm ${Q(l.text.replace(/[^\x20-\x7e]/gu, "?"))} Tj ET`,
 				"Q EMC"
 			];
 		};
 		if (l?.layer !== "above" && i.push(...u()), e.fills.length) {
 			i.push("/Artifact BMC");
-			for (let t of e.fills) i.push(`${I(t.gray)} g ${I(t.x)} ${I(t.y)} ${I(t.width)} ${I(t.height)} re f`);
+			for (let t of e.fills) i.push(`${Z(t.gray)} g ${Z(t.x)} ${Z(t.y)} ${Z(t.width)} ${Z(t.height)} re f`);
 			i.push("EMC");
 		}
 		if (e.rules.length) {
 			i.push("/Artifact BMC 0.6 G 0.4 w");
 			let t = /* @__PURE__ */ new Set();
 			for (let n of e.rules) {
-				let e = `${I(n.x1)} ${I(n.y1)} m ${I(n.x2)} ${I(n.y2)} l`;
+				let e = `${Z(n.x1)} ${Z(n.y1)} m ${Z(n.x2)} ${Z(n.y2)} l`;
 				t.has(e) || (t.add(e), i.push(`${e} S`));
 			}
 			i.push("EMC");
@@ -1297,78 +1510,80 @@ function V(t, n) {
 					a.node.actualText = a.node.actualText ? `${a.node.actualText} ${e}` : e;
 				}
 			} else i.push("/Artifact BMC");
-			i.push(`${I(a.gray)} g`);
+			i.push(`${Z(a.gray)} g`);
 			let e = a.size * 1.25;
 			a.lines.forEach((t, o) => {
 				let s = a.top - o * e - a.size * .95, c = a.width - n.padX * 2 - a.indent, l = Math.max(0, c - t.width), u = n.rtl ? a.align === "end" ? 0 : a.align === "center" ? l / 2 : l : a.align === "end" ? l : a.align === "center" ? l / 2 : 0, d = a.x + n.padX + (n.rtl ? 0 : a.indent) + u;
 				for (let e of t.runs) {
-					let t = r.get(e.font).resource, n = e.font.kind === "embedded" ? `<${e.glyphs.map((e) => e.toString(16).padStart(4, "0")).join("")}>` : R(e.glyphs), o = e.fakeBold ? ` 2 Tr ${I(a.size * .03)} w ${I(a.gray)} G` : "";
-					i.push(`BT /${t} ${I(a.size)} Tf${o} 1 0 0 1 ${I(d)} ${I(s)} Tm ${n} Tj${e.fakeBold ? " 0 Tr" : ""} ET`), d += e.width;
+					let t = r.get(e.font).resource, n = e.font.kind === "embedded" ? `<${e.glyphs.map((e) => e.toString(16).padStart(4, "0")).join("")}>` : $(e.glyphs), o = e.fakeBold ? ` 2 Tr ${Z(a.size * .03)} w ${Z(a.gray)} G` : "";
+					i.push(`BT /${t} ${Z(a.size)} Tf${o} 1 0 0 1 ${Z(d)} ${Z(s)} Tm ${n} Tj${e.fakeBold ? " 0 Tr" : ""} ET`), d += e.width;
 				}
 			}), i.push("EMC");
 		}
-		l?.layer === "above" && i.push(...u()), _(o[t], ...v("", F.encode(i.join("\n")))), y.push(`${t} [${c.map((e) => `${e.number} 0 R`).join(" ")}]`);
+		l?.layer === "above" && i.push(...u()), v(o[t], ...y("", X.encode(i.join("\n")))), b.push(`${t} [${c.map((e) => `${e.number} 0 R`).join(" ")}]`);
 		let p = [...r.entries()].map(([e, t]) => `/${t.resource} ${s.get(e)} 0 R`).join(" ");
-		_(a[t], `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${I(n.width)} ${I(n.height)}] /Resources << /Font << ${p}${n.watermark ? ` /WmF ${d} 0 R` : ""} >>${n.watermark ? ` /ExtGState << /WmGs ${f} 0 R >>` : ""} >> /Contents ${o[t]} 0 R${n.tagged ? ` /StructParents ${t} /Tabs /S` : ""} >>`);
+		v(a[t], `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${Z(n.width)} ${Z(n.height)}] /Resources << /Font << ${p}${n.watermark ? ` /WmF ${d} 0 R` : ""} >>${n.watermark ? ` /ExtGState << /WmGs ${f} 0 R >>` : ""} >> /Contents ${o[t]} 0 R${n.tagged ? ` /StructParents ${t} /Tabs /S` : ""} >>`);
 	}), n.watermark) {
-		_(d, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+		v(d, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
 		let e = Math.min(1, Math.max(0, n.watermark.opacity ?? .15));
-		_(f, `<< /Type /ExtGState /ca ${I(e)} /CA ${I(e)} >>`);
+		v(f, `<< /Type /ExtGState /ca ${Z(e)} /CA ${Z(e)} >>`);
 	}
 	for (let [t, n] of r) {
 		let r = s.get(t);
 		if (t.kind === "standard") {
-			_(r, `<< /Type /Font /Subtype /Type1 /BaseFont /${t.name} /Encoding /WinAnsiEncoding >>`);
+			v(r, `<< /Type /Font /Subtype /Type1 /BaseFont /${t.name} /Encoding /WinAnsiEncoding >>`);
 			continue;
 		}
-		let i = t, a = [...n.glyphs.keys()].sort((e, t) => e - t), o = e(F.encode(`${t.name}:${a.join(",")}`)), c = "";
+		let i = t, a = [...n.glyphs.keys()].sort((e, t) => e - t), o = e(X.encode(`${t.name}:${a.join(",")}`)), c = "";
 		for (let e = 0, t = o; e < 6; e++, t = Math.floor(t / 26)) c += String.fromCharCode(65 + t % 26);
 		let l = `${c}+${t.name}`, u = i.subset(new Set(a)), d = a.map((e) => `${e} [${i.advance(e)}]`).join(" "), f = a.filter((e) => n.glyphs.get(e)), p = [];
 		for (let e = 0; e < f.length; e += 100) {
 			let t = f.slice(e, e + 100);
-			p.push(`${t.length} beginbfchar\n${t.map((e) => `<${e.toString(16).padStart(4, "0")}> <${z(n.glyphs.get(e))}>`).join("\n")}\nendbfchar`);
+			p.push(`${t.length} beginbfchar\n${t.map((e) => `<${e.toString(16).padStart(4, "0")}> <${ne(n.glyphs.get(e))}>`).join("\n")}\nendbfchar`);
 		}
-		let m = `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${p.join("\n")}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`, [h, g, y, b] = [
+		let m = `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${p.join("\n")}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`, [h, g, _, b] = [
 			r + 1,
 			r + 2,
 			r + 3,
 			r + 4
 		];
-		_(r, `<< /Type /Font /Subtype /Type0 /BaseFont /${l} /Encoding /Identity-H /DescendantFonts [${h} 0 R] /ToUnicode ${b} 0 R >>`), _(h, `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${l} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${g} 0 R /DW 1000 /W [${d}] /CIDToGIDMap /Identity >>`), _(g, `<< /Type /FontDescriptor /FontName /${l} /Flags 4 /FontBBox [${t.bbox.join(" ")}] /ItalicAngle ${I(t.italicAngle)} /Ascent ${t.ascent} /Descent ${t.descent} /CapHeight ${t.capHeight} /StemV 80 /FontFile2 ${y} 0 R >>`), _(y, ...v(`/Length1 ${u.length}`, u)), _(b, ...v("", F.encode(m)));
+		v(r, `<< /Type /Font /Subtype /Type0 /BaseFont /${l} /Encoding /Identity-H /DescendantFonts [${h} 0 R] /ToUnicode ${b} 0 R >>`), v(h, `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${l} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${g} 0 R /DW 1000 /W [${d}] /CIDToGIDMap /Identity >>`), v(g, `<< /Type /FontDescriptor /FontName /${l} /Flags 4 /FontBBox [${t.bbox.join(" ")}] /ItalicAngle ${Z(t.italicAngle)} /Ascent ${t.ascent} /Descent ${t.descent} /CapHeight ${t.capHeight} /StemV 80 /FontFile2 ${_} 0 R >>`), v(_, ...y(`/Length1 ${u.length}`, u)), v(b, ...y("", X.encode(m)));
 	}
 	if (n.tagged) {
 		for (let e of c) {
 			let t = l.get(e), n = [...e.kids.map((e) => `${e.number} 0 R`), ...e.refs.map((e) => `<< /Type /MCR /Pg ${a[e.page]} 0 R /MCID ${e.mcid} >>`)];
-			_(e.number, `<< /Type /StructElem /S /${e.role} /P ${t ? `${t.number} 0 R` : `${u} 0 R`}${n.length ? ` /K [${n.join(" ")}]` : ""}${e.attributes ? ` /A ${e.attributes}` : ""}${e.actualText ? ` /ActualText ${L(e.actualText)}` : ""} >>`);
+			v(e.number, `<< /Type /StructElem /S /${e.role} /P ${t ? `${t.number} 0 R` : `${u} 0 R`}${n.length ? ` /K [${n.join(" ")}]` : ""}${e.attributes ? ` /A ${e.attributes}` : ""}${e.actualText ? ` /ActualText ${Q(e.actualText)}` : ""} >>`);
 		}
-		_(u, `<< /Type /StructTreeRoot /K ${n.document.number} 0 R /ParentTree << /Nums [${y.join(" ")}] >> /ParentTreeNextKey ${t.length} >>`);
+		v(u, `<< /Type /StructTreeRoot /K ${n.document.number} 0 R /ParentTree << /Nums [${b.join(" ")}] >> /ParentTreeNextKey ${t.length} >>`);
 	}
-	_(m, ...v("/Type /Metadata /Subtype /XML", F.encode(`<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${B(n.title)}</rdf:li></rdf:Alt></dc:title>${n.author ? `<dc:creator><rdf:Seq><rdf:li>${B(n.author)}</rdf:li></rdf:Seq></dc:creator>` : ""}<pdf:Producer>WarGrid</pdf:Producer></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="r"?>`))), _(p, `<< /Title ${L(n.title)}${n.author ? ` /Author ${L(n.author)}` : ""}${n.subject ? ` /Subject ${L(n.subject)}` : ""} /Producer (WarGrid) /Creator (WarGrid) >>`), _(2, `<< /Type /Pages /Kids [${a.map((e) => `${e} 0 R`).join(" ")}] /Count ${t.length} >>`), _(1, `<< /Type /Catalog /Pages 2 0 R /Metadata ${m} 0 R /Lang ${L(n.lang)} /ViewerPreferences << /DisplayDocTitle true${n.rtl ? " /Direction /R2L" : ""} >>${n.tagged ? ` /MarkInfo << /Marked true >> /StructTreeRoot ${u} 0 R` : ""} >>`);
-	let b = [], x = 0, S = (e) => {
-		let t = typeof e == "string" ? F.encode(e) : e;
-		b.push(t), x += t.length;
+	v(m, ...y("/Type /Metadata /Subtype /XML", X.encode(`<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${re(n.title)}</rdf:li></rdf:Alt></dc:title>${n.author ? `<dc:creator><rdf:Seq><rdf:li>${re(n.author)}</rdf:li></rdf:Seq></dc:creator>` : ""}<pdf:Producer>WarGrid</pdf:Producer></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="r"?>`))), v(p, `<< /Title ${Q(n.title)}${n.author ? ` /Author ${Q(n.author)}` : ""}${n.subject ? ` /Subject ${Q(n.subject)}` : ""} /Producer (WarGrid) /Creator (WarGrid) >>`), v(2, `<< /Type /Pages /Kids [${a.map((e) => `${e} 0 R`).join(" ")}] /Count ${t.length} >>`), v(1, `<< /Type /Catalog /Pages 2 0 R /Metadata ${m} 0 R /Lang ${Q(n.lang)} /ViewerPreferences << /DisplayDocTitle true${n.rtl ? " /Direction /R2L" : ""} >>${n.tagged ? ` /MarkInfo << /Marked true >> /StructTreeRoot ${u} 0 R` : ""} >>`);
+	let x = [], S = 0, C = (e) => {
+		let t = typeof e == "string" ? X.encode(e) : e;
+		x.push(t), S += t.length;
 	};
-	S("%PDF-1.7\n%"), S(Uint8Array.of(226, 227, 207, 211, 10));
-	let C = [];
-	for (let e = 1; e < h; e++) {
-		C[e] = x, S(`${e} 0 obj\n`);
-		for (let t of g.get(e) ?? ["null"]) S(t);
-		S("\nendobj\n");
+	C("%PDF-1.7\n%"), C(Uint8Array.of(226, 227, 207, 211, 10));
+	let w = [];
+	for (let e = 1; e < g; e++) {
+		w[e] = S, C(`${e} 0 obj\n`);
+		let t = _.get(e) ?? ["null"];
+		for (let r of n.encryption ? ie(n.encryption, e, t) : t) C(r);
+		C("\nendobj\n");
 	}
-	let w = x;
-	S(`xref\n0 ${h}\n0000000000 65535 f \n`);
-	for (let e = 1; e < h; e++) S(`${String(C[e]).padStart(10, "0")} 00000 n \n`);
-	let T = new Uint8Array(x), E = 0;
-	for (let e of b) T.set(e, E), E += e.length;
-	let D = [
-		e(T),
-		e(T.subarray(0, T.length >> 1)),
-		T.length,
-		h
-	].map((e) => (e >>> 0).toString(16).padStart(8, "0")).join(""), O = F.encode(`trailer\n<< /Size ${h} /Root 1 0 R /Info ${p} 0 R /ID [<${D}> <${D}>] >>\nstartxref\n${w}\n%%EOF\n`), k = new Uint8Array(T.length + O.length);
-	return k.set(T), k.set(O, T.length), k;
+	n.encryption && (w[h] = S, C(`${h} 0 obj\n${n.encryption.dictionary}\nendobj\n`));
+	let T = S;
+	C(`xref\n0 ${g}\n0000000000 65535 f \n`);
+	for (let e = 1; e < g; e++) C(`${String(w[e]).padStart(10, "0")} 00000 n \n`);
+	let E = new Uint8Array(S), D = 0;
+	for (let e of x) E.set(e, D), D += e.length;
+	let O = n.encryption?.idHex ?? [
+		e(E),
+		e(E.subarray(0, E.length >> 1)),
+		E.length,
+		g
+	].map((e) => (e >>> 0).toString(16).padStart(8, "0")).join(""), k = X.encode(`trailer\n<< /Size ${g} /Root 1 0 R /Info ${p} 0 R${n.encryption ? ` /Encrypt ${h} 0 R` : ""} /ID [<${O}> <${O}>] >>\nstartxref\n${T}\n%%EOF\n`), A = new Uint8Array(E.length + k.length);
+	return A.set(E), A.set(k, E.length), A;
 }
-function H() {
+function se() {
 	return {
 		id: "pdf",
 		label: "PDF",
@@ -1385,7 +1600,7 @@ function H() {
 		},
 		end: (e, t) => {
 			let n = t.options.pdf ?? {};
-			return N({
+			return J({
 				columns: t.columns,
 				header: t.header,
 				rows: e.rows,
@@ -1396,4 +1611,4 @@ function H() {
 		}
 	};
 }
-export { H as createPdfExportAdapter };
+export { se as createPdfExportAdapter };

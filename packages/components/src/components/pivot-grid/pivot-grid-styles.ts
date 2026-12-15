@@ -393,71 +393,6 @@ export const pivotGridStyles = [
       overflow: hidden;
       clip-path: inset(50%);
     }
-    .value-dialog {
-      position: fixed;
-      inset-block-start: 20%;
-      inset-inline: 0;
-      margin-inline: auto;
-      inline-size: min(24rem, 90vw);
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding: 1rem;
-      background: var(--_surface);
-      color: var(--_text);
-      border: 1px solid var(--_border);
-      border-radius: 0.5rem;
-      z-index: 10;
-    }
-    .value-dialog label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.125rem;
-    }
-    .rule-editor {
-      position: fixed;
-      inset-block-start: 10%;
-      inset-inline: 0;
-      margin-inline: auto;
-      inline-size: min(48rem, 94vw);
-      max-block-size: 80vh;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding: 1rem;
-      background: var(--_surface);
-      color: var(--_text);
-      border: 1px solid var(--_border);
-      border-radius: 0.5rem;
-      z-index: 10;
-    }
-    .rule-editor .rules {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-    .rule-editor .rule {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.25rem;
-      align-items: center;
-    }
-    .rule-legend {
-      margin-block-start: 0.5rem;
-      padding: 0.5rem;
-      border: 1px solid var(--_border);
-    }
-    .legend-swatch {
-      display: inline-block;
-      inline-size: 1rem;
-      block-size: 1rem;
-      margin-inline-end: 0.5rem;
-      border: 1px solid var(--_text);
-    }
     .cf-pattern-0 {
       background-image: repeating-linear-gradient(
         45deg,
@@ -547,12 +482,6 @@ export const pivotGridStyles = [
       padding: 0.25rem 0.5rem;
       border: 1px solid var(--_border);
     }
-    .selection-summary {
-      display: flex;
-      gap: 1rem;
-      padding: 0.25rem 0.5rem;
-      border: 1px solid var(--_border);
-    }
     .context-menu {
       position: fixed;
       z-index: 20;
@@ -578,39 +507,6 @@ export const pivotGridStyles = [
     .context-menu button:hover,
     .context-menu button:focus-visible {
       background: color-mix(in srgb, var(--_accent) 18%, transparent);
-    }
-    .tip {
-      position: fixed;
-      z-index: 30;
-      padding: 0.25rem 0.5rem;
-      background: var(--_text);
-      color: var(--_surface);
-      border-radius: 0.25rem;
-      inset-block-end: 1rem;
-      inset-inline-start: 1rem;
-    }
-    .drill {
-      margin-block-start: 0.5rem;
-      padding: 0.5rem;
-      border: 1px solid var(--_border);
-      background: var(--_surface);
-    }
-    .drill-dialog {
-      position: fixed;
-      inset-block-start: 10%;
-      inset-inline: 0;
-      margin-inline: auto;
-      inline-size: min(48rem, 94vw);
-      max-block-size: 80vh;
-      overflow: auto;
-      z-index: 10;
-    }
-    .drill-scroll {
-      max-block-size: 16rem;
-      overflow: auto;
-    }
-    .breadcrumb {
-      padding: 0.25rem 0.5rem;
     }
     tr[data-pinned-member] th,
     tr[data-pinned-member] td {

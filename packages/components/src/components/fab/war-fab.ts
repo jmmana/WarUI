@@ -71,6 +71,7 @@ import {
   fabPaletteColor,
   fabThemeStyles,
 } from './fab-theme.js';
+import { defineFeatures } from '../../base/features.js';
 
 const FAB_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const FAB_COLORS = ['primary', 'secondary', 'surface', 'tonal'] as const;
@@ -414,7 +415,7 @@ const NO_PLACEMENT: FabEffective = {
  */
 export class WarFab extends WarElement {
   /** Loaded when one of their properties is set; `fab/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     placement: {
       props: {
         position: undefined,
@@ -441,7 +442,7 @@ export class WarFab extends WarElement {
       },
       load: () => import('./features/placement.js'),
     },
-  };
+  });
 
   static development = false;
   static override properties = {

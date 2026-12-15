@@ -1,7 +1,11 @@
 import { LitElement, css, html } from 'lit';
 import { afterEach, expect, test, vi } from 'vitest';
 import { setDevMode } from './dev-warn.js';
-import { provideFeatures, type WarFeatures } from './features.js';
+import {
+  isFeatureDefault,
+  provideFeatures,
+  type WarFeatures,
+} from './features.js';
 import { WarElement } from './war-element.js';
 
 let sequence = 0;
@@ -420,4 +424,71 @@ test('the list form loads when a set turns a value empty', async () => {
   document.body.append(el);
   await el.updateComplete;
   expect(load).toHaveBeenCalledOnce();
+});
+
+class ListFixture extends WarElement {
+  static override properties = { list: { attribute: false } };
+  declare list: string[];
+  constructor() {
+    super();
+    this.list = [];
+  }
+  override render() {
+    return html`<span part="core"></span>`;
+  }
+}
+
+function defineList() {
+  const load = vi.fn(() => Promise.resolve({}));
+  const Class = class extends ListFixture {
+    static override features = { items: { props: { list: [] }, load } };
+  };
+  customElements.define(tag(), Class);
+  return { Class, load };
+}
+
+test('an empty array default does not load the feature and stays mutable', async () => {
+  const { Class, load } = defineList();
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.list = [];
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  expect(() => el.list.push('a')).not.toThrow();
+  expect(new Class().list).toEqual([]);
+});
+
+test('a non-empty array loads the feature', async () => {
+  const { Class, load } = defineList();
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.list = ['a'];
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('an in-place push followed by requestUpdate() loads the feature', async () => {
+  const { Class, load } = defineList();
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.requestUpdate();
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  el.list.push('a');
+  el.requestUpdate();
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('isFeatureDefault treats any two empty plain objects as equal', () => {
+  expect(isFeatureDefault({}, {})).toBe(true);
+  expect(isFeatureDefault({ a: 1 }, {})).toBe(false);
+  expect(isFeatureDefault([], {})).toBe(false);
+  expect(isFeatureDefault(new Map(), {})).toBe(false);
+  expect(isFeatureDefault(null, {})).toBe(false);
+  expect(isFeatureDefault({}, { a: 1 })).toBe(false);
+  expect(isFeatureDefault([], [])).toBe(true);
 });

@@ -1,6 +1,7 @@
 import { cssomStyle } from '../../base/cssom-style.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarPopover } from '../popover/war-popover.js';
 import {
@@ -11,9 +12,14 @@ import {
   valueOf,
 } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
-import { createDropdownTheme, parseDropdownBrand } from './dropdown-theme.js';
 import { shareKeydown } from './dropdown-shared.js';
 import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
+import type * as Reorder from './features/reorder.js';
+import type * as Remote from './features/remote.js';
+import type * as Search from './features/search.js';
+import type * as Theming from './features/theming.js';
+import type * as Storage from './features/storage.js';
+import type * as Virtual from './features/virtual.js';
 
 export interface WarDropdownItem {
   id: string;
@@ -113,6 +119,35 @@ const asBoolean = {
  */
 export class WarDropdown extends WarPopover {
   static formAssociated = true;
+
+  /** Loaded when their properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    ...WarPopover.features,
+    search: {
+      props: { searchable: false, allowCreate: false },
+      load: () => import('./features/search.js'),
+    },
+    remote: {
+      props: { loadItems: undefined, loadMore: undefined },
+      load: () => import('./features/remote.js'),
+    },
+    reorder: {
+      props: { reorderable: false },
+      load: () => import('./features/reorder.js'),
+    },
+    theming: {
+      props: { brand: '' },
+      load: () => import('./features/theming.js'),
+    },
+    virtual: {
+      props: { virtual: false },
+      load: () => import('./features/virtual.js'),
+    },
+    storage: {
+      props: { storageKey: '', recent: false },
+      load: () => import('./features/storage.js'),
+    },
+  });
 
   static override properties = {
     ...WarPopover.properties,
@@ -284,12 +319,7 @@ export class WarDropdown extends WarPopover {
   private lastAction = '';
   private typed = '';
   private typeTimer?: ReturnType<typeof setTimeout>;
-  private searchTimer?: ReturnType<typeof setTimeout>;
   private subTimer?: ReturnType<typeof setTimeout>;
-  private request_?: AbortController;
-  private readonly results = new Map<string, readonly WarDropdownItem[]>();
-  private fetchingMore = false;
-  private noMore = false;
 
   constructor() {
     super();
@@ -372,7 +402,7 @@ export class WarDropdown extends WarPopover {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.defaultValue && !this.value) this.value = this.defaultValue;
-    this.restore();
+    this.feature<typeof Storage>('storage')?.restore(this, true);
     const onShortcut = (event: KeyboardEvent) => {
       if (!this.registerShortcuts || this.disabled) return;
       const walk = (items: readonly WarDropdownItem[]): boolean =>
@@ -417,41 +447,19 @@ export class WarDropdown extends WarPopover {
 
   override disconnectedCallback(): void {
     clearTimeout(this.typeTimer);
-    clearTimeout(this.searchTimer);
     clearTimeout(this.subTimer);
-    this.request_?.abort();
+    this.feature<typeof Remote>('remote')?.release(this);
     super.disconnectedCallback();
-  }
-
-  private restore(): void {
-    if (!this.storageKey) return;
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(`war-dropdown:${this.storageKey}`) ?? 'null',
-      ) as { value?: string; values?: string[]; recent?: string[] } | null;
-      if (!saved) return;
-      this.value = saved.value ?? this.value;
-      this.values = saved.values ?? this.values;
-      this.recentIds = saved.recent ?? [];
-    } catch {
-      /* storage disabled or corrupt */
-    }
   }
 
   private save(): void {
     if (!this.storageKey) return;
-    try {
-      localStorage.setItem(
-        `war-dropdown:${this.storageKey}`,
-        JSON.stringify({
-          value: this.value,
-          values: this.values,
-          recent: this.recentIds,
-        }),
+    const storage = this.feature<typeof Storage>('storage');
+    if (storage) storage.save(this);
+    else
+      void this.updateComplete.then(() =>
+        this.feature<typeof Storage>('storage')?.save(this),
       );
-    } catch {
-      /* storage disabled */
-    }
   }
 
   /** `true` when the selection differs from the default. */
@@ -649,62 +657,11 @@ export class WarDropdown extends WarPopover {
     if (!stays) void this.hide('select');
   }
 
-  private create(): void {
-    const label = this.query.trim();
-    this.fire('create', { label });
-    const item = { id: label, label };
-    this.items = [...this.source, item];
-    this.loaded_ = undefined;
-    this.query = '';
-    void this.activateItem(item);
-  }
-
-  private async search(query: string): Promise<void> {
-    this.query = query;
-    this.noMore = false;
-    clearTimeout(this.searchTimer);
-    if (this.loadItems) {
-      this.searchTimer = setTimeout(
-        () => void this.fetch(query),
-        this.debounce,
-      );
-    }
-    await this.updateComplete;
-    const count = this.visibleItems().length;
-    this.active = this.visibleItems()[0]?.id ?? '';
-    this.fire('search', { query, count });
-  }
-
-  private async fetch(query: string): Promise<void> {
-    if (!this.loadItems || query.length < this.minChars) return;
-    const cached = this.cache ? this.results.get(query) : undefined;
-    this.request_?.abort();
-    if (cached) {
-      this.loaded_ = cached;
-      this.loading = false;
-      return;
-    }
-    const abort = (this.request_ = new AbortController());
-    this.loading = true;
-    this.error = '';
-    try {
-      const items = await this.loadItems(query, abort.signal);
-      if (abort.signal.aborted) return;
-      this.results.set(query, items);
-      this.loaded_ = items;
-    } catch (error) {
-      if (abort.signal.aborted) return;
-      this.error = this.text('popoverError');
-      this.fire('error', { error: String(error) });
-    }
-    this.loading = false;
-  }
-
   /** Loads asynchronous items again, keeping the active item. */
   override async refresh(): Promise<void> {
     if (!this.loadItems) return super.refresh();
-    this.results.delete(this.query);
-    await this.fetch(this.query);
+    await this.updateComplete;
+    await this.feature<typeof Remote>('remote')?.refresh(this);
   }
 
   override retry(): Promise<void> {
@@ -715,21 +672,7 @@ export class WarDropdown extends WarPopover {
   private readonly onScroll = async (event: Event): Promise<void> => {
     const box = event.target as HTMLElement;
     this.scrolled = box.scrollTop;
-    if (
-      !this.loadMore ||
-      this.fetchingMore ||
-      this.noMore ||
-      box.scrollTop + box.clientHeight < box.scrollHeight - this.itemHeight
-    )
-      return;
-    this.fetchingMore = true;
-    try {
-      const more = await this.loadMore(this.source.length);
-      if (!more.length) this.noMore = true;
-      this.loaded_ = [...this.source, ...more];
-    } finally {
-      this.fetchingMore = false;
-    }
+    await this.feature<typeof Remote>('remote')?.more(this, box);
   };
 
   protected openSubmenu(id: string, focusChild: boolean): void {
@@ -823,19 +766,9 @@ export class WarDropdown extends WarPopover {
     if (absolute) next = absolute === 'first' ? 0 : list.length - 1;
     else if (this.loop) next = (next + list.length) % list.length;
     else next = Math.min(list.length - 1, Math.max(0, next));
-    if (this.virtual) this.scrollVirtual(list[next]!.id);
+    if (this.virtual)
+      this.feature<typeof Virtual>('virtual')?.scrollTo(this, list[next]!.id);
     this.activate_(list[next]!.id);
-  }
-
-  private scrollVirtual(id: string): void {
-    const index = this.visibleItems().findIndex((i) => i.id === id);
-    const box = this.renderRoot.querySelector<HTMLElement>('[part="viewport"]');
-    if (!box) return;
-    const top = index * this.itemHeight;
-    if (top < box.scrollTop) box.scrollTop = top;
-    else if (top + this.itemHeight > box.scrollTop + box.clientHeight)
-      box.scrollTop = top + this.itemHeight - box.clientHeight;
-    this.scrolled = box.scrollTop;
   }
 
   private readonly onListKey = (event: KeyboardEvent): void => {
@@ -898,17 +831,6 @@ export class WarDropdown extends WarPopover {
     const parent = this.path.at(-1)!;
     this.path = this.path.slice(0, -1);
     this.activate_(parent);
-  }
-
-  private move_(from: string, to: string): void {
-    const list = [...this.source];
-    const a = list.findIndex((i) => i.id === from);
-    const b = list.findIndex((i) => i.id === to);
-    if (a < 0 || b < 0 || a === b) return;
-    list.splice(b, 0, ...list.splice(a, 1));
-    this.items = list;
-    this.loaded_ = undefined;
-    this.fire('reorder', { ids: list.map((i) => i.id) });
   }
 
   private highlighted(item: WarDropdownItem): unknown {
@@ -1020,6 +942,7 @@ export class WarDropdown extends WarPopover {
           ? String(this.isChecked(item))
           : nothing,
     };
+    const reorder = this.feature<typeof Reorder>('reorder');
     const enter = () => {
       this.activate_(item.id, false);
       clearTimeout(this.subTimer);
@@ -1079,13 +1002,9 @@ export class WarDropdown extends WarPopover {
               : (item.tooltip ?? nothing)
           }
           draggable=${this.reorderable ? 'true' : nothing}
-          @dragstart=${(e: DragEvent) =>
-            e.dataTransfer?.setData('text/plain', item.id)}
-          @dragover=${(e: DragEvent) => this.reorderable && e.preventDefault()}
-          @drop=${(e: DragEvent) => {
-            e.preventDefault();
-            this.move_(e.dataTransfer?.getData('text/plain') ?? '', item.id);
-          }}
+          @dragstart=${reorder && ((e: DragEvent) => reorder.dragStart(e, item))}
+          @dragover=${reorder && ((e: DragEvent) => this.reorderable && e.preventDefault())}
+          @drop=${reorder && ((e: DragEvent) => reorder.drop(this, e, item))}
           @keydown=${(e: KeyboardEvent) => {
             if (
               e.key === 'ArrowRight' &&
@@ -1100,19 +1019,7 @@ export class WarDropdown extends WarPopover {
                 ?.focus();
               return;
             }
-            if (!this.reorderable || !e.altKey) return;
-            const list = this.source;
-            const at = list.findIndex((i) => i.id === item.id);
-            const to =
-              list[
-                at + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0)
-              ];
-            if (to && to.id !== item.id) {
-              e.preventDefault();
-              e.stopPropagation();
-              this.move_(item.id, to.id);
-              this.activate_(item.id);
-            }
+            reorder?.key(this, e, item);
           }}
           @click=${click}
           @pointerenter=${enter}
@@ -1281,29 +1188,9 @@ export class WarDropdown extends WarPopover {
           >${this.emptyMessage || this.text('popoverEmpty')}</slot
         >
       </div>`;
-    else if (this.virtual) {
-      const height = this.maxHeight || 240;
-      const start = Math.max(
-        0,
-        Math.floor(this.scrolled / this.itemHeight) - 3,
-      );
-      const end = start + Math.ceil(height / this.itemHeight) + 6;
-      inner = html`<div
-        part="viewport"
-        style=${cssomStyle({ '--_viewport': `${height}px` })}
-        @scroll=${this.onScroll}
-      >
-        <div
-          style=${cssomStyle({ 'block-size': `${items.length * this.itemHeight}px`, position: 'relative' })}
-        >
-          <div
-            style=${cssomStyle({ position: 'absolute', 'inset-inline': '0', top: `${start * this.itemHeight}px` })}
-          >
-            ${this.list(items.slice(start, end), role, start, items.length)}
-          </div>
-        </div>
-      </div>`;
-    } else if (this.layout === 'cascade') {
+    else if (this.virtual)
+      inner = this.renderFeature('virtual', items, role);
+    else if (this.layout === 'cascade') {
       const columns = [
         items,
         ...this.path.map((id) => findItem(this.source, id)?.children ?? []),
@@ -1311,42 +1198,17 @@ export class WarDropdown extends WarPopover {
       inner = html`<div part="cascade">
         ${columns.map((column) => this.list(column, role))}
       </div>`;
-    } else if (this.loadMore) {
-      inner = html`<div
-        part="viewport"
-        style=${cssomStyle({ '--_viewport': `${this.maxHeight || 200}px` })}
-        @scroll=${this.onScroll}
-      >
-        ${this.list(items, role, 0, total)}
-      </div>`;
-    } else inner = this.list(items, role, 0, total);
+    } else if (this.loadMore)
+      inner = this.renderFeature('remote', items, role, total);
+    else inner = this.list(items, role, 0, total);
     const active = findItem(this.source, this.active);
-    const create =
-      this.allowCreate &&
-      this.query.trim() &&
-      !items.some((i) => i.label.toLowerCase() === this.query.toLowerCase());
     return html`<div
       @keydown=${this.onListKey}
       ?data-sticky=${this.stickyHeadings}
       ?data-columns=${this.columns > 1}
       style=${cssomStyle({ '--_columns': `${this.columns}` })}
     >
-      ${
-        this.searchable
-          ? html`<input
-              part="search"
-              type="search"
-              role="combobox"
-              aria-expanded="true"
-              aria-label=${this.label_()}
-              placeholder=${this.searchPlaceholder || nothing}
-              .value=${this.query}
-              @input=${(e: Event) =>
-                void this.search((e.target as HTMLInputElement).value)}
-              @change=${(e: Event) => e.stopPropagation()}
-            />`
-          : nothing
-      }
+      ${this.feature<typeof Search>('search')?.input(this)}
       ${
         this.layout === 'drilldown' && this.path.length
           ? html`<button
@@ -1375,17 +1237,7 @@ export class WarDropdown extends WarPopover {
           : nothing
       }
       ${inner}
-      ${
-        create
-          ? html`<button
-              type="button"
-              part="item create"
-              @click=${() => this.create()}
-            >
-              ${this.createLabel || '+'} “${this.query.trim()}”
-            </button>`
-          : nothing
-      }
+      ${this.feature<typeof Search>('search')?.createRow(this, items)}
       ${
         active?.tooltip
           ? html`<div part="preview" role="note">${active.tooltip}</div>`
@@ -1488,65 +1340,42 @@ export class WarDropdown extends WarPopover {
     super.willUpdate(changed);
     if (changed.has('items')) {
       this.loaded_ = undefined;
-      this.results.clear();
+      this.feature<typeof Remote>('remote')?.clear(this);
     }
     if (changed.has('open') && !this.open) {
       this.path = [];
       this.query = '';
       this.note = '';
     }
-    if (changed.has('open') && this.open) this.noMore = false;
+    if (changed.has('open') && this.open)
+      this.feature<typeof Remote>('remote')?.reopen(this);
   }
 
-  private brandTokens: string[] = [];
-  private brandResult?: { ok: boolean; contrast: unknown[]; error?: string };
-
   /** Contrast report of the current `brand`, or the reason it is invalid. */
-  get brandReport():
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
-    if (this.brand !== this.brandSeen) this.applyBrand();
-    return this.brandResult as
-      { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined;
+  async getBrandReport(): Promise<
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
+  > {
+    return (await loadFeature<typeof Theming>(this, 'theming'))?.brandReport(
+      this,
+    );
   }
 
   /** Tokens written by `brand`, ready to paste into a stylesheet. */
-  get brandTokensCss(): string {
-    const brand = parseDropdownBrand(this.brand);
-    return brand ? createDropdownTheme(brand).css(':root') : '';
-  }
-
-  private brandSeen = '';
-
-  private applyBrand(): void {
-    this.brandSeen = this.brand;
-    for (const name of this.brandTokens) this.style.removeProperty(name);
-    this.brandTokens = [];
-    this.brandResult = undefined;
-    if (!this.brand) return;
-    try {
-      const brand = parseDropdownBrand(this.brand);
-      if (!brand) throw new TypeError('Invalid brand');
-      const theme = createDropdownTheme(brand);
-      for (const [name, value] of Object.entries(theme.tokens)) {
-        this.style.setProperty(name, value);
-        this.brandTokens.push(name);
-      }
-      this.brandResult = { ok: theme.ok, contrast: theme.contrast };
-    } catch (error) {
-      this.brandResult = {
-        ok: false,
-        contrast: [],
-        error: (error as Error).message,
-      };
-    }
+  async getBrandTokensCss(): Promise<string> {
+    return (
+      (await loadFeature<typeof Theming>(this, 'theming'))?.brandTokensCss(
+        this,
+      ) ?? ''
+    );
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (changed.has('brand')) this.applyBrand();
+    if (changed.has('brand'))
+      this.feature<typeof Theming>('theming')?.applyBrand(this);
     if (changed.has('anchor') || !this.hasUpdated) this.rebind();
-    if (changed.has('open') && this.open && this.loadItems && !this.loaded_)
-      void this.fetch('');
+    this.feature<typeof Remote>('remote')?.sync(this);
+    this.feature<typeof Storage>('storage')?.restore(this);
     if (['value', 'values', 'name'].some((key) => changed.has(key))) {
       if (this.multiple) {
         const data = new FormData();

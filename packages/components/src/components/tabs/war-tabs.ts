@@ -26,6 +26,7 @@ import {
 } from './types.js';
 import { en as tabsEnglish } from '@warlockcode/warui-core/i18n/messages/tabs';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('tabs', 'en', tabsEnglish);
 
@@ -105,12 +106,12 @@ function watchSize(
  */
 export class WarTabs extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     menu: {
       props: { menu: null },
       load: () => import('./features/menu.js'),
     },
-  };
+  });
 
   static override styles = [WarElement.styles, tabsStyles];
 

@@ -32,12 +32,12 @@ import {
 import { TreeApiState, type TreeApiProps } from './tree-api.js';
 import { TreeMenu, type TreeMenuProps } from './tree-menu.js';
 import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
-import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
-import { TreeStatus, type TreeStatusProps } from './tree-status.js';
+import type { TreeToolbarProps } from './features/toolbar.js';
+import type { TreeStatusProps } from './features/status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
 import { TreeAliases, type TreeAliasProps } from './tree-aliases.js';
-import { TreeRenderers, type TreeRendererProps } from './tree-renderers.js';
+import type { TreeRendererProps, TreeRenderers } from './features/renderers.js';
 import { TreeMiddleware } from './tree-middleware.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
@@ -56,13 +56,16 @@ import {
 import { TreeServer, type TreeServerProps } from './tree-server.js';
 import {
   TreeIo,
+  TreeExportError,
+  type TreeExportJob,
   type TreeExportAdapter,
   type TreeExportFormat,
   type TreeExportOptions,
   type TreeExportScope,
   type TreeIoProps,
 } from './tree-io.js';
-import { TreeImport, type TreeImportOptions } from './tree-import.js';
+import type { TreeImportOptions } from './features/importing.js';
+import { defineFeatures, provideFeature } from '../../base/features.js';
 import { TreePrint, type TreePrintOptions } from './tree-print.js';
 import {
   TreeState,
@@ -204,6 +207,33 @@ const KEBAB: Record<string, string> = {
 export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
+  static override features = defineFeatures({
+    exporting: {
+      props: { exportOptions: undefined },
+      load: () => import('./features/exporting.js'),
+    },
+    importing: {
+      props: { importOptions: undefined },
+      load: () => import('./features/importing.js'),
+    },
+    print: {
+      props: { printOptions: undefined },
+      load: () => import('./features/print.js'),
+    },
+    renderers: {
+      props: { rendererRecycling: undefined, rendererPoolSize: undefined },
+      load: () => import('./features/renderers.js'),
+    },
+    status: {
+      props: { statusBar: undefined },
+      load: () => import('./features/status.js'),
+    },
+    toolbar: {
+      props: { toolbar: undefined, toolbarRender: undefined },
+      load: () => import('./features/toolbar.js'),
+    },
+  });
+
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
     dataSource: { attribute: false },
@@ -264,14 +294,16 @@ export class WarTreeGrid extends WarElement {
     ...TreeApiState.properties,
     ...TreeMenu.properties,
     ...TreeCommands.properties,
-    ...TreeToolbar.properties,
-    ...TreeStatus.properties,
+    toolbar: { attribute: false },
+    toolbarRender: { attribute: false },
+    statusBar: { attribute: false },
     ...TreePlugins.properties,
     ...TreePlatform.properties,
     ...TreeAliases.properties,
-    ...TreeRenderers.properties,
-    ...TreeIo.properties,
-    ...TreeImport.properties,
+    rendererRecycling: { attribute: 'renderer-recycling', type: Boolean },
+    rendererPoolSize: { attribute: 'renderer-pool-size', type: Number },
+    exportOptions: { attribute: false },
+    importOptions: { attribute: false },
     ...TreePrint.properties,
     ...TreeState.properties,
     totalRootCount: { attribute: 'total-root-count', type: Number },
@@ -309,15 +341,57 @@ export class WarTreeGrid extends WarElement {
   readonly apiState: TreeApiState;
   readonly menu: TreeMenu;
   readonly commandRegistry: TreeCommands;
-  readonly toolbarUi: TreeToolbar;
-  readonly statusUi: TreeStatus;
+  get toolbarUi() {
+    return this.feature<typeof import('./features/toolbar.js')>('toolbar')?.get(
+      this,
+    );
+  }
+  get statusUi() {
+    return this.feature<typeof import('./features/status.js')>('status')?.get(
+      this,
+    );
+  }
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
   readonly aliases: TreeAliases;
-  readonly renderers: TreeRenderers;
+  private rendererLoad: Promise<void> | undefined;
+  get renderers(): TreeRenderers {
+    return this.feature<typeof import('./features/renderers.js')>(
+      'renderers',
+    )?.get(this) as TreeRenderers;
+  }
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    let done = await super.getUpdateComplete();
+    while (this.rendererLoad) {
+      await this.rendererLoad;
+      done = await super.getUpdateComplete();
+    }
+    return done;
+  }
+
+  private ensureRenderers(): void {
+    const hasRenderer = (columns: readonly TreeColumn[] | undefined): boolean =>
+      !!columns?.some(
+        (column) => !!column.cellRenderer || hasRenderer(column.children),
+      );
+    if (this.renderers || this.rendererLoad || !hasRenderer(this.columns))
+      return;
+    this.rendererLoad = import('./features/renderers.js')
+      .then((module) => {
+        provideFeature(WarTreeGrid.features.renderers, module);
+      })
+      .finally(() => {
+        this.rendererLoad = undefined;
+      });
+  }
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
-  readonly importer: TreeImport;
+  get importer() {
+    return this.feature<typeof import('./features/importing.js')>(
+      'importing',
+    )?.get(this);
+  }
   readonly printer: TreePrint;
   readonly viewState: TreeState;
   private bodyScroll = 0;
@@ -373,15 +447,11 @@ export class WarTreeGrid extends WarElement {
     this.apiState = new TreeApiState(this);
     this.commandRegistry = new TreeCommands(this);
     this.menu = new TreeMenu(this);
-    this.toolbarUi = new TreeToolbar(this);
-    this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
     this.platform = new TreePlatform(this);
     this.aliases = new TreeAliases(this);
-    this.renderers = new TreeRenderers(this);
     this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
-    this.importer = new TreeImport(this);
     this.printer = new TreePrint(this, this.io);
     this.viewState = new TreeState(this);
   }
@@ -412,6 +482,7 @@ export class WarTreeGrid extends WarElement {
   protected override willUpdate(changed: PropertyValues): void {
     this.platform.gate();
     const optionChanged = OPTION_KEYS.some((key) => changed.has(key));
+    this.ensureRenderers();
     this.colsUi.sync(changed);
     this.expansion.sync(changed);
     this.query.sync(changed);
@@ -426,7 +497,7 @@ export class WarTreeGrid extends WarElement {
     this.intl.sync(changed);
     this.apiState.sync(changed);
     this.commandRegistry.sync(changed as Map<string, unknown>);
-    this.toolbarUi.sync(changed);
+    this.toolbarUi?.sync(changed);
     this.pluginHost.sync(changed);
     this.menu.sync();
     if (changed.has('dataSource')) this.subscribeSource();
@@ -488,11 +559,11 @@ export class WarTreeGrid extends WarElement {
     this.a11y.dispose();
     this.apiState.dispose();
     this.menu.dispose();
-    this.toolbarUi.dispose();
-    this.statusUi.dispose();
+    this.toolbarUi?.dispose();
+    this.statusUi?.dispose();
     this.pluginHost.dispose();
     this.platform.dispose();
-    this.renderers.dispose();
+    this.renderers?.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
@@ -752,20 +823,47 @@ export class WarTreeGrid extends WarElement {
   }
 
   // ------------------------------------------------- export, import, state
-  export(format: TreeExportFormat, options?: TreeExportOptions) {
-    return this.io.export(format, options);
+  private exportJob<T>(
+    run: (
+      exporter: import('./features/exporting.js').TreeExport,
+    ) => import('./tree-io.js').TreeExportJob<T>,
+  ) {
+    const generation = this.io.generation;
+    let inner: import('./tree-io.js').TreeExportJob<T> | undefined;
+    let cancelled = false;
+    const loaded = this.feature<typeof import('./features/exporting.js')>(
+      'exporting',
+    );
+    // Already loaded: start at once, as the grid always did.
+    if (loaded) return run(loaded.get(this, this.io));
+    const job = import('./features/exporting.js').then((module) => {
+      if (this.io.generation !== generation)
+        throw new TreeExportError('destroyed', 'the grid was removed');
+      provideFeature(WarTreeGrid.features.exporting, module);
+      inner = run(module.get(this, this.io));
+      if (cancelled) inner.cancel?.();
+      return inner;
+    }) as import('./tree-io.js').TreeExportJob<T>;
+    job.cancel = () => {
+      cancelled = true;
+      inner?.cancel?.();
+    };
+    return job;
+  }
+  export(format: TreeExportFormat, options?: TreeExportOptions): TreeExportJob {
+    return this.exportJob((io) => io.export(format, options));
   }
   exportCsv(options?: TreeExportOptions) {
-    return this.io.exportCsv(options);
+    return this.exportJob((io) => io.exportCsv(options));
   }
   exportJson(options?: TreeExportOptions) {
-    return this.io.exportJson(options);
+    return this.exportJob((io) => io.exportJson(options));
   }
   exportExcel(options?: TreeExportOptions) {
-    return this.io.exportExcel(options);
+    return this.exportJob((io) => io.exportExcel(options));
   }
   exportPdf(options?: TreeExportOptions) {
-    return this.io.exportPdf(options);
+    return this.exportJob((io) => io.exportPdf(options));
   }
   getExportRows(scope?: TreeExportScope, options?: TreeExportOptions) {
     return this.io.getExportRows(scope, options);
@@ -773,23 +871,41 @@ export class WarTreeGrid extends WarElement {
   registerExportAdapter(format: string, adapter: TreeExportAdapter): void {
     this.io.registerExportAdapter(format, adapter);
   }
-  importJson(source: unknown, options?: TreeImportOptions) {
-    return this.importer.importJson(source, options);
+  private async loadImporter() {
+    const module = await import('./features/importing.js');
+    provideFeature(WarTreeGrid.features.importing, module);
+    return module.get(this);
   }
-  importCsv(source: string, options?: TreeImportOptions) {
-    return this.importer.importCsv(source, options);
+  async importJson(source: unknown, options?: TreeImportOptions) {
+    return (await this.loadImporter()).importJson(source, options);
   }
-  importPreview(
+  async importCsv(source: string, options?: TreeImportOptions) {
+    return (await this.loadImporter()).importCsv(source, options);
+  }
+  async importPreview(
     source: string,
     options?: TreeImportOptions & { format?: 'csv' | 'json' },
   ) {
-    return this.importer.importPreview(source, options);
+    return (await this.loadImporter()).importPreview(source, options);
   }
   getImportReport(page?: { page?: number; pageSize?: number }) {
-    return this.importer.getImportReport(page);
+    return (
+      this.importer?.getImportReport(page) ?? {
+        inserted: 0,
+        updated: 0,
+        skipped: 0,
+        errors: 0,
+        total: 0,
+        pages: 1,
+        page: page?.page ?? 0,
+        issues: [],
+      }
+    );
   }
   exportImportReportCsv(): string {
-    return this.importer.exportImportReportCsv();
+    return (
+      this.importer?.exportImportReportCsv() ?? 'line,field,value,code,message'
+    );
   }
   print(options?: TreePrintOptions) {
     return this.printer.print(options);
@@ -1617,8 +1733,8 @@ export class WarTreeGrid extends WarElement {
     this.intl.afterUpdate();
     this.apiState.afterUpdate();
     this.menu.afterUpdate();
-    this.toolbarUi.afterUpdate();
-    this.statusUi.afterUpdate();
+    this.toolbarUi?.afterUpdate();
+    this.statusUi?.afterUpdate();
     this.platform.afterUpdate();
   }
 
@@ -1653,7 +1769,7 @@ export class WarTreeGrid extends WarElement {
     const template = leaves.map((l) => `${widths.get(l.id) ?? 0}px`).join(' ');
     const rtl = ui.rtl;
     return html`
-      ${this.toolbarUi.render('top')}${this.queryUi.renderSearch()}
+      ${this.renderFeature('toolbar', 'top')}${this.queryUi.renderSearch()}
       <div
         class="scroller"
         part="scroller"
@@ -1824,7 +1940,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}${this.menu.render()}
       </div>
-      ${this.statusUi.render()}${this.toolbarUi.render('bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
+      ${this.renderFeature('status')}${this.renderFeature('toolbar', 'bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
     `;
     void rtl;
   }

@@ -43,6 +43,7 @@ import {
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { en as textBoxEnglish } from '@warlockcode/warui-core/i18n/messages/text-box';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('text-box', 'en', textBoxEnglish);
 
@@ -278,7 +279,7 @@ export class WarTextBox extends WarElement {
    * Loaded when one of their properties leaves the default listed here (the
    * constructor's value); `text-box/full` loads all.
    */
-  static override features = {
+  static override features = defineFeatures({
     mask: {
       props: {
         mask: '',
@@ -383,7 +384,7 @@ export class WarTextBox extends WarElement {
       props: { testMode: false, testId: '' },
       load: () => import('./features/testing.js'),
     },
-  };
+  });
 
   declare defaultValue: string | undefined;
   /**

@@ -17,6 +17,7 @@ import {
   type WarCurrencyInputDefinitions,
   type WarCurrencyInputMoney,
 } from './money.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarCurrencyInputConversion = 'keep' | 'convert' | 'ask';
 export type WarCurrencyInputNegative = 'minus' | 'parentheses' | 'trailing';
@@ -45,13 +46,13 @@ const codes = (list: string): string[] => list.split(/[\s,]+/).filter(Boolean);
  */
 export class WarCurrencyInput extends WarNumericTextBox {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     ...WarNumericTextBox.features,
     calculator: {
       props: { calculator: false, calculatorHistory: false },
       load: () => import('./features/calculator.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarNumericTextBox.properties,

@@ -1,3 +1,4 @@
+import * as sliderTheme from './slider-theme.js';
 /**
  * Area 11 reliability, performance, determinism, shared observers, data sampling,
  * lazy feature loading, and local diagnostics helpers for `<war-slider>`.
@@ -807,7 +808,7 @@ export async function loadSliderFeatureModule(
     case 'export':
       return await import('./slider-integrations.js');
     case 'editor':
-      return await import('./slider-theme.js');
+      return sliderTheme;
     case 'diagnostics':
       return await import('./slider-testing.js');
   }

@@ -6,6 +6,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
+import type * as Cluster from './features/cluster.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
@@ -20,7 +21,6 @@ import type {
 } from '../chart-kit/chart-types.js';
 import {
   binGrid,
-  cluster,
   coarsen,
   combineValues,
   correlationGrid,
@@ -42,6 +42,7 @@ import {
 import { THEME_OPTIONS, parseTheme, serializeTheme } from './heatmap-theme.js';
 import type { CrunchJob, CrunchTask } from './heatmap-crunch.js';
 import type { TileLoader, TileManager } from './heatmap-tiles.js';
+import { defineFeatures } from '../../base/features.js';
 /** Loads one tile of a tiled heatmap. */
 export type WarHeatmapTileLoader = TileLoader;
 
@@ -138,6 +139,14 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  * @cssprop --war-heatmap-high - Colour of the highest value.
  */
 export class WarHeatmap extends WarChartElement {
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    cluster: {
+      props: { cluster: '' },
+      load: () => import('./features/cluster.js'),
+    },
+  });
+
   static override properties: PropertyDeclarations = {
     variant: { type: String, reflect: true },
     rows: { attribute: false },
@@ -597,10 +606,16 @@ export class WarHeatmap extends WarChartElement {
     }
     this.merges = [];
     if (this.cluster && g.rows.length > 1) {
-      const tree = cluster(g.values, this.cluster, this.distance);
-      this.merges = tree.merges;
-      this.leaves = tree.order;
-      g = rows(tree.order);
+      const tree = this.feature<typeof Cluster>('cluster')?.run(
+        g.values,
+        this.cluster,
+        this.distance,
+      );
+      if (tree) {
+        this.merges = tree.merges;
+        this.leaves = tree.order;
+        g = rows(tree.order);
+      }
     }
     if (this.refinementSteps > 0 && this.refineStep < this.refinementSteps)
       g = coarsen(g, 2 ** (this.refinementSteps - this.refineStep));
@@ -1135,7 +1150,7 @@ export class WarHeatmap extends WarChartElement {
     context.restore();
   }
 
-  override toSVG(): string {
+  override async toSVG(): Promise<string> {
     const node = this.renderRoot.querySelector('svg');
     const canvas = this.renderRoot.querySelector<HTMLCanvasElement>(
       'canvas[part="paint"]',
@@ -1151,7 +1166,7 @@ export class WarHeatmap extends WarChartElement {
     image.setAttribute('height', node.getAttribute('height') ?? '');
     node.prepend(image);
     try {
-      return super.toSVG();
+      return await super.toSVG();
     } finally {
       image.remove();
     }

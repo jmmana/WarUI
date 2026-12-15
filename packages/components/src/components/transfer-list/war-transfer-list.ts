@@ -80,6 +80,7 @@ import {
   type TransferSearchOptions,
   type TransferSortKey,
 } from './transfer-search.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarTransferListTemplateResult = TemplateResult;
 export type WarTransferListAnnouncements = Record<
@@ -416,6 +417,13 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  */
 export class WarTransferList extends WarElement {
   static formAssociated = true;
+  /** Loaded when history is on; `transfer-list/full` loads it up front. */
+  static override features = defineFeatures({
+    history: {
+      props: { history: false },
+      load: () => import('./features/history.js'),
+    },
+  });
   static override styles = [WarElement.styles, ...transferListStyles];
   static override properties: PropertyDeclarations = {
     items: { attribute: false },
@@ -4154,30 +4162,17 @@ export class WarTransferList extends WarElement {
     this.#fire('historychange', 'onHistoryChange', this.#historyDetail());
     this.requestUpdate();
   }
-  #renderHistory(): WarTransferListTemplateResult | typeof nothing {
+  #renderHistory(): unknown {
     if (!this.history || !this.showHistoryControls) return nothing;
-    return html`<div class="history" part="history" role="group">
-      <button
-        class="history-undo"
-        part="history-button history-undo"
-        type="button"
-        ?disabled=${!this.#hist.canUndo || this.readOnly || this.disabled}
-        aria-label=${this.#t('undo')}
-        @click=${() => this.undo()}
-      >
-        ${this.#t('undo')}
-      </button>
-      <button
-        class="history-redo"
-        part="history-button history-redo"
-        type="button"
-        ?disabled=${!this.#hist.canRedo || this.readOnly || this.disabled}
-        aria-label=${this.#t('redo')}
-        @click=${() => this.redo()}
-      >
-        ${this.#t('redo')}
-      </button>
-    </div>`;
+    return this.renderFeature('history', {
+      canUndo: this.#hist.canUndo,
+      canRedo: this.#hist.canRedo,
+      disabled: this.readOnly || this.disabled,
+      undoLabel: this.#t('undo'),
+      redoLabel: this.#t('redo'),
+      undo: () => this.undo(),
+      redo: () => this.redo(),
+    });
   }
 
   // ---- persisted state ---------------------------------------------------------

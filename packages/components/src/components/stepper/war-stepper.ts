@@ -24,6 +24,7 @@ import {
 import { stepperStyles } from './stepper-styles.js';
 import { en as stepperMessages } from '@warlockcode/warui-core/i18n/messages/stepper';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('stepper', 'en', stepperMessages);
 
@@ -106,12 +107,12 @@ const FIELDS = 'input,select,textarea';
  */
 export class WarStepper extends WarKitElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     mobile: {
       props: { variant: 'default', mobileBelow: 0 },
       load: () => import('./features/mobile.js'),
     },
-  };
+  });
 
   static readonly suffix = 'stepper';
 

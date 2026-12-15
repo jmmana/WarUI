@@ -1,9 +1,9 @@
 /** Registration of the non-SQL languages (CODEV-A07, A08, A09, A25). C#, Python and JSON are built in; the rest load on first use. */
 import type { LanguageDefinition } from './registry.js';
 import { cFamilyTokenizer } from './lang-c.js';
-import { csharp } from './lang-defs.js';
+import { csharp } from './lang-csharp.js';
 import { pythonLine } from './lang-py.js';
-import { jsonLine } from './lang-data.js';
+import { jsonLine } from './lang-json.js';
 
 export const eagerLanguages: LanguageDefinition[] = [
   {

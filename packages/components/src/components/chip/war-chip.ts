@@ -70,6 +70,7 @@ import {
 } from '../../base/variants.js';
 import { en as chipEnglish } from '@warlockcode/warui-core/i18n/messages/chip';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('chip', 'en', chipEnglish);
 
@@ -523,12 +524,12 @@ export class WarChip extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `chip/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     menuPosition: {
       props: { menu: false },
       load: () => import('./features/menu-position.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

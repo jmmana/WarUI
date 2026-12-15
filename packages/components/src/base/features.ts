@@ -1,5 +1,6 @@
 import { nothing, type CSSResult } from 'lit';
 import { devWarn } from './dev-warn.js';
+import { featureHooks } from './feature-hooks.js';
 
 /** What a feature module may export; anything else is read by its component. */
 export interface WarFeatureModule {
@@ -54,6 +55,21 @@ const isList = (props: WarFeature['props']): props is readonly string[] =>
 const propsOf = (feature: WarFeature): readonly string[] =>
   isList(feature.props) ? feature.props : Object.keys(feature.props);
 
+/**
+ * Notes every property of the features not yet loaded, for a `requestUpdate()`
+ * without a name: an in-place change (`list.push(x)`) is then picked up.
+ */
+export function noteUnloadedFeatures(host: Host): void {
+  for (const feature of declared(host)) {
+    if (modules.has(feature) || loading.has(feature)) continue;
+    if (isList(feature.props)) continue;
+    let names = touched.get(host);
+    if (!names) touched.set(host, (names = new Map<string, boolean>()));
+    for (const name of Object.keys(feature.props))
+      if (!names.has(name)) names.set(name, false);
+  }
+}
+
 /** Notes a property that was set; decided before the next update. */
 export function noteFeature(
   host: Host,
@@ -67,6 +83,26 @@ export function noteFeature(
     previous !== undefined &&
     !Object.is(previous, (host as unknown as Record<string, unknown>)[name]);
   names.set(name, moved || names.get(name) === true);
+}
+
+/** 1 for an empty array, 2 for an empty plain object, else 0. */
+const emptiness = (value: unknown): number =>
+  Array.isArray(value)
+    ? +!value.length
+    : (value as object | null)?.constructor === Object &&
+        !Object.keys(value as object).length
+      ? 2
+      : 0;
+
+/**
+ * True when `value` is the declared default; any two empty arrays match, and
+ * so do any two empty plain objects.
+ */
+export function isFeatureDefault(value: unknown, declared: unknown): boolean {
+  return (
+    Object.is(value, declared) ||
+    (emptiness(declared) > 0 && emptiness(declared) === emptiness(value))
+  );
 }
 
 /**
@@ -90,7 +126,7 @@ function uses(
           value !== '' &&
           value !== false))
     );
-  return Object.hasOwn(props, name) && !Object.is(value, props[name]);
+  return Object.hasOwn(props, name) && !isFeatureDefault(value, props[name]);
 }
 
 /** Starts loading every feature whose properties differ from their defaults. */
@@ -104,17 +140,39 @@ export function flushFeatures(host: Host): void {
     for (const [name, moved] of names)
       if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
-    const run = feature
-      .load()
-      .then(
-        (module) => provideFeature(feature, module),
-        (error: unknown) =>
-          devWarn(host.localName, `a feature failed to load: ${String(error)}`),
-      )
-      .finally(() => loading.delete(feature));
-    loading.set(feature, run);
+    void start(host, feature);
   }
   names.clear();
+}
+
+/**
+ * Loads a feature now, whatever its properties hold, and resolves with its
+ * module (undefined when the class has no such feature or the load failed).
+ * For optional public methods, which load their code on first call.
+ */
+export async function loadFeature<T>(
+  host: Host,
+  name: string,
+): Promise<T | undefined> {
+  const feature = statics(host).features?.[name];
+  if (!feature) return undefined;
+  if (!modules.has(feature))
+    await (loading.get(feature) ?? start(host, feature));
+  return modules.get(feature) as T | undefined;
+}
+
+/** Starts loading a feature. */
+function start(host: Host, feature: WarFeature): Promise<unknown> {
+  const run = feature
+    .load()
+    .then(
+      (module) => provideFeature(feature, module),
+      (error: unknown) =>
+        devWarn(host.localName, `a feature failed to load: ${String(error)}`),
+    )
+    .finally(() => loading.delete(feature));
+  loading.set(feature, run);
+  return run;
 }
 
 /**
@@ -216,4 +274,27 @@ export function adoptFeatureStyles(host: Host): void {
       root.append(style);
     }
   }
+}
+
+const runtime = {
+  featuresLoading,
+  featureModule,
+  flushFeatures,
+  noteFeature,
+  noteUnloadedFeatures,
+  renderFeature,
+  trackFeatureHost,
+};
+featureHooks.run = runtime;
+
+/**
+ * Declares a component's features (`static features = defineFeatures({...})`).
+ * It returns the table unchanged; importing it is what brings the feature
+ * runtime into the bundle, so components without features do not carry it.
+ */
+export function defineFeatures<T extends WarFeatures>(features: T): T {
+  // Installing the runtime here keeps a minifier from inlining the call and
+  // dropping this module (and so its hooks) from the bundle.
+  featureHooks.run ??= runtime;
+  return features;
 }

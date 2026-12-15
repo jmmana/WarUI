@@ -32,6 +32,7 @@ import {
   position,
   smoothClosed,
 } from './radar-math.js';
+import { defineFeatures } from '../../base/features.js';
 
 export interface WarRadarChartIndicator {
   name: string;
@@ -114,12 +115,12 @@ const presets = new Map<string, WarRadarChartPreset>([
  */
 export class WarRadarChart extends WarChartElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     zoomcontrols: {
       props: { zoomControls: false },
       load: () => import('./features/zoomcontrols.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     avoidOverlap: { type: Boolean, attribute: 'avoid-overlap' },

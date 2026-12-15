@@ -47,8 +47,8 @@ export default textAreaExample(
       const bar = actions(doc, [
         {
           label: 'Save snapshot',
-          onClick: () => {
-            el.saveVersion?.(`Snapshot #${el.versions.length + 1}`);
+          onClick: async () => {
+            await el.saveVersion?.(`Snapshot #${el.versions.length + 1}`);
             status.textContent = 'Saved new local revision.';
           },
         },

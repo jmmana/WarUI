@@ -23,8 +23,8 @@ export default appearanceExample(
       result.style.whiteSpace = 'pre';
       result.style.maxHeight = '14rem';
       result.style.overflow = 'auto';
-      const exporter = button('Export tokens', () => {
-        result.textContent = tooltip.exportTokens('.war-theme');
+      const exporter = button('Export tokens', async () => {
+        result.textContent = await tooltip.exportTokens('.war-theme');
       });
       target.insertBefore(exporter, result);
     },

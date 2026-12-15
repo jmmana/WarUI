@@ -53,6 +53,7 @@ import {
   type MdRenderOptions,
 } from './md-render.js';
 import { mdStyles } from './md-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarMarkdownEditorMode = 'source' | 'wysiwyg' | 'split' | 'preview';
 export type WarMarkdownEditorChangeOrigin =
@@ -232,6 +233,13 @@ const isMac = (): boolean =>
 export class WarMarkdownEditor extends WarElement {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...mdStyles];
+  /** Loaded when the shortcut help opens; `markdown-editor/full` loads it up front. */
+  static override features = defineFeatures({
+    help: {
+      props: { helpOpen: false },
+      load: () => import('./features/help.js'),
+    },
+  });
   static override properties: PropertyDeclarations = {
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },
@@ -1144,31 +1152,13 @@ export class WarMarkdownEditor extends WarElement {
     return { ...DEFAULT_LABELS, ...this.modeLabels };
   }
 
-  #renderHelp() {
-    const b = this.#bindings();
-    const names: Record<string, string> = {
-      modeSource: 'Source mode',
-      modeWysiwyg: 'Rich mode',
-      modeSplit: 'Split mode',
-      modePreview: 'Preview mode',
-      focusSource: 'Focus source',
-      focusPreview: 'Focus preview',
-      undo: 'Undo',
-      redo: 'Redo',
-      help: 'Show shortcuts',
-    };
-    return html`<dl
-      class="help"
-      part="help"
-      role="region"
-      aria-label=${this.#msg('shortcuts')}
-    >
-      ${Object.entries(b).map(
-        ([action, binding]) =>
-          html`<dt>${names[action] ?? action}</dt>
-            <dd><kbd>${this.shortcutLabel(binding)}</kbd></dd>`,
-      )}
-    </dl>`;
+  #renderHelp(): unknown {
+    return this.renderFeature(
+      'help',
+      this.#bindings(),
+      (binding: string) => this.shortcutLabel(binding),
+      this.#msg('shortcuts'),
+    );
   }
 
   // ------------------------------------------------------------- source

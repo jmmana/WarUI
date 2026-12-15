@@ -28,6 +28,7 @@ import {
 } from './strength.js';
 import { en as passwordInputEnglish } from '@warlockcode/warui-core/i18n/messages/password-input';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('password-input', 'en', passwordInputEnglish);
 
@@ -184,7 +185,7 @@ export class WarPasswordInput extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `password-input/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     meter: {
       props: { strengthMeter: false },
       load: () => import('./features/meter.js'),
@@ -197,7 +198,7 @@ export class WarPasswordInput extends WarElement {
       props: { virtualKeyboard: false },
       load: () => import('./features/keyboard.js'),
     },
-  };
+  });
 
   static override styles = passwordInputStyles;
 

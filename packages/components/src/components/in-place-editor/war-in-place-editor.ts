@@ -1,18 +1,17 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
+import type * as Mask from './features/mask.js';
 import { inPlaceEditorStyles } from './in-place-editor-styles.js';
 import {
   inPlaceEditorCheckRules,
   inPlaceEditorConvertUnit,
   inPlaceEditorCount,
   inPlaceEditorEquals,
-  inPlaceEditorFilterChars,
   inPlaceEditorFormatDuration,
   inPlaceEditorFormatPairs,
   inPlaceEditorIsEmail,
   inPlaceEditorText,
-  inPlaceEditorMask,
   inPlaceEditorMaskSecret,
   inPlaceEditorMarkdown,
   inPlaceEditorNormalizeUrl,
@@ -21,12 +20,12 @@ import {
   inPlaceEditorParsePairs,
   inPlaceEditorPseudo,
   inPlaceEditorSanitize,
-  inPlaceEditorUnmask,
   type WarInPlaceEditorOption,
   type WarInPlaceEditorRules,
   type WarInPlaceEditorType,
   type WarInPlaceEditorValidator,
 } from './in-place-editor-model.js';
+import { defineFeatures } from '../../base/features.js';
 
 const groups = new Map<string, Set<WarInPlaceEditor>>();
 
@@ -115,6 +114,14 @@ export interface WarInPlaceEditorSnapshot {
  */
 export class WarInPlaceEditor extends WarKitElement {
   static readonly suffix = 'in-place-editor';
+
+  /** Loaded when one of their properties is set; `in-place-editor/full` loads all. */
+  static override features = defineFeatures({
+    mask: {
+      props: { mask: '', allowedChars: '' },
+      load: () => import('./features/mask.js'),
+    },
+  });
 
   static override styles = [WarKitElement.styles as never, inPlaceEditorStyles];
 
@@ -784,7 +791,8 @@ export class WarInPlaceEditor extends WarKitElement {
       case 'autocomplete': {
         let text = inPlaceEditorText(draft);
         if (this.trim) text = text.trim();
-        if (this.mask && this.unmaskValue) text = inPlaceEditorUnmask(text);
+        if (this.mask && this.unmaskValue)
+          text = this.feature<typeof Mask>('mask')?.unmask(text) ?? text;
         return this.parseValue ? this.parseValue(text) : text;
       }
       default:
@@ -1199,9 +1207,10 @@ export class WarInPlaceEditor extends WarKitElement {
     let next = draft;
     if (typeof draft === 'string') {
       let text = draft;
-      if (this.allowedChars)
-        text = inPlaceEditorFilterChars(text, this.allowedChars);
-      if (this.mask) text = inPlaceEditorMask(text, this.mask);
+      const masking = this.feature<typeof Mask>('mask');
+      if (this.allowedChars && masking)
+        text = masking.filterChars(text, this.allowedChars);
+      if (this.mask && masking) text = masking.mask(text, this.mask);
       if (this.maxLength !== undefined && this.type !== 'number')
         text = text.slice(0, this.maxLength);
       next = text;

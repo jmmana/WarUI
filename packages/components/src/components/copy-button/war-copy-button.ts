@@ -159,6 +159,7 @@ registerMessages('copy-button', 'en', copyButtonEnglish);
 
 import type * as Adorn from './features/adorn.js';
 import type * as Toast from './features/toast.js';
+import { defineFeatures } from '../../base/features.js';
 
 const copyButtonMessages = new Messages();
 
@@ -806,7 +807,7 @@ function ghostRules(): string {
  */
 export class WarCopyButton extends WarElement {
   /** Loaded when one of their properties is set; `copy-button/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     toast: {
       props: { toast: undefined },
       load: () => import('./features/toast.js'),
@@ -820,7 +821,7 @@ export class WarCopyButton extends WarElement {
       },
       load: () => import('./features/adorn.js'),
     },
-  };
+  });
 
   /** Enable development-time accessibility warnings (e.g. missing label). */
   static development = false;

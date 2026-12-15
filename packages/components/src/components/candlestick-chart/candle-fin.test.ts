@@ -138,8 +138,8 @@ describe('incremental indicators (CAND-A11-F05)', () => {
     { type: 'bollinger', period: 5, deviations: 2 },
     { type: 'rsi', period: 5 },
   ] as const;
-  const values = (chart: WarCandlestickChart, id: string) =>
-    chart.getIndicator(id)!.lines.map((l) => l.values);
+  const values = async (chart: WarCandlestickChart, id: string) =>
+    (await chart.getIndicator(id))!.lines.map((l) => l.values);
   const close = (a: unknown[][], b: unknown[][]) => {
     expect(a.length).toBe(b.length);
     a.forEach((line, n) =>
@@ -154,7 +154,7 @@ describe('incremental indicators (CAND-A11-F05)', () => {
   it('updates from the last bar and matches a full recompute', async () => {
     const indicators = kinds.map((k, n) => ({ ...k, id: `i${n}` }));
     const chart = await mount({ indicators });
-    indicators.forEach((i) => chart.getIndicator(i.id));
+    await Promise.all(indicators.map((i) => chart.getIndicator(i.id)));
     expect(chart.indicatorStats()).toEqual({
       full: 4,
       incremental: 0,
@@ -168,7 +168,7 @@ describe('incremental indicators (CAND-A11-F05)', () => {
       { ...last, close: last.close + 2, high: last.high + 2 },
     ];
     await chart.updateComplete;
-    indicators.forEach((i) => chart.getIndicator(i.id));
+    await Promise.all(indicators.map((i) => chart.getIndicator(i.id)));
     chart.data = [
       ...data.slice(0, -1),
       { ...last, close: last.close + 2, high: last.high + 2 },
@@ -182,7 +182,7 @@ describe('incremental indicators (CAND-A11-F05)', () => {
       },
     ];
     await chart.updateComplete;
-    indicators.forEach((i) => chart.getIndicator(i.id));
+    await Promise.all(indicators.map((i) => chart.getIndicator(i.id)));
     const stats = chart.indicatorStats();
     // sma, ema and bollinger update twice each; rsi is always full.
     expect(stats.incremental).toBe(6);
@@ -193,18 +193,19 @@ describe('incremental indicators (CAND-A11-F05)', () => {
       data: chart.data,
       indicators: indicators.map((i) => ({ ...i })),
     });
-    for (const i of indicators) close(values(chart, i.id), values(fresh, i.id));
+    for (const i of indicators)
+      close(await values(chart, i.id), await values(fresh, i.id));
   });
 
   it('computes in full when a parameter changes, once', async () => {
     const indicator = { type: 'sma', period: 5, id: 'a' } as const;
     const chart = await mount({ indicators: [{ ...indicator }] });
-    chart.getIndicator('a');
+    await chart.getIndicator('a');
     const next = { ...indicator, period: 8 };
     chart.indicators = [next];
     await chart.updateComplete;
-    chart.getIndicator('a');
-    chart.getIndicator('a');
+    await chart.getIndicator('a');
+    await chart.getIndicator('a');
     expect(chart.indicatorStats()).toMatchObject({ full: 2, incremental: 0 });
   });
 
@@ -213,13 +214,13 @@ describe('incremental indicators (CAND-A11-F05)', () => {
       incremental: false,
       indicators: [{ type: 'sma', period: 5, id: 'a' }],
     });
-    chart.getIndicator('a');
+    await chart.getIndicator('a');
     chart.data = [
       ...data,
       { ...data.at(-1)!, time: '2027-01-01T00:00:00.000Z' },
     ];
     await chart.updateComplete;
-    chart.getIndicator('a');
+    await chart.getIndicator('a');
     expect(chart.indicatorStats()).toMatchObject({ full: 2, incremental: 0 });
   });
 });
@@ -310,11 +311,11 @@ describe('worker computation (CAND-A11-F06)', () => {
     await chart.updateComplete;
     expect(w.sent.map((r) => r.indicator.type).sort()).toEqual(['rsi', 'sma']);
     expect(chart.pendingIndicators()).toBe(2);
-    expect(chart.getIndicator('a')!.lines).toEqual([]);
+    expect((await chart.getIndicator('a'))!.lines).toEqual([]);
     w.reply();
     await chart.updateComplete;
     expect(chart.pendingIndicators()).toBe(0);
-    expect(chart.getIndicator('a')!.lines[0]!.values.at(-1)).not.toBeNull();
+    expect((await chart.getIndicator('a'))!.lines[0]!.values.at(-1)).not.toBeNull();
     expect(progress).toEqual([
       { done: 1, total: 2 },
       { done: 2, total: 2 },
@@ -332,7 +333,7 @@ describe('worker computation (CAND-A11-F06)', () => {
     w.reply();
     await chart.updateComplete;
     const plain = await mount({ indicators: indicators() });
-    expect(chart.getIndicator('b')).toEqual(plain.getIndicator('b'));
+    expect(await chart.getIndicator('b')).toEqual(await plain.getIndicator('b'));
   });
 
   it('cancels the work and says so', async () => {
@@ -365,12 +366,12 @@ describe('worker computation (CAND-A11-F06)', () => {
       ],
     });
     expect(w.sent).toHaveLength(0);
-    expect(chart.getIndicator('c')!.lines[0]!.values).toHaveLength(40);
+    expect((await chart.getIndicator('c'))!.lines[0]!.values).toHaveLength(40);
   });
 
   it('falls back to the page without Worker support', async () => {
     const chart = await mount({ worker: true, indicators: indicators() });
-    expect(chart.getIndicator('a')!.lines[0]!.values.at(-1)).not.toBeNull();
+    expect((await chart.getIndicator('a'))!.lines[0]!.values.at(-1)).not.toBeNull();
     expect(chart.indicatorStats().worker).toBe(0);
   });
 });

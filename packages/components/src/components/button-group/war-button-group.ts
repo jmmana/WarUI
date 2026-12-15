@@ -163,6 +163,7 @@ import {
 } from './button-group-reliability.js';
 import { en as buttonGroupEnglish } from '@warlockcode/warui-core/i18n/messages/button-group';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('button-group', 'en', buttonGroupEnglish);
 
@@ -674,7 +675,7 @@ export class WarButtonGroup extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `button-group/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     sticky: {
       props: { sticky: 'none', stickyOffset: 0 },
       load: () => import('./features/sticky.js'),
@@ -687,7 +688,7 @@ export class WarButtonGroup extends WarElement {
       props: { separator: 'none' },
       load: () => import('./features/separator.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

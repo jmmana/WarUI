@@ -21,21 +21,27 @@ import {
   audioPlayerSafeFilename,
   audioPlayerSearch,
   audioPlayerShareUrl,
-  audioPlayerShortcuts,
   audioPlayerShuffleOrder,
   audioPlayerSpokenTime,
   type WarAudioPlayerChapter,
   type WarAudioPlayerCue,
   type WarAudioPlayerTrack,
 } from './audio-player-model.js';
+import { defineFeatures } from '../../base/features.js';
 
 const groups = new Map<string, Set<WarAudioPlayer>>();
 const peakCache = new Map<string, number[]>();
-const localBus = new Map<string, Set<(m: { type?: string; id?: string; at?: number }) => void>>();
+const localBus = new Map<
+  string,
+  Set<(m: { type?: string; id?: string; at?: number }) => void>
+>();
 let syncSeq = 0;
 let shared: { ctx: AudioContext; users: number } | undefined;
 
-type Spec = Record<string, { type?: unknown; attribute?: string | false; reflect?: boolean }>;
+type Spec = Record<
+  string,
+  { type?: unknown; attribute?: string | false; reflect?: boolean }
+>;
 const kebab = (n: string) => n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 function props(spec: string): Spec {
   const out: Spec = {};
@@ -46,7 +52,11 @@ function props(spec: string): Spec {
     out[name] =
       k === 'O'
         ? { attribute: false }
-        : { type: k === 'N' ? Number : k === 'B' ? Boolean : String, attribute: kebab(name), reflect };
+        : {
+            type: k === 'N' ? Number : k === 'B' ? Boolean : String,
+            attribute: kebab(name),
+            reflect,
+          };
   }
   return out;
 }
@@ -103,6 +113,62 @@ export class WarAudioPlayer extends WarKitElement {
   static override styles = [WarKitElement.styles as never, audioPlayerStyles];
   static testMode = false;
 
+  /** Loaded when one of their properties is set; `audio-player/full` loads all. */
+  static override features = defineFeatures({
+    transcript: {
+      props: {
+        transcriptSrc: '',
+        cues: [],
+        showTranscript: false,
+        autoScrollTranscript: true,
+        searchableTranscript: true,
+        showCaptions: false,
+        wordHighlight: true,
+        tracks: [],
+        activeTrackLang: '',
+        showSpeakers: true,
+        speakerFilter: '',
+        showTranscriptExport: false,
+      },
+      load: () => import('./features/transcript.js'),
+    },
+    playlist: {
+      props: {
+        playlist: [],
+        activeTrackIndex: 0,
+        shuffle: false,
+        reorderableQueue: false,
+        searchablePlaylist: false,
+        showTrackFavorites: false,
+      },
+      load: () => import('./features/playlist.js'),
+    },
+    visualizer: {
+      props: {
+        visualizer: 'bar',
+        peaks: [],
+        barWidth: 3,
+        barGap: 2,
+        barRadius: 2,
+        barAlign: 'center',
+        stereoChannels: false,
+        showLevelMeter: false,
+        clipThresholdDb: -0.5,
+        zoomLevel: 1,
+      },
+      load: () => import('./features/visualizer.js'),
+    },
+    panels: {
+      props: {
+        chapters: [],
+        showChapterList: false,
+        showShortcutsHelp: false,
+        devInspector: false,
+      },
+      load: () => import('./features/panels.js'),
+    },
+  });
+
   static override properties = {
     ...WarKitElement.properties,
     ...props(`src srcObject:O file:O sources:O playing:B! currentTime:N duration:N buffering:B showBuffer:B
@@ -157,7 +223,8 @@ export class WarAudioPlayer extends WarKitElement {
   declare showTime: boolean;
   declare showArtwork: boolean;
   declare showDownloadButton: boolean;
-  declare timeDisplayMode: 'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
+  declare timeDisplayMode:
+    'elapsed-total' | 'elapsed-remaining' | 'remaining-only';
   declare loop: 'none' | 'one' | 'all';
   declare loopStart: number;
   declare loopEnd: number;
@@ -170,7 +237,8 @@ export class WarAudioPlayer extends WarKitElement {
   declare storageKey: string;
   declare persistPosition: boolean;
   declare persistSettings: boolean;
-  declare visualizer: 'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
+  declare visualizer:
+    'bar' | 'waveform' | 'mirror-waveform' | 'spectrum' | 'oscilloscope';
   declare peaks: number[] | { left: number[]; right: number[] };
   declare barWidth: number;
   declare barGap: number;
@@ -255,7 +323,8 @@ export class WarAudioPlayer extends WarKitElement {
   declare onAudioGraphReady: ((graph: WarAudioPlayerGraph) => void) | null;
   declare crossOrigin: string;
   declare authHeaders: Record<string, string> | null;
-  declare fetchAudio: ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
+  declare fetchAudio:
+    ((src: string, headers: Record<string, string>) => Promise<Blob>) | null;
   declare sinkId: string;
   declare showOutputDeviceSelector: boolean;
   declare extractMetadata: boolean;
@@ -282,7 +351,8 @@ export class WarAudioPlayer extends WarKitElement {
   declare devInspector: boolean;
   declare audioContextFactory: (() => AudioContext) | null;
   declare audioDecoder: ((data: ArrayBuffer) => Promise<Float32Array>) | null;
-  declare streamLoader: ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
+  declare streamLoader:
+    ((src: string, media: HTMLAudioElement) => (() => void) | void) | null;
   declare ariaLabelledby: string;
 
   /** The real audio element. */
@@ -334,45 +404,180 @@ export class WarAudioPlayer extends WarKitElement {
   constructor() {
     super();
     const d: Record<string, unknown> = {
-      src: '', srcObject: null, file: null, sources: [], playing: false, currentTime: 0, duration: 0,
-      buffering: false, showBuffer: true, scrubMode: 'release', showHoverTime: true, skipBackwardSeconds: 15,
-      skipForwardSeconds: 30, showSkipButtons: false, playbackRate: 1, playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2, 3],
-      preservesPitch: true, volume: 1, muted: false, volumeCurve: 'logarithmic', showVolumeSlider: true,
-      showVolume: true, showSpeed: false, showTime: true, showArtwork: true, showDownloadButton: false,
-      timeDisplayMode: 'elapsed-total', loop: 'none', loopStart: -1, loopEnd: -1, autoplay: false,
-      autoplayPolicy: 'muted-fallback', preload: 'metadata', lazyLoad: false, exclusivePlayback: true,
-      playbackGroup: 'default', storageKey: '', persistPosition: true, persistSettings: true, visualizer: 'bar',
-      peaks: [], barWidth: 3, barGap: 2, barRadius: 2, barAlign: 'center', autoGeneratePeaks: true, peakSamples: 120,
-      fftSize: 256, smoothingTimeConstant: 0.8, strokeWidth: 2, liveMode: false, stereoChannels: false,
-      showLevelMeter: false, clipThresholdDb: -0.5, annotations: [], zoomLevel: 1, autoScrollZoom: true,
-      respectReducedMotion: true, chapters: [], showChapterTicks: true, showChapterList: false, transcriptSrc: '',
-      cues: [], showTranscript: false, autoScrollTranscript: true, searchableTranscript: true, showCaptions: false,
-      wordHighlight: true, tracks: [], activeTrackLang: '', showSpeakers: true, speakerFilter: '', syncUrlParam: '',
-      bookmarks: [], showTranscriptExport: false, audioDescriptionSrc: '', audioDescriptionActive: false,
-      enableMediaSession: true, trackTitle: '', artist: '', album: '', artwork: '', artworkAlt: '',
-      artworkShape: 'rounded', spinArtwork: false, badge: '', marqueeTitle: false, playlist: [],
-      activeTrackIndex: 0, shuffle: false, reorderableQueue: false, gapless: true, crossfadeDuration: 0,
-      isLive: false, liveEdgeTolerance: 3, activeCodec: '', downloadFilename: '', showSleepTimer: false,
-      sleepTimerMinutes: 0, eqPreset: 'flat', eqBands: [], showEq: false, onRefreshSource: null,
-      autoRetryCount: 1, clipMode: false, clipStart: 0, clipEnd: 0, minClipDuration: 1, maxClipDuration: 0,
-      searchablePlaylist: false, showTrackFavorites: false, variant: 'standard', expanded: true,
-      dismissible: false, voiceNote: false, unplayed: false, ambientBackdrop: false, showShortcutsHelp: false,
-      enableHotkeys: true, keyboardSeekStep: 5, milestones: [25, 50, 75, 100], onAudioGraphReady: null,
-      crossOrigin: '', authHeaders: null, fetchAudio: null, sinkId: '', showOutputDeviceSelector: false,
-      extractMetadata: false, allowFileDrop: false, cuePoints: [], skipSilence: false, silenceThresholdDb: -45,
-      fadeDuration: 0, cachePeaks: true, surface: 'elevated', playButtonStyle: 'solid-circle',
-      thumbShape: 'circle', showThumbOnHover: false, printMode: 'summary-card', dir: 'auto',
-      mirrorTimeline: false, isolateBidi: true, publishedAt: '', accentInsensitiveSearch: true,
-      announceChanges: true, pauseVisualizerOffscreen: true, warnOnUnloadWhileLive: false, crossTabSync: false,
-      syncChannel: 'war-audio-sync', devInspector: false, audioContextFactory: null, audioDecoder: null,
-      streamLoader: null, ariaLabelledby: '',
+      src: '',
+      srcObject: null,
+      file: null,
+      sources: [],
+      playing: false,
+      currentTime: 0,
+      duration: 0,
+      buffering: false,
+      showBuffer: true,
+      scrubMode: 'release',
+      showHoverTime: true,
+      skipBackwardSeconds: 15,
+      skipForwardSeconds: 30,
+      showSkipButtons: false,
+      playbackRate: 1,
+      playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2, 3],
+      preservesPitch: true,
+      volume: 1,
+      muted: false,
+      volumeCurve: 'logarithmic',
+      showVolumeSlider: true,
+      showVolume: true,
+      showSpeed: false,
+      showTime: true,
+      showArtwork: true,
+      showDownloadButton: false,
+      timeDisplayMode: 'elapsed-total',
+      loop: 'none',
+      loopStart: -1,
+      loopEnd: -1,
+      autoplay: false,
+      autoplayPolicy: 'muted-fallback',
+      preload: 'metadata',
+      lazyLoad: false,
+      exclusivePlayback: true,
+      playbackGroup: 'default',
+      storageKey: '',
+      persistPosition: true,
+      persistSettings: true,
+      visualizer: 'bar',
+      peaks: [],
+      barWidth: 3,
+      barGap: 2,
+      barRadius: 2,
+      barAlign: 'center',
+      autoGeneratePeaks: true,
+      peakSamples: 120,
+      fftSize: 256,
+      smoothingTimeConstant: 0.8,
+      strokeWidth: 2,
+      liveMode: false,
+      stereoChannels: false,
+      showLevelMeter: false,
+      clipThresholdDb: -0.5,
+      annotations: [],
+      zoomLevel: 1,
+      autoScrollZoom: true,
+      respectReducedMotion: true,
+      chapters: [],
+      showChapterTicks: true,
+      showChapterList: false,
+      transcriptSrc: '',
+      cues: [],
+      showTranscript: false,
+      autoScrollTranscript: true,
+      searchableTranscript: true,
+      showCaptions: false,
+      wordHighlight: true,
+      tracks: [],
+      activeTrackLang: '',
+      showSpeakers: true,
+      speakerFilter: '',
+      syncUrlParam: '',
+      bookmarks: [],
+      showTranscriptExport: false,
+      audioDescriptionSrc: '',
+      audioDescriptionActive: false,
+      enableMediaSession: true,
+      trackTitle: '',
+      artist: '',
+      album: '',
+      artwork: '',
+      artworkAlt: '',
+      artworkShape: 'rounded',
+      spinArtwork: false,
+      badge: '',
+      marqueeTitle: false,
+      playlist: [],
+      activeTrackIndex: 0,
+      shuffle: false,
+      reorderableQueue: false,
+      gapless: true,
+      crossfadeDuration: 0,
+      isLive: false,
+      liveEdgeTolerance: 3,
+      activeCodec: '',
+      downloadFilename: '',
+      showSleepTimer: false,
+      sleepTimerMinutes: 0,
+      eqPreset: 'flat',
+      eqBands: [],
+      showEq: false,
+      onRefreshSource: null,
+      autoRetryCount: 1,
+      clipMode: false,
+      clipStart: 0,
+      clipEnd: 0,
+      minClipDuration: 1,
+      maxClipDuration: 0,
+      searchablePlaylist: false,
+      showTrackFavorites: false,
+      variant: 'standard',
+      expanded: true,
+      dismissible: false,
+      voiceNote: false,
+      unplayed: false,
+      ambientBackdrop: false,
+      showShortcutsHelp: false,
+      enableHotkeys: true,
+      keyboardSeekStep: 5,
+      milestones: [25, 50, 75, 100],
+      onAudioGraphReady: null,
+      crossOrigin: '',
+      authHeaders: null,
+      fetchAudio: null,
+      sinkId: '',
+      showOutputDeviceSelector: false,
+      extractMetadata: false,
+      allowFileDrop: false,
+      cuePoints: [],
+      skipSilence: false,
+      silenceThresholdDb: -45,
+      fadeDuration: 0,
+      cachePeaks: true,
+      surface: 'elevated',
+      playButtonStyle: 'solid-circle',
+      thumbShape: 'circle',
+      showThumbOnHover: false,
+      printMode: 'summary-card',
+      dir: 'auto',
+      mirrorTimeline: false,
+      isolateBidi: true,
+      publishedAt: '',
+      accentInsensitiveSearch: true,
+      announceChanges: true,
+      pauseVisualizerOffscreen: true,
+      warnOnUnloadWhileLive: false,
+      crossTabSync: false,
+      syncChannel: 'war-audio-sync',
+      devInspector: false,
+      audioContextFactory: null,
+      audioDecoder: null,
+      streamLoader: null,
+      ariaLabelledby: '',
     };
     Object.assign(this, d, audioPlayerConfig);
     this.media = document.createElement('audio');
     this.media.preload = 'metadata';
     for (const type of [
-      'play', 'playing', 'pause', 'ended', 'timeupdate', 'durationchange', 'loadedmetadata', 'waiting',
-      'canplay', 'progress', 'volumechange', 'ratechange', 'error', 'seeking', 'seeked',
+      'play',
+      'playing',
+      'pause',
+      'ended',
+      'timeupdate',
+      'durationchange',
+      'loadedmetadata',
+      'waiting',
+      'canplay',
+      'progress',
+      'volumechange',
+      'ratechange',
+      'error',
+      'seeking',
+      'seeked',
     ])
       this.media.addEventListener(type, (event) => this.onMedia(type, event));
   }
@@ -388,27 +593,45 @@ export class WarAudioPlayer extends WarKitElement {
   // ---------- text ----------
   /** A label in the active language. */
   lbl(key: string): string {
-    const lang = (this.locale || this.language || 'en').toLowerCase().split('-')[0] ?? 'en';
+    const lang =
+      (this.locale || this.language || 'en').toLowerCase().split('-')[0] ??
+      'en';
     return (
-      this.messages?.[key] ?? audioPlayerLabels[lang]?.[key] ?? audioPlayerLabels.en?.[key] ?? key
+      this.messages?.[key] ??
+      audioPlayerLabels[lang]?.[key] ??
+      audioPlayerLabels.en?.[key] ??
+      key
     );
   }
   get resolvedDir(): 'ltr' | 'rtl' {
     if (this.dir === 'ltr' || this.dir === 'rtl') return this.dir;
-    const lang = this.locale || this.getAttribute('lang') || this.ownerDocument.documentElement.lang;
+    const lang =
+      this.locale ||
+      this.getAttribute('lang') ||
+      this.ownerDocument.documentElement.lang;
     return lang ? (audioPlayerIsRtl(lang) ? 'rtl' : 'ltr') : this.direction;
   }
   private tf(seconds: number): string {
-    return audioPlayerFormatTime(seconds, this.locale || this.language, this.numberingSystem);
+    return audioPlayerFormatTime(
+      seconds,
+      this.locale || this.language,
+      this.numberingSystem,
+    );
   }
   private nf(value: number): string {
-    return new Intl.NumberFormat(this.locale || this.language, this.numberingSystem ? { numberingSystem: this.numberingSystem } : {}).format(value);
+    return new Intl.NumberFormat(
+      this.locale || this.language,
+      this.numberingSystem ? { numberingSystem: this.numberingSystem } : {},
+    ).format(value);
   }
   get reduced(): boolean {
     if (!this.respectReducedMotion) return false;
     return (
       this.motion === 'reduce' ||
-      (this.motion === 'auto' && !!this.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+      (this.motion === 'auto' &&
+        !!this.ownerDocument.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        )?.matches)
     );
   }
   private say(message: string): void {
@@ -460,7 +683,11 @@ export class WarAudioPlayer extends WarKitElement {
   static override get observedAttributes(): string[] {
     return [...super.observedAttributes, 'dir'];
   }
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+  override attributeChangedCallback(
+    name: string,
+    old: string | null,
+    value: string | null,
+  ): void {
     super.attributeChangedCallback(name, old, value);
     if (name === 'dir') this.requestUpdate();
   }
@@ -483,7 +710,10 @@ export class WarAudioPlayer extends WarKitElement {
     super.connectedCallback();
     const light = this.querySelector(':scope > audio');
     if (light && !this.src) {
-      this.src = light.getAttribute('src') ?? light.querySelector('source')?.getAttribute('src') ?? '';
+      this.src =
+        light.getAttribute('src') ??
+        light.querySelector('source')?.getAttribute('src') ??
+        '';
       if (light.hasAttribute('controls')) light.removeAttribute('controls');
       light.setAttribute('hidden', '');
       this.trackTitle ||= light.getAttribute('title') ?? '';
@@ -504,12 +734,20 @@ export class WarAudioPlayer extends WarKitElement {
     const doc = this.ownerDocument;
     const vis = () => this.setVisible(!doc.hidden);
     doc.addEventListener('visibilitychange', vis);
-    this.disposables.add(() => doc.removeEventListener('visibilitychange', vis));
+    this.disposables.add(() =>
+      doc.removeEventListener('visibilitychange', vis),
+    );
     const unload = (event: Event) => {
-      if (this.warnOnUnloadWhileLive && this.srcObject && this.playing) event.preventDefault();
+      if (this.warnOnUnloadWhileLive && this.srcObject && this.playing)
+        event.preventDefault();
     };
     this.ownerDocument.defaultView?.addEventListener('beforeunload', unload);
-    this.disposables.add(() => this.ownerDocument.defaultView?.removeEventListener('beforeunload', unload));
+    this.disposables.add(() =>
+      this.ownerDocument.defaultView?.removeEventListener(
+        'beforeunload',
+        unload,
+      ),
+    );
     this.restore();
   }
   override disconnectedCallback(): void {
@@ -548,14 +786,25 @@ export class WarAudioPlayer extends WarKitElement {
       this.media.playbackRate = this.playbackRate;
       this.media.preservesPitch = this.preservesPitch;
     }
-    if (changed.has('crossOrigin')) this.media.crossOrigin = this.crossOrigin || null;
+    if (changed.has('crossOrigin'))
+      this.media.crossOrigin = this.crossOrigin || null;
     if (changed.has('preload')) this.media.preload = this.preload;
     if (changed.has('sinkId') && this.sinkId) void this.setSinkId(this.sinkId);
-    if (changed.has('zoomLevel')) this.zoomLevel = audioPlayerClamp(Number(this.zoomLevel) || 1, 1, 8);
-    if (changed.has('currentTime') && !this.scrubbing && Math.abs((this.media.currentTime || 0) - this.currentTime) > 0.25)
+    if (changed.has('zoomLevel'))
+      this.zoomLevel = audioPlayerClamp(Number(this.zoomLevel) || 1, 1, 8);
+    if (
+      changed.has('currentTime') &&
+      !this.scrubbing &&
+      Math.abs((this.media.currentTime || 0) - this.currentTime) > 0.25
+    )
       this.media.currentTime = this.currentTime;
     if (changed.has('eqPreset') || changed.has('eqBands')) this.applyEq();
-    if (changed.has('cues') || changed.has('transcriptSrc') || changed.has('tracks')) this.cueIndex = -1;
+    if (
+      changed.has('cues') ||
+      changed.has('transcriptSrc') ||
+      changed.has('tracks')
+    )
+      this.cueIndex = -1;
   }
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated?.(changed);
@@ -571,30 +820,61 @@ export class WarAudioPlayer extends WarKitElement {
     const root = this.shadowRoot?.querySelector<HTMLElement>('.root');
     if (root) {
       const total = this.duration > 0 ? this.duration : 0;
-      root.style.setProperty('--_progress', `${total ? (this.currentTime / total) * 100 : 0}%`);
+      root.style.setProperty(
+        '--_progress',
+        `${total ? (this.currentTime / total) * 100 : 0}%`,
+      );
       const b = this.buffered.at(-1);
-      root.style.setProperty('--_buffered', `${total && b ? (b[1] / total) * 100 : 0}%`);
+      root.style.setProperty(
+        '--_buffered',
+        `${total && b ? (b[1] / total) * 100 : 0}%`,
+      );
       root.style.setProperty('--_volume', `${this.effectiveVolume * 100}%`);
     }
-    if (changed.has('src') || changed.has('file') || changed.has('srcObject') || changed.has('sources') || changed.has('audioDescriptionActive')) void this.loadSource();
-    if (changed.has('transcriptSrc') && this.transcriptSrc) void this.fetchCues(this.transcriptSrc);
-    if (changed.has('activeTrackLang') && this.activeTrackLang) void this.setCaptionTrack(this.activeTrackLang);
-    if (changed.has('playlist') || changed.has('activeTrackIndex')) this.syncTrack();
-    if (changed.has('chapters') || changed.has('currentTime')) this.syncChapter();
-    if (changed.has('sleepTimerMinutes') && this.sleepTimerMinutes) this.setSleepTimer(this.sleepTimerMinutes);
+    if (
+      changed.has('src') ||
+      changed.has('file') ||
+      changed.has('srcObject') ||
+      changed.has('sources') ||
+      changed.has('audioDescriptionActive')
+    )
+      void this.loadSource();
+    if (changed.has('transcriptSrc') && this.transcriptSrc)
+      void this.fetchCues(this.transcriptSrc);
+    if (changed.has('activeTrackLang') && this.activeTrackLang)
+      void this.setCaptionTrack(this.activeTrackLang);
+    if (changed.has('playlist') || changed.has('activeTrackIndex'))
+      this.syncTrack();
+    if (changed.has('chapters') || changed.has('currentTime'))
+      this.syncChapter();
+    if (changed.has('sleepTimerMinutes') && this.sleepTimerMinutes)
+      this.setSleepTimer(this.sleepTimerMinutes);
     if (changed.has('playbackGroup')) this.joinGroup();
-    if (changed.has('crossTabSync') || changed.has('syncChannel')) this.openChannel();
+    if (changed.has('crossTabSync') || changed.has('syncChannel'))
+      this.openChannel();
     if (changed.has('peaks') || changed.has('src')) this.maybePeaks();
-    if (changed.has('trackTitle') || changed.has('artist') || changed.has('artwork') || changed.has('enableMediaSession')) this.mediaSession();
-    if (changed.has('showSpeed') || changed.has('visualizer')) this.stopFrames();
-    if (changed.has('menu')) this.shadowRoot?.querySelector<HTMLElement>('.menu button')?.focus();
+    if (
+      changed.has('trackTitle') ||
+      changed.has('artist') ||
+      changed.has('artwork') ||
+      changed.has('enableMediaSession')
+    )
+      this.mediaSession();
+    if (changed.has('showSpeed') || changed.has('visualizer'))
+      this.stopFrames();
+    if (changed.has('menu'))
+      this.shadowRoot?.querySelector<HTMLElement>('.menu button')?.focus();
     this.toggleAttribute('data-reduced', this.reduced);
     this.setAttribute('data-war-state', this.state);
     this.setAttribute('data-war-muted', String(this.muted));
     this.setAttribute('data-war-variant', this.variant);
     this.setAttribute('data-resolved-dir', this.resolvedDir);
     const layout = `${this.locale}|${this.resolvedDir}`;
-    if (this.lastLayout && layout !== this.lastLayout) this.send('locale-change', { locale: this.locale, dir: this.resolvedDir });
+    if (this.lastLayout && layout !== this.lastLayout)
+      this.send('locale-change', {
+        locale: this.locale,
+        dir: this.resolvedDir,
+      });
     this.lastLayout = layout;
   }
 
@@ -606,11 +886,18 @@ export class WarAudioPlayer extends WarKitElement {
       this.objectUrl = URL.createObjectURL?.(this.file) ?? '';
       return this.objectUrl;
     }
-    let url = this.audioDescriptionActive && this.audioDescriptionSrc ? this.audioDescriptionSrc : this.src;
+    let url =
+      this.audioDescriptionActive && this.audioDescriptionSrc
+        ? this.audioDescriptionSrc
+        : this.src;
     if (!url && this.sources.length) {
       const pick =
-        this.sources.find((x) => !x.type || this.media.canPlayType?.(x.type)) ?? this.sources[0];
-      this.sourceIndex = Math.max(0, this.sources.indexOf(pick as WarAudioPlayerSource));
+        this.sources.find((x) => !x.type || this.media.canPlayType?.(x.type)) ??
+        this.sources[0];
+      this.sourceIndex = Math.max(
+        0,
+        this.sources.indexOf(pick as WarAudioPlayerSource),
+      );
       this.activeCodec = pick?.type ?? '';
       url = pick?.src ?? '';
     }
@@ -639,7 +926,8 @@ export class WarAudioPlayer extends WarKitElement {
     this.loaded = url;
     this.disposeStream?.();
     this.disposeStream = undefined;
-    const keep = this.audioDescriptionActive || this.adResume ? this.adResume : 0;
+    const keep =
+      this.audioDescriptionActive || this.adResume ? this.adResume : 0;
     this.media.src = url;
     this.media.load?.();
     this.disposeStream = this.streamLoader?.(url, this.media) ?? undefined;
@@ -697,7 +985,12 @@ export class WarAudioPlayer extends WarKitElement {
       case 'durationchange':
       case 'loadedmetadata':
         this.duration = Number.isFinite(m.duration) ? m.duration : 0;
-        if (this.isLive === false && !Number.isFinite(m.duration) && m.duration === Infinity) this.isLive = true;
+        if (
+          this.isLive === false &&
+          !Number.isFinite(m.duration) &&
+          m.duration === Infinity
+        )
+          this.isLive = true;
         if (type === 'loadedmetadata') this.restore(true);
         break;
       case 'waiting':
@@ -736,7 +1029,12 @@ export class WarAudioPlayer extends WarKitElement {
     if (this.playing) this.listened.add(Math.floor(t));
     this.send('timeupdate', { currentTime: t });
     // A-B loop and clip range
-    if (this.loopEnd > this.loopStart && this.loopStart >= 0 && t >= this.loopEnd) this.seek(this.loopStart);
+    if (
+      this.loopEnd > this.loopStart &&
+      this.loopStart >= 0 &&
+      t >= this.loopEnd
+    )
+      this.seek(this.loopStart);
     if (this.clipMode && this.clipEnd > 0 && t >= this.clipEnd) {
       m.pause();
       this.seek(this.clipStart);
@@ -761,14 +1059,23 @@ export class WarAudioPlayer extends WarKitElement {
     if (idx !== this.cueIndex) {
       this.cueIndex = idx;
       this.send('cue-change', { index: idx, cue: this.cues[idx] ?? null });
-      if (idx >= 0 && this.autoScrollTranscript && this.showTranscript) this.requestUpdate();
+      if (idx >= 0 && this.autoScrollTranscript && this.showTranscript)
+        this.requestUpdate();
     }
     this.syncChapter();
     // crossfade
-    if (this.crossfadeDuration > 0 && total > 0 && total - t <= this.crossfadeDuration && !this.crossfading && this.hasNext()) {
+    if (
+      this.crossfadeDuration > 0 &&
+      total > 0 &&
+      total - t <= this.crossfadeDuration &&
+      !this.crossfading &&
+      this.hasNext()
+    ) {
       this.crossfading = true;
       this.send('crossfade-start', { from: this.activeTrackIndex });
-      void this.fadeTo(0, this.crossfadeDuration * 1000).then(() => this.advance(true));
+      void this.fadeTo(0, this.crossfadeDuration * 1000).then(() =>
+        this.advance(true),
+      );
     }
     this.save();
     this.requestUpdate();
@@ -812,7 +1119,9 @@ export class WarAudioPlayer extends WarKitElement {
       return;
     }
     if (this.retries < this.autoRetryCount) {
-      const wait = WarAudioPlayer.testMode ? 1 : WarAudioPlayer.retryDelay(this.retries);
+      const wait = WarAudioPlayer.testMode
+        ? 1
+        : WarAudioPlayer.retryDelay(this.retries);
       this.retries++;
       this.buffering = true;
       this.later('retry', () => void this.reload(), wait);
@@ -841,7 +1150,8 @@ export class WarAudioPlayer extends WarKitElement {
   // ---------- transport ----------
   private pauseOthers(): void {
     if (!this.exclusivePlayback) return;
-    for (const other of groups.get(this.playbackGroup) ?? []) if (other !== this && other.playing) other.pause();
+    for (const other of groups.get(this.playbackGroup) ?? [])
+      if (other !== this && other.playing) other.pause();
   }
   private joinGroup(): void {
     for (const set of groups.values()) set.delete(this);
@@ -858,7 +1168,10 @@ export class WarAudioPlayer extends WarKitElement {
       this.autoplayBlockedState = false;
       if (this.fadeDuration > 0) {
         this.media.volume = 0;
-        void this.fadeTo(audioPlayerGain(this.volume, this.volumeCurve), this.fadeDuration * 1000);
+        void this.fadeTo(
+          audioPlayerGain(this.volume, this.volumeCurve),
+          this.fadeDuration * 1000,
+        );
       }
     } catch (e) {
       const name = (e as { name?: string }).name;
@@ -901,7 +1214,8 @@ export class WarAudioPlayer extends WarKitElement {
   seek(time: number): void {
     const max = this.duration > 0 ? this.duration : Infinity;
     let t = audioPlayerClamp(Number(time) || 0, 0, max);
-    if (this.clipMode && this.clipEnd > 0) t = audioPlayerClamp(t, this.clipStart, this.clipEnd);
+    if (this.clipMode && this.clipEnd > 0)
+      t = audioPlayerClamp(t, this.clipStart, this.clipEnd);
     this.media.currentTime = t;
     this.currentTime = t;
     this.lastTime = t;
@@ -936,8 +1250,13 @@ export class WarAudioPlayer extends WarKitElement {
     this.save();
   }
   toggleTimeDisplayMode(): void {
-    const modes = ['elapsed-total', 'elapsed-remaining', 'remaining-only'] as const;
-    this.timeDisplayMode = modes[(modes.indexOf(this.timeDisplayMode) + 1) % 3]!;
+    const modes = [
+      'elapsed-total',
+      'elapsed-remaining',
+      'remaining-only',
+    ] as const;
+    this.timeDisplayMode =
+      modes[(modes.indexOf(this.timeDisplayMode) + 1) % 3]!;
   }
   setLoopSegment(start: number, end: number): void {
     this.loopStart = Math.min(start, end);
@@ -968,7 +1287,9 @@ export class WarAudioPlayer extends WarKitElement {
     return this.behindLive <= this.liveEdgeTolerance;
   }
   async setSinkId(id: string): Promise<void> {
-    const m = this.media as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+    const m = this.media as HTMLAudioElement & {
+      setSinkId?: (id: string) => Promise<void>;
+    };
     this.sinkId = id;
     if (m.setSinkId) await m.setSinkId(id);
     this.send('output-device-change', { sinkId: id });
@@ -977,11 +1298,17 @@ export class WarAudioPlayer extends WarKitElement {
   fadeTo(target: number, ms: number): Promise<void> {
     return new Promise((resolve) => {
       const start = this.media.volume;
-      const steps = WarAudioPlayer.testMode ? 1 : Math.max(1, Math.round(ms / 50));
+      const steps = WarAudioPlayer.testMode
+        ? 1
+        : Math.max(1, Math.round(ms / 50));
       let i = 0;
       const tick = () => {
         i++;
-        this.media.volume = audioPlayerClamp(start + ((target - start) * i) / steps, 0, 1);
+        this.media.volume = audioPlayerClamp(
+          start + ((target - start) * i) / steps,
+          0,
+          1,
+        );
         if (i >= steps) resolve();
         else this.later('fade', tick, ms / steps);
       };
@@ -1001,7 +1328,12 @@ export class WarAudioPlayer extends WarKitElement {
     this.savedAt = now;
     const data: Record<string, unknown> = {};
     if (this.persistPosition) data.time = this.currentTime;
-    if (this.persistSettings) Object.assign(data, { volume: this.volume, muted: this.muted, rate: this.playbackRate });
+    if (this.persistSettings)
+      Object.assign(data, {
+        volume: this.volume,
+        muted: this.muted,
+        rate: this.playbackRate,
+      });
     try {
       localStorage.setItem(this.key(), JSON.stringify(data));
     } catch {
@@ -1011,14 +1343,22 @@ export class WarAudioPlayer extends WarKitElement {
   private restore(timeToo = false): void {
     if (!this.storageKey) return;
     try {
-      const d = JSON.parse(localStorage.getItem(this.key()) ?? 'null') as Record<string, number | boolean> | null;
+      const d = JSON.parse(
+        localStorage.getItem(this.key()) ?? 'null',
+      ) as Record<string, number | boolean> | null;
       if (!d) return;
       if (this.persistSettings) {
         if (typeof d.volume === 'number') this.volume = d.volume;
         if (typeof d.muted === 'boolean') this.muted = d.muted;
         if (typeof d.rate === 'number') this.playbackRate = d.rate;
       }
-      if (timeToo && this.persistPosition && typeof d.time === 'number' && d.time > 0) this.seek(d.time);
+      if (
+        timeToo &&
+        this.persistPosition &&
+        typeof d.time === 'number' &&
+        d.time > 0
+      )
+        this.seek(d.time);
     } catch {
       /* bad data */
     }
@@ -1039,11 +1379,19 @@ export class WarAudioPlayer extends WarKitElement {
   private postSync(message: { type: string; id: string; at: number }): void {
     if (!this.crossTabSync) return;
     if (this.channel) this.channel.postMessage(message);
-    else for (const listener of localBus.get(this.syncChannel) ?? []) if (listener !== this.onSync) listener(message);
+    else
+      for (const listener of localBus.get(this.syncChannel) ?? [])
+        if (listener !== this.onSync) listener(message);
   }
   private lastPlayAt = 0;
   private onSync = (d: { type?: string; id?: string; at?: number }): void => {
-    if (d.type === 'play' && d.id !== this.syncId && this.playing && (d.at ?? 0) > this.lastPlayAt) this.media.pause();
+    if (
+      d.type === 'play' &&
+      d.id !== this.syncId &&
+      this.playing &&
+      (d.at ?? 0) > this.lastPlayAt
+    )
+      this.media.pause();
   };
   private openChannel(): void {
     this.channel?.close();
@@ -1057,13 +1405,15 @@ export class WarAudioPlayer extends WarKitElement {
       return;
     }
     this.channel = new BroadcastChannel(this.syncChannel);
-    this.channel.onmessage = (event: MessageEvent) => this.onSync(event.data as { type?: string; id?: string; at?: number });
+    this.channel.onmessage = (event: MessageEvent) =>
+      this.onSync(event.data as { type?: string; id?: string; at?: number });
   }
 
   // ---------- Web Audio ----------
   private makeContext(): AudioContext | undefined {
     if (this.audioContextFactory) return this.audioContextFactory();
-    const C = (globalThis as { AudioContext?: new () => AudioContext }).AudioContext;
+    const C = (globalThis as { AudioContext?: new () => AudioContext })
+      .AudioContext;
     return C ? new C() : undefined;
   }
   /** Creates (once) the analysis and equalizer graph. */
@@ -1117,14 +1467,27 @@ export class WarAudioPlayer extends WarKitElement {
     return shared?.users ?? 0;
   }
   private applyEq(): void {
-    const gains = this.eqPreset === 'custom' ? this.eqBands : (audioPlayerEqPresets[this.eqPreset] ?? audioPlayerEqPresets.flat!);
+    const gains =
+      this.eqPreset === 'custom'
+        ? this.eqBands
+        : (audioPlayerEqPresets[this.eqPreset] ?? audioPlayerEqPresets.flat!);
     this.graph?.filters.forEach((f, i) => (f.gain.value = gains[i] ?? 0));
     this.send('eq-change', { preset: this.eqPreset, bands: gains });
   }
   private startFrames(): void {
     const view = this.ownerDocument.defaultView;
-    const live = ['spectrum', 'oscilloscope'].includes(this.visualizer) || this.showLevelMeter || this.skipSilence;
-    if (!live || this.frame || !view?.requestAnimationFrame || this.reduced || (this.pauseVisualizerOffscreen && !this.visible)) return;
+    const live =
+      ['spectrum', 'oscilloscope'].includes(this.visualizer) ||
+      this.showLevelMeter ||
+      this.skipSilence;
+    if (
+      !live ||
+      this.frame ||
+      !view?.requestAnimationFrame ||
+      this.reduced ||
+      (this.pauseVisualizerOffscreen && !this.visible)
+    )
+      return;
     const loop = () => {
       this.frame = view.requestAnimationFrame(loop);
       this.stats2.frames++;
@@ -1133,7 +1496,8 @@ export class WarAudioPlayer extends WarKitElement {
     this.frame = view.requestAnimationFrame(loop);
   }
   private stopFrames(): void {
-    if (this.frame) this.ownerDocument.defaultView?.cancelAnimationFrame(this.frame);
+    if (this.frame)
+      this.ownerDocument.defaultView?.cancelAnimationFrame(this.frame);
     this.frame = 0;
   }
   get frameRunning(): boolean {
@@ -1170,7 +1534,9 @@ export class WarAudioPlayer extends WarKitElement {
     const quiet = this.skipSilence && db < this.silenceThresholdDb;
     if (quiet !== this.silent) {
       this.silent = quiet;
-      this.media.playbackRate = quiet ? Math.min(4, this.playbackRate * 3) : this.playbackRate;
+      this.media.playbackRate = quiet
+        ? Math.min(4, this.playbackRate * 3)
+        : this.playbackRate;
     }
     if (quiet) this.timeSaved += dt * 2;
   }
@@ -1184,10 +1550,19 @@ export class WarAudioPlayer extends WarKitElement {
   }
   static clearPeakCache(): void {
     peakCache.clear();
-    for (const k of Object.keys(localStorage)) if (k.startsWith('war-audio-peaks:')) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith('war-audio-peaks:')) localStorage.removeItem(k);
   }
   private maybePeaks(): void {
-    if (this.peakList.length || !this.autoGeneratePeaks || !this.src || this.visualizer === 'spectrum' || this.visualizer === 'oscilloscope' || this.srcObject) return;
+    if (
+      this.peakList.length ||
+      !this.autoGeneratePeaks ||
+      !this.src ||
+      this.visualizer === 'spectrum' ||
+      this.visualizer === 'oscilloscope' ||
+      this.srcObject
+    )
+      return;
     const cached = peakCache.get(this.src) ?? this.cachedFromStorage();
     if (cached) {
       this.peaks = cached;
@@ -1209,13 +1584,17 @@ export class WarAudioPlayer extends WarKitElement {
       const data = await (await fetch(this.src)).arrayBuffer();
       const decode =
         this.audioDecoder ??
-        (async (d: ArrayBuffer) => (await this.makeContext()!.decodeAudioData(d)).getChannelData(0));
+        (async (d: ArrayBuffer) =>
+          (await this.makeContext()!.decodeAudioData(d)).getChannelData(0));
       const peaks = audioPlayerPeaks(await decode(data), this.peakSamples);
       this.peaks = peaks;
       if (this.cachePeaks) {
         peakCache.set(this.src, peaks);
         try {
-          localStorage.setItem(`war-audio-peaks:${this.src}`, JSON.stringify(peaks));
+          localStorage.setItem(
+            `war-audio-peaks:${this.src}`,
+            JSON.stringify(peaks),
+          );
         } catch {
           /* full */
         }
@@ -1245,11 +1624,20 @@ export class WarAudioPlayer extends WarKitElement {
     const t = this.currentTime;
     let at = -1;
     this.chapters.forEach((c, i) => {
-      if (t >= c.startTime && (c.endTime === undefined || t < c.endTime || i === this.chapters.length - 1)) at = i;
+      if (
+        t >= c.startTime &&
+        (c.endTime === undefined ||
+          t < c.endTime ||
+          i === this.chapters.length - 1)
+      )
+        at = i;
     });
     if (at !== this.chapterIndex) {
       this.chapterIndex = at;
-      this.send('chapter-change', { index: at, chapter: this.chapters[at] ?? null });
+      this.send('chapter-change', {
+        index: at,
+        chapter: this.chapters[at] ?? null,
+      });
       if (at >= 0) this.say(this.chapters[at]!.title);
     }
   }
@@ -1265,7 +1653,8 @@ export class WarAudioPlayer extends WarKitElement {
   }
   prevChapter(): void {
     const c = this.chapters[this.chapterIndex];
-    if (c && this.currentTime - c.startTime > 3) this.goToChapter(this.chapterIndex);
+    if (c && this.currentTime - c.startTime > 3)
+      this.goToChapter(this.chapterIndex);
     else this.goToChapter(Math.max(0, this.chapterIndex - 1));
   }
 
@@ -1286,18 +1675,27 @@ export class WarAudioPlayer extends WarKitElement {
     this.send('track-change', { srclang: lang });
   }
   get speakers(): string[] {
-    return [...new Set(this.cues.map((c) => c.speaker).filter(Boolean) as string[])];
+    return [
+      ...new Set(this.cues.map((c) => c.speaker).filter(Boolean) as string[]),
+    ];
   }
   setSpeakerFilter(name: string): void {
     this.speakerFilter = name;
     this.send('speaker-filter', { speaker: name });
   }
   get visibleCues(): WarAudioPlayerCue[] {
-    return this.speakerFilter ? this.cues.filter((c) => c.speaker === this.speakerFilter) : this.cues;
+    return this.speakerFilter
+      ? this.cues.filter((c) => c.speaker === this.speakerFilter)
+      : this.cues;
   }
   searchTranscript(query: string): number[] {
     this.searchQuery = query;
-    this.searchHits = audioPlayerSearch(this.cues, query, (c) => c.text, this.accentInsensitiveSearch);
+    this.searchHits = audioPlayerSearch(
+      this.cues,
+      query,
+      (c) => c.text,
+      this.accentInsensitiveSearch,
+    );
     this.requestUpdate();
     return this.searchHits;
   }
@@ -1318,7 +1716,11 @@ export class WarAudioPlayer extends WarKitElement {
   }
   get activeWord(): number {
     const c = this.cues[this.cueIndex];
-    return c?.words ? c.words.findIndex((w) => this.currentTime >= w.start && this.currentTime < w.end) : -1;
+    return c?.words
+      ? c.words.findIndex(
+          (w) => this.currentTime >= w.start && this.currentTime < w.end,
+        )
+      : -1;
   }
   get caption(): string {
     return this.showCaptions ? (this.cues[this.cueIndex]?.text ?? '') : '';
@@ -1334,20 +1736,29 @@ export class WarAudioPlayer extends WarKitElement {
     this.send('bookmark-add', { time, label });
   }
   getShareUrl(time = this.currentTime): string {
-    return audioPlayerShareUrl(this.ownerDocument.defaultView?.location.href ?? 'https://example.test/', this.syncUrlParam || 't', time);
+    return audioPlayerShareUrl(
+      this.ownerDocument.defaultView?.location.href ?? 'https://example.test/',
+      this.syncUrlParam || 't',
+      time,
+    );
   }
   private syncUrl(): void {
     if (!this.syncUrlParam) return;
-    const v = new URL(this.ownerDocument.defaultView?.location.href ?? 'https://example.test/').searchParams.get(this.syncUrlParam);
+    const v = new URL(
+      this.ownerDocument.defaultView?.location.href ?? 'https://example.test/',
+    ).searchParams.get(this.syncUrlParam);
     if (v && Number(v) >= 0) {
       this.currentTime = Number(v);
       this.media.currentTime = Number(v);
     }
   }
   private mediaSession(): void {
-    const ms = (navigator as Navigator & { mediaSession?: MediaSession }).mediaSession;
+    const ms = (navigator as Navigator & { mediaSession?: MediaSession })
+      .mediaSession;
     if (!this.enableMediaSession || !ms) return;
-    const M = (globalThis as { MediaMetadata?: new (i: object) => MediaMetadata }).MediaMetadata;
+    const M = (
+      globalThis as { MediaMetadata?: new (i: object) => MediaMetadata }
+    ).MediaMetadata;
     if (M)
       ms.metadata = new M({
         title: this.trackTitle,
@@ -1373,7 +1784,11 @@ export class WarAudioPlayer extends WarKitElement {
 
   // ---------- playlist ----------
   private syncTrack(): void {
-    if (this.lastLoadedTrack === this.activeTrackIndex && this.activeTrack?.src === this.src) return;
+    if (
+      this.lastLoadedTrack === this.activeTrackIndex &&
+      this.activeTrack?.src === this.src
+    )
+      return;
     const t = this.activeTrack;
     if (!t) return;
     this.lastLoadedTrack = this.activeTrackIndex;
@@ -1389,11 +1804,20 @@ export class WarAudioPlayer extends WarKitElement {
   private nextIndex(): number {
     const n = this.playlist.length;
     if (this.shuffle) {
-      if (this.order.length !== n) this.order = audioPlayerShuffleOrder(n, this.activeTrackIndex);
+      if (this.order.length !== n)
+        this.order = audioPlayerShuffleOrder(n, this.activeTrackIndex);
       const at = this.order.indexOf(this.activeTrackIndex);
-      return at + 1 < n ? this.order[at + 1]! : this.loop === 'all' ? this.order[0]! : -1;
+      return at + 1 < n
+        ? this.order[at + 1]!
+        : this.loop === 'all'
+          ? this.order[0]!
+          : -1;
     }
-    return this.activeTrackIndex + 1 < n ? this.activeTrackIndex + 1 : this.loop === 'all' ? 0 : -1;
+    return this.activeTrackIndex + 1 < n
+      ? this.activeTrackIndex + 1
+      : this.loop === 'all'
+        ? 0
+        : -1;
   }
   selectTrack(index: number): void {
     if (!this.playlist[index]) return;
@@ -1421,8 +1845,12 @@ export class WarAudioPlayer extends WarKitElement {
   }
   previousTrack(): void {
     if (this.currentTime > 3 || !this.playlist.length) return this.seek(0);
-    const back = this.shuffle ? (this.trackHistory.pop() ?? this.activeTrackIndex - 1) : this.activeTrackIndex - 1;
-    this.selectTrack(back < 0 ? (this.loop === 'all' ? this.playlist.length - 1 : 0) : back);
+    const back = this.shuffle
+      ? (this.trackHistory.pop() ?? this.activeTrackIndex - 1)
+      : this.activeTrackIndex - 1;
+    this.selectTrack(
+      back < 0 ? (this.loop === 'all' ? this.playlist.length - 1 : 0) : back,
+    );
     this.trackHistory.pop();
     if (this.playing) void this.play();
   }
@@ -1437,23 +1865,39 @@ export class WarAudioPlayer extends WarKitElement {
   moveTrack(from: number, to: number): void {
     const current = this.activeTrack;
     this.playlist = audioPlayerMove(this.playlist, from, to);
-    this.activeTrackIndex = Math.max(0, this.playlist.indexOf(current as WarAudioPlayerTrack));
+    this.activeTrackIndex = Math.max(
+      0,
+      this.playlist.indexOf(current as WarAudioPlayerTrack),
+    );
     this.send('queue-change', { from, to });
   }
   removeTrack(index: number): void {
     const current = this.activeTrack;
     this.playlist = this.playlist.filter((_, i) => i !== index);
-    this.activeTrackIndex = Math.max(0, this.playlist.indexOf(current as WarAudioPlayerTrack));
+    this.activeTrackIndex = Math.max(
+      0,
+      this.playlist.indexOf(current as WarAudioPlayerTrack),
+    );
     this.send('queue-change', { removed: index });
   }
   toggleFavorite(index: number): void {
-    this.playlist = this.playlist.map((t, i) => (i === index ? { ...t, favorite: !t.favorite } : t));
-    this.send('track-favorite', { index, favorite: this.playlist[index]?.favorite });
+    this.playlist = this.playlist.map((t, i) =>
+      i === index ? { ...t, favorite: !t.favorite } : t,
+    );
+    this.send('track-favorite', {
+      index,
+      favorite: this.playlist[index]?.favorite,
+    });
   }
   get filteredQueue(): { track: WarAudioPlayerTrack; index: number }[] {
     const all = this.playlist.map((track, index) => ({ track, index }));
     if (!this.queueFilter) return all;
-    const keep = audioPlayerSearch(all, this.queueFilter, (x) => `${x.track.title ?? ''} ${x.track.artist ?? ''}`, this.accentInsensitiveSearch);
+    const keep = audioPlayerSearch(
+      all,
+      this.queueFilter,
+      (x) => `${x.track.title ?? ''} ${x.track.artist ?? ''}`,
+      this.accentInsensitiveSearch,
+    );
     return keep.map((i) => all[i]!);
   }
   setQueueFilter(q: string): void {
@@ -1467,7 +1911,9 @@ export class WarAudioPlayer extends WarKitElement {
   // ---------- download, sleep, clip, zoom ----------
   download(): void {
     const ext = (this.src.split('?')[0] ?? '').split('.').pop() || 'mp3';
-    const name = this.downloadFilename || audioPlayerSafeFilename(this.displayTitle, ext.length <= 5 ? ext : 'mp3');
+    const name =
+      this.downloadFilename ||
+      audioPlayerSafeFilename(this.displayTitle, ext.length <= 5 ? ext : 'mp3');
     const a = this.ownerDocument.createElement('a');
     a.href = this.objectUrl || this.src;
     a.download = name;
@@ -1505,7 +1951,8 @@ export class WarAudioPlayer extends WarKitElement {
     let a = Math.max(0, Math.min(start, end));
     let b = Math.max(start, end);
     if (b - a < this.minClipDuration) b = a + this.minClipDuration;
-    if (this.maxClipDuration > 0 && b - a > this.maxClipDuration) b = a + this.maxClipDuration;
+    if (this.maxClipDuration > 0 && b - a > this.maxClipDuration)
+      b = a + this.maxClipDuration;
     if (this.duration > 0) {
       b = Math.min(b, this.duration);
       a = Math.min(a, b - this.minClipDuration);
@@ -1522,17 +1969,30 @@ export class WarAudioPlayer extends WarKitElement {
     const all = this.peakList;
     if (this.zoomLevel <= 1 || !all.length) return all;
     const size = Math.ceil(all.length / this.zoomLevel);
-    const centre = this.duration > 0 && this.autoScrollZoom ? Math.floor((this.currentTime / this.duration) * all.length) : 0;
+    const centre =
+      this.duration > 0 && this.autoScrollZoom
+        ? Math.floor((this.currentTime / this.duration) * all.length)
+        : 0;
     const from = audioPlayerClamp(centre - (size >> 1), 0, all.length - size);
     return all.slice(from, from + size);
   }
   /** Problems found with the current setup, for developers. */
   inspect(): string[] {
     const out: string[] = [];
-    if (!this.src && !this.srcObject && !this.file && !this.sources.length) out.push('No audio source');
-    if (this.src && /^https?:/.test(this.src) && !this.crossOrigin && (this.visualizer === 'spectrum' || this.autoGeneratePeaks))
-      out.push('Cross-origin source without crossOrigin: analysis may be blocked');
-    for (const s of this.sources) if (s.type && !this.media.canPlayType?.(s.type)) out.push(`Codec not supported: ${s.type}`);
+    if (!this.src && !this.srcObject && !this.file && !this.sources.length)
+      out.push('No audio source');
+    if (
+      this.src &&
+      /^https?:/.test(this.src) &&
+      !this.crossOrigin &&
+      (this.visualizer === 'spectrum' || this.autoGeneratePeaks)
+    )
+      out.push(
+        'Cross-origin source without crossOrigin: analysis may be blocked',
+      );
+    for (const s of this.sources)
+      if (s.type && !this.media.canPlayType?.(s.type))
+        out.push(`Codec not supported: ${s.type}`);
     if (this.error) out.push(`Media error: ${this.error}`);
     return out;
   }
@@ -1544,7 +2004,11 @@ export class WarAudioPlayer extends WarKitElement {
   private fractionAt(event: PointerEvent): number {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const f = rect.width ? (event.clientX - rect.left) / rect.width : 0;
-    return audioPlayerClamp(this.mirrorTimeline && this.resolvedDir === 'rtl' ? 1 - f : f, 0, 1);
+    return audioPlayerClamp(
+      this.mirrorTimeline && this.resolvedDir === 'rtl' ? 1 - f : f,
+      0,
+      1,
+    );
   }
   private onScrubDown = (event: PointerEvent): void => {
     this.scrubbing = true;
@@ -1576,8 +2040,16 @@ export class WarAudioPlayer extends WarKitElement {
   private onScrubKey = (event: KeyboardEvent): void => {
     const step = this.keyboardSeekStep;
     const map: Record<string, () => void> = {
-      ArrowRight: () => this.seek(this.currentTime + (this.resolvedDir === 'rtl' && this.mirrorTimeline ? -step : step)),
-      ArrowLeft: () => this.seek(this.currentTime - (this.resolvedDir === 'rtl' && this.mirrorTimeline ? -step : step)),
+      ArrowRight: () =>
+        this.seek(
+          this.currentTime +
+            (this.resolvedDir === 'rtl' && this.mirrorTimeline ? -step : step),
+        ),
+      ArrowLeft: () =>
+        this.seek(
+          this.currentTime -
+            (this.resolvedDir === 'rtl' && this.mirrorTimeline ? -step : step),
+        ),
       ArrowUp: () => this.seek(this.currentTime + step),
       ArrowDown: () => this.seek(this.currentTime - step),
       PageUp: () => this.seek(this.currentTime + step * 2),
@@ -1601,9 +2073,18 @@ export class WarAudioPlayer extends WarKitElement {
       this.requestUpdate();
       return;
     }
-    if (!this.enableHotkeys || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (target?.matches?.('input, select, textarea') || target?.getAttribute?.('role') === 'slider') return;
-    if (target?.tagName === 'BUTTON' && (event.key === ' ' || event.key === 'Enter')) return;
+    if (!this.enableHotkeys || event.ctrlKey || event.metaKey || event.altKey)
+      return;
+    if (
+      target?.matches?.('input, select, textarea') ||
+      target?.getAttribute?.('role') === 'slider'
+    )
+      return;
+    if (
+      target?.tagName === 'BUTTON' &&
+      (event.key === ' ' || event.key === 'Enter')
+    )
+      return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const map: Record<string, () => void> = {
       ' ': () => this.toggle(),
@@ -1633,13 +2114,20 @@ export class WarAudioPlayer extends WarKitElement {
     const f = event.dataTransfer?.files?.[0];
     if (f) {
       this.file = f;
-      this.trackTitle ||= (f).name ?? '';
-      this.send('file-drop', { name: (f).name ?? '', size: f.size });
+      this.trackTitle ||= f.name ?? '';
+      this.send('file-drop', { name: f.name ?? '', size: f.size });
     }
   };
 
   // ---------- render ----------
-  private btn(part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = ''): TemplateResult {
+  private btn(
+    part: string,
+    label: string,
+    onClick: () => void,
+    body: TemplateResult | string,
+    pressed?: boolean,
+    extra = '',
+  ): TemplateResult {
     return html`<button
       type="button"
       part=${part}
@@ -1656,41 +2144,36 @@ export class WarAudioPlayer extends WarKitElement {
   private bdi(text: string): TemplateResult | string {
     return this.isolateBidi ? html`<bdi>${text}</bdi>` : text;
   }
-  private renderWave(): TemplateResult | typeof nothing {
-    const v = this.visualizer;
-    if (v === 'spectrum' || v === 'oscilloscope') {
-      const data = this.reduced ? [] : this.bars.slice(0, 64);
-      return html`<svg class="wave" part="waveform" data-visualizer=${v} aria-hidden="true" viewBox=${`0 0 ${Math.max(1, data.length)} 1`} preserveAspectRatio="none">
-        ${data.map((h, i) => html`<rect x=${i} y=${1 - h} width="0.8" height=${h}></rect>`)}
-      </svg>`;
-    }
-    const stereo = this.stereoChannels && !Array.isArray(this.peaks);
-    const rows = stereo ? [(this.peaks as { left: number[] }).left, (this.peaks as { right: number[] }).right] : [this.visiblePeaks];
-    const w = this.barWidth + this.barGap;
-    return html`<svg class="wave" part="waveform" data-visualizer=${v} data-stereo=${stereo ? 'true' : 'false'} aria-hidden="true"
-      viewBox=${`0 0 ${Math.max(1, (rows[0]?.length ?? 1) * w)} ${rows.length * 40}`} preserveAspectRatio="none">
-      ${rows.map((row, r) =>
-        row.map((p, i) => {
-          const h = Math.max(1, p * 36);
-          const base = r * 40;
-          const mirror = v === 'mirror-waveform';
-          const y = mirror || this.barAlign === 'center' ? base + 20 - h / 2 : this.barAlign === 'top' ? base : base + 40 - h;
-          const played = this.duration > 0 && (i + 0.5) / row.length <= this.currentTime / this.duration;
-          return html`<rect class=${played ? 'played' : 'unplayed'} x=${i * w} y=${y} width=${this.barWidth} height=${h} rx=${this.barRadius}></rect>`;
-        }),
-      )}
-    </svg>`;
-  }
   private renderTimeline(): TemplateResult {
     const total = this.duration;
-    const hover = this.hovering >= 0 && this.showHoverTime ? this.tf(this.hovering * total) : '';
-    return html`<div class="timeline" part="scrubber-wrap" @pointermove=${this.onScrubMove} @pointerleave=${() => ((this.hovering = -1), this.requestUpdate())}>
-      ${this.renderWave()}
-      <div class="track" part="scrubber" role="slider" tabindex="0" aria-label=${this.lbl('seek')}
-        aria-valuemin="0" aria-valuemax=${Math.floor(total)} aria-valuenow=${Math.floor(this.currentTime)}
-        aria-valuetext=${this.valueText} @keydown=${this.onScrubKey} @pointerdown=${this.onScrubDown} @pointerup=${this.onScrubUp}>
+    const hover =
+      this.hovering >= 0 && this.showHoverTime
+        ? this.tf(this.hovering * total)
+        : '';
+    return html`<div
+      class="timeline"
+      part="scrubber-wrap"
+      @pointermove=${this.onScrubMove}
+      @pointerleave=${() => ((this.hovering = -1), this.requestUpdate())}
+    >
+      ${this.feature('visualizer') ? this.renderFeature('visualizer', 'wave') : html`<svg class="wave" part="waveform" aria-hidden="true"></svg>`}
+      <div
+        class="track"
+        part="scrubber"
+        role="slider"
+        tabindex="0"
+        aria-label=${this.lbl('seek')}
+        aria-valuemin="0"
+        aria-valuemax=${Math.floor(total)}
+        aria-valuenow=${Math.floor(this.currentTime)}
+        aria-valuetext=${this.valueText}
+        @keydown=${this.onScrubKey}
+        @pointerdown=${this.onScrubDown}
+        @pointerup=${this.onScrubUp}
+      >
         ${this.showBuffer ? html`<div class="buffer" part="buffer"></div>` : nothing}
-        <div class="fill" part="progress"></div><div class="thumb" part="thumb"></div>
+        <div class="fill" part="progress"></div>
+        <div class="thumb" part="thumb"></div>
         ${this.showChapterTicks ? this.chapters.map((c) => html`<span class="tick" part="chapter-tick" data-time=${c.startTime} title=${c.title}></span>`) : nothing}
         ${this.annotations.map((a) => html`<button type="button" class="pin" part="annotation" data-id=${a.id} aria-label=${a.label} @click=${() => (this.seek(a.time), this.send('annotation-select', a))}></button>`)}
         ${this.clipMode ? html`<span class="clip" part="clip" data-start=${this.clipStart} data-end=${this.clipEnd}></span>` : nothing}
@@ -1701,11 +2184,26 @@ export class WarAudioPlayer extends WarKitElement {
   }
   private renderTime(): TemplateResult | typeof nothing {
     if (!this.showTime) return nothing;
-    if (this.isLive) return html`<span class="time" part="time">${this.atLiveEdge ? 'LIVE' : `-${this.tf(this.behindLive)}`}</span>`;
+    if (this.isLive)
+      return html`<span class="time" part="time"
+        >${this.atLiveEdge ? 'LIVE' : `-${this.tf(this.behindLive)}`}</span
+      >`;
     const left = Math.max(0, this.duration - this.currentTime);
     const text =
-      this.timeDisplayMode === 'remaining-only' ? `-${this.tf(left)}` : this.timeDisplayMode === 'elapsed-remaining' ? `${this.tf(this.currentTime)} / -${this.tf(left)}` : `${this.tf(this.currentTime)} / ${this.tf(this.duration)}`;
-    return html`<button type="button" class="time" part="time" aria-label=${text} @click=${() => this.toggleTimeDisplayMode()}>${text}</button>`;
+      this.timeDisplayMode === 'remaining-only'
+        ? `-${this.tf(left)}`
+        : this.timeDisplayMode === 'elapsed-remaining'
+          ? `${this.tf(this.currentTime)} / -${this.tf(left)}`
+          : `${this.tf(this.currentTime)} / ${this.tf(this.duration)}`;
+    return html`<button
+      type="button"
+      class="time"
+      part="time"
+      aria-label=${text}
+      @click=${() => this.toggleTimeDisplayMode()}
+    >
+      ${text}
+    </button>`;
   }
   private renderControls(): TemplateResult {
     const L = (k: string) => this.lbl(k);
@@ -1719,18 +2217,50 @@ export class WarAudioPlayer extends WarKitElement {
       ${this.playlist.length > 1 ? this.btn('next-button', L('next'), () => this.nextTrack(), '>|') : nothing}
       ${this.playlist.length > 1 ? this.btn('shuffle-button', 'Shuffle', () => this.toggleShuffle(), 'S', this.shuffle) : nothing}
       ${this.btn('loop-button', `Loop: ${this.loop}`, () => this.cycleLoop(), this.loop === 'none' ? 'L0' : this.loop === 'one' ? 'L1' : 'LA', this.loop !== 'none')}
-      ${this.showSpeed
-        ? html`<select class="speed" part="speed" aria-label=${L('speed')} @change=${(e: Event) => this.setPlaybackRate(Number((e.target as HTMLSelectElement).value))}>
-            ${this.playbackRates.map((r) => html`<option value=${r} ?selected=${r === this.playbackRate}>${this.nf(r)}x</option>`)}</select>`
-        : nothing}
-      ${this.showVolume
-        ? html`${this.btn('mute-button', this.muted ? L('unmute') : L('mute'), () => this.toggleMute(), html`<slot name="volume-icon">${this.muted ? 'x' : 'v'}</slot>`, this.muted)}
-          ${this.showVolumeSlider ? html`<input class="volume" part="volume" type="range" min="0" max="1" step="0.01" aria-label=${L('volume')} .value=${String(this.effectiveVolume)} @input=${(e: Event) => this.setVolume(Number((e.target as HTMLInputElement).value))} />` : nothing}`
-        : nothing}
+      ${
+        this.showSpeed
+          ? html`<select
+              class="speed"
+              part="speed"
+              aria-label=${L('speed')}
+              @change=${(e: Event) => this.setPlaybackRate(Number((e.target as HTMLSelectElement).value))}
+            >
+              ${this.playbackRates.map((r) => html`<option value=${r} ?selected=${r === this.playbackRate}>${this.nf(r)}x</option>`)}
+            </select>`
+          : nothing
+      }
+      ${
+        this.showVolume
+          ? html`${this.btn('mute-button', this.muted ? L('unmute') : L('mute'), () => this.toggleMute(), html`<slot name="volume-icon">${this.muted ? 'x' : 'v'}</slot>`, this.muted)}
+            ${this.showVolumeSlider ? html`<input class="volume" part="volume" type="range" min="0" max="1" step="0.01" aria-label=${L('volume')} .value=${String(this.effectiveVolume)} @input=${(e: Event) => this.setVolume(Number((e.target as HTMLInputElement).value))} />` : nothing}`
+          : nothing
+      }
       ${this.showDownloadButton ? this.btn('download-button', L('download'), () => this.download(), 'DL') : nothing}
       ${this.showSleepTimer ? html`<button type="button" class="btn sleep" part="sleep-button" aria-label="Sleep timer" @click=${() => this.setSleepTimer(this.sleepRemaining ? null : 15)}>${this.sleepRemaining > 0 ? this.tf(this.sleepRemaining) : 'Zz'}</button>` : nothing}
-      ${this.showEq ? html`<select class="eq" part="eq" aria-label="Equalizer" @change=${(e: Event) => (this.eqPreset = (e.target as HTMLSelectElement).value)}>${[...Object.keys(audioPlayerEqPresets), 'custom'].map((p) => html`<option value=${p} ?selected=${p === this.eqPreset}>${p}</option>`)}</select>` : nothing}
-      ${this.showOutputDeviceSelector ? html`<select class="sink" part="sink" aria-label="Output device" @change=${(e: Event) => void this.setSinkId((e.target as HTMLSelectElement).value)}><option value="">Default</option></select>` : nothing}
+      ${
+        this.showEq
+          ? html`<select
+              class="eq"
+              part="eq"
+              aria-label="Equalizer"
+              @change=${(e: Event) => (this.eqPreset = (e.target as HTMLSelectElement).value)}
+            >
+              ${[...Object.keys(audioPlayerEqPresets), 'custom'].map((p) => html`<option value=${p} ?selected=${p === this.eqPreset}>${p}</option>`)}
+            </select>`
+          : nothing
+      }
+      ${
+        this.showOutputDeviceSelector
+          ? html`<select
+              class="sink"
+              part="sink"
+              aria-label="Output device"
+              @change=${(e: Event) => void this.setSinkId((e.target as HTMLSelectElement).value)}
+            >
+              <option value="">Default</option>
+            </select>`
+          : nothing
+      }
       ${this.chapters.length && this.showChapterList ? this.btn('chapters-button', L('chapters'), () => ((this.menu = this.menu === 'chapters' ? '' : 'chapters'), this.requestUpdate()), 'Ch', this.menu === 'chapters', 'opener') : nothing}
       ${this.audioDescriptionSrc ? this.btn('ad-button', L('ad'), () => this.toggleAudioDescription(), 'AD', this.audioDescriptionActive) : nothing}
       ${this.btn('help-button', L('shortcuts'), () => (this.showShortcutsHelp = !this.showShortcutsHelp), '?', this.showShortcutsHelp)}
@@ -1742,58 +2272,92 @@ export class WarAudioPlayer extends WarKitElement {
     const art =
       this.showArtwork && this.variant !== 'minimal'
         ? this.artwork
-          ? html`<img class=${`art ${this.spinArtwork && this.playing && !this.reduced ? 'spin' : ''}`} part="artwork" data-shape=${this.artworkShape} src=${this.artwork} alt=${this.artworkAlt} />`
-          : html`<span class="art fallback" part="artwork" data-shape=${this.artworkShape} aria-hidden="true">${(this.trackTitle || '♪').slice(0, 1).toUpperCase()}</span>`
+          ? html`<img
+              class=${`art ${this.spinArtwork && this.playing && !this.reduced ? 'spin' : ''}`}
+              part="artwork"
+              data-shape=${this.artworkShape}
+              src=${this.artwork}
+              alt=${this.artworkAlt}
+            />`
+          : html`<span
+              class="art fallback"
+              part="artwork"
+              data-shape=${this.artworkShape}
+              aria-hidden="true"
+              >${(this.trackTitle || '♪').slice(0, 1).toUpperCase()}</span
+            >`
         : nothing;
     const date = this.publishedAt
-      ? new Intl.DateTimeFormat(this.locale || this.language, { dateStyle: 'medium', ...(this.calendar ? { calendar: this.calendar } : {}),
-            ...(this.timeZone ? { timeZone: this.timeZone } : {}), ...(this.dateFormat ?? {}) }).format(new Date(this.publishedAt))
+      ? new Intl.DateTimeFormat(this.locale || this.language, {
+          dateStyle: 'medium',
+          ...(this.calendar ? { calendar: this.calendar } : {}),
+          ...(this.timeZone ? { timeZone: this.timeZone } : {}),
+          ...(this.dateFormat ?? {}),
+        }).format(new Date(this.publishedAt))
       : '';
-    return html`${art}<div class="meta" part="meta">
-      <span class=${`title ${this.marqueeTitle && !this.reduced ? 'marquee' : ''}`} part="title">${this.bdi(this.displayTitle)}</span>
-      <span class="artist" part="artist">${this.bdi(this.artist)}${date ? html` <time>${date}</time>` : nothing}</span>
-      ${this.badge ? html`<span class="badge" part="badge">${this.badge}</span>` : nothing}
-      <slot name="metadata-extra"></slot>
-    </div>`;
+    return html`${art}
+      <div class="meta" part="meta">
+        <span
+          class=${`title ${this.marqueeTitle && !this.reduced ? 'marquee' : ''}`}
+          part="title"
+          >${this.bdi(this.displayTitle)}</span
+        >
+        <span class="artist" part="artist"
+          >${this.bdi(this.artist)}${date ? html` <time>${date}</time>` : nothing}</span
+        >
+        ${this.badge ? html`<span class="badge" part="badge">${this.badge}</span>` : nothing}
+        <slot name="metadata-extra"></slot>
+      </div>`;
   }
   private renderPanels(): TemplateResult {
-    const cues = this.visibleCues;
-    return html`${this.showCaptions && this.caption ? html`<div class="captions" part="captions" lang=${this.activeTrackLang || nothing}>${this.caption}</div>` : nothing}
-      ${this.menu === 'chapters' ? html`<ul class="menu" part="chapter-list" role="menu">${this.chapters.map((c, i) => html`<li role="none"><button type="button" role="menuitem" ?aria-current=${i === this.chapterIndex} @click=${() => (this.goToChapter(i), (this.menu = ''))}>${c.title}</button></li>`)}</ul>` : nothing}
-      ${this.showShortcutsHelp ? html`<div class="help" part="help" role="dialog" aria-label=${this.lbl('shortcuts')}><dl>${audioPlayerShortcuts.map(([k, v]) => html`<dt>${k === ' ' ? this.lbl('space') : k}</dt><dd>${this.lbl(v)}</dd>`)}</dl><span class="mod">${this.lbl(/Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl')}</span></div>` : nothing}
-      ${this.showTranscript
-        ? html`<div class="transcript" part="transcript" lang=${this.activeTrackLang || nothing} role="region" aria-label=${this.lbl('transcript')}>
-            ${this.searchableTranscript ? html`<input type="search" aria-label="Search transcript" .value=${this.searchQuery} @input=${(e: Event) => this.searchTranscript((e.target as HTMLInputElement).value)} />` : nothing}
-            ${this.showTranscriptExport ? html`<button type="button" class="export" @click=${() => void this.copyTranscript()}>Copy</button>` : nothing}
-            ${this.showSpeakers && this.speakers.length ? html`<select class="speakers" aria-label="Speaker" @change=${(e: Event) => this.setSpeakerFilter((e.target as HTMLSelectElement).value)}><option value="">All</option>${this.speakers.map((s) => html`<option value=${s}>${s}</option>`)}</select>` : nothing}
-            <ol>${cues.map((c) => html`<li data-active=${this.cues.indexOf(c) === this.cueIndex} data-hit=${this.searchHits.includes(this.cues.indexOf(c))}><button type="button" @click=${() => this.seek(c.start)}>${this.showSpeakers && c.speaker ? html`<b>${c.speaker}</b> ` : nothing}${this.wordHighlight && c.words && this.cues.indexOf(c) === this.cueIndex ? c.words.map((w, i) => html`<span class=${i === this.activeWord ? 'word on' : 'word'}>${w.text} </span>`) : this.bdi(c.text)}</button></li>`)}</ol>
-          </div>`
-        : nothing}
-      ${this.playlist.length > 1
-        ? html`<div class="queue" part="queue">
-            ${this.searchablePlaylist ? html`<input type="search" aria-label="Search queue" .value=${this.queueFilter} @input=${(e: Event) => this.setQueueFilter((e.target as HTMLInputElement).value)} />` : nothing}
-            <ol>${this.filteredQueue.map(({ track, index }) => html`<li data-active=${index === this.activeTrackIndex} draggable=${this.reorderableQueue ? 'true' : 'false'} tabindex=${this.reorderableQueue ? '0' : '-1'}
-              @keydown=${(e: KeyboardEvent) => { if (this.reorderableQueue && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this.moveTrack(index, index + (e.key === 'ArrowUp' ? -1 : 1)); } }}>
-              <button type="button" @click=${() => this.selectTrack(index)}>${this.bdi(track.title ?? track.src)}</button>
-              ${this.showTrackFavorites ? html`<button type="button" class="fav" aria-pressed=${String(!!track.favorite)} aria-label="Favorite" @click=${() => this.toggleFavorite(index)}>*</button>` : nothing}</li>`)}</ol></div>`
-        : nothing}
-      ${this.showLevelMeter ? html`<span class=${`meter ${this.clipping ? 'clip' : ''}`} part="meter">${Number.isFinite(this.levelPeakDb) ? `${this.levelPeakDb.toFixed(1)} dBFS` : '-inf'} / RMS ${Number.isFinite(this.levelRmsDb) ? this.levelRmsDb.toFixed(1) : '-inf'}</span>` : nothing}
-      ${this.autoplayBlockedState && this.muted ? html`<button type="button" class="unmute" part="unmute-prompt" @click=${() => this.toggleMute()}>${this.lbl('tapToUnmute')}</button>` : nothing}
-      ${this.error ? html`<div class="error" part="error" role="alert">${this.error} <button type="button" @click=${() => this.retry()}>${this.lbl('retry')}</button></div>` : nothing}
-      ${this.devInspector ? html`<ul class="inspector" part="inspector">${this.inspect().map((m) => html`<li>${m}</li>`)}</ul>` : nothing}`;
+    return html`${this.renderFeature('transcript')}
+    ${this.renderFeature('panels')} ${this.renderFeature('playlist')}
+    ${this.renderFeature('visualizer', 'meter')}
+    ${this.autoplayBlockedState && this.muted ? html`<button type="button" class="unmute" part="unmute-prompt" @click=${() => this.toggleMute()}>${this.lbl('tapToUnmute')}</button>` : nothing}
+    ${this.error ? html`<div class="error" part="error" role="alert">${this.error} <button type="button" @click=${() => this.retry()}>${this.lbl('retry')}</button></div>` : nothing}`;
   }
   protected override render(): TemplateResult {
-    if (this.loading) return html`<div class="root skeleton" part="base" aria-busy="true" role="status"></div>`;
-    const name = this.ariaLabelledby ? undefined : this.label || this.trackTitle || this.lbl('player');
-    return html`<div class=${`root v-${this.variant}`} part="base" role="region" dir=${this.resolvedDir} lang=${this.locale || nothing}
-      aria-label=${name ?? nothing} aria-labelledby=${this.ariaLabelledby || nothing}
-      data-expanded=${String(this.expanded)} data-live=${String(this.isLive)}
-      @keydown=${this.onKey} @dragover=${(e: Event) => this.allowFileDrop && e.preventDefault()} @drop=${this.onDrop}>
+    if (this.loading)
+      return html`<div
+        class="root skeleton"
+        part="base"
+        aria-busy="true"
+        role="status"
+      ></div>`;
+    const name = this.ariaLabelledby
+      ? undefined
+      : this.label || this.trackTitle || this.lbl('player');
+    return html`<div
+      class=${`root v-${this.variant}`}
+      part="base"
+      role="region"
+      dir=${this.resolvedDir}
+      lang=${this.locale || nothing}
+      aria-label=${name ?? nothing}
+      aria-labelledby=${this.ariaLabelledby || nothing}
+      data-expanded=${String(this.expanded)}
+      data-live=${String(this.isLive)}
+      @keydown=${this.onKey}
+      @dragover=${(e: Event) => this.allowFileDrop && e.preventDefault()}
+      @drop=${this.onDrop}
+    >
       ${this.ambientBackdrop && this.artwork ? html`<img class="ambient" part="ambient" src=${this.artwork} alt="" aria-hidden="true" />` : nothing}
       ${this.media}
       <div class="head">${this.renderMeta()}</div>
-      ${this.variant === 'minimal' || this.expanded ? html`${this.renderTimeline()}<div class="row">${this.renderControls()}${this.renderTime()}</div>${this.renderPanels()}` : html`<div class="row">${this.btn('play-button', this.playing ? this.lbl('pause') : this.lbl('play'), () => this.toggle(), this.playing ? '❚❚' : '▶', this.playing, 'primary')}${this.btn('expand-button', 'Expand', () => ((this.expanded = true), this.send('expand-change', { expanded: true })), '^')}</div>`}
-      <div class="sr-only" role="status" aria-live="polite">${this.statusText}</div>
+      ${
+        this.variant === 'minimal' || this.expanded
+          ? html`${this.renderTimeline()}
+              <div class="row">
+                ${this.renderControls()}${this.renderTime()}
+              </div>
+              ${this.renderPanels()}`
+          : html`<div class="row">
+              ${this.btn('play-button', this.playing ? this.lbl('pause') : this.lbl('play'), () => this.toggle(), this.playing ? '❚❚' : '▶', this.playing, 'primary')}${this.btn('expand-button', 'Expand', () => ((this.expanded = true), this.send('expand-change', { expanded: true })), '^')}
+            </div>`
+      }
+      <div class="sr-only" role="status" aria-live="polite">
+        ${this.statusText}
+      </div>
     </div>`;
   }
 }

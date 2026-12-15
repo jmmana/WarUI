@@ -25,11 +25,11 @@ export default textAreaExample(
         ['tooltip', 'Press F1 or Alt+H to toggle details'],
         ['pointer-disabled', Boolean(pointerDisabled)],
       ]) as HTMLElement & {
-        keyboardAlternatives?: readonly { label: string }[];
+        getKeyboardAlternatives?: () => Promise<readonly { label: string }[]>;
       };
       const status = readout(doc);
-      queueMicrotask(() => {
-        const list = (el.keyboardAlternatives ?? [])
+      queueMicrotask(async () => {
+        const list = ((await el.getKeyboardAlternatives?.()) ?? [])
           .map((alt) => alt.label)
           .join(' | ');
         status.textContent = `Alternatives: ${list}`;

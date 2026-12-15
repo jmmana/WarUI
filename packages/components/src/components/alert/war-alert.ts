@@ -52,6 +52,7 @@ import {
 } from './severity.js';
 import { en as alertEnglish } from '@warlockcode/warui-core/i18n/messages/alert';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('alert', 'en', alertEnglish);
 
@@ -298,7 +299,7 @@ export class WarAlert extends WarElement {
   static override styles = [WarElement.styles, alertStyles, alertFeatureStyles];
 
   /** Loaded when one of their properties is set; `alert/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     actions: {
       props: {
         primaryAction: undefined,
@@ -370,7 +371,7 @@ export class WarAlert extends WarElement {
       },
       load: () => import('./features/placement.js'),
     },
-  };
+  });
 
   /** Snapshot of the registered severity definitions, including the built-in levels. */
   static get severityMap(): ReadonlyMap<string, Readonly<WarAlertSeverity>> {

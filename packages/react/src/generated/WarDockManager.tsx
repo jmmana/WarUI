@@ -36,7 +36,8 @@ type NativeElement = HTMLElement & {
   menuOpen?: string;
   maximizedId?: string;
   hotZone?: string;
-  overflowing?: Record<string, boolean>;
+  overflowing?: Record<string, boolean> | null;
+  floats?: boolean;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -100,6 +101,7 @@ export interface WarDockManagerProps extends Omit<
   | 'maximizedId'
   | 'hotZone'
   | 'overflowing'
+  | 'floats'
   | 'compact'
   | 'label'
   | 'locale'
@@ -167,7 +169,8 @@ export interface WarDockManagerProps extends Omit<
   menuOpen?: string;
   maximizedId?: string;
   hotZone?: string;
-  overflowing?: Record<string, boolean>;
+  overflowing?: Record<string, boolean> | null;
+  floats?: boolean;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -239,6 +242,7 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       maximizedId,
       hotZone,
       overflowing,
+      floats,
       compact,
       label,
       locale,
@@ -316,6 +320,7 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       if (maximizedId !== undefined) node.maximizedId = maximizedId;
       if (hotZone !== undefined) node.hotZone = hotZone;
       if (overflowing !== undefined) node.overflowing = overflowing;
+      if (floats !== undefined) node.floats = floats;
       if (compact !== undefined) node.compact = compact;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;

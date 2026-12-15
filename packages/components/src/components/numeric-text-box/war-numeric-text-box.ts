@@ -24,6 +24,7 @@ import {
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** Local usage counters of one field. */
 export interface NumericStats {
@@ -258,12 +259,12 @@ export class WarNumericTextBox extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `numeric-text-box/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     range: {
       props: { rangeBar: false, rangeBarEditable: false },
       load: () => import('./features/range.js'),
     },
-  };
+  });
 
   static override styles = numericStyles;
 

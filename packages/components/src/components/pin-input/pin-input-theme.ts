@@ -32,14 +32,9 @@ export const PIN_INPUT_PARTS = [
   'clear',
 ] as const;
 
-export const PIN_INPUT_STATES = [
-  'empty',
-  'partial',
-  'complete',
-  'verifying',
-  'success',
-  'error',
-] as const;
+import { PIN_INPUT_STATES } from './pin-input-states.js';
+
+export { PIN_INPUT_STATES };
 
 export interface PinInputTheme {
   tokens: Record<string, string>;

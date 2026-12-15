@@ -286,6 +286,7 @@ import type {
   WarBarChartSort,
   WarBarChartTopN,
 } from './bar-chart-types.js';
+import { defineFeatures } from '../../base/features.js';
 
 let nextId = 0;
 
@@ -416,12 +417,12 @@ function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
  */
 export class WarBarChart extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     table: {
       props: { showDataTable: false, accessibleTable: undefined },
       load: () => import('./features/table.js'),
     },
-  };
+  });
 
   static override properties = {
     plugins: { attribute: false },

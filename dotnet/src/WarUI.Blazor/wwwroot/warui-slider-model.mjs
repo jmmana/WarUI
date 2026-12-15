@@ -1,504 +1,420 @@
-import { t as e } from "./warui-digits.mjs";
-import { n as t, o as n, r, u as i } from "./warui-catalog.mjs";
-// packages/components/dist/components/slider/slider-i18n.js
-var a = {
-	sliderField: "Curseur",
-	sliderReset: "Réinitialisé à {value}",
-	sliderInvalidInput: "Saisissez une valeur valide.",
-	sliderDisabled: "Désactivé",
-	sliderReadOnly: "Lecture seule",
-	sliderDecrease: "Diminuer",
-	sliderIncrease: "Augmenter",
-	sliderEmpty: "Aucune valeur sélectionnée",
-	sliderSelected: "Sélectionné",
-	sliderLoading: "Enregistrement…",
-	sliderRetry: "Réessayer",
-	sliderResetButton: "Réinitialiser",
-	sliderMute: "Couper le son",
-	sliderUnmute: "Activer le son",
-	sliderMuted: "Muet",
-	sliderLocaleChanged: "Langue changée en {locale}",
-	sliderItemsCount: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			"=0": "Aucun élément",
-			one: "# élément",
-			other: "# éléments"
-		}
+import { t as e } from "./warui-rolldown-runtime.mjs";
+import { t } from "./warui-digits.mjs";
+import { i as n, n as r, r as i, t as a } from "./warui-palettes.mjs";
+import { t as o } from "./warui-color.mjs";
+import { i as s, n as c, t as l } from "./warui-tokens.mjs";
+import { t as u } from "./warui-brand.mjs";
+import { t as d } from "./warui-palette.mjs";
+import "./warui-lit.mjs";
+import { n as f, r as p, t as m } from "./warui-theme-scope.mjs";
+import { n as h, r as g } from "./warui-catalog.mjs";
+import { i as _ } from "./warui-formatters.mjs";
+import { On as v } from "./warui-window.mjs";
+// packages/components/dist/components/slider/slider-theme.js
+var y = /* @__PURE__ */ e({
+	SLIDER_DENSITIES: () => x,
+	SLIDER_PARTS: () => C,
+	SLIDER_STATES: () => S,
+	SLIDER_THEMES: () => b,
+	SLIDER_TOKENS: () => w,
+	WarSliderThemeProvider: () => re,
+	buildSliderThemeStyles: () => ae,
+	createSliderTheme: () => P,
+	createSliderThemeProvider: () => ie,
+	defineSliderPalette: () => O,
+	exportSliderTokens: () => ee,
+	inheritedSliderDensity: () => ne,
+	isValidSliderTokenName: () => j,
+	isValidSliderTokenValue: () => M,
+	pickReadableOnColor: () => N,
+	resolveSliderTheme: () => te,
+	sliderColorScale: () => D,
+	sliderFontScale: () => A,
+	sliderPaletteTokens: () => k,
+	sliderPalettes: () => E,
+	sliderTokens: () => T
+}), b = [
+	"light",
+	"dark",
+	"auto",
+	"high-contrast"
+], x = [
+	"default",
+	"compact",
+	"comfortable",
+	"spacious"
+], S = [
+	"hovered",
+	"focused",
+	"selected",
+	"disabled",
+	"loading",
+	"empty",
+	"pressed",
+	"dragging",
+	"readonly",
+	"invalid"
+], C = /* @__PURE__ */ "base.header.label.timezone.step-hint.value.control-row.mute-button.start-icon.end-icon.decrement-button.increment-button.track.rail.buffered.buffered-range.zones.zone.fill.chapters.chapter.marks.mark.markers.marker.marker-label.pending-marker.thumb.bubble.tooltip.empty.readout.ticks.tick.tick-label.zone-labels.zone-label.end-labels.min-label.max-label.histogram.histogram-bar.preview.preview-item.effect-preview.stops.stop.rating-stops.rating-stop.rating-clear.zoom-controls.zoom-fit.zoom-reset.speed-presets.speed-preset.speed-pause.speed-reset.speed-preview.reset-button.presets.preset.validation-error.warning.warning-confirm.loader.loading-status.error.retry-button.submit-status.pending-status.schedule-status.schedule-cancel.link-status.keyboard-alternatives.alt-min.alt-decrement.alt-increment.alt-max.alt-hold-confirm.alt-tooltip.keymap.text-alternative.print-summary.debug.reason.popover-trigger.popover-panel.popover-close.popover-apply.compare.compare-before.compare-after.compare-before-label.compare-after-label.compare-divider.arc.arc-rail.arc-fill.arc-readout".split("."), w = [
+	{
+		name: "--war-slider-track-color",
+		category: "colour",
+		default: "var(--war-color-border)",
+		description: "Background colour of the track rail."
 	},
-	sliderHours: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			one: "# heure",
-			other: "# heures"
-		}
+	{
+		name: "--war-slider-track-hover-color",
+		category: "colour",
+		default: "var(--war-color-border)",
+		description: "Background colour of the track rail on hover."
 	},
-	sliderMinutes: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			one: "# minute",
-			other: "# minutes"
-		}
+	{
+		name: "--war-slider-fill-color",
+		category: "colour",
+		default: "var(--war-color-primary)",
+		description: "Background colour of the active fill bar."
 	},
-	sliderSeconds: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			one: "# seconde",
-			other: "# secondes"
-		}
+	{
+		name: "--war-slider-fill-gradient",
+		category: "colour",
+		default: "",
+		description: "Optional gradient override for the active fill bar."
 	},
-	sliderHour: "1 heure",
-	sliderMinute: "1 minute",
-	sliderSecond: "1 seconde"
-}, o = {
-	sliderField: "Schieberegler",
-	sliderReset: "Zurückgesetzt auf {value}",
-	sliderInvalidInput: "Geben Sie einen gültigen Wert ein.",
-	sliderDisabled: "Deaktiviert",
-	sliderReadOnly: "Schreibgeschützt",
-	sliderDecrease: "Verringern",
-	sliderIncrease: "Erhöhen",
-	sliderEmpty: "Kein Wert ausgewählt",
-	sliderSelected: "Ausgewählt",
-	sliderLoading: "Speichern…",
-	sliderRetry: "Erneut versuchen",
-	sliderResetButton: "Zurücksetzen",
-	sliderMute: "Stummschalten",
-	sliderUnmute: "Ton einschalten",
-	sliderMuted: "Stumm",
-	sliderLocaleChanged: "Sprache geändert zu {locale}",
-	sliderItemsCount: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			"=0": "Keine Elemente",
-			one: "# Element",
-			other: "# Elemente"
-		}
+	{
+		name: "--war-slider-fill-hover-color",
+		category: "colour",
+		default: "var(--war-color-primary)",
+		description: "Active fill colour while hovered."
 	},
-	sliderHour: "1 Stunde",
-	sliderHours: "{count} Stunden",
-	sliderMinute: "1 Minute",
-	sliderMinutes: "{count} Minuten",
-	sliderSecond: "1 Sekunde",
-	sliderSeconds: "{count} Sekunden"
-}, s = {
-	sliderField: "شريط التمرير",
-	sliderReset: "إعادة التعيين إلى {value}",
-	sliderInvalidInput: "أدخل قيمة صالحة.",
-	sliderDisabled: "معطّل",
-	sliderReadOnly: "للقراءة فقط",
-	sliderDecrease: "إنقاص",
-	sliderIncrease: "زيادة",
-	sliderEmpty: "لم يتم تحديد قيمة",
-	sliderSelected: "محدّد",
-	sliderLoading: "جارٍ الحفظ…",
-	sliderRetry: "إعادة المحاولة",
-	sliderResetButton: "إعادة تعيين",
-	sliderMute: "كتم الصوت",
-	sliderUnmute: "إلغاء كتم الصوت",
-	sliderMuted: "مكتوم",
-	sliderLocaleChanged: "تم تغيير اللغة إلى {locale}",
-	sliderItemsCount: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			"=0": "لا توجد عناصر",
-			one: "عنصر واحد",
-			two: "عنصران",
-			few: "# عناصر",
-			many: "# عنصراً",
-			other: "# عنصر"
-		}
+	{
+		name: "--war-slider-fill-active-color",
+		category: "colour",
+		default: "var(--war-color-primary)",
+		description: "Active fill colour while pressed or dragging."
 	},
-	sliderHour: "ساعة واحدة",
-	sliderHours: "{count} ساعات",
-	sliderMinute: "دقيقة واحدة",
-	sliderMinutes: "{count} دقائق",
-	sliderSeconds: "{count} ثوانٍ",
-	sliderSecond: "ثانية واحدة"
-}, c = {
-	sliderField: "スライダー",
-	sliderReset: "{value} にリセット",
-	sliderInvalidInput: "有効な値を入力してください。",
-	sliderDisabled: "無効",
-	sliderReadOnly: "読み取り専用",
-	sliderDecrease: "減らす",
-	sliderIncrease: "増やす",
-	sliderEmpty: "値が選択されていません",
-	sliderSelected: "選択済み",
-	sliderLoading: "保存中…",
-	sliderRetry: "再試行",
-	sliderResetButton: "リセット",
-	sliderMute: "ミュート",
-	sliderUnmute: "ミュート解除",
-	sliderMuted: "ミュート中",
-	sliderLocaleChanged: "言語が {locale} に変更されました",
-	sliderItemsCount: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			"=0": "項目なし",
-			other: "# 件"
-		}
+	{
+		name: "--war-slider-thumb-color",
+		category: "colour",
+		default: "var(--war-color-surface)",
+		description: "Fill colour of the thumb."
 	},
-	sliderHour: "1 時間",
-	sliderHours: "{count} 時間",
-	sliderMinute: "1 分",
-	sliderMinutes: "{count} 分",
-	sliderSecond: "1 秒",
-	sliderSeconds: "{count} 秒"
-}, l = {
-	sliderField: "Suwak",
-	sliderReset: "Przywrócono {value}",
-	sliderInvalidInput: "Wprowadź prawidłową wartość.",
-	sliderDisabled: "Wyłączony",
-	sliderReadOnly: "Tylko do odczytu",
-	sliderDecrease: "Zmniejsz",
-	sliderIncrease: "Zwiększ",
-	sliderEmpty: "Nie wybrano wartości",
-	sliderSelected: "Wybrano",
-	sliderLoading: "Zapisywanie…",
-	sliderRetry: "Ponów",
-	sliderResetButton: "Resetuj",
-	sliderMute: "Wycisz",
-	sliderUnmute: "Wyłącz wyciszenie",
-	sliderMuted: "Wyciszony",
-	sliderLocaleChanged: "Zmieniono język na {locale}",
-	sliderItemsCount: {
-		type: "plural",
-		argument: "count",
-		variants: {
-			"=0": "Brak elementów",
-			one: "# element",
-			few: "# elementy",
-			many: "# elementów",
-			other: "# elementu"
-		}
+	{
+		name: "--war-slider-thumb-border",
+		category: "colour",
+		default: "var(--war-color-primary)",
+		description: "Border colour of the thumb."
 	},
-	sliderHour: "1 godzina",
-	sliderHours: "{count} godz.",
-	sliderMinute: "1 minuta",
-	sliderMinutes: "{count} min.",
-	sliderSecond: "1 sekunda",
-	sliderSeconds: "{count} sek."
-}, u = {
-	fr: () => Promise.resolve(a),
-	de: () => Promise.resolve(o),
-	ar: () => Promise.resolve(s),
-	ja: () => Promise.resolve(c),
-	pl: () => Promise.resolve(l)
-};
-function d(e) {
+	{
+		name: "--war-slider-focus-ring",
+		category: "colour",
+		default: "var(--war-color-focus-ring)",
+		description: "Focus ring colour when focused via keyboard."
+	},
+	{
+		name: "--war-slider-hover-ring",
+		category: "colour",
+		default: "color-mix(in srgb, var(--war-color-focus-ring) 20%, transparent)",
+		description: "Halo colour around the thumb on hover or press."
+	},
+	{
+		name: "--war-slider-bubble-bg",
+		category: "colour",
+		default: "var(--war-color-surface)",
+		description: "Background colour of the floating value tooltip bubble."
+	},
+	{
+		name: "--war-slider-bubble-text",
+		category: "colour",
+		default: "var(--war-color-on-surface)",
+		description: "Text colour of the floating value tooltip bubble."
+	},
+	{
+		name: "--war-slider-bubble-border",
+		category: "colour",
+		default: "var(--war-color-border)",
+		description: "Border colour of the floating value tooltip bubble."
+	},
+	{
+		name: "--war-slider-mark-color",
+		category: "colour",
+		default: "var(--war-color-neutral)",
+		description: "Tick and mark colour along the track."
+	},
+	{
+		name: "--war-slider-track-tint",
+		category: "colour",
+		default: "var(--war-color-primary)",
+		description: "Tint colour for the opacity track preset."
+	},
+	{
+		name: "--war-slider-label-color",
+		category: "colour",
+		default: "var(--war-color-on-surface)",
+		description: "Text colour of the slider label."
+	},
+	{
+		name: "--war-slider-value-color",
+		category: "colour",
+		default: "var(--war-color-secondary)",
+		description: "Text colour of the value readout."
+	},
+	{
+		name: "--war-slider-track-size",
+		category: "spacing",
+		default: "var(--war-space-sm)",
+		description: "Thickness of the track rail."
+	},
+	{
+		name: "--war-slider-thumb-size",
+		category: "spacing",
+		default: "var(--war-indicator-size-md)",
+		description: "Diameter of the slider thumb."
+	},
+	{
+		name: "--war-slider-gap",
+		category: "spacing",
+		default: "var(--war-space-xs)",
+		description: "Vertical gap between header, track, and auxiliary rows."
+	},
+	{
+		name: "--war-slider-padding-inline",
+		category: "spacing",
+		default: "0",
+		description: "Inline padding of the slider base container."
+	},
+	{
+		name: "--war-slider-vertical-size",
+		category: "spacing",
+		default: "180px",
+		description: "Block size of a vertical slider."
+	},
+	{
+		name: "--war-slider-arc-size",
+		category: "spacing",
+		default: "160px",
+		description: "Diameter of an arc or circular slider."
+	},
+	{
+		name: "--war-slider-track-radius",
+		category: "radius",
+		default: "var(--war-radius-full)",
+		description: "Corner radius of the track rail and fill."
+	},
+	{
+		name: "--war-slider-thumb-radius",
+		category: "radius",
+		default: "var(--war-radius-full)",
+		description: "Corner radius of the circular thumb."
+	},
+	{
+		name: "--war-slider-bubble-radius",
+		category: "radius",
+		default: "var(--war-radius-sm)",
+		description: "Corner radius of the floating tooltip bubble."
+	},
+	{
+		name: "--war-slider-track-border",
+		category: "border",
+		default: "none",
+		description: "Optional border shorthand around the track rail."
+	},
+	{
+		name: "--war-slider-border-width",
+		category: "border",
+		default: "var(--war-border-width)",
+		description: "Base border width for slider panels, buttons, and tooltips."
+	},
+	{
+		name: "--war-slider-thumb-border-width",
+		category: "border",
+		default: "calc(var(--war-border-width) * 2)",
+		description: "Border thickness of the slider thumb."
+	},
+	{
+		name: "--war-slider-font-family",
+		category: "typography",
+		default: "var(--war-font-family)",
+		description: "Font family used throughout the slider."
+	},
+	{
+		name: "--war-slider-font-size",
+		category: "typography",
+		default: "var(--war-font-size-sm)",
+		description: "Base font size for slider header and controls."
+	},
+	{
+		name: "--war-slider-label-font-weight",
+		category: "typography",
+		default: "var(--war-font-weight-semibold)",
+		description: "Font weight of the slider label."
+	},
+	{
+		name: "--war-slider-value-font-size",
+		category: "typography",
+		default: "var(--war-font-size-sm)",
+		description: "Font size of the value text."
+	},
+	{
+		name: "--war-slider-numeric",
+		category: "typography",
+		default: "tabular-nums",
+		description: "Numeric glyph style (`font-variant-numeric`)."
+	},
+	{
+		name: "--war-slider-thumb-shadow",
+		category: "elevation",
+		default: "var(--war-elevation-none)",
+		description: "Resting elevation shadow on the slider thumb."
+	},
+	{
+		name: "--war-slider-bubble-shadow",
+		category: "elevation",
+		default: "var(--war-elevation-sm)",
+		description: "Elevation shadow on the floating value bubble."
+	},
+	{
+		name: "--war-slider-popover-shadow",
+		category: "elevation",
+		default: "var(--war-elevation-md)",
+		description: "Elevation shadow on the floating popover dialog."
+	}
+], T = w, E = n, D = a, O = r, k = i, A = s;
+function j(e) {
+	return /^--[a-zA-Z0-9_-]+$/.test(e.trim());
+}
+function M(e) {
 	let t = e.trim();
-	if (!t.startsWith("{") || !t.endsWith("}")) return null;
-	let n = t.slice(1, -1), r = n.indexOf(",");
-	if (r === -1) return null;
-	let i = n.indexOf(",", r + 1);
-	if (i === -1) return null;
-	let a = n.slice(0, r).trim(), o = n.slice(r + 1, i).trim();
-	if (!a || o !== "plural" && o !== "select") return null;
-	let s = n.slice(i + 1), c = {}, l = 0;
-	for (; l < s.length;) {
-		for (; l < s.length && /\s/.test(s[l]);) l += 1;
-		if (l >= s.length) break;
-		let e = l;
-		for (; l < s.length && !/\s|\{/.test(s[l]);) l += 1;
-		let t = s.slice(e, l).trim();
-		for (; l < s.length && /\s/.test(s[l]);) l += 1;
-		if (!t || s[l] !== "{") return null;
-		l += 1;
-		let n = l, r = 1;
-		for (; l < s.length && r > 0;) s[l] === "{" ? r += 1 : s[l] === "}" && --r, l += 1;
-		if (r !== 0) return null;
-		let i = s.slice(n, l - 1);
-		c[t] = d(i) ?? i;
-	}
-	return Object.hasOwn(c, "other") ? {
-		type: o,
-		argument: a,
-		variants: c
-	} : null;
+	return !(!t || /[;{}]/.test(t) || /javascript:|expression\s*\(/i.test(t));
 }
-function f(e) {
-	if (typeof e == "string") {
-		let t = r(e);
-		if (t.length > 0) return t;
-		if (/^\s*\{[^,]+,\s*(plural|select)\s*,/i.test(e)) {
-			let t = d(e);
-			return t ? r(t) : ["Invalid ICU plural/select message"];
-		}
-		return [];
-	}
-	return r(e);
+function N(e, t = "light") {
+	let n = d[t]["on-surface"], r = d[t].surface;
+	return (o(e, n) ?? 0) >= (o(e, r) ?? 0) ? n : r;
 }
-function p(e, t = "en", r) {
-	let i = n(t);
-	if (typeof r == "function") try {
-		return r(e, i) || "other";
-	} catch {
-		return "other";
-	}
-	try {
-		return new Intl.PluralRules(i, r ?? void 0).select(e);
-	} catch {
-		return e === 1 ? "one" : "other";
-	}
-}
-function m(e, t, n, r, a) {
-	let o = a ? { numberingSystem: a } : {}, s = (e) => {
-		try {
-			return i(e, t, o);
-		} catch {
-			return String(e);
+function P(e) {
+	let t = u(e), n = {
+		...t.tokens,
+		"--war-slider-fill-color": t.tokens["--war-color-primary"] ?? "",
+		"--war-slider-thumb-border": t.tokens["--war-color-primary"] ?? "",
+		"--war-slider-focus-ring": t.tokens["--war-color-focus-ring"] ?? ""
+	};
+	return t.tokens["--war-radius-md"] && (n["--war-slider-track-radius"] = t.tokens["--war-radius-md"], n["--war-slider-bubble-radius"] = t.tokens["--war-radius-md"]), {
+		tokens: n,
+		contrast: t.contrast,
+		ok: t.ok,
+		css(e = ":root") {
+			if (!/^[\w\s.#:[\]="'>*-]+$/.test(e)) throw TypeError(`Invalid scope selector: ${e}`);
+			return `${e} {\n${Object.entries(n).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
 		}
 	};
-	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, t) => {
+}
+function ee(e = "light", t = ":root", n = {}) {
+	let r = n.components !== !1, i = n.contrast !== !1, a = c(e, t, {
+		components: !1,
+		contrast: !1
+	}), o = [];
+	if (r) for (let e of w) e.default && o.push(`  ${e.name}: ${e.default};`);
+	if (n.extraTokens) for (let [e, t] of Object.entries(n.extraTokens)) j(e) && M(t) && o.push(`  ${e}: ${t};`);
+	let s = a;
+	if (o.length > 0) {
+		let e = s.lastIndexOf("}");
+		e !== -1 && (s = `${s.slice(0, e)}${o.join("\n")}\n}\n`);
+	}
+	if (!i) return s;
+	let u = l(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`), d = (n.extraContrast ?? []).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`);
+	return `/* Contrast of the ${e} theme\n${[...u, ...d].join("\n")}\n */\n${s}`;
+}
+function te(e, t, n) {
+	return p(e, t, n);
+}
+function ne(e) {
+	let t = {
+		compact: "compact",
+		normal: "comfortable",
+		comfortable: "comfortable",
+		spacious: "spacious"
+	};
+	return f(e, (e) => {
+		let n = e.getAttribute("data-war-density") ?? e.getAttribute("data-density");
+		return n === null ? void 0 : t[n];
+	});
+}
+var re = class {
+	element;
+	options;
+	appliedTokens = /* @__PURE__ */ new Map();
+	portals = /* @__PURE__ */ new Set();
+	portalTokens = /* @__PURE__ */ new Map();
+	constructor(e = {}, t) {
+		let n = e.element?.ownerDocument ?? t ?? globalThis.document;
+		this.element = e.element ?? n.createElement("div"), this.options = { ...e }, this.apply();
+	}
+	update(e) {
+		this.options = {
+			...this.options,
+			...e
+		}, this.apply();
+	}
+	getAppliedTokens() {
+		return Object.fromEntries(this.appliedTokens.entries());
+	}
+	attachPortal(e) {
+		return this.portals.add(e), this.syncTarget(e, this.computeTargetState()), () => {
+			this.detachPortal(e);
+		};
+	}
+	detachPortal(e) {
+		this.portals.delete(e);
+		let t = this.portalTokens.get(e);
 		if (t) {
-			let r = Object.hasOwn(n, t) ? n[t] : void 0;
-			return r === void 0 ? e : typeof r == "number" && a ? s(r) : String(r);
+			for (let n of t.keys()) e.style.removeProperty(n);
+			this.portalTokens.delete(e);
 		}
-		let r = typeof n.count == "number" ? n.count : typeof n.raw == "number" ? n.raw : void 0;
-		return r === void 0 ? e : s(r);
-	});
-	let c = Object.hasOwn(n, e.argument) ? n[e.argument] : void 0;
-	if (e.type === "select") return m((c !== void 0 && Object.hasOwn(e.variants, String(c)) ? e.variants[String(c)] : void 0) ?? e.variants.other, t, n, r, a);
-	let l = typeof c == "number" && Number.isFinite(c) ? c : 0, u = `=${l}`, d = p(l, t, r), f = (Object.hasOwn(e.variants, u) ? e.variants[u] : void 0) ?? (Object.hasOwn(e.variants, d) ? e.variants[d] : void 0) ?? e.variants.other;
-	return f === void 0 ? s(l) : m(f, t, {
-		...n,
-		count: l
-	}, r, a);
-}
-function h(e, i = "en", a = {}, o, s) {
-	let c = n(i);
-	if (typeof e == "string") {
-		let n = /^\s*\{[^,]+,\s*(plural|select)\s*,/i.test(e) ? d(e) : null;
-		return n ? m(n, c, a, o, s) : !o && !s ? t(e, c, a) : m(e, c, a, o, s);
+		e.removeAttribute("data-war-theme"), e.removeAttribute("data-theme"), e.removeAttribute("data-war-density");
 	}
-	if (e && typeof e == "object") {
-		if (r(e).length === 0) return m(e, c, a, o, s);
-		let n = e.variants;
-		if (n && typeof n.other == "string") return t(n.other, c, a);
+	dispose() {
+		for (let e of [...this.portals]) this.detachPortal(e);
+		for (let e of this.appliedTokens.keys()) this.element.style.removeProperty(e);
+		this.appliedTokens.clear(), this.element.removeAttribute("data-war-theme"), this.element.removeAttribute("data-theme"), this.element.removeAttribute("data-war-density");
 	}
-	return "";
-}
-function g(e, t) {
-	try {
-		let r = Intl;
-		if (typeof r.Segmenter == "function") {
-			let i = new r.Segmenter(n(t), { granularity: "grapheme" });
-			return Array.from(i.segment(e), (e) => e.segment);
+	computeTargetState() {
+		let e = this.options.theme ?? "auto", t = {};
+		if (e !== "auto") {
+			let n = d[e], r = d.light;
+			for (let [i, a] of Object.entries(n)) (a !== r[i] || e !== "light") && (t[`--war-color-${i}`] = a);
 		}
-	} catch {}
-	return Array.from(e);
-}
-function _(e, t, n = "en") {
-	if (!e || !Number.isFinite(t) || t <= 0) return e;
-	let r = Math.max(3, Math.floor(t)), i = g(e, n);
-	if (i.length <= r) return e;
-	let a = r - 1, o = Math.ceil(a / 2), s = Math.floor(a / 2);
-	return `${i.slice(0, o).join("")}…${s > 0 ? i.slice(-s).join("") : ""}`;
-}
-function v(e, t = "en", n = 12) {
-	let r = e.trim();
-	if (!r) return e;
-	let i = Math.max(3, Math.floor(n)), a = g(r, t);
-	if (a.length <= i) return r;
-	let o = r.split(/\s+/).filter(Boolean);
-	if (o.length >= 2) {
-		let e = o.map((e, n) => n === o.length - 1 ? e : `${g(e, t)[0] ?? ""}.`).join(" ");
-		if (g(e, t).length <= i) return e;
-	}
-	return `${a.slice(0, i - 1).join("").trimEnd()}…`;
-}
-function y(e, t, r = "en", i) {
-	let a = n(r);
-	try {
-		return new Intl.Collator(a, i).compare(e, t);
-	} catch {
-		return e.localeCompare(t);
-	}
-}
-function b(e, t, r = "en", i) {
-	let a = n(r), o = [...e].sort((e, n) => y(t(e), t(n), a, i)), s = /* @__PURE__ */ new Map();
-	for (let e of o) {
-		let n = g(t(e).trim(), a)[0]?.toLocaleUpperCase(a) || "#", r = n;
-		for (let e of s.keys()) if (y(e, n, a, {
-			sensitivity: "base",
-			...i
-		}) === 0) {
-			r = e;
-			break;
+		if (this.options.brand) {
+			let e = P(this.options.brand);
+			for (let [n, r] of Object.entries(e.tokens)) t[n] = r;
 		}
-		let o = s.get(r);
-		o ? o.push(e) : s.set(r, [e]);
+		if (this.options.tokens) for (let [e, n] of Object.entries(this.options.tokens)) j(e) && M(n) && (t[e] = n.trim());
+		return {
+			theme: e,
+			density: this.options.density,
+			tokens: t
+		};
 	}
-	return Array.from(s.entries()).map(([e, t]) => ({
-		key: e,
-		items: t
-	}));
-}
-var x = {
-	a: "äá",
-	e: "ëé",
-	i: "ïí",
-	o: "öó",
-	u: "üú",
-	A: "Ä",
-	E: "Ë",
-	I: "Ï",
-	O: "Ö",
-	U: "Ü",
-	c: "ç",
-	n: "ñ",
-	s: "š",
-	y: "ÿ",
-	z: "ž"
+	syncTarget(e, t) {
+		let n = e === this.element ? this.appliedTokens : this.portalTokens.get(e) ?? (() => {
+			let t = /* @__PURE__ */ new Map();
+			return this.portalTokens.set(e, t), t;
+		})();
+		t.theme === "auto" ? (e.removeAttribute("data-war-theme"), e.removeAttribute("data-theme")) : (e.getAttribute("data-war-theme") !== t.theme && e.setAttribute("data-war-theme", t.theme), e.getAttribute("data-theme") !== t.theme && e.setAttribute("data-theme", t.theme)), t.density ? e.getAttribute("data-war-density") !== t.density && e.setAttribute("data-war-density", t.density) : e.removeAttribute("data-war-density");
+		for (let r of [...n.keys()]) r in t.tokens || (e.style.removeProperty(r), n.delete(r));
+		for (let [r, i] of Object.entries(t.tokens)) n.get(r) !== i && (e.style.setProperty(r, i), n.set(r, i));
+	}
+	apply() {
+		let e = this.computeTargetState();
+		this.syncTarget(this.element, e);
+		for (let t of this.portals) this.syncTarget(t, e);
+	}
 };
-function S(e, t = {}) {
-	if (!e) return e;
-	let { expand: n = !0, accent: r = !0, markUntranslated: i = !0, translated: a = !1 } = t, o = e.replace(/(\{[\w-]+\})|([^{]+)/g, (e, t) => {
-		if (t) return t;
-		if (!r && !n) return e;
-		let i = "";
-		for (let t of e) r && Object.hasOwn(x, t) ? i += x[t] : i += t;
-		if (n) {
-			let t = Math.max(2, Math.ceil(e.trim().length * .25));
-			e.trim().length > 0 && (i = `${i}${"~".repeat(Math.min(6, t))}`);
-		}
-		return i;
-	});
-	return i && !a ? `[!! ${o} !!]` : `[${o}]`;
+function ie(e = {}, t) {
+	return new re(e, t);
 }
-function C(e = "en") {
-	let t = n(e);
-	try {
-		let e = new Intl.Locale(t), n = e.getWeekInfo?.() ?? e.weekInfo;
-		if (n && typeof n.firstDay == "number") return n.firstDay;
-	} catch {}
-	let r = new Intl.Locale(t).maximize().region ?? "";
-	return [
-		"SA",
-		"AE",
-		"EG",
-		"KW",
-		"QA",
-		"OM",
-		"BH",
-		"JO",
-		"SY",
-		"IQ"
-	].includes(r) ? 6 : [
-		"US",
-		"CA",
-		"JP",
-		"IL",
-		"BR",
-		"MX",
-		"TW",
-		"HK",
-		"PH",
-		"CO"
-	].includes(r) ? 7 : 1;
-}
-function w(e, t) {
-	if (e !== "auto") return e;
-	let r = new Intl.Locale(n(t)).maximize().region ?? "";
-	return r === "US" || r === "LR" || r === "MM" ? "us" : r === "GB" ? "uk" : "metric";
-}
-var T = [
-	{
-		metric: "kilometer",
-		imperial: "mile",
-		toImperial: (e) => e * .621371,
-		toMetric: (e) => e / .621371
-	},
-	{
-		metric: "meter",
-		imperial: "foot",
-		toImperial: (e) => e * 3.28084,
-		toMetric: (e) => e / 3.28084
-	},
-	{
-		metric: "centimeter",
-		imperial: "inch",
-		toImperial: (e) => e * .393701,
-		toMetric: (e) => e / .393701
-	},
-	{
-		metric: "kilogram",
-		imperial: "pound",
-		toImperial: (e) => e * 2.20462,
-		toMetric: (e) => e / 2.20462
-	},
-	{
-		metric: "gram",
-		imperial: "ounce",
-		toImperial: (e) => e * .035274,
-		toMetric: (e) => e / .035274
-	},
-	{
-		metric: "liter",
-		imperial: "gallon",
-		toImperial: (e) => e * .264172,
-		toMetric: (e) => e / .264172
-	},
-	{
-		metric: "milliliter",
-		imperial: "fluid-ounce",
-		toImperial: (e) => e * .033814,
-		toMetric: (e) => e / .033814
-	},
-	{
-		metric: "celsius",
-		imperial: "fahrenheit",
-		toImperial: (e) => e * 9 / 5 + 32,
-		toMetric: (e) => (e - 32) * 5 / 9
-	},
-	{
-		metric: "kilometer-per-hour",
-		imperial: "mile-per-hour",
-		toImperial: (e) => e * .621371,
-		toMetric: (e) => e / .621371
-	}
-];
-function ee(e, t, n) {
-	let r = t.trim();
-	if (!r || n === "auto") return {
-		value: e,
-		unit: r,
-		converted: !1,
-		originalUnit: r
-	};
-	let i = n === "imperial" || n === "us", a = n === "metric", o = T.find((e) => e.metric === r || e.imperial === r);
-	return o ? i && r === o.metric || n === "uk" && r === o.metric && o.metric === "kilometer" ? {
-		value: o.toImperial(e),
-		unit: o.imperial,
-		converted: !0,
-		originalUnit: r
-	} : a && r === o.imperial ? {
-		value: o.toMetric(e),
-		unit: o.metric,
-		converted: !0,
-		originalUnit: r
-	} : {
-		value: e,
-		unit: r,
-		converted: !1,
-		originalUnit: r
-	} : {
-		value: e,
-		unit: r,
-		converted: !1,
-		originalUnit: r
-	};
+function ae() {
+	return m();
 }
 // packages/components/dist/components/slider/slider-reliability.js
-var E = 16, D = [
+var oe = 16, se = [
 	{
 		area: "Intl formatting & whitespace",
 		difference: "ICU data across V8, SpiderMonkey, and JavaScriptCore may emit U+202F narrow no-break spaces or slightly different compact suffixes.",
@@ -514,7 +430,7 @@ var E = 16, D = [
 		difference: "Subpixel rounding of `getBoundingClientRect()` differs slightly across DPR/zoom levels and rendering engines.",
 		mitigation: "Step snapping and `precision` rounding ensure logical values remain identical across engines."
 	}
-], O = [
+], ce = [
 	{
 		id: "default",
 		label: "Default",
@@ -694,7 +610,7 @@ var E = 16, D = [
 		}
 	}
 ];
-function k(e) {
+function le(e) {
 	if (!e || !Array.isArray(e) || e.length === 0) return {
 		validValues: [],
 		invalidCount: 0,
@@ -713,11 +629,11 @@ function k(e) {
 		partial: r > 0 && n.length > 0
 	};
 }
-function A(e, t) {
+function F(e, t) {
 	let n = e === "aggregate" ? "Bucket means preserve overall distribution shape; narrow single-bin spikes are averaged." : e === "min-max" ? "Bucket min/max pairs preserve extreme peaks and troughs while bounding DOM elements." : e === "uniform" ? "Uniform stride sampling preserves endpoints and spacing; intermediate points between strides are omitted." : "All points are rendered without downsampling.";
 	return t ? `${n} Windowing restricts the rendered range to the region surrounding the current value.` : n;
 }
-function j(e, t, n = "auto", r = {}) {
+function ue(e, t, n = "auto", r = {}) {
 	if (!e || !Array.isArray(e) || e.length === 0) return {
 		values: [],
 		summary: {
@@ -748,7 +664,7 @@ function j(e, t, n = "auto", r = {}) {
 				windowed: !1,
 				windowStart: 0,
 				windowEnd: a,
-				accuracyNote: A(s, !1)
+				accuracyNote: F(s, !1)
 			}
 		};
 	}
@@ -770,7 +686,7 @@ function j(e, t, n = "auto", r = {}) {
 				windowed: !0,
 				windowStart: c,
 				windowEnd: l,
-				accuracyNote: A(s, !0)
+				accuracyNote: F(s, !0)
 			}
 		};
 	}
@@ -809,11 +725,11 @@ function j(e, t, n = "auto", r = {}) {
 			windowed: !1,
 			windowStart: 0,
 			windowEnd: a,
-			accuracyNote: A(s, !1)
+			accuracyNote: F(s, !1)
 		}
 	};
 }
-function M(e, t, n = "auto", r = {}) {
+function de(e, t, n = "auto", r = {}) {
 	let i = e.length, a = Number.isFinite(t) && t >= 2 ? Math.floor(t) : 200, o = n === "auto" ? "uniform" : n;
 	if (o === "none" || i <= a) return {
 		items: [...e],
@@ -825,7 +741,7 @@ function M(e, t, n = "auto", r = {}) {
 			windowed: !1,
 			windowStart: 0,
 			windowEnd: i,
-			accuracyNote: A(o, !1)
+			accuracyNote: F(o, !1)
 		}
 	};
 	let s = 0;
@@ -850,7 +766,7 @@ function M(e, t, n = "auto", r = {}) {
 				windowed: !0,
 				windowStart: n,
 				windowEnd: r,
-				accuracyNote: A(o, !0)
+				accuracyNote: F(o, !0)
 			}
 		};
 	}
@@ -874,70 +790,70 @@ function M(e, t, n = "auto", r = {}) {
 			windowed: !1,
 			windowStart: 0,
 			windowEnd: i,
-			accuracyNote: A(o, !1)
+			accuracyNote: F(o, !1)
 		}
 	};
 }
-var N = /* @__PURE__ */ new Map(), P = /* @__PURE__ */ new Map(), te = 128;
-function F(e, t) {
-	let n = `${e}|${t ? JSON.stringify(t) : ""}`, r = N.get(n);
+var I = /* @__PURE__ */ new Map(), L = /* @__PURE__ */ new Map(), fe = 128;
+function pe(e, t) {
+	let n = `${e}|${t ? JSON.stringify(t) : ""}`, r = I.get(n);
 	if (!r) {
-		if (N.size >= te) {
-			let e = N.keys().next().value;
-			e !== void 0 && N.delete(e);
+		if (I.size >= fe) {
+			let e = I.keys().next().value;
+			e !== void 0 && I.delete(e);
 		}
-		r = new Intl.NumberFormat(e, t), N.set(n, r);
+		r = new Intl.NumberFormat(e, t), I.set(n, r);
 	}
 	return r;
 }
-function I(e, t) {
-	let n = `${e}|${t ? JSON.stringify(t) : ""}`, r = P.get(n);
+function R(e, t) {
+	let n = `${e}|${t ? JSON.stringify(t) : ""}`, r = L.get(n);
 	if (!r) {
-		if (P.size >= te) {
-			let e = P.keys().next().value;
-			e !== void 0 && P.delete(e);
+		if (L.size >= fe) {
+			let e = L.keys().next().value;
+			e !== void 0 && L.delete(e);
 		}
-		r = new Intl.DateTimeFormat(e, t), P.set(n, r);
+		r = new Intl.DateTimeFormat(e, t), L.set(n, r);
 	}
 	return r;
 }
-function ne() {
-	N.clear(), P.clear();
+function me() {
+	I.clear(), L.clear();
 }
-var L = /* @__PURE__ */ new Map(), R = null, z = 0, B = /* @__PURE__ */ new Map(), V = null, H = 0;
-function re(e, t) {
-	return typeof ResizeObserver > "u" ? () => {} : (R || (R = new ResizeObserver((e) => {
+var z = /* @__PURE__ */ new Map(), B = null, V = 0, H = /* @__PURE__ */ new Map(), U = null, he = 0;
+function ge(e, t) {
+	return typeof ResizeObserver > "u" ? () => {} : (B || (B = new ResizeObserver((e) => {
 		for (let t of e) {
-			let e = L.get(t.target);
+			let e = z.get(t.target);
 			e && e(t);
 		}
-	}), z += 1), L.set(e, t), R.observe(e), () => {
-		L.delete(e), R?.unobserve(e), L.size === 0 && R && (R.disconnect(), R = null);
+	}), V += 1), z.set(e, t), B.observe(e), () => {
+		z.delete(e), B?.unobserve(e), z.size === 0 && B && (B.disconnect(), B = null);
 	});
 }
-function ie(e, t) {
-	return typeof IntersectionObserver > "u" ? (t(!0), () => {}) : (V || (V = new IntersectionObserver((e) => {
+function _e(e, t) {
+	return typeof IntersectionObserver > "u" ? (t(!0), () => {}) : (U || (U = new IntersectionObserver((e) => {
 		for (let t of e) {
-			let e = B.get(t.target);
+			let e = H.get(t.target);
 			e && e(t.isIntersecting);
 		}
-	}), H += 1), B.set(e, t), V.observe(e), () => {
-		B.delete(e), V?.unobserve(e), B.size === 0 && V && (V.disconnect(), V = null);
+	}), he += 1), H.set(e, t), U.observe(e), () => {
+		H.delete(e), U?.unobserve(e), H.size === 0 && U && (U.disconnect(), U = null);
 	});
 }
-function ae() {
+function ve() {
 	return {
-		resizeObserversCreated: z,
-		resizeObservedElements: L.size,
-		intersectionObserversCreated: H,
-		intersectionObservedElements: B.size,
-		sharedFormatterCacheSize: N.size + P.size
+		resizeObserversCreated: V,
+		resizeObservedElements: z.size,
+		intersectionObserversCreated: he,
+		intersectionObservedElements: H.size,
+		sharedFormatterCacheSize: I.size + L.size
 	};
 }
-function oe() {
-	R?.disconnect(), R = null, L.clear(), z = 0, V?.disconnect(), V = null, B.clear(), H = 0;
+function ye() {
+	B?.disconnect(), B = null, z.clear(), V = 0, U?.disconnect(), U = null, H.clear(), he = 0;
 }
-function se(e = 17e11) {
+function be(e = 17e11) {
 	let t = Number.isFinite(e) ? e : 0, n = 1, r = /* @__PURE__ */ new Map(), i = () => {
 		let e = 0;
 		for (;;) {
@@ -996,13 +912,13 @@ function se(e = 17e11) {
 		}
 	};
 }
-function ce(e) {
+function xe(e) {
 	let t = 0x811c9dc5;
 	for (let n = 0; n < e.length; n += 1) t ^= e.charCodeAt(n), t = Math.imul(t, 16777619);
 	return t >>> 0;
 }
-function le(e, t = 0, n = 100, r = 1) {
-	let i = String(e ?? "default-seed"), a = ce(i) || 1, o = () => (a ^= a << 13, a ^= a >>> 17, a ^= a << 5, (a >>> 0) / 4294967296), s = Number.isFinite(t) ? t : 0, c = Number.isFinite(n) && n > s ? n : s + 100, l = Number.isFinite(r) && r > 0 ? r : 1, u = s, d = 0, f = [];
+function Se(e, t = 0, n = 100, r = 1) {
+	let i = String(e ?? "default-seed"), a = xe(i) || 1, o = () => (a ^= a << 13, a ^= a >>> 17, a ^= a << 5, (a >>> 0) / 4294967296), s = Number.isFinite(t) ? t : 0, c = Number.isFinite(n) && n > s ? n : s + 100, l = Number.isFinite(r) && r > 0 ? r : 1, u = s, d = 0, f = [];
 	for (let e = 0; e < 12; e += 1) {
 		let t = s + o() * (c - s), n = s + Math.round((t - s) / l) * l;
 		u = Math.min(c, Math.max(s, n)), Number.isFinite(u) || (f.push(`Step ${e}: non-finite value`), u = s), d = d * 31 + Math.round(u * 1e3) >>> 0;
@@ -1015,17 +931,482 @@ function le(e, t = 0, n = 100, r = 1) {
 		anomalies: f
 	};
 }
-async function ue(e, t) {
+async function Ce(e, t) {
 	if (typeof t == "function") return await t(e);
 	switch (e) {
 		case "zoom":
-		case "export": return await import("./warui-dist.mjs").then((e) => e.Pr);
-		case "editor": return await import("./warui-slider-theme.mjs").then((e) => e.S);
-		case "diagnostics": return await import("./warui-dist.mjs").then((e) => e.Wr);
+		case "export": return await import("./warui-dist.mjs").then((e) => e.Lc);
+		case "editor": return y;
+		case "diagnostics": return await import("./warui-dist.mjs").then((e) => e.qc);
 	}
 }
+// packages/components/dist/components/slider/slider-i18n.js
+var we = {
+	sliderField: "Curseur",
+	sliderReset: "Réinitialisé à {value}",
+	sliderInvalidInput: "Saisissez une valeur valide.",
+	sliderDisabled: "Désactivé",
+	sliderReadOnly: "Lecture seule",
+	sliderDecrease: "Diminuer",
+	sliderIncrease: "Augmenter",
+	sliderEmpty: "Aucune valeur sélectionnée",
+	sliderSelected: "Sélectionné",
+	sliderLoading: "Enregistrement…",
+	sliderRetry: "Réessayer",
+	sliderResetButton: "Réinitialiser",
+	sliderMute: "Couper le son",
+	sliderUnmute: "Activer le son",
+	sliderMuted: "Muet",
+	sliderLocaleChanged: "Langue changée en {locale}",
+	sliderItemsCount: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			"=0": "Aucun élément",
+			one: "# élément",
+			other: "# éléments"
+		}
+	},
+	sliderHours: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			one: "# heure",
+			other: "# heures"
+		}
+	},
+	sliderMinutes: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			one: "# minute",
+			other: "# minutes"
+		}
+	},
+	sliderSeconds: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			one: "# seconde",
+			other: "# secondes"
+		}
+	},
+	sliderHour: "1 heure",
+	sliderMinute: "1 minute",
+	sliderSecond: "1 seconde"
+}, Te = {
+	sliderField: "Schieberegler",
+	sliderReset: "Zurückgesetzt auf {value}",
+	sliderInvalidInput: "Geben Sie einen gültigen Wert ein.",
+	sliderDisabled: "Deaktiviert",
+	sliderReadOnly: "Schreibgeschützt",
+	sliderDecrease: "Verringern",
+	sliderIncrease: "Erhöhen",
+	sliderEmpty: "Kein Wert ausgewählt",
+	sliderSelected: "Ausgewählt",
+	sliderLoading: "Speichern…",
+	sliderRetry: "Erneut versuchen",
+	sliderResetButton: "Zurücksetzen",
+	sliderMute: "Stummschalten",
+	sliderUnmute: "Ton einschalten",
+	sliderMuted: "Stumm",
+	sliderLocaleChanged: "Sprache geändert zu {locale}",
+	sliderItemsCount: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			"=0": "Keine Elemente",
+			one: "# Element",
+			other: "# Elemente"
+		}
+	},
+	sliderHour: "1 Stunde",
+	sliderHours: "{count} Stunden",
+	sliderMinute: "1 Minute",
+	sliderMinutes: "{count} Minuten",
+	sliderSecond: "1 Sekunde",
+	sliderSeconds: "{count} Sekunden"
+}, Ee = {
+	sliderField: "شريط التمرير",
+	sliderReset: "إعادة التعيين إلى {value}",
+	sliderInvalidInput: "أدخل قيمة صالحة.",
+	sliderDisabled: "معطّل",
+	sliderReadOnly: "للقراءة فقط",
+	sliderDecrease: "إنقاص",
+	sliderIncrease: "زيادة",
+	sliderEmpty: "لم يتم تحديد قيمة",
+	sliderSelected: "محدّد",
+	sliderLoading: "جارٍ الحفظ…",
+	sliderRetry: "إعادة المحاولة",
+	sliderResetButton: "إعادة تعيين",
+	sliderMute: "كتم الصوت",
+	sliderUnmute: "إلغاء كتم الصوت",
+	sliderMuted: "مكتوم",
+	sliderLocaleChanged: "تم تغيير اللغة إلى {locale}",
+	sliderItemsCount: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			"=0": "لا توجد عناصر",
+			one: "عنصر واحد",
+			two: "عنصران",
+			few: "# عناصر",
+			many: "# عنصراً",
+			other: "# عنصر"
+		}
+	},
+	sliderHour: "ساعة واحدة",
+	sliderHours: "{count} ساعات",
+	sliderMinute: "دقيقة واحدة",
+	sliderMinutes: "{count} دقائق",
+	sliderSeconds: "{count} ثوانٍ",
+	sliderSecond: "ثانية واحدة"
+}, De = {
+	sliderField: "スライダー",
+	sliderReset: "{value} にリセット",
+	sliderInvalidInput: "有効な値を入力してください。",
+	sliderDisabled: "無効",
+	sliderReadOnly: "読み取り専用",
+	sliderDecrease: "減らす",
+	sliderIncrease: "増やす",
+	sliderEmpty: "値が選択されていません",
+	sliderSelected: "選択済み",
+	sliderLoading: "保存中…",
+	sliderRetry: "再試行",
+	sliderResetButton: "リセット",
+	sliderMute: "ミュート",
+	sliderUnmute: "ミュート解除",
+	sliderMuted: "ミュート中",
+	sliderLocaleChanged: "言語が {locale} に変更されました",
+	sliderItemsCount: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			"=0": "項目なし",
+			other: "# 件"
+		}
+	},
+	sliderHour: "1 時間",
+	sliderHours: "{count} 時間",
+	sliderMinute: "1 分",
+	sliderMinutes: "{count} 分",
+	sliderSecond: "1 秒",
+	sliderSeconds: "{count} 秒"
+}, Oe = {
+	sliderField: "Suwak",
+	sliderReset: "Przywrócono {value}",
+	sliderInvalidInput: "Wprowadź prawidłową wartość.",
+	sliderDisabled: "Wyłączony",
+	sliderReadOnly: "Tylko do odczytu",
+	sliderDecrease: "Zmniejsz",
+	sliderIncrease: "Zwiększ",
+	sliderEmpty: "Nie wybrano wartości",
+	sliderSelected: "Wybrano",
+	sliderLoading: "Zapisywanie…",
+	sliderRetry: "Ponów",
+	sliderResetButton: "Resetuj",
+	sliderMute: "Wycisz",
+	sliderUnmute: "Wyłącz wyciszenie",
+	sliderMuted: "Wyciszony",
+	sliderLocaleChanged: "Zmieniono język na {locale}",
+	sliderItemsCount: {
+		type: "plural",
+		argument: "count",
+		variants: {
+			"=0": "Brak elementów",
+			one: "# element",
+			few: "# elementy",
+			many: "# elementów",
+			other: "# elementu"
+		}
+	},
+	sliderHour: "1 godzina",
+	sliderHours: "{count} godz.",
+	sliderMinute: "1 minuta",
+	sliderMinutes: "{count} min.",
+	sliderSecond: "1 sekunda",
+	sliderSeconds: "{count} sek."
+}, ke = {
+	fr: () => Promise.resolve(we),
+	de: () => Promise.resolve(Te),
+	ar: () => Promise.resolve(Ee),
+	ja: () => Promise.resolve(De),
+	pl: () => Promise.resolve(Oe)
+};
+function W(e) {
+	let t = e.trim();
+	if (!t.startsWith("{") || !t.endsWith("}")) return null;
+	let n = t.slice(1, -1), r = n.indexOf(",");
+	if (r === -1) return null;
+	let i = n.indexOf(",", r + 1);
+	if (i === -1) return null;
+	let a = n.slice(0, r).trim(), o = n.slice(r + 1, i).trim();
+	if (!a || o !== "plural" && o !== "select") return null;
+	let s = n.slice(i + 1), c = {}, l = 0;
+	for (; l < s.length;) {
+		for (; l < s.length && /\s/.test(s[l]);) l += 1;
+		if (l >= s.length) break;
+		let e = l;
+		for (; l < s.length && !/\s|\{/.test(s[l]);) l += 1;
+		let t = s.slice(e, l).trim();
+		for (; l < s.length && /\s/.test(s[l]);) l += 1;
+		if (!t || s[l] !== "{") return null;
+		l += 1;
+		let n = l, r = 1;
+		for (; l < s.length && r > 0;) s[l] === "{" ? r += 1 : s[l] === "}" && --r, l += 1;
+		if (r !== 0) return null;
+		let i = s.slice(n, l - 1);
+		c[t] = W(i) ?? i;
+	}
+	return Object.hasOwn(c, "other") ? {
+		type: o,
+		argument: a,
+		variants: c
+	} : null;
+}
+function Ae(e) {
+	if (typeof e == "string") {
+		let t = g(e);
+		if (t.length > 0) return t;
+		if (/^\s*\{[^,]+,\s*(plural|select)\s*,/i.test(e)) {
+			let t = W(e);
+			return t ? g(t) : ["Invalid ICU plural/select message"];
+		}
+		return [];
+	}
+	return g(e);
+}
+function je(e, t = "en", n) {
+	let r = v(t);
+	if (typeof n == "function") try {
+		return n(e, r) || "other";
+	} catch {
+		return "other";
+	}
+	try {
+		return new Intl.PluralRules(r, n ?? void 0).select(e);
+	} catch {
+		return e === 1 ? "one" : "other";
+	}
+}
+function G(e, t, n, r, i) {
+	let a = i ? { numberingSystem: i } : {}, o = (e) => {
+		try {
+			return _(e, t, a);
+		} catch {
+			return String(e);
+		}
+	};
+	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, t) => {
+		if (t) {
+			let r = Object.hasOwn(n, t) ? n[t] : void 0;
+			return r === void 0 ? e : typeof r == "number" && i ? o(r) : String(r);
+		}
+		let r = typeof n.count == "number" ? n.count : typeof n.raw == "number" ? n.raw : void 0;
+		return r === void 0 ? e : o(r);
+	});
+	let s = Object.hasOwn(n, e.argument) ? n[e.argument] : void 0;
+	if (e.type === "select") return G((s !== void 0 && Object.hasOwn(e.variants, String(s)) ? e.variants[String(s)] : void 0) ?? e.variants.other, t, n, r, i);
+	let c = typeof s == "number" && Number.isFinite(s) ? s : 0, l = `=${c}`, u = je(c, t, r), d = (Object.hasOwn(e.variants, l) ? e.variants[l] : void 0) ?? (Object.hasOwn(e.variants, u) ? e.variants[u] : void 0) ?? e.variants.other;
+	return d === void 0 ? o(c) : G(d, t, {
+		...n,
+		count: c
+	}, r, i);
+}
+function Me(e, t = "en", n = {}, r, i) {
+	let a = v(t);
+	if (typeof e == "string") {
+		let t = /^\s*\{[^,]+,\s*(plural|select)\s*,/i.test(e) ? W(e) : null;
+		return t ? G(t, a, n, r, i) : !r && !i ? h(e, a, n) : G(e, a, n, r, i);
+	}
+	if (e && typeof e == "object") {
+		if (g(e).length === 0) return G(e, a, n, r, i);
+		let t = e.variants;
+		if (t && typeof t.other == "string") return h(t.other, a, n);
+	}
+	return "";
+}
+function K(e, t) {
+	try {
+		let n = Intl;
+		if (typeof n.Segmenter == "function") {
+			let r = new n.Segmenter(v(t), { granularity: "grapheme" });
+			return Array.from(r.segment(e), (e) => e.segment);
+		}
+	} catch {}
+	return Array.from(e);
+}
+function Ne(e, t, n = "en") {
+	if (!e || !Number.isFinite(t) || t <= 0) return e;
+	let r = Math.max(3, Math.floor(t)), i = K(e, n);
+	if (i.length <= r) return e;
+	let a = r - 1, o = Math.ceil(a / 2), s = Math.floor(a / 2);
+	return `${i.slice(0, o).join("")}…${s > 0 ? i.slice(-s).join("") : ""}`;
+}
+function Pe(e, t = "en", n = 12) {
+	let r = e.trim();
+	if (!r) return e;
+	let i = Math.max(3, Math.floor(n)), a = K(r, t);
+	if (a.length <= i) return r;
+	let o = r.split(/\s+/).filter(Boolean);
+	if (o.length >= 2) {
+		let e = o.map((e, n) => n === o.length - 1 ? e : `${K(e, t)[0] ?? ""}.`).join(" ");
+		if (K(e, t).length <= i) return e;
+	}
+	return `${a.slice(0, i - 1).join("").trimEnd()}…`;
+}
+function Fe(e, t, n = "en", r) {
+	let i = v(n);
+	try {
+		return new Intl.Collator(i, r).compare(e, t);
+	} catch {
+		return e.localeCompare(t);
+	}
+}
+function Ie(e, t, n = "en", r) {
+	let i = v(n), a = [...e].sort((e, n) => Fe(t(e), t(n), i, r)), o = /* @__PURE__ */ new Map();
+	for (let e of a) {
+		let n = K(t(e).trim(), i)[0]?.toLocaleUpperCase(i) || "#", a = n;
+		for (let e of o.keys()) if (Fe(e, n, i, {
+			sensitivity: "base",
+			...r
+		}) === 0) {
+			a = e;
+			break;
+		}
+		let s = o.get(a);
+		s ? s.push(e) : o.set(a, [e]);
+	}
+	return Array.from(o.entries()).map(([e, t]) => ({
+		key: e,
+		items: t
+	}));
+}
+function Le(e = "en") {
+	let t = v(e);
+	try {
+		let e = new Intl.Locale(t), n = e.getWeekInfo?.() ?? e.weekInfo;
+		if (n && typeof n.firstDay == "number") return n.firstDay;
+	} catch {}
+	let n = new Intl.Locale(t).maximize().region ?? "";
+	return [
+		"SA",
+		"AE",
+		"EG",
+		"KW",
+		"QA",
+		"OM",
+		"BH",
+		"JO",
+		"SY",
+		"IQ"
+	].includes(n) ? 6 : [
+		"US",
+		"CA",
+		"JP",
+		"IL",
+		"BR",
+		"MX",
+		"TW",
+		"HK",
+		"PH",
+		"CO"
+	].includes(n) ? 7 : 1;
+}
+function Re(e, t) {
+	if (e !== "auto") return e;
+	let n = new Intl.Locale(v(t)).maximize().region ?? "";
+	return n === "US" || n === "LR" || n === "MM" ? "us" : n === "GB" ? "uk" : "metric";
+}
+var ze = [
+	{
+		metric: "kilometer",
+		imperial: "mile",
+		toImperial: (e) => e * .621371,
+		toMetric: (e) => e / .621371
+	},
+	{
+		metric: "meter",
+		imperial: "foot",
+		toImperial: (e) => e * 3.28084,
+		toMetric: (e) => e / 3.28084
+	},
+	{
+		metric: "centimeter",
+		imperial: "inch",
+		toImperial: (e) => e * .393701,
+		toMetric: (e) => e / .393701
+	},
+	{
+		metric: "kilogram",
+		imperial: "pound",
+		toImperial: (e) => e * 2.20462,
+		toMetric: (e) => e / 2.20462
+	},
+	{
+		metric: "gram",
+		imperial: "ounce",
+		toImperial: (e) => e * .035274,
+		toMetric: (e) => e / .035274
+	},
+	{
+		metric: "liter",
+		imperial: "gallon",
+		toImperial: (e) => e * .264172,
+		toMetric: (e) => e / .264172
+	},
+	{
+		metric: "milliliter",
+		imperial: "fluid-ounce",
+		toImperial: (e) => e * .033814,
+		toMetric: (e) => e / .033814
+	},
+	{
+		metric: "celsius",
+		imperial: "fahrenheit",
+		toImperial: (e) => e * 9 / 5 + 32,
+		toMetric: (e) => (e - 32) * 5 / 9
+	},
+	{
+		metric: "kilometer-per-hour",
+		imperial: "mile-per-hour",
+		toImperial: (e) => e * .621371,
+		toMetric: (e) => e / .621371
+	}
+];
+function Be(e, t, n) {
+	let r = t.trim();
+	if (!r || n === "auto") return {
+		value: e,
+		unit: r,
+		converted: !1,
+		originalUnit: r
+	};
+	let i = n === "imperial" || n === "us", a = n === "metric", o = ze.find((e) => e.metric === r || e.imperial === r);
+	return o ? i && r === o.metric || n === "uk" && r === o.metric && o.metric === "kilometer" ? {
+		value: o.toImperial(e),
+		unit: o.imperial,
+		converted: !0,
+		originalUnit: r
+	} : a && r === o.imperial ? {
+		value: o.toMetric(e),
+		unit: o.metric,
+		converted: !0,
+		originalUnit: r
+	} : {
+		value: e,
+		unit: r,
+		converted: !1,
+		originalUnit: r
+	} : {
+		value: e,
+		unit: r,
+		converted: !1,
+		originalUnit: r
+	};
+}
 // packages/components/dist/components/slider/slider-model.js
-var de = {
+var Ve = {
 	fromAttribute: (e) => {
 		if (e === null) return null;
 		let t = e.trim().toLowerCase();
@@ -1035,11 +1416,8 @@ var de = {
 		return Number.isFinite(n) && n > 0 ? n : null;
 	},
 	toAttribute: (e) => e === null || e === !1 ? null : e === !0 ? "" : String(e)
-}, fe = {
-	fromAttribute: (e) => e === null || e.trim().toLowerCase() !== "false",
-	toAttribute: (e) => e ? null : "false"
-}, U = 864e5, pe = Date.UTC(2025, 0, 1), me = Date.UTC(2025, 11, 31);
-function he(e, t = "label", n = "value") {
+}, q = 864e5, He = Date.UTC(2025, 0, 1), Ue = Date.UTC(2025, 11, 31);
+function We(e, t = "label", n = "value") {
 	return !Array.isArray(e) || e.length === 0 ? [] : e.map((e, r) => {
 		if (typeof e == "string" || typeof e == "number") return {
 			index: r,
@@ -1054,7 +1432,7 @@ function he(e, t = "label", n = "value") {
 		};
 	});
 }
-function W(e) {
+function Ge(e) {
 	if (!Number.isFinite(e)) return 0;
 	let t = String(e).toLowerCase(), n = t.indexOf("e");
 	if (n !== -1) {
@@ -1064,12 +1442,12 @@ function W(e) {
 	let r = t.indexOf(".");
 	return r === -1 ? 0 : t.length - r - 1;
 }
-function G(t, n) {
-	if (t == null) return null;
+function J(e, n) {
+	if (e == null) return null;
 	if (n === "number") {
-		if (typeof t == "number") return Number.isFinite(t) ? t : null;
-		if (typeof t == "string") {
-			let n = e(t).replace(/\u2212/g, "-").replace(/\u066B/g, ".").trim();
+		if (typeof e == "number") return Number.isFinite(e) ? e : null;
+		if (typeof e == "string") {
+			let n = t(e).replace(/\u2212/g, "-").replace(/\u066B/g, ".").trim();
 			if (!n) return null;
 			let r = Number(n);
 			return Number.isFinite(r) ? r : null;
@@ -1077,13 +1455,13 @@ function G(t, n) {
 		return null;
 	}
 	if (n === "date") {
-		if (t instanceof Date) {
-			let e = t.getTime();
-			return Number.isFinite(e) ? e : null;
+		if (e instanceof Date) {
+			let t = e.getTime();
+			return Number.isFinite(t) ? t : null;
 		}
-		if (typeof t == "number") return Number.isFinite(t) ? t : null;
-		if (typeof t == "string") {
-			let n = e(t).trim();
+		if (typeof e == "number") return Number.isFinite(e) ? e : null;
+		if (typeof e == "string") {
+			let n = t(e).trim();
 			if (!n) return null;
 			if (/^-?\d+(\.\d+)?$/.test(n)) {
 				let e = Number(n);
@@ -1095,10 +1473,10 @@ function G(t, n) {
 		return null;
 	}
 	if (n === "time") {
-		if (typeof t == "number") return Number.isFinite(t) ? t : null;
-		if (t instanceof Date) return t.getUTCHours() * 3600 + t.getUTCMinutes() * 60 + t.getUTCSeconds();
-		if (typeof t == "string") {
-			let n = e(t).trim();
+		if (typeof e == "number") return Number.isFinite(e) ? e : null;
+		if (e instanceof Date) return e.getUTCHours() * 3600 + e.getUTCMinutes() * 60 + e.getUTCSeconds();
+		if (typeof e == "string") {
+			let n = t(e).trim();
 			if (!n) return null;
 			let r = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(n);
 			if (r) {
@@ -1110,9 +1488,9 @@ function G(t, n) {
 		}
 		return null;
 	}
-	if (typeof t == "number") return Number.isFinite(t) ? t : null;
-	if (typeof t == "string") {
-		let n = e(t).trim();
+	if (typeof e == "number") return Number.isFinite(e) ? e : null;
+	if (typeof e == "string") {
+		let n = t(e).trim();
 		if (!n) return null;
 		let r = /^(\d+):(\d{2}):(\d{2})$/.exec(n);
 		if (r) return Number(r[1]) * 3600 + Number(r[2]) * 60 + Number(r[3]);
@@ -1123,8 +1501,8 @@ function G(t, n) {
 	}
 	return null;
 }
-function ge(t, n) {
-	let r = e(t).replace(/\u066B/g, ".").replace(/\u066C/g, ",").replace(/\u066A/g, "%").trim();
+function Ke(e, n) {
+	let r = t(e).replace(/\u066B/g, ".").replace(/\u066C/g, ",").replace(/\u066A/g, "%").trim();
 	if (!r) return null;
 	let i = ",", a = ".";
 	try {
@@ -1145,13 +1523,13 @@ function ge(t, n) {
 	let l = Number(o);
 	return Number.isFinite(l) ? l : null;
 }
-function _e(e, t, n, r) {
+function qe(e, t, n, r) {
 	if (r > 0) return {
 		min: 0,
 		max: Math.max(0, r - 1),
 		reversedBounds: !1
 	};
-	let i = n === "date" ? pe : 0, a = n === "date" ? me : n === "time" ? 86400 : n === "duration" ? 3600 : 100, o = G(e, n) ?? i, s = G(t, n) ?? a;
+	let i = n === "date" ? He : 0, a = n === "date" ? Ue : n === "time" ? 86400 : n === "duration" ? 3600 : 100, o = J(e, n) ?? i, s = J(t, n) ?? a;
 	return o > s ? {
 		min: s,
 		max: o,
@@ -1162,13 +1540,13 @@ function _e(e, t, n, r) {
 		reversedBounds: !1
 	};
 }
-function ve(e, t, n) {
-	return n > 0 ? 1 : typeof e == "number" && Number.isFinite(e) && e > 0 ? e : t === "date" ? U : t === "time" ? 900 : t === "duration" ? 60 : 1;
+function Je(e, t, n) {
+	return n > 0 ? 1 : typeof e == "number" && Number.isFinite(e) && e > 0 ? e : t === "date" ? q : t === "time" ? 900 : t === "duration" ? 60 : 1;
 }
-function K(e, t, n, r) {
-	return typeof e == "number" && Number.isInteger(e) && e >= 0 ? Math.min(e, 10) : r === "number" ? Math.min(Math.max(W(t), W(n)), 10) : 0;
+function Ye(e, t, n, r) {
+	return typeof e == "number" && Number.isInteger(e) && e >= 0 ? Math.min(e, 10) : r === "number" ? Math.min(Math.max(Ge(t), Ge(n)), 10) : 0;
 }
-function q(e, t, n, r, i) {
+function Y(e, t, n, r, i) {
 	if (!Number.isFinite(e)) return {
 		value: Number.isFinite(t) ? t : 0,
 		clamped: !0,
@@ -1185,7 +1563,7 @@ function q(e, t, n, r, i) {
 		bound: c
 	};
 }
-function ye(e, t, n, r = "linear", i = 2, a) {
+function Xe(e, t, n, r = "linear", i = 2, a) {
 	let o = n - t;
 	if (o <= 0) return 0;
 	let s = Math.min(n, Math.max(t, e));
@@ -1209,7 +1587,7 @@ function ye(e, t, n, r = "linear", i = 2, a) {
 	}
 	return Math.min(1, Math.max(0, (s - t) / o));
 }
-function J(e, t, n, r = "linear", i = 2, a) {
+function Ze(e, t, n, r = "linear", i = 2, a) {
 	let o = n - t;
 	if (o <= 0) return t;
 	let s = Math.min(1, Math.max(0, e));
@@ -1231,10 +1609,10 @@ function J(e, t, n, r = "linear", i = 2, a) {
 	}
 	return t + s * o;
 }
-function Y(e, t, n, r = "linear", i = 2, a) {
-	return ye(e, t, n, r, i, a) * 100;
+function Qe(e, t, n, r = "linear", i = 2, a) {
+	return Xe(e, t, n, r, i, a) * 100;
 }
-function be(e, t) {
+function $e(e, t) {
 	return t ? t.startsWith("%") || t.startsWith("°") ? `${e}${t}` : `${e} ${t}` : e;
 }
 function X(e, t, n, r) {
@@ -1243,16 +1621,16 @@ function X(e, t, n, r) {
 		numberingSystem: r
 	} : n;
 	try {
-		return F(t, i).format(e);
+		return pe(t, i).format(e);
 	} catch {
 		if (r) try {
-			return F(t, n).format(e);
+			return pe(t, n).format(e);
 		} catch {}
 		let i = typeof n.maximumFractionDigits == "number" ? n.maximumFractionDigits : 0;
 		return e.toFixed(Math.min(20, Math.max(0, i)));
 	}
 }
-function xe(e, t, n, r, i) {
+function et(e, t, n, r, i) {
 	let a = Math.round((e - t) / 1e3), o = Math.abs(a), s = "second", c = a;
 	o >= 31536e3 ? (s = "year", c = Math.round(a / 31536e3)) : o >= 2592e3 ? (s = "month", c = Math.round(a / 2592e3)) : o >= 604800 ? (s = "week", c = Math.round(a / 604800)) : o >= 86400 ? (s = "day", c = Math.round(a / 86400)) : o >= 3600 ? (s = "hour", c = Math.round(a / 3600)) : o >= 60 && (s = "minute", c = Math.round(a / 60));
 	let l = i ? `${n}-u-nu-${i}` : n;
@@ -1272,7 +1650,7 @@ function xe(e, t, n, r, i) {
 		}
 	}
 }
-function Se(e) {
+function tt(e) {
 	let { rawValue: t, min: n, max: r, type: i, displayAs: a, relativeBase: o, precision: s, precisionExplicit: c = !1, locale: l, timeZone: u, format: d, numberFormat: f = null, dateFormat: p = null, calendar: m = "", numberingSystem: h = "", unit: g = "", unitSystem: _ = "auto", abbreviate: v = !1, currency: y = "", notation: b = "standard", axis: x = "none", stops: S, spoken: C = !1, durationUnit: w, nowMs: T } = e, E = f && typeof f == "object" ? f : {}, D = typeof f == "string" ? f.trim() : "", O = h.trim(), k = m.trim(), A = !!v && !C;
 	if (S.length > 0) return S[Math.min(S.length - 1, Math.max(0, Math.round(t)))]?.label ?? String(t);
 	if (a === "percentage") {
@@ -1290,7 +1668,7 @@ function Se(e) {
 			maximumFractionDigits: s,
 			...E
 		}, O);
-		return g ? be(r, g) : r;
+		return g ? $e(r, g) : r;
 	}
 	if (typeof d == "function") try {
 		let e = d(i === "date" ? new Date(t) : t, l);
@@ -1301,20 +1679,20 @@ function Se(e) {
 		let e = new Date(t);
 		if (Number.isNaN(e.getTime())) return "";
 		let n = u || "UTC";
-		if (p === "relative") return xe(t, Number.isFinite(o) && o !== 0 ? o : typeof T == "number" && Number.isFinite(T) ? T : Date.now(), l, C, O);
+		if (p === "relative") return et(t, Number.isFinite(o) && o !== 0 ? o : typeof T == "number" && Number.isFinite(T) ? T : Date.now(), l, C, O);
 		let r = {
 			timeZone: n,
 			...k ? { calendar: k } : {},
 			...O ? { numberingSystem: O } : {}
 		}, i = (t) => {
 			try {
-				return I(l, {
+				return R(l, {
 					...r,
 					...t
 				}).format(e);
 			} catch {
 				try {
-					return I(l, {
+					return R(l, {
 						timeZone: n,
 						...t
 					}).format(e);
@@ -1339,7 +1717,7 @@ function Se(e) {
 	if (i === "time") {
 		let e = Math.max(0, Math.round(t)), n = new Date(Date.UTC(2e3, 0, 1, 0, 0, e)), r = u || "UTC", i = p === "short" || p === "medium" || p === "long" || p === "full" ? p : e % 60 == 0 ? "short" : "medium";
 		try {
-			let e = I(l, {
+			let e = R(l, {
 				...p && typeof p == "object" ? p : { timeStyle: i },
 				timeZone: r,
 				...k ? { calendar: k } : {},
@@ -1348,7 +1726,7 @@ function Se(e) {
 			return C && x === "time" ? `${e} (${r})` : e;
 		} catch {
 			try {
-				let t = I(l, {
+				let t = R(l, {
 					timeStyle: e % 60 == 0 ? "short" : "medium",
 					timeZone: r
 				}).format(n);
@@ -1408,7 +1786,7 @@ function Se(e) {
 	}, O);
 	let P = g.trim();
 	if (P) {
-		let e = ee(t, P, _), n = e.value, r = e.unit, i = e.converted ? Math.max(s, 1) : s, a = {
+		let e = Be(t, P, _), n = e.value, r = e.unit, i = e.converted ? Math.max(s, 1) : s, a = {
 			style: "unit",
 			unit: r,
 			unitDisplay: C ? "long" : A ? "narrow" : "short",
@@ -1425,7 +1803,7 @@ function Se(e) {
 				let e = { ...a };
 				return delete e.numberingSystem, new Intl.NumberFormat(l, e).format(n);
 			} catch {}
-			return be(X(n, l, {
+			return $e(X(n, l, {
 				notation: M,
 				minimumFractionDigits: M === "compact" ? 0 : i,
 				maximumFractionDigits: M === "compact" ? Math.max(i, 1) : i,
@@ -1443,7 +1821,7 @@ function Se(e) {
 		maximumFractionDigits: s
 	}, O);
 }
-function Ce(e, t, n, r) {
+function nt(e, t, n, r) {
 	if (!e || !Array.isArray(e) || e.length === 0) return [];
 	let i = [];
 	for (let a of e) {
@@ -1457,7 +1835,7 @@ function Ce(e, t, n, r) {
 	}
 	return i.sort((e, t) => e.rawValue - t.rawValue), i;
 }
-function we(e, t, n) {
+function rt(e, t, n) {
 	if (t.length === 0 || !Number.isFinite(n) || n <= 0) return {
 		value: e,
 		snapped: !1,
@@ -1478,19 +1856,19 @@ function we(e, t, n) {
 		target: null
 	};
 }
-function Te(e, t, n, r) {
+function it(e, t, n, r) {
 	if (r > 0) return 1;
 	if (typeof e == "number" && Number.isFinite(e) && e > 0) return e;
 	if (n === "number") {
-		let e = t / 10, n = Math.min(10, W(t) + 1);
+		let e = t / 10, n = Math.min(10, Ge(t) + 1);
 		return Number(e.toFixed(n));
 	}
 	return Math.max(1, Math.round(t / 10));
 }
-function Ee(e, t, n, r) {
+function at(e, t, n, r) {
 	return typeof e == "number" && Number.isFinite(e) && e > 0 ? e : r > 0 ? 1 : n <= 0 ? t : Math.min(n, t * 10);
 }
-function De(e, t, n, r) {
+function ot(e, t, n, r) {
 	let i = t?.[e], a = i === "increment" || i === "decrement" || i === "pageUp" || i === "pageDown" || i === "min" || i === "max" || i === "reset" || i === "dismiss" || i === "tooltip" ? i : null;
 	if (a) return a;
 	switch (e) {
@@ -1505,7 +1883,7 @@ function De(e, t, n, r) {
 		default: return null;
 	}
 }
-function Oe(e, t) {
+function st(e, t) {
 	switch (t) {
 		case "none": return !0;
 		case "shift": return e.shiftKey;
@@ -1515,14 +1893,14 @@ function Oe(e, t) {
 		default: return !1;
 	}
 }
-function ke(e, t) {
+function ct(e, t) {
 	let n = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1, r = -e.deltaY * n, i = (t ? -e.deltaX : e.deltaX) * n;
 	return Math.abs(r) >= Math.abs(i) ? r : i;
 }
-function Ae(e, t) {
+function lt(e, t) {
 	return e.replace(/\{value\}/g, t.value).replace(/\{raw\}/g, t.raw === void 0 ? t.value : String(t.raw)).replace(/\{percent\}/g, t.percent ?? "").replace(/\{min\}/g, t.min ?? "").replace(/\{max\}/g, t.max ?? "").replace(/\{zone\}/g, t.zone ?? "");
 }
-function je(e, t, n, r, i) {
+function ut(e, t, n, r, i) {
 	let a = i || "UTC";
 	if (t === "time") {
 		let t = Math.max(0, Math.round(e)), n = new Date(Date.UTC(2e3, 0, 1, 0, 0, t));
@@ -1539,18 +1917,18 @@ function je(e, t, n, r, i) {
 	}
 	let o = new Date(e);
 	try {
-		return t === "datetime" && n <= U * 2 ? new Intl.DateTimeFormat(r, {
+		return t === "datetime" && n <= q * 2 ? new Intl.DateTimeFormat(r, {
 			month: "short",
 			day: "numeric",
 			hour: "2-digit",
 			minute: "2-digit",
 			timeZone: a
-		}).format(o) : n >= U * 365 * 2 ? new Intl.DateTimeFormat(r, {
+		}).format(o) : n >= q * 365 * 2 ? new Intl.DateTimeFormat(r, {
 			year: "numeric",
 			timeZone: a
-		}).format(o) : n >= U * 60 ? new Intl.DateTimeFormat(r, {
+		}).format(o) : n >= q * 60 ? new Intl.DateTimeFormat(r, {
 			month: "short",
-			year: n >= U * 300 ? "numeric" : void 0,
+			year: n >= q * 300 ? "numeric" : void 0,
 			timeZone: a
 		}).format(o) : new Intl.DateTimeFormat(r, {
 			month: "short",
@@ -1561,10 +1939,10 @@ function je(e, t, n, r, i) {
 		return o.toISOString().slice(0, 10);
 	}
 }
-function Me(e, t) {
+function dt(e, t) {
 	let n = t - e;
 	if (n <= 0) return [e];
-	if (n >= U * 365 * 2) {
+	if (n >= q * 365 * 2) {
 		let n = new Date(e).getUTCFullYear(), r = new Date(t).getUTCFullYear(), i = Math.max(1, r - n), a = i > 10 ? Math.ceil(i / 6) : 1, o = [];
 		for (let i = n; i <= r; i += a) {
 			let n = Date.UTC(i, 0, 1);
@@ -1572,7 +1950,7 @@ function Me(e, t) {
 		}
 		return (o.length === 0 || o[0] > e) && o.unshift(e), o[o.length - 1] < t && o.push(t), o;
 	}
-	if (n >= U * 60) {
+	if (n >= q * 60) {
 		let n = new Date(e), r = n.getUTCFullYear(), i = n.getUTCMonth(), a = [], o = 0;
 		for (; o < 48;) {
 			o += 1;
@@ -1582,21 +1960,21 @@ function Me(e, t) {
 		}
 		return (a.length === 0 || a[0] > e) && a.unshift(e), a[a.length - 1] < t && a.push(t), a;
 	}
-	if (n >= U * 14) {
-		let n = [], r = U * 7;
+	if (n >= q * 14) {
+		let n = [], r = q * 7;
 		for (let i = e; i <= t + 1 && (n.push(Math.min(t, i)), !(i >= t)); i += r);
 		return n[n.length - 1] < t && n.push(t), n;
 	}
-	if (n >= U * 2) {
+	if (n >= q * 2) {
 		let n = [];
-		for (let r = e; r <= t + 1 && (n.push(Math.min(t, r)), !(r >= t)); r += U);
+		for (let r = e; r <= t + 1 && (n.push(Math.min(t, r)), !(r >= t)); r += q);
 		return n[n.length - 1] < t && n.push(t), n;
 	}
-	let r = 36e5, i = n > U ? r * 6 : r * 4, a = [];
+	let r = 36e5, i = n > q ? r * 6 : r * 4, a = [];
 	for (let n = e; n <= t + 1 && (a.push(Math.min(t, n)), !(n >= t)); n += i);
 	return a[a.length - 1] < t && a.push(t), a;
 }
-function Ne(e, t) {
+function ft(e, t) {
 	let n = t - e;
 	if (n <= 0) return [e];
 	let r = 21600;
@@ -1606,7 +1984,7 @@ function Ne(e, t) {
 	for (let e = a; e <= t && (i.push(e), !(i.length > 60)); e += r);
 	return i[i.length - 1] < t && i.push(t), i;
 }
-function Pe(e) {
+function pt(e) {
 	let { ticks: t, minorTicks: n, min: r, max: i, step: a, scale: o, scaleExponent: s, scaleFn: c, axis: l, type: u, locale: d, timeZone: f, trackWidth: p, formatTick: m, tickFormat: h } = e, g = l === "date" || l === "time" || l === "datetime";
 	if (!(t !== null && t !== !1 && t !== 0 || g) || i <= r) return [];
 	let _ = i - r, v = [];
@@ -1617,7 +1995,7 @@ function Pe(e) {
 			e <= i + 1e-9 && v.push(Math.min(i, e));
 		}
 		(v.length === 0 || Math.abs(v[v.length - 1] - i) > 1e-6) && v.push(i);
-	} else if (g) v = l === "time" ? Ne(r, i) : Me(r, i);
+	} else if (g) v = l === "time" ? ft(r, i) : dt(r, i);
 	else if (o === "log" && r > 0 && i > r) {
 		let e = Math.floor(Math.log10(r)), t = Math.ceil(Math.log10(i)), n = /* @__PURE__ */ new Set();
 		n.add(r);
@@ -1628,7 +2006,7 @@ function Pe(e) {
 		n.add(i), v = Array.from(n).sort((e, t) => e - t);
 	} else if (o !== "linear") for (let e = 0; e <= 4; e += 1) {
 		let t = e / 4;
-		v.push(J(t, r, i, o, s, c));
+		v.push(Ze(t, r, i, o, s, c));
 	}
 	else {
 		let e = _ / 5, t = a > 0 && _ / a <= 10 ? a : Math.max(a, e), n = Math.min(20, Math.max(1, Math.round(_ / t)));
@@ -1647,10 +2025,10 @@ function Pe(e) {
 			let t = u === "date" || l === "date" || l === "datetime" ? new Date(e) : e, n = h(t, d);
 			if (typeof n == "string") return n;
 		} catch {}
-		return g ? je(e, l, _, d, f) : m(e);
+		return g ? ut(e, l, _, d, f) : m(e);
 	}, C = [], w = Number.isInteger(n) && n > 0 ? Math.min(n, 10) : 0;
 	for (let e = 0; e < y.length; e += 1) {
-		let t = y[e], n = Y(t, r, i, o, s, c), a = e === y.length - 1, l = e % x === 0 || a;
+		let t = y[e], n = Qe(t, r, i, o, s, c), a = e === y.length - 1, l = e % x === 0 || a;
 		if (C.push({
 			rawValue: t,
 			percent: n,
@@ -1658,9 +2036,9 @@ function Pe(e) {
 			label: S(t),
 			showLabel: l
 		}), w > 0 && e < y.length - 1) {
-			let t = Y(y[e + 1], r, i, o, s, c);
+			let t = Qe(y[e + 1], r, i, o, s, c);
 			for (let e = 1; e <= w; e += 1) {
-				let a = e / (w + 1), l = n + (t - n) * a, u = J(l / 100, r, i, o, s, c);
+				let a = e / (w + 1), l = n + (t - n) * a, u = Ze(l / 100, r, i, o, s, c);
 				C.push({
 					rawValue: u,
 					percent: l,
@@ -1673,7 +2051,7 @@ function Pe(e) {
 	}
 	return C;
 }
-function Fe(e, t, n, r) {
+function mt(e, t, n, r) {
 	if (!Array.isArray(e) || e.length === 0 || r <= n) return [];
 	let i = /* @__PURE__ */ new Set([
 		"neutral",
@@ -1698,12 +2076,12 @@ function Fe(e, t, n, r) {
 	}
 	return a.sort((e, t) => e.from - t.from || e.to - t.to), a;
 }
-function Ie(e, t) {
+function ht(e, t) {
 	let n = null;
 	for (let r of t) e >= r.from && e <= r.to && (n = r);
 	return n;
 }
-function Le(e, t, n, r) {
+function gt(e, t, n, r) {
 	if (!Array.isArray(e) || e.length === 0) return [];
 	let i = [];
 	for (let a of e) {
@@ -1720,7 +2098,7 @@ function Le(e, t, n, r) {
 	}
 	return i.sort((e, t) => e.rawValue - t.rawValue), i;
 }
-function Re(e) {
+function _t(e) {
 	if (!Array.isArray(e) || e.length === 0) return {
 		heights: [],
 		maxVal: 0,
@@ -1734,7 +2112,7 @@ function Re(e) {
 		peakIndex: r
 	};
 }
-function ze(e, t, n) {
+function vt(e, t, n) {
 	let r = Number.isFinite(t) ? t : -135;
 	if (e === "circle") {
 		let e = Number.isFinite(t) ? t : 0, r = n !== null && Number.isFinite(n) ? n : e + 360, i = Math.max(15, Math.min(360, Math.abs(r - e)));
@@ -1760,7 +2138,7 @@ function Z(e, t, n, r) {
 		y: t + n * Math.sin(i)
 	};
 }
-function Be(e, t, n, r, i) {
+function yt(e, t, n, r, i) {
 	let a = i - r;
 	if (Math.abs(a) < .01) return "";
 	if (Math.abs(a) >= 359.9) {
@@ -1770,7 +2148,7 @@ function Be(e, t, n, r, i) {
 	let o = Z(e, t, n, r), s = Z(e, t, n, i), c = +(Math.abs(a) > 180), l = +(a >= 0);
 	return `M ${o.x.toFixed(2)} ${o.y.toFixed(2)} A ${n} ${n} 0 ${c} ${l} ${s.x.toFixed(2)} ${s.y.toFixed(2)}`;
 }
-function Ve(e, t, n, r, i, a) {
+function bt(e, t, n, r, i, a) {
 	let o = n.left + n.width / 2, s = n.top + n.height / 2, c = e - o, l = t - s, u = Math.atan2(l, c) * 180 / Math.PI + 90, d = Math.max(1, i - r), f = ((u - r) % 360 + 360) % 360, p;
 	if (d >= 359.9) p = f / 360;
 	else if (f <= d) p = f / d;
@@ -1781,7 +2159,7 @@ function Ve(e, t, n, r, i, a) {
 	let m = Math.max(0, Math.min(1, p));
 	return a ? 1 - m : m;
 }
-function He(e) {
+function xt(e) {
 	let t = (e || "").trim();
 	if (!t) return {
 		kind: "none",
@@ -1809,7 +2187,7 @@ function He(e) {
 		url: ""
 	};
 }
-var Ue = {
+var St = {
 	fromAttribute(e) {
 		if (e === null) return !1;
 		let t = e.trim().toLowerCase();
@@ -1822,7 +2200,7 @@ var Ue = {
 		return e === !0 ? "" : typeof e == "number" && Number.isFinite(e) ? String(e) : null;
 	}
 };
-function We(e, t, n, r) {
+function Ct(e, t, n, r) {
 	if (e == null || e === !1) return {
 		active: !1,
 		message: ""
@@ -1872,9 +2250,9 @@ function We(e, t, n, r) {
 		message: ""
 	};
 }
-function Ge(e, t, n, r, i, a, o) {
+function wt(e, t, n, r, i, a, o) {
 	let s = a.filter((e) => e.locked).reduce((e, t) => e + t.value, 0), c = a.filter((e) => !e.locked), l = c.reduce((e, t) => e + t.min, 0), u = c.reduce((e, t) => e + t.max, 0), d = Math.max(t, o - s - u), f = Math.min(n, o - s - l), p = e, m = !1;
-	d > f ? (p = q(e, t, n, r, i).value, m = !0) : (p < d - 1e-9 ? (p = d, m = !0) : p > f + 1e-9 && (p = f, m = !0), p = q(p, d, f, r, i).value);
+	d > f ? (p = Y(e, t, n, r, i).value, m = !0) : (p < d - 1e-9 ? (p = d, m = !0) : p > f + 1e-9 && (p = f, m = !0), p = Y(p, d, f, r, i).value);
 	let h = a.map((e) => e.value);
 	if (c.length === 0) return {
 		activeValue: p,
@@ -1905,11 +2283,11 @@ function Ge(e, t, n, r, i, a, o) {
 	}
 	for (let e of _) {
 		let t = a[e];
-		v[e] = q(v[e], t.min, t.max, t.step, t.precision).value;
+		v[e] = Y(v[e], t.min, t.max, t.step, t.precision).value;
 	}
 	let x = p + v.reduce((e, t) => e + t, 0), S = Number((o - x).toFixed(6));
 	if (Math.abs(S) > 1e-9) for (let e = _.length - 1; e >= 0; --e) {
-		let t = _[e], n = a[t], r = q(v[t] + S, n.min, n.max, n.step, n.precision).value;
+		let t = _[e], n = a[t], r = Y(v[t] + S, n.min, n.max, n.step, n.precision).value;
 		if (Math.abs(r - v[t] - S) < 1e-6) {
 			v[t] = r;
 			break;
@@ -1921,15 +2299,15 @@ function Ge(e, t, n, r, i, a, o) {
 		constrained: m
 	};
 }
-function Ke(e, t = "perceptual") {
+function Tt(e, t = "perceptual") {
 	let n = Number.isFinite(e) ? Math.min(1, Math.max(0, e)) : 0;
 	return n <= 0 ? 0 : n >= 1 ? 1 : t === "linear" ? n : t === "logarithmic" ? Math.min(1, Math.max(0, 10 ** ((n - 1) * 2))) : Math.min(1, Math.max(0, n * n));
 }
-function qe(e, t = "perceptual") {
+function Et(e, t = "perceptual") {
 	let n = Number.isFinite(e) ? Math.min(1, Math.max(0, e)) : 0;
 	return n <= 0 ? 0 : n >= 1 ? 1 : t === "linear" ? n : t === "logarithmic" ? Math.min(1, Math.max(0, 1 + Math.log10(n) / 2)) : Math.min(1, Math.max(0, Math.sqrt(n)));
 }
-var Je = {
+var Dt = {
 	fromAttribute(e) {
 		if (e === null) return null;
 		let t = e.trim();
@@ -1947,7 +2325,7 @@ var Je = {
 		return typeof e == "number" && Number.isFinite(e) ? String(e) : Array.isArray(e) ? JSON.stringify(e) : null;
 	}
 };
-function Ye(e, t, n) {
+function Ot(e, t, n) {
 	if (e == null || n <= t) return [];
 	if (typeof e == "number") {
 		if (!Number.isFinite(e)) return [];
@@ -1971,7 +2349,7 @@ function Ye(e, t, n) {
 	}
 	return i;
 }
-function Xe(e, t, n) {
+function kt(e, t, n) {
 	if (!Array.isArray(e) || n < t) return [];
 	let r = e, i = [];
 	for (let e of r) {
@@ -1987,19 +2365,19 @@ function Xe(e, t, n) {
 	}
 	return i.sort((e, t) => e.time - t.time);
 }
-function Ze(e, t) {
+function At(e, t) {
 	if (!Number.isFinite(e) || t.length === 0) return null;
 	let n = null;
 	for (let r of t) if (e >= r.time - 1e-6) n = r;
 	else break;
 	return n;
 }
-function Qe(e) {
+function jt(e) {
 	if (!Number.isFinite(e) || e < 0) return "0:00";
 	let t = Math.floor(e), n = Math.floor(t / 3600), r = Math.floor(t % 3600 / 60), i = t % 60;
 	return n > 0 ? `${n}:${String(r).padStart(2, "0")}:${String(i).padStart(2, "0")}` : `${r}:${String(i).padStart(2, "0")}`;
 }
-var $e = /* @__PURE__ */ new Set([
+var Mt = /* @__PURE__ */ new Set([
 	"brightness",
 	"contrast",
 	"saturate",
@@ -2008,10 +2386,10 @@ var $e = /* @__PURE__ */ new Set([
 	"opacity",
 	"custom"
 ]);
-function et(e) {
-	return typeof e == "string" && $e.has(e);
+function Nt(e) {
+	return typeof e == "string" && Mt.has(e);
 }
-var tt = {
+var Pt = {
 	fromAttribute(e) {
 		if (e === null) return null;
 		let t = e.trim();
@@ -2027,7 +2405,7 @@ var tt = {
 		return typeof e == "string" && e || null;
 	}
 };
-function nt(e, t, n, r, i) {
+function Ft(e, t, n, r, i) {
 	let a = r - n, o = a > 0 ? Math.min(1, Math.max(0, (t - n) / a)) : .5, s = r <= 3 && n >= 0 ? t : t / 100, c = Math.max(0, Number.isFinite(s) ? s : 1);
 	switch (e) {
 		case "brightness": return {
@@ -2074,7 +2452,7 @@ function nt(e, t, n, r, i) {
 		}
 	}
 }
-var rt = [
+var It = [
 	25,
 	50,
 	75,
@@ -2097,11 +2475,11 @@ function Q(e) {
 	}
 	return !0;
 }
-var it = {
+var Lt = {
 	fromAttribute: (e) => Q(e),
 	toAttribute: (e) => e ? "" : null
 };
-function at(e, t, n, r) {
+function Rt(e, t, n, r) {
 	if (!e) return {
 		enabled: !1,
 		fitValue: r,
@@ -2111,7 +2489,7 @@ function at(e, t, n, r) {
 		showFit: !1,
 		showReset: !1
 	};
-	let i = typeof e == "object" ? e : {}, a = (e) => Math.min(n, Math.max(t, e)), o = a(t <= 100 && n >= 100 ? 100 : r), s = typeof i.defaultValue == "number" && Number.isFinite(i.defaultValue) ? a(i.defaultValue) : o, c = typeof i.fitValue == "number" && Number.isFinite(i.fitValue) ? a(i.fitValue) : s, l = (Array.isArray(i.snapLevels) ? i.snapLevels : rt).filter((e) => typeof e == "number" && Number.isFinite(e) && e >= t && e <= n).sort((e, t) => e - t), u = n - t;
+	let i = typeof e == "object" ? e : {}, a = (e) => Math.min(n, Math.max(t, e)), o = a(t <= 100 && n >= 100 ? 100 : r), s = typeof i.defaultValue == "number" && Number.isFinite(i.defaultValue) ? a(i.defaultValue) : o, c = typeof i.fitValue == "number" && Number.isFinite(i.fitValue) ? a(i.fitValue) : s, l = (Array.isArray(i.snapLevels) ? i.snapLevels : It).filter((e) => typeof e == "number" && Number.isFinite(e) && e >= t && e <= n).sort((e, t) => e - t), u = n - t;
 	return {
 		enabled: !0,
 		fitValue: c,
@@ -2122,7 +2500,7 @@ function at(e, t, n, r) {
 		showReset: i.showReset !== !1
 	};
 }
-var ot = {
+var zt = {
 	fromAttribute(e) {
 		if (e === null) return !1;
 		let t = e.trim().toLowerCase();
@@ -2132,22 +2510,22 @@ var ot = {
 		return e === !0 ? "" : null;
 	}
 };
-function st(e) {
-	return !Number.isFinite(e) || e <= 0 ? "0:00" : Qe(Math.ceil(e / 1e3));
+function Bt(e) {
+	return !Number.isFinite(e) || e <= 0 ? "0:00" : jt(Math.ceil(e / 1e3));
 }
-var ct = {
+var Vt = {
 	fromAttribute: (e) => Q(e),
 	toAttribute: (e) => e ? "" : null
-}, lt = [
+}, Ht = [
 	"😠",
 	"🙁",
 	"😐",
 	"🙂",
 	"😄"
-], ut = {
+], Ut = {
 	fromAttribute: (e) => Q(e),
 	toAttribute: (e) => e ? "" : null
-}, dt = [
+}, Wt = [
 	{
 		label: "0.25x",
 		value: .25
@@ -2168,18 +2546,18 @@ var ct = {
 		label: "2x",
 		value: 2
 	}
-], ft = {
+], Gt = {
 	fromAttribute: (e) => Q(e),
 	toAttribute: (e) => e ? "" : null
 };
-function pt(e, t) {
+function Kt(e, t) {
 	return !Number.isFinite(e) || e <= 0 ? t : `${Number(e.toFixed(2))}x`;
 }
 function $(e) {
 	return e.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function mt(e = {}) {
-	let t = typeof e.min == "number" && Number.isFinite(e.min) ? e.min : 0, n = typeof e.max == "number" && Number.isFinite(e.max) && e.max > t ? e.max : 100, r = typeof e.step == "number" && Number.isFinite(e.step) && e.step > 0 ? e.step : 1, i = e.value === void 0 ? e.defaultValue === void 0 ? t : Number(e.defaultValue) : Number(e.value), a = q(Number.isFinite(i) ? i : t, t, n, r, K(null, r, t, "number")).value, o = n === t ? 0 : (a - t) / (n - t) * 100, s = e.label ?? "Slider", c = e.unit ?? "", l = e.locale ?? "", u = e.timeZone ?? "", d = e.type ?? "number", f = !!(l || u || e.currency || d !== "number" || e.notation && e.notation !== "standard"), p = K(null, r, t, d), m = e.empty ? "" : f ? Se({
+function qt(e = {}) {
+	let t = typeof e.min == "number" && Number.isFinite(e.min) ? e.min : 0, n = typeof e.max == "number" && Number.isFinite(e.max) && e.max > t ? e.max : 100, r = typeof e.step == "number" && Number.isFinite(e.step) && e.step > 0 ? e.step : 1, i = e.value === void 0 ? e.defaultValue === void 0 ? t : Number(e.defaultValue) : Number(e.value), a = Y(Number.isFinite(i) ? i : t, t, n, r, Ye(null, r, t, "number")).value, o = n === t ? 0 : (a - t) / (n - t) * 100, s = e.label ?? "Slider", c = e.unit ?? "", l = e.locale ?? "", u = e.timeZone ?? "", d = e.type ?? "number", f = !!(l || u || e.currency || d !== "number" || e.notation && e.notation !== "standard"), p = Ye(null, r, t, d), m = e.empty ? "" : f ? tt({
 		rawValue: a,
 		min: t,
 		max: n,
@@ -2219,7 +2597,7 @@ function mt(e = {}) {
 		"</war-slider>"
 	].join("");
 }
-function ht(e) {
+function Jt(e) {
 	let t = e.getAttribute("data-ssr-value") ?? e.getAttribute("value"), n = e.getAttribute("data-ssr-min") ?? e.getAttribute("min"), r = e.getAttribute("data-ssr-max") ?? e.getAttribute("max"), i = e.getAttribute("data-ssr-step") ?? e.getAttribute("step"), a = e.getAttribute("data-ssr-locale") ?? e.getAttribute("locale"), o = e.getAttribute("data-ssr-timezone") ?? e.getAttribute("time-zone"), s = (e) => {
 		if (e === null || e.trim() === "") return null;
 		let t = Number(e);
@@ -2232,7 +2610,7 @@ function ht(e) {
 	};
 	return a && a.trim() !== "" && (c.locale = a.trim()), o && o.trim() !== "" && (c.timeZone = o.trim()), c.value === null && c.min === null && c.max === null && c.step === null && !c.locale && !c.timeZone ? null : c;
 }
-function gt(e) {
+function Yt(e) {
 	let { customKeymap: t, vertical: n, visuallyReversed: r, holdToFill: i, descriptions: a } = e, o = (e) => {
 		switch (e) {
 			case "increment": return a.increment;
@@ -2257,7 +2635,7 @@ function gt(e) {
 		"End"
 	], c = [], l = /* @__PURE__ */ new Set();
 	for (let e of s) {
-		let i = De(e, t, n, r);
+		let i = ot(e, t, n, r);
 		i && (l.add(e), c.push({
 			key: e,
 			action: i,
@@ -2287,7 +2665,7 @@ function gt(e) {
 		description: a.dismiss
 	}), c;
 }
-function _t(e) {
+function Xt(e) {
 	let t = [e.summary];
 	if (e.marks.length > 0) {
 		let n = e.marks.slice(0, 8).map((t) => t.label ? `${t.label} (${e.formatMarkValue(t.rawValue)})` : e.formatMarkValue(t.rawValue)).join(", "), r = e.marks.length > 8 ? e.moreMarksTemplate(n, e.marks.length - 8) : n;
@@ -2296,7 +2674,7 @@ function _t(e) {
 	if (e.tooltipText && t.push(e.tooltipTemplate(e.tooltipText)), e.extraNotes) for (let n of e.extraNotes) n && !t.includes(n) && t.push(n);
 	return t.join(". ");
 }
-function vt(e) {
+function Zt(e) {
 	if (e.length === 0) return "";
 	let t = null, n = [];
 	for (let r of e) {
@@ -2308,14 +2686,14 @@ function vt(e) {
 	for (let e of n) e !== t && r.push(e);
 	return r.join(". ");
 }
-function yt(e) {
+function Qt(e) {
 	return e == null ? null : typeof e == "number" ? Number.isFinite(e) ? e : null : e instanceof Date ? Number.isFinite(e.getTime()) ? e : null : typeof e == "string" ? e : null;
 }
-function bt(e, t) {
+function $t(e, t) {
 	return {
 		name: `flat:${e}`,
 		fromModel(t) {
-			return !t || typeof t != "object" ? null : yt(t[e]);
+			return !t || typeof t != "object" ? null : Qt(t[e]);
 		},
 		toModel(t, n) {
 			let r = n && typeof n == "object" ? { ...n } : {};
@@ -2328,7 +2706,7 @@ function bt(e, t) {
 		}
 	};
 }
-function xt(e, t) {
+function en(e, t) {
 	let n = e;
 	for (let e of t) {
 		if (!n || typeof n != "object") return;
@@ -2336,7 +2714,7 @@ function xt(e, t) {
 	}
 	return n;
 }
-function St(e, t, n) {
+function tn(e, t, n) {
 	let r = e && typeof e == "object" ? { ...e } : {}, i = r;
 	for (let e = 0; e < t.length - 1; e += 1) {
 		let n = t[e];
@@ -2347,41 +2725,41 @@ function St(e, t, n) {
 	let a = t[t.length - 1];
 	return a && (i[a] = n), r;
 }
-function Ct(e) {
+function nn(e) {
 	let t = e.split(".").map((e) => e.trim()).filter(Boolean);
 	return {
 		name: `nested:${e}`,
 		fromModel(e) {
-			return !e || typeof e != "object" || t.length === 0 ? null : yt(xt(e, t));
+			return !e || typeof e != "object" || t.length === 0 ? null : Qt(en(e, t));
 		},
 		toModel(e, n) {
-			return t.length === 0 ? n ?? {} : St(n, t, e);
+			return t.length === 0 ? n ?? {} : tn(n, t, e);
 		}
 	};
 }
-function wt(e = {}) {
+function rn(e = {}) {
 	let t = e.valueKey ?? "value", n = (e.dataPath ?? "data").split(".").map((e) => e.trim()).filter(Boolean), r = [...n, t], i = typeof e.scaleFactor == "number" && Number.isFinite(e.scaleFactor) && e.scaleFactor !== 0 ? e.scaleFactor : 1, a = (t) => typeof e.precision == "number" && e.precision >= 0 ? Number(t.toFixed(e.precision)) : t;
 	return {
 		name: `api:${r.join(".")}`,
 		fromModel(e) {
 			if (!e || typeof e != "object") return null;
-			let n = xt(e, r), o = e[t], s = typeof n == "number" ? n : typeof o == "number" ? o : NaN;
+			let n = en(e, r), o = e[t], s = typeof n == "number" ? n : typeof o == "number" ? o : NaN;
 			return Number.isFinite(s) ? a(s * i) : null;
 		},
 		toModel(e, t) {
 			let n = typeof e == "number" ? e : Number(e), o = Number.isFinite(n) ? a(n / i) : 0;
-			return St(t, r, o);
+			return tn(t, r, o);
 		},
 		extractBounds(t) {
 			if (!t || typeof t != "object") return null;
-			let r = (n.length > 0 ? xt(t, n) : t) ?? t;
+			let r = (n.length > 0 ? en(t, n) : t) ?? t;
 			if (!r || typeof r != "object") return null;
 			let o = {};
 			return e.minKey && typeof r[e.minKey] == "number" && (o.min = a(r[e.minKey] * i)), e.maxKey && typeof r[e.maxKey] == "number" && (o.max = a(r[e.maxKey] * i)), e.stepKey && typeof r[e.stepKey] == "number" && (o.step = a(r[e.stepKey] * i)), Object.keys(o).length > 0 ? o : null;
 		}
 	};
 }
-function Tt(e) {
+function an(e) {
 	let t = Number.isFinite(e.scale) && e.scale !== 0 ? e.scale : 1, n = Number.isFinite(e.offset) ? e.offset ?? 0 : 0, r = (t) => {
 		let n = t;
 		return typeof e.min == "number" && (n = Math.max(e.min, n)), typeof e.max == "number" && (n = Math.min(e.max, n)), typeof e.precision == "number" && e.precision >= 0 && (n = Number(n.toFixed(e.precision))), n;
@@ -2399,7 +2777,7 @@ function Tt(e) {
 		}
 	};
 }
-var Et = [
+var on = [
 	{
 		key: "core",
 		entrypoint: "@warlockcode/warui/components/slider/war-slider",
@@ -2443,12 +2821,12 @@ var Et = [
 		description: "Framework-agnostic and accessible DOM test utilities."
 	}
 ];
-function Dt(e) {
-	let t = /* @__PURE__ */ new Set(["core", ...e]), n = Et.filter((e) => t.has(e.key)), r = Et.reduce((e, t) => e + t.approxBytes, 0), i = n.reduce((e, t) => e + t.approxBytes, 0);
+function sn(e) {
+	let t = /* @__PURE__ */ new Set(["core", ...e]), n = on.filter((e) => t.has(e.key)), r = on.reduce((e, t) => e + t.approxBytes, 0), i = n.reduce((e, t) => e + t.approxBytes, 0);
 	return {
 		totalBytes: i,
 		modules: n,
 		treeShakenPercent: r > 0 ? Math.round((r - i) / r * 100) : 0
 	};
 }
-export { K as $, Ye as A, y as At, G as B, f as Bt, Qe as C, le as Ct, vt as D, k as Dt, pt as E, j as Et, he as F, b as Ft, J as G, Z as H, ke as I, d as It, ze as J, Ge as K, Fe as L, S as Lt, Re as M, h as Mt, Le as N, p as Nt, et as O, u as Ot, Ce as P, C as Pt, De as Q, ge as R, w as Rt, Ie as S, re as St, Se as T, M as Tt, tt as U, Ve as V, ut as W, Ee as X, _e as Y, Te as Z, Be as _, I as _t, Ae as a, q as at, ht as b, ue as bt, _t as c, ye as ct, ot as d, it as dt, nt as et, wt as f, E as ft, fe as g, se as gt, Tt as h, ne as ht, we as i, Ke as it, Xe as j, ee as jt, Oe as k, v as kt, ct as l, qe as lt, Ct as m, O as mt, dt as n, at as nt, Je as o, ft as ot, bt as p, D as pt, mt as q, Et as r, Y as rt, gt as s, de as st, lt as t, ve as tt, Pe as u, Ue as ut, Dt as v, F as vt, st as w, oe as wt, Ze as x, ie as xt, We as y, ae as yt, He as z, _ as zt };
+export { Ft as $, N as $t, kt as A, ve as At, bt as B, C as Bt, Bt as C, oe as Ct, Nt as D, be as Dt, Zt as E, me as Et, ct as F, ye as Ft, wt as G, ae as Gt, Pt as H, b as Ht, mt as I, de as It, qe as J, O as Jt, qt as K, P as Kt, Ke as L, ue as Lt, gt as M, _e as Mt, nt as N, ge as Nt, st as O, R as Ot, We as P, Se as Pt, Ye as Q, M as Qt, xt as R, le as Rt, jt as S, Ae as St, Kt as T, ce as Tt, Ut as U, w as Ut, Z as V, S as Vt, Ze as W, re as Wt, it as X, ne as Xt, at as Y, ee as Yt, ot as Z, j as Zt, sn as _, Le as _t, lt as a, T as an, Gt as at, At as b, Re as bt, Xt as c, Et as ct, zt as d, ke as dt, te as en, Je as et, rn as f, Pe as ft, yt as g, je as gt, an as h, Me as ht, rt as i, E as in, Y as it, _t as j, Ce as jt, Ot as k, pe as kt, Vt as l, St as lt, nn as m, Be as mt, Wt as n, A as nn, Qe as nt, Dt as o, Ve as ot, $t as p, Fe as pt, vt as q, ie as qt, on as r, k as rn, Tt as rt, Yt as s, Xe as st, Ht as t, D as tn, Rt as tt, pt as u, Lt as ut, Ct as v, Ie as vt, tt as w, se as wt, ht as x, Ne as xt, Jt as y, W as yt, J as z, x as zt };

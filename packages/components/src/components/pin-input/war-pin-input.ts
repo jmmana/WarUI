@@ -33,7 +33,7 @@ import {
   summarizePinInputChanges,
   type PinInputKey,
 } from './pin-input-a11y.js';
-import { PIN_INPUT_STATES } from './pin-input-theme.js';
+import { PIN_INPUT_STATES } from './pin-input-states.js';
 import {
   formatPinInputNumber,
   formatPinInputTime,
@@ -50,6 +50,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { en as pinInputEnglish } from '@warlockcode/warui-core/i18n/messages/pin-input';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('pin-input', 'en', pinInputEnglish);
 
@@ -190,7 +191,7 @@ const MAX_LENGTH = 32;
  */
 export class WarPinInput extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     resend: {
       props: { resendIn: 0 },
       load: () => import('./features/resend.js'),
@@ -203,7 +204,7 @@ export class WarPinInput extends WarElement {
       props: { amount: undefined, currency: '', unit: '' },
       load: () => import('./features/amount.js'),
     },
-  };
+  });
 
   static readonly formAssociated = true;
   static override properties = {

@@ -23,6 +23,7 @@ import {
 import { inputGroupStyles } from './input-group-styles.js';
 import { en as inputGroupEnglish } from '@warlockcode/warui-core/i18n/messages/input-group';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('input-group', 'en', inputGroupEnglish);
 
@@ -96,12 +97,12 @@ export class WarInputGroup extends WarElement {
   static formAssociated = true;
 
   /** Loaded when `pattern` is set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     extra: {
       props: { pattern: '' },
       load: () => import('./features/extra.js'),
     },
-  };
+  });
 
   static override properties = {
     label: {},

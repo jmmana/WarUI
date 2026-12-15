@@ -11,7 +11,7 @@ import {
   type TreeNumberFormat,
 } from './tree-intl.js';
 import type { TemplateResult } from 'lit';
-import type { TreeCellRenderer } from './tree-renderers.js';
+import type { TreeCellRenderer } from './features/renderers.js';
 import { treeRead, treeStr, type TreeNode } from './tree-model.js';
 import type { TreeFilterDefinition } from './tree-query.js';
 import type {

@@ -19,6 +19,7 @@ import {
 import { megaMenuStyles } from './mega-menu-styles.js';
 import { en as megaMenuMessages } from '@warlockcode/warui-core/i18n/messages/mega-menu';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('mega-menu', 'en', megaMenuMessages);
 
@@ -65,7 +66,7 @@ const registry = new Set<WarMegaMenu>();
  */
 export class WarMegaMenu extends WarKitElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     bottom: {
       props: { mobileMode: 'accordion' },
       load: () => import('./features/bottom.js'),
@@ -74,7 +75,7 @@ export class WarMegaMenu extends WarKitElement {
       props: { mobileMode: 'accordion' },
       load: () => import('./features/mobile.js'),
     },
-  };
+  });
 
   static readonly suffix = 'mega-menu';
 

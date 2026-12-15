@@ -40,6 +40,7 @@ import {
   type WarEmptyStateSampling,
 } from './reliability.js';
 import { resolveScopedTheme } from './theming.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type {
   WarEmptyStateClock,
@@ -242,12 +243,12 @@ const text = (value: unknown): string =>
  */
 export class WarEmptyState extends WarElement {
   /** Loaded when one of their properties is set; `empty-state/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     persist: {
       props: { persistKey: '' },
       load: () => import('./features/persist.js'),
     },
-  };
+  });
 
   static override properties = {
     title: { type: String },

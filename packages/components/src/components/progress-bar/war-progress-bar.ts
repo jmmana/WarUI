@@ -16,10 +16,10 @@ import type * as Overlays from './features/overlays.js';
 import type * as Shape from './features/shape.js';
 import { en as progressBarEnglish } from '@warlockcode/warui-core/i18n/messages/progress-bar';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('progress-bar', 'en', progressBarEnglish);
 
-const none = Object.freeze([]) as never[];
 
 /**
  * Displays known or unknown progress of a task.
@@ -146,7 +146,7 @@ export class WarProgressBar extends WarElement {
   static override styles = [WarElement.styles, progressBarStyles];
 
   /** Loaded when one of their properties is set; `progress-bar/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     meta: {
       props: {
         showEta: false,
@@ -158,7 +158,7 @@ export class WarProgressBar extends WarElement {
     },
     lists: {
       props: {
-        steps: none,
+        steps: [],
         legend: false,
         sortLegend: false,
         textAlternative: false,
@@ -179,9 +179,9 @@ export class WarProgressBar extends WarElement {
     },
     overlays: {
       props: {
-        segments: none,
-        zones: none,
-        markers: none,
+        segments: [],
+        zones: [],
+        markers: [],
         target: null,
         limit: null,
         rangeStart: null,
@@ -189,7 +189,7 @@ export class WarProgressBar extends WarElement {
       },
       load: () => import('./features/overlays.js'),
     },
-  };
+  });
 
   declare value: number;
   declare min: number;
@@ -369,7 +369,10 @@ export class WarProgressBar extends WarElement {
     this.percentPrecision = 0;
     this.roundMode = 'floor';
     // Shared, so an untouched list is the default the feature loader compares with.
-    this.steps = this.segments = this.zones = this.markers = none;
+    this.steps = [];
+    this.segments = [];
+    this.zones = [];
+    this.markers = [];
     this.currentStep = this.buffer = this.target = this.limit = null;
     this.rangeStart = this.rangeEnd = this.previous = null;
     this.remainingItems = this.formatOptions = this.formatter = null;

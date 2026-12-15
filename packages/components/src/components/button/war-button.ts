@@ -21,7 +21,11 @@ import {
   type WarAppearance,
   type WarTone,
 } from '../../base/variants.js';
-import { featureModule, provideFeature } from '../../base/features.js';
+import {
+  defineFeatures,
+  featureModule,
+  provideFeature,
+} from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Color from './features/color.js';
 import {
@@ -360,7 +364,7 @@ let colorRequested = false;
  */
 export class WarButton extends WarElement {
   /** Loaded when one of their properties is set; `button/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     color: {
       props: {
         customColor: undefined,
@@ -389,7 +393,7 @@ export class WarButton extends WarElement {
       props: ['truncateTooltip'],
       load: () => import('./features/tooltip.js'),
     },
-  };
+  });
 
   /** A registered intent needs the palette although no colour property is set. */
   private needColor(): void {

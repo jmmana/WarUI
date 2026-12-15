@@ -35,6 +35,7 @@ import {
   pickOne,
   visualStyles,
 } from './toggle-button-visual.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** Where a pressed-state change came from. */
 export type WarToggleSource = 'pointer' | 'keyboard' | 'programmatic';
@@ -197,7 +198,7 @@ export class WarToggleButton extends WarElement {
     disabledByForm: { state: true },
   };
 
-  static override features = {
+  static override features = defineFeatures({
     badge: {
       props: { badge: undefined, badgeVariant: undefined },
       load: () => import('./features/badge.js'),
@@ -214,7 +215,7 @@ export class WarToggleButton extends WarElement {
       props: { trackHistory: false },
       load: () => import('./features/history.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

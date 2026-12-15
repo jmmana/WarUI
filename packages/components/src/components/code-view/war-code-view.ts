@@ -16,6 +16,7 @@ import {
   type WarCodeViewMessages,
 } from './code-view-messages.js';
 import { codeViewStyles } from './code-view-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 const {
   tokenizeLines,
@@ -239,6 +240,13 @@ const cssLength =
 export class WarCodeView extends WarElement {
   /** Version label used in the coexistence warning. */
   static readonly version = `token-contract ${codeView.TOKEN_CONTRACT_VERSION}`;
+  /** Loaded when the find bar opens; `code-view/full` loads it up front. */
+  static override features = defineFeatures({
+    find: {
+      props: { _findOpen: false },
+      load: () => import('./features/find.js'),
+    },
+  });
   static override styles = [WarElement.styles, codeViewStyles];
   static override properties = {
     code: { type: String },
@@ -3005,129 +3013,8 @@ export class WarCodeView extends WarElement {
     }`;
   }
 
-  private renderFind(): TemplateResult | typeof nothing {
-    if (!this.searchable || !this._findOpen) return nothing;
-    const m = this.msg;
-    const n = this.hits.length;
-    const label = !this._query
-      ? ''
-      : this.searchErr === 'invalid'
-        ? m.invalidPattern
-        : this.searchErr === 'slow' && n === 0
-          ? m.searchTooSlow
-          : n === 0
-            ? m.noMatches
-            : `${formatCodeView(m.matchPosition, { i: this._matchIndex + 1, n })}`;
-    return html`<div class="find" part="find" role="search">
-      <input
-        type="search"
-        class="find-input"
-        part="find-input"
-        aria-label=${m.findPlaceholder}
-        .value=${this._query}
-        @input=${(e: Event) => {
-          this._query = (e.target as HTMLInputElement).value;
-          this._matchIndex = this._query ? 0 : -1;
-          this.rebuildMarks();
-          this.notifySearch('ui');
-          if (this.hits.length) void this.revealMatch();
-          this.live.announce(
-            this._query
-              ? n === 0 && this.hits.length === 0
-                ? m.noMatches
-                : countText(
-                    m,
-                    this.hits.length,
-                    this.locale ||
-                      this.ownerDocument.documentElement.lang ||
-                      'en',
-                  )
-              : '',
-          );
-        }}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            if (e.shiftKey) this.findPrevious();
-            else this.findNext();
-          }
-        }}
-      />
-      ${(['caseSensitive', 'wholeWord', 'regex'] as const).map(
-        (key) =>
-          html`<button
-            type="button"
-            part="button find-option"
-            class="find-option"
-            aria-pressed=${String(!!this.findOpts[key])}
-            aria-label=${
-              key === 'caseSensitive'
-                ? m.matchCase
-                : key === 'wholeWord'
-                  ? m.wholeWord
-                  : m.useRegex
-            }
-            @click=${() => {
-              this.findOpts = { ...this.findOpts, [key]: !this.findOpts[key] };
-              this._matchIndex = this._query ? 0 : -1;
-              this.rebuildMarks();
-              this.notifySearch('ui');
-            }}
-          >
-            ${key === 'caseSensitive' ? 'Aa' : key === 'wholeWord' ? 'ab' : '.*'}
-          </button>`,
-      )}
-      <select
-        class="find-category"
-        part="find-category"
-        aria-label=${m.categoryFilter}
-        @change=${(e: Event) => {
-          const v = (e.target as HTMLSelectElement).value;
-          this.findOpts = { ...this.findOpts, categories: v ? [v] : [] };
-          this._matchIndex = this._query ? 0 : -1;
-          this.rebuildMarks();
-          this.notifySearch('ui');
-        }}
-      >
-        <option value="">*</option>
-        ${['identifier', 'string', 'keyword', 'number', 'comment'].map(
-          (c) =>
-            html`<option
-              value=${c}
-              ?selected=${this.findOpts.categories?.[0] === c}
-            >
-              ${c}
-            </option>`,
-        )}
-      </select>
-      <span class="find-count" part="find-count" aria-hidden="true"
-        >${label}</span
-      >
-      <button
-        type="button"
-        part="button"
-        aria-label=${m.findPrevious}
-        @click=${() => this.findPrevious()}
-      >
-        ↑
-      </button>
-      <button
-        type="button"
-        part="button"
-        aria-label=${m.findNext}
-        @click=${() => this.findNext()}
-      >
-        ↓
-      </button>
-      <button
-        type="button"
-        part="button"
-        aria-label=${m.findClose}
-        @click=${() => this.closeFind()}
-      >
-        ×
-      </button>
-    </div>`;
+  private renderFind(): unknown {
+    return this.renderFeature('find');
   }
 
   protected override render(): TemplateResult {

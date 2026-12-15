@@ -22,6 +22,7 @@ import {
 import { appBarStyles } from './app-bar-styles.js';
 import { en as appBarEnglish } from '@warlockcode/warui-core/i18n/messages/app-bar';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('app-bar', 'en', appBarEnglish);
 
@@ -107,12 +108,12 @@ const fold = (text: string): string =>
  */
 export class WarAppBar extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     crumbs: {
       props: { breadcrumbs: undefined },
       load: () => import('./features/crumbs.js'),
     },
-  };
+  });
 
   static override properties = {
     position: { reflect: true },
