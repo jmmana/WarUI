@@ -39,6 +39,7 @@ import {
 } from './carousel-model.js';
 import { en as carouselMessages } from '@warlockcode/warui-core/i18n/messages/carousel';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('carousel', 'en', carouselMessages);
 
@@ -136,7 +137,7 @@ export class WarCarousel extends WarKitElement {
   static override styles = [WarKitElement.styles as never, carouselStyles];
 
   /** Loaded when one of their properties is set; `carousel/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     zoom: {
       props: { zoomable: false },
       load: () => import('./features/zoom.js'),
@@ -145,7 +146,7 @@ export class WarCarousel extends WarKitElement {
       props: { enableLightbox: false },
       load: () => import('./features/lightbox.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

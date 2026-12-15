@@ -104,6 +104,7 @@ import {
   type WarSpinnerStallDetail,
   type WarSpinnerState,
 } from './spinner-reliability.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerSpinnerTokens();
 
@@ -604,7 +605,7 @@ export class WarSpinner extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `spinner/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     drawings: {
       props: {
         type: 'ring',
@@ -625,7 +626,7 @@ export class WarSpinner extends WarElement {
       },
       load: () => import('./features/drawings.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

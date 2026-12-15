@@ -29,6 +29,7 @@ import {
 } from '../popover/popover-format.js';
 import { en as menuBarEnglish } from '@warlockcode/warui-core/i18n/messages/menu-bar';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('menu-bar', 'en', menuBarEnglish);
 
@@ -81,12 +82,12 @@ const asBoolean = {
  */
 export class WarMenuBar extends WarElement {
   /** Loaded when `items` is set; `full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     menus: {
       props: { items: undefined },
       load: () => import('./features/menus.js'),
     },
-  };
+  });
 
   static override properties = {
     items: { attribute: false },

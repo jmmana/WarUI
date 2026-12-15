@@ -1,6 +1,6 @@
 import type { VirtualElement } from '@floating-ui/dom';
 import { css, html, nothing, type PropertyValues } from 'lit';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -292,7 +292,7 @@ function formatShortcut(value: string): string {
  */
 export class WarTooltip extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     chart: {
       props: {
         chartPoints: [],
@@ -312,7 +312,7 @@ export class WarTooltip extends WarElement {
       },
       load: () => import('./features/theming.js'),
     },
-  };
+  });
 
   static override properties = {
     trigger: { type: String },

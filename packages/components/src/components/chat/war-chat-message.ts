@@ -39,6 +39,7 @@ import {
 } from './chat-renderers.js';
 import './war-chat-typing-indicator.js';
 import type { WarChatMarkdown } from './war-chat-markdown.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarChatLayout = 'bubble' | 'flat' | 'mixed';
 export type WarChatEnter = 'fade' | 'slide' | 'scale' | 'none';
@@ -118,12 +119,12 @@ export class WarChatMessage extends WarElement {
   static override styles = [WarElement.styles, messageStyles];
 
   /** Loaded when one of their properties is set; `chat/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     avatar: {
       props: { showAvatar: 'none' },
       load: () => import('./features/avatar.js'),
     },
-  };
+  });
   static override properties = {
     message: { attribute: false },
     layout: { reflect: true },

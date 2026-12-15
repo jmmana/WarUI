@@ -25,6 +25,7 @@ import {
   type WarInPlaceEditorType,
   type WarInPlaceEditorValidator,
 } from './in-place-editor-model.js';
+import { defineFeatures } from '../../base/features.js';
 
 const groups = new Map<string, Set<WarInPlaceEditor>>();
 
@@ -115,12 +116,12 @@ export class WarInPlaceEditor extends WarKitElement {
   static readonly suffix = 'in-place-editor';
 
   /** Loaded when one of their properties is set; `in-place-editor/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     mask: {
       props: { mask: '', allowedChars: '' },
       load: () => import('./features/mask.js'),
     },
-  };
+  });
 
   static override styles = [WarKitElement.styles as never, inPlaceEditorStyles];
 

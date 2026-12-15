@@ -43,6 +43,7 @@ import { registerMessages } from '../../base/messages.js';
 import type * as Formatting from './features/formatting.js';
 import type * as Portal from './features/portal.js';
 import type * as Spotlight from './features/spotlight.js';
+import { defineFeatures } from '../../base/features.js';
 
 const THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
 
@@ -111,7 +112,7 @@ function edgeOf(
  */
 export class WarBackdrop extends WarElement {
   /** Loaded when one of their properties is set; `backdrop/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     formatting: {
       props: {
         messages: undefined,
@@ -174,7 +175,7 @@ export class WarBackdrop extends WarElement {
       props: { portal: false, routeRule: 'keep', theme: 'auto' },
       load: () => import('./features/portal.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

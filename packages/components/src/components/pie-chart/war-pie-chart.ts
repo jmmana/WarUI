@@ -10,6 +10,7 @@ import type { WarChartMark } from '../chart-kit/chart-types.js';
 import type * as Effects from './features/effects.js';
 import type * as Rotate from './features/rotate.js';
 import { arcPath, polar, shares, spread } from './pie-chart-geometry.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarPieChartType =
   'pie' | 'donut' | 'semi' | 'rose' | 'sunburst' | 'rings';
@@ -110,7 +111,7 @@ export class WarPieChart extends WarChartElement {
   };
 
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     rotate: {
       props: { rotatable: false },
       load: () => import('./features/rotate.js'),
@@ -119,7 +120,7 @@ export class WarPieChart extends WarChartElement {
       props: { tilt: 0, sliceShadow: false },
       load: () => import('./features/effects.js'),
     },
-  };
+  });
 
   declare type: WarPieChartType;
   /** Several rings, one per series, outermost last. */

@@ -1,7 +1,7 @@
 import { cssomStyle } from '../../base/cssom-style.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarPopover } from '../popover/war-popover.js';
 import {
@@ -121,7 +121,7 @@ export class WarDropdown extends WarPopover {
   static formAssociated = true;
 
   /** Loaded when their properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     ...WarPopover.features,
     search: {
       props: { searchable: false, allowCreate: false },
@@ -147,7 +147,7 @@ export class WarDropdown extends WarPopover {
       props: { storageKey: '', recent: false },
       load: () => import('./features/storage.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarPopover.properties,

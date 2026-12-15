@@ -29,6 +29,7 @@ import type {
   WarRadioGroupState,
   WarRadioGroupValidator,
 } from './types.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type {
   WarRadioGroupCause,
@@ -193,7 +194,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
   };
 
   /** Loaded when one of their properties is set; `radio-group/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     persistence: {
       props: { persistKey: '' },
       load: () => import('./features/persistence.js'),
@@ -215,7 +216,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
       props: { loadItems: undefined, cacheKey: '' },
       load: () => import('./features/remote.js'),
     },
-  };
+  });
 
   static override styles = [WarElement.styles, radioGroupStyles];
 

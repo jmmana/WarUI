@@ -22,6 +22,7 @@ import { registerMessages } from '../../base/messages.js';
 import { windowCoreStyles } from './window-core-styles.js';
 import type * as Drop from './features/drop.js';
 import type * as SnapOverlay from './features/snap-overlay.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('window', 'en', windowEnglish);
 
@@ -178,7 +179,7 @@ export class WarWindow extends WarElement {
   static override styles = [WarElement.styles, windowCoreStyles];
 
   /** Loaded when one of their properties is set; `window/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     iframe: {
       props: { src: '', sandbox: '' },
       load: () => import('./features/iframe.js'),
@@ -213,7 +214,7 @@ export class WarWindow extends WarElement {
       props: { dropTarget: false },
       load: () => import('./features/drop.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

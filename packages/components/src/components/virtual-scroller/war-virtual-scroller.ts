@@ -69,6 +69,7 @@ import {
   type WarVirtualScrollerGroupBy,
   type WarVirtualScrollerRow,
 } from './virtual-scroller-groups.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** The mounted and visible index ranges, end exclusive. */
 export type WarVirtualScrollerTemplateResult = TemplateResult;
@@ -170,12 +171,12 @@ export class WarVirtualScroller extends WarKitElement {
   ];
 
   /** Loaded when one of their properties is set; `virtual-scroller/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     swipe: {
       props: { swipeActions: null },
       load: () => import('./features/swipe.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

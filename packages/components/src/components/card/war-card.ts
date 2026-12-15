@@ -136,6 +136,7 @@ import {
   surfaceStyles,
   toneOf,
 } from './card-surface.js';
+import { defineFeatures } from '../../base/features.js';
 
 const MEDIA_POSITIONS = ['top', 'start', 'end', 'bottom'] as const;
 const OVERLAY_POSITIONS = [
@@ -682,12 +683,12 @@ export class WarCard extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `card/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     unstyled: {
       props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

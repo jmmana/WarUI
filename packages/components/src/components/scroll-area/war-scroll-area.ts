@@ -18,6 +18,7 @@ import {
 } from './scroll-area-messages.js';
 import { scrollAreaStyles } from './scroll-area-styles.js';
 import type * as Gesture from './features/gesture.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 export type WarScrollAreaOverflow = 'auto' | 'scroll' | 'hidden';
@@ -199,7 +200,7 @@ export class WarScrollArea extends WarElement {
   static override styles = [WarElement.styles, scrollAreaStyles];
 
   /** Loaded when one of their properties is set; `scroll-area/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     gesture: {
       props: {
         dragToScroll: false,
@@ -209,7 +210,7 @@ export class WarScrollArea extends WarElement {
       },
       load: () => import('./features/gesture.js'),
     },
-  };
+  });
 
   static override properties = {
     orientation: { type: String, reflect: true },

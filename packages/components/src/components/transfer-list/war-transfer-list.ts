@@ -80,6 +80,7 @@ import {
   type TransferSearchOptions,
   type TransferSortKey,
 } from './transfer-search.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarTransferListTemplateResult = TemplateResult;
 export type WarTransferListAnnouncements = Record<
@@ -417,12 +418,12 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 export class WarTransferList extends WarElement {
   static formAssociated = true;
   /** Loaded when history is on; `transfer-list/full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     history: {
       props: { history: false },
       load: () => import('./features/history.js'),
     },
-  };
+  });
   static override styles = [WarElement.styles, ...transferListStyles];
   static override properties: PropertyDeclarations = {
     items: { attribute: false },

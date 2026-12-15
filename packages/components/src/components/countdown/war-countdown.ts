@@ -44,6 +44,7 @@ import {
 } from './countdown-time.js';
 import { en as countdownEnglish } from '@warlockcode/warui-core/i18n/messages/countdown';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('countdown', 'en', countdownEnglish);
 
@@ -107,7 +108,7 @@ const DEFAULT_INTERVAL = 1000;
  */
 export class WarCountdown extends WarElement {
   /** Loaded when one of their properties is set; `countdown/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     persist: {
       props: {
         persistKey: undefined,
@@ -116,7 +117,7 @@ export class WarCountdown extends WarElement {
       },
       load: () => import('./features/persist.js'),
     },
-  };
+  });
 
   static override properties = {
     target: {},

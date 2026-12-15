@@ -15,6 +15,7 @@ import { splitterStyles } from './splitter-styles.js';
 import type * as Dnd from './features/dnd.js';
 import { en as splitterMessages } from '@warlockcode/warui-core/i18n/messages/splitter';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('splitter', 'en', splitterMessages);
 
@@ -102,7 +103,7 @@ export class WarSplitter extends WarKitElement {
   static override styles = [WarKitElement.styles as never, splitterStyles];
 
   /** Loaded when one of their properties is set; `splitter/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     dnd: {
       props: { rearrange: false, dockable: false },
       load: () => import('./features/dnd.js'),
@@ -111,7 +112,7 @@ export class WarSplitter extends WarKitElement {
       props: { floatable: false, floated: false },
       load: () => import('./features/floating.js'),
     },
-  };
+  });
 
   static override get observedAttributes(): string[] {
     return [...super.observedAttributes, 'animate'];

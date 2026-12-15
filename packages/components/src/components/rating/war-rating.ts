@@ -36,6 +36,7 @@ import {
 } from './rating-value.js';
 import { en as ratingEnglish } from '@warlockcode/warui-core/i18n/messages/rating';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('rating', 'en', ratingEnglish);
 
@@ -195,7 +196,7 @@ export class WarRating extends WarElement {
     stamp: { state: true },
   };
 
-  static override features = {
+  static override features = defineFeatures({
     readout: {
       props: { showLabel: false, labelFormat: null },
       load: () => import('./features/readout.js'),
@@ -204,7 +205,7 @@ export class WarRating extends WarElement {
       props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
-  };
+  });
 
   static override styles = [
     WarElement.styles,

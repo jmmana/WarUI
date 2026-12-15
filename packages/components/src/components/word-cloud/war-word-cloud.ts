@@ -34,6 +34,7 @@ import {
   type WarWordCloudSpiral,
   type WordPlacement,
 } from './word-layout.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarWordCloudPalette =
   'default' | 'categorical' | 'sequential' | 'sentiment' | 'monochrome';
@@ -227,12 +228,12 @@ export class WarWordCloud extends WarChartElement {
   ];
 
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     corpus: {
       props: { corpus: '' },
       load: () => import('./features/corpus.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     words: { attribute: false },

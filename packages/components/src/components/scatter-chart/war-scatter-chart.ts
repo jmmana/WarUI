@@ -38,6 +38,7 @@ import {
 import type {
   ChartExportFeature,
 } from '../chart-kit/chart-features.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarScatterShape = WarSparklineShape | 'cross';
 
@@ -147,12 +148,12 @@ const shapes: WarScatterShape[] = [
  */
 export class WarScatterChart extends WarChartElement {
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     density: {
       props: { heatCells: 0, marginals: false },
       load: () => import('./features/density.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     series: { attribute: false },

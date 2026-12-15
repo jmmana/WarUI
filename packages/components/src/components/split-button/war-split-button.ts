@@ -10,6 +10,7 @@ import type * as Announce from './features/announce.js';
 import type * as Hooks from './features/hooks.js';
 import type * as Persist from './features/persist.js';
 import type * as Shortcut from './features/shortcut.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarSplitButtonMode = 'split' | 'dropdown-only' | 'button-only';
 export type WarSplitButtonAppearance = 'solid' | 'outline' | 'soft' | 'ghost';
@@ -170,7 +171,7 @@ export class WarSplitButton extends WarDropdown {
   declare private spoken: string;
 
   /** Loaded when one of their properties is set; `split-button/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     ...WarDropdown.features,
     persist: {
       props: { persistSelectionKey: '', storageType: 'local' },
@@ -209,7 +210,7 @@ export class WarSplitButton extends WarDropdown {
       },
       load: () => import('./features/hooks.js'),
     },
-  };
+  });
 
   private observer?: MutationObserver;
   private declarativeCache?: WarDropdownItem[];

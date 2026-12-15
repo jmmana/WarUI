@@ -30,6 +30,7 @@ import {
 } from './paging.js';
 import { en as dataPagerEnglish } from '@warlockcode/warui-core/i18n/messages/data-pager';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('data-pager', 'en', dataPagerEnglish);
 
@@ -247,12 +248,12 @@ const sizesConverter = {
  */
 export class WarDataPager extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     jumper: {
       props: { jumper: false },
       load: () => import('./features/jumper.js'),
     },
-  };
+  });
 
   static override properties = {
     page: { type: Number, reflect: true },

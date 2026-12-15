@@ -47,6 +47,7 @@ import {
   type WarComboBoxCatalog,
   type WarComboBoxMessages,
 } from './combo-messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** How the typed text is matched against option labels. */
 export type WarComboBoxFilterMode =
@@ -230,7 +231,7 @@ const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
  */
 export class WarComboBox extends WarAutocomplete {
   /** Loaded when `popupType` is set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     ...WarAutocomplete.features,
     async: {
       props: { dataSource: undefined, adapter: undefined },
@@ -252,7 +253,7 @@ export class WarComboBox extends WarAutocomplete {
       props: { popupType: 'listbox', columns: undefined },
       load: () => import('./features/grid.js'),
     },
-  };
+  });
 
   protected override groupingReady(): boolean {
     return hasAutoCompleteFeature('groups');

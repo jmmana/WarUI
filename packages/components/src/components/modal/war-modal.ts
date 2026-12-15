@@ -17,6 +17,7 @@ import type * as Route from './features/route.js';
 import type * as Theming from './features/theming.js';
 import type * as WindowControls from './features/window-controls.js';
 import type * as Wizard from './features/wizard.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarModalReason =
   | 'api'
@@ -156,7 +157,7 @@ export class WarModal extends WarElement {
   static override styles = [WarElement.styles, modalCoreStyles];
 
   /** Loaded when one of their properties is set; `modal/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     theming: {
       props: {
         brand: '',
@@ -286,7 +287,7 @@ export class WarModal extends WarElement {
       },
       load: () => import('./features/actions.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

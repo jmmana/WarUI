@@ -12,7 +12,7 @@ import {
 } from '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -180,7 +180,7 @@ let counter = 0;
  */
 export class WarPopover extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     items: {
       props: { items: undefined },
       load: () => import('./features/items.js'),
@@ -193,7 +193,7 @@ export class WarPopover extends WarElement {
       props: { brand: '', accentPalette: '' },
       load: () => import('./features/theme.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

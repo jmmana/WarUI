@@ -25,6 +25,7 @@ import {
   nestRecords,
   type WarHierarchyNode,
 } from './hierarchy.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarHierarchyColorMode =
   'branch' | 'level' | 'category' | 'scale' | 'change';
@@ -43,12 +44,12 @@ export interface WarHierarchyView extends WarChartState {
 /** Shared behaviour of the charts that draw a tree. */
 export abstract class WarHierarchyElement extends WarChartElement {
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     extras: {
       props: { lineage: false, topList: 0, insights: false, details: false },
       load: () => import('./features/extras.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     idField: { type: String, attribute: 'id-field' },

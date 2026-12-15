@@ -54,6 +54,7 @@ import type * as Responsive from './features/responsive.js';
 import type * as Shortcut from './features/shortcut.js';
 import { en as iconButtonEnglish } from '@warlockcode/warui-core/i18n/messages/icon-button';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('icon-button', 'en', iconButtonEnglish);
 
@@ -226,7 +227,7 @@ export class WarIconButton extends WarElement {
   static readonly formAssociated = true;
   static development = false;
   /** Loaded when one of their properties is set; `icon-button/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     shortcut: {
       props: { shortcut: undefined },
       load: () => import('./features/shortcut.js'),
@@ -235,7 +236,7 @@ export class WarIconButton extends WarElement {
       props: { responsive: undefined },
       load: () => import('./features/responsive.js'),
     },
-  };
+  });
 
   static override properties = {
     icon: { reflect: true },

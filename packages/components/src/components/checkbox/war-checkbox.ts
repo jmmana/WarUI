@@ -9,6 +9,7 @@ import type * as TriState from './features/tri-state.js';
 import type * as Feedback from './features/feedback.js';
 import { en as checkboxEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('checkbox', 'en', checkboxEnglish);
 
@@ -178,7 +179,7 @@ export class WarCheckbox extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `checkbox/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     group: {
       props: {
         exclusive: false,
@@ -208,7 +209,7 @@ export class WarCheckbox extends WarElement {
       },
       load: () => import('./features/feedback.js'),
     },
-  };
+  });
 
   static override styles = css`
     :host {

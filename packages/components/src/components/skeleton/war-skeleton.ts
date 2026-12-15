@@ -63,6 +63,7 @@ import {
   type WarSkeletonDensity,
   type WarSkeletonTheme,
 } from './skeleton-theme.js';
+import { defineFeatures } from '../../base/features.js';
 
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
@@ -190,7 +191,7 @@ const trueByDefault = {
  */
 export class WarSkeleton extends WarElement {
   /** Loaded when one of their properties is set; `skeleton/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     responsive: {
       props: { responsiveLines: undefined },
       load: () => import('./features/responsive.js'),
@@ -199,7 +200,7 @@ export class WarSkeleton extends WarElement {
       props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
-  };
+  });
 
   static override properties = {
     loading: { converter: booleanText, reflect: true },

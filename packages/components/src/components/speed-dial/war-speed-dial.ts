@@ -3,6 +3,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { fabTesting } from '../fab/fab-testing.js';
 import { WarFab, type WarFabAction } from '../fab/war-fab.js';
 import type * as Responsive from './features/responsive.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarSpeedDialColorIntent =
   'default' | 'primary' | 'accent' | 'danger';
@@ -108,7 +109,7 @@ export function createSpeedDialDriver(dial: WarSpeedDial) {
  * @csspart action-label - Label of an action.
  */
 export class WarSpeedDial extends WarFab {
-  static override features = {
+  static override features = defineFeatures({
     ...WarFab.features,
     look: {
       props: { actionShape: 'circle', align: undefined, unstyled: false },
@@ -118,7 +119,7 @@ export class WarSpeedDial extends WarFab {
       props: { responsiveDirection: undefined },
       load: () => import('./features/responsive.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarFab.properties,

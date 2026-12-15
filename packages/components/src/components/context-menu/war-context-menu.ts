@@ -1,5 +1,5 @@
 import { css, type CSSResultGroup, type PropertyValues } from 'lit';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import type { ContextMenuContrastRow } from './context-menu-contrast.js';
 import type * as Diagnostics from './features/diagnostics.js';
@@ -27,13 +27,13 @@ export interface WarContextMenuItem extends WarDropdownItem {
  */
 export class WarContextMenu extends WarDropdown {
   /** Diagnostics load when `contrastReport()` or `validate()` is called. */
-  static override features = {
+  static override features = defineFeatures({
     ...WarDropdown.features,
     diagnostics: {
       props: [] as string[],
       load: () => import('./features/diagnostics.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarDropdown.properties,

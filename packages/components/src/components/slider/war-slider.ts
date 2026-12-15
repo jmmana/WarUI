@@ -164,6 +164,7 @@ import {
 } from './slider-reliability.js';
 import { en as sliderEnglish } from '@warlockcode/warui-core/i18n/messages/slider';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('slider', 'en', sliderEnglish);
 
@@ -778,7 +779,7 @@ export class WarSlider extends WarElement {
   /** Exports base and slider design tokens as plain CSS text. */
   static readonly exportTokens = exportSliderTokens;
 
-  static override features = {
+  static override features = defineFeatures({
     speed: {
       props: { speed: false },
       load: () => import('./features/speed.js'),
@@ -799,7 +800,7 @@ export class WarSlider extends WarElement {
       props: { keyboardAlternatives: false, showKeymap: false },
       load: () => import('./features/keyboard-alternatives.js'),
     },
-  };
+  });
 
   static override properties = {
     value: {},

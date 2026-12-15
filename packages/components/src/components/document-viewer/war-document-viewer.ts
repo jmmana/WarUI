@@ -80,6 +80,7 @@ import type {
   WarDocumentViewerProgressive,
   WarDocumentViewerRenderDiagnostics,
 } from './viewer-render-types.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** Alias so generated wrappers can import the bare Lit type by a prefixed name. */
 export type WarDocumentViewerTemplateResult = TemplateResult;
@@ -157,7 +158,7 @@ export class WarDocumentViewer extends WarElement {
   static override styles = [WarElement.styles, viewerStyles];
 
   /** Loaded when one of their properties is set; `document-viewer/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     password: {
       props: {
         passwordPrompt: null,
@@ -179,7 +180,7 @@ export class WarDocumentViewer extends WarElement {
       },
       load: () => import('./features/file-drop.js'),
     },
-  };
+  });
   static override properties: PropertyDeclarations = {
     source: { attribute: false },
     sourceEncoding: { attribute: 'source-encoding' },

@@ -27,6 +27,7 @@ import {
   type WarAudioPlayerCue,
   type WarAudioPlayerTrack,
 } from './audio-player-model.js';
+import { defineFeatures } from '../../base/features.js';
 
 const groups = new Map<string, Set<WarAudioPlayer>>();
 const peakCache = new Map<string, number[]>();
@@ -113,7 +114,7 @@ export class WarAudioPlayer extends WarKitElement {
   static testMode = false;
 
   /** Loaded when one of their properties is set; `audio-player/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     transcript: {
       props: {
         transcriptSrc: '',
@@ -166,7 +167,7 @@ export class WarAudioPlayer extends WarKitElement {
       },
       load: () => import('./features/panels.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

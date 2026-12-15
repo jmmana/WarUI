@@ -28,6 +28,7 @@ import {
 } from './mask-presets.js';
 import { en as maskedInputEnglish } from '@warlockcode/warui-core/i18n/messages/masked-input';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('masked-input', 'en', maskedInputEnglish);
 
@@ -99,7 +100,7 @@ function swappedFix(display: string, raw: string): string {
  */
 export class WarMaskedInput extends WarTextBox {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     ...WarTextBox.features,
     boxes: {
       props: { layout: '' },
@@ -109,7 +110,7 @@ export class WarMaskedInput extends WarTextBox {
       props: { remainingMessages: undefined },
       load: () => import('./features/remaining.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarTextBox.properties,

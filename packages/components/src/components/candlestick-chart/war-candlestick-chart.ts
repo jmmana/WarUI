@@ -6,7 +6,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   seriesColor,
@@ -175,7 +175,7 @@ export class WarCandlestickChart extends WarChartElement {
   };
 
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     navigator: {
       props: { navigator: false },
       load: () => import('./features/navigator.js'),
@@ -188,7 +188,7 @@ export class WarCandlestickChart extends WarChartElement {
       props: { drawings: [], tool: 'none' },
       load: () => import('./features/drawings.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     fields: { attribute: false },

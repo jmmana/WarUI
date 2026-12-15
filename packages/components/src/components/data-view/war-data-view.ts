@@ -87,7 +87,7 @@ import type {
   WarDataViewGroupOptions,
 } from './grouping.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type {
@@ -1078,7 +1078,7 @@ export class WarDataView extends WarElement {
   get signal(): WarDataViewSignal {
     return this.currentSignal;
   }
-  static override features = {
+  static override features = defineFeatures({
     sort: {
       props: { sortOptions: [], multiSort: false },
       load: () => import('./features/sort.js'),
@@ -1119,7 +1119,7 @@ export class WarDataView extends WarElement {
       props: { stickyHeader: false, stickyFooter: false },
       load: () => import('./features/sticky-warn.js'),
     },
-  };
+  });
   static override styles = [
     css`
       [part='facet-histogram'] {

@@ -30,6 +30,7 @@ import {
 import { tourStyles } from './tour-styles.js';
 import { en as tourMessages } from '@warlockcode/warui-core/i18n/messages/tour';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('tour', 'en', tourMessages);
 
@@ -153,7 +154,7 @@ export class WarTour extends WarKitElement {
   static readonly suffix = 'tour';
 
   /** Loaded when a panel is configured; `tour/full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     panels: {
       props: {
         launcher: false,
@@ -167,7 +168,7 @@ export class WarTour extends WarKitElement {
       },
       load: () => import('./features/panels.js'),
     },
-  };
+  });
   static override styles = [WarKitElement.styles as never, tourStyles];
 
   static override properties = {

@@ -198,6 +198,7 @@ import {
   resolveDiagramPointerTarget,
   type DiagramPointerTarget,
 } from './pointer-target.js';
+import { defineFeatures } from '../../base/features.js';
 
 function badgeOffset(tags: readonly string[], index: number): number {
   return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
@@ -319,7 +320,7 @@ function nodeLabel(node: DiagramNode): string {
 
 export class WarDiagram extends WarElement {
   /** Loaded when one of their properties is set; `diagram/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     transform: {
       props: { transformOptions: {} },
       load: () => import('./features/transform.js'),
@@ -332,7 +333,7 @@ export class WarDiagram extends WarElement {
       props: { editor: undefined, effect: undefined },
       load: () => import('./features/er-editor.js'),
     },
-  };
+  });
   static override properties = {
     model: { attribute: false },
     viewport: { attribute: false, state: true },

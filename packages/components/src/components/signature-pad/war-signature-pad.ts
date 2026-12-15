@@ -27,6 +27,7 @@ import {
 } from './signature-extras.js';
 import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('signature-pad', 'en', signaturePadMessages);
 
@@ -65,12 +66,12 @@ export class WarSignaturePad extends WarKitElement {
   static readonly formAssociated = true;
 
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     handoff: {
       props: { handoff: undefined, handoffTimeout: 120_000 },
       load: () => import('./features/handoff.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

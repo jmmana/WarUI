@@ -184,6 +184,7 @@ import {
   type WarMonthYearPickerValidationResult,
   type WarMonthYearPickerYearDisabledFn,
 } from './month-year-picker-constraints.js';
+import { defineFeatures } from '../../base/features.js';
 
 interface GridCellItem {
   label: string;
@@ -256,7 +257,7 @@ interface GridCellItem {
  */
 export class WarMonthYearPicker extends WarKitElement {
   /** Loaded when one of their properties is set; `month-year-picker/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     multi: {
       props: { selectionMode: 'single' },
       load: () => import('./features/multi.js'),
@@ -270,7 +271,7 @@ export class WarMonthYearPicker extends WarKitElement {
       },
       load: () => import('./features/range.js'),
     },
-  };
+  });
   static readonly suffix = 'month-year-picker';
 
   static override styles = [WarKitElement.styles as never, monthYearPickerStyles];

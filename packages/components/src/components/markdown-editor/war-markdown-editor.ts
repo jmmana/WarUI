@@ -53,6 +53,7 @@ import {
   type MdRenderOptions,
 } from './md-render.js';
 import { mdStyles } from './md-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarMarkdownEditorMode = 'source' | 'wysiwyg' | 'split' | 'preview';
 export type WarMarkdownEditorChangeOrigin =
@@ -233,12 +234,12 @@ export class WarMarkdownEditor extends WarElement {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...mdStyles];
   /** Loaded when the shortcut help opens; `markdown-editor/full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     help: {
       props: { helpOpen: false },
       load: () => import('./features/help.js'),
     },
-  };
+  });
   static override properties: PropertyDeclarations = {
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },

@@ -51,6 +51,7 @@ import {
 } from './breadcrumb-extras.js';
 import { en as breadcrumbEnglish } from '@warlockcode/warui-core/i18n/messages/breadcrumb';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('breadcrumb', 'en', breadcrumbEnglish);
 
@@ -326,12 +327,12 @@ export class WarBreadcrumb extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `breadcrumb/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     menu: {
       props: { siblingsMenu: false, childrenMenu: false, favorites: [] },
       load: () => import('./features/menu.js'),
     },
-  };
+  });
 
   static override styles = css`
     :host {

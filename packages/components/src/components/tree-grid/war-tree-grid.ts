@@ -65,7 +65,7 @@ import {
   type TreeIoProps,
 } from './tree-io.js';
 import type { TreeImportOptions } from './features/importing.js';
-import { provideFeature } from '../../base/features.js';
+import { defineFeatures, provideFeature } from '../../base/features.js';
 import { TreePrint, type TreePrintOptions } from './tree-print.js';
 import {
   TreeState,
@@ -207,7 +207,7 @@ const KEBAB: Record<string, string> = {
 export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
-  static override features = {
+  static override features = defineFeatures({
     exporting: {
       props: { exportOptions: undefined },
       load: () => import('./features/exporting.js'),
@@ -232,7 +232,7 @@ export class WarTreeGrid extends WarElement {
       props: { toolbar: undefined, toolbarRender: undefined },
       load: () => import('./features/toolbar.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },

@@ -108,6 +108,7 @@ import type {
   WarRichTextEditorTrackedPosition,
   WarRichTextEditorTransaction,
 } from './rte-public.js';
+import { defineFeatures } from '../../base/features.js';
 
 type Meta = Record<string, unknown>;
 /** Keymap entries that toggle the mark of the same name. */
@@ -147,12 +148,12 @@ export class WarRichTextEditor extends WarElement {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...richTextStyles];
   /** Loaded when a toolbar is configured; `rich-text-editor/full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     toolbar: {
       props: { toolbar: undefined },
       load: () => import('./features/toolbar.js'),
     },
-  };
+  });
   static override properties: PropertyDeclarations = {
     value: { attribute: false },
     defaultValue: { attribute: false },

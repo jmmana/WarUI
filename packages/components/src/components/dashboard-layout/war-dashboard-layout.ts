@@ -47,6 +47,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dashboardStyles } from './dashboard-styles.js';
 import type * as Pointer from './features/pointer.js';
+import { defineFeatures } from '../../base/features.js';
 
 export interface DashboardItem extends LayoutItem, SizeConstraints {
   title?: string;
@@ -256,7 +257,7 @@ export class WarDashboardLayout extends WarKitElement {
   static override styles = [WarKitElement.styles as never, dashboardStyles];
 
   /** Loaded when one of their properties is set; `dashboard-layout/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     pointer: {
       props: { editable: false },
       load: () => import('./features/pointer.js'),
@@ -265,7 +266,7 @@ export class WarDashboardLayout extends WarKitElement {
       props: { hiddenPanelAccess: false, opened: '' },
       load: () => import('./features/hidden.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

@@ -1,5 +1,6 @@
 import { nothing, type CSSResult } from 'lit';
 import { devWarn } from './dev-warn.js';
+import { featureHooks } from './feature-hooks.js';
 
 /** What a feature module may export; anything else is read by its component. */
 export interface WarFeatureModule {
@@ -273,4 +274,23 @@ export function adoptFeatureStyles(host: Host): void {
       root.append(style);
     }
   }
+}
+
+featureHooks.run = {
+  featuresLoading,
+  featureModule,
+  flushFeatures,
+  noteFeature,
+  noteUnloadedFeatures,
+  renderFeature,
+  trackFeatureHost,
+};
+
+/**
+ * Declares a component's features (`static features = defineFeatures({...})`).
+ * It returns the table unchanged; importing it is what brings the feature
+ * runtime into the bundle, so components without features do not carry it.
+ */
+export function defineFeatures<T extends WarFeatures>(features: T): T {
+  return features;
 }

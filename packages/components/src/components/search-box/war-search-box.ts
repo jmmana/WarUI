@@ -47,6 +47,7 @@ import {
 } from './suggest.js';
 import { en as searchBoxEnglish } from '@warlockcode/warui-core/i18n/messages/search-box';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('search-box', 'en', searchBoxEnglish);
 
@@ -179,7 +180,7 @@ interface Entry {
  */
 export class WarSearchBox extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     finder: {
       props: { findIn: '' },
       load: () => import('./features/finder.js'),
@@ -188,7 +189,7 @@ export class WarSearchBox extends WarElement {
       props: { dateParsing: false },
       load: () => import('./features/dates.js'),
     },
-  };
+  });
 
   static override shadowRootOptions: ShadowRootInit = {
     ...WarElement.shadowRootOptions,

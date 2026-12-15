@@ -16,7 +16,7 @@ import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { loadFeature } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import {
   buildHighlightSegments,
@@ -1356,7 +1356,7 @@ const localizedRowsConverter = {
  */
 export class WarTextArea extends WarElement {
   /** Loaded when one of their properties is set; `text-area/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     emoji: {
       props: { emojiPicker: false, emojiSkinTone: 0 },
       load: () => import('./features/emoji.js'),
@@ -1386,7 +1386,7 @@ export class WarTextArea extends WarElement {
       props: {},
       load: () => import('./features/api.js'),
     },
-  };
+  });
 
   /** Loads the `api` feature (once) and returns its module. */
   private async apiFeature(): Promise<typeof Api> {

@@ -21,6 +21,7 @@ import { bottomSheetCoreStyles } from './sheet-core-styles.js';
 import type * as Gestures from './features/gestures.js';
 import type * as Layout from './features/layout.js';
 import type * as Persistence from './features/persistence.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('bottomSheet', 'en', bottomSheetEnglish);
 
@@ -263,7 +264,7 @@ export class WarBottomSheet extends WarElement {
   static override styles = [WarElement.styles, bottomSheetCoreStyles];
 
   /** Loaded when one of their properties is set; `bottom-sheet/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     edgeReveal: {
       props: { edgeReveal: false, edgeSize: 24 },
       load: () => import('./features/edge-reveal.js'),
@@ -324,7 +325,7 @@ export class WarBottomSheet extends WarElement {
       },
       load: () => import('./features/gestures.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

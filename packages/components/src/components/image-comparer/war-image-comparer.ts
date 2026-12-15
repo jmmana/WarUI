@@ -28,6 +28,7 @@ import type {
 } from './image-diff.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('image-comparer', 'en', imageComparerMessages);
 
@@ -85,7 +86,7 @@ export class WarImageComparer extends WarKitElement {
   static readonly suffix = 'image-comparer';
 
   /** Loaded when one of their properties is set; `image-comparer/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     tiles: {
       props: { beforeTiles: null, afterTiles: null },
       load: () => import('./features/tiles.js'),
@@ -122,7 +123,7 @@ export class WarImageComparer extends WarKitElement {
       },
       load: () => import('./features/overlays.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

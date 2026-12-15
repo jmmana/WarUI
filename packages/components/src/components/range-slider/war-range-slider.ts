@@ -59,6 +59,7 @@ import {
 import { rangeSliderStyles } from './range-slider-styles.js';
 import { en as rangeSliderEnglish } from '@warlockcode/warui-core/i18n/messages/range-slider';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('range-slider', 'en', rangeSliderEnglish);
 
@@ -178,7 +179,7 @@ const listConverter = {
 export class WarRangeSlider extends WarElement {
   static formAssociated = true;
 
-  static override features = {
+  static override features = defineFeatures({
     histogram: {
       props: { histogram: null, data: null },
       load: () => import('./features/histogram.js'),
@@ -201,7 +202,7 @@ export class WarRangeSlider extends WarElement {
       },
       load: () => import('./features/tools.js'),
     },
-  };
+  });
 
   static override styles = [
     WarElement.styles as never,

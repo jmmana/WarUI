@@ -3,6 +3,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarToastType } from './toast-store.js';
 import type * as Queue from './features/queue.js';
+import { defineFeatures } from '../../base/features.js';
 
 /**
  * Declarative toast: while `open` is set, one toast exists in the toaster
@@ -32,12 +33,12 @@ export class WarToast extends WarElement {
   declare toasterId: string;
 
   /** Loaded when the toast opens; `toast/full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     queue: {
       props: { open: false },
       load: () => import('./features/queue.js'),
     },
-  };
+  });
 
   constructor() {
     super();

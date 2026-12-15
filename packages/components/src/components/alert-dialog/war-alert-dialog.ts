@@ -12,6 +12,7 @@ import { alertDialogCoreStyles } from './alert-dialog-core-styles.js';
 import type * as Coordination from './features/coordination.js';
 import type * as Motion from './features/motion.js';
 import type * as Timers from './features/timers.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarAlertDialogReason =
   | 'confirm'
@@ -199,7 +200,7 @@ export class WarAlertDialog extends WarElement {
   static override styles = [WarElement.styles, alertDialogCoreStyles];
 
   /** Loaded when one of their properties is set; `alert-dialog/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     guards: {
       props: {
         confirmText: '',
@@ -247,7 +248,7 @@ export class WarAlertDialog extends WarElement {
       },
       load: () => import('./features/surfaces.js'),
     },
-  };
+  });
 
   declare open: boolean;
   declare defaultOpen: boolean;

@@ -36,6 +36,7 @@ import { en as lightboxEnglish } from '@warlockcode/warui-core/i18n/messages/lig
 import { registerMessages } from '../../base/messages.js';
 import { lightboxCoreStyles } from './lightbox-core-styles.js';
 import type * as InfoPanel from './features/info-panel.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('lightbox', 'en', lightboxEnglish);
 
@@ -153,7 +154,7 @@ export class WarLightbox extends WarElement {
   ];
 
   /** Loaded when one of their properties is set; `lightbox/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     thumbnails: {
       props: {
         thumbnails: false,
@@ -202,7 +203,7 @@ export class WarLightbox extends WarElement {
       },
       load: () => import('./features/overlays.js'),
     },
-  };
+  });
 
   static override properties = {
     items: { type: Array },

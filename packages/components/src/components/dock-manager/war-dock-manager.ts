@@ -19,6 +19,7 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
 import { en as dockManagerMessages } from '@warlockcode/warui-core/i18n/messages/dock-manager';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('dock-manager', 'en', dockManagerMessages);
 
@@ -70,7 +71,7 @@ export class WarDockManager extends WarKitElement {
   static override styles = [WarKitElement.styles as never, dockStyles];
 
   /** Loaded when one of their properties is set; `dock-manager/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     menu: {
       props: {
         overflow: 'scroll',
@@ -84,7 +85,7 @@ export class WarDockManager extends WarKitElement {
       props: { floats: false },
       load: () => import('./features/floating.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

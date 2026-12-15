@@ -256,6 +256,7 @@ import {
 } from './ms-nested.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { defineFeatures } from '../../base/features.js';
 
 let nextId = 0;
 
@@ -702,7 +703,7 @@ export class WarMultiSelect extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `multi-select/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     toolbar: {
       props: { toolbar: false },
       load: () => import('./features/toolbar.js'),
@@ -711,7 +712,7 @@ export class WarMultiSelect extends WarElement {
       props: { panelLayout: 'list' },
       load: () => import('./features/columns.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

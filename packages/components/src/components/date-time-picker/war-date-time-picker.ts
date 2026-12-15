@@ -324,6 +324,7 @@ import type {
   WarDateTimePickerFormatContext,
   WarDateTimePickerParseContext,
 } from './time-panel.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type { WarDateTimePickerPreset, WarDateTimePickerMessages };
 export type {
@@ -479,7 +480,7 @@ export class WarDateTimePicker extends WarElement {
   static readonly formAssociated = true;
 
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     zones: {
       props: {
         displayTimeZone: undefined,
@@ -525,7 +526,7 @@ export class WarDateTimePicker extends WarElement {
       },
       load: () => import('./features/presets.js'),
     },
-  };
+  });
   static override properties = {
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },

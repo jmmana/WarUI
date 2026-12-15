@@ -13,7 +13,7 @@ import {
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { provideFeature } from '../../base/features.js';
+import { defineFeatures, provideFeature } from '../../base/features.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
   MIME,
@@ -763,7 +763,7 @@ function layerStyles(group: CSSResultGroup): CSSResult[] {
 export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
-  static override features = {
+  static override features = defineFeatures({
     levelMenu: {
       props: { levelMenu: undefined },
       load: () => import('./features/level-menu.js'),
@@ -808,7 +808,7 @@ export class WarPivotGrid extends WarElement {
       props: { ruleEditor: undefined },
       load: () => import('./features/rule-editor.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     data: { attribute: false },

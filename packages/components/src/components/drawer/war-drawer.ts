@@ -16,6 +16,7 @@ import type * as Resize from './features/resize.js';
 import type * as Routing from './features/routing.js';
 import type * as Status from './features/status.js';
 import type * as Swipe from './features/swipe.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('drawer', 'en', drawerEnglish);
 
@@ -205,7 +206,7 @@ export class WarDrawer extends WarElement {
   static override styles = [WarElement.styles, drawerCoreStyles];
 
   /** Loaded when one of their properties is set; `drawer/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     swipe: {
       props: {
         swipeToClose: false,
@@ -260,7 +261,7 @@ export class WarDrawer extends WarElement {
       props: { loading: false, announce: false, testId: '' },
       load: () => import('./features/status.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

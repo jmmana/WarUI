@@ -16,6 +16,7 @@ import {
   type WarCodeViewMessages,
 } from './code-view-messages.js';
 import { codeViewStyles } from './code-view-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 const {
   tokenizeLines,
@@ -240,12 +241,12 @@ export class WarCodeView extends WarElement {
   /** Version label used in the coexistence warning. */
   static readonly version = `token-contract ${codeView.TOKEN_CONTRACT_VERSION}`;
   /** Loaded when the find bar opens; `code-view/full` loads it up front. */
-  static override features = {
+  static override features = defineFeatures({
     find: {
       props: { _findOpen: false },
       load: () => import('./features/find.js'),
     },
-  };
+  });
   static override styles = [WarElement.styles, codeViewStyles];
   static override properties = {
     code: { type: String },

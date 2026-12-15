@@ -17,6 +17,7 @@ import {
   type WarSelectValidator,
 } from './select-types.js';
 import { SelectPersist } from './select-persist.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type {
   WarSelectAccessor,
@@ -161,12 +162,12 @@ export type {
  */
 export class WarSelect extends SelectPersist {
   /** Loaded when one of their properties is set; `select/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     multiple: {
       props: { multiple: false },
       load: () => import('./features/multiple.js'),
     },
-  };
+  });
 
   /** Applies a pending multiple selection and closes. */
   done(): void {

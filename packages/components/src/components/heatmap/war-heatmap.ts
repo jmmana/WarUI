@@ -42,6 +42,7 @@ import {
 import { THEME_OPTIONS, parseTheme, serializeTheme } from './heatmap-theme.js';
 import type { CrunchJob, CrunchTask } from './heatmap-crunch.js';
 import type { TileLoader, TileManager } from './heatmap-tiles.js';
+import { defineFeatures } from '../../base/features.js';
 /** Loads one tile of a tiled heatmap. */
 export type WarHeatmapTileLoader = TileLoader;
 
@@ -139,12 +140,12 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
  */
 export class WarHeatmap extends WarChartElement {
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     cluster: {
       props: { cluster: '' },
       load: () => import('./features/cluster.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     variant: { type: String, reflect: true },

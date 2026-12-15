@@ -74,6 +74,7 @@ import {
 } from './reliability.js';
 import { en as badgeEnglish } from '@warlockcode/warui-core/i18n/messages/badge';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('badge', 'en', badgeEnglish);
 
@@ -1036,7 +1037,7 @@ export class WarBadge extends WarElement {
   };
 
   /** Loaded when one of their properties is set; `badge/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     aggregate: {
       props: { aggregate: undefined },
       load: () => import('./features/aggregate.js'),
@@ -1049,7 +1050,7 @@ export class WarBadge extends WarElement {
       props: { autoFlip: false },
       load: () => import('./features/flip.js'),
     },
-  };
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

@@ -16,6 +16,7 @@ import type * as Overlays from './features/overlays.js';
 import type * as Shape from './features/shape.js';
 import { en as progressBarEnglish } from '@warlockcode/warui-core/i18n/messages/progress-bar';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('progress-bar', 'en', progressBarEnglish);
 
@@ -145,7 +146,7 @@ export class WarProgressBar extends WarElement {
   static override styles = [WarElement.styles, progressBarStyles];
 
   /** Loaded when one of their properties is set; `progress-bar/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     meta: {
       props: {
         showEta: false,
@@ -188,7 +189,7 @@ export class WarProgressBar extends WarElement {
       },
       load: () => import('./features/overlays.js'),
     },
-  };
+  });
 
   declare value: number;
   declare min: number;

@@ -38,6 +38,7 @@ import {
   type WarOrgChartIssue,
   type WarOrgChartNode,
 } from './org-tree.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarOrgChartConnectorStyle = 'elbow' | 'straight' | 'curve';
 export type WarOrgChartShape = 'card' | 'pill' | 'box';
@@ -168,7 +169,7 @@ const clip = (text: string, width: number, size = 6.4): string => {
  */
 export class WarOrgChart extends WarChartElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     table: {
       props: { tableView: false },
       load: () => import('./features/table.js'),
@@ -181,7 +182,7 @@ export class WarOrgChart extends WarChartElement {
       props: { minimap: false },
       load: () => import('./features/minimap.js'),
     },
-  };
+  });
 
   static override styles = [
     WarChartElement.styles,

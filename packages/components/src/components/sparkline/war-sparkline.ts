@@ -27,6 +27,7 @@ import {
   type WarSparklineMessages,
 } from './sparkline-messages.js';
 import { sparklineStyles } from './sparkline-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export { WarUIConfig };
 
@@ -238,12 +239,12 @@ const resized = new Map<Element, WarSparkline>();
  */
 export class WarSparkline extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     table: {
       props: { tableView: false },
       load: () => import('./features/table.js'),
     },
-  };
+  });
 
   static override styles = [WarElement.styles, sparklineStyles];
 

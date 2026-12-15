@@ -29,6 +29,7 @@ import { safeUrl } from './sidebar-url.js';
 import { sidebarStyles } from './sidebar-styles.js';
 import { en as sidebarEnglish } from '@warlockcode/warui-core/i18n/messages/sidebar';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('sidebar', 'en', sidebarEnglish);
 
@@ -133,7 +134,7 @@ const HISTORY = 20;
  */
 export class WarSidebar extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     tools: {
       props: { workspaces: undefined, searchable: false, tagFilter: false },
       load: () => import('./features/tools.js'),
@@ -149,7 +150,7 @@ export class WarSidebar extends WarElement {
       },
       load: () => import('./features/bar.js'),
     },
-  };
+  });
 
   static override properties = {
     items: { attribute: false },

@@ -30,6 +30,7 @@ import {
 } from './pagination-data.js';
 import { en as paginationEnglish } from '@warlockcode/warui-core/i18n/messages/pagination';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('pagination', 'en', paginationEnglish);
 
@@ -171,7 +172,7 @@ export type WarPaginationBigNumeric = BigNumeric;
  */
 export class WarPagination extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     size: {
       props: { showPageSizeSelector: false },
       load: () => import('./features/size.js'),
@@ -180,7 +181,7 @@ export class WarPagination extends WarElement {
       props: { showQuickJumper: false },
       load: () => import('./features/jumper.js'),
     },
-  };
+  });
 
   static override properties = {
     page: { type: Number, reflect: true },

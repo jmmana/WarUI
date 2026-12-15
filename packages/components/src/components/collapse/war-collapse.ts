@@ -51,6 +51,7 @@ import {
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { en as collapseEnglish } from '@warlockcode/warui-core/i18n/messages/collapse';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('collapse', 'en', collapseEnglish);
 
@@ -227,12 +228,12 @@ type Persist = typeof import('./features/persist.js');
  */
 export class WarCollapse extends WarElement {
   /** Loaded when `persistKey` is set; `collapse/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     persist: {
       props: { persistKey: undefined },
       load: () => import('./features/persist.js'),
     },
-  };
+  });
 
   static override properties = {
     open: { type: Boolean, reflect: true },

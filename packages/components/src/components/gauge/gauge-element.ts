@@ -27,6 +27,7 @@ import {
   type WarGaugePrimitive,
 } from './gauge-canvas.js';
 import { gaugeStyles } from './gauge-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarGaugeType = 'radial' | 'linear';
 export type WarGaugeRenderer = 'svg' | 'canvas' | 'auto';
@@ -202,12 +203,12 @@ export class WarGauge extends WarElement {
   static override styles = [WarElement.styles, gaugeStyles];
 
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     interact: {
       props: { interactive: false },
       load: () => import('./features/interact.js'),
     },
-  };
+  });
   static readonly formAssociated = true;
 
   static override properties = {

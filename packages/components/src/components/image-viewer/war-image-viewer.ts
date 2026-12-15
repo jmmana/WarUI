@@ -18,6 +18,7 @@ import {
 } from './image-tools.js';
 import { en as imageViewerMessages } from '@warlockcode/warui-core/i18n/messages/image-viewer';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('image-viewer', 'en', imageViewerMessages);
 
@@ -109,7 +110,7 @@ export class WarImageViewer extends WarKitElement {
   static readonly suffix = 'image-viewer';
 
   /** Loaded when one of their properties is set; `image-viewer/full` loads all. */
-  static override features = {
+  static override features = defineFeatures({
     tiles: {
       props: { tiles: null },
       load: () => import('./features/tiles.js'),
@@ -145,7 +146,7 @@ export class WarImageViewer extends WarKitElement {
       },
       load: () => import('./features/overlays.js'),
     },
-  };
+  });
 
   static override properties = {
     ...WarKitElement.properties,

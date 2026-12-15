@@ -35,6 +35,7 @@ import {
 import { listBoxStyles } from './list-box-styles.js';
 import { en as listBoxEnglish } from '@warlockcode/warui-core/i18n/messages/list-box';
 import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerMessages('list-box', 'en', listBoxEnglish);
 
@@ -156,12 +157,12 @@ const listConverter = {
 export class WarListBox extends WarElement {
   static formAssociated = true;
 
-  static override features = {
+  static override features = defineFeatures({
     size: {
       props: { size: 'md' },
       load: () => import('./features/size.js'),
     },
-  };
+  });
   static override styles = [
     WarElement.styles as never,
     buildThemeFallbackStyles(),

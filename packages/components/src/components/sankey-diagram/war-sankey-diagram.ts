@@ -25,6 +25,7 @@ import {
   type SankeyLayout,
   type WarSankeyDiagramAlign,
 } from './sankey-layout.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarSankeyDiagramLinkColor =
   'source' | 'target' | 'gradient' | 'neutral';
@@ -129,12 +130,12 @@ export class WarSankeyDiagram extends WarChartElement {
   ];
 
   /** Loaded when one of their properties leaves its default. */
-  static override features = {
+  static override features = defineFeatures({
     drag: {
       props: { draggable: false },
       load: () => import('./features/drag.js'),
     },
-  };
+  });
 
   static override properties: PropertyDeclarations = {
     nodes: { attribute: false },
