@@ -11,8 +11,8 @@ export default warContextMenuExample(
         { id: 'b', label: 'Fine' },
         { id: 'b', label: 'Again' },
       ];
-      button('validate()', () => log(menu.validate().join('\n')));
+      button('validate()', async () => log((await menu.validate()).join('\n')));
     },
-    code: "menu.items = [{ id: 'a', label: '' }, { id: 'b', label: 'Fine' }, { id: 'b', label: 'Again' }];\nbutton('validate()', () => log(menu.validate().join('\\n')));",
+    code: "menu.items = [{ id: 'a', label: '' }, { id: 'b', label: 'Fine' }, { id: 'b', label: 'Again' }];\nbutton('validate()', async () => log((await menu.validate()).join('\\n')));",
   },
 );

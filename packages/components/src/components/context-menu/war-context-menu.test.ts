@@ -115,7 +115,7 @@ describe('war-context-menu', () => {
     await tick();
     expect(item('late')).toBeTruthy();
     expect(item('x')).toBeNull();
-    expect(menu.validate()).toContain('duplicate id "more"');
+    expect(await menu.validate()).toContain('duplicate id "more"');
     expect(await menu.openAt(NaN, 0)).toBe(false);
   });
 
