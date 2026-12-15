@@ -1,4 +1,5 @@
-import { formatNumber, resolveLocale } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 
 const english = {
   welcome: 'Welcome',

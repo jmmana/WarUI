@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { defineWarGrid } from '@warlockcode/warui-core';
+import { defineWarGrid } from '@warlockcode/warui-core/grid/element';
 import { WarGrid } from './war-grid.js';
 
 afterEach(() => document.body.replaceChildren());

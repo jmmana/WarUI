@@ -11,7 +11,7 @@ import {
   detectDirection,
   resolveDirection,
   resolveLocale,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/locale';
 import { devWarn } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';

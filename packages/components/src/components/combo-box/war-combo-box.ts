@@ -9,16 +9,17 @@ import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   MultiValueModel,
-  tokenize,
-  type AsyncSourceOptions,
-  type GroupHeaderRow,
   type MultiChange,
   type MultiChangeReason,
-  type OptionItem,
-  type OptionModelConfig,
+} from '@warlockcode/warui-core/listbox/multi-value-model';
+import { tokenize } from '@warlockcode/warui-core/listbox/tokenizer';
+import { type AsyncSourceOptions } from '@warlockcode/warui-core/listbox/async-source';
+import { type GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
+import { type OptionItem, type OptionModelConfig } from '@warlockcode/warui-core/listbox/options';
+import {
   type ValueChangeDetail,
   type ValueModelProps,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/listbox/value-model';
 import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
@@ -38,7 +39,7 @@ import {
 import { supports } from './combo-platform.js';
 import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
-import type { TreeRow } from '@warlockcode/warui-core';
+import type { TreeRow } from '@warlockcode/warui-core/listbox/tree-model';
 import { FastFilter, type FastConfig } from './combo-fast.js';
 import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
 import {

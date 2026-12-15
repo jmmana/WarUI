@@ -10,11 +10,8 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr } from '../../base/variants.js';
-import {
-  normalizeDigits,
-  type Message,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { type Message, type MessageValues } from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   PIN_AUTOCOMPLETE,

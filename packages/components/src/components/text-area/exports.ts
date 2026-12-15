@@ -245,7 +245,6 @@ export {
   createTextAreaFormBinding,
   getTextAreaCdnUrl,
   listenTextArea,
-  loadWarTextArea,
   readTextAreaBinding,
   renderTextAreaHtml,
   resolvePortalContainer as resolveTextAreaPortalContainer,
@@ -307,3 +306,4 @@ export {
   type WarTextAreaSamplingMode,
   type WarTextAreaSharedObserverStats,
 } from './text-area-reliability-helpers.js';
+export { loadWarTextArea } from './text-area-loader.js';

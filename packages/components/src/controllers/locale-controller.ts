@@ -1,5 +1,5 @@
 import { type ReactiveController } from 'lit';
-import { resolveDirection, resolveLocale } from '@warlockcode/warui-core';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { type ControllerHost } from './focus-utils.js';
 
 /**

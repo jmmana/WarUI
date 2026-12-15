@@ -3,15 +3,12 @@
 // synchronous import such as `@warlockcode/warui/locales/es`, so there is no
 // flash of English text and no catalog of every component. The registry lives
 // in the core, so `Messages` reads the same texts.
-import {
-  formatNumber,
-  registeredMessage,
-  resolveLocale,
-  type Message,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
+import { registeredMessage } from '@warlockcode/warui-core/i18n/registry';
+import type { Message, MessageValues } from '@warlockcode/warui-core';
 
-export { registerMessages } from '@warlockcode/warui-core';
+export { registerMessages } from '@warlockcode/warui-core/i18n/registry';
 
 const pluralRules = new Map<string, Intl.PluralRules>();
 

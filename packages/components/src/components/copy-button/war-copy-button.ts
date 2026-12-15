@@ -35,11 +35,11 @@ import {
 import {
   Messages,
   formatMessage,
-  resolveDirection,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
 import {
   COPY_BIDI_MODES,
   COPY_UNIT_SYSTEMS,

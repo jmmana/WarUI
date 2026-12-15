@@ -1,9 +1,27 @@
 import { svg, type TemplateResult } from 'lit';
 import {
-  DiagramPortIndex, diagramDynamicPort, diagramPlanReconnect, diagramPortLOD, diagramPruneDynamicPorts,
-  fanOffsets, nearestPort, portAccessibleName, portConnectionCount, portPosition, resolveNodePorts, validatePortConnection,
-  type DiagramConnector, type DiagramNode, type DiagramPort, type PortRef, type TPoint,
-} from '@warlockcode/warui-core';
+  DiagramPortIndex,
+  diagramDynamicPort,
+  diagramPlanReconnect,
+  diagramPortLOD,
+  diagramPruneDynamicPorts,
+} from '@warlockcode/warui-core/diagram/attachment';
+import {
+  fanOffsets,
+  nearestPort,
+  portAccessibleName,
+  portConnectionCount,
+  portPosition,
+  resolveNodePorts,
+  validatePortConnection,
+  type PortRef,
+} from '@warlockcode/warui-core/diagram/ports';
+import {
+  type DiagramConnector,
+  type DiagramNode,
+  type DiagramPort,
+} from '@warlockcode/warui-core/diagram/model';
+import { type TPoint } from '@warlockcode/warui-core/diagram/transform';
 import type { TransformHost } from './transform-controller.js';
 
 /** Port options, set as `transformOptions.ports`. Ports render only when this object exists. */

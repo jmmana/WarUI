@@ -8,9 +8,11 @@ import {
 import { repeat } from 'lit/directives/repeat.js';
 import {
   formatDate,
-  formatMessage,
   formatNumber,
   formatRelativeTime,
+} from '@warlockcode/warui-core/i18n/formatters';
+import {
+  formatMessage,
   validateMessage,
   type Message,
   type MessageValues,

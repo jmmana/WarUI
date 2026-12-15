@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
-import type { DiagramPort } from '@warlockcode/warui-core';
+import type { DiagramPort } from '@warlockcode/warui-core/diagram/model';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -11,40 +11,77 @@ import {
   namespaceDiagramSvgIds,
   resolveDiagramRasterSize,
   setDiagramPngDpi,
+} from '@warlockcode/warui-core/diagram/export';
+import {
   DIAGRAM_GROUP_HEADER,
   getDiagramChildren,
   getDiagramParent,
   layoutDiagramGroups,
   validateDiagramParent,
   type DiagramGroupLayout,
+} from '@warlockcode/warui-core/diagram/groups';
+import {
   diagramLabelAccessibility,
   diagramNodeLabels,
   estimateDiagramLabelWidth,
   placeDiagramLabel,
+} from '@warlockcode/warui-core/diagram/labels';
+import {
   assertDiagramViewport,
   calculateDiagramEdgePan,
   constrainDiagramViewport,
-  createDiagramViewportHistory,
-  createDiagramModel,
   createDiagramViewport,
+  ensureDiagramRectVisible,
+  getDiagramContentBounds,
+  diagramModelToScreen,
+  diagramScreenToModel,
+  fitDiagramViewportToRect,
+  fitDiagramViewportToSelection,
+  getDiagramVisibleRect,
+  panDiagramViewport,
+  resizeDiagramViewport,
+  zoomDiagramViewportAt,
+  type DiagramViewportState,
+} from '@warlockcode/warui-core/diagram/viewport';
+import { createDiagramViewportHistory } from '@warlockcode/warui-core/diagram/navigation';
+import {
+  createDiagramModel,
+  type DiagramConnector,
+  type DiagramJsonValue,
+  type DiagramModel,
+  type DiagramModelSnapshot,
+  type DiagramNode,
+  type DiagramPoint,
+  type DiagramRect,
+} from '@warlockcode/warui-core/diagram/model';
+import {
   diagramPatterns,
+  normalizeDiagramDashArray,
+  normalizeDiagramGradient,
+  normalizeDiagramShadow,
+  resolveDiagramNodeStyle,
+  sanitizeDiagramPaint,
+  type DiagramNodeState,
+  type DiagramNodeStyle,
+  type DiagramPatternRegistry,
+  type DiagramResolvedStyle,
+} from '@warlockcode/warui-core/diagram/style';
+import {
   diagramShapes,
+  getDiagramNodeGeometry,
+  getDiagramShapeAnchors,
+  intersectDiagramShapeOutline,
+  normalizeDiagramNode,
+  resolveDiagramNodeSize,
+  type DiagramLazyShapeSet,
+  type DiagramNodeInput,
+  type DiagramShapeAnchor,
+  type DiagramShapeRegistry,
+} from '@warlockcode/warui-core/diagram/shapes';
+import {
   ER_NODE_TYPE,
-  deserializeDiagram,
   exportErSql,
   layoutErTables,
-  layoutDiagram,
-  getDiagramLayoutNames,
-  type DiagramLayoutOptions,
-  type DiagramLayoutType,
-  bindDiagramData,
-  reconcileDiagramData,
-  serializeDiagram,
-  validateDiagramDocument,
-  type DiagramValidationIssue,
-  type DiagramEdgeFields,
-  type DiagramNodeFields,
-  type DiagramReconcileMode,
   ER_CARDINALITIES,
   ER_SQL_TYPES,
   createErTableNode,
@@ -59,64 +96,58 @@ import {
   erPortPoint,
   refreshErTableNode,
   validateErRelationship,
-  ensureDiagramRectVisible,
-  getDiagramContentBounds,
+} from '@warlockcode/warui-core/diagram/er';
+import {
+  deserializeDiagram,
+  serializeDiagram,
+  validateDiagramDocument,
+  type DiagramValidationIssue,
+} from '@warlockcode/warui-core/diagram/serialization';
+import {
+  layoutDiagram,
+  getDiagramLayoutNames,
+  type DiagramLayoutOptions,
+  type DiagramLayoutType,
+} from '@warlockcode/warui-core/diagram/layout';
+import {
+  bindDiagramData,
+  reconcileDiagramData,
+  type DiagramEdgeFields,
+  type DiagramNodeFields,
+  type DiagramReconcileMode,
+} from '@warlockcode/warui-core/diagram/binding';
+import {
   getDiagramDecorator,
   getDiagramPointAlongRoute,
-  getDiagramNodeGeometry,
-  getDiagramShapeAnchors,
   groupDiagramParallelConnectors,
-  intersectDiagramShapeOutline,
-  normalizeDiagramDashArray,
-  normalizeDiagramGradient,
-  normalizeDiagramNode,
-  normalizeDiagramShadow,
-  resolveDiagramNodeStyle,
-  sanitizeDiagramPaint,
   resolveDiagramDash,
-  resolveDiagramNodeSize,
   routeDiagramConnector,
-  validateDiagramPath,
-  findDiagramElements,
+  type DiagramDecoratorGeometry,
+  type DiagramRoute,
+} from '@warlockcode/warui-core/diagram/edges';
+import { validateDiagramPath } from '@warlockcode/warui-core/diagram/path';
+import { findDiagramElements, stepDiagramMatch } from '@warlockcode/warui-core/diagram/search';
+import {
   DIAGRAM_TOKENS,
   normalizeDiagramTheme,
   type DiagramThemeName,
-  type DiagramAnimationConfig,
+} from '@warlockcode/warui-core/diagram/theme';
+import { type DiagramAnimationConfig } from '@warlockcode/warui-core/diagram/animation';
+import {
   type DiagramMessages,
   type DiagramTextDirectionOption,
+} from '@warlockcode/warui-core/diagram/i18n';
+import {
   navigateDiagramDirection,
   stepDiagramOrder,
   type DiagramDirection,
+} from '@warlockcode/warui-core/diagram/a11y';
+import {
   buildDiagramSpatialIndex,
   type DiagramSpatialIndex,
   queryDiagramVisible,
-  stepDiagramMatch,
-  diagramModelToScreen,
-  diagramScreenToModel,
-  fitDiagramViewportToRect,
-  fitDiagramViewportToSelection,
-  getDiagramVisibleRect,
-  panDiagramViewport,
-  resizeDiagramViewport,
-  zoomDiagramViewportAt,
-  type DiagramConnector,
-  type DiagramDecoratorGeometry,
-  type DiagramLazyShapeSet,
-  type DiagramJsonValue,
-  type DiagramModel,
-  type DiagramModelSnapshot,
-  type DiagramNode,
-  type DiagramNodeInput,
-  type DiagramNodeState,
-  type DiagramNodeStyle,
-  type DiagramPatternRegistry,
-  type DiagramResolvedStyle,
-  type DiagramRoute,
-  type DiagramPoint,
-  type DiagramRect,
-  type DiagramShapeAnchor,
-  type DiagramShapeRegistry,
-  type DiagramViewportState,
+} from '@warlockcode/warui-core/diagram/spatial';
+import {
   DEFAULT_DIAGRAM_LAYER,
   addDiagramLayer,
   arrangeDiagramOrder,
@@ -132,9 +163,11 @@ import {
   updateDiagramLayer,
   type DiagramArrange,
   type DiagramLayer,
+} from '@warlockcode/warui-core/diagram/layers';
+import {
   diagramIconLayout,
   diagramImageFitRect,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/diagram/node-content';
 import { DiagramExtras } from './war-diagram-extras.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';

@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { DIAGRAM_TOKENS, createDiagramModel, diagramContrastRatio } from '@warlockcode/warui-core';
+import { DIAGRAM_TOKENS, diagramContrastRatio } from '@warlockcode/warui-core/diagram/theme';
+import { createDiagramModel } from '@warlockcode/warui-core/diagram/model';
 import { WarDiagram } from './war-diagram.js';
 
 async function mount(): Promise<WarDiagram> {

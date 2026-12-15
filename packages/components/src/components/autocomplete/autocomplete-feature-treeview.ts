@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
-import type { OptionItem } from '@warlockcode/warui-core';
+import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteFeature } from './autocomplete-features.js';
 import type { AutoCompleteTreeRow } from './autocomplete-tree.js';
 export function acSyncTree(h: WarAutocomplete): void {

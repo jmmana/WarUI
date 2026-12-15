@@ -4,7 +4,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { normalizeDigits } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { paginationMessages as en } from './pagination-messages.js';
 import { paginationRange, type WarPaginationItem } from './pagination-items.js';
 import {

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createDiagramModel } from '@warlockcode/warui-core';
+import { createDiagramModel } from '@warlockcode/warui-core/diagram/model';
 import { WarDiagram } from './war-diagram.js';
 
 type SelectionDetail = {
@@ -186,7 +186,7 @@ test('DIAG-A20-F02 selects a connector and Ctrl+A style selectAll keeps source a
 });
 
 // ---- DIAG-A20-F03 pointer interaction events ----
-import { createErTableNode } from '@warlockcode/warui-core';
+import { createErTableNode } from '@warlockcode/warui-core/diagram/er';
 
 async function mountEr(): Promise<WarDiagram> {
   const element = new WarDiagram();
@@ -334,7 +334,12 @@ test('DIAG-A20-F03 an item removed while hovered emits leave', async () => {
 });
 
 // ---- DIAG-A05-F03 multiple labels per node ----
-import { diagramLabelAccessibility, diagramNodeLabels, getDiagramLabel, placeDiagramLabel } from '@warlockcode/warui-core';
+import {
+  diagramLabelAccessibility,
+  diagramNodeLabels,
+  getDiagramLabel,
+  placeDiagramLabel,
+} from '@warlockcode/warui-core/diagram/labels';
 
 test('DIAG-A05-F03 a node supports at least 10 labels addressable by stable id', async () => {
   const element = await mount();

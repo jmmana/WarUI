@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
-import { createDiagramModel, diagramIcons } from '@warlockcode/warui-core';
+import { createDiagramModel } from '@warlockcode/warui-core/diagram/model';
+import { diagramIcons } from '@warlockcode/warui-core/diagram/node-content';
 import { WarDiagram } from './war-diagram.js';
 
 afterEach(() => document.body.replaceChildren());

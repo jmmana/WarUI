@@ -2,22 +2,24 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import {
   DiagramAnimationController,
   DiagramFrameBudget,
-  createMessageResolver,
   easingToCss,
-  resolveDiagramDirection,
-  sanitizeTokens,
   type DiagramAnimationClock,
   type DiagramAnimationConfig,
   type DiagramAnimationEvent,
-  type DiagramTextDirection,
-  type DiagramTextDirectionOption,
-  type DiagramMessageResolver,
-  type DiagramMessages,
   type DiagramMotionCategory,
   type DiagramResolvedAnimation,
   type DiagramTweenResult,
   type DiagramTweenValues,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/diagram/animation';
+import {
+  createMessageResolver,
+  resolveDiagramDirection,
+  type DiagramTextDirection,
+  type DiagramTextDirectionOption,
+  type DiagramMessageResolver,
+  type DiagramMessages,
+} from '@warlockcode/warui-core/diagram/i18n';
+import { sanitizeTokens } from '@warlockcode/warui-core/diagram/theming';
 
 /** The pieces of the diagram the extras read and write. */
 export interface DiagramExtrasHost extends ReactiveControllerHost, HTMLElement {

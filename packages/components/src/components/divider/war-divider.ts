@@ -20,15 +20,10 @@ import {
   type WarDividerContext,
 } from './divider-contexts.js';
 import { devWarn } from '../../base/dev-warn.js';
-import {
-  Messages,
-  detectDirection,
-  formatDate,
-  formatNumber,
-  normalizeDigits,
-  resolveDirection,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
+import { formatDate, formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   FrameMeter,

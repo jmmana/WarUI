@@ -1,4 +1,4 @@
-import { weekNumber, weekSystem } from '@warlockcode/warui-core';
+import { weekNumber, weekSystem } from '@warlockcode/warui-core/datetime/period';
 
 /** Pure month-view helpers for WarCalendar: week order, week numbers, hidden days, keyboard moves. DOM-free. */
 

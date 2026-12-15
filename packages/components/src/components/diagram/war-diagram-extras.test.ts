@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ManualAnimationClock } from '@warlockcode/warui-core';
+import { ManualAnimationClock } from '@warlockcode/warui-core/diagram/animation';
 import { WarDiagram } from './war-diagram.js';
 
 async function mount(): Promise<WarDiagram> {

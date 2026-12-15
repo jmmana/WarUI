@@ -1,11 +1,10 @@
 import { css, html, nothing, render, type PropertyValues, type TemplateResult } from 'lit';
 import {
   detectDirection,
-  formatMessage,
-  Messages,
   resolveDirection,
   resolveLocale,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/locale';
+import { formatMessage, Messages } from '@warlockcode/warui-core';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
