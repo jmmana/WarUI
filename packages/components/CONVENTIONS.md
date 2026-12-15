@@ -56,14 +56,26 @@ to `<name>/features/<feature>.ts`.
 
 ```ts
 static override features = {
-  mask: { props: ['mask', 'maskType'], load: () => import('./features/mask.js') },
+  mask: {
+    // Each property with the default its constructor gives it (undefined if none).
+    props: { mask: '', maskType: 'pattern', maskTokens: undefined },
+    load: () => import('./features/mask.js'),
+  },
 };
 ```
 
-- Setting a listed property or attribute to a value other than its
-  constructor default loads the feature, once per class: from HTML, before
-  `customElements.define`, or later. A loaded feature applies to every
-  instance, which updates as if the feature's properties had just been set.
+- Setting a listed property or attribute to a value other than its declared
+  default loads the feature, once per class: from HTML, before
+  `customElements.define`, right after `createElement`, or later. A loaded
+  feature applies to every instance, which updates as if the feature's
+  properties had just been set.
+- The declared defaults must equal the constructor's values;
+  `feature-defaults.test.ts` checks every component. The loader never
+  inspects call stacks or builds extra instances, so it behaves the same in
+  every browser and in minified bundles.
+- A plain list (`props: ['mask', 'maskType']`) still works but only suits
+  properties whose default is empty (`undefined`, `null`, `''`, `false`):
+  any other default counts as a use and loads the feature up front.
 - A feature module exports plain functions that take the host, plus optional
   `styles` (adopted by every shadow root of the class) and `render(host, ...)`.
   The core calls `this.feature<typeof Mask>('mask')?.fn(this)` (with

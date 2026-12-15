@@ -11,8 +11,13 @@ export interface WarFeatureModule {
 
 /** One lazily loaded feature of a component. */
 export interface WarFeature {
-  /** Setting any of these properties (or their attributes) loads the feature. */
-  readonly props: readonly string[];
+  /**
+   * The properties that load the feature, each with its default: the value
+   * the constructor gives it, or `undefined` when it has none. Setting one
+   * (or its attribute) to any other value loads the feature. A plain list of
+   * names means every default is empty (`undefined`, `null`, `''` or `false`).
+   */
+  readonly props: Readonly<Record<string, unknown>> | readonly string[];
   readonly load: () => Promise<object>;
 }
 
@@ -26,55 +31,78 @@ type Host = HTMLElement & {
 interface FeatureClass {
   features?: WarFeatures;
   elementStyles?: unknown[];
+  styles?: unknown;
 }
 
 const statics = (host: Host) => host.constructor as unknown as FeatureClass;
 
 const modules = new WeakMap<WarFeature, WarFeatureModule>();
 const loading = new Map<WarFeature, Promise<unknown>>();
-const touched = new WeakMap<Host, Set<string>>();
-/** A pristine instance per class: its values are the defaults. */
-const pristine = new WeakMap<object, Record<string, unknown> | null>();
+/**
+ * Properties set since the last update, and whether a set moved one away from
+ * a value it already had (which the list form counts as a use).
+ */
+const touched = new WeakMap<Host, Map<string, boolean>>();
 const live = new Set<Host>();
 
 const entries = (host: Host): [string, WarFeature][] =>
   Object.entries(statics(host).features ?? {});
 const declared = (host: Host): WarFeature[] =>
   entries(host).map(([, feature]) => feature);
+const isList = (props: WarFeature['props']): props is readonly string[] =>
+  Array.isArray(props);
+const propsOf = (feature: WarFeature): readonly string[] =>
+  isList(feature.props) ? feature.props : Object.keys(feature.props);
 
-/** Notes a feature property that changed; decided before the next update. */
-export function noteFeature(host: Host, name: PropertyKey): void {
+/** Notes a property that was set; decided before the next update. */
+export function noteFeature(
+  host: Host,
+  name: PropertyKey,
+  previous?: unknown,
+): void {
   if (typeof name !== 'string') return;
   let names = touched.get(host);
-  if (!names) touched.set(host, (names = new Set()));
-  names.add(name);
+  if (!names) touched.set(host, (names = new Map<string, boolean>()));
+  const moved =
+    previous !== undefined &&
+    !Object.is(previous, (host as unknown as Record<string, unknown>)[name]);
+  names.set(name, moved || names.get(name) === true);
+}
+
+/**
+ * True when a property set on the host needs the feature: its value differs
+ * from the declared default. The list form has no declared defaults, so it
+ * counts any non-empty value, or a set that changed a value already there.
+ */
+function uses(
+  feature: WarFeature,
+  name: string,
+  value: unknown,
+  moved: boolean,
+): boolean {
+  const props = feature.props;
+  if (isList(props))
+    return (
+      props.includes(name) &&
+      (moved ||
+        (value !== undefined &&
+          value !== null &&
+          value !== '' &&
+          value !== false))
+    );
+  return Object.hasOwn(props, name) && !Object.is(value, props[name]);
 }
 
 /** Starts loading every feature whose properties differ from their defaults. */
 export function flushFeatures(host: Host): void {
   const names = touched.get(host);
   if (!names?.size) return;
-  const ctor = host.constructor;
-  if (!pristine.has(ctor)) {
-    let probe: Record<string, unknown> | null = null;
-    try {
-      probe = new (ctor as new () => Record<string, unknown>)();
-    } catch {
-      // Not constructible here (scoped registry): any set value counts.
-    }
-    pristine.set(ctor, probe);
-  }
-  const probe = pristine.get(ctor);
   const values = host as unknown as Record<string, unknown>;
   for (const feature of declared(host)) {
     if (modules.has(feature) || loading.has(feature)) continue;
-    const used = feature.props.some((name) => {
-      if (!names.has(name)) return false;
-      const value = values[name];
-      return probe
-        ? !Object.is(value, probe[name])
-        : value != null && value !== '' && value !== false;
-    });
+    let used = false;
+    for (const [name, moved] of names)
+      if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
     const run = feature
       .load()
@@ -99,7 +127,7 @@ export function provideFeature(feature: WarFeature, module: object): void {
     if (declared(host).includes(feature)) {
       adoptFeatureStyles(host);
       host.requestUpdate();
-      for (const name of feature.props) host.requestUpdate(name, undefined);
+      for (const name of propsOf(feature)) host.requestUpdate(name, undefined);
     }
 }
 
@@ -116,6 +144,17 @@ export function provideFeatures(
     const styles = (module as WarFeatureModule).styles;
     const own = (ctor as FeatureClass).elementStyles;
     if (styles && own && !own.includes(styles)) own.push(styles);
+    // Code reading `Class.styles` sees the full component too.
+    if (styles) {
+      const cls = ctor as FeatureClass;
+      const current = cls.styles;
+      const list = Array.isArray(current)
+        ? (current as unknown[])
+        : current
+          ? [current]
+          : [];
+      if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
+    }
   }
 }
 
