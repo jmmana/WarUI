@@ -764,6 +764,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    print: {
+      props: ['printOptions'],
+      load: () => import('./features/print.js'),
+    },
     exporting: {
       props: ['exportOptions'],
       load: () => import('./features/exporting.js'),
@@ -8653,7 +8657,13 @@ export class WarPivotGrid extends WarElement {
     this.setAttribute('data-printing', '');
     this.requestUpdate();
     await this.updateComplete;
-    this.paintPrint(o);
+    const { paint } = await import('./features/print.js');
+    paint(
+      this,
+      o,
+      (tr) => this.drawnRows[this.liOf(tr)]?.path ?? [],
+      (detail) => this.emit('print-truncated', detail),
+    );
     if (o.showPreview && !this.previewing) {
       this.previewing = true;
       this.setAttribute('data-preview', '');
@@ -8674,34 +8684,6 @@ export class WarPivotGrid extends WarElement {
   async confirmPrint(): Promise<void> {
     if (!this.previewing) return;
     await this.print({ ...this.printOptions, showPreview: false });
-  }
-
-  private paintPrint(o: WarPivotGridPrintOptions): void {
-    const trs = [
-      ...(this.shadowRoot?.querySelectorAll<HTMLElement>('tbody tr[data-li]') ??
-        []),
-    ];
-    let shown = 0;
-    let seen: string | undefined;
-    for (const tr of trs) {
-      tr.hidden = false;
-      tr.style.removeProperty('break-before');
-      if (o.maxRows !== undefined && shown >= o.maxRows) {
-        tr.hidden = true;
-        continue;
-      }
-      shown++;
-      const path = this.drawnRows[this.liOf(tr)]?.path ?? [];
-      if (
-        o.pageBreakAtGroupLevel !== undefined &&
-        path.length === o.pageBreakAtGroupLevel + 1
-      ) {
-        if (seen !== undefined) tr.style.setProperty('break-before', 'page');
-        seen = path.join('/');
-      }
-    }
-    if (o.maxRows !== undefined && trs.length > o.maxRows)
-      this.emit('print-truncated', { shown: o.maxRows, total: trs.length });
   }
 
   private endPrint(

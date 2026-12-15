@@ -8,6 +8,7 @@ import * as legend from './features/legend.js';
 import * as selectionSummary from './features/selection-summary.js';
 import * as tooltip from './features/tooltip.js';
 import * as valueDialog from './features/value-dialog.js';
+import * as print from './features/print.js';
 import * as ruleEditor from './features/rule-editor.js';
 
 provideFeatures(WarPivotGrid, {
@@ -16,6 +17,7 @@ provideFeatures(WarPivotGrid, {
   drillThrough,
   exporting,
   legend,
+  print,
   ruleEditor,
   selectionSummary,
   tooltip,
