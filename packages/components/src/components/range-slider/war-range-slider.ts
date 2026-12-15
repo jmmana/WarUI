@@ -10,6 +10,7 @@ import {
 } from '@warlockcode/warui-themes';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import type { FeatureMap } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
@@ -38,7 +39,6 @@ import {
   resolveSliderTheme,
 } from '../slider/slider-theme.js';
 import {
-  binData,
   fromRawValue,
   moveThumb,
   normalizePoints,
@@ -179,6 +179,13 @@ const listConverter = {
  */
 export class WarRangeSlider extends WarElement {
   static formAssociated = true;
+
+  static override features: FeatureMap = {
+    histogram: {
+      props: ['histogram', 'data'],
+      load: () => import('./features/histogram.js'),
+    },
+  };
 
   static override styles = [
     WarElement.styles as never,
@@ -1814,33 +1821,7 @@ export class WarRangeSlider extends WarElement {
   }
 
   private renderHistogram() {
-    if (!this.visible) return nothing;
-    const { min, max } = this.shownBounds;
-    let counts = this.histogram ?? [];
-    let note = '';
-    if (!counts.length && this.data?.length) {
-      const result = binData(this.data, this.bins, min, max, this.maxPoints);
-      counts = result.counts;
-      if (this.data.length > counts.length * 100)
-        note = this.text('rangeSliderSummarised', {
-          total: result.total,
-          bins: counts.length,
-        });
-    }
-    if (!counts.length) return nothing;
-    const peak = Math.max(...counts, 1);
-    const from = this.points[0] ?? min;
-    const to = this.points.at(-1) ?? max;
-    return html`<div class="histogram" part="histogram" aria-hidden="true">
-        ${counts.map((count, i) => {
-          const middle = min + ((i + 0.5) / counts.length) * (max - min);
-          return html`<span
-            ?data-in=${middle >= from && middle <= to}
-            style=${`--h:${(count / peak) * 100}%`}
-          ></span>`;
-        })}
-      </div>
-      ${note ? html`<small>${note}</small>` : nothing}`;
+    return this.renderFeature('histogram');
   }
 
   private renderTicks() {
