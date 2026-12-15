@@ -7,12 +7,13 @@ import {
   LocalizeController,
   registerSharedMessages,
 } from '../../controllers/localize-controller.js';
-import { drawerStyles } from './drawer-styles.js';
-import {
-  DrawerSwipe,
-  type WarDrawerDragRegion,
-  type WarDrawerSwipeDetail,
-} from './drawer-swipe.js';
+import { drawerCoreStyles } from './drawer-core-styles.js';
+import type { WarDrawerDragRegion } from './drawer-swipe.js';
+import type * as Layout from './features/layout.js';
+import type * as Resize from './features/resize.js';
+import type * as Routing from './features/routing.js';
+import type * as Status from './features/status.js';
+import type * as Swipe from './features/swipe.js';
 
 export type WarDrawerPlacement =
   'left' | 'right' | 'top' | 'bottom' | 'start' | 'end';
@@ -197,7 +198,60 @@ const outcome = (
  * @cssprop --war-drawer-stack-offset - How far a drawer moves while a nested one is open.
  */
 export class WarDrawer extends WarElement {
-  static override styles = [WarElement.styles, drawerStyles];
+  static override styles = [WarElement.styles, drawerCoreStyles];
+
+  /** Loaded when one of their properties is set; `drawer/full` loads all. */
+  static override features = {
+    swipe: {
+      props: [
+        'swipeToClose',
+        'edgeSwipe',
+        'edgeSize',
+        'swipeThreshold',
+        'velocityThreshold',
+        'dragRegion',
+        'velocitySettle',
+      ],
+      load: () => import('./features/swipe.js'),
+    },
+    resize: {
+      props: [
+        'resizable',
+        'resizeLabel',
+        'persistKey',
+        'snapPoints',
+        'snapIndex',
+        'sizeMap',
+        'collapseThreshold',
+        'collapsed',
+        'railSize',
+        'expandOnHover',
+      ],
+      load: () => import('./features/resize.js'),
+    },
+    layout: {
+      props: [
+        'contentBehavior',
+        'contentTarget',
+        'modeMap',
+        'modeBasis',
+        'closeOnModeChange',
+        'publishOffsets',
+        'stagger',
+        'keyboardAware',
+        'unstyled',
+      ],
+      load: () => import('./features/layout.js'),
+    },
+    routing: {
+      props: ['hash', 'closeOnBack', 'closeOnNavigate', 'hotkey'],
+      load: () => import('./features/routing.js'),
+    },
+    status: {
+      props: ['loading', 'announce', 'testId'],
+      load: () => import('./features/status.js'),
+    },
+  };
 
   static override properties = {
     open: { type: Boolean, reflect: true },
@@ -465,20 +519,6 @@ export class WarDrawer extends WarElement {
 
   private settleTimer = 0;
 
-  /** Shorten the next transition to the time the release velocity needs (80 to 400 ms). */
-  private settleBy(remaining: number, velocity: number): void {
-    const speed = Math.max(Math.abs(velocity), 0.2);
-    const ms = Math.round(Math.min(400, Math.max(80, remaining / speed)));
-    this.style.setProperty('--war-drawer-duration', `${ms}ms`);
-    this.style.setProperty('--war-drawer-exit-duration', `${ms}ms`);
-    clearTimeout(this.settleTimer);
-    this.settleTimer = window.setTimeout(() => {
-      this.style.removeProperty('--war-drawer-duration');
-      this.style.removeProperty('--war-drawer-exit-duration');
-    }, ms + 60);
-    this.emit('settle', { duration: ms, velocity });
-  }
-
   private onBodyScroll = (event: Event): void => {
     const body = event.currentTarget as HTMLElement;
     const end = body.scrollHeight - body.clientHeight - body.scrollTop <= 1;
@@ -507,7 +547,6 @@ export class WarDrawer extends WarElement {
 
   private announcement = '';
   private edgeStart: { x: number; y: number } | null = null;
-  private readonly swipe: DrawerSwipe;
 
   private peeking = false;
   private savedScroll = 0;
@@ -616,41 +655,6 @@ export class WarDrawer extends WarElement {
         .find((node) => node instanceof HTMLAnchorElement && node.href);
       if (link) this.onNavigate();
     });
-    // eslint-disable-next-line @typescript-eslint/no-this-alias
-    const drawer = this;
-    this.swipe = new DrawerSwipe({
-      element: this,
-      get edge() {
-        return drawer.resolvedPlacement;
-      },
-      get region() {
-        return drawer.dragRegion;
-      },
-      get threshold() {
-        return drawer.swipeThreshold;
-      },
-      get flick() {
-        return drawer.velocityThreshold;
-      },
-      get snapSizes() {
-        return drawer.snapPixels();
-      },
-      get snapIndex() {
-        return drawer.snapIndex;
-      },
-      panel: () => drawer.panelElement(),
-      scrim: () => drawer.renderRoot.querySelector<HTMLElement>('.scrim'),
-      report: (type, detail) =>
-        drawer.emit<WarDrawerSwipeDetail>(`swipe-${type}`, detail, {
-          cancelable: type === 'start',
-        }),
-      close: (detail) =>
-        void drawer.request(false, 'swipe', 'user', { ...detail }),
-      snap: (index) => drawer.snapTo(index),
-      settle: (remaining, velocity) => {
-        if (drawer.velocitySettle) drawer.settleBy(remaining, velocity);
-      },
-    });
     // A nested drawer reports its state through this one.
     this.addEventListener('war-state-change', (event) => {
       const child = event.target;
@@ -675,64 +679,15 @@ export class WarDrawer extends WarElement {
   }
 
   private applyModeMap(): void {
-    if (!this.modeMap) return;
-    const match = Object.keys(this.modeMap)
-      .map(Number)
-      .filter(
-        (width) =>
-          width <=
-          (this.modeBasis === 'container'
-            ? (this.parentElement?.clientWidth ?? 0)
-            : window.innerWidth),
-      )
-      .sort((a, b) => b - a)[0];
-    if (match === undefined) return;
-    const next = this.modeMap[match]!;
-    const previous = this.mode;
-    if (next === previous) return;
-    // A layout change is not an opening: do not animate it.
-    this.toggleAttribute('data-instant', true);
-    if (this.closeOnModeChange && this.target) void this.hide('mode-change');
-    this.mode = next;
-    this.emit<WarDrawerModeDetail>('mode-change', { previous, mode: next });
+    this.feature<typeof Layout>('layout')?.applyModeMap(this);
   }
 
   private restoreContent(): void {
-    if (!this.moved) return;
-    this.moved.element.style.cssText = this.moved.style;
-    this.moved = null;
+    this.feature<typeof Layout>('layout')?.restoreContent(this);
   }
 
   private syncContent(): void {
-    const behavior = this.contentBehavior;
-    const element =
-      this.contentTarget ?? (this.previousElementSibling as HTMLElement | null);
-    const open = this.phase === 'opening' || this.phase === 'open';
-    if (behavior === 'overlay' || this.mode !== 'persistent' || !element) {
-      this.restoreContent();
-      return;
-    }
-    if (this.moved?.element !== element) {
-      this.restoreContent();
-      this.moved = { element, style: element.style.cssText };
-    }
-    const side = this.resolvedPlacement;
-    const size = open ? this.pixels() : 0;
-    element.style.cssText = this.moved.style;
-    element.style.transition =
-      'margin var(--war-drawer-duration, 220ms), translate var(--war-drawer-duration, 220ms)';
-    if (behavior === 'shrink') {
-      element.style.setProperty(`margin-${side}`, `${size}px`);
-      return;
-    }
-    const away = side === 'left' || side === 'top' ? size : -size;
-    element.style.translate =
-      side === 'left' || side === 'right' ? `${away}px 0` : `0 ${away}px`;
-    if (behavior === 'reveal') {
-      element.style.position = 'relative';
-      element.style.zIndex = 'calc(var(--war-drawer-layer, 1000) + 1)';
-      element.style.background = 'var(--war-color-surface)';
-    }
+    this.feature<typeof Layout>('layout')?.syncContent(this);
   }
 
   private get snaps(): string[] {
@@ -744,60 +699,13 @@ export class WarDrawer extends WarElement {
 
   /** Move to a snap point; out of range values are clamped. */
   snapTo(index: number): void {
-    const snaps = this.snaps;
-    if (!snaps.length) return;
-    const next = Math.max(0, Math.min(snaps.length - 1, index));
-    this.resized = '';
-    const moved = next !== this.snapIndex;
-    this.snapIndex = next;
-    this.requestUpdate();
-    if (moved)
-      this.emit<WarDrawerSnapDetail>('snap-change', {
-        index: next,
-        size: snaps[next]!,
-      });
+    this.feature<typeof Resize>('resize')?.snapTo(this, index);
   }
 
   /** Forget the size chosen with the handle. */
   resetSize(): void {
     this.resized = '';
-    this.store(null);
-    this.requestUpdate();
-  }
-
-  private store(value: string | null): void {
-    if (!this.persistKey) return;
-    try {
-      const key = this.storageKey();
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    } catch {
-      // Storage can be blocked; resizing still works for this visit.
-    }
-  }
-
-  private breakpoint(): number | undefined {
-    return Object.keys(this.sizeMap ?? {})
-      .map(Number)
-      .filter((width) => width <= window.innerWidth)
-      .sort((a, b) => b - a)[0];
-  }
-
-  /** With a `sizeMap`, each breakpoint remembers its own size. */
-  private storageKey(): string {
-    const at = this.breakpoint();
-    return `war-drawer:${this.persistKey}${at === undefined ? '' : `:${at}`}`;
-  }
-
-  private loadSize(): void {
-    this.keyLoaded = this.storageKey();
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(this.keyLoaded);
-    } catch {
-      // Blocked storage: start at the default size.
-    }
-    this.resized = saved && /^\d+px$/.test(saved) ? saved : '';
+    this.feature<typeof Resize>('resize')?.store(this, null);
     this.requestUpdate();
   }
 
@@ -826,52 +734,10 @@ export class WarDrawer extends WarElement {
     return size || (this.vertical ? window.innerHeight : window.innerWidth);
   }
 
-  private resizeTo(px: number): void {
-    this.resized = `${Math.round(Math.max(48, Math.min(this.room(), px)))}px`;
-    this.requestUpdate();
-    void this.updateComplete.then(() => {
-      this.emit<WarDrawerResizeDetail>('resize', { size: this.resized });
-      this.requestUpdate();
-    });
-  }
-
   /** +1 when moving the pointer right or down makes the drawer bigger. */
   private get growth(): number {
     return ['left', 'top'].includes(this.resolvedPlacement) ? 1 : -1;
   }
-
-  private readonly onHandleDown = (event: PointerEvent): void => {
-    event.preventDefault();
-    const handle = event.currentTarget as HTMLElement;
-    handle.setPointerCapture?.(event.pointerId);
-    handle.focus();
-    this.drag = {
-      pointer: this.vertical ? event.clientY : event.clientX,
-      start: this.pixels(),
-      size: this.pixels(),
-    };
-  };
-
-  private readonly onHandleMove = (event: PointerEvent): void => {
-    if (!this.drag) return;
-    const at = this.vertical ? event.clientY : event.clientX;
-    this.drag.size = this.drag.start + (at - this.drag.pointer) * this.growth;
-    this.resizeTo(this.drag.size);
-  };
-
-  private readonly onHandleUp = (): void => {
-    const drag = this.drag;
-    this.drag = null;
-    if (!drag || drag.size === drag.start) return;
-    if (drag.size < this.collapseThreshold) {
-      this.resized = '';
-      this.collapsed = true;
-      this.emit<WarDrawerResizeDetail>('resize', { size: this.railSize });
-      return;
-    }
-    if (this.snaps.length) this.snapTo(this.nearestSnap(drag.size));
-    else this.store(this.resized);
-  };
 
   private snapPixels(): number[] {
     const room = this.room();
@@ -886,114 +752,36 @@ export class WarDrawer extends WarElement {
     });
   }
 
-  private nearestSnap(px: number): number {
-    const sizes = this.snapPixels();
-    return sizes.reduce(
-      (best, size, i) =>
-        Math.abs(size - px) < Math.abs(sizes[best]! - px) ? i : best,
-      0,
-    );
-  }
-
-  private readonly onHandleKey = (event: KeyboardEvent): void => {
-    const [less, more] = this.vertical
-      ? ['ArrowUp', 'ArrowDown']
-      : ['ArrowLeft', 'ArrowRight'];
-    const sign =
-      event.key === more ? this.growth : event.key === less ? -this.growth : 0;
-    const edge = event.key === 'Home' ? -1 : event.key === 'End' ? 1 : 0;
-    if (!sign && !edge && event.key !== 'Enter') return;
-    event.preventDefault();
-    if (this.snaps.length) {
-      if (edge) this.snapTo(edge < 0 ? 0 : this.snaps.length - 1);
-      else if (sign) this.snapTo(this.snapIndex + sign);
-      else this.snapTo((this.snapIndex + 1) % this.snaps.length);
-      return;
-    }
-    if (event.key === 'Enter') return this.resetSize();
-    if (edge) this.resizeTo(edge < 0 ? 48 : this.room());
-    else this.resizeTo(this.pixels() + sign * (event.shiftKey ? 64 : 16));
-    this.store(this.resized);
-  };
-
   private readonly onSwipeDown = (event: PointerEvent): void => {
-    if (this.swipeToClose && this.mode !== 'permanent' && !this.fullscreen)
-      this.swipe.down(event);
+    this.feature<typeof Swipe>('swipe')?.down(this, event);
   };
 
-  private readonly onSwipeMove = (event: PointerEvent): void =>
-    this.swipe.move(event);
-
-  private readonly onSwipeUp = (event: PointerEvent): void =>
-    this.swipe.up(event);
-
-  private readonly onSwipeCancel = (): void => this.swipe.cancel();
-
-  private readonly onEdgeDown = (event: PointerEvent): void => {
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    this.edgeStart = { x: event.clientX, y: event.clientY };
+  private readonly onSwipeMove = (event: PointerEvent): void => {
+    this.feature<typeof Swipe>('swipe')?.move(this, event);
   };
 
-  private readonly onEdgeMove = (event: PointerEvent): void => {
-    const start = this.edgeStart;
-    if (!start) return;
-    const side = this.resolvedPlacement;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    const inward = { left: dx, right: -dx, top: dy, bottom: -dy }[side];
-    const across = Math.abs(this.vertical ? dx : dy);
-    if (inward < 32 || across > inward) return;
-    this.edgeStart = null;
-    void this.request(true, 'swipe', 'user', {
-      pointerType: event.pointerType,
-      distance: inward,
-    });
+  private readonly onSwipeUp = (event: PointerEvent): void => {
+    this.feature<typeof Swipe>('swipe')?.up(this, event);
   };
 
-  private readonly onEdgeUp = (): void => {
-    this.edgeStart = null;
+  private readonly onSwipeCancel = (): void => {
+    this.feature<typeof Swipe>('swipe')?.cancel(this);
   };
 
   private readonly onHotkey = (event: KeyboardEvent): void => {
-    if (!this.hotkey || event.defaultPrevented) return;
-    const keys = this.hotkey.toLowerCase().split('+');
-    const key = keys.pop()!;
-    const code = `key${key}`;
-    if (
-      (event.key.toLowerCase() !== key && event.code.toLowerCase() !== code) ||
-      event.altKey !== keys.includes('alt') ||
-      event.ctrlKey !== keys.includes('ctrl') ||
-      event.metaKey !== keys.includes('meta') ||
-      event.shiftKey !== keys.includes('shift')
-    )
-      return;
-    event.preventDefault();
-    if (this.mode === 'permanent') this.panelElement()?.focus();
-    else void this.toggle('hotkey');
+    this.feature<typeof Routing>('routing')?.onHotkey(this, event);
   };
 
   private readonly onNavigate = (): void => {
-    if (this.closeOnNavigate && this.mode === 'temporary' && this.target)
-      void this.hide('navigation');
+    this.feature<typeof Routing>('routing')?.onNavigate(this);
   };
 
   private readonly onHash = (): void => {
-    if (!this.hash || this.mode === 'permanent') return;
-    const wanted = location.hash === `#${this.hash}`;
-    if (wanted !== this.target)
-      void this.request(wanted, 'navigation', 'method');
+    this.feature<typeof Routing>('routing')?.onHash(this);
   };
 
   private writeHash(open: boolean): void {
-    if (!this.hash) return;
-    const present = location.hash === `#${this.hash}`;
-    if (open && !present) history.pushState(history.state, '', `#${this.hash}`);
-    else if (!open && present)
-      history.replaceState(
-        history.state,
-        '',
-        location.pathname + location.search,
-      );
+    this.feature<typeof Routing>('routing')?.writeHash(this, open);
   }
 
   private backEntry = false;
@@ -1001,26 +789,11 @@ export class WarDrawer extends WarElement {
 
   /** Adds one history entry while open, so Back closes the drawer instead of leaving the page. */
   private syncBack(open: boolean): void {
-    if (!this.closeOnBack || this.mode !== 'temporary') return;
-    if (open && !this.backEntry) {
-      history.pushState({ ...history.state, warDrawer: true }, '');
-      this.backEntry = true;
-    } else if (!open && this.backEntry) {
-      this.backEntry = false;
-      // Removing our own entry must not be read as a Back action.
-      this.skipBack = true;
-      history.back();
-    }
+    this.feature<typeof Routing>('routing')?.syncBack(this, open);
   }
 
   private readonly onBack = (): void => {
-    if (this.skipBack) {
-      this.skipBack = false;
-      return;
-    }
-    if (!this.backEntry) return;
-    this.backEntry = false;
-    if (this.target) void this.request(false, 'navigation', 'user');
+    this.feature<typeof Routing>('routing')?.onBack(this);
   };
 
   private detected: 'ltr' | 'rtl' | null = null;
@@ -1105,23 +878,11 @@ export class WarDrawer extends WarElement {
   }
 
   private readonly onKeyboard = (): void => {
-    if (!this.keyboardAware) return;
-    const height = window.visualViewport?.height ?? window.innerHeight;
-    this.style.setProperty('--war-visual-viewport-height', `${height}px`);
-    if (height < window.innerHeight)
-      this.querySelector<HTMLElement>(':focus')?.scrollIntoView({
-        block: 'nearest',
-      });
+    this.feature<typeof Layout>('layout')?.onKeyboard(this);
   };
 
   private syncTestIds(): void {
-    if (!this.testId) return;
-    const name = (this.constructor as typeof WarDrawer).testIdAttribute;
-    for (const element of this.renderRoot.querySelectorAll('[part]'))
-      element.setAttribute(
-        name,
-        `${this.testId}-${element.getAttribute('part')}`,
-      );
+    this.feature<typeof Status>('status')?.syncTestIds(this);
   }
 
   private warnConfiguration(): void {
@@ -1139,36 +900,19 @@ export class WarDrawer extends WarElement {
   private readonly onMessages = (): void => this.requestUpdate();
 
   private syncOffsets(): void {
-    const side = this.resolvedPlacement;
-    const shown =
-      this.mode === 'permanent' ||
-      this.phase === 'opening' ||
-      this.phase === 'open';
-    const name = `--war-drawer-offset-${side}`;
-    if (this.published && this.published !== name)
-      this.parentElement?.style.removeProperty(this.published);
-    if (!this.publishOffsets) return;
-    this.published = name;
-    this.parentElement?.style.setProperty(
-      name,
-      `${shown ? this.pixels() : 0}px`,
-    );
+    this.feature<typeof Layout>('layout')?.syncOffsets(this);
   }
 
   private readonly onViewport = (): void => {
     this.applyModeMap();
-    if (this.persistKey && this.keyLoaded !== this.storageKey())
-      this.loadSize();
+    const resize = this.feature<typeof Resize>('resize');
+    if (this.persistKey && resize && this.keyLoaded !== resize.storageKey(this))
+      resize.loadSize(this);
     if (this.sizeMap) this.requestUpdate();
   };
 
   private readonly onPeek = (event: Event): void => {
-    const peeking =
-      this.expandOnHover &&
-      (event.type === 'pointerenter' || event.type === 'focusin');
-    if (peeking === this.peeking) return;
-    this.peeking = peeking;
-    this.requestUpdate();
+    this.feature<typeof Resize>('resize')?.onPeek(this, event);
   };
 
   private requestedSize(): string {
@@ -1177,7 +921,7 @@ export class WarDrawer extends WarElement {
     if (this.resized) return this.resized;
     const snap = this.snaps[this.snapIndex];
     if (snap) return snap;
-    const match = this.breakpoint();
+    const match = this.feature<typeof Resize>('resize')?.breakpoint(this);
     if (match !== undefined) return this.sizeMap![match]!;
     return this.size;
   }
@@ -1280,7 +1024,7 @@ export class WarDrawer extends WarElement {
     });
     this.disposables.add(() => {
       document.removeEventListener('keydown', this.onHotkey);
-      this.swipe.cancel();
+      this.feature<typeof Swipe>('swipe')?.cancel(this);
     });
     this.disposables.add(() => {
       window.removeEventListener('resize', this.onViewport);
@@ -1326,7 +1070,7 @@ export class WarDrawer extends WarElement {
     this.measureScrollEnd();
     this.warnConfiguration();
     this.onHash();
-    if (this.persistKey) this.loadSize();
+    if (this.persistKey) this.feature<typeof Resize>('resize')?.loadSize(this);
     if ((this.defaultOpen || this.open) && this.mode !== 'permanent')
       void this.request(true, 'initial', 'prop').then(() =>
         this.emit('hydrated', { open: this.open }),
@@ -1363,6 +1107,9 @@ export class WarDrawer extends WarElement {
     this.syncTestIds();
     this.syncDirection();
     this.diagnose();
+    if (changed.has('hash') && this.hash) this.onHash();
+    if (changed.has('persistKey') && this.persistKey && !this.keyLoaded)
+      this.feature<typeof Resize>('resize')?.loadSize(this);
     if (changed.has('keyboardAware')) {
       if (this.keyboardAware) this.onKeyboard();
       else this.style.removeProperty('--war-visual-viewport-height');
@@ -1535,7 +1282,7 @@ export class WarDrawer extends WarElement {
       (reason === 'initial' && !this.animateOnMount);
     this.toggleAttribute('data-instant', instant);
     if (!next) this.savedScroll = this.bodyScroll;
-    this.swipe.cancel();
+    this.feature<typeof Swipe>('swipe')?.cancel(this);
     this.setPhase(next ? 'opening' : 'closing');
     if (next) this.mountContent(reason);
     await this.updateComplete;
@@ -1647,34 +1394,6 @@ export class WarDrawer extends WarElement {
       : `${property}:min(${clamped}, ${limit})`;
   }
 
-  private renderHandle() {
-    if (!this.resizable || this.fullscreen || this.collapsed) return nothing;
-    const snaps = this.snaps;
-    const now = snaps.length ? this.snapIndex : this.pixels();
-    return html`<div
-      part="handle"
-      class="handle"
-      role="separator"
-      tabindex="0"
-      aria-orientation=${this.vertical ? 'horizontal' : 'vertical'}
-      aria-label=${this.resizeLabel || this.i18n.message('drawerResize')}
-      aria-valuemin=${snaps.length ? 0 : 48}
-      aria-valuemax=${snaps.length ? snaps.length - 1 : this.room()}
-      aria-valuenow=${now}
-      aria-valuetext=${
-        snaps.length
-          ? snaps[this.snapIndex]!
-          : `${new Intl.NumberFormat(this.i18n.locale).format(now)} px`
-      }
-      @pointerdown=${this.onHandleDown}
-      @pointermove=${this.onHandleMove}
-      @pointerup=${this.onHandleUp}
-      @pointercancel=${this.onHandleUp}
-      @keydown=${this.onHandleKey}
-      @dblclick=${() => this.resetSize()}
-    ></div>`;
-  }
-
   override render() {
     const mode = enumOr(this.mode, MODES, 'temporary');
     const modal = mode === 'temporary';
@@ -1708,11 +1427,7 @@ export class WarDrawer extends WarElement {
       @focusin=${this.onPeek}
       @focusout=${this.onPeek}
     >
-      ${
-        this.swipeToClose && this.dragRegion === 'handle'
-          ? html`<div part="grabber" class="grabber" aria-hidden="true"></div>`
-          : nothing
-      }
+      ${this.renderFeature('swipe', 'grabber')}
       <header part="header">
         ${
           this.heading || this.description
@@ -1754,18 +1469,11 @@ export class WarDrawer extends WarElement {
         }
         <slot @slotchange=${this.measureScrollEnd}></slot>
       </div>
-      ${
-        this.loading
-          ? html`<div part="loading" class="loading" role="status">
-              <span class="spinner" aria-hidden="true"></span>
-              ${this.i18n.message('drawerLoading')}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('status', 'loading')}
       <footer part="footer" class=${this.footerFilled ? 'filled' : ''}>
         <slot name="footer" @slotchange=${this.onFooterSlot}></slot>
       </footer>
-      ${this.renderHandle()}
+      ${this.renderFeature('resize')}
     </div>`;
     const scrim =
       modal && this.backdrop !== 'none'
@@ -1777,22 +1485,8 @@ export class WarDrawer extends WarElement {
           ></div>`
         : nothing;
     // Outside the dialog, which is not rendered while closed.
-    const edge =
-      this.edgeSwipe && modal && this.phase === 'closed'
-        ? html`<div
-            part="edge"
-            class="edge ${this.resolvedPlacement}"
-            style="--size:${this.edgeSize}px"
-            aria-hidden="true"
-            @pointerdown=${this.onEdgeDown}
-            @pointermove=${this.onEdgeMove}
-            @pointerup=${this.onEdgeUp}
-            @pointercancel=${this.onEdgeUp}
-          ></div>`
-        : nothing;
-    const live = this.announce
-      ? html`<span class="live" role="status">${this.announcement}</span>`
-      : nothing;
+    const edge = this.renderFeature('swipe', 'edge', modal);
+    const live = this.renderFeature('status', 'live');
     if (modal)
       return html`${edge}${live}
         <dialog
