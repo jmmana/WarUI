@@ -1,6 +1,7 @@
 import type { CSSResult } from 'lit';
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarCard } from './war-card.js';
+import './full.js';
 import { WarCardGroup } from './war-card-group.js';
 import { CARD_TOKENS } from './card-tokens.js';
 import { contrastOf, safeTokenValue, tokenEffect } from './card-theme.js';
