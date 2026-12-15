@@ -1081,9 +1081,16 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       h.check(at() === '1,0', 'Home goes to the start');
       await press('End', { ctrlKey: true });
       h.check(at() === '49999,99', 'Ctrl+End reaches the last cell');
-      const cell = root(h.s).querySelector<HTMLElement>(
-        '[data-row="49999"][data-col="99"]',
-      );
+      const lastCell = () =>
+        root(h.s).querySelector<HTMLElement>(
+          '[data-row="49999"][data-col="99"]',
+        );
+      // Mounting the far cell takes a frame or two on a loaded machine; wait for it instead of a fixed delay.
+      for (let i = 0; i < 80 && active(h.s) !== lastCell(); i += 1) {
+        await wait(25);
+        await h.s.updateComplete;
+      }
+      const cell = lastCell();
       h.check(
         !!cell &&
           active(h.s) === cell &&
