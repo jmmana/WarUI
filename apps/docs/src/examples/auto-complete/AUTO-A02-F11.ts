@@ -7,7 +7,7 @@ export default warAutocompleteExample(
   'The source fails once; errorTemplate shows the message and a retry button re-runs the request.',
   [['debounce', '0']],
   {
-    setup: (f) => {
+    setup: async (f) => {
       let failed = false;
       f.dataSource = async ({ query }: { query: string }) => {
         await new Promise((r) => setTimeout(r, 200));

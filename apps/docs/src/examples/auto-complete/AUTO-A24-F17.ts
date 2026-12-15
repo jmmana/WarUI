@@ -10,9 +10,9 @@ export default warAutocompleteExample(
     actions: [
       [
         'Record x',
-        (f) => {
+        async (f) => {
           f.recordRecent('x');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
     ],

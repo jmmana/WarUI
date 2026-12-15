@@ -9,13 +9,13 @@ export default warAutocompleteExample(
     actions: [
       [
         'Export JSON',
-        (f) => {
-          f.setTokens({ 'war-autocomplete-gap': '8px' });
-          return f.exportTokens('json');
+        async (f) => {
+          await f.setTokens({ 'war-autocomplete-gap': '8px' });
+          return await f.exportTokens('json');
         },
       ],
-      ['Export CSS', (f) => f.exportTokens('css')],
-      ['Import', (f) => f.importTokens(f.exportTokens('json'))],
+      ['Export CSS', async (f) => await f.exportTokens('css')],
+      ['Import', async (f) => await f.importTokens(await f.exportTokens('json'))],
     ],
     setup: (f) => {
       f.options = ['Alpha', 'Beta', 'Gamma'];

@@ -384,17 +384,17 @@ describe('A20 history API', () => {
         adds.push((ev as CustomEvent<{ text: string }>).detail.text),
       );
     });
-    expect(el.addRecent('alpha')).toBe(true);
-    el.addRecent('beta');
-    expect(el.getRecent()).toEqual(['beta', 'alpha']);
+    expect(await el.addRecent('alpha')).toBe(true);
+    await el.addRecent('beta');
+    expect(await el.getRecent()).toEqual(['beta', 'alpha']);
     expect(adds).toEqual(['alpha', 'beta']);
-    const json = el.exportRecent();
-    el.clearRecent();
-    expect(el.getRecent()).toEqual([]);
-    expect(el.importRecent(json, { mode: 'replace' })).toBe(true);
-    expect(el.getRecent()).toEqual(['beta', 'alpha']);
-    el.setRecent(['x', 'y']);
-    expect(el.getRecent()).toEqual(['x', 'y']);
+    const json = (await el.exportRecent());
+    await el.clearRecent();
+    expect(await el.getRecent()).toEqual([]);
+    expect(await el.importRecent(json, { mode: 'replace' })).toBe(true);
+    expect(await el.getRecent()).toEqual(['beta', 'alpha']);
+    await el.setRecent(['x', 'y']);
+    expect(await el.getRecent()).toEqual(['x', 'y']);
   });
   it('F16 consent gates persistent storage', async () => {
     const store = mem();
@@ -402,11 +402,11 @@ describe('A20 history API', () => {
       e.presentationMode = 'popup';
       e.recentSearches = { storage: store, namespace: 'ac' };
     });
-    el.setConsent(false);
-    el.addRecent('secret');
+    await el.setConsent(false);
+    await el.addRecent('secret');
     expect(store.m.size).toBe(0);
-    el.setConsent(true);
-    el.addRecent('shared');
+    await el.setConsent(true);
+    await el.addRecent('shared');
     expect(store.m.size).toBe(1);
   });
 });
@@ -419,7 +419,7 @@ describe('A21 event log', () => {
     });
     el.setInput('li');
     await el.updateComplete;
-    const log = el.getEventLog();
+    const log = (await el.getEventLog());
     expect(log.length).toBeGreaterThan(0);
     expect(log.map((l) => l.sequence)).toEqual(
       log.map((_, i) => log[0]!.sequence + i),
@@ -510,7 +510,7 @@ describe('A26 debug hooks', () => {
     expect(
       (await el.getDebugSnapshot({ includeQuery: true })).state.query,
     ).toBe('secret');
-    expect(Array.isArray(el.getDebugTimeline())).toBe(true);
-    expect(el.getKeyboardMap().keys.next).toEqual(['ArrowDown']);
+    expect(Array.isArray((await el.getDebugTimeline()))).toBe(true);
+    expect((await el.getKeyboardMap()).keys.next).toEqual(['ArrowDown']);
   });
 });

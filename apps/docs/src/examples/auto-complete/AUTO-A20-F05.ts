@@ -7,7 +7,7 @@ export default warAutocompleteExample(
   'Each recent row has a remove button; removeRecent does it from code.',
   [['open-on-focus', true]],
   {
-    actions: [['removeRecent Japan', (f) => f.removeRecent('Japan')]],
+    actions: [['removeRecent Japan', async (f) => await f.removeRecent('Japan')]],
     setup: (f) => {
       f.options = countries;
       f.recentSearches = { maxItems: 5 };

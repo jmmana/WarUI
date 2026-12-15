@@ -52,10 +52,10 @@ describe('A17 theming hooks', () => {
     el.addEventListener('war-theme-change', (e) =>
       seen.push((e as CustomEvent).detail),
     );
-    el.setTokens({ 'war-ac-match-weight': '700' });
-    el.setTheme('dark');
+    await el.setTokens({ 'war-ac-match-weight': '700' });
+    await el.setTheme('dark');
     expect(el.style.getPropertyValue('--war-ac-match-weight')).toBe('700');
-    expect(el.getThemeTokens()['--war-ac-match-weight']).toBe('700');
+    expect((await el.getThemeTokens())['--war-ac-match-weight']).toBe('700');
     expect(el.getAttribute('data-war-theme')).toBe('dark');
     expect(seen.length).toBe(2);
   });

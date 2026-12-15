@@ -10,16 +10,16 @@ export default warAutocompleteExample(
     actions: [
       [
         'Record Brazil',
-        (f) => {
+        async (f) => {
           f.recordRecent('Brazil');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
       [
         'Record Japan',
-        (f) => {
+        async (f) => {
           f.recordRecent('Japan');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
     ],

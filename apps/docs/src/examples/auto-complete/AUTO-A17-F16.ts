@@ -10,10 +10,10 @@ export default warAutocompleteExample(
     actions: [
       [
         'Bigger match weight',
-        (f) => f.setTokens({ 'war-ac-match-weight': '800' }),
+        async (f) => await f.setTokens({ 'war-ac-match-weight': '800' }),
       ],
-      ['Dark theme', (f) => f.setTheme('dark')],
-      ['Tokens', (f) => f.getThemeTokens()],
+      ['Dark theme', async (f) => await f.setTheme('dark')],
+      ['Tokens', async (f) => await f.getThemeTokens()],
     ],
     setup: (f) => {
       f.options = countries;

@@ -13,16 +13,16 @@ export default warAutocompleteExample(
     actions: [
       [
         'Record a@b.c',
-        (f) => {
+        async (f) => {
           f.recordRecent('a@b.c');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
       [
         'Record ok',
-        (f) => {
+        async (f) => {
           f.recordRecent('ok');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
     ],

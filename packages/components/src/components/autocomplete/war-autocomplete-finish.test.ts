@@ -127,13 +127,13 @@ describe('finish: portal and popup types', () => {
     const el = await create((e) => {
       e.options = ['a'];
     });
-    expect(el.getPortalContext().kind).toBe('document');
+    expect((await el.getPortalContext()).kind).toBe('document');
     const host = document.createElement('div');
     const shadow = host.attachShadow({ mode: 'open' });
     document.body.append(host);
     const inner = new WarAutocomplete();
     shadow.append(inner);
-    expect(inner.getPortalContext().kind).toBe('shadow-root');
+    expect((await inner.getPortalContext()).kind).toBe('shadow-root');
   });
 
   it('A11-F24 exposes grid and dialog popup types', async () => {
@@ -226,12 +226,12 @@ describe('finish: empty-query announcements', () => {
       { id: 'recent', label: 'Recent', items: [1, 2, 3] },
       { id: 'pinned', label: 'Pinned', items: [1, 2] },
     ];
-    expect(el.getEmptyPanelSummary()).toBe(
+    expect(await el.getEmptyPanelSummary()).toBe(
       '3 recent, 2 pinned suggestions available',
     );
     el.emptyPanelSummary = (s) => `${s.length} lists`;
-    expect(el.announceEmptyPanel()).toBe('2 lists');
-    expect(el.getKeyboardMap().emptyPanel.Delete).toBeTruthy();
+    expect(await el.announceEmptyPanel()).toBe('2 lists');
+    expect((await el.getKeyboardMap()).emptyPanel.Delete).toBeTruthy();
   });
 });
 

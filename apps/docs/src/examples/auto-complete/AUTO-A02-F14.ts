@@ -9,7 +9,7 @@ export default warAutocompleteExample(
     ['stream-mode', 'append'],
   ],
   {
-    setup: (f) => {
+    setup: async (f) => {
       f.dataSource = async function* () {
         for (const c of [
           countries.slice(0, 4),
