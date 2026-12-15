@@ -34,7 +34,7 @@ interface MultiHost {
     item: WarMonthYearPickerMultiValueItem,
     event: MouseEvent,
   ): void;
-  _togglePeriodShortcut(sc: WarMonthYearPickerPeriodShortcut): void;
+  _togglePeriodShortcut(sc: WarMonthYearPickerMultiPeriodShortcut): void;
   _emit(name: string, detail?: unknown): void;
 }
 
