@@ -59,7 +59,6 @@ import {
   type WarTextAreaHighlightRange,
 } from './text-area-helpers.js';
 import {
-  applySkinTone,
   applySmartTypography,
   applyWrapShortcut,
   cleanPastedText,
@@ -69,7 +68,6 @@ import {
   detectMentionTrigger,
   EMOJI_SKIN_TONES,
   expandSnippetBody,
-  filterEmojis,
   filterMentionItems,
   findTextMatches,
   formatByteSize,
@@ -84,11 +82,9 @@ import {
   normalizeTabBehavior,
   reconcileMentionTokens,
   replaceAllTextMatches,
-  replaceShortcodeAtCaret,
   type ActiveMentionMatch,
   type TypographyReplacement,
   type WarTextAreaDictationState,
-  type WarTextAreaEmojiEntry,
   type WarTextAreaFindMatch,
   type WarTextAreaFindOptions,
   type WarTextAreaFindResult,
@@ -277,6 +273,7 @@ import {
 } from './text-area-reliability-helpers.js';
 import { en as textAreaEnglish } from '@warlockcode/warui-core/i18n/messages/text-area';
 import { registerMessages } from '../../base/messages.js';
+import type * as Emoji from './features/emoji.js';
 
 registerMessages('text-area', 'en', textAreaEnglish);
 
@@ -1357,6 +1354,14 @@ const localizedRowsConverter = {
  * @csspart diagnostics-panel - Local-only keyboard-operable diagnostics panel.
  */
 export class WarTextArea extends WarElement {
+  /** Loaded when one of their properties is set; `text-area/full` loads all. */
+  static override features = {
+    emoji: {
+      props: { emojiPicker: false, emojiSkinTone: 0 },
+      load: () => import('./features/emoji.js'),
+    },
+  };
+
   static formAssociated = true;
   static development = false;
 
@@ -3032,58 +3037,6 @@ export class WarTextArea extends WarElement {
       .option-meta {
         font-size: var(--war-font-size-xs, 0.75rem);
         color: var(--war-color-on-surface-muted, GrayText);
-      }
-
-      .emoji-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-xs, 0.25rem);
-        margin-block-end: var(--war-space-xs, 0.25rem);
-      }
-
-      .emoji-tones {
-        display: inline-flex;
-        gap: var(--war-space-2xs, 0.125rem);
-      }
-
-      .emoji-section-label {
-        margin: var(--war-space-2xs, 0.125rem) 0;
-        font-size: var(--war-font-size-xs, 0.75rem);
-        color: var(--war-color-on-surface-muted, GrayText);
-      }
-
-      .emoji-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
-        gap: var(--war-space-2xs, 0.125rem);
-        max-block-size: 10rem;
-        overflow-y: auto;
-      }
-
-      .emoji-option {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-block-size: 2rem;
-        padding: 0;
-        border: var(--war-border-width, 1px) solid transparent;
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: transparent;
-        font-size: 1.125rem;
-        cursor: pointer;
-      }
-
-      .emoji-option:hover {
-        background: var(--war-color-primary-container);
-        border-color: var(--war-color-primary);
-      }
-
-      .emoji-option:focus-visible {
-        background: var(--war-color-primary-container);
-        border-color: var(--war-color-primary);
-        outline: 2px solid var(--war-color-primary, Highlight);
-        outline-offset: 1px;
       }
 
       .speech-status {
@@ -11659,30 +11612,6 @@ export class WarTextArea extends WarElement {
     this.saveEmojiPreferences();
   }
 
-  private insertEmojiCharacter(
-    char: string,
-    name: string,
-    shortcode: string,
-  ): void {
-    if (this.disabled || this.readOnly) return;
-    const range = this.getActiveSelectionRange();
-    const nextValue =
-      this.value.slice(0, range.start) + char + this.value.slice(range.end);
-    const caret = range.start + char.length;
-    this.recordRecentEmoji(char);
-    this.emojiPickerOpen = false;
-    this.commitEditedValue(nextValue, caret, caret, 'emoji', {
-      groupKind: 'discrete',
-    });
-    this.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
-      emoji: char,
-      name,
-      shortcode,
-    });
-    this.announce(this.t('textAreaEmojiInserted', { name }));
-    this.focusTextarea(undefined, false);
-  }
-
   private insertExpandedSnippet(
     snippet: WarTextAreaSnippet,
     replaceStart: number,
@@ -11882,11 +11811,9 @@ export class WarTextArea extends WarElement {
 
     // Emoji shortcode replacement (:name:)
     if (this.emojiPicker && caretStart === caretEnd) {
-      const replaced = replaceShortcodeAtCaret(
-        proposed,
-        caretStart,
-        this.emojiSkinTone,
-      );
+      const replaced = this.feature<typeof Emoji>(
+        'emoji',
+      )?.replaceShortcodeAtCaret(proposed, caretStart, this.emojiSkinTone);
       if (replaced) {
         proposed = replaced.text;
         caretStart = replaced.caret;
@@ -14962,102 +14889,7 @@ export class WarTextArea extends WarElement {
 
   private renderEmojiPicker() {
     if (!this.emojiPicker || !this.emojiPickerOpen) return nothing;
-    const filtered = filterEmojis(this.emojiSearchQuery);
-    const toneLabels = [
-      this.t('textAreaEmojiSkinToneDefault'),
-      this.t('textAreaEmojiSkinTone', { tone: 1 }),
-      this.t('textAreaEmojiSkinTone', { tone: 2 }),
-      this.t('textAreaEmojiSkinTone', { tone: 3 }),
-      this.t('textAreaEmojiSkinTone', { tone: 4 }),
-      this.t('textAreaEmojiSkinTone', { tone: 5 }),
-    ];
-
-    return html`<div
-      part="emoji-picker"
-      class="popover-panel"
-      role="dialog"
-      aria-label=${this.t('textAreaEmojiPickerLabel')}
-      @keydown=${(e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.emojiPickerOpen = false;
-          this.focusTextarea(undefined, false);
-        }
-      }}
-    >
-      <div class="emoji-header">
-        <input
-          type="search"
-          part="emoji-search"
-          class="find-input"
-          .value=${this.emojiSearchQuery}
-          placeholder=${this.t('textAreaEmojiSearchPlaceholder')}
-          aria-label=${this.t('textAreaEmojiSearchPlaceholder')}
-          @input=${(e: Event) => {
-            this.emojiSearchQuery = (e.target as HTMLInputElement).value;
-          }}
-        />
-        <div class="emoji-tones" role="group">
-          ${EMOJI_SKIN_TONES.map(
-            (mod, idx) => html`<button
-              type="button"
-              class="tool-btn"
-              aria-label=${toneLabels[idx]!}
-              aria-pressed=${this.emojiSkinTone === idx ? 'true' : 'false'}
-              @click=${() => {
-                this.emojiSkinTone = idx;
-                this.saveEmojiPreferences();
-              }}
-            >
-              ${`👋${mod}`}
-            </button>`,
-          )}
-        </div>
-      </div>
-      ${this.recentEmojis.length > 0 && !this.emojiSearchQuery.trim()
-        ? html`<div part="emoji-recents">
-            <p class="emoji-section-label">${this.t('textAreaEmojiRecents')}</p>
-            <div class="emoji-grid">
-              ${this.recentEmojis.map(
-                (char) => html`<button
-                  type="button"
-                  part="emoji-option"
-                  class="emoji-option"
-                  aria-label=${char}
-                  @click=${() =>
-                    this.insertEmojiCharacter(char, char, 'recent')}
-                >
-                  ${char}
-                </button>`,
-              )}
-            </div>
-          </div>`
-        : nothing}
-      ${filtered.length > 0
-        ? html`<div class="emoji-grid">
-            ${filtered.map((entry: WarTextAreaEmojiEntry) => {
-              const glyph = applySkinTone(entry, this.emojiSkinTone);
-              return html`<button
-                type="button"
-                part="emoji-option"
-                class="emoji-option"
-                aria-label=${`${entry.name} (${entry.shortcodes[0] ?? ''})`}
-                title=${`:${entry.shortcodes[0] ?? ''}:`}
-                @click=${() =>
-                  this.insertEmojiCharacter(
-                    glyph,
-                    entry.name,
-                    entry.shortcodes[0] ?? '',
-                  )}
-              >
-                ${glyph}
-              </button>`;
-            })}
-          </div>`
-        : html`<p class="emoji-section-label">
-            ${this.t('textAreaEmojiEmpty')}
-          </p>`}
-    </div>`;
+    return this.renderFeature('emoji');
   }
 
   private renderSnippetsMenu() {
