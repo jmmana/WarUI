@@ -21,8 +21,14 @@ import {
 } from './divider-contexts.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { Messages, type MessageValues } from '@warlockcode/warui-core';
-import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
-import { formatDate, formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import {
+  detectDirection,
+  resolveDirection,
+} from '@warlockcode/warui-core/i18n/locale';
+import {
+  formatDate,
+  formatNumber,
+} from '@warlockcode/warui-core/i18n/formatters';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
@@ -183,6 +189,8 @@ export function parseLength(value: unknown): string | undefined {
   return `${unit === '%' ? clamp(amount, 0, 100) : amount}${unit}`;
 }
 
+type Resize = typeof import('./features/resize.js');
+
 /**
  * Line that separates content, horizontal or vertical.
  * @tag war-divider
@@ -298,6 +306,14 @@ export function parseLength(value: unknown): string | undefined {
  * @cssprop --war-divider-label-padding - Label inline padding.
  */
 export class WarDivider extends WarElement {
+  /** Loaded when `resizable` is set; `divider/full` loads all. */
+  static override features = {
+    resize: {
+      props: ['resizable'],
+      load: () => import('./features/resize.js'),
+    },
+  };
+
   static override properties = {
     orientation: { reflect: true },
     locale: { reflect: true },
@@ -1521,56 +1537,22 @@ export class WarDivider extends WarElement {
     this.emit('resize', { value });
   }
 
-  private onResizeKey = (event: KeyboardEvent): void => {
-    if (!this.resizable || event.target !== this) return;
-    const next = keyboardValue(
-      event.key,
-      this.resolvedValue,
-      this.limits,
-      this.resolvedOrientation === 'vertical',
-      this.resolvedDirection === 'rtl',
-    );
-    if (next === undefined) return;
-    event.preventDefault();
-    this.setValue(next);
-  };
+  private onResizeKey = (event: KeyboardEvent): void =>
+    this.feature<Resize>('resize')?.onKey(this.resizeHost(), event);
 
-  private onPointerDown = (event: PointerEvent): void => {
-    if (!this.resizable || (event.button ?? 0) !== 0) return;
-    const vertical = this.resolvedOrientation === 'vertical';
-    const rect = this.parentElement?.getBoundingClientRect();
-    const size = (vertical ? rect?.width : rect?.height) ?? 0;
-    if (!(size > 0)) return;
-    event.preventDefault();
-    this.setPointerCapture?.(event.pointerId);
-    this.drag = {
-      pointer: event.pointerId,
-      start: vertical ? event.clientX : event.clientY,
-      origin: this.resolvedValue,
-      size,
-    };
-    this.emit('resize-start', { value: this.resolvedValue });
-  };
+  private onPointerDown = (event: PointerEvent): void =>
+    this.feature<Resize>('resize')?.onDown(this.resizeHost(), event);
 
-  private onPointerMove = (event: PointerEvent): void => {
-    const drag = this.drag;
-    if (!drag || event.pointerId !== drag.pointer) return;
-    const vertical = this.resolvedOrientation === 'vertical';
-    const { min, max } = this.limits;
-    let delta = (vertical ? event.clientX : event.clientY) - drag.start;
-    if (vertical && this.resolvedDirection === 'rtl') delta = -delta;
-    this.setValue(
-      clamp(drag.origin + (delta / drag.size) * (max - min), min, max),
-    );
-  };
+  private onPointerMove = (event: PointerEvent): void =>
+    this.feature<Resize>('resize')?.onMove(this.resizeHost(), event);
 
-  private onPointerEnd = (event: PointerEvent): void => {
-    const drag = this.drag;
-    if (!drag || event.pointerId !== drag.pointer) return;
-    this.drag = undefined;
-    this.releasePointerCapture?.(event.pointerId);
-    this.emit('resize-end', { value: this.resolvedValue });
-  };
+  private onPointerEnd = (event: PointerEvent): void =>
+    this.feature<Resize>('resize')?.onEnd(this.resizeHost(), event);
+
+  /** The members the resize feature reads and writes. */
+  private resizeHost() {
+    return this as unknown as Parameters<Resize['onKey']>[0];
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
