@@ -8,6 +8,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   fold,
+  radioGroupOtherValue,
   formatDate,
   formatMessage,
   formatNumber,
@@ -38,7 +39,7 @@ export type {
 };
 
 /** Reserved value of the built-in "Other" option. */
-export const radioGroupOtherValue = '__other__';
+export { radioGroupOtherValue };
 
 const resized = new WeakMap<Element, (width: number) => void>();
 let resizer: ResizeObserver | undefined;
@@ -196,6 +197,14 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     persistence: {
       props: ['persistKey'],
       load: () => import('./features/persistence.js'),
+    },
+    other: {
+      props: ['allowOther'],
+      load: () => import('./features/other.js'),
+    },
+    preview: {
+      props: ['preview', 'previewTemplate', 'summary', 'summaryTemplate'],
+      load: () => import('./features/preview.js'),
     },
     remote: {
       props: ['loadItems', 'cacheKey'],
@@ -1473,25 +1482,8 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
   }
 
   private renderExtras(): unknown {
-    const selected = this.selected;
-    const preview = selected?.preview;
     return html`
-      ${
-        this.allowOther && this.value === radioGroupOtherValue
-          ? html`<input
-              class="other"
-              type="text"
-              aria-label=${this.text('otherInput')}
-              .value=${this.otherText}
-              ?readonly=${this.readOnly}
-              ?disabled=${this.effectivelyDisabled}
-              @change=${(event: Event) => event.stopPropagation()}
-              @input=${(event: Event) => {
-                this.otherText = (event.target as HTMLInputElement).value;
-              }}
-            />`
-          : nothing
-      }
+      ${this.renderFeature('other')}
       ${
         [...this.children].some(
           (child) => child.slot === `reveal-${this.value}`,
@@ -1534,30 +1526,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
             </div>`
           : nothing
       }
-      ${
-        this.preview
-          ? html`<div class="state" part="preview" aria-live="polite">
-              ${
-                selected && this.previewTemplate
-                  ? this.previewTemplate(selected)
-                  : (preview ?? this.labelOf(selected))
-              }
-            </div>`
-          : nothing
-      }
-      ${
-        this.summary || this.summaryTemplate
-          ? html`<output part="summary" id="summary"
-              >${
-                this.summaryTemplate
-                  ? this.summaryTemplate(selected)
-                  : selected
-                    ? this.text('selected', { label: this.labelOf(selected) })
-                    : ''
-              }</output
-            >`
-          : nothing
-      }
+      ${this.renderFeature('preview')}
       ${this.warnings.map(
         (message) =>
           html`<div class="warning" part="warning" role="status">
