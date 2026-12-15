@@ -12,6 +12,7 @@ import {
   type WarSplitterPane,
 } from './splitter-model.js';
 import { splitterStyles } from './splitter-styles.js';
+import type * as Dnd from './features/dnd.js';
 import { en as splitterMessages } from '@warlockcode/warui-core/i18n/messages/splitter';
 import { registerMessages } from '../../base/messages.js';
 
@@ -100,6 +101,18 @@ export class WarSplitter extends WarKitElement {
 
   static override styles = [WarKitElement.styles as never, splitterStyles];
 
+  /** Loaded when one of their properties is set; `splitter/full` loads all. */
+  static override features = {
+    dnd: {
+      props: { rearrange: false, dockable: false },
+      load: () => import('./features/dnd.js'),
+    },
+    floating: {
+      props: { floatable: false, floated: false },
+      load: () => import('./features/floating.js'),
+    },
+  };
+
   static override get observedAttributes(): string[] {
     return [...super.observedAttributes, 'animate'];
   }
@@ -149,6 +162,7 @@ export class WarSplitter extends WarKitElement {
     },
     safeAreaOffset: { type: Number, attribute: 'safe-area-offset' },
     showSize: { type: Boolean, attribute: 'show-size' },
+    floated: { state: true },
   };
 
   declare panes: WarSplitterPane[];
@@ -185,6 +199,8 @@ export class WarSplitter extends WarKitElement {
   /** Extra space in pixels kept free at the top and bottom, on top of the safe areas. */
   declare safeAreaOffset: number;
   declare showSize: boolean;
+  /** Set by the first `float()`, which loads the floating feature. */
+  declare floated: boolean;
 
   private items: Info[] = [];
   private order: number[] = [];
@@ -238,6 +254,7 @@ export class WarSplitter extends WarKitElement {
     this.rearrange = false;
     this.dockable = false;
     this.floatable = false;
+    this.floated = false;
     this.link = '';
     this.breakpoints = null;
     this.stackBelow = 0;
@@ -1210,6 +1227,7 @@ export class WarSplitter extends WarKitElement {
     const colour = this.palette
       ? this.swatches(this.items.length)[item.key]
       : undefined;
+    const dnd = this.feature<typeof Dnd>('dnd')?.handlers(this, item.key);
     return html`<div
       class="pane"
       part="pane"
@@ -1227,34 +1245,9 @@ export class WarSplitter extends WarKitElement {
         if (drawer && event.key === 'Escape') this.toggleDrawer(false);
       }}
       data-zone=${this.zone?.key === item.key ? this.zone.zone : nothing}
-      @dragover=${(event: DragEvent) => {
-        if (this.dockable && this.dragged >= 0) {
-          event.preventDefault();
-          const zone = this.zoneAt(event.currentTarget as HTMLElement, event);
-          if (this.zone?.key !== item.key || this.zone.zone !== zone) {
-            this.zone = { key: item.key, zone };
-            this.requestUpdate();
-          }
-        } else if (this.rearrange && this.dragged >= 0) event.preventDefault();
-      }}
-      @dragleave=${() => {
-        if (this.zone?.key === item.key) {
-          this.zone = null;
-          this.requestUpdate();
-        }
-      }}
-      @drop=${(event: DragEvent) => {
-        event.preventDefault();
-        const from = this.dragged;
-        const where = this.dockable
-          ? this.zoneAt(event.currentTarget as HTMLElement, event)
-          : null;
-        this.dragged = -1;
-        this.zone = null;
-        if (from >= 0 && where) this.dock(this.order[from]!, item.key, where);
-        else if (from >= 0) this.movePane(from, this.order.indexOf(item.key));
-        this.requestUpdate();
-      }}
+      @dragover=${dnd?.dragover}
+      @dragleave=${dnd?.dragleave}
+      @drop=${dnd?.drop}
     >
       ${
         header
@@ -1349,19 +1342,6 @@ export class WarSplitter extends WarKitElement {
     </div>`;
   }
 
-  /** Where on `target` a drop at `point` lands: an edge splits, the middle tabs. */
-  private zoneAt(
-    target: HTMLElement,
-    event: DragEvent,
-  ): 'start' | 'end' | 'tab' {
-    const box = target.getBoundingClientRect();
-    const vertical = this.currentOrientation === 'vertical';
-    const at = vertical
-      ? (event.clientY - box.top) / (box.height || 1)
-      : (event.clientX - box.left) / (box.width || 1);
-    return at < 0.25 ? 'start' : at > 0.75 ? 'end' : 'tab';
-  }
-
   /**
    * Docks `key` on `target`. `start` and `end` put it before or after the
    * target as its own pane, `tab` stacks it behind the target.
@@ -1446,6 +1426,7 @@ export class WarSplitter extends WarKitElement {
     const done = this.setLayout({ hidden: [...this.closed, key] });
     if (!done) return false;
     this.floats.set(key, { x, y, at });
+    this.floated = true;
     this.send('float', { pane: key, floating: true, x, y });
     this.speak(this.text('splitterFloated', { name: this.paneName(key) }));
     this.requestUpdate();
@@ -1478,70 +1459,6 @@ export class WarSplitter extends WarKitElement {
     this.speak(this.text('splitterDockedBack', { name: this.paneName(key) }));
     this.requestUpdate();
     return done;
-  }
-
-  private renderFloat(key: number): TemplateResult {
-    const pane = this.floats.get(key)!;
-    const name = this.paneName(key);
-    const item = this.items[key]!;
-    const move = (event: PointerEvent) => {
-      const head = event.currentTarget as HTMLElement;
-      const startX = event.clientX - pane.x;
-      const startY = event.clientY - pane.y;
-      head.setPointerCapture?.(event.pointerId);
-      const over = (next: PointerEvent) =>
-        this.moveFloat(key, next.clientX - startX, next.clientY - startY);
-      const end = () => {
-        head.removeEventListener('pointermove', over);
-        head.removeEventListener('pointerup', end);
-      };
-      head.addEventListener('pointermove', over);
-      head.addEventListener('pointerup', end);
-    };
-    return html`<div
-      class="float"
-      part="float"
-      role="dialog"
-      aria-label=${name}
-      data-key=${key}
-      style=${styleMap({ insetInlineStart: `${pane.x}px`, top: `${pane.y}px` })}
-      @keydown=${(event: KeyboardEvent) => {
-        const by = event.shiftKey ? 40 : 10;
-        const keys: Record<string, [number, number]> = {
-          ArrowLeft: [-by, 0],
-          ArrowRight: [by, 0],
-          ArrowUp: [0, -by],
-          ArrowDown: [0, by],
-        };
-        if (event.target === event.currentTarget && keys[event.key]) {
-          event.preventDefault();
-          this.moveFloat(
-            key,
-            pane.x + keys[event.key]![0],
-            pane.y + keys[event.key]![1],
-          );
-        } else if (event.key === 'Escape') this.unfloat(key);
-      }}
-      tabindex="0"
-    >
-      <div class="head" part="header" @pointerdown=${move}>
-        <strong>${this.isolate(item.data.title ?? name)}</strong>
-        <button
-          type="button"
-          aria-label=${this.text('splitterDockBack', { name })}
-          @click=${() => this.unfloat(key)}
-        >
-          ⇲
-        </button>
-      </div>
-      <div class="body" part="body">
-        ${
-          item.element
-            ? html`<slot name="pane-${key}"></slot>`
-            : this.isolate(item.data.text ?? '')
-        }
-      </div>
-    </div>`;
   }
 
   private stackOf(key: number): number[] {
@@ -1596,7 +1513,7 @@ export class WarSplitter extends WarKitElement {
               }`,
           )}
           ${drawerPane ? this.pane(drawerPane, 0, true) : nothing}
-          ${[...this.floats.keys()].map((key) => this.renderFloat(key))}
+          ${this.renderFeature('floating', [...this.floats.keys()])}
           ${
             this.ghost === null
               ? nothing
