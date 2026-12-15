@@ -27,11 +27,11 @@ const tree = [
 ];
 const call = (el: unknown) =>
   el as {
-    expandAll(): void;
-    collapseAll(): void;
-    revealValue(value?: unknown): void;
+    expandAll(): Promise<void>;
+    collapseAll(): Promise<void>;
+    revealValue(value?: unknown): Promise<void>;
     toggleNode(value: unknown, expanded?: boolean): void;
-    getTreeValue(strategy: string): unknown[];
+    getTreeValue(strategy: string): Promise<unknown[]>;
   };
 
 export default selectDemo(
@@ -47,10 +47,14 @@ export default selectDemo(
     ],
     options: tree,
     props: { value: ['web', 'ada', 'alan'] },
-    state: (el) =>
-      ['all', 'leaf', 'parent']
-        .map((s) => `${s}: ${JSON.stringify(call(el).getTreeValue(s))}`)
-        .join(' | '),
+    state: async (el) =>
+      (
+        await Promise.all(
+          ['all', 'leaf', 'parent'].map(
+            async (s) => `${s}: ${JSON.stringify(await call(el).getTreeValue(s))}`,
+          ),
+        )
+      ).join(' | '),
     actions: { Refresh: () => undefined },
   },
 );
