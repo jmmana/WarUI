@@ -22,6 +22,10 @@ import {
   type WarInputGroupValues,
 } from './input-group-model.js';
 import { inputGroupStyles } from './input-group-styles.js';
+import { en as inputGroupEnglish } from '@warlockcode/warui-core/i18n/messages/input-group';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('input-group', 'en', inputGroupEnglish);
 
 export type WarInputGroupStatus =
   'none' | 'error' | 'warning' | 'success' | 'info';

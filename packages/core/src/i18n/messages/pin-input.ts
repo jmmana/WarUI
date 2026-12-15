@@ -8,6 +8,11 @@ export const en = {
   pinVerifying: 'Verifying…',
   pinVerified: 'Code verified.',
   pinWrong: 'That code is not right.',
+  pinCode: 'Verification code',
+  pinDigit: 'Digit {n} of {total}',
+  pinCharacter: 'Character {n} of {total}',
+  pinReveal: 'Show code',
+  pinIncomplete: 'Enter all {total} characters.',
 } as const;
 
 export const es = {
@@ -20,4 +25,9 @@ export const es = {
   pinVerifying: 'Verificando…',
   pinVerified: 'Código verificado.',
   pinWrong: 'El código no es correcto.',
+  pinCode: 'Código de verificación',
+  pinDigit: 'Dígito {n} de {total}',
+  pinCharacter: 'Carácter {n} de {total}',
+  pinReveal: 'Mostrar código',
+  pinIncomplete: 'Introduce los {total} caracteres.',
 } as const;

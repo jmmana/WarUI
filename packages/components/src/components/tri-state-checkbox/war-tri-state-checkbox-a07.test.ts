@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import './war-tri-state-checkbox.js';
 import type { WarTriStateCheckbox } from './war-tri-state-checkbox.js';
+// Spanish is an explicit import: the tri-state-checkbox texts in `es`.
+import './locales/es.js';
 
 afterEach(() => document.body.replaceChildren());
 

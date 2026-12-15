@@ -6,6 +6,10 @@ import {
 } from './tooltip-integration.js';
 import type { TooltipFeatures } from './tooltip-features.js';
 import type { WarTooltip } from './war-tooltip.js';
+import { en as tooltipReliabilityEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-reliability';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tooltip-reliability', 'en', tooltipReliabilityEnglish);
 
 /** Injectable time source: tests drive timers and frames by hand. */
 export interface WarTooltipClock {

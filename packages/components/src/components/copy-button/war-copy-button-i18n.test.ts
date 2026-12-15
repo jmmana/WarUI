@@ -20,6 +20,8 @@ import {
   validateCopyMessage,
 } from './copy-i18n.js';
 import { WarCopyButton } from './war-copy-button.js';
+// Spanish is an explicit import: the copy-button texts in `es`.
+import './locales/es.js';
 
 let clipboard: {
   writeText: Mock<(text: string) => Promise<void>>;

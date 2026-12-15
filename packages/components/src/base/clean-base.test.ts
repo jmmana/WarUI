@@ -59,7 +59,7 @@ describe('clean base element', () => {
     };
     expect(Object.keys(sources)).toContain('./war-kit-element.ts');
     for (const [file, source] of Object.entries(sources)) {
-      // The shared catalog stays there for components that are not migrated yet.
+      // LocalizeController keeps its `Messages`, which reads the per-component registry.
       if (file.endsWith('.test.ts') || file.endsWith('/localize-controller.ts'))
         continue;
       for (const statement of source.match(/^import[^;]*;/gms) ?? []) {

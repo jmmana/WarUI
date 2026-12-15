@@ -49,9 +49,24 @@ import {
   mergeBurst,
   type WarIconButtonVerbosity,
 } from './icon-button-a11y.js';
+<<<<<<< HEAD
 import { toMs } from './icon-button-actions.js';
 import type * as Responsive from './features/responsive.js';
 import type * as Shortcut from './features/shortcut.js';
+=======
+import {
+  parseResponsive,
+  claimShortcut,
+  matchesShortcut,
+  parseShortcut,
+  shortcutId,
+  toMs,
+} from './icon-button-actions.js';
+import { en as iconButtonEnglish } from '@warlockcode/warui-core/i18n/messages/icon-button';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('icon-button', 'en', iconButtonEnglish);
+>>>>>>> origin/develop
 
 export {
   clearWarIconCache,

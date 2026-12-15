@@ -26,6 +26,10 @@ import {
 } from './switch-state.js';
 import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
+import { en as switchEnglish } from '@warlockcode/warui-core/i18n/messages/war-switch';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('war-switch', 'en', switchEnglish);
 
 export type {
   WarSwitchResolveMode,
