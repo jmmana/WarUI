@@ -244,7 +244,7 @@ export class WarEmptyState extends WarElement {
   /** Loaded when one of their properties is set; `empty-state/full` loads all. */
   static override features = {
     persist: {
-      props: ['persistKey'],
+      props: { persistKey: '' },
       load: () => import('./features/persist.js'),
     },
   };

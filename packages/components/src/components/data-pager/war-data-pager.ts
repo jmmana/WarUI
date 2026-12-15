@@ -249,7 +249,7 @@ export class WarDataPager extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     jumper: {
-      props: ['jumper'],
+      props: { jumper: false },
       load: () => import('./features/jumper.js'),
     },
   };

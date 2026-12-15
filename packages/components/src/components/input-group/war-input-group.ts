@@ -4,7 +4,6 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   countries,
-  defaultRules,
   formatColor,
   formatPhone,
   parseColor,
@@ -99,7 +98,7 @@ export class WarInputGroup extends WarElement {
   /** Loaded when `pattern` is set; `full` loads all. */
   static override features = {
     extra: {
-      props: ['pattern'],
+      props: { pattern: '' },
       load: () => import('./features/extra.js'),
     },
   };
