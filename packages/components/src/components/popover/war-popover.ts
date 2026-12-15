@@ -183,6 +183,18 @@ let counter = 0;
  * @csspart backdrop - Dimmed page behind a modal popover.
  */
 export class WarPopover extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    items: {
+      props: ['items'],
+      load: () => import('./features/items.js'),
+    },
+    picker: {
+      props: ['picker'],
+      load: () => import('./features/picker.js'),
+    },
+  };
+
   static override properties = {
     open: { type: Boolean, reflect: true },
     defaultOpen: { type: Boolean, attribute: 'default-open' },
@@ -1853,63 +1865,11 @@ export class WarPopover extends WarElement {
   }
 
   private renderItems(): unknown {
-    if (!this.items) return nothing;
-    if (!this.items.length)
-      return html`<div part="empty">
-        <slot name="empty">${this.text('popoverEmpty')}</slot>
-      </div>`;
-    const listbox = this.pattern === 'listbox';
-    const all = this.items;
-    const shownItems = this.maxItems > 0 ? all.slice(0, this.maxItems) : all;
-    const hidden = all.length - shownItems.length;
-    return html`<ul
-        role=${listbox ? 'listbox' : 'menu'}
-        aria-label=${this.accessibleName()}
-        @keydown=${this.onItemKey}
-      >
-        ${shownItems.map(
-          (item, index) =>
-            html`<li role="none">
-              <button
-                part="item"
-                type="button"
-                role=${listbox ? 'option' : 'menuitem'}
-                aria-selected=${listbox ? String(this.value === item.id) : nothing}
-                aria-posinset=${index + 1}
-                aria-setsize=${all.length}
-                ?disabled=${item.disabled}
-                @click=${() => this.choose(item)}
-              >
-                ${item.label}
-              </button>
-            </li>`,
-        )}
-      </ul>
-      ${
-        hidden > 0
-          ? html`<p part="summary" role="status">
-              ${this.text('popoverSummary', {
-                shown: shownItems.length,
-                total: all.length,
-              })}
-            </p>`
-          : nothing
-      }`;
+    return this.renderFeature('items');
   }
 
   private renderPicker(): unknown {
-    if (this.picker === 'none') return nothing;
-    return html`<input
-      part="picker"
-      type=${this.picker}
-      aria-label=${this.text('popoverValue')}
-      .value=${this.value}
-      @change=${(event: Event) => {
-        event.stopPropagation();
-        this.value = (event.target as HTMLInputElement).value;
-        this.fire('change', { value: this.value });
-      }}
-    />`;
+    return this.renderFeature('picker');
   }
 
   private renderFooter(): unknown {
