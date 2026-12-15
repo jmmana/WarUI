@@ -41,10 +41,14 @@ export function stop(host: WarTextBox): void {
 export function render(host: WarTextBox, which: 'hint' | 'list', id: string) {
   if (which === 'list')
     return host.suggestions
-      ? html`<datalist id=${`${id}-list`}>${host.suggestions.map((item) => html`<option value=${item}></option>`)}</datalist>`
+      ? html`<datalist id=${`${id}-list`}>
+          ${host.suggestions.map((item) => html`<option value=${item}></option>`)}
+        </datalist>`
       : nothing;
   const hint = rest(host);
   return hint
-    ? html`<div class="note" part="inline-hint" aria-hidden="true">${text(host)}<b>${hint}</b> ⇥</div>`
+    ? html`<div class="note" part="inline-hint" aria-hidden="true">
+        ${text(host)}<b>${hint}</b> ⇥
+      </div>`
     : nothing;
 }

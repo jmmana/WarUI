@@ -48,6 +48,10 @@ import {
 } from './pin-input-runtime.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { en as pinInputEnglish } from '@warlockcode/warui-core/i18n/messages/pin-input';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('pin-input', 'en', pinInputEnglish);
 
 export type WarPinInputType = 'numeric' | 'alphanumeric' | 'custom';
 export type WarPinInputCase = 'preserve' | 'upper' | 'lower';

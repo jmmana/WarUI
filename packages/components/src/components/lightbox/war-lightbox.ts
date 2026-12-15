@@ -35,6 +35,10 @@ import {
   type WarLightboxView,
 } from './lightbox-model.js';
 import { lightboxStyles } from './lightbox-styles.js';
+import { en as lightboxEnglish } from '@warlockcode/warui-core/i18n/messages/lightbox';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('lightbox', 'en', lightboxEnglish);
 
 export type WarLightboxCause =
   | 'api'

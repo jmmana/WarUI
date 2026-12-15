@@ -57,6 +57,10 @@ import {
   shortcutId,
   toMs,
 } from './icon-button-actions.js';
+import { en as iconButtonEnglish } from '@warlockcode/warui-core/i18n/messages/icon-button';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('icon-button', 'en', iconButtonEnglish);
 
 export {
   clearWarIconCache,

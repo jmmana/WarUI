@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarTooltip } from './war-tooltip.js';
+// Spanish is an explicit import: the tooltip texts in `es`.
+import './locales/es.js';
 
 vi.mock('@floating-ui/dom', () => ({
   autoUpdate: (_reference: unknown, _panel: unknown, refresh: () => void) => {
@@ -130,9 +132,10 @@ test('TOOL-A07-F02: the keymap lists the default keys with localized help text',
   expect(tip.keymap.every((entry) => entry.description.length > 10)).toBe(true);
   tip.setAttribute('lang', 'es');
   await tip.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  await tip.updateComplete;
-  expect(tip.keymap.at(-1)?.description).toBe('Cierra la ayuda.');
+  // The Spanish catalog loads asynchronously; wait for it instead of a fixed delay.
+  await vi.waitFor(() =>
+    expect(tip.keymap.at(-1)?.description).toBe('Cierra la ayuda.'),
+  );
 });
 
 test('TOOL-A07-F02: every interaction has a key and the keymap follows the trigger modes', async () => {

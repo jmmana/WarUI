@@ -107,10 +107,7 @@ export function focusText(
 }
 
 /** The display form of the text on blur, if any. */
-export function blurText(
-  host: WarTextBox,
-  locale: string,
-): string | undefined {
+export function blurText(host: WarTextBox, locale: string): string | undefined {
   if (host.formatOnBlur) return host.formatOnBlur(text(host));
   if (host.maskType === 'number')
     return formatNumber(parseNumber(text(host), locale), locale);

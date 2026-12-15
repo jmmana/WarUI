@@ -14,6 +14,10 @@ import { finite, list, paint } from './progress-util.js';
 import type * as Interaction from './features/interaction.js';
 import type * as Overlays from './features/overlays.js';
 import type * as Shape from './features/shape.js';
+import { en as progressBarEnglish } from '@warlockcode/warui-core/i18n/messages/progress-bar';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('progress-bar', 'en', progressBarEnglish);
 
 const none = Object.freeze([]) as never[];
 

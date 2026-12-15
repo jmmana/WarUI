@@ -67,6 +67,10 @@ import {
   type WarSize,
   type WarTone,
 } from '../../base/variants.js';
+import { en as chipEnglish } from '@warlockcode/warui-core/i18n/messages/chip';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('chip', 'en', chipEnglish);
 
 const CHIP_VARIANTS = [
   'default',

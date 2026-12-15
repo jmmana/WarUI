@@ -41,6 +41,10 @@ import {
 } from './card-group.js';
 import type { WarCardGroupEventMap } from './card-events.js';
 import { prefersReducedMotion } from './card-layout.js';
+import { en as cardEnglish } from '@warlockcode/warui-core/i18n/messages/card';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('card', 'en', cardEnglish);
 
 let counter = 0;
 

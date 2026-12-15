@@ -204,6 +204,7 @@ describe('SPIN-A08-F09 tree-shaking & modular package exports', () => {
       './dist/components/autocomplete/autocomplete-feature-*.js',
       './dist/features/*.js',
       './dist/locales/*.js',
+      './dist/components/*/locales/*.js',
     ]);
   });
 });

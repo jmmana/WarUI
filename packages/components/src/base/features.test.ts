@@ -1,0 +1,231 @@
+import { LitElement, css, html } from 'lit';
+import { afterEach, expect, test, vi } from 'vitest';
+import { setDevMode } from './dev-warn.js';
+import { provideFeatures, type WarFeatures } from './features.js';
+import { WarElement } from './war-element.js';
+
+let sequence = 0;
+const tag = () => `x-feature-${++sequence}`;
+
+const extraStyles = css`
+  .extra {
+    display: block;
+  }
+`;
+
+function featureModule() {
+  return {
+    styles: extraStyles,
+    render: (host: Fixture) => html`<b part="extra">${host.extra}</b>`,
+    shout: (text: string) => text.toUpperCase(),
+  };
+}
+
+class Fixture extends WarElement {
+  static override properties = {
+    extra: {},
+    rows: { type: Number },
+    plain: {},
+  };
+
+  declare extra: string;
+  declare rows: number;
+  declare plain: string;
+
+  constructor() {
+    super();
+    this.extra = '';
+    // A non-empty default is not a use.
+    this.rows = 3;
+    this.plain = '';
+  }
+
+  shout(): string | undefined {
+    return this.feature<ReturnType<typeof featureModule>>('extra')?.shout(
+      this.extra,
+    );
+  }
+
+  override render() {
+    return html`<span part="core">${this.plain}</span>${this.renderFeature(
+        'extra',
+      )}`;
+  }
+}
+
+/** A fresh class per test, so every test starts with nothing loaded. */
+function define(load = vi.fn(() => Promise.resolve(featureModule()))) {
+  const features: WarFeatures = {
+    extra: { props: ['extra', 'rows'], load },
+  };
+  const Class = class extends Fixture {
+    static override features = features;
+  };
+  const name = tag();
+  customElements.define(name, Class);
+  return { Class, name, load };
+}
+
+const part = (el: Element, name: string) =>
+  el.shadowRoot!.querySelector(`[part="${name}"]`);
+
+afterEach(() => {
+  document.body.replaceChildren();
+  setDevMode(false);
+  vi.restoreAllMocks();
+});
+
+test('renders the core alone while no feature property is set', async () => {
+  const { Class, load } = define();
+  const el = new Class();
+  el.plain = 'core';
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  expect(part(el, 'core')?.textContent).toBe('core');
+  expect(part(el, 'extra')).toBeNull();
+  expect(el.shout()).toBeUndefined();
+});
+
+test('a property set later loads the feature once; updateComplete waits for it', async () => {
+  const { Class, load } = define();
+  const first = new Class();
+  const second = new Class();
+  document.body.append(first, second);
+  await first.updateComplete;
+  first.extra = 'hi';
+  await first.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+  expect(part(first, 'extra')?.textContent).toBe('hi');
+  expect(first.shout()).toBe('HI');
+  // A loaded feature applies to every instance of the class.
+  second.extra = 'yo';
+  await second.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+  expect(part(second, 'extra')?.textContent).toBe('yo');
+});
+
+test('an attribute in HTML loads the feature', async () => {
+  const { name, load } = define();
+  document.body.innerHTML = `<${name} extra="from-html"></${name}>`;
+  const el = document.body.firstElementChild as Fixture;
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+  expect(part(el, 'extra')?.textContent).toBe('from-html');
+});
+
+test('a property set before the element is defined loads the feature', async () => {
+  const name = tag();
+  const el = document.createElement(name) as Fixture;
+  el.extra = 'early';
+  document.body.append(el);
+  const load = vi.fn(() => Promise.resolve(featureModule()));
+  customElements.define(
+    name,
+    class extends Fixture {
+      static override features: WarFeatures = {
+        extra: { props: ['extra'], load },
+      };
+    },
+  );
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+  expect(part(el, 'extra')?.textContent).toBe('early');
+});
+
+test('constructor defaults and unchanged values do not load anything', async () => {
+  const { Class, load } = define();
+  const el = new Class();
+  el.extra = '';
+  document.body.append(el);
+  await el.updateComplete;
+  el.rows = 3;
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  el.rows = 4;
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('feature styles reach existing shadow roots and new ones', async () => {
+  const { Class } = define();
+  const idle = new Class();
+  const user = new Class();
+  document.body.append(idle, user);
+  await idle.updateComplete;
+  user.extra = 'x';
+  await user.updateComplete;
+  const later = new Class();
+  document.body.append(later);
+  await later.updateComplete;
+  for (const el of [idle, user, later]) {
+    const root = el.shadowRoot!;
+    const adopted = root.adoptedStyleSheets.includes(extraStyles.styleSheet!);
+    expect(adopted || root.querySelector('style[data-feature]')).toBeTruthy();
+  }
+  expect(Class.elementStyles).toContain(extraStyles);
+});
+
+test('provideFeatures makes features available synchronously', async () => {
+  const { Class, load } = define();
+  provideFeatures(Class, { extra: featureModule() });
+  const el = new Class();
+  el.extra = 'now';
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  expect(part(el, 'extra')?.textContent).toBe('now');
+});
+
+test('a failed load warns in development and leaves the core working', async () => {
+  setDevMode(true);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { Class } = define(vi.fn(() => Promise.reject(new Error('offline'))));
+  const el = new Class();
+  el.extra = 'x';
+  el.plain = 'still here';
+  document.body.append(el);
+  await expect(el.updateComplete).resolves.toBe(true);
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('offline'));
+  expect(part(el, 'core')?.textContent).toBe('still here');
+  expect(part(el, 'extra')).toBeNull();
+});
+
+test('a component without features updates exactly as before', async () => {
+  const name = tag();
+  customElements.define(name, class extends Fixture {});
+  const el = document.createElement(name) as Fixture;
+  el.extra = 'ignored';
+  document.body.append(el);
+  await expect(el.updateComplete).resolves.toBe(true);
+  expect(part(el, 'extra')).toBeNull();
+  expect((el.constructor as typeof WarElement).features).toBeUndefined();
+});
+
+test('updateComplete adds no extra microtasks when no feature is loading', async () => {
+  const { Class } = define();
+  class Plain extends LitElement {
+    static override properties = { plain: { type: String } };
+    declare plain: string;
+  }
+  customElements.define(`plain-${Math.random().toString(36).slice(2)}`, Plain);
+  const ticks = async (promise: Promise<unknown>): Promise<number> => {
+    let settled = false;
+    void promise.then(() => (settled = true));
+    let count = 0;
+    while (!settled) {
+      await Promise.resolve();
+      count += 1;
+    }
+    return count;
+  };
+  const el = new Class();
+  const plain = new Plain();
+  document.body.append(el, plain);
+  await el.updateComplete;
+  await plain.updateComplete;
+  el.plain = 'again';
+  const withFeatures = await ticks(el.updateComplete);
+  plain.plain = 'again';
+  expect(await ticks(plain.updateComplete)).toBe(withFeatures);
+});

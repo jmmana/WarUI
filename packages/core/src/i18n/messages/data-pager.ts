@@ -28,6 +28,11 @@ export const en = {
   pagerDescription: '{count} pages, {size} per page',
   pagerChanged: 'Page changed from {from} to {to}',
   pagerInvalid: 'The page data is not valid',
+  pagerLabel: 'Pagination',
+  pagerPageOnly: 'Page {page}',
+  pagerEmpty: 'No pages',
+  pagerRowsPerPage: 'Rows per page',
+  pagerAll: 'All',
 };
 
 export const es = {
@@ -60,4 +65,9 @@ export const es = {
   pagerDescription: '{count} páginas, {size} por página',
   pagerChanged: 'La página cambió de {from} a {to}',
   pagerInvalid: 'Los datos de página no son válidos',
+  pagerLabel: 'Paginación',
+  pagerPageOnly: 'Página {page}',
+  pagerEmpty: 'Sin páginas',
+  pagerRowsPerPage: 'Filas por página',
+  pagerAll: 'Todas',
 };
