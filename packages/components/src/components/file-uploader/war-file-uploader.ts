@@ -8,8 +8,8 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   accepts,
   fingerprint,
-  formatSize,
   inspectPdf,
+  formatSize,
   matchesPattern,
   renameFile,
   sanitizeName,
@@ -51,19 +51,12 @@ import {
   type MappedResult,
 } from './server.js';
 import {
-  processFile,
-  readMetadata,
-  renderImage,
   type WarFileUploaderImageOps,
   type WarFileUploaderImageRenderer,
   type WarFileUploaderMetadata,
   type WarFileUploaderProcessing,
 } from './processing.js';
 import {
-  grabFrame,
-  openStream,
-  record,
-  stopStream,
   type WarFileUploaderCaptureKind,
   type WarFileUploaderMediaDevices,
 } from './capture.js';
@@ -77,12 +70,16 @@ import {
   type WarFileUploaderDialog,
 } from './dialogs.js';
 import {
-  BACKGROUND_PREFIX,
-  defaultRegistration,
-  follow,
-  takeStoredResults,
   type WarFileUploaderBackgroundRegistration,
 } from './background.js';
+
+const BACKGROUND_PREFIX = 'war-upload:';
+// Loaded on first use: most uploaders never run in the background.
+const defaultRegistration = async () =>
+  (await import('./background.js')).defaultRegistration();
+const stopStream = (stream: MediaStream | undefined): void => {
+  for (const track of stream?.getTracks() ?? []) track.stop();
+};
 import { en as fileUploaderEnglish } from '@warlockcode/warui-core/i18n/messages/file-uploader';
 import { registerMessages } from '../../base/messages.js';
 
@@ -853,7 +850,9 @@ export class WarFileUploader extends WarElement {
   /** EXIF and text blocks of one row. */
   async metadataOf(id: string): Promise<WarFileUploaderMetadata | undefined> {
     const file = this.items.find((i) => i.id === id)?.file;
-    return file && this.readable(file) ? readMetadata(file) : undefined;
+    return file && this.readable(file)
+      ? (await import('./processing.js')).readMetadata(file)
+      : undefined;
   }
 
   private async open(next: WarFileUploaderDialog): Promise<void> {
@@ -927,7 +926,9 @@ export class WarFileUploader extends WarElement {
     const file = this.items.find((i) => i.id === id)?.file;
     if (!file) return;
     try {
-      const blob = await (this.imageRenderer ?? renderImage)(file, ops);
+      const blob = await (
+        this.imageRenderer ?? (await import('./processing.js')).renderImage
+      )(file, ops);
       if (this.items.find((i) => i.id === id)?.file !== file) return;
       const next = new File([blob], file.name, {
         type: blob.type || file.type,
@@ -947,7 +948,9 @@ export class WarFileUploader extends WarElement {
     const ticket = ++this.captureTicket;
     await this.open({ type: 'capture', kind, phase: 'asking' });
     try {
-      const stream = await openStream(
+      const stream = await (
+        await import('./capture.js')
+      ).openStream(
         kind,
         this.mediaDevices ?? globalThis.navigator?.mediaDevices,
       );
@@ -982,9 +985,18 @@ export class WarFileUploader extends WarElement {
       if (action === 'shot') {
         const video = this.shadowRoot?.querySelector('video');
         if (video && (kind === 'photo' || kind === 'screenshot'))
-          review(await grabFrame(video, kind, this.now()));
+          review(
+            await (
+              await import('./capture.js')
+            ).grabFrame(video, kind, this.now()),
+          );
       } else if (action === 'record' && stream) {
-        const session = record(stream, kind, this.maxRecordingTime, this.now());
+        const session = (await import('./capture.js')).record(
+          stream,
+          kind,
+          this.maxRecordingTime,
+          this.now(),
+        );
         this.recorder = session;
         this.dialog = { ...state, phase: 'recording' };
         const ticket = this.captureTicket;
@@ -1008,6 +1020,7 @@ export class WarFileUploader extends WarElement {
     const registration = await this.backgroundRegistration();
     const manager = registration?.backgroundFetch;
     if (!manager) return;
+    const { follow, takeStoredResults } = await import('./background.js');
     for (const done of await takeStoredResults()) {
       if (!done.id.startsWith(BACKGROUND_PREFIX)) continue;
       this.backgroundRow(done.id, done.result);
@@ -1294,6 +1307,7 @@ export class WarFileUploader extends WarElement {
         // Rows exist by now: `check` is awaited after they are added.
         await Promise.resolve();
         try {
+          const { processFile } = await import('./processing.js');
           const out = await processFile(file, options, this.imageRenderer);
           const row = this.items.find((i) => i.file === file);
           if (row && out !== file) {
@@ -1532,7 +1546,9 @@ export class WarFileUploader extends WarElement {
         );
         ctrl.signal.addEventListener('abort', () => void transfer.abort());
         this.emit('background-start', { id });
-        const outcome = await follow(transfer, (progress) => {
+        const outcome = await (
+          await import('./background.js')
+        ).follow(transfer, (progress) => {
           this.updateItem(id, { progress });
         });
         if (outcome === 'failure') throw new UploadError('Upload failed', 0);
