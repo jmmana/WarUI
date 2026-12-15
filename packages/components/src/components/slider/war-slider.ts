@@ -783,6 +783,10 @@ export class WarSlider extends WarElement {
       props: ['speed'],
       load: () => import('./features/speed.js'),
     },
+    rating: {
+      props: ['rating'],
+      load: () => import('./features/rating.js'),
+    },
   };
 
   static override properties = {
@@ -13707,48 +13711,9 @@ export class WarSlider extends WarElement {
             ${stopsBlock}
             ${labelPos === 'bottom' ? headerNode : nothing}
             ${this.rating
-              ? (() => {
-                  const rStops = this.normalizedRatingStops;
-                  return html`<div
-                    class="rating-stops"
-                    part="rating-stops"
-                    role="group"
-                    aria-label=${accessibleName}
-                  >
-                    ${rStops.map((stop, idx) => {
-                      const active =
-                        !this.isNeutralUntouched &&
-                        Math.abs(stop.value - this.internalRaw) < 1e-6;
-                      return html`<button
-                        type="button"
-                        class="rating-stop"
-                        part="rating-stop"
-                        aria-pressed=${active ? 'true' : 'false'}
-                        aria-posinset=${idx + 1}
-                        aria-setsize=${rStops.length}
-                        ?data-active=${active}
-                        ?disabled=${this.isInteractionLocked}
-                        @click=${() => this.selectRatingStop(stop.value)}
-                      >
-                        ${stop.emoji
-                          ? html`<span aria-hidden="true">${stop.emoji} </span>`
-                          : nothing}
-                        <span>${stop.label}</span>
-                      </button>`;
-                    })}
-                    ${this.neutralStart && !this.isNeutralUntouched
-                      ? html`<button
-                          type="button"
-                          class="action-btn"
-                          part="rating-clear"
-                          ?disabled=${this.isInteractionLocked}
-                          @click=${() => this.clearRating()}
-                        >
-                          ${this.message('sliderRatingClear')}
-                        </button>`
-                      : nothing}
-                  </div>`;
-                })()
+              ? (this.feature<typeof import('./features/rating.js')>(
+                  'rating',
+                )?.renderRating(this, accessibleName) ?? nothing)
               : nothing}
 
             ${this.zoom
