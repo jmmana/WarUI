@@ -131,7 +131,6 @@ import type {
   WarDataViewBreakpointOverrides,
   WarDataViewLayoutDefinition,
   WarDataViewFieldMap,
-  WarDataViewObserver,
   WarDataViewStorageAdapter,
   WarDataViewTemplateContext,
   WarDataViewFormatting,
@@ -202,13 +201,6 @@ const transitions: Record<
   empty: ['idle', 'loading', 'refreshing', 'loaded', 'error'],
   error: ['idle', 'loading', 'loaded', 'empty'],
   refreshing: ['idle', 'loading', 'loaded', 'empty', 'error'],
-};
-const stableKey = (query: WarDataViewQuery): string => {
-  try {
-    return JSON.stringify(query, Object.keys(query).sort());
-  } catch {
-    return String(Object.keys(query));
-  }
 };
 const display = (value: unknown): string =>
   typeof value === 'string' ||
@@ -877,6 +869,7 @@ export class WarDataView extends WarElement {
   private state: WarDataViewLoadState = 'idle';
   private failure?: WarDataViewError;
   private runs = new Set<RequestRun>();
+  private loadQueued = false;
   private currentSignal?: AbortSignal;
   private lastQuery: WarDataViewQuery = {};
   private queue: Promise<void> = Promise.resolve();
@@ -1059,6 +1052,8 @@ export class WarDataView extends WarElement {
     this.detachSource();
     this.source = value;
     if (value instanceof Promise) void value.catch(() => undefined);
+    if (value != null && !Array.isArray(value))
+      void this.remoteModule().catch(() => undefined);
     if (value === undefined) {
       this.rows = [];
       this.keyed.clear();
@@ -1110,6 +1105,14 @@ export class WarDataView extends WarElement {
     facets: {
       props: { facets: [] },
       load: () => import('./features/facets.js'),
+    },
+    remote: {
+      props: [],
+      load: () => import('./features/remote.js'),
+    },
+    masonry: {
+      props: [],
+      load: () => import('./features/masonry.js'),
     },
     stickyWarn: {
       props: { stickyHeader: false, stickyFooter: false },
@@ -2331,47 +2334,16 @@ export class WarDataView extends WarElement {
     }
     cancelAnimationFrame(this.masonryFrame);
     void this.updateComplete.then(() => {
-      this.masonryFrame = requestAnimationFrame(() => this.packMasonry());
+      this.masonryFrame = requestAnimationFrame(() => void this.packMasonry());
     });
   }
   /** Packs rows into columns: balanced = shortest column, sequential = round-robin. */
-  packMasonry(): void {
-    const host = this.stripEl();
-    if (!host || this.layout !== 'masonry') return;
-    const rows = [
-      ...host.querySelectorAll<HTMLElement>(':scope > [role="row"]'),
-    ];
-    const count = Math.max(1, Math.trunc(Number(this.gridColumns)) || 1);
-    const toPx = (length: string): number => {
-      const match = /^([\d.]+)(px|rem|em)?/.exec(length);
-      const amount = Number(match?.[1] ?? 0);
-      return match?.[2] === 'rem' || match?.[2] === 'em' ? amount * 16 : amount;
-    };
-    const gap = toPx(this.resolveGap(this.rowGap ?? this.gap));
-    const columnGap = toPx(this.resolveGap(this.columnGap ?? this.gap));
-    const width = host.clientWidth;
-    const columnWidth = (width - columnGap * (count - 1)) / count;
-    const heights = new Array<number>(count).fill(0);
-    this.masonryObserver ??=
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(() => this.scheduleMasonry());
-    this.masonryObserver?.disconnect();
-    rows.forEach((row, index) => {
-      row.style.setProperty('width', `${columnWidth}px`);
-      const column =
-        this.masonryOrder === 'sequential'
-          ? index % count
-          : heights.indexOf(Math.min(...heights));
-      row.style.setProperty(
-        'transform',
-        `translate(${(this.isRtl() ? -1 : 1) * column * (columnWidth + columnGap)}px, ${heights[column]}px)`,
-      );
-      heights[column] = heights[column]! + row.offsetHeight + gap;
-      this.masonryObserver?.observe(row);
-    });
-    host.style.setProperty('height', `${Math.max(0, ...heights) - gap}px`);
-    this.onLayoutComplete?.({ columns: count, heights });
+  /** Packs the masonry layout (optional feature, loads on first use). */
+  async packMasonry(): Promise<void> {
+    const m = await this.loadFeatureModule<typeof import('./features/masonry.js')>(
+      'masonry',
+    );
+    m.packMasonry.call(this);
   }
   private stripEl(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.items');
@@ -2956,6 +2928,7 @@ export class WarDataView extends WarElement {
       changes.has('autoLoad') &&
       this.autoLoad &&
       this.state === 'idle' &&
+      !this.loadQueued &&
       this.source &&
       !Array.isArray(this.source)
     )
@@ -3281,138 +3254,27 @@ export class WarDataView extends WarElement {
     if (this.concurrency === 'latest-wins') this.cancel();
     return this.request(source, refresh, savedQuery);
   }
-  private async request(
+  /** Loaded remote-data module (sync once loaded; set by `data` and `dataProvider`). */
+  private remoteModule(): Promise<typeof import('./features/remote.js')> {
+    return this.loadFeatureModule('remote');
+  }
+  private remoteLoaded() {
+    return this.feature<typeof import('./features/remote.js')>('remote');
+  }
+  private request(
     source: Promise<WarDataViewItem[]> | WarDataViewProvider,
     refresh: boolean,
     query: WarDataViewQuery,
     revalidate = false,
   ): Promise<void> {
-    const cacheKey = this.cache
-      ? stableKey({ ...query, ...this.remoteQuery() })
-      : undefined;
-    const store = this.cache?.store ?? this.localCache;
-    if (
-      cacheKey !== undefined &&
-      !refresh &&
-      !revalidate &&
-      typeof source === 'function'
-    ) {
-      const hit = store.get(cacheKey);
-      if (hit) {
-        const ttl = this.cache?.ttl ?? Infinity;
-        const fresh = Date.now() - hit.at < ttl;
-        if (fresh || this.cache?.staleWhileRevalidate) {
-          this.cancel();
-          this.accept(hit.items, 'cache');
-          this.onCacheHit?.({ key: cacheKey, stale: !fresh });
-          this.emit('cache-hit', { key: cacheKey, stale: !fresh });
-          if (fresh) return;
-          await this.updateComplete;
-          return this.request(source, true, query, true);
-        }
-        store.delete(cacheKey);
-      }
-    }
-    const run: RequestRun = {
-      controller: new AbortController(),
-      previous:
-        this.state === 'loaded' || this.state === 'refreshing'
-          ? 'loaded'
-          : this.state === 'empty'
-            ? 'empty'
-            : 'idle',
+    const loaded = this.remoteLoaded();
+    const run = (m: typeof import('./features/remote.js')) => {
+      this.loadQueued = false;
+      return m.request.call(this, source, refresh, query, revalidate);
     };
-    const signal = run.controller.signal;
-    this.runs.add(run);
-    this.currentSignal = signal;
-    this.lastQuery = query;
-    this.failure = undefined;
-    this.announcement = '';
-    const scrollTop = this.scrollTop;
-    const scrollLeft = this.scrollLeft;
-    this.setLoadState(refresh ? 'refreshing' : 'loading', 'request');
-    const max = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
-    try {
-      for (let attempt = 1; attempt <= max; attempt++) {
-        try {
-          const rows = await (typeof source === 'function'
-            ? source({ signal, query })
-            : source);
-          if (signal.aborted || !this.isConnected) return;
-          this.accept(rows, 'resolved');
-          if (cacheKey !== undefined) {
-            store.set(cacheKey, { items: rows, at: Date.now() });
-            if (!this.cacheKeys.includes(cacheKey))
-              this.cacheKeys.push(cacheKey);
-          }
-          await this.updateComplete;
-          if (refresh && this.preserveScroll) {
-            this.scrollTop = scrollTop;
-            this.scrollLeft = scrollLeft;
-          }
-          return;
-        } catch (cause) {
-          if (signal.aborted || !this.isConnected) return;
-          const error = normalize(cause);
-          this.onError?.(error);
-          this.emit('error', error);
-          const retryable =
-            this.retryPolicy.shouldRetry?.(error) ?? error.retryable;
-          if (attempt === max || !retryable || typeof source !== 'function') {
-            this.fail(error);
-            return;
-          }
-          const delay = this.retryDelay(attempt, cause);
-          this.attempt = attempt + 1;
-          const detail = { attempt: this.attempt, delay, error };
-          this.onRetry?.(detail);
-          this.emit('retry', detail);
-          this.requestUpdate();
-          await new Promise<void>((resolve) => {
-            const finish = () => {
-              clearTimeout(timer);
-              signal.removeEventListener('abort', finish);
-              resolve();
-            };
-            const timer = setTimeout(finish, delay);
-            signal.addEventListener('abort', finish, { once: true });
-            if (signal.aborted) finish();
-          });
-          if (signal.aborted) return;
-        }
-      }
-    } finally {
-      this.runs.delete(run);
-      this.schedulePoll();
-    }
-  }
-  private retryDelay(attempt: number, cause: unknown): number {
-    const policy = this.retryPolicy;
-    const base = Math.max(0, policy.baseDelay ?? 1000);
-    let delay =
-      policy.backoff === 'none'
-        ? 0
-        : base * (policy.backoff === 'exponential' ? 2 ** (attempt - 1) : 1);
-    const jitter =
-      policy.jitter === true
-        ? 0.2
-        : Math.min(1, Math.max(0, policy.jitter || 0));
-    delay *= 1 + (Math.random() * 2 - 1) * jitter;
-    if (
-      cause &&
-      typeof cause === 'object' &&
-      'headers' in cause &&
-      cause.headers instanceof Headers
-    ) {
-      const after = cause.headers.get('Retry-After');
-      if (after) {
-        const ms = Number.isFinite(Number(after))
-          ? Number(after) * 1000
-          : Date.parse(after) - Date.now();
-        if (Number.isFinite(ms)) delay = Math.max(delay, ms);
-      }
-    }
-    return Math.round(delay);
+    if (loaded) return run(loaded);
+    this.loadQueued = true;
+    return this.remoteModule().then(run);
   }
   private fail(error: WarDataViewError): void {
     const initial = !this.rows.length;
@@ -3539,35 +3401,14 @@ export class WarDataView extends WarElement {
     if (!insert) return this.localAdd(items);
     return this.remoteAdd(items, insert);
   }
-  private async remoteAdd(
+  private remoteAdd(
     items: WarDataViewItem | WarDataViewItem[],
     insert: NonNullable<WarDataViewDataProvider['insert']>,
   ): Promise<void> {
-    const incoming = Array.isArray(items) ? items : [items];
-    const keys = incoming.map((item, index) =>
-      this.key(item, this.rows.length + index),
-    );
-    this.settle('add', keys, 'pending', undefined, { items: incoming });
-    if (this.optimistic) this.localAdd(incoming);
-    try {
-      const saved = await Promise.all(incoming.map((item) => insert(item)));
-      const replaced: [WarDataViewKey, WarDataViewKey][] = [];
-      saved.forEach((item, index) => {
-        const next = this.key(item, index);
-        if (next !== keys[index]) replaced.push([keys[index]!, next]);
-      });
-      if (this.optimistic) {
-        for (const [from, to] of replaced)
-          this.swapKey(from, saved[keys.indexOf(from)]!, to);
-        this.localUpdate(
-          saved.filter((item, i) => keys[i] === this.key(item, i)),
-        );
-      } else this.localAdd(saved);
-      this.settle('add', keys, 'commit', undefined, { replaced });
-    } catch (cause) {
-      if (this.optimistic) this.localRemove(keys);
-      this.settle('add', keys, 'rollback', normalize(cause));
-    }
+    const run = (m: typeof import('./features/remote.js')) =>
+      m.remoteAdd.call(this, items, insert);
+    const loaded = this.remoteLoaded();
+    return loaded ? run(loaded) : this.remoteModule().then(run);
   }
   updateItems(
     items: WarDataViewItem | WarDataViewItem[],
@@ -3577,40 +3418,15 @@ export class WarDataView extends WarElement {
     if (!update) return this.localUpdate(items, replace);
     return this.remoteUpdate(items, replace, update);
   }
-  private async remoteUpdate(
+  private remoteUpdate(
     items: WarDataViewItem | WarDataViewItem[],
     replace: boolean,
     update: NonNullable<WarDataViewDataProvider['update']>,
   ): Promise<void> {
-    const incoming = Array.isArray(items) ? items : [items];
-    const keys = incoming.map((item, index) => this.key(item, index));
-    this.settle('update', keys, 'pending', undefined, { items: incoming });
-    if (this.optimistic) this.localUpdate(incoming, replace);
-    const run = Promise.all(
-      keys.map((key) => this.chains.get(key) ?? Promise.resolve(undefined)),
-    ).then(() => Promise.all(incoming.map((item) => update(item))));
-    const tail = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    for (const key of keys) this.chains.set(key, tail);
-    try {
-      const saved = await run;
-      saved.forEach((item, index) => this.baseline.set(keys[index]!, item));
-      this.localUpdate(
-        saved.filter((_, index) => (this.pending.get(keys[index]!) ?? 0) <= 1),
-        true,
-      );
-      this.settle('update', keys, 'commit');
-    } catch (cause) {
-      this.settle('update', keys, 'rollback', normalize(cause));
-      if (this.optimistic)
-        for (const key of keys) {
-          const before = this.baseline.get(key);
-          if (!this.pending.has(key) && before && this.keyed.has(key))
-            this.localUpdate(before, true);
-        }
-    }
+    const run = (m: typeof import('./features/remote.js')) =>
+      m.remoteUpdate.call(this, items, replace, update);
+    const loaded = this.remoteLoaded();
+    return loaded ? run(loaded) : this.remoteModule().then(run);
   }
   removeItems(
     input:
@@ -3620,30 +3436,15 @@ export class WarDataView extends WarElement {
     if (!remove) return this.localRemove(input);
     return this.remoteRemove(input, remove);
   }
-  private async remoteRemove(
+  private remoteRemove(
     input:
       WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
     remove: NonNullable<WarDataViewDataProvider['remove']>,
   ): Promise<void> {
-    const entries = Array.isArray(input) ? input : [input];
-    const keys = entries.map((entry) =>
-      typeof entry === 'object'
-        ? this.key(entry, this.rows.indexOf(entry))
-        : entry,
-    );
-    const prior = keys
-      .map((key) => this.keyed.get(key))
-      .filter(Boolean) as WarDataViewItem[];
-    this.settle('remove', keys, 'pending', undefined, { items: prior });
-    if (this.optimistic) this.localRemove(keys);
-    try {
-      await Promise.all(keys.map((key) => remove(key)));
-      if (!this.optimistic) this.localRemove(keys);
-      this.settle('remove', keys, 'commit');
-    } catch (cause) {
-      if (this.optimistic) this.localAdd(prior);
-      this.settle('remove', keys, 'rollback', normalize(cause));
-    }
+    const run = (m: typeof import('./features/remote.js')) =>
+      m.remoteRemove.call(this, input, remove);
+    const loaded = this.remoteLoaded();
+    return loaded ? run(loaded) : this.remoteModule().then(run);
   }
   /** Adds items locally without calling the provider. */
   insertLocal(items: WarDataViewItem | WarDataViewItem[]): void {
@@ -3781,79 +3582,12 @@ export class WarDataView extends WarElement {
   private bindStream(
     source: WarDataViewSubscribable | AsyncIterable<WarDataViewEmission>,
   ): void {
-    this.detachSource();
-    const generation = this.generation;
-    let ended = false;
-    this.streamDone = false;
-    this.setLoadState('loading', 'stream');
-    const active = () =>
-      generation === this.generation && this.isConnected && !ended;
-    const observer: WarDataViewObserver = {
-      next: (value) => {
-        if (!active()) return;
-        if (this.streamMode === 'snapshot') this.emissions = [value];
-        else this.emissions.push(value);
-        if (this.frame === undefined)
-          this.frame = requestAnimationFrame(() => {
-            this.frame = undefined;
-            if (generation === this.generation) this.flushStream();
-          });
-      },
-      error: (cause) => {
-        if (!active()) return;
-        ended = true;
-        this.emissions = [];
-        const error = normalize(cause);
-        this.onStreamError?.(error);
-        this.onError?.(error);
-        this.fail(error);
-      },
-      complete: () => {
-        if (!active()) return;
-        ended = true;
-        this.streamDone = true;
-        this.flushStream();
-        this.onStreamComplete?.();
-      },
-    };
-    try {
-      if ('subscribe' in source) {
-        const subscription = source.subscribe(observer);
-        let disposed = false;
-        const stop = () => {
-          if (disposed) return;
-          disposed = true;
-          ended = true;
-          if (typeof subscription === 'function') subscription();
-          else subscription.unsubscribe();
-        };
-        if (generation !== this.generation || !this.isConnected) stop();
-        else this.stopStream = stop;
-      } else {
-        const iterator = source[Symbol.asyncIterator]();
-        this.stopStream = () => {
-          ended = true;
-          void iterator.return?.().catch(() => undefined);
-        };
-        void (async () => {
-          try {
-            while (active()) {
-              const result = await iterator.next();
-              if (!active()) return;
-              if (result.done) {
-                observer.complete();
-                return;
-              }
-              observer.next(result.value);
-            }
-          } catch (cause) {
-            observer.error(cause);
-          }
-        })();
-      }
-    } catch (cause) {
-      observer.error(cause);
-    }
+    const loaded = this.remoteLoaded();
+    if (loaded) loaded.bindStream.call(this, source);
+    else
+      void this.remoteModule().then((m) => {
+        if (this.source === source) m.bindStream.call(this, source);
+      });
   }
 
   /** @internal */ safeTemplate(

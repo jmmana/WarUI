@@ -11,6 +11,8 @@ import * as presets from './features/presets.js';
 import * as localGroups from './features/local-groups.js';
 import * as media from './features/media.js';
 import * as facets from './features/facets.js';
+import * as remote from './features/remote.js';
+import * as masonry from './features/masonry.js';
 import * as stickyWarn from './features/sticky-warn.js';
 
 provideFeatures(WarDataView, {
@@ -21,6 +23,8 @@ provideFeatures(WarDataView, {
   localGroups,
   media,
   facets,
+  remote,
+  masonry,
   stickyWarn,
 });
 
