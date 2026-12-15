@@ -10,7 +10,7 @@ import { WarElement } from '../../base/war-element.js';
 import { createBuiltInDecoders } from './viewer-decoders.js';
 import {
   createConverterDecoder,
-  type WarDocumentViewerWorkerPool,
+  WarDocumentViewerWorkerPool,
   type WorkerLike,
 } from './viewer-extend.js';
 import {
@@ -18,6 +18,7 @@ import {
   decideFormat,
   WarDocumentViewerDiagnostics,
   WarDocumentViewerRegistry,
+  runDecoderConformance,
   withDecodeTimeout,
   type WarDocumentViewerConformanceResult,
 } from './viewer-formats.js';
@@ -159,15 +160,24 @@ export class WarDocumentViewer extends WarElement {
   /** Loaded when one of their properties is set; `document-viewer/full` loads all. */
   static override features = {
     password: {
-      props: ['passwordPrompt', 'passwordProvider', 'passwordPromptTemplate'],
+      props: {
+        passwordPrompt: null,
+        passwordProvider: null,
+        passwordPromptTemplate: null,
+      },
       load: () => import('./features/password.js'),
     },
     fallback: {
-      props: ['fallback', 'errorTemplate', 'lastError'],
+      props: { fallback: emptyFallback, errorTemplate: null, lastError: null },
       load: () => import('./features/fallback.js'),
     },
     fileDrop: {
-      props: ['showOpenButton', 'allowDrop', 'dropOverlayTemplate', 'dragging'],
+      props: {
+        showOpenButton: false,
+        allowDrop: false,
+        dropOverlayTemplate: null,
+        dragging: false,
+      },
       load: () => import('./features/file-drop.js'),
     },
   };
@@ -1042,7 +1052,6 @@ export class WarDocumentViewer extends WarElement {
     decoder: WarDocumentViewerDecoder,
     fixtures: { valid: Uint8Array; corrupt: Uint8Array },
   ): Promise<WarDocumentViewerConformanceResult[]> {
-    const { runDecoderConformance } = await import('./viewer-formats.js');
     return runDecoderConformance(decoder, fixtures);
   }
 
@@ -1142,8 +1151,6 @@ export class WarDocumentViewer extends WarElement {
       typeof Worker !== 'undefined'
     ) {
       if (!this.#pool) {
-        const { WarDocumentViewerWorkerPool } =
-          await import('./viewer-extend.js');
         this.#pool = new WarDocumentViewerWorkerPool(
           (url) => new Worker(url) as unknown as WorkerLike,
           Math.max(1, this.worker.poolSize ?? 2),

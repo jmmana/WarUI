@@ -3,8 +3,14 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
+  averageHash,
+  cropRect,
+  groupSimilar,
+  pickMetadata,
   pixelText,
+  readExif,
   slidesHtml,
+  sniffFormat,
   type WarImageMetadata,
   type WarSlideLayout,
   type WarTile,
@@ -106,38 +112,38 @@ export class WarImageViewer extends WarKitElement {
   /** Loaded when one of their properties is set; `image-viewer/full` loads all. */
   static override features = {
     tiles: {
-      props: ['tiles'],
+      props: { tiles: null },
       load: () => import('./features/tiles.js'),
     },
     inspector: {
-      props: ['inspector', 'pixelGrid'],
+      props: { inspector: false, pixelGrid: false },
       load: () => import('./features/inspector.js'),
     },
     editor: {
-      props: ['editor', 'cropRatio', 'straighten'],
+      props: { editor: false, cropRatio: '1', straighten: 0 },
       load: () => import('./features/editor.js'),
     },
     panels: {
-      props: [
-        'permissions',
-        'shareInfo',
-        'metadataFields',
-        'hidePrivate',
-        'diagnosticsPanel',
-        'info',
-        'editable',
-      ],
+      props: {
+        permissions: null,
+        shareInfo: null,
+        metadataFields: '',
+        hidePrivate: false,
+        diagnosticsPanel: false,
+        info: false,
+        editable: false,
+      },
       load: () => import('./features/panels.js'),
     },
     overlays: {
-      props: [
-        'minimap',
-        'thumbnails',
-        'grid',
-        'notes',
-        'annotating',
-        'contextMenu',
-      ],
+      props: {
+        minimap: false,
+        thumbnails: false,
+        grid: false,
+        notes: emptyNotes,
+        annotating: false,
+        contextMenu: false,
+      },
       load: () => import('./features/overlays.js'),
     },
   };
@@ -791,7 +797,6 @@ export class WarImageViewer extends WarKitElement {
     try {
       const response = await fetch(src);
       const buffer = await response.arrayBuffer();
-      const { sniffFormat, readExif } = await import('./image-tools.js');
       meta.bytes = buffer.byteLength;
       meta.format =
         sniffFormat(new Uint8Array(buffer)) ??
@@ -829,7 +834,6 @@ export class WarImageViewer extends WarKitElement {
     this.metadataFor = src;
     const meta = await this.readMetadata(src);
     if (this.metadataFor !== src) return;
-    const { pickMetadata } = await import('./image-tools.js');
     this.metadata = pickMetadata(
       meta,
       this.metadataFields.split(/[\s,]+/).filter(Boolean),
@@ -872,7 +876,6 @@ export class WarImageViewer extends WarKitElement {
     options: { threshold?: number; step?: number } = {},
   ): Promise<string[][]> {
     const { threshold = 0.95, step = 4 } = options;
-    const { averageHash, groupSimilar } = await import('./image-tools.js');
     const list = this.shown;
     const hashes: string[] = [];
     const known: number[] = [];
@@ -937,7 +940,6 @@ export class WarImageViewer extends WarKitElement {
     image.src = src;
     if (!(await loaded)) return null;
     const angle = ((options.angle ?? this.straighten) * Math.PI) / 180;
-    const { cropRect } = await import('./image-tools.js');
     const crop = cropRect(
       image.naturalWidth,
       image.naturalHeight,

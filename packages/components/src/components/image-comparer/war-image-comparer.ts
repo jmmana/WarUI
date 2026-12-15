@@ -1,16 +1,23 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
+  alignGrey,
+  classifyChanges,
+  greyOf,
+  histogram,
   textDiff,
   type WarImageAlignment,
   type WarImageChange,
   type WarImageDiffSource,
   type WarTextChange,
 } from './compare-tools.js';
-import type {
-  WarImageMetadata,
-  WarTile,
-  WarTileSource,
+import {
+  pixelText,
+  readExif,
+  sniffFormat,
+  type WarImageMetadata,
+  type WarTile,
+  type WarTileSource,
 } from './image-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
@@ -83,39 +90,39 @@ export class WarImageComparer extends WarKitElement {
   /** Loaded when one of their properties is set; `image-comparer/full` loads all. */
   static override features = {
     tiles: {
-      props: ['beforeTiles', 'afterTiles'],
+      props: { beforeTiles: null, afterTiles: null },
       load: () => import('./features/tiles.js'),
     },
     analysis: {
-      props: [
-        'showHistogram',
-        'sampleColor',
-        'detect',
-        'beforeText',
-        'afterText',
-        'diffSource',
-      ],
+      props: {
+        showHistogram: false,
+        sampleColor: false,
+        detect: '',
+        beforeText: '',
+        afterText: '',
+        diffSource: null,
+      },
       load: () => import('./features/analysis.js'),
     },
     panels: {
-      props: [
-        'showMetadata',
-        'diagnosticsPanel',
-        'review',
-        'thumbnails',
-        'pairs',
-      ],
+      props: {
+        showMetadata: false,
+        diagnosticsPanel: false,
+        review: false,
+        thumbnails: false,
+        pairs: [],
+      },
       load: () => import('./features/panels.js'),
     },
     overlays: {
-      props: [
-        'ruler',
-        'crosshair',
-        'minimap',
-        'notes',
-        'annotating',
-        'dividers',
-      ],
+      props: {
+        ruler: false,
+        crosshair: false,
+        minimap: false,
+        notes: [],
+        annotating: false,
+        dividers: [],
+      },
       load: () => import('./features/overlays.js'),
     },
   };
@@ -709,8 +716,7 @@ export class WarImageComparer extends WarKitElement {
 
   /** Both images as grey pixels on the same small grid. */
   private async greyPair(width = 64, height = 40) {
-    const [{ greyOf }, a, b] = await Promise.all([
-      import('./compare-tools.js'),
+    const [a, b] = await Promise.all([
       this.pixels(this.beforeSrc, width, height),
       this.pixels(this.afterSrc, width, height),
     ]);
@@ -724,10 +730,7 @@ export class WarImageComparer extends WarKitElement {
    */
   async autoAlign(): Promise<WarImageAlignment | null> {
     try {
-      const [{ alignGrey }, { a, b, width, height }] = await Promise.all([
-        import('./compare-tools.js'),
-        this.greyPair(),
-      ]);
+      const { a, b, width, height } = await this.greyPair();
       const found = alignGrey(a, b, width, height);
       const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
       const w = stage?.clientWidth || this.hostWidth || 600;
@@ -783,7 +786,6 @@ export class WarImageComparer extends WarKitElement {
     try {
       const response = await fetch(src);
       const buffer = await response.arrayBuffer();
-      const { sniffFormat, readExif } = await import('./image-tools.js');
       meta.bytes = buffer.byteLength;
       meta.format =
         sniffFormat(new Uint8Array(buffer)) ??
@@ -820,10 +822,11 @@ export class WarImageComparer extends WarKitElement {
 
   /** Counts of brightness of one side in `bins` steps. */
   async histogramOf(side: 'before' | 'after', bins = 32): Promise<number[]> {
-    const [{ histogram }, data] = await Promise.all([
-      import('./compare-tools.js'),
-      this.pixels(side === 'before' ? this.beforeSrc : this.afterSrc, 100, 63),
-    ]);
+    const data = await this.pixels(
+      side === 'before' ? this.beforeSrc : this.afterSrc,
+      100,
+      63,
+    );
     return histogram(data, bins);
   }
 
@@ -846,8 +849,7 @@ export class WarImageComparer extends WarKitElement {
     y: number,
   ): Promise<{ before: string; after: string } | null> {
     try {
-      const [{ pixelText }, a, b] = await Promise.all([
-        import('./image-tools.js'),
+      const [a, b] = await Promise.all([
         this.pixels(this.beforeSrc, 200, 125),
         this.pixels(this.afterSrc, 200, 125),
       ]);
@@ -872,9 +874,8 @@ export class WarImageComparer extends WarKitElement {
     try {
       const width = 200;
       const height = 125;
-      const [{ diffPixels }, { classifyChanges }, a, b] = await Promise.all([
+      const [{ diffPixels }, a, b] = await Promise.all([
         import('./image-diff.js'),
-        import('./compare-tools.js'),
         this.pixels(this.beforeSrc, width, height),
         this.pixels(this.afterSrc, width, height),
       ]);
