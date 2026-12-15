@@ -144,6 +144,35 @@ export function flushFeatures(host: Host): void {
 }
 
 /**
+ * Loads a feature now, whatever its properties hold, and resolves with its
+ * module (undefined when the class has no such feature or the load failed).
+ * For optional public methods, which load their code on first call.
+ */
+export async function loadFeature<T extends object>(
+  host: Host,
+  name: string,
+): Promise<T | undefined> {
+  const feature = statics(host).features?.[name];
+  if (!feature) return undefined;
+  if (!modules.has(feature)) {
+    let run = loading.get(feature);
+    if (!run) {
+      run = feature
+        .load()
+        .then(
+          (module) => provideFeature(feature, module),
+          (error: unknown) =>
+            devWarn(host.localName, `a feature failed to load: ${String(error)}`),
+        )
+        .finally(() => loading.delete(feature));
+      loading.set(feature, run);
+    }
+    await run;
+  }
+  return modules.get(feature) as T | undefined;
+}
+
+/**
  * Registers a loaded feature module. Every live instance updates as if the
  * feature's properties had just been set, so the feature sees them as changed.
  */
