@@ -79,7 +79,6 @@ import {
 import { mountElementServerBlocks } from './element-server-blocks.js';
 import { wrapServerData } from './element-server-extras.js';
 import {
-  createElementChanges,
   type ElementChanges,
   type WarGridChanges,
   type WarGridChangesOptions,
@@ -867,9 +866,25 @@ function createClass(): CustomElementConstructor {
         if (chrome(next) !== chrome(before)) this.remount();
         return;
       }
-      this.tracking = next && this.createTracking(next);
-      this.tracking?.reset();
+      if (!next || features.changes) {
+        this.tracking = next && this.createTracking(next);
+        this.tracking?.reset();
+        this.remount();
+        return;
+      }
+      // The change tracking code arrives on first use.
+      this.tracking = undefined;
       this.remount();
+      void import('./element-changes.js').then(
+        (loaded) => {
+          features.changes = loaded;
+          if (this.trackOpts !== next) return;
+          this.tracking = this.createTracking(next);
+          this.tracking.reset();
+          this.remount();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
     get changesApi(): WarGridChanges | undefined {
       return this.tracking?.api;
@@ -880,7 +895,7 @@ function createClass(): CustomElementConstructor {
         const api = this.current;
         return api && !api.isDisposed() ? api : undefined;
       };
-      return createElementChanges(
+      return features.changes!.createElementChanges(
         options,
         {
           rows: () => live()?.getState().rows ?? [],
@@ -2728,6 +2743,7 @@ function positive(value: number | undefined | null): number | undefined {
 /** Loaded lazy parts; `full.ts` fills them in before the first grid exists. */
 const features: {
   validation?: typeof import('./element-validation.js');
+  changes?: typeof import('./element-changes.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
