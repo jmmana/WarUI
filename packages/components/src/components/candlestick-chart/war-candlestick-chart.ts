@@ -6,6 +6,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   seriesColor,
@@ -1251,11 +1252,8 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   /** Runs `fn` with a loaded feature, at once when it is already loaded. */
-  private viaFeature<M, R>(name: string, fn: (module: M) => R): Promise<R> {
-    const loaded = this.feature<M>(name);
-    return loaded
-      ? Promise.resolve(fn(loaded))
-      : this.loadFeatureModule<M>(name).then(fn);
+  private async viaFeature<M, R>(name: string, fn: (module: M) => R): Promise<R> {
+    return fn((this.feature<M>(name) ?? (await loadFeature<M>(this, name)))!);
   }
 
   /** Index of a time among the candles; fractions lie between two. */

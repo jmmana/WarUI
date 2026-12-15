@@ -87,6 +87,7 @@ import type {
   WarDataViewGroupOptions,
 } from './grouping.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type {
@@ -2340,10 +2341,11 @@ export class WarDataView extends WarElement {
   /** Packs rows into columns: balanced = shortest column, sequential = round-robin. */
   /** Packs the masonry layout (optional feature, loads on first use). */
   async packMasonry(): Promise<void> {
-    const m = await this.loadFeatureModule<typeof import('./features/masonry.js')>(
+    const m = await loadFeature<typeof import('./features/masonry.js')>(
+      this,
       'masonry',
     );
-    m.packMasonry.call(this);
+    m?.packMasonry.call(this);
   }
   private stripEl(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.items');
@@ -3255,8 +3257,11 @@ export class WarDataView extends WarElement {
     return this.request(source, refresh, savedQuery);
   }
   /** Loaded remote-data module (sync once loaded; set by `data` and `dataProvider`). */
-  private remoteModule(): Promise<typeof import('./features/remote.js')> {
-    return this.loadFeatureModule('remote');
+  private async remoteModule(): Promise<typeof import('./features/remote.js')> {
+    return (await loadFeature<typeof import('./features/remote.js')>(
+      this,
+      'remote',
+    ))!;
   }
   private remoteLoaded() {
     return this.feature<typeof import('./features/remote.js')>('remote');

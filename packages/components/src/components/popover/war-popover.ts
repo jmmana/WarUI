@@ -12,6 +12,7 @@ import {
 } from '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -1575,14 +1576,14 @@ export class WarPopover extends WarElement {
   async getBrandReport(): Promise<
     { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
   > {
-    return (await this.loadFeatureNow<typeof Theme>('theme'))?.brandReport(
+    return (await loadFeature<typeof Theme>(this, 'theme'))?.brandReport(
       this,
     );
   }
 
   /** How readable the palette accent is on the page. */
   async getPaletteReport(): Promise<PopoverPaletteReport | undefined> {
-    return (await this.loadFeatureNow<typeof Theme>('theme'))?.paletteReport(
+    return (await loadFeature<typeof Theme>(this, 'theme'))?.paletteReport(
       this,
     );
   }
@@ -1590,7 +1591,7 @@ export class WarPopover extends WarElement {
   /** Brand tokens as a stylesheet block to paste. */
   async getBrandTokensCss(): Promise<string> {
     return (
-      (await this.loadFeatureNow<typeof Theme>('theme'))?.brandTokensCss(
+      (await loadFeature<typeof Theme>(this, 'theme'))?.brandTokensCss(
         this,
       ) ?? ''
     );

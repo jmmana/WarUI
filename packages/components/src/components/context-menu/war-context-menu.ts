@@ -1,4 +1,5 @@
 import { css, type CSSResultGroup, type PropertyValues } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import type { ContextMenuContrastRow } from './context-menu-contrast.js';
 import type * as Diagnostics from './features/diagnostics.js';
@@ -258,7 +259,7 @@ export class WarContextMenu extends WarDropdown {
    */
   async contrastReport(): Promise<ContextMenuContrastRow[]> {
     return (
-      (await this.loadFeatureNow<typeof Diagnostics>('diagnostics'))
+      (await loadFeature<typeof Diagnostics>(this, 'diagnostics'))
         ?.contrastReport(this) ?? []
     );
   }
@@ -290,7 +291,7 @@ export class WarContextMenu extends WarDropdown {
   /** Problems that would leave an item without a usable name or identity. */
   async validate(): Promise<string[]> {
     return (
-      (await this.loadFeatureNow<typeof Diagnostics>('diagnostics'))?.validate(
+      (await loadFeature<typeof Diagnostics>(this, 'diagnostics'))?.validate(
         this,
       ) ?? []
     );

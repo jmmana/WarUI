@@ -17,6 +17,7 @@ import {
   formatRelativeTime as intlFormatRelativeTime,
 } from '@warlockcode/warui-core/i18n/formatters';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   WAR_APPEARANCES,
@@ -1549,7 +1550,7 @@ export class WarBackToTop extends WarElement {
 
   /** Summarisation details for `badge` when `maxPoints > 0`. */
   async getBadgeSummary(): Promise<WarBackToTopCountSummary> {
-    await this.loadFeatureNow<typeof Scale>('scale');
+    await loadFeature<typeof Scale>(this, 'scale');
     return this.badgeSummary_();
   }
 
@@ -1564,7 +1565,7 @@ export class WarBackToTop extends WarElement {
 
   /** Windows or samples matched sections when `maxPoints > 0`. */
   async windowedSections(): Promise<WarBackToTopWindowResult<Element>> {
-    const scale = await this.loadFeatureNow<typeof Scale>('scale');
+    const scale = await loadFeature<typeof Scale>(this, 'scale');
     const all = this.sections ? this.queryAll(this.sections) : [];
     return scale!.windowedSections(this, all);
   }

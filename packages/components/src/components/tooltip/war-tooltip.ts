@@ -1,5 +1,6 @@
 import type { VirtualElement } from '@floating-ui/dom';
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -1235,19 +1236,19 @@ export class WarTooltip extends WarElement {
   async getBrandReport(): Promise<
     { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
   > {
-    await this.loadFeatureNow<typeof Theming>('theming');
+    await loadFeature<typeof Theming>(this, 'theming');
     return this.#theme.brandReport;
   }
 
   /** Accents picked from `palette` or `colorScale` and their contrast. */
   async getPaletteReport(): Promise<TooltipPaletteReport | undefined> {
-    await this.loadFeatureNow<typeof Theming>('theming');
+    await loadFeature<typeof Theming>(this, 'theming');
     return this.#theme.paletteReport;
   }
 
   /** Every token in effect as plain CSS for design tools, with contrast data. */
   async exportTokens(scope = ':root'): Promise<string> {
-    const theming = await this.loadFeatureNow<typeof Theming>('theming');
+    const theming = await loadFeature<typeof Theming>(this, 'theming');
     return theming?.exportTokens(
       this.#theme.scheme,
       this.#theme.appliedTokens,

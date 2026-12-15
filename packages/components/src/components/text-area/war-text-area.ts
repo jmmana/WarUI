@@ -16,7 +16,7 @@ import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { provideFeature } from '../../base/features.js';
+import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import {
   buildHighlightSegments,
@@ -1390,12 +1390,7 @@ export class WarTextArea extends WarElement {
 
   /** Loads the `api` feature (once) and returns its module. */
   private async apiFeature(): Promise<typeof Api> {
-    const existing = this.feature<typeof Api>('api');
-    if (existing) return existing;
-    const feature = WarTextArea.features.api;
-    const loaded = await feature.load();
-    provideFeature(feature, loaded);
-    return loaded;
+    return (await loadFeature<typeof Api>(this, 'api'))!;
   }
 
   static formAssociated = true;

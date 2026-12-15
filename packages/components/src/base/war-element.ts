@@ -1,9 +1,7 @@
 import { css, LitElement, type CSSResultGroup } from 'lit';
 import {
   featureModule,
-  loadFeature,
   featuresLoading,
-  loadFeatureModule,
   flushFeatures,
   noteFeature,
   noteUnloadedFeatures,
@@ -86,16 +84,6 @@ export abstract class WarElement extends LitElement {
   /** The loaded module of a feature, or undefined until it has loaded. */
   protected feature<T>(name: string): T | undefined {
     return featureModule<T>(this, name);
-  }
-
-  /** Loads a feature now and resolves with its module (undefined if it failed). */
-  protected loadFeatureNow<T extends object>(name: string): Promise<T | undefined> {
-    return loadFeature<T>(this, name);
-  }
-
-  /** Loads a feature on demand and resolves with its module (optional-feature methods are async). */
-  protected loadFeatureModule<T>(name: string): Promise<T> {
-    return loadFeatureModule<T>(this, name);
   }
 
   /** Renders a feature's part of the template, or `nothing` until it loads. */

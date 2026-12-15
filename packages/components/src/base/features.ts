@@ -140,7 +140,7 @@ export function flushFeatures(host: Host): void {
  * module (undefined when the class has no such feature or the load failed).
  * For optional public methods, which load their code on first call.
  */
-export async function loadFeature<T extends object>(
+export async function loadFeature<T>(
   host: Host,
   name: string,
 ): Promise<T | undefined> {
@@ -212,25 +212,6 @@ export function provideFeatures(
 export function featureModule<T>(host: Host, name: string): T | undefined {
   const feature = statics(host).features?.[name];
   return (feature && modules.get(feature)) as T | undefined;
-}
-
-/**
- * Loads a feature by name, on demand, and resolves with its module. Used by
- * public methods of an optional feature, which are therefore async.
- */
-export async function loadFeatureModule<T>(host: Host, name: string): Promise<T> {
-  const feature = statics(host).features?.[name];
-  if (!feature) throw new Error(`${host.localName}: unknown feature ${name}`);
-  let run = loading.get(feature);
-  if (!modules.has(feature) && !run) {
-    run = feature
-      .load()
-      .then((module) => provideFeature(feature, module))
-      .finally(() => loading.delete(feature));
-    loading.set(feature, run);
-  }
-  await run;
-  return modules.get(feature) as T;
 }
 
 /** Renders a feature's part, or `nothing` until it has loaded. */

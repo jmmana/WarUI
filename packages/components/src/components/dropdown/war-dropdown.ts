@@ -1,6 +1,7 @@
 import { cssomStyle } from '../../base/cssom-style.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarPopover } from '../popover/war-popover.js';
 import {
@@ -1354,7 +1355,7 @@ export class WarDropdown extends WarPopover {
   async getBrandReport(): Promise<
     { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
   > {
-    return (await this.loadFeatureNow<typeof Theming>('theming'))?.brandReport(
+    return (await loadFeature<typeof Theming>(this, 'theming'))?.brandReport(
       this,
     );
   }
@@ -1362,7 +1363,7 @@ export class WarDropdown extends WarPopover {
   /** Tokens written by `brand`, ready to paste into a stylesheet. */
   async getBrandTokensCss(): Promise<string> {
     return (
-      (await this.loadFeatureNow<typeof Theming>('theming'))?.brandTokensCss(
+      (await loadFeature<typeof Theming>(this, 'theming'))?.brandTokensCss(
         this,
       ) ?? ''
     );
