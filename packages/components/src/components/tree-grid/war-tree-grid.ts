@@ -205,6 +205,10 @@ export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = {
+    print: {
+      props: ['printOptions'],
+      load: () => import('./features/print.js'),
+    },
     status: {
       props: ['statusBar'],
       load: () => import('./features/status.js'),
