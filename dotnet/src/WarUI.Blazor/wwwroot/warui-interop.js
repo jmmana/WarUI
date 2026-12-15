@@ -1,5 +1,21 @@
 import './warui.mjs';
-import './warui-locale-es.mjs';
+
+// Spanish texts load only when a Spanish page, culture or locale shows up, so
+// English apps never download them.
+let spanish;
+function wantLocale(value) {
+  if (!spanish && typeof value === 'string' && /^es(?![a-z])/i.test(value))
+    spanish = import('./warui-locale-es.mjs');
+}
+wantLocale(document.documentElement.lang || navigator.language);
+new MutationObserver((records) => {
+  for (const record of records)
+    wantLocale(record.target.getAttribute(record.attributeName));
+}).observe(document.documentElement, {
+  attributes: true,
+  subtree: true,
+  attributeFilter: ['lang', 'locale'],
+});
 
 const subscriptions = new WeakMap();
 const assigned = new WeakMap();
@@ -46,6 +62,7 @@ export function setProperties(element, properties) {
         if (last[name] === json) continue;
         last[name] = json;
       }
+      if (name === 'locale') wantLocale(value);
       element[name] = value;
     }
   };

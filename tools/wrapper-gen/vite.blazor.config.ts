@@ -1,7 +1,28 @@
+import { readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
+const outDir = fileURLToPath(
+  new URL('../../dotnet/src/WarUI.Blazor/wwwroot/', import.meta.url),
+);
+
+/**
+ * Removes what an earlier run generated (`warui*.mjs`, the licence file and
+ * `assets/`), so no stale chunk ships. `warui-interop.js` is hand-written and
+ * stays.
+ */
+const cleanGenerated = {
+  name: 'clean-generated-blazor-assets',
+  buildStart() {
+    for (const name of readdirSync(outDir))
+      if (/^warui.*\.mjs$/.test(name) || name === 'warui-licenses.md')
+        rmSync(`${outDir}${name}`);
+    rmSync(`${outDir}assets`, { recursive: true, force: true });
+  },
+};
+
 export default defineConfig({
+  plugins: [cleanGenerated],
   build: {
     lib: {
       // The Spanish texts are a second entry: without it the bundle registers
@@ -18,9 +39,7 @@ export default defineConfig({
       fileName: (_format, name) =>
         name === 'warui' ? 'warui.mjs' : `warui-${name}.mjs`,
     },
-    outDir: fileURLToPath(
-      new URL('../../dotnet/src/WarUI.Blazor/wwwroot/', import.meta.url),
-    ),
+    outDir,
     emptyOutDir: false,
     minify: true,
     rolldownOptions: { output: { chunkFileNames: 'warui-[name].mjs' } },

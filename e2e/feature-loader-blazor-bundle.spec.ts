@@ -21,7 +21,7 @@ test('a text-box feature loads from a relative chunk of the bundle', async ({
     await import(`${base}warui-interop.js`);
     await customElements.whenDefined('war-text-box');
   }, BASE);
-  expect(chunks.some((name) => name.includes('warui-locale-es'))).toBe(true);
+  expect(chunks.some((name) => name.includes('warui-locale-es'))).toBe(false);
   const before = chunks.length;
   await page.evaluate(async () => {
     const el = document.createElement('war-text-box');
@@ -37,3 +37,27 @@ test('a text-box feature loads from a relative chunk of the bundle', async ({
   await expect(page.locator('#copy [part~="action-copy"]')).toBeVisible();
   expect(chunks.length).toBeGreaterThan(before);
 });
+
+for (const [lang, requested] of [
+  ['es-MX', true],
+  ['en', false],
+] as const) {
+  test(`a ${lang} page ${requested ? 'requests' : 'does not request'} the Spanish texts`, async ({
+    page,
+  }) => {
+    const files: string[] = [];
+    page.on('request', (request) => {
+      files.push(new URL(request.url()).pathname);
+    });
+    await page.goto('/e2e/fixtures/feature-loader.html');
+    await page.evaluate(async ([base, language]) => {
+      document.documentElement.lang = language ?? 'en';
+      await import(`${base}warui-interop.js`);
+      await customElements.whenDefined('war-text-box');
+    }, [BASE, lang]);
+    await page.waitForTimeout(500);
+    expect(files.some((name) => name.endsWith('warui-locale-es.mjs'))).toBe(
+      requested,
+    );
+  });
+}
