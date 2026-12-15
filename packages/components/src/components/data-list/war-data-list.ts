@@ -135,7 +135,6 @@ import {
   flattenTree,
   initialCollapsed,
   isEmptyKey,
-  LATIN_ALPHABET,
   planGroups,
   serializeGrouping,
   triState as groupTriState,
@@ -322,6 +321,10 @@ export type WarDataListPeer = WarDataList;
 export class WarDataList extends WarElement {
   /** Loaded when a toolbar property is set; `data-list/full` loads all. */
   static override features = {
+    indexbar: {
+      props: ['indexBar'],
+      load: () => import('./features/indexbar.js'),
+    },
     toolbar: {
       props: ['searchable', 'showSortSelector', 'showActiveFilters', 'facets'],
       load: () => import('./features/toolbar.js'),
@@ -3374,7 +3377,7 @@ export class WarDataList extends WarElement {
           ${showSkeleton ? html`<div role="status" class="skeletons"><span class="sr-only">Loading</span>${this.skeletons(layout)}</div>` : nothing}
           ${errored && this.errorPlacement === 'replace' ? errorView : nothing}
           ${errored && this.errorPlacement === 'inline' ? errorView : nothing}
-          ${body} ${this.renderIndexBar()}
+          ${body} ${this.renderFeature('indexbar')}
           ${!this.rows.length && !showSkeleton && !errored ? html`<div class="empty">${empty}</div>` : nothing}
         </div>
         ${this.footerTemplate ? html`<div class=${`footer-template${this.stickyFooter ? ' sticky' : ''}`} part="footer">${this.footerTemplate(context)}</div>` : nothing}
@@ -6010,29 +6013,6 @@ export class WarDataList extends WarElement {
       event.preventDefault();
       next.focus();
     }
-  }
-  private renderIndexBar() {
-    if (!this.indexBar || !this.groupTree.length) return nothing;
-    const entries = buildIndex(this.groupTree, {
-      locale: this.groupLocale,
-      alphabet:
-        this.indexAlphabet ??
-        (this.groupTree.length > 0 ? undefined : LATIN_ALPHABET),
-    });
-    return html`<nav class="index-bar" aria-label="Index">
-      ${entries.map(
-        (entry) =>
-          html`<button
-            type="button"
-            class="index-letter"
-            ?disabled=${entry.disabled}
-            aria-label=${`Jump to ${entry.letter}`}
-            @click=${() => this.jumpToLetter(entry.letter)}
-          >
-            ${entry.letter}
-          </button>`,
-      )}
-    </nav>`;
   }
   private renderTreeAffordances(row: Row) {
     const node = row.node;
