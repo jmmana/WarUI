@@ -46,3 +46,34 @@ Use `OverlayController` with a connected anchor and panel. Use a native
 hints do not move focus, and dismissals affect the top layer first.
 Consumers can veto `war-before-close` and observe `war-open` and `war-close`.
 Use the available width/height variables to constrain custom panel styles.
+
+## Core + features
+
+A component is a small core plus features that load only when used. The
+core class keeps every property declaration, so the API, attributes,
+manifest and wrapper types do not change; only logic, CSS and messages move
+to `<name>/features/<feature>.ts`.
+
+```ts
+static override features = {
+  mask: { props: ['mask', 'maskType'], load: () => import('./features/mask.js') },
+};
+```
+
+- Setting a listed property or attribute to a value other than its
+  constructor default loads the feature, once per class: from HTML, before
+  `customElements.define`, or later. A loaded feature applies to every
+  instance, which updates as if the feature's properties had just been set.
+- A feature module exports plain functions that take the host, plus optional
+  `styles` (adopted by every shadow root of the class) and `render(host, ...)`.
+  The core calls `this.feature<typeof Mask>('mask')?.fn(this)` (with
+  `import type * as Mask`) and `this.renderFeature('mask', ...)`, which
+  renders `nothing` until the feature has loaded.
+- Code that must run when a property is set (setters, form value) stays in
+  the core; a feature only needs to be ready before the next update.
+- `updateComplete` waits for pending loads, so tests need no changes.
+- `<name>/full.ts` imports the core and every feature synchronously with
+  `provideFeatures`, for server rendering and preloading.
+- A failed load warns in development mode (`setDevMode(true)`); the core
+  keeps working. Components without `static features` behave as before.
+- `pnpm size` counts only what an entry loads up front, not its features.

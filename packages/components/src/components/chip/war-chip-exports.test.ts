@@ -418,6 +418,7 @@ describe('CHIP-A08-F11 lazy loading and tree-shaking', () => {
       './dist/components/autocomplete/autocomplete-feature-*.js',
       './dist/features/*.js',
       './dist/locales/*.js',
+      './dist/components/*/locales/*.js',
     ]);
     const warChipSource = readRepoFile('./war-chip.ts');
     expect(warChipSource).not.toContain('./war-chip-group');

@@ -44,6 +44,8 @@ export function start(host: WarTextBox, event: AnimationEvent): void {
 export function render(host: WarTextBox) {
   return (host as unknown as TextBoxInternals).autofilled &&
     host.announceAutofill
-    ? html`<span class="hidden" role="status">${host.label} filled automatically</span>`
+    ? html`<span class="hidden" role="status"
+        >${host.label} filled automatically</span
+      >`
     : nothing;
 }

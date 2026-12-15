@@ -28,6 +28,10 @@ import {
   middleTruncateCheckboxLabel,
   pseudoCheckboxGroupText,
 } from './checkbox-group-locale.js';
+import { en as checkboxGroupEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox-group';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('checkbox-group', 'en', checkboxGroupEnglish);
 
 export interface WarCheckboxGroupOption {
   value?: unknown;

@@ -41,6 +41,10 @@ import {
   type WarTextBoxInputAdapter,
 } from './text-box-assist.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { en as textBoxEnglish } from '@warlockcode/warui-core/i18n/messages/text-box';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('text-box', 'en', textBoxEnglish);
 
 export interface WarTextBoxValueDetail {
   value: string;
@@ -273,23 +277,72 @@ export class WarTextBox extends WarElement {
   /** Loaded when one of their properties is set; `text-box/full` loads all. */
   static override features = {
     mask: {
-      props: ['mask', 'unmask', 'maskType', 'maskTokens', 'masks', 'formatOnBlur', 'parseOnFocus'],
+      props: [
+        'mask',
+        'unmask',
+        'maskType',
+        'maskTokens',
+        'masks',
+        'formatOnBlur',
+        'parseOnFocus',
+      ],
       load: () => import('./features/mask.js'),
     },
     paste: {
-      props: ['cleanPaste', 'pasteTransform', 'allowedChars', 'textCase', 'trim', 'unicodeForm', 'normalizeDigits'],
+      props: [
+        'cleanPaste',
+        'pasteTransform',
+        'allowedChars',
+        'textCase',
+        'trim',
+        'unicodeForm',
+        'normalizeDigits',
+      ],
       load: () => import('./features/paste.js'),
     },
     counter: {
-      props: ['counter', 'countMode', 'maxWords', 'counterFormatter', 'counterThreshold', 'localizedCounter', 'ignoreWhitespace'],
+      props: [
+        'counter',
+        'countMode',
+        'maxWords',
+        'counterFormatter',
+        'counterThreshold',
+        'localizedCounter',
+        'ignoreWhitespace',
+      ],
       load: () => import('./features/counter.js'),
     },
     multiline: {
-      props: ['multiline', 'rows', 'autoGrow', 'noShrink', 'minRows', 'maxRows', 'resize', 'resizeStep', 'wrap', 'wrapColumn', 'tabBehavior', 'tabSize', 'insertSpaces', 'enterBehavior', 'sizeToPlaceholder', 'cols'],
+      props: [
+        'multiline',
+        'rows',
+        'autoGrow',
+        'noShrink',
+        'minRows',
+        'maxRows',
+        'resize',
+        'resizeStep',
+        'wrap',
+        'wrapColumn',
+        'tabBehavior',
+        'tabSize',
+        'insertSpaces',
+        'enterBehavior',
+        'sizeToPlaceholder',
+        'cols',
+      ],
       load: () => import('./features/multiline.js'),
     },
     actions: {
-      props: ['clearable', 'revealable', 'copyable', 'searchable', 'actions', 'escapeClears', 'statusIcons'],
+      props: [
+        'clearable',
+        'revealable',
+        'copyable',
+        'searchable',
+        'actions',
+        'escapeClears',
+        'statusIcons',
+      ],
       load: () => import('./features/actions.js'),
     },
     suggestions: {
@@ -305,7 +358,13 @@ export class WarTextBox extends WarElement {
       load: () => import('./features/autofill.js'),
     },
     timing: {
-      props: ['debounceMs', 'throttleMs', 'noThrottleTrailing', 'coalesce', 'perfMarks'],
+      props: [
+        'debounceMs',
+        'throttleMs',
+        'noThrottleTrailing',
+        'coalesce',
+        'perfMarks',
+      ],
       load: () => import('./features/timing.js'),
     },
     testing: {
@@ -502,6 +561,8 @@ export class WarTextBox extends WarElement {
   private warnedSwitch = false;
   private warnedName = false;
   private reportedInvalid = false;
+  /** Autofocus waits for a textarea whose feature was still loading. */
+  private focusLater = false;
 
   constructor() {
     super();
@@ -807,7 +868,9 @@ export class WarTextBox extends WarElement {
   }
 
   get pending(): boolean {
-    return this.feature<typeof Validation>('validation')?.pending(this) ?? false;
+    return (
+      this.feature<typeof Validation>('validation')?.pending(this) ?? false
+    );
   }
 
   get validationState():
@@ -1449,6 +1512,10 @@ export class WarTextBox extends WarElement {
       if (changed.has('autoGrow') || changed.has('maxRows')) this.measure();
       else this.scheduleMeasure();
     }
+    if (this.focusLater && this.inputElement) {
+      this.focusLater = false;
+      this.inputElement.focus();
+    }
     const invalid = this.showsInvalid;
     if (invalid !== this.reportedInvalid) {
       this.reportedInvalid = invalid;
@@ -1506,7 +1573,8 @@ export class WarTextBox extends WarElement {
       this.emit<WarTextBoxValueDetail>('input', { value: this.adopted });
       this.adopted = undefined;
     }
-    if (this.autofocus) this.inputElement?.focus();
+    if (this.autofocus && this.inputElement) this.inputElement.focus();
+    else this.focusLater = this.autofocus;
   }
 
   private renderInput(

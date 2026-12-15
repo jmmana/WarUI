@@ -11,6 +11,8 @@ import {
   truncateTextAreaBidiMiddle,
   type WarTextAreaLocaleChangeDetail,
 } from './exports.js';
+// Spanish is an explicit import: the text-area texts in `es`.
+import './locales/es.js';
 
 registerWarTextArea();
 

@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 import { defineWarElement, WarElement } from '../index.js';
+import '../locales/es.js';
 import { LocalizeController } from './localize-controller.js';
 
 class LocaleFixture extends WarElement {

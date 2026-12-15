@@ -3,10 +3,17 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+<<<<<<< HEAD
 import type * as Group from './features/group.js';
 import type * as Persistence from './features/persistence.js';
 import type * as TriState from './features/tri-state.js';
 import type * as Feedback from './features/feedback.js';
+=======
+import { en as checkboxEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('checkbox', 'en', checkboxEnglish);
+>>>>>>> origin/weight/feature-loader
 
 export type WarCheckboxCause =
   'pointer' | 'keyboard' | 'programmatic' | 'reset';

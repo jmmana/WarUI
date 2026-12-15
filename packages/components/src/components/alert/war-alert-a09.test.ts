@@ -2,6 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { WarAlert, WarAlertAction } from './war-alert.js';
 import './war-alert.js';
 import { orderedActions } from './actions.js';
+// Spanish is an explicit import: the alert texts in `es`.
+import './locales/es.js';
 
 async function make(
   properties: Partial<WarAlert> = {},

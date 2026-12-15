@@ -14,6 +14,10 @@ import {
   type ProgressZone,
 } from './progress-model.js';
 import { progressBarStyles } from './progress-styles.js';
+import { en as progressBarEnglish } from '@warlockcode/warui-core/i18n/messages/progress-bar';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('progress-bar', 'en', progressBarEnglish);
 
 const finite = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;

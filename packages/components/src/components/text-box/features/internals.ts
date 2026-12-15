@@ -15,11 +15,7 @@ export interface TextBoxInternals {
   readonly blocked: boolean;
   readonly inputType: string;
   readonly localize: LocalizeController;
-  emit<T>(
-    name: string,
-    detail: T,
-    options?: { cancelable?: boolean },
-  ): boolean;
+  emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
   sync(): void;
   edit(input: HTMLInputElement): void;
   write(next: string): void;

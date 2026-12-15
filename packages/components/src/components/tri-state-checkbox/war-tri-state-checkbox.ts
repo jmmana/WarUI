@@ -3,6 +3,10 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { en as triStateCheckboxEnglish } from '@warlockcode/warui-core/i18n/messages/tri-state-checkbox';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tri-state-checkbox', 'en', triStateCheckboxEnglish);
 
 const defaultOrder = ['unchecked', 'indeterminate', 'checked'] as const;
 const ariaChecked = {

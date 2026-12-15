@@ -21,21 +21,24 @@ export type WarFeatures = Readonly<Record<string, WarFeature>>;
 type Host = HTMLElement & {
   requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
   renderRoot?: HTMLElement | DocumentFragment;
-  constructor: Function & {
-    features?: WarFeatures;
-    elementStyles?: unknown[];
-  };
 };
+
+interface FeatureClass {
+  features?: WarFeatures;
+  elementStyles?: unknown[];
+}
+
+const statics = (host: Host) => host.constructor as unknown as FeatureClass;
 
 const modules = new WeakMap<WarFeature, WarFeatureModule>();
 const loading = new Map<WarFeature, Promise<unknown>>();
 const touched = new WeakMap<Host, Set<string>>();
 /** A pristine instance per class: its values are the defaults. */
-const pristine = new WeakMap<Function, Record<string, unknown> | null>();
+const pristine = new WeakMap<object, Record<string, unknown> | null>();
 const live = new Set<Host>();
 
 const entries = (host: Host): [string, WarFeature][] =>
-  Object.entries(host.constructor.features ?? {});
+  Object.entries(statics(host).features ?? {});
 const declared = (host: Host): WarFeature[] =>
   entries(host).map(([, feature]) => feature);
 
@@ -78,7 +81,7 @@ export function flushFeatures(host: Host): void {
       .then(
         (module) => provideFeature(feature, module),
         (error: unknown) =>
-          devWarn(host.localName, `a feature failed to load: ${error}`),
+          devWarn(host.localName, `a feature failed to load: ${String(error)}`),
       )
       .finally(() => loading.delete(feature));
     loading.set(feature, run);
@@ -107,13 +110,18 @@ export function provideFeatures(
 ): void {
   for (const [name, module] of Object.entries(loaded)) {
     const feature = ctor.features?.[name];
-    if (feature) provideFeature(feature, module);
+    if (!feature) continue;
+    provideFeature(feature, module);
+    // Server rendering reads the class styles.
+    const styles = (module as WarFeatureModule).styles;
+    const own = (ctor as FeatureClass).elementStyles;
+    if (styles && own && !own.includes(styles)) own.push(styles);
   }
 }
 
 /** The loaded module of a feature, or undefined until it has loaded. */
 export function featureModule<T>(host: Host, name: string): T | undefined {
-  const feature = host.constructor.features?.[name];
+  const feature = statics(host).features?.[name];
   return (feature && modules.get(feature)) as T | undefined;
 }
 
@@ -149,14 +157,16 @@ export function trackFeatureHost(host: Host, connected: boolean): void {
  * SSR) and to the host's shadow root, unless that root was left unstyled.
  */
 export function adoptFeatureStyles(host: Host): void {
-  const own = host.constructor.elementStyles;
+  const own = statics(host).elementStyles;
   const root = host.renderRoot;
   for (const [name, feature] of entries(host)) {
     const styles = modules.get(feature)?.styles;
     if (!styles) continue;
     if (own && !own.includes(styles)) own.push(styles);
     const sheet = styles.styleSheet;
-    if (!(root instanceof ShadowRoot)) continue;
+    // Server rendering (connectedCallback opted in) has no shadow root class.
+    if (typeof ShadowRoot === 'undefined' || !(root instanceof ShadowRoot))
+      continue;
     if (sheet && root.adoptedStyleSheets.length) {
       if (!root.adoptedStyleSheets.includes(sheet))
         root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];

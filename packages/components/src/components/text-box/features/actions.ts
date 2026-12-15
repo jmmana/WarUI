@@ -63,7 +63,11 @@ async function copy(host: WarTextBox): Promise<void> {
 /** Clear, reveal and copy buttons, before the suffix text. */
 export function render(host: WarTextBox, where: 'start'): unknown;
 /** Search, custom action and status icon, after the suffix text. */
-export function render(host: WarTextBox, where: 'end', invalid: boolean): unknown;
+export function render(
+  host: WarTextBox,
+  where: 'end',
+  invalid: boolean,
+): unknown;
 export function render(
   host: WarTextBox,
   where: 'start' | 'end',
