@@ -28,7 +28,6 @@ import {
 import {
   booleanAttribute,
   defaultOnAttribute,
-  formatReadout,
   normalizeMax,
   normalizeTooltips,
   normalizeValue,
@@ -194,6 +193,13 @@ export class WarRating extends WarElement {
     hover: { state: true },
     reduced: { state: true },
     stamp: { state: true },
+  };
+
+  static override features = {
+    readout: {
+      props: ['showLabel', 'labelFormat'],
+      load: () => import('./features/readout.js'),
+    },
   };
 
   static override styles = [
@@ -1039,7 +1045,6 @@ export class WarRating extends WarElement {
       icons[
         enumOr(this.icon, ['star', 'heart', 'circle', 'thumb'] as const, 'star')
       ];
-    const tooltips = normalizeTooltips(this.tooltips);
     const named = this.groupName();
     const name = named || this.message('ratingField');
     if (!named && this.interactive) {
@@ -1081,19 +1086,7 @@ export class WarRating extends WarElement {
         >${glyph(false)}${glyph(true)}</span
       >`;
     });
-    const tooltip = tooltipFor(tooltips, shown);
     const direction = this.resolvedDirection;
-    const formatted = formatReadout(this.labelFormat, shown, max);
-    const caption = tooltip
-      ? html`<bdi dir="auto">${tooltip}</bdi>`
-      : formatted
-        ? html`<bdi dir="ltr">${formatted}</bdi>`
-        : html`<bdi dir="ltr"
-            >${this.message('ratingScore', {
-              value: this.num(shown),
-              max: this.num(max),
-            })}</bdi
-          >`;
     return html`<div
       class="base"
       part="base container"
@@ -1126,13 +1119,7 @@ export class WarRating extends WarElement {
     >
       <span class="items" part="group">${items}</span>
       <slot name="icon" @slotchange=${() => this.refreshIcon()}></slot>
-      ${
-        this.showLabel
-          ? html`<span class="label" part="label" aria-hidden="true"
-              >${caption}</span
-            >`
-          : nothing
-      }
+      ${this.renderFeature('readout', shown, max)}
     </div>`;
   }
 }

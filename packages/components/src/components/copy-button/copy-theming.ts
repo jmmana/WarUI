@@ -101,7 +101,8 @@ export const copyButtonTokens: readonly CopyButtonToken[] = [
   {
     name: '--war-copy-button-border',
     default: '',
-    description: 'Custom border colour; overrides the tone and appearance stroke.',
+    description:
+      'Custom border colour; overrides the tone and appearance stroke.',
   },
   {
     name: '--war-copy-button-border-width',
@@ -126,12 +127,14 @@ export const copyButtonTokens: readonly CopyButtonToken[] = [
   {
     name: '--war-copy-button-gap',
     default: 'var(--war-space-xs)',
-    description: 'Space between icon, label, hint and counter; density adjusts it.',
+    description:
+      'Space between icon, label, hint and counter; density adjusts it.',
   },
   {
     name: '--war-copy-button-min-block-size',
     default: 'var(--war-control-block-size)',
-    description: 'Minimum button block size; size and coarse pointers adjust it.',
+    description:
+      'Minimum button block size; size and coarse pointers adjust it.',
   },
   {
     name: '--war-copy-button-font-family',
@@ -151,7 +154,8 @@ export const copyButtonTokens: readonly CopyButtonToken[] = [
   {
     name: '--war-copy-button-numeric',
     default: 'tabular-nums',
-    description: 'Numeric figure style (`font-variant-numeric`) for counters and numbers.',
+    description:
+      'Numeric figure style (`font-variant-numeric`) for counters and numbers.',
   },
   {
     name: '--war-copy-button-shadow',
@@ -206,17 +210,20 @@ export const copyButtonTokens: readonly CopyButtonToken[] = [
   {
     name: '--war-copy-button-preview-color',
     default: 'currentColor',
-    description: 'Text colour of the copied preview; can bind to palette tokens.',
+    description:
+      'Text colour of the copied preview; can bind to palette tokens.',
   },
   {
     name: '--war-copy-button-status-accent',
     default: 'var(--war-color-primary)',
-    description: 'Accent colour for status indicators; can bind to palette tokens.',
+    description:
+      'Accent colour for status indicators; can bind to palette tokens.',
   },
   {
     name: '--war-copy-toast-background',
     default: 'var(--war-color-on-surface)',
-    description: 'Toast background (toasts live in the page, not the shadow root).',
+    description:
+      'Toast background (toasts live in the page, not the shadow root).',
   },
   {
     name: '--war-copy-toast-foreground',
@@ -252,7 +259,9 @@ export function nearestAncestor<T>(
   return undefined;
 }
 
-function parseResolvedTheme(value: string | null): ResolvedCopyTheme | undefined {
+function parseResolvedTheme(
+  value: string | null,
+): ResolvedCopyTheme | undefined {
   return value === 'light' || value === 'dark' || value === 'high-contrast'
     ? value
     : undefined;
@@ -402,9 +411,12 @@ export function paletteThemeTokens(
 ): Record<string, string> {
   const tokens = paletteTokens(palette, count);
   const scale = colorScale(palette, Math.max(count, 3));
-  if (scale[0]) tokens['--war-copy-button-status-accent'] = scale[scale.length - 1] ?? scale[0];
+  if (scale[0])
+    tokens['--war-copy-button-status-accent'] =
+      scale[scale.length - 1] ?? scale[0];
   if (scale[1] ?? scale[0])
-    tokens['--war-copy-button-preview-color'] = scale[Math.min(2, scale.length - 1)] ?? scale[0] ?? '';
+    tokens['--war-copy-button-preview-color'] =
+      scale[Math.min(2, scale.length - 1)] ?? scale[0] ?? '';
   return tokens;
 }
 
@@ -593,9 +605,16 @@ export class ThemeProvider {
       );
       const basePalette = parentTheme ? themes[parentTheme] : themes.light;
       for (const [k, v] of Object.entries(palette)) {
-        if (options.theme !== parentTheme && v !== basePalette[k as keyof typeof basePalette]) {
+        if (
+          options.theme !== parentTheme &&
+          v !== basePalette[k as keyof typeof basePalette]
+        ) {
           desired[`--war-color-${k}`] = v;
-        } else if (!parentTheme && options.theme !== 'light' && v !== basePalette[k as keyof typeof basePalette]) {
+        } else if (
+          !parentTheme &&
+          options.theme !== 'light' &&
+          v !== basePalette[k as keyof typeof basePalette]
+        ) {
           desired[`--war-color-${k}`] = v;
         }
       }

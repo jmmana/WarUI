@@ -6,7 +6,8 @@ import { enumOr } from '../../base/variants.js';
 export const FALLBACK_MODES = ['auto', 'selection', 'none'] as const;
 export type WarCopyFallback = (typeof FALLBACK_MODES)[number];
 
-export type WarCopyPermissionState = 'granted' | 'prompt' | 'denied' | 'unknown';
+export type WarCopyPermissionState =
+  'granted' | 'prompt' | 'denied' | 'unknown';
 
 export interface WarCopySupportStatus {
   /** True when at least one copy path (Clipboard API or enabled fallback) is available. */
@@ -187,7 +188,8 @@ export function parseShortcut(spec: string): ParsedShortcut | null {
       meta = true;
     else if (lower === 'alt' || lower === 'option') alt = true;
     else if (lower === 'shift') shift = true;
-    else if (keyPart !== undefined) return null; // more than one non-modifier key
+    else if (keyPart !== undefined)
+      return null; // more than one non-modifier key
     else keyPart = raw;
   }
 
@@ -256,7 +258,12 @@ const NON_TEXT_INPUT_TYPES = new Set([
   'submit',
 ]);
 
-const TYPING_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
+const TYPING_ROLES = new Set([
+  'textbox',
+  'searchbox',
+  'combobox',
+  'spinbutton',
+]);
 
 /** True when a keyboard event originated inside a text-entry control (Shadow DOM safe). */
 export function isTypingTarget(event: Event): boolean {

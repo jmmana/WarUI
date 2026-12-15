@@ -174,12 +174,8 @@ test('COPY-A07-F02: supports built-in translations, global/instance overrides an
 });
 
 test('COPY-A07-F03: formats numbers, compact counts, negative/large values and unknown locales safely', async () => {
-  expect(
-    formatCopyNumber(1234.5, { locale: 'de-DE' }),
-  ).toContain('1.234,5');
-  expect(
-    formatCopyNumber(-42.5, { locale: 'en-US' }),
-  ).toContain('42.5');
+  expect(formatCopyNumber(1234.5, { locale: 'de-DE' })).toContain('1.234,5');
+  expect(formatCopyNumber(-42.5, { locale: 'en-US' })).toContain('42.5');
   expect(
     formatCopyNumber(1_250_000, {
       locale: 'en-US',
@@ -187,9 +183,7 @@ test('COPY-A07-F03: formats numbers, compact counts, negative/large values and u
     }),
   ).toMatch(/1\.3M|1\.2M/);
   expect(formatCopyNumber(Number.NaN, { locale: 'en-US' })).toBe('');
-  expect(
-    formatCopyCount(1500, 999, { locale: 'en-US' }),
-  ).toBe('999+');
+  expect(formatCopyCount(1500, 999, { locale: 'en-US' })).toBe('999+');
   expect(
     formatCopyCount(1500, undefined, {
       locale: 'en-US',
@@ -315,10 +309,18 @@ test('COPY-A07-F07: formats and validates plural-aware messages across categorie
     },
   };
   expect(validateCopyMessage(plTemplate)).toEqual([]);
-  expect(validateCopyMessage({ type: 'plural', argument: '', variants: {} }).length).toBeGreaterThan(0);
-  expect(formatCopyMessage(plTemplate, 'pl-PL', { count: 1 })).toBe('1 element');
-  expect(formatCopyMessage(plTemplate, 'pl-PL', { count: 3 })).toBe('3 elementy');
-  expect(formatCopyMessage(plTemplate, 'pl-PL', { count: 5 })).toBe('5 elementów');
+  expect(
+    validateCopyMessage({ type: 'plural', argument: '', variants: {} }).length,
+  ).toBeGreaterThan(0);
+  expect(formatCopyMessage(plTemplate, 'pl-PL', { count: 1 })).toBe(
+    '1 element',
+  );
+  expect(formatCopyMessage(plTemplate, 'pl-PL', { count: 3 })).toBe(
+    '3 elementy',
+  );
+  expect(formatCopyMessage(plTemplate, 'pl-PL', { count: 5 })).toBe(
+    '5 elementów',
+  );
 
   const btn = await add((e) => {
     e.locale = 'en-US';
@@ -341,7 +343,9 @@ test('COPY-A07-F08: runtime locale switching preserves state, count and focus an
 
   const events: Array<{ locale: string; direction: string }> = [];
   btn.addEventListener('war-copy-button-locale-change', (ev) => {
-    events.push((ev as CustomEvent<{ locale: string; direction: string }>).detail);
+    events.push(
+      (ev as CustomEvent<{ locale: string; direction: string }>).detail,
+    );
   });
 
   base(btn).focus();
@@ -398,9 +402,9 @@ test('COPY-A07-F09: localizes currencies and measurement units with metric/imper
       unitSystem: 'imperial',
     }),
   ).toContain('68');
-  expect(
-    formatCopyQuantity(10, { locale: 'en-US', currency: 'BAD!' }),
-  ).toBe('10');
+  expect(formatCopyQuantity(10, { locale: 'en-US', currency: 'BAD!' })).toBe(
+    '10',
+  );
 });
 
 test('COPY-A07-F10: sorts items using locale-aware collator and abbreviates labels at grapheme boundaries', async () => {
@@ -413,7 +417,9 @@ test('COPY-A07-F10: sorts items using locale-aware collator and abbreviates labe
   expect(svSorted.indexOf('z')).toBeLessThan(svSorted.indexOf('ä'));
   expect(svSorted.indexOf('ä')).toBeLessThan(svSorted.indexOf('ö'));
 
-  expect(abbreviateCopyLabel('Internationalization', 8, 'en-US')).toBe('Interna…');
+  expect(abbreviateCopyLabel('Internationalization', 8, 'en-US')).toBe(
+    'Interna…',
+  );
   expect(abbreviateCopyLabel('👨‍👩‍👧‍👦ABC', 2, 'en-US')).toBe('👨‍👩‍👧‍👦…');
 
   const btn = await add((e) => {
@@ -424,7 +430,9 @@ test('COPY-A07-F10: sorts items using locale-aware collator and abbreviates labe
     e.abbreviate = 8;
   });
   expect(part(btn, 'label')?.textContent?.trim()).toBe('Interna…');
-  expect(part(btn, 'label')?.getAttribute('title')).toBe('Internationalization');
+  expect(part(btn, 'label')?.getAttribute('title')).toBe(
+    'Internationalization',
+  );
   expect(base(btn).getAttribute('aria-label')).toBe('Internationalization');
 
   const res = await btn.copy();
@@ -467,6 +475,8 @@ test('COPY-A07-F12: supports horizontal/vertical writing modes and lineHeight wi
   await btn.updateComplete;
   expect(base(btn).hasAttribute('style')).toBe(false);
 
-  expect(cssText()).toContain(":host([writing-mode='vertical-rl']) [part='base']");
+  expect(cssText()).toContain(
+    ":host([writing-mode='vertical-rl']) [part='base']",
+  );
   expect(cssText()).toContain('--war-copy-button-line-height');
 });

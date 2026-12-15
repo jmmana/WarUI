@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { WarBadge, flipAxes, parseOffset } from './war-badge.js';
+import { WarBadge } from './full.js';
+import { flipAxes, parseOffset } from './war-badge.js';
 
 async function add(
   attributes: Record<string, string> = {},

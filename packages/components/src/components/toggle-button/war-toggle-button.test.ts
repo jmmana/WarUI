@@ -4,6 +4,7 @@ import {
   WarToggleButton,
   type WarToggleChangeDetail,
 } from './war-toggle-button.js';
+import './full.js';
 
 async function add(
   setup: (el: WarToggleButton) => void = () => undefined,

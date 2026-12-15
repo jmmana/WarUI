@@ -102,8 +102,18 @@ export const buttonStyles: CSSResult = css`
     cursor: pointer;
     /* Compositor-only: transform and opacity (colour changes are instant). */
     transition:
-      transform var(--war-button-transition-duration, var(--war-duration-fast, 120ms)) var(--war-button-transition-easing, var(--war-easing-standard, ease-in-out)),
-      opacity var(--war-button-transition-duration, var(--war-duration-fast, 120ms)) var(--war-button-transition-easing, var(--war-easing-standard, ease-in-out));
+      transform
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      opacity
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        );
   }
 
   [part='base']::before {
@@ -537,31 +547,6 @@ export const buttonStyles: CSSResult = css`
     pointer-events: auto;
   }
 
-  /* Truncation tooltip */
-  [part='tooltip'] {
-    position: absolute;
-    inset-block-end: calc(100% + var(--war-space-xs));
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-    z-index: var(--war-z-tooltip, 300);
-    max-inline-size: min(20rem, 80vw);
-    padding-block: var(--war-space-2xs);
-    padding-inline: var(--war-space-sm);
-    border-radius: var(--war-radius-sm);
-    background-color: var(--war-color-on-surface);
-    color: var(--war-color-surface);
-    font-size: var(--war-font-size-xs);
-    font-weight: var(--war-font-weight-normal);
-    line-height: var(--war-line-height-normal);
-    white-space: normal;
-    pointer-events: none;
-    box-shadow: var(--war-elevation-sm);
-  }
-
-  [part='tooltip'][hidden] {
-    display: none;
-  }
-
   /* Intent token sets */
   [part='base'][data-intent='primary'] {
     --_btn-color: var(--war-color-primary);
@@ -947,70 +932,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-fg: var(--war-color-surface);
   }
 
-  /* Dashed add-action modifier (outlined & ghost) */
-  [part='base'][data-dashed] {
-    border-style: dashed;
-    --_btn-fg: color-mix(
-      in srgb,
-      var(--_btn-color) 75%,
-      var(--war-color-on-surface)
-    );
-    --_btn-border: var(--war-color-border);
-  }
-
-  [part='base'][data-dashed][data-inverse] {
-    --_btn-fg: color-mix(in srgb, var(--war-color-surface) 85%, transparent);
-    --_btn-border: color-mix(
-      in srgb,
-      var(--war-color-surface) 65%,
-      transparent
-    );
-  }
-
-  [part='base'][data-dashed]:hover:not([aria-disabled='true']),
-  [part='base'][data-dashed][data-forced-state='hover'] {
-    --_btn-fg: var(--_btn-color);
-    --_btn-border: var(--_btn-color);
-  }
-
-  [part='base'][data-dashed][data-inverse]:hover:not([aria-disabled='true']),
-  [part='base'][data-dashed][data-inverse][data-forced-state='hover'] {
-    --_btn-fg: var(--war-color-surface);
-    --_btn-border: var(--war-color-surface);
-  }
-
-  /* Call-to-action (CTA) modifier & subtle finite attention effect */
-  [part='base'][data-cta] {
-    min-block-size: max(
-      24px,
-      var(
-        --war-button-cta-min-height,
-        calc(var(--war-control-block-size) + var(--war-space-sm))
-      )
-    );
-    padding-inline: var(
-      --war-button-cta-padding-inline,
-      calc(var(--war-control-padding-inline) + var(--war-space-sm))
-    );
-    font-size: var(--war-button-cta-font-size, var(--war-font-size-lg));
-    font-weight: var(--war-button-cta-font-weight, 700);
-    letter-spacing: 0.01em;
-  }
-
-  [part='base'][data-attention] {
-    animation: war-button-attention 1.2s ease-in-out 2;
-  }
-
-  @keyframes war-button-attention {
-    0%,
-    100% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.03);
-    }
-  }
-
   :host([motion='reduce']) *,
   :host([motion='reduce']) *::before,
   :host([motion='reduce']) *::after {
@@ -1027,36 +948,6 @@ export const buttonStyles: CSSResult = css`
     [part='base'][data-attention] {
       animation: none;
     }
-  }
-
-  :host([data-reduced-motion]) [part='base'][data-attention] {
-    animation: none;
-  }
-
-  /* Pressed / selected toggle visuals with non-color indicator */
-  [part='base'][aria-pressed='true'] {
-    box-shadow:
-      inset 0 0 0 2px var(--war-button-pressed-indicator, currentColor),
-      var(--war-button-shadow, var(--_btn-shadow, none));
-  }
-
-  [part='base'][aria-pressed='true'][data-variant='ghost'],
-  [part='base'][aria-pressed='true'][data-variant='outlined'] {
-    --_btn-bg: var(--war-button-pressed-background, var(--_btn-soft-bg));
-    --_btn-fg: var(--war-button-pressed-foreground, var(--_btn-soft-fg));
-    --_btn-border: var(--war-button-pressed-border, var(--_btn-color));
-  }
-
-  [part='base'][aria-pressed='true'][data-variant='tonal'] {
-    --_btn-bg: var(--war-button-pressed-background, var(--_btn-color));
-    --_btn-fg: var(--war-button-pressed-foreground, var(--_btn-on));
-  }
-
-  [part='base'][aria-pressed='true'][data-variant='solid'],
-  [part='base'][aria-pressed='true'][data-variant='gradient'] {
-    box-shadow:
-      0 0 0 2px var(--war-color-surface),
-      0 0 0 4px var(--war-button-pressed-border, var(--_btn-color));
   }
 
   /* Disabled & busy states */

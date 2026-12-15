@@ -120,6 +120,15 @@ export class WarDropdownButton extends WarSplitButton {
     announcement: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `dropdown-button/full` loads all. */
+  static override features = {
+    ...WarSplitButton.features,
+    touch: {
+      props: ['touchTargets'],
+      load: () => import('./features/touch.js'),
+    },
+  };
+
   static override styles: CSSResultGroup = [
     WarSplitButton.styles,
     dropdownButtonStyles,

@@ -36,7 +36,9 @@ afterEach(() => {
   vi.useRealTimers();
   WarUIConfig.reset();
   document.body.replaceChildren();
-  document.head.querySelectorAll('style[data-war-sheet]').forEach((s) => s.remove());
+  document.head
+    .querySelectorAll('style[data-war-sheet]')
+    .forEach((s) => s.remove());
   document.adoptedStyleSheets = [];
   document.documentElement.removeAttribute('data-war-theme');
   document.documentElement.removeAttribute('data-theme');
@@ -94,7 +96,10 @@ test('COPY-A06-F01: documented --war-copy-* tokens exist with base-token default
     expect(styles).toContain(expected);
   }
   // Component rules (beyond the base palette definitions) only use --war-* tokens.
-  const withoutThemePalettes = styles.replace(/--(?:_war-cb|war-color)-[a-z-]+:\s*[^;]+;/g, '');
+  const withoutThemePalettes = styles.replace(
+    /--(?:_war-cb|war-color)-[a-z-]+:\s*[^;]+;/g,
+    '',
+  );
   expect(withoutThemePalettes).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   expect(withoutThemePalettes).not.toMatch(/\brgba?\(|\bhsla?\(/i);
 });
@@ -164,8 +169,12 @@ test('COPY-A06-F02: all built-in themes meet contrast requirements and styles ha
 
 test('COPY-A06-F03: high-contrast doubles border and focus width, adds pattern cues and ignores system mode', async () => {
   const styles = css().replace(/\s+/g, ' ');
-  expect(styles).toContain('--war-copy-button-border-width: calc(var(--war-border-width, 1px) * 2)');
-  expect(styles).toContain('--war-focus-ring-width: calc(var(--war-focus-width, 2px) * 2)');
+  expect(styles).toContain(
+    '--war-copy-button-border-width: calc(var(--war-border-width, 1px) * 2)',
+  );
+  expect(styles).toContain(
+    '--war-focus-ring-width: calc(var(--war-focus-width, 2px) * 2)',
+  );
   expect(styles).toContain('repeating-linear-gradient');
 
   const region = document.createElement('div');
@@ -234,7 +243,18 @@ test('COPY-A06-F05: documented parts are exposed and focus ring styles remain in
     hdr.textContent = 'Snippet';
     e.append(hdr);
   });
-  for (const name of ['base', 'header', 'start', 'copy-icon', 'label', 'hint', 'end', 'reason', 'empty', 'status']) {
+  for (const name of [
+    'base',
+    'header',
+    'start',
+    'copy-icon',
+    'label',
+    'hint',
+    'end',
+    'reason',
+    'empty',
+    'status',
+  ]) {
     expect(part(el, name)).not.toBeNull();
   }
   const styles = css().replace(/\s+/g, ' ');
@@ -292,7 +312,9 @@ test('COPY-A06-F07: createCopyButtonTheme builds plain tokens, checks contrast a
   expect(built.ok).toBe(true);
   expect(built.tokens['--war-color-primary']).toBe(brandColor);
   expect(built.tokens['--war-copy-button-radius']).toBe('0.25rem');
-  expect(built.tokens['--war-copy-button-font-family']).toBe('Inter, sans-serif');
+  expect(built.tokens['--war-copy-button-font-family']).toBe(
+    'Inter, sans-serif',
+  );
   expect(built.css('.brand')).toContain(`--war-color-primary: ${brandColor};`);
 
   const lowContrast = createTheme({ color: hex('ffff99') });
@@ -316,7 +338,11 @@ test('COPY-A06-F08: sequential, diverging, categorical and custom palettes gener
 
   const scale = colorScale('blues', 5);
   expect(scale).toHaveLength(5);
-  const custom = definePalette('categorical', [hex('112233'), hex('445566')], true);
+  const custom = definePalette(
+    'categorical',
+    [hex('112233'), hex('445566')],
+    true,
+  );
   const tokens = paletteThemeTokens(custom, 3);
   expect(tokens['--war-palette-1']).toBe(hex('112233'));
   expect(tokens['--war-palette-3']).toBe(hex('112233'));
@@ -392,7 +418,9 @@ test('COPY-A06-F10: header, tooltip and empty slots replace defaults while prese
   base(custom).dispatchEvent(new Event('focus'));
   await custom.updateComplete;
   expect(part(custom, 'tooltip')?.getAttribute('role')).toBe('tooltip');
-  expect(custom.querySelector('[slot="tooltip"]')?.textContent).toBe('Custom tip');
+  expect(custom.querySelector('[slot="tooltip"]')?.textContent).toBe(
+    'Custom tip',
+  );
 });
 
 // ---- F11: Scoped theming and inheritance --------------------------------
@@ -419,7 +447,9 @@ test('COPY-A06-F11: nearest data-theme wins, ThemeProvider writes changed tokens
 
   // Portalled toast inherits from owner
   await nested.copy();
-  const toastEl = document.querySelector('#war-copy-toasts-top .war-copy-toast') as HTMLElement;
+  const toastEl = document.querySelector(
+    '#war-copy-toasts-top .war-copy-toast',
+  ) as HTMLElement;
   expect(toastEl).not.toBeNull();
   expect(toastEl.getAttribute('data-theme')).toBe('light');
 
@@ -464,7 +494,9 @@ test('COPY-A06-F12: exportTokens outputs all tokens + contrast data and nonce sh
   await el.copy();
   expect(el.hasAttribute('style')).toBe(false);
   expect(el.shadowRoot?.innerHTML).not.toMatch(/\sstyle=/);
-  const toastEl = document.querySelector('#war-copy-toasts-bottom .war-copy-toast') as HTMLElement;
+  const toastEl = document.querySelector(
+    '#war-copy-toasts-bottom .war-copy-toast',
+  ) as HTMLElement;
   expect(toastEl.hasAttribute('style')).toBe(false);
 
   // Legacy fallback without adoptedStyleSheets uses <style nonce="...">

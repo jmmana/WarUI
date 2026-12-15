@@ -165,6 +165,14 @@ let ids = 0;
 export class WarResultPage extends WarElement {
   static override styles = [WarElement.styles, resultPageStyles];
 
+  /** Loaded when one of their properties is set; `result-page/full` loads all. */
+  static override features = {
+    details: {
+      props: ['details', 'detailsLabel', 'detailsExpanded'],
+      load: () => import('./features/details.js'),
+    },
+  };
+
   static override properties = {
     status: { type: String, reflect: true },
     preset: { type: String, reflect: true },
@@ -703,30 +711,7 @@ export class WarResultPage extends WarElement {
           )}
           <slot name="actions"></slot>
         </div>
-        ${
-          details
-            ? html`<button
-                  type="button"
-                  class="details-toggle"
-                  part="details-toggle"
-                  data-war-details-toggle
-                  aria-expanded=${this.detailsExpanded ? 'true' : 'false'}
-                  aria-controls=${`${this.uid}-details`}
-                  @click=${() => this.toggleDetails()}
-                >
-                  ${this.detailsLabel || strings.details}
-                </button>
-                <pre
-                  class="details"
-                  part="details"
-                  id=${`${this.uid}-details`}
-                  dir="ltr"
-                  tabindex="0"
-                  ?hidden=${!this.detailsExpanded}
-                >
-${details}</pre>`
-            : nothing
-        }
+        ${this.renderFeature('details', details, this.uid, strings.details)}
       </div>
       <span class="sr" role="status">${this.copied ? strings.copied : ''}</span>
     </section>`;

@@ -1733,52 +1733,8 @@ export class WarAvatar extends WarElement {
   /** Exports a canvas rendering of the avatar at the requested pixel size. */
   async toImage(size = 96): Promise<Blob> {
     const dimension = clamp(Number(size), 16, 1024, 96);
-    const canvas = this.ownerDocument.createElement('canvas');
-    canvas.width = dimension;
-    canvas.height = dimension;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas rendering is unavailable');
-    const frame = this.shadowRoot?.querySelector<HTMLElement>('[part~="frame"]');
-    const face = this.shadowRoot?.querySelector<HTMLElement>('[part~="base"]');
-    const computed = this.ownerDocument.defaultView?.getComputedStyle(face ?? frame ?? this);
-    if (this.shape === 'circle') {
-      context.beginPath();
-      context.arc(dimension / 2, dimension / 2, dimension / 2, 0, Math.PI * 2);
-      context.clip();
-    } else if (this.shape === 'rounded' && typeof context.roundRect === 'function') {
-      context.beginPath();
-      context.roundRect(0, 0, dimension, dimension, dimension * 0.18);
-      context.clip();
-    }
-    const image = this.shadowRoot?.querySelector<HTMLImageElement>('[part~="image"]');
-    if (image?.complete && image.naturalWidth > 0) {
-      context.drawImage(image, 0, 0, dimension, dimension);
-    } else {
-      const initials = this.shadowRoot?.querySelector<HTMLElement>('[part~="initials"]')?.textContent?.trim();
-      context.fillStyle = computed?.backgroundColor || 'Canvas';
-      context.fillRect(0, 0, dimension, dimension);
-      if (initials) {
-        context.fillStyle = computed?.color || 'CanvasText';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `600 ${Math.round(dimension * 0.38)}px sans-serif`;
-        context.fillText(initials, dimension / 2, dimension / 2);
-      }
-    }
-    if (this.ring) {
-      context.beginPath();
-      context.arc(dimension / 2, dimension / 2, dimension / 2 - 1, 0, Math.PI * 2);
-      context.strokeStyle = computed?.borderTopColor || 'currentColor';
-      context.lineWidth = Math.max(1, dimension * 0.04);
-      context.stroke();
-    }
-    return await new Promise<Blob>((resolve, reject) => {
-      try {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Avatar image export failed')));
-      } catch (error) {
-        reject(error instanceof Error ? error : new Error('Avatar image export failed'));
-      }
-    });
+    const { renderImage } = await import('./features/to-image.js');
+    return renderImage(this, dimension);
   }
 
   private snapshot(): Snapshot {

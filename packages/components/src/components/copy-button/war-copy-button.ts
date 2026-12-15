@@ -63,15 +63,12 @@ import {
 import {
   TOAST_POSITIONS,
   previewText,
-  showToast,
   type WarCopyToastPosition,
 } from './copy-feedback.js';
 import {
   TOOLTIP_PLACEMENTS,
-  adaptFieldPadding,
   flipPlacement,
   oppositePlacement,
-  watchParentActivity,
   type WarCopyTooltipPlacement,
 } from './copy-layout.js';
 import {
@@ -159,6 +156,9 @@ import { en as copyButtonEnglish } from '@warlockcode/warui-core/i18n/messages/c
 import { registerMessages } from '../../base/messages.js';
 
 registerMessages('copy-button', 'en', copyButtonEnglish);
+
+import type * as Adorn from './features/adorn.js';
+import type * as Toast from './features/toast.js';
 
 const copyButtonMessages = new Messages();
 
@@ -805,6 +805,18 @@ function ghostRules(): string {
  * @cssprop --war-copy-button-animation-duration - Length of the pulse/draw animation.
  */
 export class WarCopyButton extends WarElement {
+  /** Loaded when one of their properties is set; `copy-button/full` loads all. */
+  static override features = {
+    toast: {
+      props: ['toast'],
+      load: () => import('./features/toast.js'),
+    },
+    adorn: {
+      props: ['overlay', 'revealOnHover', 'adornment', 'for'],
+      load: () => import('./features/adorn.js'),
+    },
+  };
+
   /** Enable development-time accessibility warnings (e.g. missing label). */
   static development = false;
 
@@ -1016,7 +1028,11 @@ export class WarCopyButton extends WarElement {
     },
     bidi: { reflect: true },
     abbreviate: { type: Number, reflect: true },
-    truncateMiddle: { type: Number, attribute: 'truncate-middle', reflect: true },
+    truncateMiddle: {
+      type: Number,
+      attribute: 'truncate-middle',
+      reflect: true,
+    },
     pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
     writingMode: { attribute: 'writing-mode', reflect: true },
     lineHeight: { attribute: 'line-height', reflect: true },
@@ -1036,9 +1052,18 @@ export class WarCopyButton extends WarElement {
       ${unsafeCSS(buildCopyThemeCss())}
       :host {
         display: inline-block;
-        --war-copy-button-fill: var(--war-color-primary, var(--_war-cb-primary));
-        --war-copy-button-text: var(--war-color-on-primary, var(--_war-cb-on-primary));
-        --war-copy-button-stroke: var(--war-color-primary, var(--_war-cb-primary));
+        --war-copy-button-fill: var(
+          --war-color-primary,
+          var(--_war-cb-primary)
+        );
+        --war-copy-button-text: var(
+          --war-color-on-primary,
+          var(--_war-cb-on-primary)
+        );
+        --war-copy-button-stroke: var(
+          --war-color-primary,
+          var(--_war-cb-primary)
+        );
         font-family: var(--war-copy-button-font-family, var(--war-font-family));
         font-variant-numeric: var(--war-copy-button-numeric, tabular-nums);
       }
@@ -1055,16 +1080,22 @@ export class WarCopyButton extends WarElement {
           --war-copy-button-padding-inline,
           var(--war-control-padding-inline)
         );
-        padding-block: var(--war-copy-button-padding-block, var(--war-space-xs));
-        border: var(--war-copy-button-border-width, var(--war-border-width)) solid
-          var(--war-copy-button-border, var(--war-copy-button-stroke));
+        padding-block: var(
+          --war-copy-button-padding-block,
+          var(--war-space-xs)
+        );
+        border: var(--war-copy-button-border-width, var(--war-border-width))
+          solid var(--war-copy-button-border, var(--war-copy-button-stroke));
         border-radius: var(--war-copy-button-radius, var(--war-radius-md));
         background: var(
           --war-copy-button-background,
           var(--war-copy-button-fill)
         );
         color: var(--war-copy-button-foreground, var(--war-copy-button-text));
-        box-shadow: var(--war-copy-button-shadow, var(--war-elevation-none, none));
+        box-shadow: var(
+          --war-copy-button-shadow,
+          var(--war-elevation-none, none)
+        );
         font-family: var(--war-copy-button-font-family, inherit);
         font-size: var(--war-copy-button-font-size, inherit);
         font-weight: var(
@@ -1118,7 +1149,10 @@ export class WarCopyButton extends WarElement {
         padding-inline: var(--war-space-xs);
       }
       :host([size='xs']) [part='base'] {
-        font-size: var(--war-copy-button-font-size, var(--war-font-size-xs, 0.75rem));
+        font-size: var(
+          --war-copy-button-font-size,
+          var(--war-font-size-xs, 0.75rem)
+        );
         min-block-size: calc(var(--war-control-block-size) * 0.75);
         padding-inline: var(--war-space-xs);
       }
@@ -1132,7 +1166,10 @@ export class WarCopyButton extends WarElement {
         );
       }
       :host([size='xl']) [part='base'] {
-        font-size: var(--war-copy-button-font-size, var(--war-font-size-xl, 1.25rem));
+        font-size: var(
+          --war-copy-button-font-size,
+          var(--war-font-size-xl, 1.25rem)
+        );
         min-block-size: calc(
           var(--war-control-block-size) + var(--war-space-md, 1rem)
         );
@@ -1205,7 +1242,8 @@ export class WarCopyButton extends WarElement {
           var(--war-color-border, var(--_war-cb-border))
         );
       }
-      :host([data-war-theme='high-contrast'][data-state~='error']) [part='base'],
+      :host([data-war-theme='high-contrast'][data-state~='error'])
+        [part='base'],
       :host([data-war-theme='high-contrast'][tone='danger']) [part='base'],
       :host([data-war-theme='high-contrast'][tone='warning']) [part='base'],
       :host(:state(theme-high-contrast)[data-state~='error']) [part='base'] {
@@ -1495,7 +1533,10 @@ export class WarCopyButton extends WarElement {
         display: block;
         box-sizing: border-box;
         padding: var(--war-space-xs) var(--war-space-sm);
-        border-radius: var(--war-copy-button-tooltip-radius, var(--war-radius-md));
+        border-radius: var(
+          --war-copy-button-tooltip-radius,
+          var(--war-radius-md)
+        );
         background: var(
           --war-copy-button-tooltip-background,
           var(--war-color-on-surface, var(--_war-cb-on-surface))
@@ -1587,7 +1628,8 @@ export class WarCopyButton extends WarElement {
       [part='confirm-cancel'],
       [part='confirm-accept'] {
         padding: var(--war-space-xs) var(--war-space-sm);
-        border: var(--war-border-width) solid var(--war-color-border, currentColor);
+        border: var(--war-border-width) solid
+          var(--war-color-border, currentColor);
         border-radius: var(--war-radius-sm, var(--war-radius-md));
         font: inherit;
         cursor: pointer;
@@ -1685,13 +1727,17 @@ export class WarCopyButton extends WarElement {
         margin-block-start: var(--war-space-2xs, 0.125rem);
       }
       :host([invalid]) [part='base'] {
-        border-color: var(--war-color-error, var(--war-color-danger, currentColor));
+        border-color: var(
+          --war-color-error,
+          var(--war-color-danger, currentColor)
+        );
       }
       [part='diagnostics'] {
         display: block;
         margin-block-start: var(--war-space-xs);
         padding: var(--war-space-xs) var(--war-space-sm);
-        border: var(--war-border-width) solid var(--war-color-border, currentColor);
+        border: var(--war-border-width) solid
+          var(--war-color-border, currentColor);
         border-radius: var(--war-radius-md);
         background: var(--war-color-surface);
         color: var(--war-color-on-surface);
@@ -1842,7 +1888,8 @@ export class WarCopyButton extends WarElement {
   declare touchTargets: boolean;
   declare itemPosition: number | undefined;
   declare itemCount: number | undefined;
-  declare itemRole: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
+  declare itemRole:
+    'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
   declare forcedPreview: boolean;
   declare private tooltipOpen: boolean;
   declare locale: string | undefined;
@@ -2311,14 +2358,14 @@ export class WarCopyButton extends WarElement {
     if (this.partial) return 'partial';
     const hasAltSource = Boolean(
       this.for ||
-        this.getValue ||
-        this.url ||
-        this.currentUrl ||
-        this.copySelection ||
-        this.html ||
-        this.image ||
-        (this.values && this.values.length > 0) ||
-        (this.rows && this.rows.length > 0),
+      this.getValue ||
+      this.url ||
+      this.currentUrl ||
+      this.copySelection ||
+      this.html ||
+      this.image ||
+      (this.values && this.values.length > 0) ||
+      (this.rows && this.rows.length > 0),
     );
     if (check.empty && !hasAltSource) return 'empty';
     return 'ready';
@@ -2579,7 +2626,9 @@ export class WarCopyButton extends WarElement {
           onVisible(Boolean(entries[0]?.isIntersecting));
         });
         obs.observe(this);
-        this.stopIntersectionWatch = this.resources.track(() => obs.disconnect());
+        this.stopIntersectionWatch = this.resources.track(() =>
+          obs.disconnect(),
+        );
       } else {
         this.partsVisible = true;
       }
@@ -2720,11 +2769,11 @@ export class WarCopyButton extends WarElement {
     const iframe = isInIframe(win);
     const clipboardApi = Boolean(
       this.clipboard ||
-        (secureContext && typeof win?.navigator?.clipboard?.writeText === 'function'),
+      (secureContext &&
+        typeof win?.navigator?.clipboard?.writeText === 'function'),
     );
     const fallbackAllowed = !this.noFallback && this.fallback !== 'none';
-    const fallback =
-      fallbackAllowed && typeof doc?.execCommand === 'function';
+    const fallback = fallbackAllowed && typeof doc?.execCommand === 'function';
     const permission: WarCopyPermissionState = this.clipboard
       ? 'granted'
       : this.permissionState;
@@ -2807,8 +2856,9 @@ export class WarCopyButton extends WarElement {
 
   private get isMacPlatform(): boolean {
     const nav = this.ownerDocument?.defaultView?.navigator;
-    const uaData = (nav as { userAgentData?: { platform?: string } } | undefined)
-      ?.userAgentData;
+    const uaData = (
+      nav as { userAgentData?: { platform?: string } } | undefined
+    )?.userAgentData;
     const platform = uaData?.platform ?? nav?.platform ?? nav?.userAgent ?? '';
     return /mac|iphone|ipad|ipod/i.test(platform);
   }
@@ -3137,7 +3187,9 @@ export class WarCopyButton extends WarElement {
   }
 
   /** Registers per-instance message overrides, returning any rejected invalid templates. */
-  setMessages(catalog: Readonly<Record<string, unknown>>): Record<string, string[]> {
+  setMessages(
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
     const accepted: Record<string, unknown> = { ...this.messages };
     const rejected: Record<string, string[]> = {};
     for (const [key, entry] of Object.entries(catalog)) {
@@ -3327,7 +3379,9 @@ export class WarCopyButton extends WarElement {
     this.stopWatching = undefined;
     this.parentActive = false;
     if (this.overlay || this.revealOnHover)
-      this.stopWatching = watchParentActivity(this, (active) => {
+      this.stopWatching = this.feature<typeof Adorn>(
+        'adorn',
+      )?.watchParentActivity(this, (active) => {
         this.parentActive = active;
       });
   }
@@ -3340,7 +3394,9 @@ export class WarCopyButton extends WarElement {
     try {
       const field = this.resolve(this.for);
       if (field instanceof HTMLElement)
-        this.stopAdorning = adaptFieldPadding(this, field);
+        this.stopAdorning = this.feature<typeof Adorn>(
+          'adorn',
+        )?.adaptFieldPadding(this, field);
     } catch {
       // unresolved target: copying reports it, the layout just stays as is
     }
@@ -3469,11 +3525,13 @@ export class WarCopyButton extends WarElement {
     }
     const step = directionStep(event.key, this.resolvedDirection);
     if (!step) return;
-    const container = this.parentElement?.closest('[role="toolbar"],[role="group"]');
-    if (!container) return;
-    const peers = [...container.querySelectorAll<WarCopyButton>('war-copy-button')].filter(
-      (item) => !item.disabled,
+    const container = this.parentElement?.closest(
+      '[role="toolbar"],[role="group"]',
     );
+    if (!container) return;
+    const peers = [
+      ...container.querySelectorAll<WarCopyButton>('war-copy-button'),
+    ].filter((item) => !item.disabled);
     const index = peers.indexOf(this);
     if (index === -1 || peers.length < 2) return;
     event.preventDefault();
@@ -3741,11 +3799,12 @@ export class WarCopyButton extends WarElement {
   private current: WarCopyState = 'idle';
   private internals: ElementInternals | undefined;
   private manualDetail:
-    {
-      detail: WarCopySuccessDetail;
-      source: WarCopySource;
-      realText: string;
-    } | undefined;
+    | {
+        detail: WarCopySuccessDetail;
+        source: WarCopySource;
+        realText: string;
+      }
+    | undefined;
   private promptFocus = false;
   private userInitiated = false;
   private gesture = false;
@@ -3935,9 +3994,11 @@ export class WarCopyButton extends WarElement {
     return this.startCopy(itemOverride);
   }
 
-  private startCopy(
-    itemOverride?: { item: WarCopyItem; key: string; index: number },
-  ): Promise<WarCopyResult> {
+  private startCopy(itemOverride?: {
+    item: WarCopyItem;
+    key: string;
+    index: number;
+  }): Promise<WarCopyResult> {
     if (this.pending) return this.pending;
     this.disconnectedDuringWork = false;
     this.gesture = this.userInitiated;
@@ -3961,7 +4022,9 @@ export class WarCopyButton extends WarElement {
   }
 
   private isSensitiveFor(item?: WarCopyItem): boolean {
-    return Boolean(item?.sensitive || item?.mask || this.mask || this.isSensitive());
+    return Boolean(
+      item?.sensitive || item?.mask || this.mask || this.isSensitive(),
+    );
   }
 
   private activeFormat(item?: WarCopyItem): WarCopyFormat {
@@ -3970,9 +4033,11 @@ export class WarCopyButton extends WarElement {
       : this.format;
   }
 
-  private run(
-    itemOverride?: { item: WarCopyItem; key: string; index: number },
-  ): Promise<WarCopyResult> {
+  private run(itemOverride?: {
+    item: WarCopyItem;
+    key: string;
+    index: number;
+  }): Promise<WarCopyResult> {
     const confirmOpt = this.confirm;
     if (typeof confirmOpt === 'function') {
       const fmt = this.activeFormat(itemOverride?.item);
@@ -4092,9 +4157,11 @@ export class WarCopyButton extends WarElement {
     return this.executePlanAndWrite(itemOverride);
   }
 
-  private executePlanAndWrite(
-    itemOverride?: { item: WarCopyItem; key: string; index: number },
-  ): Promise<WarCopyResult> {
+  private executePlanAndWrite(itemOverride?: {
+    item: WarCopyItem;
+    key: string;
+    index: number;
+  }): Promise<WarCopyResult> {
     let plan: Plan;
     try {
       plan = this.plan(itemOverride?.item);
@@ -4135,9 +4202,7 @@ export class WarCopyButton extends WarElement {
                   throw new CopyFailure('canceled');
                 return this.dispatchAndWrite(nextPlan, fmt, itemOverride);
               })
-              .catch((error: unknown) =>
-                this.fail(error, plan, itemOverride),
-              );
+              .catch((error: unknown) => this.fail(error, plan, itemOverride));
           }
           plan = hookOut;
         }
@@ -4181,10 +4246,7 @@ export class WarCopyButton extends WarElement {
             beforeEvent.value !== resolvedText
               ? beforeEvent.value
               : beforeEvent.text;
-          if (
-            eventText !== resolvedText ||
-            beforeEvent.html !== resolvedHtml
-          ) {
+          if (eventText !== resolvedText || beforeEvent.html !== resolvedHtml) {
             syncPlan = this.applyHookOverride(
               syncPlan,
               eventText,
@@ -4241,10 +4303,7 @@ export class WarCopyButton extends WarElement {
     };
   }
 
-  private invokeBeforeCopy(
-    plan: Plan,
-    fmt: WarCopyFormat,
-  ): Later<Plan> {
+  private invokeBeforeCopy(plan: Plan, fmt: WarCopyFormat): Later<Plan> {
     const hook = this.beforeCopy;
     if (typeof hook !== 'function') return plan;
     const currentText = typeof plan.text === 'string' ? plan.text : '';
@@ -4326,8 +4385,7 @@ export class WarCopyButton extends WarElement {
     try {
       const maskCfg = this.activeMask(itemOverride?.item);
       const isMasked = Boolean(maskCfg);
-      const rawSyncText =
-        typeof plan.text === 'string' ? plan.text : undefined;
+      const rawSyncText = typeof plan.text === 'string' ? plan.text : undefined;
       const reportedSyncText =
         rawSyncText !== undefined
           ? isMasked
@@ -4344,7 +4402,10 @@ export class WarCopyButton extends WarElement {
         language: this.language,
         masked: isMasked,
         ...(itemOverride
-          ? { itemId: itemOverride.item.id ?? itemOverride.key, itemIndex: itemOverride.index }
+          ? {
+              itemId: itemOverride.item.id ?? itemOverride.key,
+              itemIndex: itemOverride.index,
+            }
           : {}),
       };
       if (!this.recordAndEmit('copy', detail, { cancelable: true }))
@@ -4354,11 +4415,7 @@ export class WarCopyButton extends WarElement {
         .then(async (done) => {
           const final = (await plan.settled) as Finished | undefined;
           if (this.disconnectedDuringWork) {
-            return this.fail(
-              new CopyFailure('canceled'),
-              plan,
-              itemOverride,
-            );
+            return this.fail(new CopyFailure('canceled'), plan, itemOverride);
           }
           const realText = final?.text ?? (await plan.text);
           const reportedText = isMasked
@@ -4443,7 +4500,9 @@ export class WarCopyButton extends WarElement {
             numberFormat: this.numberFormat,
             unitDisplay: 'long',
           });
-          baseAnnouncement = this.t('copyButtonCopiedValue', { value: longUnit });
+          baseAnnouncement = this.t('copyButtonCopiedValue', {
+            value: longUnit,
+          });
         }
       }
       if (!baseAnnouncement) baseAnnouncement = this.tip;
@@ -4497,7 +4556,10 @@ export class WarCopyButton extends WarElement {
       result: failure.reason === 'canceled' ? 'canceled' : 'error',
       timestamp: Date.now(),
       ...(itemOverride
-        ? { itemId: itemOverride.item.id ?? itemOverride.key, itemIndex: itemOverride.index }
+        ? {
+            itemId: itemOverride.item.id ?? itemOverride.key,
+            itemIndex: itemOverride.index,
+          }
         : {}),
     };
     const message = this.errorMessage(failure.reason);
@@ -4592,10 +4654,13 @@ export class WarCopyButton extends WarElement {
   private notify(text: string): void {
     this.removeToast?.();
     this.removeToast = this.toast
-      ? showToast(this.ownerDocument, text, this.toast, this.successDuration, {
-          owner: this,
-          nonce: this.nonce || undefined,
-        })
+      ? this.feature<typeof Toast>('toast')?.showToast(
+          this.ownerDocument,
+          text,
+          this.toast,
+          this.successDuration,
+          { owner: this, nonce: this.nonce || undefined },
+        )
       : undefined;
   }
 
@@ -5211,7 +5276,11 @@ export class WarCopyButton extends WarElement {
       field?.select();
       this.hadManualFocus =
         this.shadowRoot?.activeElement === field || this.promptFocus;
-    } else if (changed.has('manualText') && !this.manualText && this.hadManualFocus) {
+    } else if (
+      changed.has('manualText') &&
+      !this.manualText &&
+      this.hadManualFocus
+    ) {
       this.hadManualFocus = false;
       if (!this.disabled) {
         this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
@@ -5220,9 +5289,9 @@ export class WarCopyButton extends WarElement {
     if ((this.constructor as typeof WarCopyButton).development) {
       const hasLabel = Boolean(
         this.label.trim() ||
-          this.visibleSlottedText() ||
-          this.getAttribute('aria-label')?.trim() ||
-          this.getAttribute('aria-labelledby')?.trim(),
+        this.visibleSlottedText() ||
+        this.getAttribute('aria-label')?.trim() ||
+        this.getAttribute('aria-labelledby')?.trim(),
       );
       if (!hasLabel && !this.warnedMissingLabel) {
         this.warnedMissingLabel = true;
@@ -5284,8 +5353,7 @@ export class WarCopyButton extends WarElement {
   };
 
   private get reasonText(): string {
-    if (this.isEmpty)
-      return this.disabledReason.trim() || this.t('copyEmpty');
+    if (this.isEmpty) return this.disabledReason.trim() || this.t('copyEmpty');
     return this.disabled || this.softDisabled ? this.disabledReason.trim() : '';
   }
 
@@ -5377,7 +5445,9 @@ export class WarCopyButton extends WarElement {
           data-testid=${ifDefined(this.testId('tooltip'))}
           role=${hasTooltipSlot ? 'tooltip' : nothing}
           aria-hidden=${hasTooltipSlot ? nothing : 'true'}
-          ><slot name="tooltip" @slotchange=${this.refreshSlot}>${name}</slot></span
+          ><slot name="tooltip" @slotchange=${this.refreshSlot}
+            >${name}</slot
+          ></span
         >
       </div>`;
     if (this.state === 'idle' || !this.tip)
@@ -5481,13 +5551,7 @@ export class WarCopyButton extends WarElement {
                         ></span>`
                       : html`<span part="copy-icon" aria-hidden="true"
                           ><svg viewBox="0 0 24 24">
-                            <rect
-                              x="9"
-                              y="9"
-                              width="11"
-                              height="11"
-                              rx="2"
-                            />
+                            <rect x="9" y="9" width="11" height="11" rx="2" />
                             <path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg
                         ></span>`
                 }
@@ -5533,9 +5597,17 @@ export class WarCopyButton extends WarElement {
       : defaultText;
     const shortenedLabel =
       this.truncateMiddle && this.truncateMiddle > 0
-        ? truncateBidiMiddle(fullLabel, this.truncateMiddle, this.effectiveLocale)
+        ? truncateBidiMiddle(
+            fullLabel,
+            this.truncateMiddle,
+            this.effectiveLocale,
+          )
         : this.abbreviate && this.abbreviate > 0
-          ? abbreviateCopyLabel(fullLabel, this.abbreviate, this.effectiveLocale)
+          ? abbreviateCopyLabel(
+              fullLabel,
+              this.abbreviate,
+              this.effectiveLocale,
+            )
           : fullLabel;
     const wasShortened = shortenedLabel !== fullLabel;
     const { ariaLabel: computedAriaLabel, accessibleName } =
@@ -5545,7 +5617,8 @@ export class WarCopyButton extends WarElement {
       : this.pseudoLocale && computedAriaLabel
         ? toCopyPseudoLocale(computedAriaLabel)
         : computedAriaLabel;
-    const hasCustomTooltip = this.state === 'idle' && Boolean(this.tooltip.trim());
+    const hasCustomTooltip =
+      this.state === 'idle' && Boolean(this.tooltip.trim());
     const extDesc = resolveIdListText(
       this.getRootNode(),
       this.ownerDocument,
@@ -5575,7 +5648,8 @@ export class WarCopyButton extends WarElement {
       this.itemPosition,
       this.itemCount,
     );
-    const role = this.itemRole ?? (this.getAttribute('role')?.trim() || undefined);
+    const role =
+      this.itemRole ?? (this.getAttribute('role')?.trim() || undefined);
     const level = this.getAttribute('aria-level')?.trim() || undefined;
     return html`<span part="header" ?hidden=${!hasHeader}
         ><slot name="header" @slotchange=${this.refreshSlot}></slot></span
@@ -5701,9 +5775,9 @@ export class WarCopyButton extends WarElement {
           ? html`<span
               id="description"
               part="description"
-              class=${this.textAlternative === 'assistive'
-                ? 'visually-hidden'
-                : ''}
+              class=${
+                this.textAlternative === 'assistive' ? 'visually-hidden' : ''
+              }
               >${descriptionText}</span
             >`
           : nothing
@@ -5717,7 +5791,9 @@ export class WarCopyButton extends WarElement {
       }
       ${
         stateMsg
-          ? html`<span id="state-message" part="state-message">${stateMsg}</span>`
+          ? html`<span id="state-message" part="state-message"
+              >${stateMsg}</span
+            >`
           : nothing
       }
       ${
@@ -5747,17 +5823,18 @@ export class WarCopyButton extends WarElement {
               </button>
               ${
                 this.diagnosticsOpen
-                  ? html`<pre>${JSON.stringify(
-                      {
-                        localOnly: true,
-                        state: this.current,
-                        dataState: this.dataState,
-                        perf: this.perf,
-                        events: this.eventLog.length,
-                      },
-                      null,
-                      2,
-                    )}</pre>`
+                  ? html`<pre>
+${JSON.stringify(
+                        {
+                          localOnly: true,
+                          state: this.current,
+                          dataState: this.dataState,
+                          perf: this.perf,
+                          events: this.eventLog.length,
+                        },
+                        null,
+                        2,
+                      )}</pre>`
                   : nothing
               }
             </div>`

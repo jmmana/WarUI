@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+  type Mock,
+} from 'vitest';
 import { WarCopyButton } from './war-copy-button.js';
 import {
   COPY_BUTTON_REFERENCE_STATES,
@@ -116,7 +124,10 @@ describe('COPY-A09-F02 — Large data sets', () => {
   });
 
   test('handles empty data and exposes accessible summary notice on copy', async () => {
-    const empty = summarizeLargeText('', { maxPoints: 10, sampling: 'uniform' });
+    const empty = summarizeLargeText('', {
+      maxPoints: 10,
+      sampling: 'uniform',
+    });
     expect(empty.summary.summarized).toBe(false);
     expect(empty.summary.totalPoints).toBe(0);
 
@@ -262,9 +273,9 @@ describe('COPY-A09-F05 — Many instances on one page', () => {
     expect(intersectionInstances).toHaveLength(1);
 
     // Accessibility remains intact even when lazyParts defers popovers
-    expect(
-      buttons[0]?.shadowRoot?.querySelector('[part=base]')?.tagName,
-    ).toBe('BUTTON');
+    expect(buttons[0]?.shadowRoot?.querySelector('[part=base]')?.tagName).toBe(
+      'BUTTON',
+    );
 
     for (const b of buttons) b.remove();
     expect(getSharedCopyObserverStats().resizeSubscribers).toBe(0);

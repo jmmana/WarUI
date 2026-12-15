@@ -1,0 +1,13 @@
+/**
+ * WarAlert with every feature loaded synchronously: for server rendering,
+ * preloading, and tests that want no asynchronous step.
+ */
+import { provideFeatures } from '../../base/features.js';
+import { WarAlert } from './war-alert.js';
+import * as actions from './features/actions.js';
+import * as placement from './features/placement.js';
+import * as rules from './features/rules.js';
+
+provideFeatures(WarAlert, { actions, placement, rules });
+
+export * from './war-alert.js';

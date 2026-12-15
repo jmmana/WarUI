@@ -211,19 +211,6 @@ export const resultPageStyles = css`
   ${on} dd {
     margin: 0;
   }
-  ${on} pre {
-    align-self: stretch;
-    max-block-size: var(--war-resu-details-height, 16rem);
-    margin: 0;
-    padding: 0.75rem;
-    overflow: auto;
-    border: 1px solid var(--war-color-border-subtle, var(--war-color-border));
-    border-radius: 0.5rem;
-    font-family: var(--war-resu-mono-font, ui-monospace, monospace);
-    font-size: 0.8125rem;
-    text-align: left;
-    white-space: pre-wrap;
-  }
 
   :host([layout='compact']:not([unstyled])) .base {
     --_icon: var(--war-resu-icon-size, 2.5rem);
@@ -291,15 +278,8 @@ export const resultPageStyles = css`
   }
   @media print {
     .actions,
-    .copy,
-    .details-toggle {
+    .copy {
       display: none !important;
-    }
-    ${on} pre.details[hidden] {
-      display: block !important;
-    }
-    ${on} pre.details {
-      max-block-size: none;
     }
     ${on} .base {
       box-shadow: none;
