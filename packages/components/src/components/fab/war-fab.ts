@@ -43,7 +43,9 @@ import {
 } from './fab-dial.js';
 import { dialStyles } from './fab-dial-styles.js';
 import { placementStyles } from './fab-placement-styles.js';
-import { FabPlacement } from './fab-placement-controller.js';
+import type { FabPlacement } from './fab-placement-controller.js';
+import type * as Placement from './features/placement.js';
+import type { FabEffective } from './fab-placement.js';
 import {
   FAB_MODES,
   FAB_POSITIONS,
@@ -402,7 +404,45 @@ interface Snapshot {
  * @cssprop --war-fab-action-foreground - Action foreground.
  * @cssprop --war-fab-action-label-max-inline-size - Longest action label before clipping.
  */
+const NO_PLACEMENT: FabEffective = {
+  position: undefined,
+  offset: { x: 16, y: 16 },
+  size: undefined,
+  extended: undefined,
+  hidden: false,
+};
+
 export class WarFab extends WarElement {
+  /** Loaded when one of their properties is set; `fab/full` loads all. */
+  static override features = {
+    placement: {
+      props: [
+        'position',
+        'mode',
+        'snap',
+        'hideOnScroll',
+        'collapseOnScroll',
+        'collapseDelay',
+        'scrollTarget',
+        'scrollThreshold',
+        'avoid',
+        'showIn',
+        'route',
+        'responsive',
+        'movable',
+        'safeArea',
+        'printHidden',
+        'group',
+        'groupGap',
+        'persistKey',
+        'priority',
+        'zIndex',
+        'offset',
+      ],
+      load: () => import('./features/placement.js'),
+    },
+  };
+
   static development = false;
   static override properties = {
     icon: { reflect: true },
@@ -1074,7 +1114,8 @@ export class WarFab extends WarElement {
   declare private autoDirection: 'up' | 'down';
 
   private readonly localize = new LocalizeController(this);
-  private readonly placement = new FabPlacement(this);
+  /** Created once the placement feature has loaded. */
+  private placement: FabPlacement | undefined;
   private readonly work = new FabActions(this);
   private live: LiveRegionController | undefined;
   private unwatchTheme: (() => void) | undefined;
@@ -1198,22 +1239,22 @@ export class WarFab extends WarElement {
 
   /** True when no placement rule (scroll, route, responsive, embedded) hides the FAB. */
   get shown(): boolean {
-    return this.placement.shown;
+    return this.placement?.shown ?? true;
   }
 
   /** True while an `extended` label is collapsed because the page is scrolling. */
   get collapsed(): boolean {
-    return this.placement.collapsed;
+    return this.placement?.collapsed ?? false;
   }
 
   /** Re-evaluates routes, sections, obstacles and the viewport (call after a router navigation). */
   refreshPlacement(): void {
-    this.placement.refresh();
+    this.placement?.refresh();
   }
 
   /** Returns a dragged or keyboard-moved FAB to its `position`. */
   resetPosition(): void {
-    this.placement.reset();
+    this.placement?.reset();
   }
 
   /** @internal Fires a placement event; used by the placement controller. */
@@ -1764,7 +1805,9 @@ export class WarFab extends WarElement {
     if (changed.has('snap')) this.snap = enumOr(this.snap, FAB_SNAPS, 'edge');
     if (changed.has('position') && this.position !== undefined)
       this.position = enumOr(this.position, FAB_POSITIONS, undefined);
-    this.placement.update(changed);
+    this.placement ??=
+      this.feature<typeof Placement>('placement')?.create(this);
+    this.placement?.update(changed);
     if (changed.has('size')) this.size = enumOr(this.size, FAB_SIZES, 'md');
     if (changed.has('shape'))
       this.shape = enumOr(this.shape, WAR_SHAPES, 'circle');
@@ -1822,7 +1865,7 @@ export class WarFab extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    this.placement.afterRender();
+    this.placement?.afterRender();
     this.renders++;
     this.renderMs = performance.now() - this.renderStart;
     if (changed.has('collapseBelow')) this.watchSize();
@@ -2551,10 +2594,10 @@ export class WarFab extends WarElement {
     const name = this.accessibleName;
     const icon = this.currentContext?.icon ?? this.icon;
     const work = this.work;
-    const effective = this.placement.effective;
+    const effective = this.placement?.effective ?? NO_PLACEMENT;
     const extended =
       (effective.extended ?? this.extended) &&
-      !this.placement.collapsed &&
+      !this.placement?.collapsed &&
       !this.narrow;
     const badge = parseBadge(
       this.badge,
