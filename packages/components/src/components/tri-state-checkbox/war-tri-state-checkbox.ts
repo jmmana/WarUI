@@ -101,49 +101,24 @@ export class WarTriStateCheckbox extends WarElement {
     errorShown: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `tri-state-checkbox/full` loads all. */
+  static override features = {
+    appearance: {
+      props: ['theme', 'density', 'variant', 'labelPosition', 'labelAlign'],
+      load: () => import('./features/appearance.js'),
+    },
+    badge: {
+      props: ['showStateBadge'],
+      load: () => import('./features/badge.js'),
+    },
+  };
+
   static override styles = css`
     :host {
       display: inline-block;
       --_size: var(--war-tris-size, 1em);
       --_gap: var(--war-tris-gap, 0.5em);
       --_error: var(--war-tris-error-color, var(--war-color-danger, LinkText));
-    }
-    :host([theme='light']) {
-      color-scheme: light;
-    }
-    :host([theme='dark']) {
-      color-scheme: dark;
-    }
-    :host([theme='high-contrast']) {
-      --war-tris-border-color: CanvasText;
-      --war-tris-checked-bg: Highlight;
-      --war-tris-indicator-color: HighlightText;
-      --war-tris-focus-ring-color: CanvasText;
-    }
-    :host([theme='high-contrast']) [part='indicator'] {
-      border-width: 2px;
-    }
-    :host([density='compact']) {
-      --_gap: var(--war-tris-gap, 0.25em);
-    }
-    :host([density='spacious']) {
-      --_gap: var(--war-tris-gap, 0.85em);
-    }
-    :host([density='spacious']) button {
-      padding: 0.35em;
-    }
-    :host([label-position='start']) button {
-      flex-direction: row-reverse;
-    }
-    :host([label-align='top']) button {
-      align-items: flex-start;
-    }
-    :host([variant='accent']) {
-      --war-tris-checked-bg: var(--war-color-primary, Highlight);
-      --war-tris-indicator-color: var(--war-color-on-primary, HighlightText);
-    }
-    :host([variant='subtle']) [part='indicator'] {
-      border-color: color-mix(in srgb, currentColor 40%, transparent);
     }
     .base {
       display: contents;
@@ -226,13 +201,6 @@ export class WarTriStateCheckbox extends WarElement {
     }
     button:not(:disabled):not([aria-readonly='true']):active [part='indicator'] {
       transform: scale(0.92);
-    }
-    [part='badge'] {
-      margin-inline-start: 0.5em;
-      padding: 0 0.4em;
-      border: 1px solid currentColor;
-      border-radius: 1em;
-      font-size: 0.75em;
     }
     button[aria-checked='true'] [part='indicator'],
     button[aria-checked='mixed'] [part='indicator'] {
@@ -318,13 +286,14 @@ export class WarTriStateCheckbox extends WarElement {
   declare transitionDuration: number;
   declare showStateBadge: boolean;
   declare trackHistory: boolean;
-  private history: {
+  history: {
     from: WarTriState;
     to: WarTriState;
     at: number;
     source: string;
   }[] = [];
-  private recorded: WarTriState | undefined;
+  /** Read by the history feature. */
+  recorded: WarTriState | undefined;
 
   private readonly localize = new LocalizeController(this);
   private readonly internals = this.attachInternals?.();
@@ -842,7 +811,7 @@ export class WarTriStateCheckbox extends WarElement {
             ? html`<slot name="indeterminate-icon">${this.indeterminateIcon}</slot>`
             : ''}</span></span
       >
-      ${this.showStateBadge ? html`<span part="badge">${state}</span>` : nothing}
+      ${this.renderFeature('badge', state)}
       <span part="label" dir="auto"><slot>${label}</slot>${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
     </button>${this.description || this.querySelector(':scope > [slot=description]')
       ? html`<div id="desc" part="description" dir="auto"><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></div>`

@@ -295,8 +295,7 @@ export const radioGroupStyles = css`
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .confirm,
-  .state {
+  .confirm {
     border: 1px solid var(--war-color-border);
     border-radius: var(--war-radius-sm);
     padding: var(--war-space-xs);

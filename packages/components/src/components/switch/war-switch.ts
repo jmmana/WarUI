@@ -25,6 +25,9 @@ import {
   type WarSwitchState,
 } from './switch-state.js';
 import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
+import type * as Persistence from './features/persistence.js';
+import type * as Conflict from './features/conflict.js';
+import type * as Schedule from './features/schedule.js';
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 import { en as switchEnglish } from '@warlockcode/warui-core/i18n/messages/war-switch';
 import { registerMessages } from '../../base/messages.js';
@@ -314,6 +317,22 @@ export class WarSwitch extends WarElement {
     shown: { state: true },
     pending: { state: true },
     announcement: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `switch/full` loads all. */
+  static override features = {
+    conflict: {
+      props: ['conflict'],
+      load: () => import('./features/conflict.js'),
+    },
+    schedule: {
+      props: ['schedule'],
+      load: () => import('./features/schedule.js'),
+    },
+    persistence: {
+      props: ['persistKey', 'syncTabs', 'conflictRule', 'failSafe'],
+      load: () => import('./features/persistence.js'),
+    },
   };
 
   static override styles: CSSResultGroup = [
@@ -823,11 +842,10 @@ export class WarSwitch extends WarElement {
   #busy = false;
   #queue: { checked: boolean; at: number }[] = [];
   #optimisticInfo: WarSwitchChangeDetail | undefined;
-  #restoring = false;
+  /** Set while a saved state is applied; read by the persistence feature. */
+  private restoring = false;
   #log: { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] = [];
   #stats = { changes: 0, pointer: 0, keyboard: 0, programmatic: 0, reset: 0, lastChangeAt: 0 };
-  #remote: boolean | undefined;
-  #scheduleTimer: ReturnType<typeof setTimeout> | undefined;
   #autoOffTimer: ReturnType<typeof setTimeout> | undefined;
   #last = 0;
   #lockedUntil = 0;
@@ -1224,74 +1242,11 @@ export class WarSwitch extends WarElement {
 
   /** The schedule formatted for `timeZone` and `locale`. */
   getScheduleText(): string {
-    const at = Date.parse(this.schedule);
-    if (!this.schedule || !Number.isFinite(at)) return '';
-    const options: Intl.DateTimeFormatOptions = {
-      ...(this.dateFormat ?? { dateStyle: 'medium', timeStyle: 'short' }),
-      ...(this.timeZone ? { timeZone: this.timeZone } : {}),
-      ...(this.calendar ? { calendar: this.calendar } : {}),
-      ...(this.numberingSystem
-        ? { numberingSystem: this.numberingSystem }
-        : {}),
-    };
-    let text: string;
-    try {
-      text = new Intl.DateTimeFormat(this.activeLocale, options).format(at);
-    } catch {
-      text = new Intl.DateTimeFormat('en').format(at);
-    }
-    return this.msg('switchScheduledFor', { when: text });
-  }
-
-  private stored(): { c: boolean; i: boolean; t: number } | undefined {
-    if (!this.persistKey) return undefined;
-    try {
-      const raw = localStorage.getItem(this.persistKey);
-      if (raw === null) return undefined;
-      const data = JSON.parse(raw) as { c?: unknown; i?: unknown; t?: unknown };
-      if (typeof data.c !== 'boolean') throw new Error('bad state');
-      return { c: data.c, i: data.i === true, t: Number(data.t) || 0 };
-    } catch {
-      if (this.failSafe) {
-        this.checked = this.failSafe === 'on';
-        this.emit('failsafe', { state: this.state });
-      }
-      return undefined;
-    }
-  }
-
-  private restore(): void {
-    const saved = this.stored();
-    if (!saved) return;
-    const useIt =
-      this.conflictRule === 'default'
-        ? false
-        : this.conflictRule === 'newest'
-          ? saved.t >= this.updatedAt
-          : true;
-    if (!useIt) return;
-    this.#restoring = true;
-    this.checked = saved.c;
-    this.indeterminate = saved.i;
-    this.#restoring = false;
-  }
-
-  private persist(): void {
-    if (!this.persistKey || this.#restoring) return;
-    try {
-      localStorage.setItem(
-        this.persistKey,
-        JSON.stringify({ c: this.checked, i: this.indeterminate, t: this.now() }),
-      );
-    } catch {
-      /* storage may be unavailable */
-    }
+    return this.feature<typeof Schedule>('schedule')?.text(this) ?? '';
   }
 
   private readonly onStorage = (event: StorageEvent): void => {
-    if (!this.syncTabs || !this.persistKey || event.key !== this.persistKey) return;
-    this.restore();
-    this.emit('tab-sync', { state: this.state });
+    this.feature<typeof Persistence>('persistence')?.onStorage(this, event);
   };
 
   private readonly onOnline = (): void => {
@@ -1300,26 +1255,15 @@ export class WarSwitch extends WarElement {
 
   /** Applies a server value; `conflict` decides what happens when the user already changed it. */
   applyRemote(checked: boolean): 'applied' | 'kept' | 'pending' {
-    const local = this.dirty && this.checked !== checked;
-    if (!local || this.conflict === 'server') {
-      this.setChecked(checked);
-      return 'applied';
-    }
-    this.emit('conflict', { local: this.checked, remote: checked });
-    if (this.conflict === 'ask') {
-      this.#remote = checked;
-      this.toggleAttribute('data-conflict', true);
-      return 'pending';
-    }
-    return 'kept';
+    const feature = this.feature<typeof Conflict>('conflict');
+    if (feature) return feature.applyRemote(this, checked);
+    this.setChecked(checked);
+    return 'applied';
   }
 
   /** Settles a pending conflict by taking the server value or keeping the local one. */
   resolveConflict(useRemote: boolean): void {
-    const remote = this.#remote;
-    this.#remote = undefined;
-    this.toggleAttribute('data-conflict', false);
-    if (useRemote && remote !== undefined) this.setChecked(remote);
+    this.feature<typeof Conflict>('conflict')?.resolveConflict(this, useRemote);
   }
 
   /** Recorded state changes while `trackHistory` is on. */
@@ -1419,7 +1363,7 @@ export class WarSwitch extends WarElement {
           if (this.state !== 'on') node.checked = false;
           node.requestUpdate();
         }
-    this.persist();
+    this.feature<typeof Persistence>('persistence')?.persist(this);
     if (this.offlineQueue && typeof navigator !== 'undefined' && navigator.onLine === false)
       this.#queue.push({ checked: this.checked, at: this.now() });
     if (this.autosave) {
@@ -2155,7 +2099,7 @@ export class WarSwitch extends WarElement {
     this.#scheme?.addEventListener?.('change', this.onScheme);
     this.adoptFallback();
     if (this.hasUpdated && this.resizeMode === 'auto') this.watchWidth();
-    this.restore();
+    this.feature<typeof Persistence>('persistence')?.restore(this);
     if (this.autosave) {
       try {
         const saved = localStorage.getItem(this.autosave);
@@ -2173,7 +2117,7 @@ export class WarSwitch extends WarElement {
     window.removeEventListener('online', this.onOnline);
     this.#scheme?.removeEventListener?.('change', this.onScheme);
     clearTimeout(this.#holdTimer);
-    clearTimeout(this.#scheduleTimer);
+    this.feature<typeof Schedule>('schedule')?.stop(this);
     clearTimeout(this.#autoOffTimer);
     clearTimeout(this.#announceTimer);
     this.#unwatch?.();
@@ -2248,18 +2192,6 @@ export class WarSwitch extends WarElement {
     this.syncForm();
   }
 
-  /** Timers cannot wait longer than 32 bits of milliseconds, so long waits are chained. */
-  private armSchedule(at: number): void {
-    const wait = at - this.now();
-    this.#scheduleTimer = setTimeout(
-      () => {
-        if (wait > 2_147_483_647) this.armSchedule(at);
-        else this.setChecked(true);
-      },
-      Math.min(wait, 2_147_483_647),
-    );
-  }
-
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const elapsed = performance.now() - this.#startedAt;
@@ -2310,12 +2242,10 @@ export class WarSwitch extends WarElement {
           query !== '' && !(m.textContent ?? '').toLowerCase().includes(query),
         );
     }
-    if (changed.has('schedule')) {
-      clearTimeout(this.#scheduleTimer);
-      const at = Date.parse(this.schedule);
-      if (this.schedule && Number.isFinite(at) && at > this.now())
-        this.armSchedule(at);
-    }
+    if (changed.has('persistKey'))
+      this.feature<typeof Persistence>('persistence')?.restore(this);
+    if (changed.has('schedule'))
+      this.feature<typeof Schedule>('schedule')?.sync(this);
     if (changed.has('touchTarget'))
       this.style.setProperty(
         '--war-switch-touch-target',
