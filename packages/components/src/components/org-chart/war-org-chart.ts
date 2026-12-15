@@ -167,6 +167,22 @@ const clip = (text: string, width: number, size = 6.4): string => {
  * @cssprop --war-chart-color-1 - First category colour (up to 12).
  */
 export class WarOrgChart extends WarChartElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    table: {
+      props: ['tableView'],
+      load: () => import('./features/table.js'),
+    },
+    controls: {
+      props: ['controls'],
+      load: () => import('./features/controls.js'),
+    },
+    minimap: {
+      props: ['minimap'],
+      load: () => import('./features/minimap.js'),
+    },
+  };
+
   static override styles = [
     WarChartElement.styles,
     css`
@@ -1650,68 +1666,12 @@ export class WarOrgChart extends WarChartElement {
     };
   }
 
-  private tablePanel() {
-    const columns = this.columnsOf();
-    const rows = this.getTableRows();
-    return html`<table
-      class="org-table"
-      part="table-view"
-      aria-label="Chart data"
-    >
-      <thead>
-        <tr>
-          ${columns.map(
-            (c) =>
-              html`<th
-                scope="col"
-                aria-sort=${
-                  this.tableSort?.field === c
-                    ? this.tableSort.dir === 'asc'
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                }
-              >
-                <button type="button" @click=${() => this.sortTable(c)}>
-                  ${c}
-                </button>
-              </th>`,
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map((row) => {
-          const key = String(row[this.idField]);
-          return html`<tr
-            data-key=${key}
-            aria-selected=${String(this.selected.includes(key))}
-            @click=${() => (this.selected = [key])}
-          >
-            ${columns.map(
-              (c) =>
-                html`<td>
-                  <input
-                    aria-label="${c} of ${key}"
-                    .value=${warOrgChartText(row[c])}
-                    @change=${(e: Event) =>
-                      this.editCell(
-                        key,
-                        c,
-                        (e.target as HTMLInputElement).value,
-                      )}
-                  />
-                </td>`,
-            )}
-          </tr>`;
-        })}
-      </tbody>
-    </table>`;
-  }
-
   override render() {
     const chart = super.render();
     return this.tableView
-      ? html`<div class="org-split">${chart}${this.tablePanel()}</div>`
+      ? html`<div class="org-split">
+          ${chart}${this.renderFeature('table')}
+        </div>`
       : chart;
   }
 
@@ -1867,8 +1827,19 @@ export class WarOrgChart extends WarChartElement {
       if (panel) out.push(panel);
     }
     if (this.tourIndex >= 0) out.push(this.tourView(box));
-    if (this.controls) out.push(this.controlsView(box));
-    if (this.minimap) out.push(this.minimapView(layout, box, z, tx, ty));
+    if (this.controls)
+      out.push(this.renderFeature('controls', box) as SVGTemplateResult);
+    if (this.minimap)
+      out.push(
+        this.renderFeature(
+          'minimap',
+          layout,
+          box,
+          z,
+          tx,
+          ty,
+        ) as SVGTemplateResult,
+      );
     if (this.breadcrumbs) out.push(this.crumbs());
     return out;
   }
@@ -1924,49 +1895,6 @@ export class WarOrgChart extends WarChartElement {
     return svg`<g part="tour" role="status" transform="translate(8 ${box.height - 30})">
       <rect width=${Math.min(box.width - 16, label.length * 6.2 + 20)} height="22" rx="6" style="fill:var(--war-color-primary)"></rect>
       <text x="10" y="15" style="font-size:11px;fill:var(--war-color-surface)">${label}</text></g>`;
-  }
-
-  private controlsView(box: ChartBox): SVGTemplateResult {
-    const buttons: [string, string, () => void][] = [
-      ['+', 'Zoom in', () => this.zoomIn()],
-      ['−', 'Zoom out', () => this.zoomOut()],
-      ['⤢', 'Fit to the box', () => this.fit()],
-    ];
-    return svg`<g part="controls">${buttons.map(
-      ([glyph, label, run], i) =>
-        svg`<g role="button" tabindex="0" aria-label=${label} transform="translate(${box.width - 20} ${14 + i * 24})" style="cursor:pointer"
-          @click=${(e: Event) => {
-            e.stopPropagation();
-            run();
-          }}
-          @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.stopPropagation();
-              e.preventDefault();
-              run();
-            }
-          }}>
-          <rect x="-10" y="-10" width="20" height="20" rx="4" style="fill:var(--war-color-surface);stroke:var(--war-color-border)"></rect>
-          <text text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:var(--war-color-on-surface)">${glyph}</text></g>`,
-    )}</g>`;
-  }
-
-  private minimapView(
-    layout: OrgLayout,
-    box: ChartBox,
-    z: number,
-    tx: number,
-    ty: number,
-  ): SVGTemplateResult {
-    const w = 120;
-    const h = 80;
-    const s = Math.min((w - 8) / layout.width, (h - 8) / layout.height);
-    const x0 = box.width - w - 8;
-    const y0 = box.height - h - 8;
-    return svg`<g part="minimap" aria-hidden="true" transform="translate(${x0} ${y0})">
-      <rect width=${w} height=${h} style="fill:var(--war-color-surface);stroke:var(--war-color-border)"></rect>
-      <g transform="translate(4 4) scale(${s})">${layout.placed.map((p) => svg`<rect x=${p.x} y=${p.y} width=${p.width} height=${p.height} style="fill:var(--war-color-on-surface);opacity:.45"></rect>`)}
-      <rect x=${-tx / z} y=${-ty / z} width=${box.width / z} height=${box.height / z} style="fill:var(--war-color-primary);fill-opacity:.12;stroke:var(--war-color-primary);stroke-width:${2 / s}"></rect></g></svg>`;
   }
 
   private crumbs(): SVGTemplateResult {

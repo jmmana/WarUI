@@ -8,7 +8,7 @@ import {
   warOrgChartStaticMarkup,
 } from './org-chart-integration.js';
 import { warOrgChartTestUtils } from './org-chart-testing.js';
-import { WarOrgChart } from './war-org-chart.js';
+import { WarOrgChart } from './full.js';
 
 const data = [
   {
