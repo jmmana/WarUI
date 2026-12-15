@@ -55,6 +55,10 @@ import {
   type WarAlertBuiltinSeverity,
   type WarAlertSeverity,
 } from './severity.js';
+import { en as alertEnglish } from '@warlockcode/warui-core/i18n/messages/alert';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('alert', 'en', alertEnglish);
 
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
 const POSITIONS = ['start', 'end', 'top', 'bottom'] as const;

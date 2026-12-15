@@ -7,6 +7,8 @@ import {
   tooltipShownText,
   validTemplate,
 } from './tooltip-locale.js';
+// Spanish is an explicit import: the tooltip texts in `es`.
+import './locales/es.js';
 
 async function create(
   options: Partial<WarTooltip> = {},

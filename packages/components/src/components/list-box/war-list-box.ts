@@ -33,6 +33,10 @@ import {
   type WarListBoxMatchOptions,
 } from './list-box-model.js';
 import { listBoxStyles } from './list-box-styles.js';
+import { en as listBoxEnglish } from '@warlockcode/warui-core/i18n/messages/list-box';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('list-box', 'en', listBoxEnglish);
 
 export type WarListBoxSource =
   'pointer' | 'keyboard' | 'api' | 'paste' | 'button';

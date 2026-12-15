@@ -1,10 +1,6 @@
 import { expect, test, vi } from 'vitest';
-import {
-  Messages,
-  english,
-  formatMessage,
-  validateMessage,
-} from './catalog.js';
+import { Messages, formatMessage, validateMessage } from './catalog.js';
+import { english } from './english.js';
 import {
   formatCurrency,
   formatCount,
@@ -17,6 +13,11 @@ import {
 } from './formatters.js';
 import { normalizeDigits } from './digits.js';
 import { detectDirection, resolveDirection, resolveLocale } from './locale.js';
+import { en as collapseEnglish } from './messages/collapse.js';
+import { registerMessages } from './registry.js';
+
+// Spanish is an explicit import now; these tests load the whole Spanish catalog.
+const spanish = async () => (await import('./es.js')).spanish;
 
 test('resolves and canonicalizes the first valid language and direction', () => {
   expect(resolveLocale('not_a_locale', 'es-co', ['en-US'])).toBe('es-CO');
@@ -28,7 +29,7 @@ test('resolves and canonicalizes the first valid language and direction', () => 
 });
 
 test('loads a Spanish catalog lazily and applies plural rules', async () => {
-  const messages = new Messages();
+  const messages = new Messages({ es: spanish });
   expect(messages.format('close', 'es-CO')).toBe('Close');
   await messages.load('es-CO');
   expect(messages.format('close', 'es-CO')).toBe('Cerrar');
@@ -201,7 +202,7 @@ test('detects direction per text and normalises native digits', () => {
 });
 
 test('base messages cover loading, remove and the overflow count in en and es', async () => {
-  const messages = new Messages();
+  const messages = new Messages({ es: spanish });
   await messages.load('es');
   expect(messages.format('loading', 'en')).toBe('Loading');
   expect(messages.format('remove', 'en')).toBe('Remove');
@@ -216,7 +217,8 @@ test('base messages cover loading, remove and the overflow count in en and es', 
 });
 
 test('COLL-A07-F11 reports whether a language has its own text', async () => {
-  const messages = new Messages();
+  registerMessages('collapse', 'en', collapseEnglish);
+  const messages = new Messages({ es: spanish });
   expect(messages.has('collapseDetails', 'en')).toBe(true);
   expect(messages.has('collapseDetails', 'es')).toBe(false);
   await messages.load('es');

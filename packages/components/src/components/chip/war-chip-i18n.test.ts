@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarChip } from './war-chip.js';
 import { WarChipGroup } from './war-chip-group.js';
+// Spanish is an explicit import: the chip texts in `es`.
+import './locales/es.js';
 
 void WarChipGroup;
 

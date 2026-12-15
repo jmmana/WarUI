@@ -23,6 +23,10 @@ import {
   type WarTooltipGuideStep,
 } from './tooltip-guide-state.js';
 import { tooltipGuideStyles } from './tooltip-guide-styles.js';
+import { en as tooltipGuideEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-guide';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tooltip-guide', 'en', tooltipGuideEnglish);
 
 type Cause =
   | 'api'

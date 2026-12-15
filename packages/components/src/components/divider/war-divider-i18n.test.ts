@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarDivider } from './war-divider.js';
+// Spanish is an explicit import: the divider texts in `es`.
+import './locales/es.js';
 
 async function mount(
   init: Partial<WarDivider> = {},

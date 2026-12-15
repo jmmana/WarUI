@@ -147,6 +147,10 @@ import {
   timeSlots,
   type WarDateTimePickerStepRounding,
 } from './time-view.js';
+import { en as dateTimePickerEnglish } from '@warlockcode/warui-core/i18n/messages/date-time-picker';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('date-time-picker', 'en', dateTimePickerEnglish);
 export type {
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,

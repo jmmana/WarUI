@@ -49,6 +49,10 @@ import {
   validLocale,
 } from './collapse-locale.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
+import { en as collapseEnglish } from '@warlockcode/warui-core/i18n/messages/collapse';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('collapse', 'en', collapseEnglish);
 
 const interactiveHeaderContent =
   'a[href], button, input, select, textarea, summary, label, [tabindex], [contenteditable], [role], [data-collapse-action]';

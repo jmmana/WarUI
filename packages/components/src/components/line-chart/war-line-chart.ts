@@ -61,6 +61,10 @@ import {
   type LineMarkerPos,
 } from './line-chart-markers.js';
 import { lineChartStyles } from './line-chart-styles.js';
+import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('line-chart', 'en', lineChartEnglish);
 
 export interface WarLineChartGrid {
   visible?: boolean;

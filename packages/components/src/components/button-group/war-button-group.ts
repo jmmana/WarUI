@@ -161,6 +161,10 @@ import {
   type WarButtonGroupPerf,
   type WarButtonGroupSnapshot,
 } from './button-group-reliability.js';
+import { en as buttonGroupEnglish } from '@warlockcode/warui-core/i18n/messages/button-group';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('button-group', 'en', buttonGroupEnglish);
 
 const ORIENTATIONS = ['horizontal', 'vertical'] as const;
 const SIZES = ['sm', 'md', 'lg'] as const;
