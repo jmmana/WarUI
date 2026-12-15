@@ -767,6 +767,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    breadcrumb: {
+      props: ['breadcrumb'],
+      load: () => import('./features/breadcrumb.js'),
+    },
     tooltip: {
       props: ['tooltip'],
       load: () => import('./features/tooltip.js'),
@@ -6533,25 +6537,6 @@ export class WarPivotGrid extends WarElement {
     return this.focusPath;
   }
 
-  private renderBreadcrumb(): TemplateResult | typeof nothing {
-    if (!this.breadcrumb?.visible) return nothing;
-    return html`<nav class="breadcrumb" aria-label="Drill path">
-      <button type="button" data-crumb="0" @click=${() => this.clearFocus()}>
-        All</button
-      >${this.focusPath.map(
-        (k, i) =>
-          html` <span aria-hidden="true">/</span>
-            <button
-              type="button"
-              data-crumb=${i + 1}
-              @click=${() => this.focusMember(this.focusPath.slice(0, i + 1))}
-            >
-              ${k}
-            </button>`,
-      )}
-    </nav>`;
-  }
-
   // interaction state
 
   getInteractionState(): WarPivotGridInteractionState {
@@ -6634,7 +6619,7 @@ export class WarPivotGrid extends WarElement {
   }
 
   private renderInteractionOverlays(): TemplateResult {
-    return html`${this.renderBreadcrumb()}${this.renderSummary()}${this.drill ? this.renderDrill() : nothing}${
+    return html`${this.renderFeature('breadcrumb', this.focusPath)}${this.renderSummary()}${this.drill ? this.renderDrill() : nothing}${
       this.menu
         ? renderMenu(
             this.menu,

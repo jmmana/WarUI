@@ -514,9 +514,6 @@ export const pivotGridStyles = [
     .context-menu button:focus-visible {
       background: color-mix(in srgb, var(--_accent) 18%, transparent);
     }
-    .breadcrumb {
-      padding: 0.25rem 0.5rem;
-    }
     tr[data-pinned-member] th,
     tr[data-pinned-member] td {
       position: sticky;
