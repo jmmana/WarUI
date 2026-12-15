@@ -58,7 +58,11 @@ export abstract class WarElement extends LitElement {
 
   protected override getUpdateComplete(): Promise<boolean> {
     const done = super.getUpdateComplete();
-    return (this.constructor as typeof WarElement).features
+    if (!(this.constructor as typeof WarElement).features) return done;
+    flushFeatures(this);
+    // Nothing loading: no extra awaits, so timing matches a plain element.
+    // Before the first update, props set pre-upgrade may start loads mid-update.
+    return featuresLoading(this) || !this.hasUpdated
       ? this.featuresSettled(done)
       : done;
   }
