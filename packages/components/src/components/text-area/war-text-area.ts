@@ -59,7 +59,6 @@ import {
   type WarTextAreaHighlightRange,
 } from './text-area-helpers.js';
 import {
-  applySkinTone,
   applySmartTypography,
   applyWrapShortcut,
   cleanPastedText,
@@ -69,7 +68,6 @@ import {
   detectMentionTrigger,
   EMOJI_SKIN_TONES,
   expandSnippetBody,
-  filterEmojis,
   filterMentionItems,
   findTextMatches,
   formatByteSize,
@@ -84,11 +82,9 @@ import {
   normalizeTabBehavior,
   reconcileMentionTokens,
   replaceAllTextMatches,
-  replaceShortcodeAtCaret,
   type ActiveMentionMatch,
   type TypographyReplacement,
   type WarTextAreaDictationState,
-  type WarTextAreaEmojiEntry,
   type WarTextAreaFindMatch,
   type WarTextAreaFindOptions,
   type WarTextAreaFindResult,
@@ -277,6 +273,12 @@ import {
 } from './text-area-reliability-helpers.js';
 import { en as textAreaEnglish } from '@warlockcode/warui-core/i18n/messages/text-area';
 import { registerMessages } from '../../base/messages.js';
+import type * as Emoji from './features/emoji.js';
+import type * as RecentValues from './features/recent-values.js';
+import type * as Annotations from './features/annotations.js';
+import type * as Versions from './features/versions.js';
+import type * as Find from './features/find.js';
+import type * as Diagnostics from './features/diagnostics.js';
 
 registerMessages('text-area', 'en', textAreaEnglish);
 
@@ -1357,6 +1359,34 @@ const localizedRowsConverter = {
  * @csspart diagnostics-panel - Local-only keyboard-operable diagnostics panel.
  */
 export class WarTextArea extends WarElement {
+  /** Loaded when one of their properties is set; `text-area/full` loads all. */
+  static override features = {
+    emoji: {
+      props: { emojiPicker: false, emojiSkinTone: 0 },
+      load: () => import('./features/emoji.js'),
+    },
+    diagnostics: {
+      props: { diagnosticsPanel: false, testing: false },
+      load: () => import('./features/diagnostics.js'),
+    },
+    find: {
+      props: { findOpen: false },
+      load: () => import('./features/find.js'),
+    },
+    versions: {
+      props: { versionsOpen: false },
+      load: () => import('./features/versions.js'),
+    },
+    annotations: {
+      props: { annotationComposerOpen: false, annotations: [] },
+      load: () => import('./features/annotations.js'),
+    },
+    'recent-values': {
+      props: { recentValuesOpen: false },
+      load: () => import('./features/recent-values.js'),
+    },
+  };
+
   static formAssociated = true;
   static development = false;
 
@@ -3034,58 +3064,6 @@ export class WarTextArea extends WarElement {
         color: var(--war-color-on-surface-muted, GrayText);
       }
 
-      .emoji-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-xs, 0.25rem);
-        margin-block-end: var(--war-space-xs, 0.25rem);
-      }
-
-      .emoji-tones {
-        display: inline-flex;
-        gap: var(--war-space-2xs, 0.125rem);
-      }
-
-      .emoji-section-label {
-        margin: var(--war-space-2xs, 0.125rem) 0;
-        font-size: var(--war-font-size-xs, 0.75rem);
-        color: var(--war-color-on-surface-muted, GrayText);
-      }
-
-      .emoji-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
-        gap: var(--war-space-2xs, 0.125rem);
-        max-block-size: 10rem;
-        overflow-y: auto;
-      }
-
-      .emoji-option {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-block-size: 2rem;
-        padding: 0;
-        border: var(--war-border-width, 1px) solid transparent;
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: transparent;
-        font-size: 1.125rem;
-        cursor: pointer;
-      }
-
-      .emoji-option:hover {
-        background: var(--war-color-primary-container);
-        border-color: var(--war-color-primary);
-      }
-
-      .emoji-option:focus-visible {
-        background: var(--war-color-primary-container);
-        border-color: var(--war-color-primary);
-        outline: 2px solid var(--war-color-primary, Highlight);
-        outline-offset: 1px;
-      }
-
       .speech-status {
         margin: 0;
         padding-block: var(--war-space-2xs, 0.125rem);
@@ -3963,50 +3941,6 @@ export class WarTextArea extends WarElement {
         opacity: 0.7;
       }
 
-      .annotation-thread {
-        display: flex;
-        flex-direction: column;
-        gap: var(--war-space-xs, 0.35rem);
-        padding: var(--war-space-xs, 0.45rem);
-        border: 1px solid var(--war-color-border);
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: var(--war-color-surface);
-      }
-
-      .annotation-quote {
-        margin: 0;
-        padding-inline-start: var(--war-space-xs, 0.4rem);
-        border-inline-start: 2px solid var(--war-color-warning);
-        color: var(--war-color-on-surface-muted, GrayText);
-        font-style: italic;
-      }
-
-      .annotation-reply {
-        padding: var(--war-space-2xs, 0.25rem) var(--war-space-xs, 0.4rem);
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: var(--war-color-surface-subtle, var(--war-color-surface));
-      }
-
-      .versions-list {
-        display: flex;
-        flex-direction: column;
-        gap: var(--war-space-2xs, 0.25rem);
-        max-block-size: 9rem;
-        overflow-y: auto;
-      }
-
-      .version-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--war-space-xs, 0.25rem);
-        padding: var(--war-space-2xs, 0.25rem) var(--war-space-xs, 0.4rem);
-        border: 1px solid var(--war-color-border-subtle);
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: var(--war-color-surface);
-      }
-
       .diff-view {
         padding: var(--war-space-xs, 0.45rem);
         border: 1px solid var(--war-color-border);
@@ -4047,35 +3981,6 @@ export class WarTextArea extends WarElement {
         background: var(--war-color-surface);
         color: var(--war-color-on-surface);
         font-size: var(--war-font-size-xs, 0.75rem);
-      }
-
-      .recent-values-menu {
-        display: flex;
-        flex-direction: column;
-        gap: var(--war-space-2xs, 0.2rem);
-        padding: var(--war-space-xs, 0.4rem);
-        border-block-start: 1px solid var(--war-color-border-subtle);
-        background: var(--war-color-surface);
-      }
-
-      .recent-value-option {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        inline-size: 100%;
-        min-block-size: var(--_control-min);
-        padding-block: var(--war-space-2xs, 0.2rem);
-        padding-inline: var(--war-space-xs, 0.4rem);
-        border: 1px solid transparent;
-        border-radius: var(--war-radius-sm, 0.25rem);
-        background: transparent;
-        color: var(--war-color-on-surface);
-        font-size: var(--war-font-size-xs, 0.75rem);
-        text-align: start;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        cursor: pointer;
       }
 
       .recent-value-option:hover,
@@ -4407,12 +4312,6 @@ export class WarTextArea extends WarElement {
         font-family: var(--war-font-mono, ui-monospace, monospace);
       }
 
-      .debug-grid {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--war-space-sm, 0.5rem);
-      }
-
       .data-summary,
       .loading-state,
       .partial-state,
@@ -4453,20 +4352,6 @@ export class WarTextArea extends WarElement {
         flex-direction: column;
         align-items: stretch;
         font-family: var(--war-font-mono, ui-monospace, monospace);
-      }
-
-      .diagnostics-tabs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--war-space-xs, 0.35rem);
-      }
-
-      .diagnostics-body {
-        display: flex;
-        flex-direction: column;
-        gap: var(--war-space-xs, 0.25rem);
-        max-block-size: 10rem;
-        overflow-y: auto;
       }
 
       .container.is-updating {
@@ -11659,30 +11544,6 @@ export class WarTextArea extends WarElement {
     this.saveEmojiPreferences();
   }
 
-  private insertEmojiCharacter(
-    char: string,
-    name: string,
-    shortcode: string,
-  ): void {
-    if (this.disabled || this.readOnly) return;
-    const range = this.getActiveSelectionRange();
-    const nextValue =
-      this.value.slice(0, range.start) + char + this.value.slice(range.end);
-    const caret = range.start + char.length;
-    this.recordRecentEmoji(char);
-    this.emojiPickerOpen = false;
-    this.commitEditedValue(nextValue, caret, caret, 'emoji', {
-      groupKind: 'discrete',
-    });
-    this.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
-      emoji: char,
-      name,
-      shortcode,
-    });
-    this.announce(this.t('textAreaEmojiInserted', { name }));
-    this.focusTextarea(undefined, false);
-  }
-
   private insertExpandedSnippet(
     snippet: WarTextAreaSnippet,
     replaceStart: number,
@@ -11882,11 +11743,9 @@ export class WarTextArea extends WarElement {
 
     // Emoji shortcode replacement (:name:)
     if (this.emojiPicker && caretStart === caretEnd) {
-      const replaced = replaceShortcodeAtCaret(
-        proposed,
-        caretStart,
-        this.emojiSkinTone,
-      );
+      const replaced = this.feature<typeof Emoji>(
+        'emoji',
+      )?.replaceShortcodeAtCaret(proposed, caretStart, this.emojiSkinTone);
       if (replaced) {
         proposed = replaced.text;
         caretStart = replaced.caret;
@@ -14371,287 +14230,11 @@ export class WarTextArea extends WarElement {
   }
 
   private renderAnnotationsSection() {
-    if (!this.annotationComposerOpen && this.annotations.length === 0) {
-      return nothing;
-    }
-    const active = this.annotations.find(
-      (a) => a.id === this.activeAnnotationId,
-    );
-    return html`<div class="panel-section">
-      ${this.annotationComposerOpen
-        ? html`<div part="annotation-composer" class="annotation-thread">
-            <input
-              type="text"
-              class="inline-mini-input"
-              placeholder=${this.t('textAreaAnnotationPlaceholder')}
-              aria-label=${this.t('textAreaAnnotationPlaceholder')}
-              .value=${this.annotationComposerText}
-              @input=${(e: Event) => {
-                this.annotationComposerText = (
-                  e.target as HTMLInputElement
-                ).value;
-              }}
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  this.addAnnotation({ body: this.annotationComposerText });
-                } else if (e.key === 'Escape') {
-                  e.preventDefault();
-                  this.annotationComposerOpen = false;
-                }
-              }}
-            />
-            <div class="draft-bar-actions">
-              <button
-                type="button"
-                class="tool-btn"
-                @click=${() =>
-                  this.addAnnotation({ body: this.annotationComposerText })}
-              >
-                ${this.t('textAreaAnnotationSubmit')}
-              </button>
-              <button
-                type="button"
-                class="tool-btn"
-                @click=${() => {
-                  this.annotationComposerOpen = false;
-                }}
-              >
-                ${this.t('textAreaAnnotationCancel')}
-              </button>
-            </div>
-          </div>`
-        : nothing}
-      ${this.annotations.length > 0
-        ? html`<div
-            part="annotation-markers"
-            class="annotation-markers"
-            role="list"
-            aria-label=${this.t('textAreaAnnotationsLabel')}
-          >
-            ${this.annotations.map((ann) => {
-              const isOpen = this.activeAnnotationId === ann.id;
-              const quote =
-                ann.quote ||
-                this.value.slice(ann.start, ann.end) ||
-                '...';
-              return html`<button
-                type="button"
-                role="listitem"
-                part="annotation-marker"
-                class=${`annotation-marker ${isOpen ? 'is-active' : ''} ${
-                  ann.resolved ? 'is-resolved' : ''
-                }`}
-                aria-expanded=${isOpen ? 'true' : 'false'}
-                aria-label=${this.t('textAreaAnnotationMarkerLabel', {
-                  quote,
-                  body: ann.body,
-                })}
-                @click=${() =>
-                  this.openAnnotation(isOpen ? null : ann.id)}
-              >
-                <span>“${quote.slice(0, 24)}”</span>
-                <span>${ann.body.slice(0, 28)}</span>
-                ${ann.replies && ann.replies.length > 0
-                  ? html`<span class="option-meta">(${ann.replies.length})</span>`
-                  : nothing}
-              </button>`;
-            })}
-          </div>`
-        : nothing}
-      ${active
-        ? html`<div
-            part="annotation-thread"
-            class="annotation-thread"
-            role="region"
-            aria-label=${this.t('textAreaAnnotationsLabel')}
-            @keydown=${(e: KeyboardEvent) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                this.openAnnotation(null);
-              }
-            }}
-          >
-            <div class="panel-header">
-              <span>${active.author ?? this.t('textAreaAnnotationsLabel')}</span>
-              <span class="draft-bar-actions">
-                <button
-                  type="button"
-                  class="tool-btn"
-                  @click=${() =>
-                    this.resolveAnnotation(active.id, !active.resolved)}
-                >
-                  ${active.resolved
-                    ? this.t('textAreaAnnotationReopen')
-                    : this.t('textAreaAnnotationResolve')}
-                </button>
-                <button
-                  type="button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaAnnotationClose')}
-                  @click=${() => this.openAnnotation(null)}
-                >
-                  ×
-                </button>
-              </span>
-            </div>
-            ${active.quote
-              ? html`<blockquote class="annotation-quote">
-                  ${active.quote}
-                </blockquote>`
-              : nothing}
-            <div>${active.body}</div>
-            ${(active.replies ?? []).map(
-              (rep) => html`<div part="annotation-reply" class="annotation-reply">
-                ${rep.author ? html`<strong>${rep.author}: </strong>` : nothing}
-                <span>${rep.body}</span>
-              </div>`,
-            )}
-            ${!this.disabled && !this.readOnly
-              ? html`<div class="draft-bar-actions">
-                  <input
-                    type="text"
-                    part="annotation-reply-input"
-                    class="inline-mini-input"
-                    placeholder=${this.t('textAreaAnnotationReplyPlaceholder')}
-                    aria-label=${this.t('textAreaAnnotationReplyPlaceholder')}
-                    .value=${this.annotationReplyText}
-                    @input=${(e: Event) => {
-                      this.annotationReplyText = (
-                        e.target as HTMLInputElement
-                      ).value;
-                    }}
-                    @keydown=${(e: KeyboardEvent) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        this.replyToAnnotation(
-                          active.id,
-                          this.annotationReplyText,
-                        );
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    class="tool-btn"
-                    @click=${() =>
-                      this.replyToAnnotation(
-                        active.id,
-                        this.annotationReplyText,
-                      )}
-                  >
-                    ${this.t('textAreaAnnotationReplySubmit')}
-                  </button>
-                </div>`
-              : nothing}
-          </div>`
-        : nothing}
-    </div>`;
+    return this.feature<typeof Annotations>('annotations')?.renderAnnotationsSection(this) ?? nothing;
   }
 
   private renderVersionsPanel() {
-    if (!this.versionsOpen) return nothing;
-    const selectedId =
-      this.selectedVersionId ?? this.versions.at(-1)?.id ?? undefined;
-    const activeDiff =
-      selectedId !== undefined ? this.diff(selectedId, this.value) : undefined;
-    return html`<div
-      part="versions-panel"
-      class="panel-section"
-      role="region"
-      aria-label=${this.t('textAreaVersionsLabel')}
-    >
-      <div class="panel-header">
-        <span>${this.t('textAreaVersionsLabel')}</span>
-        <span class="draft-bar-actions">
-          ${!this.disabled && !this.readOnly
-            ? html`<button
-                type="button"
-                class="tool-btn"
-                @click=${() => this.saveVersion()}
-              >
-                ${this.t('textAreaVersionsSave')}
-              </button>`
-            : nothing}
-          <button
-            type="button"
-            class="tool-btn"
-            aria-label=${this.t('textAreaVersionsClose')}
-            @click=${() => this.closeVersions()}
-          >
-            ×
-          </button>
-        </span>
-      </div>
-      ${this.versions.length === 0
-        ? html`<p class="option-meta">${this.t('textAreaVersionsEmpty')}</p>`
-        : html`<div part="versions-list" class="versions-list" role="list">
-            ${this.versions.map((ver) => {
-              const timeStr =
-                this.formatDateValue(
-                  ver.timestamp,
-                  this.dateFormat ?? {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  },
-                ) ?? String(ver.timestamp);
-              return html`<div class="version-row" role="listitem">
-                <span>${ver.label || timeStr}</span>
-                <span class="draft-bar-actions">
-                  <button
-                    type="button"
-                    class="tool-btn"
-                    @click=${() => {
-                      this.selectedVersionId = ver.id;
-                    }}
-                  >
-                    ${this.t('textAreaVersionsCompare')}
-                  </button>
-                  ${!this.disabled && !this.readOnly
-                    ? html`<button
-                        type="button"
-                        class="tool-btn"
-                        @click=${() => this.restoreVersion(ver.id)}
-                      >
-                        ${this.t('textAreaVersionsRestore')}
-                      </button>`
-                    : nothing}
-                </span>
-              </div>`;
-            })}
-          </div>`}
-      ${activeDiff
-        ? html`<div
-            part="diff-view"
-            class="diff-view"
-            aria-label=${activeDiff.summary}
-          >
-            <div part="diff-summary" class="option-meta">
-              ${activeDiff.summary}
-            </div>
-            <div>
-              ${activeDiff.chunks.map((chunk) =>
-                chunk.kind === 'insert'
-                  ? html`<ins
-                      aria-label=${this.t('textAreaDiffAddedLabel', {
-                        text: chunk.text,
-                      })}
-                      >${chunk.text}</ins
-                    >`
-                  : chunk.kind === 'delete'
-                    ? html`<del
-                        aria-label=${this.t('textAreaDiffRemovedLabel', {
-                          text: chunk.text,
-                        })}
-                        >${chunk.text}</del
-                      >`
-                    : html`<span>${chunk.text}</span>`,
-              )}
-            </div>
-          </div>`
-        : nothing}
-    </div>`;
+    return this.feature<typeof Versions>('versions')?.renderVersionsPanel(this) ?? nothing;
   }
 
   private renderTransformPreview() {
@@ -14714,58 +14297,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderRecentValuesMenu() {
-    if (!this.recentValuesOpen) return nothing;
-    const items = this.getRecentValues();
-    return html`<div
-      part="recent-values-menu"
-      class="recent-values-menu"
-      role="menu"
-      aria-label=${this.t('textAreaRecentValuesMenuLabel')}
-      @keydown=${(e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.closeRecentValuesMenu();
-          this.focusTextarea(undefined, false);
-        }
-      }}
-    >
-      ${items.length === 0
-        ? html`<span class="option-meta">
-            ${this.t('textAreaRecentValuesEmpty')}
-          </span>`
-        : items.map(
-            (val) => html`<button
-              type="button"
-              role="menuitem"
-              class="recent-value-option"
-              title=${val}
-              @click=${() => {
-                this.recentValuesOpen = false;
-                this.commitEditedValue(val, val.length, val.length, 'programmatic', {
-                  groupKind: 'discrete',
-                });
-                this.announce(this.t('textAreaRecentValueSelected'));
-                this.emit<WarTextAreaRecentSelectDetail>(
-                  'text-area-recent-select',
-                  { value: val },
-                );
-                this.focusTextarea(undefined, false);
-              }}
-            >
-              ${val}
-            </button>`,
-          )}
-      ${this.recentValues === true && items.length > 0
-        ? html`<button
-            type="button"
-            part="recent-values-clear"
-            class="tool-btn"
-            @click=${() => this.clearRecentValues()}
-          >
-            ${this.t('textAreaRecentValuesClear')}
-          </button>`
-        : nothing}
-    </div>`;
+    return this.feature<typeof RecentValues>('recent-values')?.renderRecentValuesMenu(this) ?? nothing;
   }
 
   private renderSaveIndicator() {
@@ -14800,133 +14332,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderFindBar() {
-    if (!this.findOpen) return nothing;
-    const countLabel = this.findQuery
-      ? this.findMatches.length > 0
-        ? this.t('textAreaFindCount', {
-            current: this.findCurrentIndex + 1,
-            total: this.findMatches.length,
-          })
-        : this.t('textAreaFindNoMatches')
-      : '';
-
-    return html`<div part="find-bar" class="find-bar" role="search">
-      <input
-        type="search"
-        part="find-input"
-        class="find-input"
-        .value=${this.findQuery}
-        placeholder=${this.t('textAreaFindPlaceholder')}
-        aria-label=${this.t('textAreaFindPlaceholder')}
-        @input=${(e: Event) => {
-          this.find((e.target as HTMLInputElement).value);
-        }}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            if (e.shiftKey) this.findPrevious();
-            else this.findNext();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            this.closeFind();
-          }
-        }}
-      />
-      ${countLabel
-        ? html`<span part="find-count" class="find-count" aria-live="polite"
-            >${countLabel}</span
-          >`
-        : nothing}
-      <button
-        type="button"
-        part="find-prev"
-        class="tool-btn"
-        aria-label=${this.t('textAreaFindPrevious')}
-        ?disabled=${this.findMatches.length === 0}
-        @click=${() => this.findPrevious()}
-      >
-        ↑
-      </button>
-      <button
-        type="button"
-        part="find-next"
-        class="tool-btn"
-        aria-label=${this.t('textAreaFindNext')}
-        ?disabled=${this.findMatches.length === 0}
-        @click=${() => this.findNext()}
-      >
-        ↓
-      </button>
-      <button
-        type="button"
-        class="tool-btn"
-        aria-label=${this.t('textAreaFindCaseSensitive')}
-        aria-pressed=${this.findCaseSensitive ? 'true' : 'false'}
-        @click=${() => {
-          this.findCaseSensitive = !this.findCaseSensitive;
-          this.refreshFindMatches(true);
-        }}
-      >
-        Aa
-      </button>
-      <button
-        type="button"
-        class="tool-btn"
-        aria-label=${this.t('textAreaFindWholeWord')}
-        aria-pressed=${this.findWholeWord ? 'true' : 'false'}
-        @click=${() => {
-          this.findWholeWord = !this.findWholeWord;
-          this.refreshFindMatches(true);
-        }}
-      >
-        \\b
-      </button>
-      ${!this.readOnly
-        ? html`<input
-              type="text"
-              part="replace-input"
-              class="find-input"
-              .value=${this.findReplaceText}
-              placeholder=${this.t('textAreaReplacePlaceholder')}
-              aria-label=${this.t('textAreaReplacePlaceholder')}
-              @input=${(e: Event) => {
-                this.findReplaceText = (e.target as HTMLInputElement).value;
-              }}
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  this.closeFind();
-                }
-              }}
-            />
-            <button
-              type="button"
-              part="replace-one"
-              class="tool-btn"
-              ?disabled=${this.disabled || this.findMatches.length === 0}
-              @click=${() => this.replaceNext()}
-            >
-              ${this.t('textAreaReplaceOne')}
-            </button>
-            <button
-              type="button"
-              part="replace-all"
-              class="tool-btn"
-              ?disabled=${this.disabled || this.findMatches.length === 0}
-              @click=${() => this.replaceAll()}
-            >
-              ${this.t('textAreaReplaceAll')}
-            </button>`
-        : nothing}
-      <button
-        type="button"
-        class="tool-btn"
-        aria-label=${this.t('textAreaFindClose')}
-        @click=${() => this.closeFind()}
-      >
-        ×
-      </button>
-    </div>`;
+    return this.feature<typeof Find>('find')?.renderFindBar(this) ?? nothing;
   }
 
   private renderMentionList() {
@@ -14962,102 +14368,7 @@ export class WarTextArea extends WarElement {
 
   private renderEmojiPicker() {
     if (!this.emojiPicker || !this.emojiPickerOpen) return nothing;
-    const filtered = filterEmojis(this.emojiSearchQuery);
-    const toneLabels = [
-      this.t('textAreaEmojiSkinToneDefault'),
-      this.t('textAreaEmojiSkinTone', { tone: 1 }),
-      this.t('textAreaEmojiSkinTone', { tone: 2 }),
-      this.t('textAreaEmojiSkinTone', { tone: 3 }),
-      this.t('textAreaEmojiSkinTone', { tone: 4 }),
-      this.t('textAreaEmojiSkinTone', { tone: 5 }),
-    ];
-
-    return html`<div
-      part="emoji-picker"
-      class="popover-panel"
-      role="dialog"
-      aria-label=${this.t('textAreaEmojiPickerLabel')}
-      @keydown=${(e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.emojiPickerOpen = false;
-          this.focusTextarea(undefined, false);
-        }
-      }}
-    >
-      <div class="emoji-header">
-        <input
-          type="search"
-          part="emoji-search"
-          class="find-input"
-          .value=${this.emojiSearchQuery}
-          placeholder=${this.t('textAreaEmojiSearchPlaceholder')}
-          aria-label=${this.t('textAreaEmojiSearchPlaceholder')}
-          @input=${(e: Event) => {
-            this.emojiSearchQuery = (e.target as HTMLInputElement).value;
-          }}
-        />
-        <div class="emoji-tones" role="group">
-          ${EMOJI_SKIN_TONES.map(
-            (mod, idx) => html`<button
-              type="button"
-              class="tool-btn"
-              aria-label=${toneLabels[idx]!}
-              aria-pressed=${this.emojiSkinTone === idx ? 'true' : 'false'}
-              @click=${() => {
-                this.emojiSkinTone = idx;
-                this.saveEmojiPreferences();
-              }}
-            >
-              ${`👋${mod}`}
-            </button>`,
-          )}
-        </div>
-      </div>
-      ${this.recentEmojis.length > 0 && !this.emojiSearchQuery.trim()
-        ? html`<div part="emoji-recents">
-            <p class="emoji-section-label">${this.t('textAreaEmojiRecents')}</p>
-            <div class="emoji-grid">
-              ${this.recentEmojis.map(
-                (char) => html`<button
-                  type="button"
-                  part="emoji-option"
-                  class="emoji-option"
-                  aria-label=${char}
-                  @click=${() =>
-                    this.insertEmojiCharacter(char, char, 'recent')}
-                >
-                  ${char}
-                </button>`,
-              )}
-            </div>
-          </div>`
-        : nothing}
-      ${filtered.length > 0
-        ? html`<div class="emoji-grid">
-            ${filtered.map((entry: WarTextAreaEmojiEntry) => {
-              const glyph = applySkinTone(entry, this.emojiSkinTone);
-              return html`<button
-                type="button"
-                part="emoji-option"
-                class="emoji-option"
-                aria-label=${`${entry.name} (${entry.shortcodes[0] ?? ''})`}
-                title=${`:${entry.shortcodes[0] ?? ''}:`}
-                @click=${() =>
-                  this.insertEmojiCharacter(
-                    glyph,
-                    entry.name,
-                    entry.shortcodes[0] ?? '',
-                  )}
-              >
-                ${glyph}
-              </button>`;
-            })}
-          </div>`
-        : html`<p class="emoji-section-label">
-            ${this.t('textAreaEmojiEmpty')}
-          </p>`}
-    </div>`;
+    return this.renderFeature('emoji');
   }
 
   private renderSnippetsMenu() {
@@ -15972,24 +15283,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderDebugPanel() {
-    if (!this.testing || !this.testHooks) return nothing;
-    const state = this.getState();
-    return html`<div
-      part="debug-panel"
-      class="debug-panel"
-      role="region"
-      aria-label=${this.t('textAreaDebugLabel')}
-    >
-      <div class="debug-grid">
-        <span>len:${state.charCount}</span>
-        <span>words:${state.wordCount}</span>
-        <span>lines:${state.lineCount}</span>
-        <span>sel:${state.selectionStart}..${state.selectionEnd}</span>
-        <span>valid:${String(state.valid)}</span>
-        <span>dirty:${String(state.dirty)}</span>
-        <span>touched:${String(state.touched)}</span>
-      </div>
-    </div>`;
+    return this.feature<typeof Diagnostics>('diagnostics')?.renderDebugPanel(this) ?? nothing;
   }
 
   private renderLazyStatus() {
@@ -16108,104 +15402,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderDiagnosticsPanel() {
-    if (!this.diagnosticsPanel || !this.testHooks) return nothing;
-    const report = this.diagnostics();
-    const tabs: readonly ('timings' | 'warnings' | 'events')[] = [
-      'timings',
-      'warnings',
-      'events',
-    ];
-    return html`<div
-      part="diagnostics-panel"
-      data-testid=${this.testIdAttr('diagnostics')}
-      class="diagnostics-panel"
-      role="region"
-      aria-label=${this.t('textAreaDiagnosticsLabel')}
-    >
-      <div class="panel-header">
-        <div
-          class="diagnostics-tabs"
-          role="tablist"
-          aria-label=${this.t('textAreaDiagnosticsLabel')}
-          @keydown=${(e: KeyboardEvent) => {
-            const idx = tabs.indexOf(this.diagnosticsTab);
-            if (idx === -1) return;
-            let nextIdx = -1;
-            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
-            else if (e.key === 'ArrowLeft')
-              nextIdx = (idx - 1 + tabs.length) % tabs.length;
-            else if (e.key === 'Home') nextIdx = 0;
-            else if (e.key === 'End') nextIdx = tabs.length - 1;
-            if (nextIdx >= 0) {
-              e.preventDefault();
-              this.diagnosticsTab = tabs[nextIdx]!;
-              void this.updateComplete.then(() => {
-                this.shadowRoot
-                  ?.querySelector<HTMLElement>(
-                    `[data-diag-tab="${this.diagnosticsTab}"]`,
-                  )
-                  ?.focus();
-              });
-            }
-          }}
-        >
-          ${tabs.map(
-            (tab) => html`<button
-              type="button"
-              role="tab"
-              class="pattern-tab"
-              data-diag-tab=${tab}
-              aria-selected=${this.diagnosticsTab === tab ? 'true' : 'false'}
-              tabindex=${this.diagnosticsTab === tab ? '0' : '-1'}
-              @click=${() => {
-                this.diagnosticsTab = tab;
-              }}
-            >
-              ${tab}
-            </button>`,
-          )}
-        </div>
-        <span class="draft-bar-actions">
-          <button
-            type="button"
-            class="tool-btn"
-            @click=${() => this.replaySeed(report.seed)}
-          >
-            ${this.t('textAreaDiagnosticsReplay')}
-          </button>
-          <button
-            type="button"
-            class="tool-btn"
-            @click=${() => {
-              this.clearEventLog();
-              this.requestUpdate();
-            }}
-          >
-            ${this.t('textAreaDiagnosticsClear')}
-          </button>
-        </span>
-      </div>
-      <div class="diagnostics-body" role="tabpanel">
-        ${this.diagnosticsTab === 'timings'
-          ? html`<span>
-                render:${report.perf.lastRenderMs}ms / budget:${report.perf.renderBudgetMs}ms
-                (avg:${report.perf.avgRenderMs}ms, reads:${report.perf.layoutReadCount},
-                batched:${report.perf.batchedUpdates}, instances:${report.resources.activeInstances})
-              </span>`
-          : this.diagnosticsTab === 'warnings'
-            ? report.warnings.length > 0
-              ? report.warnings.map((w) => html`<span>• ${w}</span>`)
-              : html`<span>No warnings</span>`
-            : report.eventLog.length > 0
-              ? report.eventLog
-                  .slice(-8)
-                  .map(
-                    (ev) =>
-                      html`<span>#${ev.seq} ${ev.name} @${ev.timestamp}</span>`,
-                  )
-              : html`<span>No events recorded</span>`}
-      </div>
-    </div>`;
+    return this.feature<typeof Diagnostics>('diagnostics')?.renderDiagnosticsPanel(this) ?? nothing;
   }
 
   override render() {

@@ -116,7 +116,10 @@ import {
   type AutoCompleteCacheStore,
 } from './autocomplete-cache.js';
 import type { AutoCompleteScope } from './autocomplete-scope.js';
-import { autoCompleteFeature } from './autocomplete-features.js';
+import {
+  autoCompleteFeature,
+  hasAutoCompleteFeature,
+} from './autocomplete-features.js';
 import type { autoCompleteDebugSnapshot } from './autocomplete-devtools.js';
 import type { AutoCompleteTreeRow } from './autocomplete-tree.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -2647,6 +2650,7 @@ export class WarAutocomplete extends WarElement {
 
   private setupSource(): void {
     this.teardownSource();
+    if (!hasAutoCompleteFeature('async')) return;
     const dataSource = this.effectiveDataSource();
     if (!dataSource) return;
     const source = new (autoCompleteFeature('async').AsyncSource)<unknown>({
@@ -3606,7 +3610,8 @@ export class WarAutocomplete extends WarElement {
       );
     if (
       !this.groupBy ||
-      (Array.isArray(this.groupBy) && this.groupBy.length === 0)
+      (Array.isArray(this.groupBy) && this.groupBy.length === 0) ||
+      !this.groupingReady()
     ) {
       this.groupModel = undefined;
       this.groupRows = undefined;
@@ -3979,8 +3984,13 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
+  /** Whether grouping may run; a subclass loading it lazily returns false until then. */
+  protected groupingReady(): boolean {
+    return true;
+  }
+
   private renderTags(): unknown {
-    if (!this.multiple) return nothing;
+    if (!this.multiple || !hasAutoCompleteFeature('tags')) return nothing;
     return autoCompleteFeature('tags').renderTags(this);
   }
 

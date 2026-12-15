@@ -1,10 +1,3 @@
-import '../autocomplete/autocomplete-feature-async.js';
-import '../autocomplete/autocomplete-feature-groups.js';
-import '../autocomplete/autocomplete-feature-history.js';
-import '../autocomplete/autocomplete-feature-multi.js';
-import '../autocomplete/autocomplete-feature-tags.js';
-import '../autocomplete/autocomplete-feature-lists.js';
-import '../autocomplete/autocomplete-feature-virtual.js';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
@@ -22,6 +15,7 @@ import {
 } from '@warlockcode/warui-core/listbox/value-model';
 import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
+import { hasAutoCompleteFeature } from '../autocomplete/autocomplete-features.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
 import {
@@ -238,6 +232,18 @@ export class WarComboBox extends WarAutocomplete {
   /** Loaded when `popupType` is set; `full` loads all. */
   static override features = {
     ...WarAutocomplete.features,
+    async: {
+      props: { dataSource: undefined, adapter: undefined },
+      load: () => import('./features/async.js'),
+    },
+    groups: {
+      props: { groupBy: undefined, virtualScroll: false },
+      load: () => import('./features/groups.js'),
+    },
+    multiple: {
+      props: { multiple: false },
+      load: () => import('./features/multiple.js'),
+    },
     tree: {
       props: { popupType: 'listbox' },
       load: () => import('./features/tree.js'),
@@ -247,6 +253,10 @@ export class WarComboBox extends WarAutocomplete {
       load: () => import('./features/grid.js'),
     },
   };
+
+  protected override groupingReady(): boolean {
+    return hasAutoCompleteFeature('groups');
+  }
 
   static override properties = {
     ...WarAutocomplete.properties,

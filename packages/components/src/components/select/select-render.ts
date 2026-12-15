@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import { renderChips, type Chip } from './select-chips.js';
+import { type Chip, type ChipSettings } from './select-chips.js';
 import { tokens } from './select-create.js';
 import {
   isRecord,
@@ -465,7 +465,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
 
   protected renderTags() {
     if (!this.multiple || this.summarised || this.empty) return nothing;
-    return renderChips({
+    const settings: ChipSettings = {
       chips: this.chips,
       max: this.tagLimit,
       expanded: this.expandedTags,
@@ -496,7 +496,8 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
         this.reorderableValues && !this.locked
           ? (from, to) => this.reorderValues(from, to)
           : undefined,
-    });
+    };
+    return this.renderFeature('multiple', settings);
   }
 
   protected renderSelectAll() {
