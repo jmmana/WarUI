@@ -669,6 +669,22 @@ export class WarButtonGroup extends WarElement {
     loadingFeature: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `button-group/full` loads all. */
+  static override features = {
+    sticky: {
+      props: ['sticky', 'stickyOffset'],
+      load: () => import('./features/sticky.js'),
+    },
+    floating: {
+      props: ['floating'],
+      load: () => import('./features/floating.js'),
+    },
+    separator: {
+      props: ['separator'],
+      load: () => import('./features/separator.js'),
+    },
+  };
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     buttonGroupThemeStyles(),
@@ -757,24 +773,6 @@ export class WarButtonGroup extends WarElement {
       :host([responsive='stack']),
       :host([overflow='menu']) {
         display: block;
-      }
-      :host([sticky='top']),
-      :host([sticky='bottom']) {
-        position: sticky;
-        z-index: 1;
-        background: var(--war-button-group-surface, var(--war-color-surface));
-      }
-      :host([sticky='top']) {
-        inset-block-start: var(--war-button-group-offset, 0);
-      }
-      :host([sticky='bottom']) {
-        inset-block-end: var(--war-button-group-offset, 0);
-      }
-      :host([floating]) {
-        padding: var(--war-button-group-padding-block, var(--war-space-xs));
-        border-radius: var(--war-button-group-radius, var(--war-radius-md));
-        background: var(--war-button-group-surface, var(--war-color-surface));
-        box-shadow: var(--war-button-group-floating-shadow, var(--war-button-group-shadow, var(--war-elevation-md)));
       }
       .wrap {
         position: relative;
@@ -1291,26 +1289,6 @@ export class WarButtonGroup extends WarElement {
         outline-offset: var(--war-focus-ring-offset, 2px);
       }
 
-      /* Decorative separators. */
-      [part='separator'] {
-        flex: none;
-        align-self: stretch;
-        inline-size: var(--war-button-group-border-width, var(--war-border-width));
-        background: var(--war-button-group-separator, var(--war-color-border));
-      }
-      [part='group'][data-axis='y'] [part='separator'] {
-        inline-size: auto;
-        block-size: var(--war-button-group-border-width, var(--war-border-width));
-      }
-      [part='group'][data-axis='x'] ::slotted([data-war-group-separator]),
-      [part='group'][data-axis='x'] .trigger[data-separator] {
-        border-inline-start: var(--war-button-group-border-width, var(--war-border-width)) solid
-          var(--war-button-group-separator, var(--war-color-border));
-      }
-      [part='group'][data-axis='y'] ::slotted([data-war-group-separator]),
-      [part='group'][data-axis='y'] .trigger[data-separator] {
-        border-block-start: var(--war-button-group-border-width, var(--war-border-width)) solid
-          var(--war-button-group-separator, var(--war-color-border));
       }
       @media (forced-colors: active) {
         [part='group'] ::slotted([data-war-group-separator]),
