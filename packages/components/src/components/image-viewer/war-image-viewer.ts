@@ -113,6 +113,10 @@ export class WarImageViewer extends WarKitElement {
       props: ['tiles'],
       load: () => import('./features/tiles.js'),
     },
+    inspector: {
+      props: ['inspector', 'pixelGrid'],
+      load: () => import('./features/inspector.js'),
+    },
   };
 
   static override properties = {
@@ -1322,23 +1326,7 @@ export class WarImageViewer extends WarKitElement {
                 </p>`
         }
         ${this.renderNotes(item)}
-        ${
-          this.pixelGrid && this.zoom >= 4
-            ? html`<div
-                class="pixel-grid"
-                part="pixel-grid-lines"
-                aria-hidden="true"
-                style=${styleMap({
-                  position: 'absolute',
-                  inset: '0',
-                  pointerEvents: 'none',
-                  backgroundImage:
-                    `linear-gradient(to right, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px), linear-gradient(to bottom, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px)`,
-                  backgroundSize: `${this.zoom}px ${this.zoom}px`,
-                })}
-              ></div>`
-            : nothing
-        }
+        ${this.renderFeature('inspector', 'grid')}
       </div>
       ${
         !this.ready && src
@@ -1448,37 +1436,7 @@ export class WarImageViewer extends WarKitElement {
             </p>`
           : nothing
       }
-      ${
-        this.inspector
-          ? html`<div part="inspector" role="status" aria-live="polite">
-              ${
-                this.pixel
-                  ? html`<span>x ${this.pixel.x}, y ${this.pixel.y}</span> ${
-                        this.pixel.hex
-                          ? html`<span
-                                class="swatch"
-                                style=${styleMap({ background: this.pixel.css, display: 'inline-block', inlineSize: '1em', blockSize: '1em', border: '1px solid currentColor' })}
-                              ></span>
-                              <code>${this.pixel.hex}</code>
-                              <code>${this.pixel.css}</code>
-                              <button
-                                type="button"
-                                @click=${() =>
-                                  void this.ownerDocument.defaultView?.navigator.clipboard
-                                    ?.writeText(this.pixel!.hex)
-                                    .catch(() => {})}
-                              >
-                                Copy
-                              </button>`
-                          : html`<span
-                              >colour unavailable for this source</span
-                            >`
-                      }`
-                  : html`<span>Move the pointer over the image.</span>`
-              }
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('inspector')}
       ${
         this.metadataFields && this.metadata
           ? html`<dl part="metadata" aria-label="Metadata">
