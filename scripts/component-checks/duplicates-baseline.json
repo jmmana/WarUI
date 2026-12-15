@@ -1,14 +1,5 @@
 {
-  "orphans": [
-    "features/shared/announce.ts",
-    "features/shared/direction.ts",
-    "features/shared/format.ts",
-    "features/shared/lazy-render.ts",
-    "features/shared/motion.ts",
-    "features/shared/palette.ts",
-    "features/shared/touch-targets.ts",
-    "features/shared/validation.ts"
-  ],
+  "orphans": [],
   "undeclared": [
     "avatar",
     "chart-kit",
