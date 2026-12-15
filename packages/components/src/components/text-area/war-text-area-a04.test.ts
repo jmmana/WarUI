@@ -544,7 +544,7 @@ describe('WarTextArea (TEXTAREA-A04)', () => {
       await el.updateComplete;
       expect(sent.length).toBe(2);
       expect(sent[1]?.trigger).toBe('shortcut');
-      expect(el.getShortcutReference().some((doc) => doc.action === 'Send')).toBe(
+      expect((await el.getShortcutReference()).some((doc) => doc.action === 'Send')).toBe(
         true,
       );
     });

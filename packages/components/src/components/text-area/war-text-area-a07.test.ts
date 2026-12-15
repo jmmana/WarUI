@@ -349,7 +349,7 @@ describe('WarTextArea (TEXTAREA-A07)', () => {
       // selectLine moves caret and updates active item
       expect(el.selectLine(2)).toBe(true);
       await el.updateComplete;
-      expect(el.itemState.activeLine).toBe(2);
+      expect((await el.getItemState()).activeLine).toBe(2);
 
       // Very many items: DOM windowed while preserving true aria-setsize
       el.value = Array.from({ length: 160 }, (_, i) => `Row ${i + 1}`).join('\n');
@@ -368,7 +368,7 @@ describe('WarTextArea (TEXTAREA-A07)', () => {
       const el = await mount(
         '<war-text-area label="Notes" resize="both" drop-text tooltip="Tip" clearable pointer-disabled></war-text-area>',
       );
-      const alts = el.keyboardAlternatives;
+      const alts = (await el.getKeyboardAlternatives());
       expect(alts.some((a) => a.id === 'resize-drag' && a.steps.length >= 2)).toBe(
         true,
       );
@@ -574,7 +574,7 @@ describe('WarTextArea (TEXTAREA-A07)', () => {
       });
 
       // No change since initial render
-      expect(el.describeChanges({ announce: false })).toBe('No changes.');
+      expect((await el.describeChanges({ announce: false }))).toBe('No changes.');
       expect(el.changeSummary).toBe('No changes.');
 
       // Rapid updates collapse into one net summary
@@ -583,7 +583,7 @@ describe('WarTextArea (TEXTAREA-A07)', () => {
       el.value = 'Line A edited\nLine B added';
       await el.updateComplete;
 
-      const summary = el.describeChanges();
+      const summary = (await el.describeChanges());
       expect(summary).toContain('Changelog:');
       expect(summary).toContain('line 1 changed');
       expect(summary).toContain('added 1 line');
@@ -596,7 +596,7 @@ describe('WarTextArea (TEXTAREA-A07)', () => {
       ).toContain('line 1 changed');
 
       // Calling again with no further edits returns No changes.
-      expect(el.describeChanges({ announce: false })).toBe('No changes.');
+      expect((await el.describeChanges({ announce: false }))).toBe('No changes.');
     });
   });
 });

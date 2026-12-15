@@ -7,7 +7,8 @@ import * as find from './features/find.js';
 import * as versions from './features/versions.js';
 import * as annotations from './features/annotations.js';
 import * as recentValues from './features/recent-values.js';
+import * as api from './features/api.js';
 
-provideFeatures(WarTextArea, { emoji, diagnostics, find, versions, annotations, recentValues });
+provideFeatures(WarTextArea, { emoji, diagnostics, find, versions, annotations, recentValues, api });
 
 export * from './war-text-area.js';
