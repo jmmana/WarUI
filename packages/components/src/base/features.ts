@@ -130,7 +130,7 @@ export function flushFeatures(host: Host): void {
     for (const [name, moved] of names)
       if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
-    start(host, feature);
+    void start(host, feature);
   }
   names.clear();
 }
