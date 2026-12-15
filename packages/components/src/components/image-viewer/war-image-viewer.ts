@@ -83,6 +83,8 @@ const home: WarImageViewerView = {
   flipY: false,
 };
 
+const emptyNotes: Record<string, WarImageViewerNote[]> = {};
+
 /**
  * Shows one image of a set with zoom, pan, rotation, thumbnails, a slideshow
  * and notes. All data stays with the host.
@@ -126,6 +128,17 @@ export class WarImageViewer extends WarKitElement {
         'editable',
       ],
       load: () => import('./features/panels.js'),
+    },
+    overlays: {
+      props: [
+        'minimap',
+        'thumbnails',
+        'grid',
+        'notes',
+        'annotating',
+        'contextMenu',
+      ],
+      load: () => import('./features/overlays.js'),
     },
   };
 
@@ -493,7 +506,7 @@ export class WarImageViewer extends WarKitElement {
     this.edited = null;
     this.duplicateGroups = null;
     this.tileWindow = null;
-    this.notes = {};
+    this.notes = emptyNotes;
     this.marks = {};
     this.broken = {};
     this.ready = false;
@@ -1231,26 +1244,8 @@ export class WarImageViewer extends WarKitElement {
     </div>`;
   }
 
-  private renderNotes(item: WarImageViewerItem) {
-    const notes = [...(item.regions ?? []), ...(this.notes[item.src] ?? [])];
-    return notes.map(
-      (note, i) =>
-        html`<button
-          type="button"
-          class="note"
-          part="note"
-          title=${note.text}
-          aria-label=${this.text('viewerPin', { index: i + 1, text: note.text })}
-          style=${styleMap({
-            insetInlineStart: `${note.x * 100}%`,
-            insetBlockStart: `${note.y * 100}%`,
-            inlineSize: `${(note.width ?? 0) * 100}%`,
-            blockSize: `${(note.height ?? 0) * 100}%`,
-          })}
-          @pointerdown=${(e: Event) => e.stopPropagation()}
-          @click=${() => this.speak(note.text, 'minimal')}
-        ></button>`,
-    );
+  private setMenu(value: { x: number; y: number } | null): void {
+    this.menu = value;
   }
 
   private renderStage(item: WarImageViewerItem) {
@@ -1339,7 +1334,7 @@ export class WarImageViewer extends WarKitElement {
                   <slot name="broken">${this.text('viewerBroken')}</slot>
                 </p>`
         }
-        ${this.renderNotes(item)}
+        ${this.renderFeature('overlays', 'notes')}
         ${this.renderFeature('inspector', 'grid')}
       </div>
       ${
@@ -1351,57 +1346,12 @@ export class WarImageViewer extends WarKitElement {
       }
       ${this.watermark ? html`<span class="mark" part="watermark">${this.watermark}</span>` : nothing}
       <slot name="overlay"></slot>
-      ${
-        this.minimap && this.zoom > 1 && src
-          ? html`<div
-              class="map"
-              part="minimap"
-              aria-label=${this.text('viewerMap')}
-            >
-              <img src=${src} alt="" />
-              <span
-                style=${styleMap({
-                  width: `${100 / this.zoom}%`,
-                  height: `${100 / this.zoom}%`,
-                  left: `${50 - 50 / this.zoom - (v.x / this.zoom / (this.hostWidth || 600)) * 100}%`,
-                  top: `${50 - 50 / this.zoom - (v.y / this.zoom / 288) * 100}%`,
-                })}
-              ></span>
-            </div>`
-          : nothing
-      }
-      ${
-        this.menu
-          ? html`<div
-              class="menu"
-              part="menu"
-              style="left:${this.menu.x}px;top:${this.menu.y}px"
-              @pointerdown=${(e: Event) => e.stopPropagation()}
-              @click=${() => (this.menu = null)}
-            >
-              ${['rotate', 'flip', 'download', 'share'].map((n) => this.button(n))}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('overlays', 'stage')}
     </div>`;
   }
 
   private renderPanels() {
     return html`${this.renderFeature('panels')}${this.renderFeature('inspector')}${this.renderFeature('editor')}`;
-  }
-
-  private thumb(item: WarImageViewerItem, i: number) {
-    return html`<button
-      type="button"
-      aria-current=${i === this.index}
-      aria-label=${item.alt ?? String(i + 1)}
-      @click=${() => {
-        this.grid = false;
-        this.go(i);
-      }}
-    >
-      <img src=${item.thumb ?? item.src} alt="" loading="lazy" />
-    </button>`;
   }
 
   override render() {
@@ -1415,9 +1365,7 @@ export class WarImageViewer extends WarKitElement {
       ${this.toolbar === 'top' ? this.renderBar() : nothing}
       ${
         this.grid
-          ? html`<div class="sheet" part="grid">
-              ${list.map((entry, i) => this.thumb(entry, i))}
-            </div>`
+          ? this.renderFeature('overlays', 'grid')
           : this.renderStage(item)
       }
       ${
@@ -1431,13 +1379,7 @@ export class WarImageViewer extends WarKitElement {
       ${this.toolbar === 'bottom' ? this.renderBar() : nothing}
       ${this.renderFeature('panels', 'marks')}
       ${this.renderFeature('panels', 'info')}
-      ${
-        this.thumbnails
-          ? html`<div class="thumbs" part="thumbs">
-              ${list.map((entry, i) => this.thumb(entry, i))}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('overlays', 'thumbs')}
       <div hidden>
         ${ahead.map((entry) => html`<img data-preload src=${entry.src} alt="" />`)}
       </div>
