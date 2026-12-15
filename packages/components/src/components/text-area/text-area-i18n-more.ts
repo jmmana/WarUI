@@ -1,4 +1,4 @@
-
+import { sortByLocaleLabel } from '../../base/i18n-kit.js';
 
 
 /** Sorts arbitrary items by a label accessor using `Intl.Collator` without mutating the input. */
@@ -8,15 +8,5 @@ export function sortTextAreaItemsByLocale<T>(
   locale = 'en',
   options?: Intl.CollatorOptions,
 ): T[] {
-  let collator: Intl.Collator;
-  try {
-    collator = new Intl.Collator(locale, {
-      sensitivity: 'base',
-      numeric: true,
-      ...options,
-    });
-  } catch {
-    collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
-  }
-  return [...items].sort((a, b) => collator.compare(getLabel(a), getLabel(b)));
+  return sortByLocaleLabel(items, getLabel, locale, options);
 }

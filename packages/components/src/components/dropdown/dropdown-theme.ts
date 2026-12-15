@@ -6,6 +6,7 @@ import {
   type BrandTheme,
   type ContrastCheck,
 } from '@warlockcode/warui-themes';
+import { parseBrandInput } from '../../base/theme-input.js';
 
 /** Builds a complete dropdown theme from a colour, radius and font, with contrast checks for every state. */
 export function createDropdownTheme(brand: BrandInput): BrandTheme {
@@ -59,16 +60,5 @@ export function createDropdownTheme(brand: BrandInput): BrandTheme {
 export function parseDropdownBrand(
   input: string | BrandInput | null | undefined,
 ): BrandInput | undefined {
-  if (!input) return undefined;
-  if (typeof input === 'object') return input;
-  const text = input.trim();
-  if (!text.startsWith('{')) return text ? { color: text } : undefined;
-  try {
-    const parsed = JSON.parse(text) as Partial<BrandInput>;
-    return typeof parsed.color === 'string'
-      ? (parsed as BrandInput)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return parseBrandInput(input);
 }

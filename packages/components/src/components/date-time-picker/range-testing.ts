@@ -8,6 +8,7 @@ import {
   parseIso,
   type IsoRange,
 } from './range-tools-core.js';
+import { stateMatrix } from '../../base/reliability-kit.js';
 
 /** F01: one stable test id convention. */
 export const rangeTestId = (
@@ -116,11 +117,7 @@ export const missingRangeRoles = (
 export function rangeStateMatrix(
   axes: Record<string, readonly string[]>,
 ): Record<string, string>[] {
-  return Object.entries(axes).reduce<Record<string, string>[]>(
-    (acc, [key, values]) =>
-      acc.flatMap((row) => values.map((v) => ({ ...row, [key]: v }))),
-    [{}],
-  );
+  return stateMatrix(axes);
 }
 
 /** F11/F22: motion and contrast modes resolved to deterministic flags. */

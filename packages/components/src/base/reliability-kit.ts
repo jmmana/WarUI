@@ -496,3 +496,14 @@ export function applyUpdateData(
     else warn(`updateData ignored unknown property "${name}".`);
   }
 }
+
+/** Every combination of the values of each axis, for visual and state baselines. */
+export function stateMatrix(
+  axes: Record<string, readonly string[]>,
+): Record<string, string>[] {
+  return Object.entries(axes).reduce<Record<string, string>[]>(
+    (acc, [key, values]) =>
+      acc.flatMap((row) => values.map((v) => ({ ...row, [key]: v }))),
+    [{}],
+  );
+}

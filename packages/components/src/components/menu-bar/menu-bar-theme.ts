@@ -10,6 +10,8 @@ import {
   type ColorPalette,
   type ContrastCheck,
 } from '@warlockcode/warui-themes';
+import { parseBrandInput } from '../../base/theme-input.js';
+import { resolvePaletteInput } from '../../base/theme-input.js';
 
 const round = (value: number | undefined) =>
   Math.round((value ?? 0) * 100) / 100;
@@ -54,21 +56,11 @@ export function createMenuBarTheme(brand: BrandInput): BrandTheme {
   };
 }
 
+/** Parses a brand attribute (`#hex` or a JSON `BrandInput`) or object. */
 export function parseMenuBarBrand(
   input: string | BrandInput | null | undefined,
 ): BrandInput | undefined {
-  if (!input) return undefined;
-  if (typeof input === 'object') return input;
-  const text = input.trim();
-  if (!text.startsWith('{')) return text ? { color: text } : undefined;
-  try {
-    const parsed = JSON.parse(text) as Partial<BrandInput>;
-    return typeof parsed.color === 'string'
-      ? (parsed as BrandInput)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return parseBrandInput(input);
 }
 
 export interface MenuBarPaletteReport {
@@ -78,20 +70,11 @@ export interface MenuBarPaletteReport {
   accentRatio: number;
 }
 
-/** A palette name or a comma separated list of `#hex` colours. */
+/** A palette name, a comma separated list of `#hex` colours or a palette object. */
 export function resolveMenuBarPalette(
-  input: string | ColorPalette | null | undefined,
+  input: ColorPalette | string | null | undefined,
 ): ColorPalette | undefined {
-  if (!input) return undefined;
-  if (typeof input !== 'string') return input;
-  const found = (palettes as Record<string, ColorPalette>)[input];
-  if (found) return found;
-  if (input.includes('#'))
-    return definePalette(
-      'categorical',
-      input.split(',').map((c) => c.trim()),
-    );
-  return undefined;
+  return resolvePaletteInput(input);
 }
 
 /** `--war-palette-N` tokens; the accent is the palette colour with the best contrast on the page. */

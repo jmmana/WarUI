@@ -12,6 +12,8 @@ import {
   type ContrastCheck,
   type PaletteName,
 } from '@warlockcode/warui-themes';
+import { parseBrandInput } from '../../base/theme-input.js';
+import { resolvePaletteInput } from '../../base/theme-input.js';
 
 export {
   colorScale as popoverColorScale,
@@ -67,18 +69,7 @@ export function createPopoverTheme(brand: BrandInput): BrandTheme {
 export function parsePopoverBrand(
   input: string | BrandInput | null | undefined,
 ): BrandInput | undefined {
-  if (!input) return undefined;
-  if (typeof input === 'object') return input;
-  const text = input.trim();
-  if (!text.startsWith('{')) return text ? { color: text } : undefined;
-  try {
-    const parsed = JSON.parse(text) as Partial<BrandInput>;
-    return typeof parsed.color === 'string'
-      ? (parsed as BrandInput)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return parseBrandInput(input);
 }
 
 export interface PopoverPaletteReport {
@@ -93,16 +84,7 @@ export interface PopoverPaletteReport {
 export function resolvePopoverPalette(
   input: ColorPalette | string | null | undefined,
 ): ColorPalette | undefined {
-  if (!input) return undefined;
-  if (typeof input !== 'string') return input;
-  const found = (palettes as Record<string, ColorPalette>)[input];
-  if (found) return found;
-  if (input.includes('#'))
-    return definePalette(
-      'categorical',
-      input.split(',').map((color) => color.trim()),
-    );
-  return undefined;
+  return resolvePaletteInput(input);
 }
 
 /** `--war-palette-N` tokens plus the border accent, and how readable the accent is on the page. */

@@ -27,6 +27,7 @@ import {
 import { en as tabsEnglish } from '@warlockcode/warui-core/i18n/messages/tabs';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { createWidthWatcher } from '../../base/size-watch.js';
 
 registerMessages('tabs', 'en', tabsEnglish);
 
@@ -59,26 +60,8 @@ const catalog = new Messages();
 export const tabsProgressiveCss =
   'war-tabs:not(:defined) > [data-label]::before { content: attr(data-label); display: block; font-weight: bold; }';
 
-let sizeObserver: ResizeObserver | undefined;
-const sizeTargets = new Map<Element, (width: number) => void>();
-
 /** All instances share one ResizeObserver. */
-function watchSize(
-  element: Element,
-  callback: (width: number) => void,
-): () => void {
-  if (typeof ResizeObserver !== 'function') return () => {};
-  sizeObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries)
-      sizeTargets.get(entry.target)?.(entry.contentRect.width);
-  });
-  sizeTargets.set(element, callback);
-  sizeObserver.observe(element);
-  return () => {
-    sizeTargets.delete(element);
-    sizeObserver?.unobserve(element);
-  };
-}
+const watchSize = createWidthWatcher();
 
 /**
  * Tab list with panels. Each panel is a child with `slot="<value>"`; tabs come

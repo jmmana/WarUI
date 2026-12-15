@@ -52,6 +52,7 @@ import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { en as collapseEnglish } from '@warlockcode/warui-core/i18n/messages/collapse';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { logEvent } from '../../base/event-log.js';
 
 registerMessages('collapse', 'en', collapseEnglish);
 
@@ -1398,10 +1399,7 @@ export class WarCollapse extends WarElement {
     options: { cancelable?: boolean } = {},
   ): boolean {
     this.logCount += 1;
-    if (this.testHooks) {
-      this.log.push({ name: `war-${name}`, detail, at: this.logCount });
-      if (this.log.length > 50) this.log.shift();
-    }
+    if (this.testHooks) logEvent(this.log, name, detail, this.logCount, 'name');
     return super.emit(name, detail, options);
   }
 

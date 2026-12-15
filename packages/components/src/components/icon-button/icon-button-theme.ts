@@ -1,5 +1,7 @@
 /** Theming helpers for WarIconButton: themes, states, parts, brand kit, palettes, scoped themes and token export. */
 
+import { luminance } from '../../base/theme-input.js';
+
 export const WAR_ICON_BUTTON_THEMES = [
   'light',
   'dark',
@@ -102,14 +104,6 @@ export function parseBrandColor(value: string): Rgb | undefined {
       return [rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0];
   }
   return undefined;
-}
-
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 /** WCAG contrast ratio of two parsed colours (1-21). */
