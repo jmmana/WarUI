@@ -166,6 +166,10 @@ export class WarDocumentViewer extends WarElement {
       props: ['fallback', 'errorTemplate', 'lastError'],
       load: () => import('./features/fallback.js'),
     },
+    fileDrop: {
+      props: ['showOpenButton', 'allowDrop', 'dropOverlayTemplate', 'dragging'],
+      load: () => import('./features/file-drop.js'),
+    },
   };
   static override properties: PropertyDeclarations = {
     source: { attribute: false },
@@ -1468,17 +1472,7 @@ export class WarDocumentViewer extends WarElement {
             ([name]) =>
               html`<span class="cap" data-capability=${name}>${name}</span>`,
           )}
-        ${
-          this.showOpenButton
-            ? html`<button
-                type="button"
-                data-action="open"
-                @click=${() => this.openFilePicker()}
-              >
-                Open
-              </button>`
-            : nothing
-        }
+        ${this.renderFeature('fileDrop', 'open')}
         ${
           this.showCancelButton && state === 'loading'
             ? html`<button
@@ -1513,13 +1507,7 @@ export class WarDocumentViewer extends WarElement {
       ${state === 'loading' ? this.#renderLoading() : nothing}
       ${state === 'password' ? this.renderFeature('password') : nothing}
       ${state === 'error' ? this.renderFeature('fallback') : nothing}
-      ${
-        this.dragging
-          ? html`<div class="drop" part="drop">
-              ${this.dropOverlayTemplate ? this.dropOverlayTemplate() : 'Drop a file to open it'}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('fileDrop')}
       <span class="visually-hidden" role="status" aria-live="polite"
         >${state}</span
       >
