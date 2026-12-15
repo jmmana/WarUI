@@ -71,7 +71,7 @@ export class WarMegaMenu extends WarKitElement {
       load: () => import('./features/bottom.js'),
     },
     mobile: {
-      props: ['mobileOpen', 'mobileMode'],
+      props: ['mobileMode'],
       load: () => import('./features/mobile.js'),
     },
   };
