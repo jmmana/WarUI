@@ -1,0 +1,11 @@
+/**
+ * WarDataList with every feature loaded synchronously: for server rendering,
+ * preloading, and tests that want no asynchronous step.
+ */
+import { provideFeatures } from '../../base/features.js';
+import { WarDataList } from './war-data-list.js';
+import * as toolbar from './features/toolbar.js';
+
+provideFeatures(WarDataList, { toolbar });
+
+export * from './war-data-list.js';

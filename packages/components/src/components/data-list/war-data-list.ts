@@ -322,6 +322,14 @@ export type WarDataListPeer = WarDataList;
  * @tag war-data-list
  */
 export class WarDataList extends WarElement {
+  /** Loaded when a toolbar property is set; `data-list/full` loads all. */
+  static override features = {
+    toolbar: {
+      props: ['searchable', 'showSortSelector', 'showActiveFilters', 'facets'],
+      load: () => import('./features/toolbar.js'),
+    },
+  };
+
   static override properties = {
     items: { attribute: false, noAccessor: true },
     itemKey: { attribute: false },
@@ -3343,7 +3351,7 @@ export class WarDataList extends WarElement {
         style=${styleMap(this.transitions ? { '--_dur': `${this.transitions.duration ?? 200}ms`, '--_ease': this.transitions.easing ?? 'ease' } : {})}
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
-        ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.queryToolbar() : nothing}
+        ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.renderFeature('toolbar') : nothing}
         ${this.pagerView('top')}
         ${this.showSelectAllCheckbox ? this.renderSelectAll() : nothing}
         ${this.selectionBarPosition !== 'bottom' ? this.selectionBarTemplate() : nothing}
@@ -7407,90 +7415,6 @@ export class WarDataList extends WarElement {
   retryQuery(): void {
     this.error = undefined;
     this.requestServer();
-  }
-  private queryToolbar() {
-    const sortable = this.sortFields ?? [];
-    const first = this.sortModel?.[0];
-    const chips = this.showActiveFilters ? this.chips() : [];
-    const shown = chips.slice(0, this.maxVisibleChips || chips.length);
-    return html`<div class="toolbar" part="toolbar">
-      ${
-        this.showSortSelector && sortable.length
-          ? html`<label class="sort-select"
-              >${this.sortSelectorLabel}<select
-                @change=${(event: Event) => {
-                  const field = (event.target as HTMLSelectElement).value;
-                  this.setSort(
-                    field
-                      ? [{ field, direction: first?.direction ?? 'asc' }]
-                      : [],
-                    'user',
-                  );
-                }}
-              >
-                <option value="">None</option>
-                ${sortable.map((f) => html`<option value=${f.field} ?selected=${first?.field === f.field}>${f.label ?? f.field}</option>`)}
-              </select></label
-            >`
-          : nothing
-      }
-      ${this.sortDirectionToggle && first ? html`<button type="button" class="sort-direction" aria-label=${`Sort direction: ${first.direction}`} @click=${() => this.toggleSort(first.field)}>${first.direction === 'asc' ? 'Ascending' : 'Descending'}</button>` : nothing}
-      ${
-        this.searchable
-          ? html`<input
-                type="search"
-                class="search"
-                .value=${this.draftSearch || this.searchTerm}
-                placeholder=${this.searchPlaceholder}
-                aria-label=${this.searchPlaceholder}
-                @input=${(event: Event) => {
-                  if (!this.searchOnEnter)
-                    this.setSearchTerm(
-                      (event.target as HTMLInputElement).value,
-                      { source: 'user' },
-                    );
-                  else
-                    this.draftSearch = (event.target as HTMLInputElement).value;
-                }}
-                @keydown=${(event: KeyboardEvent) => {
-                  if (event.key === 'Enter')
-                    this.setSearchTerm(
-                      (event.target as HTMLInputElement).value,
-                      { immediate: true, source: 'user' },
-                    );
-                }}
-              />${this.searchPending ? html`<span class="search-pending" role="status" aria-label="Searching"></span>` : nothing}`
-          : nothing
-      }
-      ${
-        this.facets?.length
-          ? html`<div class="facets">
-              ${this.facets.map(
-                (facet) =>
-                  html`<fieldset class="facet">
-                    <legend>${facet.field}</legend>
-                    ${(this.facetCountsState[facet.field] ?? [])
-                      .filter(
-                        (e) => !(this.hideZeroCountFacets && e.count === 0),
-                      )
-                      .slice(0, facet.maxVisible ?? 8)
-                      .map(
-                        (entry) =>
-                          html`<label
-                            ><input
-                              type="checkbox"
-                              .checked=${(this.facetSelection[facet.field] ?? []).includes(entry.value)}
-                              @change=${() => this.toggleFacet(facet.field, entry.value)}
-                            />${String(entry.value)} (${entry.count})</label
-                          >`,
-                      )}
-                  </fieldset>`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${chips.length ? html`<div class="chips" role="group" aria-label="Active filters">${shown.map((chip) => html`<span class="chip">${chip.label}<button type="button" aria-label=${`Remove ${chip.label}`} @click=${chip.remove}>x</button></span>`)}${chips.length > shown.length ? html`<span class="chip more">+${chips.length - shown.length}</span>` : nothing}<button type="button" class="clear-all" @click=${() => this.clearAllFilters()}>Clear all</button></div>` : nothing}
-    </div>`;
   }
   private emptyStateView() {
     const hasQuery = this.queryActive();
