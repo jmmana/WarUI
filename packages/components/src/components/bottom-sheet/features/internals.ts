@@ -1,0 +1,53 @@
+import type {
+  WarBottomSheetDetent,
+  WarBottomSheetOutcome,
+  WarBottomSheetReason,
+  WarBottomSheetState,
+} from '../war-bottom-sheet.js';
+
+export interface SheetGesture {
+  pointer: number;
+  type: 'mouse' | 'touch' | 'pen';
+  x: number;
+  y: number;
+  from: number;
+  height: number;
+  mode: 'pending' | 'vertical' | 'horizontal';
+  origin: 'handle' | 'body';
+  path: HTMLElement[];
+  samples: { time: number; height: number }[];
+}
+
+/**
+ * Members of WarBottomSheet shared with its feature modules.
+ * Features cast the host: `host as unknown as BottomSheetInternals`.
+ */
+export interface BottomSheetInternals {
+  readonly surface: HTMLElement | null;
+  readonly body: HTMLElement | null;
+  readonly hostSize: { width: number; height: number };
+  readonly direction: 'ltr' | 'rtl';
+  readonly reducedMotion: boolean;
+  readonly canDragDismiss: boolean;
+  target: boolean;
+  phase: WarBottomSheetState;
+  resolved: WarBottomSheetDetent[];
+  lastHeight: number;
+  gesture: SheetGesture | null;
+  edge: { pointer: number; y: number; travel: number } | null;
+  expired: boolean;
+  confirming: WarBottomSheetReason | null;
+  anchor: { element: Element; top: number } | null;
+  pushed: { element: HTMLElement; padding: string } | null;
+  sessionCleanups: (() => void)[];
+  text(key: string): string;
+  rest(restore: boolean): void;
+  proposeSnap(detent: WarBottomSheetDetent): void;
+  request(
+    next: boolean,
+    reason: WarBottomSheetReason,
+    source: 'method' | 'prop' | 'user',
+  ): Promise<WarBottomSheetOutcome>;
+  emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
+  requestUpdate(): void;
+}
