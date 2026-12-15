@@ -1,3 +1,4 @@
+import { mulberry32 as mulberry32 } from '../../base/reliability-kit.js';
 import type { WarDropdown } from './war-dropdown.js';
 
 /** Named states for screenshot and accessibility checks. */
@@ -21,13 +22,6 @@ export interface FuzzResult {
   failure?: { step: number; action: string; reason: string };
   trace: string[];
 }
-
-const mulberry32 = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
 
 const KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Escape', 'Enter', 'a'];
 

@@ -3,6 +3,12 @@
  * local: nothing is sent anywhere and no network call is made.
  */
 
+import {
+  createManualClock,
+  createSharedObservers,
+  seededSample,
+} from '../../base/reliability-kit.js';
+
 /** A clock the badge reads time and schedules work from; replace it to make tests deterministic. */
 export interface WarBadgeClock {
   now(): number;
@@ -18,46 +24,12 @@ export const systemClock: WarBadgeClock = {
     globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-/**
- * A manual clock for tests and demos. Time only moves when `tick` is called, so
- * debounce, animation and announcement timing give the same result everywhere.
- */
+/** A manual clock for tests and demos: time moves only when `tick` is called. */
 export function createFakeClock(start = 0): WarBadgeClock & {
   tick(ms: number): void;
   readonly pending: number;
 } {
-  let current = start;
-  let next = 1;
-  const queue = new Map<number, { at: number; callback: () => void }>();
-  return {
-    now: () => current,
-    setTimeout(callback, delay) {
-      const id = next;
-      next += 1;
-      queue.set(id, { at: current + Math.max(0, Number(delay) || 0), callback });
-      return id;
-    },
-    clearTimeout(handle) {
-      queue.delete(handle as number);
-    },
-    get pending() {
-      return queue.size;
-    },
-    tick(ms) {
-      const target = current + Math.max(0, ms);
-      for (;;) {
-        let due: [number, { at: number; callback: () => void }] | undefined;
-        for (const entry of queue)
-          if (entry[1].at <= target && (!due || entry[1].at < due[1].at))
-            due = entry;
-        if (!due) break;
-        queue.delete(due[0]);
-        current = Math.max(current, due[1].at);
-        due[1].callback();
-      }
-      current = target;
-    },
-  };
+  return createManualClock(start);
 }
 
 /** Default render budget in milliseconds: one frame at 60 Hz. A ceiling, not a target. */
@@ -175,104 +147,16 @@ export class RingLog<T> {
   }
 }
 
-type SizeListener = (size: { width: number; height: number }) => void;
+const sharedObservers = createSharedObservers();
 
-const sizeListeners = new WeakMap<Element, Set<SizeListener>>();
-let resizeObserver: ResizeObserver | undefined;
-let resizeObservers = 0;
-let resizeTargets = 0;
-const visibleListeners = new WeakMap<Element, Set<(visible: boolean) => void>>();
-let visibilityObserver: IntersectionObserver | undefined;
-let visibilityObservers = 0;
-let visibilityTargets = 0;
-
-/**
- * Observes the size of an element through one observer shared by every badge.
- * Returns the function that stops observing; the shared observer is released
- * when the last target is gone.
- */
-export function observeSize(element: Element, listener: SizeListener): () => void {
-  const Observer = globalThis.ResizeObserver;
-  if (!Observer) return () => undefined;
-  if (!resizeObserver) {
-    resizeObservers += 1;
-    resizeObserver = new Observer((entries) => {
-      for (const entry of entries) {
-        const box = entry.contentRect;
-        for (const each of sizeListeners.get(entry.target) ?? [])
-          each({ width: box.width, height: box.height });
-      }
-    });
-  }
-  let set = sizeListeners.get(element);
-  if (!set) {
-    set = new Set();
-    sizeListeners.set(element, set);
-    resizeObserver.observe(element);
-    resizeTargets += 1;
-  }
-  set.add(listener);
-  return () => {
-    const current = sizeListeners.get(element);
-    if (!current?.delete(listener) || current.size > 0) return;
-    sizeListeners.delete(element);
-    resizeObserver?.unobserve(element);
-    resizeTargets -= 1;
-    if (resizeTargets === 0) {
-      resizeObserver?.disconnect();
-      resizeObserver = undefined;
-    }
-  };
-}
+/** Observes the size of an element through one observer shared by every badge. */
+export const observeSize = sharedObservers.observeSize;
 
 /** Reports when an element becomes visible, through one observer shared by every badge. */
-export function observeVisibility(
-  element: Element,
-  listener: (visible: boolean) => void,
-): () => void {
-  const Observer = globalThis.IntersectionObserver;
-  if (!Observer) {
-    listener(true);
-    return () => undefined;
-  }
-  if (!visibilityObserver) {
-    visibilityObservers += 1;
-    visibilityObserver = new Observer((entries) => {
-      for (const entry of entries)
-        for (const each of visibleListeners.get(entry.target) ?? [])
-          each(entry.isIntersecting);
-    });
-  }
-  let set = visibleListeners.get(element);
-  if (!set) {
-    set = new Set();
-    visibleListeners.set(element, set);
-    visibilityObserver.observe(element);
-    visibilityTargets += 1;
-  }
-  set.add(listener);
-  return () => {
-    const current = visibleListeners.get(element);
-    if (!current?.delete(listener) || current.size > 0) return;
-    visibleListeners.delete(element);
-    visibilityObserver?.unobserve(element);
-    visibilityTargets -= 1;
-    if (visibilityTargets === 0) {
-      visibilityObserver?.disconnect();
-      visibilityObserver = undefined;
-    }
-  };
-}
+export const observeVisibility = sharedObservers.observeVisibility;
 
-/** How many shared observers were created and how many elements they watch now. */
-export function sharedObserverStats(): {
-  resizeObservers: number;
-  resizeTargets: number;
-  visibilityObservers: number;
-  visibilityTargets: number;
-} {
-  return { resizeObservers, resizeTargets, visibilityObservers, visibilityTargets };
-}
+/** Statistics for the shared resize and visibility observers. */
+export const sharedObserverStats = sharedObservers.stats;
 
 export type WarBadgeFeatureState = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -317,26 +201,10 @@ export const WAR_BADGE_REFERENCE_STATES: readonly WarBadgeReferenceState[] = [
   { id: 'selected', description: 'Selected', props: { text: 'On', selected: true } },
 ];
 
-/**
- * A deterministic list of reference states for a seed. A failing run can be
- * replayed by passing the seed it printed.
- */
+/** A deterministic list of reference states for a seed; a failing run replays with the seed it printed. */
 export function seededReferenceStates(
   seed: number,
   size = WAR_BADGE_REFERENCE_STATES.length,
 ): WarBadgeReferenceState[] {
-  let a = seed >>> 0;
-  const random = (): number => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const pool = [...WAR_BADGE_REFERENCE_STATES];
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-  }
-  return pool.slice(0, Math.max(0, Math.min(size, pool.length)));
+  return seededSample(WAR_BADGE_REFERENCE_STATES, seed, size);
 }

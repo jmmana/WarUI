@@ -2,6 +2,8 @@
  * Developer-experience data (area 14): pure catalogues and generators with no
  * DOM and no component imports, so docs, tests and tooling share one source.
  */
+import { mulberry32 as seededRandom } from '../../base/reliability-kit.js';
+
 export const API_VERSION = '0.2.0';
 export const SEMVER_POLICY_URL =
   'https://ui.warlockcode.com/color-picker/semver-policy';
@@ -207,14 +209,7 @@ export const TAB_ORDER = ['area', 'hue', 'alpha'] as const;
 
 /* ---- seeded property tests ---- */
 export function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return seededRandom(seed);
 }
 export const colorEquals = (
   a: readonly number[],

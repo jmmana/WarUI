@@ -16,20 +16,6 @@
     "line-chart"
   ],
   "duplicates": {
-    "0795bc85ae1c": {
-      "tokens": 115,
-      "entries": [
-        "components/collapse/reliability.ts::FrameMeter.report",
-        "components/divider/reliability.ts::FrameMeter.report"
-      ]
-    },
-    "0f3d3b6d02f9": {
-      "tokens": 134,
-      "entries": [
-        "components/collapse/reliability.ts::observeVisible",
-        "components/divider/reliability.ts::observeVisible"
-      ]
-    },
     "1026db0a12d8": {
       "tokens": 130,
       "entries": [
@@ -72,30 +58,11 @@
         "components/menu-bar/war-menu-bar.ts::WarMenuBar.fire"
       ]
     },
-    "4cd4e71be774": {
-      "tokens": 89,
-      "entries": [
-        "components/autocomplete/autocomplete-testing.ts::autoCompleteSeededRandom",
-        "components/color-picker/devx-data.ts::mulberry32",
-        "components/data-list/devtools.ts::mulberry32",
-        "components/date-time-picker/range-testing.ts::rangeSeededRandom",
-        "components/pivot-grid/pivot-perf.ts::seeded",
-        "components/tooltip/tooltip-reliability.ts::mulberry",
-        "components/virtual-scroller/virtual-scroller-perf.ts::seededRandom"
-      ]
-    },
     "50141ba31243": {
       "tokens": 234,
       "entries": [
         "components/lightbox/war-lightbox.ts::WarLightbox.format",
         "components/list-box/war-list-box.ts::WarListBox.format"
-      ]
-    },
-    "56df7d135893": {
-      "tokens": 74,
-      "entries": [
-        "components/collapse/reliability.ts::LazyFeature.load",
-        "components/divider/reliability.ts::LazyFeature.load"
       ]
     },
     "59579f474adb": {
@@ -110,13 +77,6 @@
       "entries": [
         "components/button-group/button-group-i18n.ts::abbreviateButtonLabel",
         "components/copy-button/copy-i18n.ts::abbreviateCopyLabel"
-      ]
-    },
-    "675f1fdf95e2": {
-      "tokens": 243,
-      "entries": [
-        "components/collapse/reliability.ts::subscribe",
-        "components/divider/reliability.ts::subscribe"
       ]
     },
     "681b1bd69016": {
@@ -157,14 +117,6 @@
         "components/range-slider/war-range-slider.ts::WarRangeSlider.text"
       ]
     },
-    "8ba0193aa55f": {
-      "tokens": 221,
-      "entries": [
-        "components/back-to-top/back-to-top-reliability.ts::observeBackToTopSize",
-        "components/badge/reliability.ts::observeSize",
-        "components/chip/chip-reliability.ts::observeChipSize"
-      ]
-    },
     "8c281068f3c7": {
       "tokens": 84,
       "entries": [
@@ -179,25 +131,11 @@
         "components/chip/war-chip.ts::WarChip.updateData"
       ]
     },
-    "8f0e61ae1244": {
-      "tokens": 211,
-      "entries": [
-        "components/back-to-top/back-to-top-reliability.ts::observeBackToTopVisibility",
-        "components/chip/chip-reliability.ts::observeChipVisibility"
-      ]
-    },
     "9833139c8c55": {
       "tokens": 78,
       "entries": [
         "components/cascading-select/cascading-model.ts::cascadingSelectWindow",
         "components/transfer-list/transfer-load.ts::transferWindow"
-      ]
-    },
-    "ab037bea926e": {
-      "tokens": 114,
-      "entries": [
-        "components/collapse/export-state.ts::exportState",
-        "components/divider/export-state.ts::exportState"
       ]
     },
     "b26081eafc0f": {
@@ -224,15 +162,6 @@
         "components/text-area/text-area-i18n-more.ts::sortTextAreaItemsByLocale"
       ]
     },
-    "bc4fb79af97c": {
-      "tokens": 271,
-      "entries": [
-        "components/back-to-top/back-to-top-reliability.ts::createBackToTopFakeClock",
-        "components/button-group/button-group-reliability.ts::createButtonGroupFakeClock",
-        "components/chip/chip-reliability.ts::createChipFakeClock",
-        "components/spinner/spinner-reliability.ts::createSpinnerFakeClock"
-      ]
-    },
     "bc698a005413": {
       "tokens": 93,
       "entries": [
@@ -241,56 +170,11 @@
         "components/button-group/war-button-group.ts::WarButtonGroup.syncStates"
       ]
     },
-    "beea4b07a720": {
-      "tokens": 193,
-      "entries": [
-        "components/back-to-top/back-to-top-reliability.ts::seededBackToTopReferenceStates",
-        "components/badge/reliability.ts::seededReferenceStates",
-        "components/button-group/button-group-reliability.ts::seededButtonGroupReferenceStates",
-        "components/chip/chip-reliability.ts::seededChipReferenceStates"
-      ]
-    },
-    "c1a83f4e439d": {
-      "tokens": 258,
-      "entries": [
-        "components/collapse/reliability.ts::createFakeClock",
-        "components/divider/reliability.ts::createFakeClock"
-      ]
-    },
-    "c3fe32690a3f": {
-      "tokens": 170,
-      "entries": [
-        "components/collapse/reliability.ts::classifyData",
-        "components/divider/reliability.ts::classifyData"
-      ]
-    },
-    "dffc15156a49": {
-      "tokens": 78,
-      "entries": [
-        "components/dropdown/dropdown-fuzz.ts::mulberry32",
-        "components/transfer-list/transfer-testing.ts::rng"
-      ]
-    },
-    "f976f4576d08": {
-      "tokens": 91,
-      "entries": [
-        "components/collapse/reliability.ts::seededRandom",
-        "components/divider/reliability.ts::seededRandom",
-        "components/word-cloud/word-layout.ts::random"
-      ]
-    },
     "fbb9fd2ae2eb": {
       "tokens": 122,
       "entries": [
         "components/data-view/features/remote.ts::normalize",
         "components/data-view/war-data-view.ts::normalize"
-      ]
-    },
-    "fea4c3d1af3d": {
-      "tokens": 110,
-      "entries": [
-        "components/collapse/reliability.ts::observeResize",
-        "components/divider/reliability.ts::observeResize"
       ]
     }
   },

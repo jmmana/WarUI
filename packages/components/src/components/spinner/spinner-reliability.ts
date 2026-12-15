@@ -1,3 +1,4 @@
+import { createManualClock } from '../../base/reliability-kit.js';
 import { clamp, enumOr } from '../../base/variants.js';
 import {
   Announcer,
@@ -42,42 +43,7 @@ export function createSpinnerFakeClock(start = 0): WarSpinnerClock & {
   tick(ms: number): void;
   readonly pending: number;
 } {
-  let current = start;
-  let next = 1;
-  const queue = new Map<number, { at: number; callback: () => void }>();
-  return {
-    now: () => current,
-    setTimeout(callback, delay) {
-      const id = next;
-      next += 1;
-      queue.set(id, {
-        at: current + Math.max(0, Number(delay) || 0),
-        callback,
-      });
-      return id;
-    },
-    clearTimeout(handle) {
-      queue.delete(handle as number);
-    },
-    get pending() {
-      return queue.size;
-    },
-    tick(ms) {
-      const target = current + Math.max(0, ms);
-      for (;;) {
-        let due: [number, { at: number; callback: () => void }] | undefined;
-        for (const entry of queue) {
-          if (entry[1].at <= target && (!due || entry[1].at < due[1].at))
-            due = entry;
-        }
-        if (!due) break;
-        queue.delete(due[0]);
-        current = Math.max(current, due[1].at);
-        due[1].callback();
-      }
-      current = target;
-    },
-  };
+  return createManualClock(start);
 }
 
 /** Detail payload of `war-spinner-stall`. */
