@@ -1,4 +1,5 @@
 import type { WarScrollArea } from '../war-scroll-area.js';
+import { startAutoScroll } from './motion.js';
 
 interface Gesture {
   id: number;
@@ -29,8 +30,6 @@ type Internals = Pick<
   | 'autoScrollOnDrag'
   | 'autoScrollZone'
   | 'autoScrollSpeed'
-  | 'startAutoScroll'
-  | 'stopAutoScroll'
   | 'ownerDocument'
 > & {
   inertia: number;
@@ -38,6 +37,7 @@ type Internals = Pick<
   pull: string;
   gesture: Gesture | undefined;
   viewport: HTMLElement | null;
+  cancelAuto(): void;
   text: { release: string; pull: string; refreshing: string };
   reducedMotion: boolean;
   shift(pixels: number): void;
@@ -146,8 +146,8 @@ function edgeScroll(
     self.orientation === 'horizontal'
       ? 0
       : along(event.clientY, box.top, box.bottom);
-  if (x || y) self.startAutoScroll(x, y);
-  else self.stopAutoScroll();
+  if (x || y) startAutoScroll(self as unknown as WarScrollArea, x, y);
+  else self.cancelAuto();
 }
 
 export function dragOver(host: WarScrollArea, event: DragEvent): void {

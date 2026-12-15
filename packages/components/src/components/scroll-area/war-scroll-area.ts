@@ -18,6 +18,7 @@ import {
 } from './scroll-area-messages.js';
 import { scrollAreaStyles } from './scroll-area-styles.js';
 import type * as Gesture from './features/gesture.js';
+import type * as Motion from './features/motion.js';
 
 export type WarScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 export type WarScrollAreaOverflow = 'auto' | 'scroll' | 'hidden';
@@ -208,6 +209,10 @@ export class WarScrollArea extends WarElement {
         momentum: 'native',
       },
       load: () => import('./features/gesture.js'),
+    },
+    motion: {
+      props: [] as string[],
+      load: () => import('./features/motion.js'),
     },
   };
 
@@ -1323,41 +1328,27 @@ export class WarScrollArea extends WarElement {
     this.shift(0);
   }
 
-  zoomTo(zoom: number, origin?: { x: number; y: number }): void {
-    const next = Math.min(4, Math.max(0.25, zoom));
-    const viewport = this.viewport;
-    const previous = this.zoom;
-    if (!viewport || next === previous) return;
-    const point =
-      origin ??
-      (this.zoomOrigin === 'start'
-        ? { x: 0, y: 0 }
-        : { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
-    const top = (viewport.scrollTop + point.y) * (next / previous) - point.y;
-    const left =
-      (Math.abs(viewport.scrollLeft) + point.x) * (next / previous) - point.x;
-    this.zoom = next;
-    void this.updateComplete.then(() =>
-      this.scrollTo({ top, left, behavior: 'instant' }),
-    );
+  /** Zooms the content; loads the motion feature on first use. */
+  async zoomTo(
+    zoom: number,
+    origin?: { x: number; y: number },
+  ): Promise<void> {
+    const motion = await this.loadFeatureModule<typeof Motion>('motion');
+    motion?.zoomTo(this, zoom, origin);
   }
 
-  startAutoScroll(x = 0, y = this.autoScrollSpeed): void {
-    this.autoDelta = { x, y };
-    const view = this.ownerDocument.defaultView;
-    if (this.auto || !view) return;
-    const step = () => {
-      this.scrollBy({
-        left: this.autoDelta.x,
-        top: this.autoDelta.y,
-        behavior: 'instant',
-      });
-      this.auto = view.requestAnimationFrame(step);
-    };
-    this.auto = view.requestAnimationFrame(step);
+  /** Scrolls on its own; loads the motion feature on first use. */
+  async startAutoScroll(x = 0, y = this.autoScrollSpeed): Promise<void> {
+    const motion = await this.loadFeatureModule<typeof Motion>('motion');
+    motion?.startAutoScroll(this, x, y);
   }
 
-  stopAutoScroll(): void {
+  /** Stops the automatic scrolling. */
+  async stopAutoScroll(): Promise<void> {
+    this.cancelAuto();
+  }
+
+  private cancelAuto(): void {
     this.ownerDocument.defaultView?.cancelAnimationFrame(this.auto);
     this.auto = 0;
   }
@@ -1534,7 +1525,7 @@ export class WarScrollArea extends WarElement {
     if (this.zoomable && (event.ctrlKey || event.metaKey)) {
       cancel();
       const box = this.viewport!.getBoundingClientRect();
-      this.zoomTo(
+      void this.zoomTo(
         this.zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1),
         this.zoomOrigin === 'pointer'
           ? { x: event.clientX - box.left, y: event.clientY - box.top }
@@ -1798,14 +1789,14 @@ export class WarScrollArea extends WarElement {
     this.feature<typeof Gesture>('gesture')?.pointerMove(this, event);
 
   private readonly onPointerUp = (event: PointerEvent) => {
-    this.stopAutoScroll();
+    this.cancelAuto();
     this.feature<typeof Gesture>('gesture')?.pointerUp(this, event);
   };
 
   private readonly onDragOver = (event: DragEvent) =>
     this.feature<typeof Gesture>('gesture')?.dragOver(this, event);
 
-  private readonly onDragStop = () => this.stopAutoScroll();
+  private readonly onDragStop = () => this.cancelAuto();
 
   private bar(axis: WarScrollAreaAxis) {
     const y = axis === 'y';
@@ -1883,7 +1874,7 @@ export class WarScrollArea extends WarElement {
           }}
           @pointerleave=${() => {
             this.hovering = false;
-            this.stopAutoScroll();
+            this.cancelAuto();
             this.setActivity();
             this.recalculate();
           }}
