@@ -764,6 +764,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    levelMenu: {
+      props: ['levelMenu'],
+      load: () => import('./features/level-menu.js'),
+    },
     print: {
       props: ['printOptions'],
       load: () => import('./features/print.js'),
@@ -9013,34 +9017,6 @@ export class WarPivotGrid extends WarElement {
     this.levelMenu = { axis, level };
   }
 
-  private renderLevelMenu(): TemplateResult | typeof nothing {
-    const m = this.levelMenu;
-    if (!m) return nothing;
-    const act = (open: boolean) => {
-      if (open) this.expandLevel(m.axis, m.level);
-      else this.collapseLevel(m.axis, m.level);
-      this.levelMenu = undefined;
-    };
-    return html`<div class="menu" role="menu" data-menu="level">
-      <button
-        type="button"
-        role="menuitem"
-        data-action="expand-level"
-        @click=${() => act(true)}
-      >
-        Expand level
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        data-action="collapse-level"
-        @click=${() => act(false)}
-      >
-        Collapse level
-      </button>
-    </div>`;
-  }
-
   private renderFlat(result: WarPivotGridResult): TemplateResult {
     const leaves = (t: PivotAxisNode, fields: number): PivotAxisNode[] => {
       if (!fields) return [t];
@@ -9831,7 +9807,7 @@ export class WarPivotGrid extends WarElement {
           }
         </tbody>
       </table>
-      ${this.settleCells(live)}${this.renderLevelMenu()}
+      ${this.settleCells(live)}${this.renderFeature('levelMenu')}
     </div>`;
   }
 }
