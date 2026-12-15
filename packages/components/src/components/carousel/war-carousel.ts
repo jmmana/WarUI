@@ -12,6 +12,8 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { MessageValues } from '@warlockcode/warui-core';
+import type * as Zoom from './features/zoom.js';
+import type * as Lightbox from './features/lightbox.js';
 import { defaultTrueConverter } from '../../base/converters.js';
 import { carouselMediaCss, carouselStyles } from './carousel-styles.js';
 import {
@@ -132,6 +134,18 @@ export class WarCarousel extends WarKitElement {
   static readonly suffix = 'carousel';
 
   static override styles = [WarKitElement.styles as never, carouselStyles];
+
+  /** Loaded when one of their properties is set; `carousel/full` loads all. */
+  static override features = {
+    zoom: {
+      props: { zoomable: false },
+      load: () => import('./features/zoom.js'),
+    },
+    lightbox: {
+      props: { enableLightbox: false },
+      load: () => import('./features/lightbox.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -1057,32 +1071,6 @@ export class WarCarousel extends WarKitElement {
     });
   }
 
-  private async openLightbox(index: number): Promise<void> {
-    await import('../lightbox/war-lightbox.js');
-    const media = this.slides.map((slide, i) => {
-      const img = slide.querySelector('img');
-      return {
-        src: img?.getAttribute('src') || img?.getAttribute('data-src') || '',
-        alt: img?.getAttribute('alt') ?? '',
-        title: img?.getAttribute('alt') ?? `${i + 1}`,
-      };
-    });
-    if (!this.lightbox) {
-      const box = this.ownerDocument.createElement(
-        'war-lightbox',
-      ) as never as WarCarousel['lightbox'] & HTMLElement;
-      if (this.lightboxMode) box.setAttribute('mode', this.lightboxMode);
-      box.addEventListener('war-change', (event) => {
-        const detail = (event as CustomEvent<{ index: number }>).detail;
-        this.goTo(detail.index, 'click');
-      });
-      this.renderRoot.append(box);
-      this.lightbox = box;
-    }
-    this.lightbox.items = media;
-    this.lightbox.open(index);
-  }
-
   private readHash(): void {
     if (!this.hashNavigation) return;
     const index = parseSlideHash(
@@ -1251,7 +1239,8 @@ export class WarCarousel extends WarKitElement {
     if (!track || !this.owns(event)) return;
     this.suppressClick = false;
     this.aim = null;
-    if (this.zoomable) this.trackPinch(event);
+    if (this.zoomable)
+      this.feature<typeof Zoom>('zoom')?.trackPinch(this, event);
     if (!this.draggable || event.button !== 0) return;
     if (event.pointerType === 'touch' && !this.layered) return;
     if ((event.target as Element).closest?.(INTERACTIVE)) return;
@@ -1272,7 +1261,7 @@ export class WarCarousel extends WarKitElement {
 
   private onPointerMove = (event: PointerEvent): void => {
     if (this.zoom.has(event.pointerId) && this.zoom.size === 2) {
-      this.pinch(event);
+      this.feature<typeof Zoom>('zoom')?.pinch(this, event);
       return;
     }
     const drag = this.drag;
@@ -1358,7 +1347,7 @@ export class WarCarousel extends WarKitElement {
     const index =
       this.slides.indexOf(slide) + (this.virtualize ? this.virtualFrom : 0);
     if (this.enableLightbox && (event.target as Element).closest?.('img')) {
-      void this.openLightbox(index);
+      void this.feature<typeof Lightbox>('lightbox')?.openLightbox(this, index);
       return;
     }
     if (this.clickSlideToSelect && index !== this.activeIndex) {
@@ -1372,53 +1361,15 @@ export class WarCarousel extends WarKitElement {
       '[data-war-slide], .slide',
     );
     if (!slide) return;
-    this.setZoom(slide, slide.hasAttribute('data-war-zoomed') ? 1 : 2.5, event);
+    this.feature<typeof Zoom>('zoom')?.setZoom(
+      this,
+      slide,
+      slide.hasAttribute('data-war-zoomed') ? 1 : 2.5,
+      event,
+    );
   };
 
-  private setZoom(
-    slide: HTMLElement,
-    scale: number,
-    point?: { clientX: number; clientY: number },
-  ): void {
-    const rect = slide.getBoundingClientRect();
-    if (point && rect.width) {
-      slide.style.setProperty(
-        '--war-zoom-x',
-        `${((point.clientX - rect.left) / rect.width) * 100}%`,
-      );
-      slide.style.setProperty(
-        '--war-zoom-y',
-        `${((point.clientY - rect.top) / rect.height) * 100}%`,
-      );
-    }
-    const clamped = Math.min(4, Math.max(1, scale));
-    slide.style.setProperty('--war-zoom', String(clamped));
-    slide.toggleAttribute('data-war-zoomed', clamped > 1);
-    this.send('zoom', { index: this.slides.indexOf(slide), scale: clamped });
-  }
-
   private pinchStart = 0;
-
-  private trackPinch(event: PointerEvent): void {
-    this.zoom.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (this.zoom.size === 2) this.pinchStart = this.pinchDistance();
-  }
-
-  private pinchDistance(): number {
-    const [a, b] = [...this.zoom.values()];
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-  }
-
-  private pinch(event: PointerEvent): void {
-    this.zoom.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const slide =
-      this.slides[this.activeIndex - (this.virtualize ? this.virtualFrom : 0)];
-    if (!slide || !this.pinchStart) return;
-    const current = Number(slide.style.getPropertyValue('--war-zoom')) || 1;
-    const next = current * (this.pinchDistance() / this.pinchStart);
-    this.pinchStart = this.pinchDistance();
-    this.setZoom(slide, next);
-  }
 
   // ------------------------------------------------------------------ render
 
