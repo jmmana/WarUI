@@ -158,8 +158,8 @@ A feature counts as developed when its live example is on the docs portal. Run `
 <details>
 <summary><b>All components</b></summary>
 
-| Component | Family | Epic | Features | Developed | Progress |
-| --- | --- | --- | ---: | ---: | ---: |
+| Component | Family | Epic | Features | Developed | Progress | gzip |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
 | 🟢 WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 1185 | **100.0 %** |
 | 🟢 WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 289 | **100.0 %** |
 | 🟢 WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 294 | **100.0 %** |
