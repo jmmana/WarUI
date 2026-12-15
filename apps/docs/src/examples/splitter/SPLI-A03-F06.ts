@@ -21,6 +21,6 @@ export default warSplitterExample(
       button('Float Editor', () => s.float(1, 60, 40));
       button('Return Editor', () => s.unfloat(1));
     },
-    code: '<war-splitter floatable></war-splitter>\n<script>\n  await splitter.float(1, 60, 40); // pane, x, y\n  await splitter.unfloat(1);\n</script>',
+    code: '<war-splitter floatable></war-splitter>\n<script>\n  splitter.float(1, 60, 40); // pane, x, y\n  splitter.unfloat(1);\n</script>',
   },
 );

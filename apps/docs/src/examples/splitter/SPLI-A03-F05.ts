@@ -18,6 +18,6 @@ export default warSplitterExample(
       button('Dock Console as tab of Editor', () => s.dock(2, 1, 'tab'));
       button('Reset', () => s.reset());
     },
-    code: '<war-splitter dockable></war-splitter>\n<script>\n  splitter.addEventListener("war-dock", (e) => console.log(e.detail));\n  await splitter.dock(2, 0, "start"); // or "end" or "tab"\n</script>',
+    code: '<war-splitter dockable></war-splitter>\n<script>\n  splitter.addEventListener("war-dock", (e) => console.log(e.detail));\n  splitter.dock(2, 0, "start"); // or "end" or "tab"\n</script>',
   },
 );

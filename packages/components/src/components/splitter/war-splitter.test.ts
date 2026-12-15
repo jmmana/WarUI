@@ -41,7 +41,7 @@ describe('war-splitter', () => {
     splitter.nudge(0, 59.4);
     await splitter.updateComplete;
     expect(splitter.getState().percent).toEqual([35, 65]);
-    await splitter.undo();
+    splitter.undo();
     await splitter.updateComplete;
     expect(splitter.getState().percent).toEqual([25, 75]);
     splitter.collapse(0);
@@ -134,10 +134,10 @@ describe('splitter docking by drop', () => {
     splitter.addEventListener('war-dock', (event) =>
       events.push((event as CustomEvent<{ zone: string }>).detail.zone),
     );
-    expect(await splitter.dock(2, 0, 'start')).toBe(true);
+    expect(splitter.dock(2, 0, 'start')).toBe(true);
     await splitter.updateComplete;
     expect(names(splitter)).toEqual(['Three', 'One', 'Two']);
-    expect(await splitter.dock(1, 0, 'tab')).toBe(true);
+    expect(splitter.dock(1, 0, 'tab')).toBe(true);
     await splitter.updateComplete;
     const tabs = splitter.shadowRoot!.querySelectorAll('[role="tab"]');
     expect(tabs).toHaveLength(2);
@@ -150,14 +150,14 @@ describe('splitter docking by drop', () => {
         ?.textContent?.trim(),
     ).toBe('Two');
     expect(events).toEqual(['start', 'tab']);
-    expect(await splitter.dock(0, 0, 'tab')).toBe(false);
+    expect(splitter.dock(0, 0, 'tab')).toBe(false);
   });
 });
 
 describe('splitter floating panes', () => {
   it('detaches, keeps its position and returns to its place', async () => {
     const splitter = await three(['floatable']);
-    expect(await splitter.float(1, 40, 30)).toBe(true);
+    expect(splitter.float(1, 40, 30)).toBe(true);
     await splitter.updateComplete;
     const float = splitter.shadowRoot!.querySelector<HTMLElement>('.float')!;
     expect(float.getAttribute('role')).toBe('dialog');
@@ -170,16 +170,16 @@ describe('splitter floating panes', () => {
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
     expect(splitter.floating[0]!.x).toBe(110);
-    expect(await splitter.unfloat(1)).toBe(true);
+    expect(splitter.unfloat(1)).toBe(true);
     await splitter.updateComplete;
     expect(splitter.shadowRoot!.querySelector('.float')).toBeNull();
     expect(names(splitter)).toEqual(['One', 'Two', 'Three']);
-    expect(await splitter.float(9)).toBe(false);
+    expect(splitter.float(9)).toBe(false);
   });
 
   it('returns with Escape', async () => {
     const splitter = await three(['floatable']);
-    await splitter.float(0);
+    splitter.float(0);
     await splitter.updateComplete;
     splitter
       .shadowRoot!.querySelector('.float')!

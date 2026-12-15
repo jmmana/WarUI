@@ -16,16 +16,16 @@ export default warSplitterExample(
         sizes();
       });
       button('Undo', async () => {
-        await s.undo();
+        s.undo();
         await s.updateComplete;
         sizes();
       });
       button('Redo', async () => {
-        await s.redo();
+        s.redo();
         await s.updateComplete;
         sizes();
       });
     },
-    code: "const sizes = () => log(`${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`);\nbutton('Move', async () => { s.nudge(0, 70); await s.updateComplete; sizes(); });\nbutton('Undo', async () => { await s.undo(); await s.updateComplete; sizes(); });\nbutton('Redo', async () => { await s.redo(); await s.updateComplete; sizes(); });",
+    code: "const sizes = () => log(`${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`);\nbutton('Move', async () => { s.nudge(0, 70); await s.updateComplete; sizes(); });\nbutton('Undo', async () => { s.undo(); await s.updateComplete; sizes(); });\nbutton('Redo', async () => { s.redo(); await s.updateComplete; sizes(); });",
   },
 );
