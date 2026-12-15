@@ -519,8 +519,7 @@ export function renderCopyButtonToString(
   const defaultLabel = SSR_COPY_LABELS[lang] ?? 'Copy';
   const visibleContent = options.content ?? options.label ?? defaultLabel;
   const accessibleName = options.label?.trim() || visibleContent;
-  const dir =
-    options.dir ?? (lang === 'ar' || lang === 'he' ? 'rtl' : 'ltr');
+  const dir = options.dir ?? (lang === 'ar' || lang === 'he' ? 'rtl' : 'ltr');
 
   const hostAttrs = [
     options.value !== undefined ? ` value="${escapeHtml(options.value)}"` : '',
