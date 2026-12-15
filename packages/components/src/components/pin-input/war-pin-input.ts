@@ -33,7 +33,7 @@ import {
   summarizePinInputChanges,
   type PinInputKey,
 } from './pin-input-a11y.js';
-import { PIN_INPUT_STATES } from './pin-input-theme.js';
+import { PIN_INPUT_STATES } from './pin-input-states.js';
 import {
   formatPinInputNumber,
   formatPinInputTime,
