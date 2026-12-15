@@ -146,24 +146,22 @@ export async function loadFeature<T>(
 ): Promise<T | undefined> {
   const feature = statics(host).features?.[name];
   if (!feature) return undefined;
-  if (!modules.has(feature)) await start(host, feature);
+  if (!modules.has(feature))
+    await (loading.get(feature) ?? start(host, feature));
   return modules.get(feature) as T | undefined;
 }
 
-/** Starts loading a feature unless it is already loading. */
+/** Starts loading a feature. */
 function start(host: Host, feature: WarFeature): Promise<unknown> {
-  let run = loading.get(feature);
-  if (!run) {
-    run = feature
-      .load()
-      .then(
-        (module) => provideFeature(feature, module),
-        (error: unknown) =>
-          devWarn(host.localName, `a feature failed to load: ${String(error)}`),
-      )
-      .finally(() => loading.delete(feature));
-    loading.set(feature, run);
-  }
+  const run = feature
+    .load()
+    .then(
+      (module) => provideFeature(feature, module),
+      (error: unknown) =>
+        devWarn(host.localName, `a feature failed to load: ${String(error)}`),
+    )
+    .finally(() => loading.delete(feature));
+  loading.set(feature, run);
   return run;
 }
 
