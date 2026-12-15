@@ -1,3 +1,5 @@
+import type * as Api from './features/api.js';
+import { provideFeature, type WarFeature } from '../../base/features.js';
 import { html, type PropertyDeclarations } from 'lit';
 import { SelectBehaviour } from './select-behaviour.js';
 import { isRecord, read, type Item } from './select-model.js';
@@ -104,6 +106,16 @@ export abstract class SelectTree extends SelectBehaviour {
     return this.items.filter((item) => keep.has(item.value));
   }
 
+  /** Loads the `api` feature (once) and returns its module. */
+  protected async apiFeature(): Promise<typeof Api> {
+    const existing = this.feature<typeof Api>('api');
+    if (existing) return existing;
+    const feature = (this.constructor as unknown as { features: Record<string, WarFeature> }).features.api!;
+    const loaded = await feature.load();
+    provideFeature(feature, loaded);
+    return loaded as typeof Api;
+  }
+
   private refreshTree(): void {
     this.computeView();
     this.requestUpdate();
@@ -144,47 +156,25 @@ export abstract class SelectTree extends SelectBehaviour {
     );
   }
 
-  expandAll(): void {
-    this.expandedValues = [...this.nodes.values()]
-      .filter((node) => node.children.length)
-      .map((node) => node.value);
-    this.refreshTree();
+  async expandAll(): Promise<void> {
+    return (await this.apiFeature()).expandAll(this);
   }
 
-  collapseAll(): void {
-    this.expandedValues = [];
-    this.refreshTree();
+  async collapseAll(): Promise<void> {
+    return (await this.apiFeature()).collapseAll(this);
   }
 
   /** Opens the branches above a value, by default the selected ones. */
-  revealValue(value?: unknown): void {
-    const wanted =
-      value !== undefined
-        ? [value]
-        : this.multiple
-          ? this.list
-          : [this.getValue()];
-    const open = new Set(this.expandedValues ?? []);
-    for (const target of wanted)
-      for (let n = this.nodes.get(target)?.parent; n; n = n.parent)
-        open.add(n.value);
-    this.expandedValues = [...open];
-    this.refreshTree();
+  async revealValue(value?: unknown): Promise<void> {
+    return (await this.apiFeature()).revealValue(this, value);
   }
 
   /**
    * The chosen values of a tree: every one, only leaves, or only the highest
    * chosen nodes.
    */
-  getTreeValue(strategy: WarSelectTreeStrategy = 'all'): unknown[] {
-    const chosen = this.multiple ? this.list : [this.getValue()];
-    if (strategy === 'all') return chosen;
-    return chosen.filter((value) => {
-      const node = this.nodes.get(value);
-      if (!node) return true;
-      if (strategy === 'leaf') return !node.children.length && !node.lazy;
-      return !node.parent || !this.chosen(node.parent.value);
-    });
+  async getTreeValue(strategy: WarSelectTreeStrategy = 'all'): Promise<unknown[]> {
+    return (await this.apiFeature()).getTreeValue(this, strategy);
   }
 
   /** Descendants that a cascade may change. */

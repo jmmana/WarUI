@@ -22,23 +22,23 @@ export default warAutocompleteExample(
     actions: [
       [
         'Record a@b.co',
-        (f) => {
+        async (f) => {
           f.recordRecent('a@b.co');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
       [
         'Record 4242 4242 4242 4242',
-        (f) => {
+        async (f) => {
           f.recordRecent('4242 4242 4242 4242');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
       [
         'Record Japan',
-        (f) => {
+        async (f) => {
           f.recordRecent('Japan');
-          return f.getRecent();
+          return await f.getRecent();
         },
       ],
       ['Detect', () => autoCompleteDetectPii('GB82 WEST 1234 5698 7654 32')],

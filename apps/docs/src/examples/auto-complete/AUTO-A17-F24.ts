@@ -9,16 +9,16 @@ export default warAutocompleteExample(
     actions: [
       [
         'Roomy',
-        (f) => {
-          f.setTokens({ 'war-autocomplete-gap': '16px' });
-          return f.getThemeTokens();
+        async (f) => {
+          await f.setTokens({ 'war-autocomplete-gap': '16px' });
+          return await f.getThemeTokens();
         },
       ],
       [
         'Compact',
-        (f) => {
-          f.setTokens({ 'war-autocomplete-gap': '2px' });
-          return f.getThemeTokens();
+        async (f) => {
+          await f.setTokens({ 'war-autocomplete-gap': '2px' });
+          return await f.getThemeTokens();
         },
       ],
     ],

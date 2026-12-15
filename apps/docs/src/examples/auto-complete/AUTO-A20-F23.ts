@@ -9,17 +9,17 @@ export default warAutocompleteExample(
     actions: [
       [
         'Add and export',
-        (f) => {
-          f.addRecent('Alpha');
-          f.addRecent('Beta');
-          return f.exportRecent();
+        async (f) => {
+          await f.addRecent('Alpha');
+          await f.addRecent('Beta');
+          return await f.exportRecent();
         },
       ],
       [
         'Replace list',
-        (f) => {
-          f.setRecent(['One', 'Two']);
-          return f.getRecent();
+        async (f) => {
+          await f.setRecent(['One', 'Two']);
+          return await f.getRecent();
         },
       ],
     ],

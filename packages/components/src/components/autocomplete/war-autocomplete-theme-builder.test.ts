@@ -33,7 +33,7 @@ describe('A17 theme builder', () => {
     );
     expect(out.map((r) => r.pass)).toEqual([false, true]);
   });
-  it('F17 defineTheme resolves extends and setTheme applies tokens', () => {
+  it('F17 defineTheme resolves extends and setTheme applies tokens', async () => {
     autoCompleteDefineTheme('base-x', {
       tokens: { 'war-a': '1px', 'war-b': '2px' },
     });
@@ -47,21 +47,21 @@ describe('A17 theme builder', () => {
     });
     const el = new WarAutocomplete();
     document.body.append(el);
-    el.setTheme('child-x');
+    await el.setTheme('child-x');
     expect(el.style.getPropertyValue('--war-b')).toBe('3px');
   });
-  it('F26 export and import round trip', () => {
+  it('F26 export and import round trip', async () => {
     const el = new WarAutocomplete();
     document.body.append(el);
-    el.setTokens({ 'war-x': '4px' });
-    const json = el.exportTokens('json');
+    await el.setTokens({ 'war-x': '4px' });
+    const json = (await el.exportTokens('json'));
     expect(autoCompleteImportTokens(json)).toEqual({ '--war-x': '4px' });
-    expect(el.exportTokens('css')).toContain('--war-x: 4px;');
+    expect(await el.exportTokens('css')).toContain('--war-x: 4px;');
     expect(
       autoCompleteExportTokens({ '--a': '1' }, 'snippet', 'mine'),
     ).toContain('"mine"');
     expect(autoCompleteImportTokens('{"schema":2}')).toBeUndefined();
-    expect(el.importTokens('nope')).toBe(false);
+    expect(await el.importTokens('nope')).toBe(false);
   });
 });
 
@@ -158,12 +158,12 @@ describe('A21 machine view', () => {
     el.options = ['Alpha', 'Beta'];
     document.body.append(el);
     await el.updateComplete;
-    expect(el.getMachineState()).toBe('closed');
-    expect(el.canSend('open')).toBe(true);
-    expect(el.canSend('close')).toBe(false);
-    expect(el.send('open')).toBe(true);
-    expect(el.getMachineState()).toBe('open');
-    expect(el.send('open')).toBe(false);
-    expect(el.send('close')).toBe(true);
+    expect(await el.getMachineState()).toBe('closed');
+    expect(await el.canSend('open')).toBe(true);
+    expect(await el.canSend('close')).toBe(false);
+    expect(await el.send('open')).toBe(true);
+    expect(await el.getMachineState()).toBe('open');
+    expect(await el.send('open')).toBe(false);
+    expect(await el.send('close')).toBe(true);
   });
 });

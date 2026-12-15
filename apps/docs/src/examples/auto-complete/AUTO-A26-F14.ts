@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'getKeyboardMap returns the key bindings and the ARIA state in use.',
   [['label', 'Letter']],
   {
-    actions: [['Inspect', (f) => f.getKeyboardMap()]],
+    actions: [['Inspect', async (f) => await f.getKeyboardMap()]],
     setup: (f) => {
       f.options = ['Alpha', 'Beta', 'Gamma'];
     },

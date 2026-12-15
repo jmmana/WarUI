@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'debug records every event with a sequence number and time; getEventLog reads them.',
   [['debugEvents', true]],
   {
-    actions: [['Event log', (f) => f.getEventLog()]],
+    actions: [['Event log', async (f) => await f.getEventLog()]],
     setup: (f) => {
       f.options = ['Alpha', 'Beta'];
     },

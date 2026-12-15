@@ -6,7 +6,7 @@ export default warAutocompleteExample(
   'use() registers a plugin with install and middleware.',
   [],
   {
-    actions: [['Plugin errors', (f) => f.pluginErrors]],
+    actions: [['Plugin errors', async (f) => await f.getPluginErrors()]],
     setup: (f) => {
       f.options = ['One', 'Two'];
       f.use({

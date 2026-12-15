@@ -7,7 +7,7 @@ export default warAutocompleteExample(
   'The status region and aria-busy follow the async source: loading, empty, error.',
   [['debounce', '0']],
   {
-    setup: (f) => {
+    setup: async (f) => {
       f.options = countries;
       f.dataSource = async ({ query }) => {
         await new Promise((r) => setTimeout(r, 600));

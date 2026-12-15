@@ -6,9 +6,9 @@ export default warAutocompleteExample(
   'setTokens and setTheme apply to one field, so two fields on a page can use different themes.',
   [],
   {
-    setup: (f) => {
+    setup: async (f) => {
       f.options = ['Alpha', 'Beta'];
-      f.setTokens({ 'war-autocomplete-gap': '14px' });
+      await f.setTokens({ 'war-autocomplete-gap': '14px' });
     },
   },
 );

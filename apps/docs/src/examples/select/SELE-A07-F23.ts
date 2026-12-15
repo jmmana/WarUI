@@ -27,11 +27,11 @@ const tree = [
 ];
 const call = (el: unknown) =>
   el as {
-    expandAll(): void;
-    collapseAll(): void;
-    revealValue(value?: unknown): void;
+    expandAll(): Promise<void>;
+    collapseAll(): Promise<void>;
+    revealValue(value?: unknown): Promise<void>;
     toggleNode(value: unknown, expanded?: boolean): void;
-    getTreeValue(strategy: string): unknown[];
+    getTreeValue(strategy: string): Promise<unknown[]>;
   };
 
 export default selectDemo(

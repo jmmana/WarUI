@@ -10,7 +10,7 @@ export default warAutocompleteExample(
     ['virtual-scroll', true],
   ],
   {
-    actions: [['Snapshot', (f) => f.getMetricsSnapshot()]],
+    actions: [['Snapshot', async (f) => await f.getMetricsSnapshot()]],
     setup: (f) => {
       f.options = bigList;
       f.itemHeight = 32;

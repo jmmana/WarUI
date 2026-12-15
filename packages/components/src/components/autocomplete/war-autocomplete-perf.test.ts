@@ -105,7 +105,7 @@ describe('element performance options', () => {
     await type(el, 'Item 1');
     await type(el, 'Item 2');
     await type(el, 'Item 1');
-    expect(el.getFilterCacheStats().hits).toBeGreaterThan(0);
+    expect((await el.getFilterCacheStats()).hits).toBeGreaterThan(0);
   });
   it('F10 filterDelayMs defers local filtering', async () => {
     vi.useFakeTimers();
@@ -124,7 +124,7 @@ describe('element performance options', () => {
       e.enableMetrics = true;
     });
     await type(el, 'Item 3');
-    expect(el.getMetricsSnapshot().filter?.count).toBeGreaterThan(0);
+    expect((await el.getMetricsSnapshot()).filter?.count).toBeGreaterThan(0);
   });
   it('F08 scroll state API', async () => {
     const el = await make(() => undefined);

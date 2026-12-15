@@ -52,8 +52,8 @@ export default textAreaExample(
       const bar = actions(doc, [
         {
           label: 'Annotate selection',
-          onClick: () => {
-            el.addAnnotation?.({
+          onClick: async () => {
+            await el.addAnnotation?.({
               body: 'Reviewer note attached.',
               author: 'Reviewer',
             });

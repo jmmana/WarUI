@@ -509,8 +509,8 @@ describe('WarTextArea (TEXTAREA-A11)', () => {
       a.clock = () => nowMs;
       b.clock = () => nowMs;
 
-      a.saveVersion('v1');
-      b.saveVersion('v1');
+      await a.saveVersion('v1');
+      await b.saveVersion('v1');
       expect(a.versions[0]?.timestamp).toBe(nowMs);
       expect(b.versions[0]?.timestamp).toBe(nowMs);
       expect(a.formattedDate).toBe(b.formattedDate);

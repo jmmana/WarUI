@@ -6,9 +6,9 @@ export default warAutocompleteExample(
   '--war-ac-radius, --war-ac-border-width and --war-ac-popup-shadow shape the list.',
   [],
   {
-    setup: (f) => {
+    setup: async (f) => {
       f.options = ['Bogota', 'Lima', 'Quito'];
-      f.setTokens({
+      await f.setTokens({
         'war-ac-radius': '0',
         'war-ac-border-width': '2px',
         'war-ac-popup-shadow': 'none',

@@ -9,14 +9,14 @@ export default warAutocompleteExample(
     actions: [
       [
         'State',
-        (f) => ({
-          state: f.getMachineState(),
-          canOpen: f.canSend('open'),
-          canClose: f.canSend('close'),
+        async (f) => ({
+          state: (await f.getMachineState()),
+          canOpen: (await f.canSend('open')),
+          canClose: (await f.canSend('close')),
         }),
       ],
-      ['send open', (f) => f.send('open')],
-      ['send close', (f) => f.send('close')],
+      ['send open', async (f) => await f.send('open')],
+      ['send close', async (f) => await f.send('close')],
     ],
     setup: (f) => {
       f.options = ['Alpha', 'Beta'];

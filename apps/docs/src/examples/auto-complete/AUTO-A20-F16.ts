@@ -9,16 +9,16 @@ export default warAutocompleteExample(
     actions: [
       [
         'Grant consent',
-        (f) => {
-          f.setConsent(true);
-          return f.addRecent('Stored');
+        async (f) => {
+          await f.setConsent(true);
+          return await f.addRecent('Stored');
         },
       ],
     ],
-    setup: (f) => {
+    setup: async (f) => {
       f.options = ['Alpha', 'Beta', 'Gamma'];
       f.recentSearches = { maxItems: 5, namespace: 'demo-a20-consent' };
-      f.setConsent(false);
+      await f.setConsent(false);
     },
   },
 );
