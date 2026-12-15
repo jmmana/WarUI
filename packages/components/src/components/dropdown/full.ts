@@ -3,6 +3,7 @@ import { provideFeatures } from '../../base/features.js';
 import { WarDropdown } from './war-dropdown.js';
 import * as items from '../popover/features/items.js';
 import * as picker from '../popover/features/picker.js';
+import * as theme from '../popover/features/theme.js';
 import * as reorder from './features/reorder.js';
 import * as remote from './features/remote.js';
 import * as search from './features/search.js';
@@ -10,6 +11,6 @@ import * as storage from './features/storage.js';
 import * as theming from './features/theming.js';
 import * as virtual from './features/virtual.js';
 
-provideFeatures(WarDropdown, { items, picker, remote, reorder, search, storage, theming, virtual });
+provideFeatures(WarDropdown, { items, picker, theme, remote, reorder, search, storage, theming, virtual });
 
 export * from './war-dropdown.js';
