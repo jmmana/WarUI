@@ -4,11 +4,7 @@
  */
 import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import {
-  TileCache,
-  coverTiles,
-  type WarTileSource,
-} from '../image-tools.js';
+import { TileCache, coverTiles, type WarTileSource } from '../image-tools.js';
 import type { WarImageComparer } from '../war-image-comparer.js';
 import type { ImageComparerInternals } from './internals.js';
 

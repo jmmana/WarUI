@@ -98,11 +98,24 @@ export class WarImageComparer extends WarKitElement {
       load: () => import('./features/analysis.js'),
     },
     panels: {
-      props: ['showMetadata', 'diagnosticsPanel', 'review', 'thumbnails', 'pairs'],
+      props: [
+        'showMetadata',
+        'diagnosticsPanel',
+        'review',
+        'thumbnails',
+        'pairs',
+      ],
       load: () => import('./features/panels.js'),
     },
     overlays: {
-      props: ['ruler', 'crosshair', 'minimap', 'notes', 'annotating', 'dividers'],
+      props: [
+        'ruler',
+        'crosshair',
+        'minimap',
+        'notes',
+        'annotating',
+        'dividers',
+      ],
       load: () => import('./features/overlays.js'),
     },
   };
@@ -973,8 +986,7 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${this.renderFeature('analysis')}
-      ${this.renderFeature('panels')}
+      ${this.renderFeature('analysis')} ${this.renderFeature('panels')}
     `;
   }
 
@@ -1519,8 +1531,8 @@ export class WarImageComparer extends WarKitElement {
           : nothing
       }
       ${this.renderFeature('panels', 'review')}
-      ${this.renderFeature('panels', 'thumbs')}
-      ${this.renderPanels()} ${this.renderExtras()}
+      ${this.renderFeature('panels', 'thumbs')} ${this.renderPanels()}
+      ${this.renderExtras()}
     `;
     return this.kit(
       this.open

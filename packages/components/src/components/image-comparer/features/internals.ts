@@ -1,8 +1,5 @@
 import type { TemplateResult } from 'lit';
-import type {
-  WarImageChange,
-  WarTextChange,
-} from '../compare-tools.js';
+import type { WarImageChange, WarTextChange } from '../compare-tools.js';
 import type { WarImageMetadata } from '../image-tools.js';
 import type { WarImageComparerView } from '../war-image-comparer.js';
 
@@ -24,5 +21,10 @@ export interface ImageComparerInternals {
   diagnostics(): unknown;
   decide(status: 'approved' | 'rejected'): void;
   go(index: number): void;
-  picture(src: string, srcset: string, alt: string, part: string): TemplateResult;
+  picture(
+    src: string,
+    srcset: string,
+    alt: string,
+    part: string,
+  ): TemplateResult;
 }
