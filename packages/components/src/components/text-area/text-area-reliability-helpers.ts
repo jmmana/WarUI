@@ -753,7 +753,7 @@ export interface WarTextAreaEventLogEntry {
 // F11 — Deterministic Output & Engine Differences
 // ---------------------------------------------------------------------------
 
-export const WAR_TEXT_AREA_ENGINE_NOTES: readonly string[] = Object.freeze([
+export const WAR_TEXT_AREA_ENGINE_NOTES: readonly string[] = /* @__PURE__ */ Object.freeze([
   'Grapheme counting uses Intl.Segmenter when available and falls back to Unicode code-point iteration in older JS engines.',
   'Date and number punctuation can vary slightly across ICU versions unless fixedLocale and explicit timeZone are provided.',
   'Animation and debounce tests should inject clock() or fake timers and set motion="reduce" for deterministic completion.',
