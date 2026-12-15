@@ -1,6 +1,7 @@
 {
   "orphans": [],
   "undeclared": [
+    "chart-kit",
     "line-chart"
   ],
   "duplicates": {},
