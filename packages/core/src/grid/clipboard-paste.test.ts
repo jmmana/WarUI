@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+// The pasted-HTML path parses markup with the DOM, so this file needs it.
 import { expect, it, vi } from 'vitest';
 import { createClipboardCopy } from './clipboard-copy.js';
 import { createClipboardPaste, parseClipboardTsv } from './clipboard-paste.js';
