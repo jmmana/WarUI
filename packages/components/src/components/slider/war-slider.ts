@@ -787,6 +787,10 @@ export class WarSlider extends WarElement {
       props: ['rating'],
       load: () => import('./features/rating.js'),
     },
+    zoom: {
+      props: ['zoom'],
+      load: () => import('./features/zoom.js'),
+    },
   };
 
   static override properties = {
@@ -13717,38 +13721,9 @@ export class WarSlider extends WarElement {
               : nothing}
 
             ${this.zoom
-              ? (() => {
-                  const zCfg = resolveZoomConfig(
-                    this.zoom,
-                    min,
-                    max,
-                    this.resolveDefaultRaw(),
-                  );
-                  return html`<div class="zoom-controls" part="zoom-controls">
-                    ${zCfg.showFit
-                      ? html`<button
-                          type="button"
-                          class="action-btn"
-                          part="zoom-fit"
-                          ?disabled=${this.isInteractionLocked}
-                          @click=${() => this.fitZoom()}
-                        >
-                          ${this.message('sliderZoomFit')}
-                        </button>`
-                      : nothing}
-                    ${zCfg.showReset
-                      ? html`<button
-                          type="button"
-                          class="action-btn"
-                          part="zoom-reset"
-                          ?disabled=${this.isInteractionLocked}
-                          @click=${() => this.resetZoom()}
-                        >
-                          ${this.message('sliderZoomReset')}
-                        </button>`
-                      : nothing}
-                  </div>`;
-                })()
+              ? (this.feature<typeof import('./features/zoom.js')>(
+                  'zoom',
+                )?.renderZoom(this, min, max) ?? nothing)
               : nothing}
 
             ${speedBlock}
