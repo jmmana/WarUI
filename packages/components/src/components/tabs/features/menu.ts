@@ -20,7 +20,7 @@ export function render(host: Host, hidden: any) {
       const items = [
         ...(host.renderRoot as ParentNode).querySelectorAll<HTMLElement>('.menu button'),
       ];
-      const index = items.indexOf(event.target);
+      const index = items.indexOf(event.target as HTMLElement);
       if (event.key === 'Escape') {
         host.menu = null;
         host.focusTab(value || host.current());
