@@ -106,6 +106,14 @@ const fold = (text: string): string =>
  * @csspart search - Search form.
  */
 export class WarAppBar extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    crumbs: {
+      props: ['breadcrumbs'],
+      load: () => import('./features/crumbs.js'),
+    },
+  };
+
   static override properties = {
     position: { reflect: true },
     variant: {},
@@ -1360,35 +1368,7 @@ export class WarAppBar extends WarElement {
   }
 
   private renderCrumbs(): unknown {
-    const all = this.clean(this.breadcrumbs);
-    if (!all.length) return nothing;
-    // On narrow bars only the parent of the current page is kept.
-    const crumbs = this.narrow && all.length > 1 ? [all.at(-2)!] : all;
-    return html`<nav part="row" aria-label="Breadcrumb">
-      <ol part="breadcrumbs">
-        ${crumbs.map(
-          (crumb, index) =>
-            html`<li>
-              ${
-                index
-                  ? html`<span aria-hidden="true"
-                      >${this.breadcrumbSeparator}
-                    </span>`
-                  : nothing
-              }
-              ${
-                crumb.href
-                  ? html`<a
-                      href=${crumb.href}
-                      aria-current=${crumb === all.at(-1) ? 'page' : nothing}
-                      ><bdi>${crumb.label}</bdi></a
-                    >`
-                  : html`<bdi aria-current="page">${crumb.label}</bdi>`
-              }
-            </li>`,
-        )}
-      </ol>
-    </nav>`;
+    return this.renderFeature('crumbs');
   }
 
   override render(): unknown {
