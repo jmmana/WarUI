@@ -13,16 +13,13 @@ import type {
   WarGridGroupingOptions,
 } from './element-grouping.js';
 import { defaultGroupingTexts } from './element-grouping-texts.js';
-import {
-  attachTreeKeys,
-  createTreeBinding,
-  treeHooks,
-  type TreeBinding,
-  type WarGridDetailOptions,
-  type WarGridDetailPanels,
-  type WarGridTree,
-  type WarGridTreeExpandChangeDetail,
-  type WarGridTreeOptions,
+import type {
+  TreeBinding,
+  WarGridDetailOptions,
+  WarGridDetailPanels,
+  WarGridTree,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeOptions,
 } from './element-tree.js';
 import {
   mountChrome,
@@ -1974,8 +1971,9 @@ function createClass(): CustomElementConstructor {
         this.loadPivot();
       }
       if (this.groupOpts && !groupingModule) this.loadGrouping();
-      if (this.treeOpts || this.detailOpts) {
-        this.treed = createTreeBinding<Row>({
+      if ((this.treeOpts || this.detailOpts) && !treeModule) this.loadTree();
+      if ((this.treeOpts || this.detailOpts) && treeModule) {
+        this.treed = treeModule.createTreeBinding<Row>({
           rows: this.rows(),
           columns: definitions,
           getRowId: this.extra?.getRowId ?? this.cfg?.getRowId,
@@ -2077,6 +2075,17 @@ function createClass(): CustomElementConstructor {
       if (!this.pivoted?.toggle(id, open)) return;
       this.current?.setRows(this.pivoted.rows());
       this.current?.flush();
+    }
+
+    /** The flat rows show until the tree code has arrived. */
+    private loadTree(): void {
+      void import('./element-tree.js').then(
+        (loaded) => {
+          treeModule = loaded;
+          if ((this.treeOpts || this.detailOpts) && !this.treed) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
 
     /** Cells show their text until the formula engine has arrived. */
@@ -2194,7 +2203,7 @@ function createClass(): CustomElementConstructor {
               defaultGroupingTexts,
             )
           : tree
-            ? treeHooks(
+            ? treeModule!.treeHooks(
                 this.ownerDocument,
                 tree,
                 this.treeOpts,
@@ -2651,7 +2660,7 @@ function createClass(): CustomElementConstructor {
       const offs = [
         tree.kit.on('rowExpanded', emit(true)),
         tree.kit.on('rowCollapsed', emit(false)),
-        attachTreeKeys(view.gridElement, tree, first, view),
+        treeModule!.attachTreeKeys(view.gridElement, tree, first, view),
       ];
       this.releases.push(() => {
         for (const off of offs) off();
@@ -2756,15 +2765,18 @@ const features: {
   validation?: typeof import('./element-validation.js');
   changes?: typeof import('./element-changes.js');
   grouping?: typeof import('./element-grouping.js');
+  tree?: typeof import('./element-tree.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
 export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
   if (loaded.grouping) groupingModule = loaded.grouping;
+  if (loaded.tree) treeModule = loaded.tree;
 }
 
 let groupingModule: typeof import('./element-grouping.js') | undefined;
+let treeModule: typeof import('./element-tree.js') | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 

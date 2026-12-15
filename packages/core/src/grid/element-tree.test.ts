@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import type { WarGridTreeExpandChangeDetail } from './element-tree.js';
-import { defineWarGrid, type WarGridElement } from './element.js';
+import { defineWarGrid, type WarGridElement } from './full.js';
 
 const tag = defineWarGrid();
 const rows = [
