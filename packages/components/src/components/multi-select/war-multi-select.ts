@@ -701,6 +701,14 @@ export class WarMultiSelect extends WarElement {
     tick: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `multi-select/full` loads all. */
+  static override features = {
+    toolbar: {
+      props: ['toolbar'],
+      load: () => import('./features/toolbar.js'),
+    },
+  };
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
@@ -1000,19 +1008,6 @@ export class WarMultiSelect extends WarElement {
       }
       :host([tag-shape='square']) [part~='chip'] {
         border-radius: 0;
-      }
-      [part='toolbar'] {
-        display: flex;
-        gap: var(--war-space-xs);
-        inline-size: 100%;
-        align-items: center;
-      }
-      [part='toolbar-command'] {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: 0;
-        cursor: pointer;
       }
       :host([panel-animation]) [part='listbox'] {
         animation: war-ms-open var(--war-ms-panel-duration, 150ms) ease-out;
@@ -2620,32 +2615,6 @@ export class WarMultiSelect extends WarElement {
     if (!r) return false;
     this.model.setValue(r.values, { reason: 'api' });
     return r.descriptor;
-  }
-
-  private renderToolbar() {
-    if (!this.toolbar || this.model.size === 0) return nothing;
-    const states = multiSelectCommandStates(this.commands, this.model.values);
-    return html`<div
-      part="toolbar"
-      role="toolbar"
-      aria-label="Selection actions"
-    >
-      <span part="toolbar-count">${this.selectionSummary}</span>
-      ${states
-        .filter((c) => c.visible)
-        .map(
-          (c) =>
-            html`<button
-              part="toolbar-command"
-              type="button"
-              ?disabled=${!c.enabled}
-              title=${ifDefined(c.reason || undefined)}
-              @click=${() => void this.runCommand(c.id)}
-            >
-              ${c.label}
-            </button>`,
-        )}
-    </div>`;
   }
 
   /** 'Showing N of M' from the server total. */
@@ -6717,7 +6686,7 @@ export class WarMultiSelect extends WarElement {
       >
         ${this.label && this.labelPlacement !== 'top' ? html`<span part="label" data-placement=${this.labelPlacement}>${this.label}</span>` : nothing}
         ${this.prefixText ? html`<span part="prefix">${this.prefixText}</span>` : nothing}
-        ${this.renderTagMenu()}${this.renderToolbar()}${this.renderChips(values)}${this.renderFailed()}
+        ${this.renderTagMenu()}${this.renderFeature('toolbar')}${this.renderChips(values)}${this.renderFailed()}
         <input
           part="input"
           type="text"
