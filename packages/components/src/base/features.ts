@@ -26,6 +26,7 @@ type Host = HTMLElement & {
 interface FeatureClass {
   features?: WarFeatures;
   elementStyles?: unknown[];
+  styles?: unknown;
 }
 
 const statics = (host: Host) => host.constructor as unknown as FeatureClass;
@@ -130,6 +131,17 @@ export function provideFeatures(
     const styles = (module as WarFeatureModule).styles;
     const own = (ctor as FeatureClass).elementStyles;
     if (styles && own && !own.includes(styles)) own.push(styles);
+    // Code reading `Class.styles` sees the full component too.
+    if (styles) {
+      const cls = ctor as FeatureClass;
+      const current = cls.styles;
+      const list = Array.isArray(current)
+        ? (current as unknown[])
+        : current
+          ? [current]
+          : [];
+      if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
+    }
   }
 }
 
