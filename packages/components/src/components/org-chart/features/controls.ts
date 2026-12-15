@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import { svg } from 'lit';
 import type { ChartBox } from '../../chart-kit/chart-element.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
