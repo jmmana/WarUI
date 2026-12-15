@@ -101,6 +101,10 @@ export class WarImageComparer extends WarKitElement {
       props: ['showMetadata', 'diagnosticsPanel', 'review', 'thumbnails', 'pairs'],
       load: () => import('./features/panels.js'),
     },
+    overlays: {
+      props: ['ruler', 'crosshair', 'minimap', 'notes', 'annotating', 'dividers'],
+      load: () => import('./features/overlays.js'),
+    },
   };
 
   static override properties = {
@@ -1376,20 +1380,7 @@ export class WarImageComparer extends WarKitElement {
                 </div>
                 ${tag(first, 'first')}${tag(second, 'second')}`
       }
-      ${
-        slider
-          ? this.dividers.map(
-              (d) =>
-                html`<div
-                  class="layer"
-                  data-extra
-                  style=${vertical ? `clip-path:inset(${d.at}% 0 0 0)` : `clip-path:inset(0 0 0 ${d.at}%)`}
-                >
-                  ${this.picture(d.src, '', d.label ?? '', 'extra')}
-                </div>`,
-            )
-          : nothing
-      }
+      ${this.renderFeature('overlays', 'dividers')}
       ${
         this.diffSource?.image && this.mode === 'difference'
           ? html`<img
@@ -1402,7 +1393,6 @@ export class WarImageComparer extends WarKitElement {
           : nothing
       }
       ${this.renderFeature('analysis', 'changes')}
-      ${this.ruler ? html`<div class="ruler" part="ruler"></div>` : nothing}
       ${
         this.result
           ? this.result.regions.map(
@@ -1443,49 +1433,7 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.crosshair && this.pointerAt
-          ? html`<span
-                class="cross"
-                part="crosshair"
-                style="left:${at.x}%;top:0;bottom:0;border-left-width:1px"
-              ></span
-              ><span
-                class="cross"
-                style="top:${at.y}%;left:0;right:0;border-top-width:1px"
-              ></span>`
-          : nothing
-      }
-      ${this.notes.map(
-        (n) =>
-          html`<button
-            type="button"
-            class="pin"
-            part="pin"
-            style="left:${n.x}%;top:${n.y}%"
-            title=${n.text}
-            aria-label=${n.text}
-            @pointerdown=${(e: Event) => e.stopPropagation()}
-            @click=${() => this.speak(n.text, 'minimal')}
-          >
-            •
-          </button>`,
-      )}
-      ${
-        this.minimap && this.view.zoom > 1
-          ? html`<div class="map" part="minimap">
-              <img src=${this.afterSrc} alt="" />
-              <span
-                style=${styleMap({
-                  width: `${100 / this.view.zoom}%`,
-                  height: `${100 / this.view.zoom}%`,
-                  left: `${50 - 50 / this.view.zoom - this.view.x / this.view.zoom / 4}%`,
-                  top: `${50 - 50 / this.view.zoom - this.view.y / this.view.zoom / 2.5}%`,
-                })}
-              ></span>
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('overlays')}
       <slot name="overlay"></slot>
     </div>`;
   }
