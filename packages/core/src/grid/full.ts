@@ -2,10 +2,11 @@
 import * as changes from './element-changes.js';
 import * as grouping from './element-grouping.js';
 import * as spreadsheet from './element-spreadsheet.js';
+import * as sync from './element-sync.js';
 import * as tree from './element-tree.js';
 import * as validation from './element-validation.js';
 import { provideGridFeatures } from './element.js';
 
-provideGridFeatures({ validation, changes, grouping, tree, spreadsheet });
+provideGridFeatures({ validation, changes, grouping, tree, spreadsheet, sync });
 
 export * from './element.js';

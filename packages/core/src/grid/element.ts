@@ -46,10 +46,7 @@ import type {
   WarGridRangeDetail,
   WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
-import {
-  joinElementSync,
-  type WarGridGroupSyncOptions,
-} from './element-sync.js';
+import type { WarGridGroupSyncOptions } from './element-sync.js';
 export type { WarGridGroupSyncOptions };
 import type {
   ElementFormulas,
@@ -646,6 +643,7 @@ function createClass(): CustomElementConstructor {
     }
     set syncGroup(value: string | undefined | null) {
       this.reflect('sync-group', value || undefined);
+      this.joinSync();
     }
     get syncOptions(): WarGridGroupSyncOptions | undefined {
       return this.syncWhat;
@@ -1433,7 +1431,7 @@ function createClass(): CustomElementConstructor {
     }
 
     connectedCallback(): void {
-      joinElementSync(this);
+      this.joinSync();
       // Lazy property pattern: values set before the element was upgraded win.
       for (const name of [
         'config',
@@ -2074,6 +2072,22 @@ function createClass(): CustomElementConstructor {
       if (!this.pivoted?.toggle(id, open)) return;
       this.current?.setRows(this.pivoted.rows());
       this.current?.flush();
+    }
+
+    /** The flat rows show until the tree code has arrived. */
+    private joinSync(): void {
+      if (!this.isConnected || !this.syncGroup) return;
+      if (syncModule) {
+        syncModule.joinElementSync(this);
+        return;
+      }
+      void import('./element-sync.js').then(
+        (loaded) => {
+          syncModule = loaded;
+          if (this.isConnected && this.syncGroup) loaded.joinElementSync(this);
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
 
     /** The flat rows show until the tree code has arrived. */
@@ -2776,12 +2790,14 @@ const features: {
   grouping?: typeof import('./element-grouping.js');
   tree?: typeof import('./element-tree.js');
   spreadsheet?: typeof import('./element-spreadsheet.js');
+  sync?: typeof import('./element-sync.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
 export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
   if (loaded.grouping) groupingModule = loaded.grouping;
+  if (loaded.sync) syncModule = loaded.sync;
   if (loaded.tree) treeModule = loaded.tree;
   if (loaded.spreadsheet) sheetModule = loaded.spreadsheet;
 }
@@ -2789,6 +2805,7 @@ export function provideGridFeatures(loaded: typeof features): void {
 let groupingModule: typeof import('./element-grouping.js') | undefined;
 let treeModule: typeof import('./element-tree.js') | undefined;
 let sheetModule: typeof import('./element-spreadsheet.js') | undefined;
+let syncModule: typeof import('./element-sync.js') | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 
