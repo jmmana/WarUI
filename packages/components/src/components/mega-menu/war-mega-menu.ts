@@ -16,7 +16,6 @@ import {
   type WarMegaMenuPoint,
   type WarMegaMenuSection,
 } from './mega-menu-model.js';
-import { megaBottomBarSplit } from './mega-menu-extras.js';
 import { megaMenuStyles } from './mega-menu-styles.js';
 import { en as megaMenuMessages } from '@warlockcode/warui-core/i18n/messages/mega-menu';
 import { registerMessages } from '../../base/messages.js';
@@ -65,6 +64,18 @@ const registry = new Set<WarMegaMenu>();
  * @cssprop --war-mega-panel-max - Widest contained panel.
  */
 export class WarMegaMenu extends WarKitElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    bottom: {
+      props: ['mobileMode'],
+      load: () => import('./features/bottom.js'),
+    },
+    mobile: {
+      props: ['mobileOpen', 'mobileMode'],
+      load: () => import('./features/mobile.js'),
+    },
+  };
+
   static readonly suffix = 'mega-menu';
 
   static override styles = [WarKitElement.styles as never, megaMenuStyles];
@@ -1185,89 +1196,7 @@ export class WarMegaMenu extends WarKitElement {
   }
 
   private mobile(model: WarMegaMenuItem[]): TemplateResult {
-    const drawer = this.mobileMode === 'drawer';
-    const drilled =
-      this.mobileMode === 'drilldown'
-        ? model.find((i) => i.id === this.drill)
-        : undefined;
-    const menu = this.pattern === 'menu';
-    return html`<div
-      class="drawer"
-      id="mobile-menu"
-      part="drawer"
-      data-mode=${this.mobileMode}
-      @pointerdown=${(e: PointerEvent) => this.swipe(e)}
-    >
-      ${
-        drawer
-          ? html`<button
-              type="button"
-              class="back"
-              @click=${() => {
-                this.mobileOpen = false;
-                this.requestUpdate();
-              }}
-            >
-              ${this.text('megaClose')}
-            </button>`
-          : nothing
-      }
-      ${this.searchable ? this.searchBox() : nothing}
-      ${
-        drilled
-          ? html`<button
-                type="button"
-                class="back"
-                @click=${() => {
-                  this.drill = '';
-                  this.requestUpdate();
-                }}
-              >
-                ‹ ${this.text('megaBack')}
-              </button>
-              <h3>${this.textFor(drilled.label)}</h3>
-              ${this.panelBody({ ...drilled, columns: 1 })}`
-          : html`<ul role=${menu ? 'menu' : nothing}>
-              ${model.map((item) => {
-                const panel = this.hasPanel(item);
-                const open = this.opened === item.id;
-                return html`<li role=${menu ? 'none' : nothing}>
-                  ${
-                    panel
-                      ? html`<button
-                            type="button"
-                            class="item"
-                            part="item"
-                            aria-expanded=${this.mobileMode === 'drilldown' ? nothing : open ? 'true' : 'false'}
-                            @click=${() => {
-                              if (this.mobileMode === 'drilldown') {
-                                this.drill = item.id;
-                                if (item.load && !this.loaded.has(item.id))
-                                  void this.fetchPanel(item);
-                                this.requestUpdate();
-                              } else if (open) this.closePanel('click');
-                              else this.open(item.id, 'click');
-                            }}
-                          >
-                            ${this.textFor(item.label)}${this.badge(item.badge)}<span
-                              aria-hidden="true"
-                              >${this.mobileMode === 'drilldown' ? '›' : open ? '▴' : '▾'}</span
-                            >
-                          </button>
-                          ${open && this.mobileMode !== 'drilldown' ? html`<div class="panel-inline">${this.panelBody({ ...item, columns: 1 })}</div>` : nothing}`
-                      : html`<a
-                          class="item"
-                          part="item"
-                          href=${item.href ?? '#'}
-                          @click=${(e: Event) => this.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
-                          >${this.textFor(item.label)}</a
-                        >`
-                  }
-                </li>`;
-              })}
-            </ul>`
-      }
-    </div>`;
+    return this.renderFeature('mobile', model) as TemplateResult;
   }
 
   private plainList(model: WarMegaMenuItem[], cls: string): TemplateResult {
@@ -1296,41 +1225,7 @@ export class WarMegaMenu extends WarKitElement {
   }
 
   private bottomBar(model: WarMegaMenuItem[]): TemplateResult {
-    const { main, more: rest } = megaBottomBarSplit(model, this.moreItems);
-    const entry = (item: WarMegaMenuItem): TemplateResult => html`<li>
-      <a
-        class="item"
-        part="item"
-        href=${item.href ?? this.linksOf(item)[0]?.href ?? '#'}
-        aria-current=${this.isCurrent(item.href) ? 'page' : nothing}
-        @click=${(e: Event) => this.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
-        >${this.textFor(item.label)}${this.badge(item.badge)}</a
-      >
-    </li>`;
-    return html`<div class="drawer" id="mobile-menu" part="drawer" data-mode="bottom">
-      ${rest.length && this.moreOpen ? html`<ul class="more">${rest.map(entry)}</ul>` : nothing}
-      <ul class="tabbar">
-        ${main.map(entry)}
-        ${
-          rest.length
-            ? html`<li>
-                <button
-                  type="button"
-                  class="item more-button"
-                  part="item"
-                  aria-expanded=${this.moreOpen ? 'true' : 'false'}
-                  @click=${() => {
-                    this.moreOpen = !this.moreOpen;
-                    this.requestUpdate();
-                  }}
-                >
-                  ${this.text('megaMore')}
-                </button>
-              </li>`
-            : nothing
-        }
-      </ul>
-    </div>`;
+    return this.renderFeature('bottom', model) as TemplateResult;
   }
 
   private swipe(event: PointerEvent): void {
