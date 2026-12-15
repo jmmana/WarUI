@@ -1,9 +1,8 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call */
 import { html, nothing } from 'lit';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Host = Record<string, any>;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Row = Record<string, any>;
 
 export function render(host: Host) {
   if (!(host.resendIn > 0)) return nothing;

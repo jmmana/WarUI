@@ -4,7 +4,6 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   countries,
-  defaultRules,
   formatColor,
   formatPhone,
   parseColor,

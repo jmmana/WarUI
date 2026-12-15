@@ -22,12 +22,9 @@ import {
 import type { BuilderView, WarSearchBoxCondition } from './builder.js';
 import {
   abbreviate,
-  datePresets,
   formatSuggestionAmount,
   formatSuggestionDate,
   parseDateWords,
-  presetLabel,
-  presetRange,
   pseudoLocalize,
   ScanDetector,
   systemClock,
