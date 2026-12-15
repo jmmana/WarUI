@@ -1,9 +1,6 @@
 {
   "orphans": [],
   "undeclared": [
-    "avatar",
-    "chart-kit",
-    "gauge",
     "line-chart"
   ],
   "duplicates": {},

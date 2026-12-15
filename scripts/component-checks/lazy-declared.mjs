@@ -13,7 +13,7 @@ export function findUndeclared(srcDir = defaultSrc) {
   for (const d of readdirSync(base, { withFileTypes: true })) {
     if (!d.isDirectory() || !existsSync(join(base, d.name, 'features'))) continue;
     const declared = readdirSync(join(base, d.name)).some(
-      (f) => /^war-.*\.ts$/.test(f) && !/\.test\.ts$/.test(f) && /static (override )?features\b/.test(read(join(base, d.name, f))),
+      (f) => /^(?:war-.*|.*-element)\.ts$/.test(f) && !/\.test\.ts$/.test(f) && /static (override )?features\b/.test(read(join(base, d.name, f))),
     );
     if (!declared) out.push(d.name);
   }

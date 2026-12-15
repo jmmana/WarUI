@@ -10,6 +10,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -470,6 +471,11 @@ function parseCustomSize(value: unknown): number | undefined {
  */
 export class WarAvatar extends WarElement {
   static development = false;
+
+  /** Loaded on first use (`toImage()`); `avatar/full` loads it at once. */
+  static override features = defineFeatures({
+    image: { props: [], load: () => import('./features/to-image.js') },
+  });
 
   /** Registers an isolated custom-element name for microfrontends. */
   static registerAs(
@@ -1734,8 +1740,12 @@ export class WarAvatar extends WarElement {
   /** Exports a canvas rendering of the avatar at the requested pixel size. */
   async toImage(size = 96): Promise<Blob> {
     const dimension = clamp(Number(size), 16, 1024, 96);
-    const { renderImage } = await import('./features/to-image.js');
-    return renderImage(this, dimension);
+    const feature = await loadFeature<typeof import('./features/to-image.js')>(
+      this,
+      'image',
+    );
+    if (!feature) throw new Error('war-avatar: the image feature failed to load');
+    return feature.renderImage(this, dimension);
   }
 
   private snapshot(): Snapshot {
