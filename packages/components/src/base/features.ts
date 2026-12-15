@@ -26,6 +26,7 @@ type Host = HTMLElement & {
 interface FeatureClass {
   features?: WarFeatures;
   elementStyles?: unknown[];
+  styles?: unknown;
 }
 
 const statics = (host: Host) => host.constructor as unknown as FeatureClass;
@@ -33,8 +34,8 @@ const statics = (host: Host) => host.constructor as unknown as FeatureClass;
 const modules = new WeakMap<WarFeature, WarFeatureModule>();
 const loading = new Map<WarFeature, Promise<unknown>>();
 const touched = new WeakMap<Host, Set<string>>();
-/** A pristine instance per class: its values are the defaults. */
-const pristine = new WeakMap<object, Record<string, unknown> | null>();
+/** Defaults per class, read once from the first instance's own initial values. */
+const pristine = new WeakMap<object, Record<string, unknown>>();
 const live = new Set<Host>();
 
 const entries = (host: Host): [string, WarFeature][] =>
@@ -43,37 +44,60 @@ const declared = (host: Host): WarFeature[] =>
   entries(host).map(([, feature]) => feature);
 
 /** Notes a feature property that changed; decided before the next update. */
-export function noteFeature(host: Host, name: PropertyKey): void {
+export function noteFeature(
+  host: Host,
+  name: PropertyKey,
+  previous?: unknown,
+): void {
   if (typeof name !== 'string') return;
+    const defaults = defaultsOf(host);
+  if (!(name in defaults))
+    defaults[name] =
+      previous !== undefined
+        ? previous
+        : inConstructor()
+          ? (host as unknown as Record<string, unknown>)[name]
+          : undefined;
   let names = touched.get(host);
   if (!names) touched.set(host, (names = new Set()));
   names.add(name);
+}
+
+/** True when the running code is a constructor, so a first set is initial. */
+function inConstructor(): boolean {
+  const frames = (new Error().stack ?? '').split('\n').slice(1);
+  for (const frame of frames) {
+    if (/requestUpdate|reactive-element|noteFeature|inConstructor|\bset\b|\.set /.test(frame))
+      continue;
+    return /\bnew\s|constructor/.test(frame);
+  }
+  return false;
+}
+
+/**
+ * Class defaults, never learned from a value someone set. A property set while
+ * the constructor runs has that value as its default; a first set from anywhere
+ * else reports the default as its previous value (undefined when the field has
+ * no initializer). No extra instance is ever constructed.
+ */
+function defaultsOf(host: Host): Record<string, unknown> {
+  let defaults = pristine.get(host.constructor);
+  if (!defaults) pristine.set(host.constructor, (defaults = {}));
+  return defaults;
 }
 
 /** Starts loading every feature whose properties differ from their defaults. */
 export function flushFeatures(host: Host): void {
   const names = touched.get(host);
   if (!names?.size) return;
-  const ctor = host.constructor;
-  if (!pristine.has(ctor)) {
-    let probe: Record<string, unknown> | null = null;
-    try {
-      probe = new (ctor as new () => Record<string, unknown>)();
-    } catch {
-      // Not constructible here (scoped registry): any set value counts.
-    }
-    pristine.set(ctor, probe);
-  }
-  const probe = pristine.get(ctor);
+  const probe = defaultsOf(host);
   const values = host as unknown as Record<string, unknown>;
   for (const feature of declared(host)) {
     if (modules.has(feature) || loading.has(feature)) continue;
     const used = feature.props.some((name) => {
       if (!names.has(name)) return false;
       const value = values[name];
-      return probe
-        ? !Object.is(value, probe[name])
-        : value != null && value !== '' && value !== false;
+      return !Object.is(value, probe[name]);
     });
     if (!used) continue;
     const run = feature
@@ -116,6 +140,17 @@ export function provideFeatures(
     const styles = (module as WarFeatureModule).styles;
     const own = (ctor as FeatureClass).elementStyles;
     if (styles && own && !own.includes(styles)) own.push(styles);
+    // Code reading `Class.styles` sees the full component too.
+    if (styles) {
+      const cls = ctor as FeatureClass;
+      const current = cls.styles;
+      const list = Array.isArray(current)
+        ? (current as unknown[])
+        : current
+          ? [current]
+          : [];
+      if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
+    }
   }
 }
 
