@@ -54,6 +54,21 @@ const isList = (props: WarFeature['props']): props is readonly string[] =>
 const propsOf = (feature: WarFeature): readonly string[] =>
   isList(feature.props) ? feature.props : Object.keys(feature.props);
 
+/**
+ * Notes every property of the features not yet loaded, for a `requestUpdate()`
+ * without a name: an in-place change (`list.push(x)`) is then picked up.
+ */
+export function noteUnloadedFeatures(host: Host): void {
+  for (const feature of declared(host)) {
+    if (modules.has(feature) || loading.has(feature)) continue;
+    if (isList(feature.props)) continue;
+    let names = touched.get(host);
+    if (!names) touched.set(host, (names = new Map<string, boolean>()));
+    for (const name of Object.keys(feature.props))
+      if (!names.has(name)) names.set(name, false);
+  }
+}
+
 /** Notes a property that was set; decided before the next update. */
 export function noteFeature(
   host: Host,

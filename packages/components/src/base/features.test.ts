@@ -464,3 +464,17 @@ test('a non-empty array loads the feature', async () => {
   await el.updateComplete;
   expect(load).toHaveBeenCalledOnce();
 });
+
+test('an in-place push followed by requestUpdate() loads the feature', async () => {
+  const { Class, load } = defineList();
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.requestUpdate();
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  el.list.push('a');
+  el.requestUpdate();
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});

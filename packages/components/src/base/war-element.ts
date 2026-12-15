@@ -4,6 +4,7 @@ import {
   featuresLoading,
   flushFeatures,
   noteFeature,
+  noteUnloadedFeatures,
   renderFeature,
   trackFeatureHost,
   type WarFeatures,
@@ -44,7 +45,9 @@ export abstract class WarElement extends LitElement {
   ): void {
     super.requestUpdate(...args);
     const features = (this.constructor as typeof WarElement).features;
-    if (features && args[0] !== undefined) noteFeature(this, args[0], args[1]);
+    if (!features) return;
+    if (args[0] !== undefined) noteFeature(this, args[0], args[1]);
+    else noteUnloadedFeatures(this);
   }
 
   protected override performUpdate(): void {
