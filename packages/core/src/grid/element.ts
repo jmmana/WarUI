@@ -41,11 +41,10 @@ import {
   type WarGridServerData,
   type WarGridServerState,
 } from './element-server.js';
-import {
-  mountElementSpreadsheet,
-  type WarGridRangeApi,
-  type WarGridRangeDetail,
-  type WarGridSpreadsheetOptions,
+import type {
+  WarGridRangeApi,
+  WarGridRangeDetail,
+  WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
 import {
   joinElementSync,
@@ -2416,6 +2415,16 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountSheet(view: GridView<Row>): void {
+      if (!sheetModule) {
+        void import('./element-spreadsheet.js').then(
+          (loaded) => {
+            sheetModule = loaded;
+            if (this.sheet && this.current) this.remount();
+          },
+          (error: unknown) => this.fail(error),
+        );
+        return;
+      }
       const own = this.sheet === true ? {} : this.sheet || {};
       const columns = () =>
         (this.current?.getColumns() ?? []).filter((column) => !column.hidden);
@@ -2429,7 +2438,7 @@ function createClass(): CustomElementConstructor {
         // `changes.paste` already takes pasted blocks, with validation.
         this.trackOpts?.paste ? { ...own, paste: false } : own;
       this.releases.push(
-        mountElementSpreadsheet(options, {
+        sheetModule.mountElementSpreadsheet(options, {
           frame: view.element,
           grid: view.gridElement,
           rowIds: () => {
@@ -2766,6 +2775,7 @@ const features: {
   changes?: typeof import('./element-changes.js');
   grouping?: typeof import('./element-grouping.js');
   tree?: typeof import('./element-tree.js');
+  spreadsheet?: typeof import('./element-spreadsheet.js');
 } = {};
 
 /** Gives the grid its lazy parts up front, so options apply without a wait. */
@@ -2773,10 +2783,12 @@ export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
   if (loaded.grouping) groupingModule = loaded.grouping;
   if (loaded.tree) treeModule = loaded.tree;
+  if (loaded.spreadsheet) sheetModule = loaded.spreadsheet;
 }
 
 let groupingModule: typeof import('./element-grouping.js') | undefined;
 let treeModule: typeof import('./element-tree.js') | undefined;
+let sheetModule: typeof import('./element-spreadsheet.js') | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 
