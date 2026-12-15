@@ -10,9 +10,9 @@ import { ref } from 'lit/directives/ref.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import {
+import type {
   WarContextMenu,
-  type WarContextMenuItem,
+  WarContextMenuItem,
 } from '../context-menu/war-context-menu.js';
 import {
   createMenuBarTheme,
@@ -80,6 +80,14 @@ const asBoolean = {
  * @csspart item - One top-level item.
  */
 export class WarMenuBar extends WarElement {
+  /** Loaded when `items` is set; `full` loads it up front. */
+  static override features = {
+    menus: {
+      props: { items: undefined },
+      load: () => import('./features/menus.js'),
+    },
+  };
+
   static override properties = {
     items: { attribute: false },
     label: {},
