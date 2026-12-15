@@ -106,6 +106,12 @@ export class WarCascadingSelect extends WarElement {
     delegatesFocus: false,
   };
   static override styles = [WarElement.styles, ...cascadingStyles];
+  static override features = {
+    variant: {
+      props: { variant: 'outlined' },
+      load: () => import('./features/variant.js'),
+    },
+  };
   static override properties: PropertyDeclarations = {
     options: { attribute: false },
     fieldNames: { attribute: false },

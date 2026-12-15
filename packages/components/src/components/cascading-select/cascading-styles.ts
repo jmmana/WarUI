@@ -70,16 +70,6 @@ export const cascadingStyles = [
       border-radius: var(--_radius);
       cursor: pointer;
     }
-    :host([variant='filled']) .field {
-      background: color-mix(in srgb, var(--_text) 6%, var(--_surface));
-    }
-    :host([variant='borderless']) .field {
-      border-color: transparent;
-    }
-    :host([variant='underlined']) .field {
-      border-radius: 0;
-      border-width: 0 0 1px;
-    }
     .field:focus-visible {
       outline: var(--war-focus-width) solid var(--war-color-focus-ring);
       outline-offset: var(--war-cascading-focus-offset, 2px);
