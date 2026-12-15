@@ -6,8 +6,6 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
-import type * as Indicators from './features/indicators.js';
-import type * as Drawings from './features/drawings.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   seriesColor,
@@ -69,8 +67,6 @@ export type WarCandlestickChartType =
 export type WarCandlestickChartScale = 'linear' | 'log' | 'percent' | 'indexed';
 export type WarCandlestickChartTool =
   'none' | 'trend' | 'hline' | 'vline' | 'fib' | 'zone' | 'note' | 'measure';
-const none = Object.freeze([]) as never[];
-
 export interface WarCandlestickChartDrawing {
   id: string;
   type: Exclude<WarCandlestickChartTool, 'none'>;
@@ -191,14 +187,6 @@ export class WarCandlestickChart extends WarChartElement {
 
   /** Loaded when one of their properties leaves its default. */
   static override features = {
-    indicators: {
-      props: { indicators: none },
-      load: () => import('./features/indicators.js'),
-    },
-    drawings: {
-      props: { drawings: none, tool: 'none' },
-      load: () => import('./features/drawings.js'),
-    },
     navigator: {
       props: { navigator: false },
       load: () => import('./features/navigator.js'),
@@ -507,8 +495,8 @@ export class WarCandlestickChart extends WarChartElement {
     this.showGrid = true;
     this.sessionLines = true;
     this.watermark = '';
-    this.indicators = none;
-    this.drawings = none;
+    this.indicators = [];
+    this.drawings = [];
     this.tool = 'none';
     this.magnet = false;
     this.toolKeys = true;
@@ -1896,17 +1884,47 @@ export class WarCandlestickChart extends WarChartElement {
     }
 
     // Price pane indicators.
-    this.feature<typeof Indicators>('indicators')?.price(this, {
-      out,
-      slice,
-      xs,
-      py,
-      lo,
-      hi,
-      left,
-      x0,
-      width,
-      main,
+    this.indicators.forEach((ind, n) => {
+      const r = this.indicator(ind);
+      if (r.pane !== 'price') return;
+      if (r.cloud) {
+        const a = slice(r.cloud.a);
+        const b = slice(r.cloud.b);
+        const idx = a.flatMap((v, i) =>
+          v !== null && b[i] !== null ? [i] : [],
+        );
+        if (idx.length > 1)
+          out.push(
+            svg`<path aria-hidden="true" d="M${idx.map((i) => `${xs[i]!.x + xs[i]!.w / 2} ${py(a[i]!)}`).join('L')}L${[
+              ...idx,
+            ]
+              .reverse()
+              .map((i) => `${xs[i]!.x + xs[i]!.w / 2} ${py(b[i]!)}`)
+              .join(
+                'L',
+              )}Z" style="fill:${this.line(n)};opacity:0.12;stroke:none"></path>`,
+          );
+      }
+      r.lines.forEach((l, k) => {
+        const v = slice(l.values);
+        const pts = v.flatMap((p, i) =>
+          p === null ? [] : [`${xs[i]!.x + xs[i]!.w / 2} ${py(p)}`],
+        );
+        if (pts.length > 1)
+          out.push(
+            svg`<path part="indicator" data-indicator=${ind.id ?? ''} d="M${pts.join('L')}" style="fill:none;stroke:${ind.color ?? this.line(l.color ?? n + k)};stroke-width:1.5"><title>${l.name}</title></path>`,
+          );
+      });
+      if (r.profile) {
+        const m = Math.max(...r.profile.map((p) => p.volume), 1);
+        const step = (hi - lo) / r.profile.length || 1;
+        r.profile.forEach((p) => {
+          const yy = py(p.price);
+          out.push(
+            svg`<rect part="profile" aria-hidden="true" x=${left ? x0 : x0 + width - (p.volume / m) * width * 0.25} y=${yy - 3} width=${(p.volume / m) * width * 0.25} height=${Math.max(2, (main.height / r.profile!.length) * 0.8 + step * 0)} style="fill:var(--war-color-secondary);opacity:0.4"></rect>`,
+          );
+        });
+      }
     });
     compared.forEach((c, k) => {
       const pts = c.values.flatMap((p, i) =>
@@ -1919,15 +1937,43 @@ export class WarCandlestickChart extends WarChartElement {
     });
 
     // Own-pane indicators.
-    this.feature<typeof Indicators>('indicators')?.ownPanes(this, {
-      out,
-      own,
-      slice,
-      xs,
-      x0,
-      width,
-      axisX,
-      anchor,
+    own.forEach((ind, n) => {
+      const pane = this.panes.find((p) => p.id === ind.id)!;
+      const r = this.indicator(ind);
+      const all = r.lines
+        .flatMap((l) => slice(l.values))
+        .filter((v): v is number => v !== null);
+      const [a, b] = r.range ?? [Math.min(...all, 0), Math.max(...all, 1)];
+      const yy = (v: number) =>
+        pane.top + (1 - (v - a) / (b - a || 1)) * pane.height;
+      for (const g of r.guides ?? [])
+        out.push(
+          svg`<path aria-hidden="true" d="M${x0} ${yy(g)}H${x0 + width}" style="stroke:var(--war-color-border);stroke-dasharray:3 3"></path>`,
+        );
+      r.lines.forEach((l, k) => {
+        const v = slice(l.values);
+        if (l.style === 'bars')
+          v.forEach((p, i) => {
+            if (p === null) return;
+            out.push(
+              svg`<rect aria-hidden="true" x=${xs[i]!.x + 1} y=${Math.min(yy(0), yy(p))} width=${Math.max(1, xs[i]!.w - 2)} height=${Math.abs(yy(p) - yy(0))} style="fill:${p >= 0 ? this.up : this.down};opacity:0.7"></rect>`,
+            );
+          });
+        else {
+          const pts = v.flatMap((p, i) =>
+            p === null ? [] : [`${xs[i]!.x + xs[i]!.w / 2} ${yy(p)}`],
+          );
+          if (pts.length > 1)
+            out.push(
+              svg`<path part="indicator" d="M${pts.join('L')}" style="fill:none;stroke:${ind.color ?? this.line(l.color ?? n + k)};stroke-width:1.5"><title>${l.name}</title></path>`,
+            );
+        }
+      });
+      out.push(
+        svg`<text part="axis" x=${x0 + 4} y=${pane.top + 10} style="font-weight:600">${ind.label ?? `${this.indicatorName(ind.type)}${ind.period ? ` ${ind.period}` : ''}`}</text>
+          <text part="axis" x=${axisX} y=${pane.top + 8} text-anchor=${anchor}>${this.formatValue(Math.round(b))}</text>
+          <text part="axis" x=${axisX} y=${pane.top + pane.height - 2} text-anchor=${anchor}>${this.formatValue(Math.round(a))}</text>`,
+      );
     });
 
     // Candles.
@@ -2046,16 +2092,53 @@ export class WarCandlestickChart extends WarChartElement {
     }
 
     // Drawings.
-    const drawn =
-      this.feature<typeof Drawings>('drawings')?.render(
-        this,
-        xAt,
-        py,
-        slot,
-        x0,
-        width,
-        main,
-      ) ?? [];
+    const drawn: SVGTemplateResult[] = [];
+    for (const d of this.drawings) {
+      if (d.hidden) continue;
+      const pts = d.points.map((p) => ({
+        x: xAt(this.indexOf(p.time)) + slot / 2,
+        y: py(p.price),
+        price: p.price,
+        time: p.time,
+      }));
+      const a = pts[0]!;
+      const b = pts[1];
+      const picked = this.picked === d.id;
+      const stroke = `stroke:${picked ? 'var(--war-color-primary)' : 'var(--war-color-on-surface)'};stroke-width:${picked ? 3 : 1.5};fill:none`;
+      let body: SVGTemplateResult | undefined;
+      if (d.type === 'hline')
+        body = svg`<path d="M${x0} ${a.y}H${x0 + width}" style=${stroke}></path><text x=${x0 + 4} y=${a.y - 3}>${this.formatValue(a.price)}</text>`;
+      else if (d.type === 'vline')
+        body = svg`<path d="M${a.x} ${main.top}V${main.top + main.height}" style=${stroke}></path>`;
+      else if (d.type === 'note')
+        body = svg`<circle cx=${a.x} cy=${a.y} r="4" style="fill:var(--war-color-warning);stroke:var(--war-color-on-surface)"></circle><text x=${a.x + 8} y=${a.y - 6}>${d.text ?? ''}</text>`;
+      else if (b && d.type === 'trend')
+        body = svg`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" style=${stroke}></path>`;
+      else if (b && d.type === 'zone')
+        body = svg`<rect x=${Math.min(a.x, b.x)} y=${Math.min(a.y, b.y)} width=${Math.abs(b.x - a.x)} height=${Math.abs(b.y - a.y)} style="fill:var(--war-color-info);opacity:0.2;stroke:var(--war-color-info)"></rect>`;
+      else if (b && d.type === 'fib')
+        body = svg`${[0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((lv) => {
+          const price = a.price + (b.price - a.price) * lv;
+          return svg`<path d="M${Math.min(a.x, b.x)} ${py(price)}H${x0 + width}" style="stroke:var(--war-color-secondary);stroke-dasharray:3 3"></path>
+            <text x=${x0 + width - 4} y=${py(price) - 2} text-anchor="end">${lv} · ${this.formatValue(Math.round(price * 100) / 100)}</text>`;
+        })}`;
+      else if (b && d.type === 'measure') {
+        const diff = b.price - a.price;
+        const bars = Math.round(this.indexOf(b.time) - this.indexOf(a.time));
+        body = svg`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" style=${stroke}></path>
+          <text part="measure" x=${(a.x + b.x) / 2} y=${(a.y + b.y) / 2 - 6} text-anchor="middle" style="font-weight:600">${diff >= 0 ? '+' : ''}${this.formatValue(Math.round(diff * 100) / 100)} (${((diff / a.price) * 100).toFixed(2)}%) · ${bars} bars</text>`;
+      }
+      if (body)
+        drawn.push(
+          svg`<g part="drawing" data-drawing=${d.id} data-type=${d.type} style="cursor:pointer" @click=${(
+            e: Event,
+          ) => {
+            if (this.tool !== 'none') return;
+            e.stopPropagation();
+            this.picked = this.picked === d.id ? '' : d.id;
+          }}>${body}</g>`,
+        );
+    }
     out.push(
       svg`<clipPath id="${this.uid}-plot"><rect x=${x0} y=${main.top} width=${Math.max(0, width)} height=${Math.max(0, main.height)}></rect></clipPath><g clip-path="url(#${this.uid}-plot)">${drawn}</g>`,
     );
