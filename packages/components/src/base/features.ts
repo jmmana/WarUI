@@ -19,7 +19,7 @@ export interface WarFeature {
 export type WarFeatures = Readonly<Record<string, WarFeature>>;
 
 type Host = HTMLElement & {
-  requestUpdate(): void;
+  requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
   renderRoot?: HTMLElement | DocumentFragment;
   constructor: Function & {
     features?: WarFeatures;
@@ -86,13 +86,17 @@ export function flushFeatures(host: Host): void {
   names.clear();
 }
 
-/** Registers a loaded feature module and refreshes every live instance. */
+/**
+ * Registers a loaded feature module. Every live instance updates as if the
+ * feature's properties had just been set, so the feature sees them as changed.
+ */
 export function provideFeature(feature: WarFeature, module: object): void {
   modules.set(feature, module);
   for (const host of live)
     if (declared(host).includes(feature)) {
       adoptFeatureStyles(host);
       host.requestUpdate();
+      for (const name of feature.props) host.requestUpdate(name, undefined);
     }
 }
 
