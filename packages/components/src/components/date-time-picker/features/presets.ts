@@ -4,10 +4,7 @@
  */
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import {
-  resolvePreset,
-  type WarDateTimePickerPreset,
-} from '../presets.js';
+import { resolvePreset, type WarDateTimePickerPreset } from '../presets.js';
 import type { WarDateTimePicker } from '../war-date-time-picker.js';
 
 interface PresetsHost {
@@ -43,12 +40,14 @@ export function render(host: WarDateTimePicker, slot?: string) {
         }}
       >
         <option value="">-</option>
-        ${self.presetList().map(
-          (preset) =>
-            html`<option value=${preset.id} ?disabled=${preset.disabled}>
-              ${self.presetLabel(preset)}
-            </option>`,
-        )}
+        ${self
+          .presetList()
+          .map(
+            (preset) =>
+              html`<option value=${preset.id} ?disabled=${preset.disabled}>
+                ${self.presetLabel(preset)}
+              </option>`,
+          )}
       </select></label
     >`;
   }
