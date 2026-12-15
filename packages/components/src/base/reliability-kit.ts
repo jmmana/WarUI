@@ -33,10 +33,10 @@ export function seededSample<T>(
 
 /** A clock that only moves when `tick(ms)` is called; timers fire in time order, then in creation order. */
 export function createManualClock(start = 0): {
-  now(): number;
-  setTimeout(callback: () => void, delay?: number): number;
-  clearTimeout(handle: unknown): void;
-  tick(ms: number): void;
+  now: () => number;
+  setTimeout: (callback: () => void, delay?: number) => number;
+  clearTimeout: (handle: unknown) => void;
+  tick: (ms: number) => void;
   readonly pending: number;
 } {
   let current = start;
@@ -91,12 +91,12 @@ type SizeListener = (size: { width: number; height: number }) => void;
  * each is created on first use and released when its last target leaves.
  */
 export function createSharedObservers(): {
-  observeSize(element: Element, listener: SizeListener): () => void;
-  observeVisibility(
+  observeSize: (element: Element, listener: SizeListener) => () => void;
+  observeVisibility: (
     element: Element,
     listener: (visible: boolean) => void,
-  ): () => void;
-  stats(): SharedObserverStats;
+  ) => () => void;
+  stats: () => SharedObserverStats;
 } {
   const sizeListeners = new WeakMap<Element, Set<SizeListener>>();
   let resizeObserver: ResizeObserver | undefined;

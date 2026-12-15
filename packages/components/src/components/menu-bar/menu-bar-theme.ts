@@ -1,9 +1,7 @@
 import {
   contrastRatio,
   createTheme,
-  definePalette,
   paletteTokens,
-  palettes,
   themes,
   type BrandInput,
   type BrandTheme,

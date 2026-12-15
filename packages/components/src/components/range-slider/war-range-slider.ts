@@ -13,7 +13,6 @@ import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
-  pseudoLocalizeText,
   type WarSliderDateFormat,
   type WarSliderNumberFormat,
 } from '../slider/slider-i18n.js';

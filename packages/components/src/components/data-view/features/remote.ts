@@ -4,7 +4,6 @@
 import type {
   WarDataViewDataProvider,
   WarDataViewEmission,
-  WarDataViewError,
   WarDataViewItem,
   WarDataViewKey,
   WarDataViewLoadState,

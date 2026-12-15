@@ -14,7 +14,6 @@ import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { defaultTrueConverter } from '../../base/converters.js';
-import { pseudoLocalizeText } from '../../base/pseudo-localize.js';
 import {
   buildThemeFallbackStyles,
   resolveTheme,
