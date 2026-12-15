@@ -9,6 +9,7 @@ import {
 } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WarGrid as WarGridElement } from '@warlockcode/warui';
+import '@warlockcode/warui-core/grid/full';
 import { WarGrid } from './war-grid.js';
 
 const columns = [

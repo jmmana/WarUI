@@ -5,17 +5,14 @@ import {
   type GridApi,
   type GridOptions,
 } from './create-grid.js';
-import {
-  attachGroupKeys,
-  createGroupedGrid,
-  groupingHooks,
-  type GroupedGrid,
-  type WarGridGroupChangeDetail,
-  type WarGridGroupExpandChangeDetail,
-  type WarGridGrouping,
-  type WarGridGroupingOptions,
-  defaultGroupingTexts,
+import type {
+  GroupedGrid,
+  WarGridGroupChangeDetail,
+  WarGridGroupExpandChangeDetail,
+  WarGridGrouping,
+  WarGridGroupingOptions,
 } from './element-grouping.js';
+import { defaultGroupingTexts } from './element-grouping-texts.js';
 import {
   attachTreeKeys,
   createTreeBinding,
@@ -36,8 +33,6 @@ import {
   type WarGridToolbarOptions,
 } from './element-chrome.js';
 import {
-  createElementValidation,
-  drawIssue,
   type ElementValidation,
   type WarGridValidation,
   type WarGridValidationOptions,
@@ -81,7 +76,6 @@ import {
 import { mountElementServerBlocks } from './element-server-blocks.js';
 import { wrapServerData } from './element-server-extras.js';
 import {
-  createElementChanges,
   type ElementChanges,
   type WarGridChanges,
   type WarGridChangesOptions,
@@ -869,9 +863,25 @@ function createClass(): CustomElementConstructor {
         if (chrome(next) !== chrome(before)) this.remount();
         return;
       }
-      this.tracking = next && this.createTracking(next);
-      this.tracking?.reset();
+      if (!next || features.changes) {
+        this.tracking = next && this.createTracking(next);
+        this.tracking?.reset();
+        this.remount();
+        return;
+      }
+      // The change tracking code arrives on first use.
+      this.tracking = undefined;
       this.remount();
+      void import('./element-changes.js').then(
+        (loaded) => {
+          features.changes = loaded;
+          if (this.trackOpts !== next) return;
+          this.tracking = this.createTracking(next);
+          this.tracking.reset();
+          this.remount();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
     get changesApi(): WarGridChanges | undefined {
       return this.tracking?.api;
@@ -882,7 +892,7 @@ function createClass(): CustomElementConstructor {
         const api = this.current;
         return api && !api.isDisposed() ? api : undefined;
       };
-      return createElementChanges(
+      return features.changes!.createElementChanges(
         options,
         {
           rows: () => live()?.getState().rows ?? [],
@@ -962,9 +972,25 @@ function createClass(): CustomElementConstructor {
     }
     set validation(value: WarGridValidationOptions<Row> | undefined | null) {
       if (sameShallow(this.checks, value ?? undefined)) return;
-      this.checks = value ?? undefined;
-      this.checking = this.checks && this.createChecks(this.checks);
+      const options = value ?? undefined;
+      this.checks = options;
+      if (!options || features.validation) {
+        this.checking = options && this.createChecks(options);
+        this.remount();
+        return;
+      }
+      // The rules code arrives on first use; the grid shows without it.
+      this.checking = undefined;
       this.remount();
+      void import('./element-validation.js').then(
+        (loaded) => {
+          features.validation = loaded;
+          if (this.checks !== options) return;
+          this.checking = this.createChecks(options);
+          this.remount();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
     get validationApi(): WarGridValidation<Row> | undefined {
       return this.checking?.api;
@@ -1011,7 +1037,7 @@ function createClass(): CustomElementConstructor {
     private createChecks(
       options: WarGridValidationOptions<Row>,
     ): ElementValidation<Row> {
-      return createElementValidation<Row>(options, {
+      return features.validation!.createElementValidation<Row>(options, {
         rows: () => {
           const api = this.current;
           if (!api || api.isDisposed()) return [];
@@ -1947,6 +1973,7 @@ function createClass(): CustomElementConstructor {
         if (pivotModule) return this.createPivot(this.pivotOpts);
         this.loadPivot();
       }
+      if (this.groupOpts && !groupingModule) this.loadGrouping();
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
@@ -1958,9 +1985,9 @@ function createClass(): CustomElementConstructor {
         });
         return this.treed.grid as unknown as GridApi<Row>;
       }
-      if (this.groupOpts) {
+      if (this.groupOpts && groupingModule) {
         const getRowId = this.extra?.getRowId ?? this.cfg?.getRowId;
-        this.grouped = createGroupedGrid<Row>({
+        this.grouped = groupingModule.createGroupedGrid<Row>({
           rows: this.rows(),
           columns: definitions,
           getRowId,
@@ -2029,6 +2056,17 @@ function createClass(): CustomElementConstructor {
         (loaded) => {
           pivotModule = loaded;
           if (this.pivotOpts && !this.pivoted) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
+    }
+
+    /** The flat rows show until the grouping code has arrived. */
+    private loadGrouping(): void {
+      void import('./element-grouping.js').then(
+        (loaded) => {
+          groupingModule = loaded;
+          if (this.groupOpts && !this.grouped) this.rebuild();
         },
         (error: unknown) => this.fail(error),
       );
@@ -2165,7 +2203,7 @@ function createClass(): CustomElementConstructor {
                 this.treeOpts !== undefined,
               )
             : group && this.groupOpts
-              ? groupingHooks(
+              ? groupingModule!.groupingHooks(
                   this.ownerDocument,
                   group.kit,
                   this.groupOpts,
@@ -2256,7 +2294,7 @@ function createClass(): CustomElementConstructor {
             const issue =
               id === undefined ? undefined : checking.issueOf(id, columnId);
             if (!issue) return false;
-            drawIssue(host, value, issue, this.texts());
+            features.validation!.drawIssue(host, value, issue, this.texts());
             return true;
           },
         }),
@@ -2587,7 +2625,9 @@ function createClass(): CustomElementConstructor {
           };
           this.emit('war-group-expand-change', detail);
         }),
-        attachGroupKeys(view.gridElement, kit, () => view.getActiveCell()),
+        groupingModule!.attachGroupKeys(view.gridElement, kit, () =>
+          view.getActiveCell(),
+        ),
       ];
       this.releases.push(() => {
         for (const off of offs) off();
@@ -2711,6 +2751,20 @@ function positive(value: number | undefined | null): number | undefined {
  * Registers the `<war-grid>` custom element. Registering twice is safe and
  * returns the tag name. Returns the tag without registering when no registry exists.
  */
+/** Loaded lazy parts; `full.ts` fills them in before the first grid exists. */
+const features: {
+  validation?: typeof import('./element-validation.js');
+  changes?: typeof import('./element-changes.js');
+  grouping?: typeof import('./element-grouping.js');
+} = {};
+
+/** Gives the grid its lazy parts up front, so options apply without a wait. */
+export function provideGridFeatures(loaded: typeof features): void {
+  Object.assign(features, loaded);
+  if (loaded.grouping) groupingModule = loaded.grouping;
+}
+
+let groupingModule: typeof import('./element-grouping.js') | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 

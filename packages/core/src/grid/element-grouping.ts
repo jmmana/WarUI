@@ -3,6 +3,10 @@
  * from the element's rows and columns, shows its display rows in a grid, and
  * draws group rows (toggle, label, subtotals, optional tri-state checkboxes).
  */
+import {
+  defaultGroupingTexts,
+  type WarGridGroupingTexts,
+} from './element-grouping-texts.js';
 import { createGrid, type ColumnDef, type GridApi } from './create-grid.js';
 import { openPopupMenu } from './popup-menu.js';
 import {
@@ -13,6 +17,8 @@ import {
 } from './row-grouping.js';
 import type { GridViewOptions } from './view/grid-view.js';
 
+export type { WarGridGroupingTexts };
+
 type Row = Record<string, unknown>;
 
 /** A row of the grouped grid: a group, a footer, a leaf row or the grand total. */
@@ -21,23 +27,6 @@ export type WarGridGroupDisplayRow<TRow extends object = Row> =
 
 /** The headless grouping kit behind `<war-grid grouping>`. */
 export type WarGridGrouping<TRow extends object = Row> = RowGrouping<TRow>;
-
-/** Texts of the group rows; replace them to translate. */
-export interface WarGridGroupingTexts {
-  readonly expand: (label: string) => string;
-  readonly collapse: (label: string) => string;
-  readonly selectGroup: (label: string) => string;
-  readonly selectRow: (rowId: string) => string;
-  readonly columnMenu: (columnId: string) => string;
-}
-
-export const defaultGroupingTexts: WarGridGroupingTexts = {
-  expand: (label) => `Expand ${label}`,
-  collapse: (label) => `Collapse ${label}`,
-  selectGroup: (label) => `Select ${label}`,
-  selectRow: (rowId) => `Select row ${rowId}`,
-  columnMenu: (columnId) => `${columnId} menu`,
-};
 
 /**
  * Grouping of `<war-grid>`. Everything `createRowGrouping` takes (group by,

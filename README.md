@@ -126,6 +126,76 @@ flowchart TB
 | React · Angular · Vue | Generated wrappers, in development |
 | Blazor (.NET 10) | In development |
 
+## Small by default, features on demand
+
+A component is a small core. Its optional features are separate files that the component imports **by itself, the first time you use one**. You do not import features, register plugins or configure a bundler.
+
+Take `<war-text-box>`. Its 291 specified features are split into a core and **10 optional feature modules**:
+
+- Use `<war-text-box>` and the page downloads the core: **20.1 KB** gzip, Lit included.
+- Set `mask="999-999"` and the component loads the mask module on its own: **+1.8 KB**. The other nine stay on the server.
+- Want everything in one bundle (server rendering, preloading, tests)? Import `@warlockcode/warui/components/text-box/full`: **26.5 KB**.
+
+<p align="center"><img src="docs/assets/lazy-features.gif" alt="Animation: war-text-box downloads a 20.1 KB core; setting mask loads only the mask feature (+1.8 KB); drawer, pagination and sidebar download their shared code once; pay only for what you use" width="900"></p>
+
+```mermaid
+flowchart TB
+    APP["Your page"] --> TB["text-box core<br/>20.1 KB"]
+    TB -. "set mask" .-> M["mask<br/>+1.8 KB"]
+    TB -. "set multiline" .-> ML["multiline<br/>+1.3 KB"]
+    TB -. "loaded when used" .-> MORE["8 more features<br/>+0.1 to +0.8 KB each"]
+    APP --> DR["drawer"]
+    APP --> PG["pagination"]
+    APP --> SB["sidebar"]
+    DR --> P["persistence<br/>shared, downloaded once"]
+    PG --> P
+    SB --> P
+
+    classDef base fill:#1e1b4b,stroke:#7c3aed,color:#fff
+    classDef hub fill:#4c1d95,stroke:#a78bfa,color:#fff,stroke-width:2px
+    classDef target fill:#0f172a,stroke:#22d3ee,color:#fff
+    classDef app fill:#0e7490,stroke:#22d3ee,color:#fff,stroke-width:2px
+    classDef lazy fill:#0f172a,stroke:#22d3ee,color:#fff,stroke-dasharray:5 5
+    class P base
+    class TB hub
+    class DR,PG,SB target
+    class APP app
+    class M,ML,MORE lazy
+```
+
+Solid boxes are downloaded with the page. Dashed boxes are downloaded only when one of their properties is set.
+
+| Component | Core (gzip) | Full (gzip) | Optional features |
+| --- | ---: | ---: | --- |
+| `text-box` | 20.1 KB | 26.5 KB | 10: mask, multiline, validation, actions, counter, timing, paste, autofill, suggestions, testing |
+
+`text-box` is the first component split this way; the others follow the same pattern as they are converted. Sizes are minified gzip, measured by [`scripts/size.mjs`](scripts/size.mjs) on `develop` (`pnpm run build && pnpm size`); a feature's cost is the bundle with that feature minus the core.
+
+**Why it matters.** Most pages use a fraction of what a component can do. A plain text field should not ship a mask engine, a multiline editor and async validation. With a small core the first load is faster, and each feature costs bytes only on the pages that use it.
+
+**Shared code is downloaded once.** Behaviour that several components need has one implementation in [`features/shared`](packages/components/src/features/shared): persistence, test hooks, motion, direction, palette, touch targets, announcements, lazy rendering, validation and formatting. `drawer`, `pagination` and `sidebar` all remember their state through the same persistence module. Together with the base element and Lit, that is why those three weigh **51.5 KB** in one bundle and not the 69.2 KB their separate sizes (21.6 + 22.9 + 24.7) add up to.
+
+Plain HTML. No extra import: the attribute loads the feature.
+
+```html
+<script type="module">
+  import '@warlockcode/warui/components/text-box/war-text-box';
+</script>
+
+<war-text-box label="Name"></war-text-box>              <!-- core only -->
+<war-text-box label="Code" mask="999-999"></war-text-box>  <!-- core + mask -->
+```
+
+React. The wrapper imports the same core, so the same rule applies:
+
+```jsx
+import { WarTextBox } from '@warlockcode/warui-react';
+
+export const Code = () => <WarTextBox label="Code" mask="999-999" />;
+```
+
+Lazy features are on `develop` and are not in the published 1.2.0 packages yet.
+
 ## The ecosystem
 
 **137 components in 12 families.** [Canonical catalog](docs/planning/component-catalog.md) · [Milestones](docs/planning/milestones.md)
