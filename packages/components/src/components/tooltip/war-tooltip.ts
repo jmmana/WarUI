@@ -289,6 +289,29 @@ function formatShortcut(value: string): string {
  * @fires {CustomEvent<{locale:string;previous:string;direction:'ltr'|'rtl'}>} war-locale-change - The language or direction changed; state and focus are kept.
  */
 export class WarTooltip extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    chart: {
+      props: {
+        chartPoints: [],
+        maxPoints: 10000,
+        sampling: 'stride',
+        windowing: false,
+      },
+      load: () => import('./features/chart.js'),
+    },
+    theming: {
+      props: {
+        brand: undefined,
+        palette: undefined,
+        colorScale: null,
+        fontScale: undefined,
+        tokens: null,
+      },
+      load: () => import('./features/theming.js'),
+    },
+  };
+
   static override properties = {
     trigger: { type: String },
     content: { type: String },
