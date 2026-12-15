@@ -3,9 +3,10 @@ import { a as t, t as n } from "./warui-lit-html.mjs";
 import { r } from "./warui-lit.mjs";
 import { Cn as i, Dn as a, On as o, Sn as s, ht as c, rt as l } from "./warui-window.mjs";
 import { t as u } from "./warui-live-region.mjs";
-import { n as d, t as f } from "./warui-pseudo-localize.mjs";
-import { n as p } from "./warui-dev-warn.mjs";
-import { i as m } from "./warui-formatters.mjs";
+import { t as d } from "./warui-converters.mjs";
+import { n as f } from "./warui-dev-warn.mjs";
+import { i as p } from "./warui-formatters.mjs";
+import { t as m } from "./warui-pseudo-localize.mjs";
 import { r as h, t as g } from "./warui-theme-scope.mjs";
 import { t as _ } from "./warui-war-element.mjs";
 // packages/components/dist/base/messages.js
@@ -18,7 +19,7 @@ function b(e, t) {
 	return n || v.set(e, n = new Intl.PluralRules(e)), n.select(t);
 }
 function x(e, t, n, r) {
-	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, i) => i ? String(y(t, i) ?? e) : r === void 0 ? e : m(r, n));
+	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, i) => i ? String(y(t, i) ?? e) : r === void 0 ? e : p(r, n));
 	let i = y(t, e.argument);
 	if (e.type === "select") return x(y(e.variants, String(i)) ?? e.variants.other, t, n, r);
 	let a = typeof i == "number" ? i : 0;
@@ -297,7 +298,7 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 			r = n;
 			for (let [e, n] of Object.entries(t)) r = r.split(`{${e}}`).join(String(n));
 		}
-		return this.pseudoLocale ? f(r, {
+		return this.pseudoLocale ? m(r, {
 			expand: !0,
 			accent: !0
 		}) : r;
@@ -440,7 +441,7 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 	kit(e, r = "base") {
 		let i = "";
-		return this.brand, this.brand && !this.brandWarned && (this.brandWarned = !0, p(this.localName, "`brand` is ignored until '@warlockcode/warui/features/runtime-theme' is imported.")), this.fontScale && (i += `;--_font-scale:${this.fontScale}`), this.lineHeight && (i += `;line-height:${this.lineHeight}`), this.writingMode !== "horizontal-tb" && (i += `;writing-mode:${this.writingMode}`), t`<div
+		return this.brand, this.brand && !this.brandWarned && (this.brandWarned = !0, f(this.localName, "`brand` is ignored until '@warlockcode/warui/features/runtime-theme' is imported.")), this.fontScale && (i += `;--_font-scale:${this.fontScale}`), this.lineHeight && (i += `;line-height:${this.lineHeight}`), this.writingMode !== "horizontal-tb" && (i += `;writing-mode:${this.writingMode}`), t`<div
       class="kit base"
       part=${r}
       dir=${this.direction}

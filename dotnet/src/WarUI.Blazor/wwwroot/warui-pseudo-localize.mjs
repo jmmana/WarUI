@@ -1,8 +1,5 @@
-// packages/components/dist/base/converters.js
+// packages/components/dist/base/pseudo-localize.js
 var e = {
-	fromAttribute: (e) => e === null || e.trim().toLowerCase() !== "false",
-	toAttribute: (e) => e ? null : "false"
-}, t = {
 	a: "äá",
 	e: "ëé",
 	i: "ïí",
@@ -19,19 +16,19 @@ var e = {
 	y: "ÿ",
 	z: "ž"
 };
-function n(e, n = {}) {
-	if (!e) return e;
-	let { expand: r = !0, accent: i = !0, markUntranslated: a = !0, translated: o = !1 } = n, s = e.replace(/(\{[\w-]+\})|([^{]+)/g, (e, n) => {
+function t(t, n = {}) {
+	if (!t) return t;
+	let { expand: r = !0, accent: i = !0, markUntranslated: a = !0, translated: o = !1 } = n, s = t.replace(/(\{[\w-]+\})|([^{]+)/g, (t, n) => {
 		if (n) return n;
-		if (!i && !r) return e;
+		if (!i && !r) return t;
 		let a = "";
-		for (let n of e) i && Object.hasOwn(t, n) ? a += t[n] : a += n;
+		for (let n of t) i && Object.hasOwn(e, n) ? a += e[n] : a += n;
 		if (r) {
-			let t = Math.max(2, Math.ceil(e.trim().length * .25));
-			e.trim().length > 0 && (a = `${a}${"~".repeat(Math.min(6, t))}`);
+			let e = Math.max(2, Math.ceil(t.trim().length * .25));
+			t.trim().length > 0 && (a = `${a}${"~".repeat(Math.min(6, e))}`);
 		}
 		return a;
 	});
 	return a && !o ? `[!! ${s} !!]` : `[${s}]`;
 }
-export { e as n, n as t };
+export { t };

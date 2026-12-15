@@ -1,5 +1,5 @@
 import { r as e } from "./warui-lit.mjs";
-import { Vm as t } from "./warui-dist.mjs";
+import { em as t } from "./warui-dist.mjs";
 import { a as n, t as r } from "./warui-lit-html.mjs";
 import { n as i, r as a } from "./warui-progress-util.mjs";
 // packages/components/dist/components/progress-bar/features/lists.js

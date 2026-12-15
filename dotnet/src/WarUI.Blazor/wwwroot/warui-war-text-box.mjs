@@ -861,7 +861,7 @@ var I = class extends o {
 				escapeClears: !1,
 				statusIcons: !1
 			},
-			load: () => import("./warui-actions4.mjs")
+			load: () => import("./warui-actions6.mjs")
 		},
 		suggestions: {
 			props: {

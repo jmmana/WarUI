@@ -5,10 +5,11 @@ import { t as i } from "./warui-if-defined.mjs";
 import { n as a } from "./warui-unsafe-html.mjs";
 import { n as o, t as s } from "./warui-features2.mjs";
 import { t as c } from "./warui-style-map.mjs";
-import { t as l } from "./warui-registration.mjs";
-import { t as u } from "./warui-war-element.mjs";
+import { i as l } from "./warui-features.mjs";
+import { t as u } from "./warui-registration.mjs";
+import { t as d } from "./warui-war-element.mjs";
 // packages/components/dist/components/data-view/war-data-view.js
-var d = {
+var f = {
 	idle: [
 		"loading",
 		"loaded",
@@ -47,12 +48,6 @@ var d = {
 		"empty",
 		"error"
 	]
-}, f = (e) => {
-	try {
-		return JSON.stringify(e, Object.keys(e).sort());
-	} catch {
-		return String(Object.keys(e));
-	}
 }, p = (e) => typeof e == "string" || typeof e == "number" || typeof e == "boolean" ? String(e) : "", m = () => !1, h = (e) => {
 	try {
 		return JSON.stringify(e);
@@ -68,7 +63,7 @@ var d = {
 		cause: e,
 		retryable: n === void 0 || n === 408 || n === 429 || n >= 500
 	};
-}, _ = class l extends u {
+}, _ = class u extends d {
 	static properties = {
 		data: {
 			attribute: !1,
@@ -615,6 +610,7 @@ var d = {
 	state = "idle";
 	failure;
 	runs = /* @__PURE__ */ new Set();
+	loadQueued = !1;
 	currentSignal;
 	lastQuery = {};
 	queue = Promise.resolve();
@@ -666,7 +662,7 @@ var d = {
 	}
 	set data(e) {
 		let t = this.source;
-		this.detachSource(), this.source = e, e instanceof Promise && e.catch(() => void 0), e === void 0 ? (this.rows = [], this.keyed.clear(), this.rowCache.clear(), this.setLoadState("idle", "unbound"), this.onDataChange?.(0)) : e === null || Array.isArray(e) ? this.accept(e ?? [], "assignment") : (this.setLoadState("idle", "source"), this.isConnected && this.autoLoad && this.load()), this.requestUpdate("data", t);
+		this.detachSource(), this.source = e, e instanceof Promise && e.catch(() => void 0), e != null && !Array.isArray(e) && this.remoteModule().catch(() => void 0), e === void 0 ? (this.rows = [], this.keyed.clear(), this.rowCache.clear(), this.setLoadState("idle", "unbound"), this.onDataChange?.(0)) : e === null || Array.isArray(e) ? this.accept(e ?? [], "assignment") : (this.setLoadState("idle", "source"), this.isConnected && this.autoLoad && this.load()), this.requestUpdate("data", t);
 	}
 	get loadState() {
 		return this.state;
@@ -698,7 +694,7 @@ var d = {
 				presets: [],
 				presetStorage: void 0
 			},
-			load: () => import("./warui-presets.mjs")
+			load: () => import("./warui-presets2.mjs")
 		},
 		localGroups: {
 			props: { groupBy: void 0 },
@@ -711,6 +707,14 @@ var d = {
 		facets: {
 			props: { facets: [] },
 			load: () => import("./warui-facets.mjs")
+		},
+		remote: {
+			props: [],
+			load: () => import("./warui-remote.mjs")
+		},
+		masonry: {
+			props: [],
+			load: () => import("./warui-masonry.mjs")
 		},
 		stickyWarn: {
 			props: {
@@ -797,7 +801,7 @@ var d = {
         }
       }
     `,
-		u.styles,
+		d.styles,
 		e`
       :host {
         display: block;
@@ -1536,10 +1540,10 @@ var d = {
 			let e = s.parseQueryState?.(location.search, this.urlSync.paramPrefix);
 			e && this.setQueryState(e);
 		}
-		document.addEventListener("visibilitychange", this.onVisibility), l.liveViews.add(this), this.addEventListener("scroll", this.onHostScroll), this.autoLoad && this.source && !Array.isArray(this.source) && this.load();
+		document.addEventListener("visibilitychange", this.onVisibility), u.liveViews.add(this), this.addEventListener("scroll", this.onHostScroll), this.autoLoad && this.source && !Array.isArray(this.source) && this.load();
 	}
 	disconnectedCallback() {
-		clearTimeout(this.searchTimer), document.removeEventListener("visibilitychange", this.onVisibility), this.responsiveObserver?.disconnect(), l.liveViews.delete(this), this.removeEventListener("scroll", this.onHostScroll), this.clearPoll(), this.detachSource(), this.mediaObserver?.disconnect(), this.mediaObserver = void 0, this.runHooks(!0), super.disconnectedCallback();
+		clearTimeout(this.searchTimer), document.removeEventListener("visibilitychange", this.onVisibility), this.responsiveObserver?.disconnect(), u.liveViews.delete(this), this.removeEventListener("scroll", this.onHostScroll), this.clearPoll(), this.detachSource(), this.mediaObserver?.disconnect(), this.mediaObserver = void 0, this.runHooks(!0), super.disconnectedCallback();
 	}
 	resolveGap(e) {
 		let t = {
@@ -1583,24 +1587,11 @@ var d = {
 	}
 	scheduleMasonry() {
 		this.layout === "masonry" ? (cancelAnimationFrame(this.masonryFrame), this.updateComplete.then(() => {
-			this.masonryFrame = requestAnimationFrame(() => this.packMasonry());
+			this.masonryFrame = requestAnimationFrame(() => void this.packMasonry());
 		})) : this.masonryObserver?.disconnect();
 	}
-	packMasonry() {
-		let e = this.stripEl();
-		if (!e || this.layout !== "masonry") return;
-		let t = [...e.querySelectorAll(":scope > [role=\"row\"]")], n = Math.max(1, Math.trunc(Number(this.gridColumns)) || 1), r = (e) => {
-			let t = /^([\d.]+)(px|rem|em)?/.exec(e), n = Number(t?.[1] ?? 0);
-			return t?.[2] === "rem" || t?.[2] === "em" ? n * 16 : n;
-		}, i = r(this.resolveGap(this.rowGap ?? this.gap)), a = r(this.resolveGap(this.columnGap ?? this.gap)), o = (e.clientWidth - a * (n - 1)) / n, s = Array(n).fill(0);
-		this.masonryObserver ??= typeof ResizeObserver > "u" ? void 0 : new ResizeObserver(() => this.scheduleMasonry()), this.masonryObserver?.disconnect(), t.forEach((e, t) => {
-			e.style.setProperty("width", `${o}px`);
-			let r = this.masonryOrder === "sequential" ? t % n : s.indexOf(Math.min(...s));
-			e.style.setProperty("transform", `translate(${(this.isRtl() ? -1 : 1) * r * (o + a)}px, ${s[r]}px)`), s[r] = s[r] + e.offsetHeight + i, this.masonryObserver?.observe(e);
-		}), e.style.setProperty("height", `${Math.max(0, ...s) - i}px`), this.onLayoutComplete?.({
-			columns: n,
-			heights: s
-		});
+	async packMasonry() {
+		(await l(this, "masonry"))?.packMasonry.call(this);
 	}
 	stripEl() {
 		return this.renderRoot.querySelector(".items");
@@ -1646,7 +1637,7 @@ var d = {
 	setLoadState(e, t) {
 		let n = this.state;
 		if (n === e) return;
-		if (!d[n].includes(e) && m()) throw Error(`Illegal data view transition: ${n} → ${e}`);
+		if (!f[n].includes(e) && m()) throw Error(`Illegal data view transition: ${n} → ${e}`);
 		this.state = e, clearTimeout(this.loadingTimer), this.loadingShown = !1, (e === "loading" || e === "refreshing") && (this.loadingDelay > 0 && e === "loading" ? this.loadingTimer = setTimeout(() => {
 			this.loadingShown = !0, this.requestUpdate();
 		}, this.loadingDelay) : this.loadingShown = !0), n === "loading" && e === "loaded" && this.itemCount && (this.announcement = `Loaded ${this.itemCount} items`);
@@ -1803,11 +1794,11 @@ var d = {
 			let t = this.mediaFocalPoint;
 			this.style.setProperty("--war-data-view-media-position", t ? `${t.x * 100}% ${t.y * 100}%` : "50% 50%"), this.mediaPlaceholder ? this.style.setProperty("--war-data-view-media-placeholder", this.mediaPlaceholder) : this.style.removeProperty("--war-data-view-media-placeholder");
 		}
-		if ((e.has("stickyOffset") || e.has("stickyHeader") || e.has("stickyFooter")) && (this.style.setProperty("--war-data-view-sticky-offset", `${Math.max(0, Number(this.stickyOffset) || 0)}px`), this.style.setProperty("--war-data-view-sticky-padding", `${Math.max(0, Number(this.stickyOffset) || 0) + (this.stickyHeader ? 48 : 0)}px`)), e.has("deviceProfiles") && !this.breakpoints && this.deviceProfiles === "recommended" && (this.breakpoints = l.recommendedProfiles), (e.has("pointerAdaptive") || e.has("coarsePointerSafeguard")) && this.syncPointer(), e.has("tableReflow") && (this.syncResponsiveObserver(), this.measureTable()), (e.has("breakpoints") || e.has("breakpointBasis")) && (this.syncResponsiveObserver(), this.updateBreakpoints()), (e.has("responsiveMode") || e.has("minItemWidth") || e.has("maxColumns")) && (this.lastResponsiveWidth = -1, this.syncResponsiveObserver(), this.updateResponsiveColumns()), e.has("stripItemWidth") && this.style.setProperty("--war-data-view-strip-width", `${Math.max(1, Number(this.stripItemWidth) || 180)}px`), e.has("snap")) {
+		if ((e.has("stickyOffset") || e.has("stickyHeader") || e.has("stickyFooter")) && (this.style.setProperty("--war-data-view-sticky-offset", `${Math.max(0, Number(this.stickyOffset) || 0)}px`), this.style.setProperty("--war-data-view-sticky-padding", `${Math.max(0, Number(this.stickyOffset) || 0) + (this.stickyHeader ? 48 : 0)}px`)), e.has("deviceProfiles") && !this.breakpoints && this.deviceProfiles === "recommended" && (this.breakpoints = u.recommendedProfiles), (e.has("pointerAdaptive") || e.has("coarsePointerSafeguard")) && this.syncPointer(), e.has("tableReflow") && (this.syncResponsiveObserver(), this.measureTable()), (e.has("breakpoints") || e.has("breakpointBasis")) && (this.syncResponsiveObserver(), this.updateBreakpoints()), (e.has("responsiveMode") || e.has("minItemWidth") || e.has("maxColumns")) && (this.lastResponsiveWidth = -1, this.syncResponsiveObserver(), this.updateResponsiveColumns()), e.has("stripItemWidth") && this.style.setProperty("--war-data-view-strip-width", `${Math.max(1, Number(this.stripItemWidth) || 180)}px`), e.has("snap")) {
 			let e = this.snap === "start" || this.snap === "center" ? this.snap : "none";
 			this.style.setProperty("--war-data-view-snap", e === "none" ? "none" : "x mandatory"), this.style.setProperty("--war-data-view-snap-align", e);
 		}
-		(e.has("layout") || e.has("data") || e.has("gridColumns") || e.has("masonryOrder")) && this.scheduleMasonry(), e.has("layoutModes") && this.layoutModes.length && !this.layoutModes.includes(this.layout) && this.setLayout(this.layoutModes[0]), (e.has("layout") || e.has("data")) && this.updateComplete.then(() => this.syncStrip()), e.has("gridColumns") && this.style.setProperty("--war-data-view-columns", String(Math.max(1, Math.floor(this.gridColumns) || 1))), (e.has("cardTemplate") || e.has("rowColumns") || e.has("tableWidth") || e.has("templates") || e.has("highlight") || e.has("sanitizer") || e.has("allowUnsafeHtml") || e.has("searchText") && (this.highlight || this.highlightMatches) || e.has("templateSelector") || e.has("fallbackTemplateKey") || e.has("fieldMap") || e.has("layoutTemplates") || e.has("tableReflow") || e.has("mediaField") || e.has("mediaLazy") || e.has("forceMediaRatio") || e.has("compactSlots") || e.has("denseSlots") || e.has("layout") || e.has("itemTemplate") || e.has("columns") || e.has("updateMode")) && this.rowCache.clear(), (e.has("filter") || e.has("keyField") || e.has("keyFn")) && (this.state === "loaded" || this.state === "empty") && this.setLoadState(this.itemCount ? "loaded" : "empty", "filter"), e.has("autoLoad") && this.autoLoad && this.state === "idle" && this.source && !Array.isArray(this.source) && this.load();
+		(e.has("layout") || e.has("data") || e.has("gridColumns") || e.has("masonryOrder")) && this.scheduleMasonry(), e.has("layoutModes") && this.layoutModes.length && !this.layoutModes.includes(this.layout) && this.setLayout(this.layoutModes[0]), (e.has("layout") || e.has("data")) && this.updateComplete.then(() => this.syncStrip()), e.has("gridColumns") && this.style.setProperty("--war-data-view-columns", String(Math.max(1, Math.floor(this.gridColumns) || 1))), (e.has("cardTemplate") || e.has("rowColumns") || e.has("tableWidth") || e.has("templates") || e.has("highlight") || e.has("sanitizer") || e.has("allowUnsafeHtml") || e.has("searchText") && (this.highlight || this.highlightMatches) || e.has("templateSelector") || e.has("fallbackTemplateKey") || e.has("fieldMap") || e.has("layoutTemplates") || e.has("tableReflow") || e.has("mediaField") || e.has("mediaLazy") || e.has("forceMediaRatio") || e.has("compactSlots") || e.has("denseSlots") || e.has("layout") || e.has("itemTemplate") || e.has("columns") || e.has("updateMode")) && this.rowCache.clear(), (e.has("filter") || e.has("keyField") || e.has("keyFn")) && (this.state === "loaded" || this.state === "empty") && this.setLoadState(this.itemCount ? "loaded" : "empty", "filter"), e.has("autoLoad") && this.autoLoad && this.state === "idle" && !this.loadQueued && this.source && !Array.isArray(this.source) && this.load();
 	}
 	invalidateCache() {
 		(this.cache?.store ?? this.localCache).clear(), this.localCache.clear(), this.cacheKeys.length = 0;
@@ -1980,82 +1971,15 @@ var d = {
 		}
 		return this.concurrency === "latest-wins" && this.cancel(), this.request(n, e, r);
 	}
-	async request(e, t, n, r = !1) {
-		let i = this.cache ? f({
-			...n,
-			...this.remoteQuery()
-		}) : void 0, a = this.cache?.store ?? this.localCache;
-		if (i !== void 0 && !t && !r && typeof e == "function") {
-			let t = a.get(i);
-			if (t) {
-				let r = this.cache?.ttl ?? 1e400, o = Date.now() - t.at < r;
-				if (o || this.cache?.staleWhileRevalidate) return this.cancel(), this.accept(t.items, "cache"), this.onCacheHit?.({
-					key: i,
-					stale: !o
-				}), this.emit("cache-hit", {
-					key: i,
-					stale: !o
-				}), o ? void 0 : (await this.updateComplete, this.request(e, !0, n, !0));
-				a.delete(i);
-			}
-		}
-		let o = {
-			controller: new AbortController(),
-			previous: this.state === "loaded" || this.state === "refreshing" ? "loaded" : this.state === "empty" ? "empty" : "idle"
-		}, s = o.controller.signal;
-		this.runs.add(o), this.currentSignal = s, this.lastQuery = n, this.failure = void 0, this.announcement = "";
-		let c = this.scrollTop, l = this.scrollLeft;
-		this.setLoadState(t ? "refreshing" : "loading", "request");
-		let u = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
-		try {
-			for (let r = 1; r <= u; r++) try {
-				let r = await (typeof e == "function" ? e({
-					signal: s,
-					query: n
-				}) : e);
-				if (s.aborted || !this.isConnected) return;
-				this.accept(r, "resolved"), i !== void 0 && (a.set(i, {
-					items: r,
-					at: Date.now()
-				}), this.cacheKeys.includes(i) || this.cacheKeys.push(i)), await this.updateComplete, t && this.preserveScroll && (this.scrollTop = c, this.scrollLeft = l);
-				return;
-			} catch (t) {
-				if (s.aborted || !this.isConnected) return;
-				let n = g(t);
-				this.onError?.(n), this.emit("error", n);
-				let i = this.retryPolicy.shouldRetry?.(n) ?? n.retryable;
-				if (r === u || !i || typeof e != "function") {
-					this.fail(n);
-					return;
-				}
-				let a = this.retryDelay(r, t);
-				this.attempt = r + 1;
-				let o = {
-					attempt: this.attempt,
-					delay: a,
-					error: n
-				};
-				if (this.onRetry?.(o), this.emit("retry", o), this.requestUpdate(), await new Promise((e) => {
-					let t = () => {
-						clearTimeout(n), s.removeEventListener("abort", t), e();
-					}, n = setTimeout(t, a);
-					s.addEventListener("abort", t, { once: !0 }), s.aborted && t();
-				}), s.aborted) return;
-			}
-		} finally {
-			this.runs.delete(o), this.schedulePoll();
-		}
+	async remoteModule() {
+		return await l(this, "remote");
 	}
-	retryDelay(e, t) {
-		let n = this.retryPolicy, r = Math.max(0, n.baseDelay ?? 1e3), i = n.backoff === "none" ? 0 : r * (n.backoff === "exponential" ? 2 ** (e - 1) : 1), a = n.jitter === !0 ? .2 : Math.min(1, Math.max(0, n.jitter || 0));
-		if (i *= 1 + (Math.random() * 2 - 1) * a, t && typeof t == "object" && "headers" in t && t.headers instanceof Headers) {
-			let e = t.headers.get("Retry-After");
-			if (e) {
-				let t = Number.isFinite(Number(e)) ? Number(e) * 1e3 : Date.parse(e) - Date.now();
-				Number.isFinite(t) && (i = Math.max(i, t));
-			}
-		}
-		return Math.round(i);
+	remoteLoaded() {
+		return this.feature("remote");
+	}
+	request(e, t, n, r = !1) {
+		let i = this.remoteLoaded(), a = (i) => (this.loadQueued = !1, i.request.call(this, e, t, n, r));
+		return i ? a(i) : (this.loadQueued = !0, this.remoteModule().then(a));
 	}
 	fail(e) {
 		let t = !this.rows.length;
@@ -2123,54 +2047,25 @@ var d = {
 		let t = this.writer("insert");
 		return t ? this.remoteAdd(e, t) : this.localAdd(e);
 	}
-	async remoteAdd(e, t) {
-		let n = Array.isArray(e) ? e : [e], r = n.map((e, t) => this.key(e, this.rows.length + t));
-		this.settle("add", r, "pending", void 0, { items: n }), this.optimistic && this.localAdd(n);
-		try {
-			let e = await Promise.all(n.map((e) => t(e))), i = [];
-			if (e.forEach((e, t) => {
-				let n = this.key(e, t);
-				n !== r[t] && i.push([r[t], n]);
-			}), this.optimistic) {
-				for (let [t, n] of i) this.swapKey(t, e[r.indexOf(t)], n);
-				this.localUpdate(e.filter((e, t) => r[t] === this.key(e, t)));
-			} else this.localAdd(e);
-			this.settle("add", r, "commit", void 0, { replaced: i });
-		} catch (e) {
-			this.optimistic && this.localRemove(r), this.settle("add", r, "rollback", g(e));
-		}
+	remoteAdd(e, t) {
+		let n = (n) => n.remoteAdd.call(this, e, t), r = this.remoteLoaded();
+		return r ? n(r) : this.remoteModule().then(n);
 	}
 	updateItems(e, t = !1) {
 		let n = this.writer("update");
 		return n ? this.remoteUpdate(e, t, n) : this.localUpdate(e, t);
 	}
-	async remoteUpdate(e, t, n) {
-		let r = Array.isArray(e) ? e : [e], i = r.map((e, t) => this.key(e, t));
-		this.settle("update", i, "pending", void 0, { items: r }), this.optimistic && this.localUpdate(r, t);
-		let a = Promise.all(i.map((e) => this.chains.get(e) ?? Promise.resolve(void 0))).then(() => Promise.all(r.map((e) => n(e)))), o = a.then(() => void 0, () => void 0);
-		for (let e of i) this.chains.set(e, o);
-		try {
-			let e = await a;
-			e.forEach((e, t) => this.baseline.set(i[t], e)), this.localUpdate(e.filter((e, t) => (this.pending.get(i[t]) ?? 0) <= 1), !0), this.settle("update", i, "commit");
-		} catch (e) {
-			if (this.settle("update", i, "rollback", g(e)), this.optimistic) for (let e of i) {
-				let t = this.baseline.get(e);
-				!this.pending.has(e) && t && this.keyed.has(e) && this.localUpdate(t, !0);
-			}
-		}
+	remoteUpdate(e, t, n) {
+		let r = (r) => r.remoteUpdate.call(this, e, t, n), i = this.remoteLoaded();
+		return i ? r(i) : this.remoteModule().then(r);
 	}
 	removeItems(e) {
 		let t = this.writer("remove");
 		return t ? this.remoteRemove(e, t) : this.localRemove(e);
 	}
-	async remoteRemove(e, t) {
-		let n = (Array.isArray(e) ? e : [e]).map((e) => typeof e == "object" ? this.key(e, this.rows.indexOf(e)) : e), r = n.map((e) => this.keyed.get(e)).filter(Boolean);
-		this.settle("remove", n, "pending", void 0, { items: r }), this.optimistic && this.localRemove(n);
-		try {
-			await Promise.all(n.map((e) => t(e))), this.optimistic || this.localRemove(n), this.settle("remove", n, "commit");
-		} catch (e) {
-			this.optimistic && this.localAdd(r), this.settle("remove", n, "rollback", g(e));
-		}
+	remoteRemove(e, t) {
+		let n = (n) => n.remoteRemove.call(this, e, t), r = this.remoteLoaded();
+		return r ? n(r) : this.remoteModule().then(n);
 	}
 	insertLocal(e) {
 		this.localAdd(e);
@@ -2251,54 +2146,10 @@ var d = {
 		this.streamDone && this.state === "loading" && this.accept([], "stream-complete");
 	}
 	bindStream(e) {
-		this.detachSource();
-		let t = this.generation, n = !1;
-		this.streamDone = !1, this.setLoadState("loading", "stream");
-		let r = () => t === this.generation && this.isConnected && !n, i = {
-			next: (e) => {
-				r() && (this.streamMode === "snapshot" ? this.emissions = [e] : this.emissions.push(e), this.frame === void 0 && (this.frame = requestAnimationFrame(() => {
-					this.frame = void 0, t === this.generation && this.flushStream();
-				})));
-			},
-			error: (e) => {
-				if (!r()) return;
-				n = !0, this.emissions = [];
-				let t = g(e);
-				this.onStreamError?.(t), this.onError?.(t), this.fail(t);
-			},
-			complete: () => {
-				r() && (n = !0, this.streamDone = !0, this.flushStream(), this.onStreamComplete?.());
-			}
-		};
-		try {
-			if ("subscribe" in e) {
-				let r = e.subscribe(i), a = !1, o = () => {
-					a || (a = !0, n = !0, typeof r == "function" ? r() : r.unsubscribe());
-				};
-				t !== this.generation || !this.isConnected ? o() : this.stopStream = o;
-			} else {
-				let t = e[Symbol.asyncIterator]();
-				this.stopStream = () => {
-					n = !0, t.return?.().catch(() => void 0);
-				}, (async () => {
-					try {
-						for (; r();) {
-							let e = await t.next();
-							if (!r()) return;
-							if (e.done) {
-								i.complete();
-								return;
-							}
-							i.next(e.value);
-						}
-					} catch (e) {
-						i.error(e);
-					}
-				})();
-			}
-		} catch (e) {
-			i.error(e);
-		}
+		let t = this.remoteLoaded();
+		t ? t.bindStream.call(this, e) : this.remoteModule().then((t) => {
+			this.source === e && t.bindStream.call(this, e);
+		});
 	}
 	safeTemplate(e) {
 		try {
@@ -2568,15 +2419,15 @@ var d = {
 			"table",
 			"strip",
 			"masonry"
-		].includes(e.name) || l.customLayouts.has(e.name)) throw Error(`WarDataView: layout "${e.name}" is already registered`);
-		l.customLayouts.set(e.name, e);
-		for (let e of l.liveViews) e.requestUpdate();
+		].includes(e.name) || u.customLayouts.has(e.name)) throw Error(`WarDataView: layout "${e.name}" is already registered`);
+		u.customLayouts.set(e.name, e);
+		for (let e of u.liveViews) e.requestUpdate();
 	}
 	static unregisterLayout(e) {
-		if (l.customLayouts.delete(e)) for (let t of l.liveViews) t.layout === e && t.setLayout("list", "api"), t.requestUpdate();
+		if (u.customLayouts.delete(e)) for (let t of u.liveViews) t.layout === e && t.setLayout("list", "api"), t.requestUpdate();
 	}
 	placeCustom() {
-		let e = l.customLayouts.get(this.layout), t = this.stripEl();
+		let e = u.customLayouts.get(this.layout), t = this.stripEl();
 		if (!e || !t) return;
 		let n = [...t.querySelectorAll(":scope > [role=\"row\"]")];
 		try {
@@ -2722,7 +2573,7 @@ var d = {
 		}));
 	}
 	updated() {
-		this.restoreLayoutFocus(), this.flipFirst && this.playFlip(), this.toggleAttribute("data-custom-layout", l.customLayouts.has(this.layout)), l.customLayouts.has(this.layout) && this.placeCustom(), (this.stickyHeader || this.stickyFooter) && this.warnShortContainer();
+		this.restoreLayoutFocus(), this.flipFirst && this.playFlip(), this.toggleAttribute("data-custom-layout", u.customLayouts.has(this.layout)), u.customLayouts.has(this.layout) && this.placeCustom(), (this.stickyHeader || this.stickyFooter) && this.warnShortContainer();
 		let e = this.renderedKeys.splice(0);
 		if (e.length && this.onRowsRendered?.(e), this.runHooks(!1), this.a11yRole && s.syncRoles?.(this), this.a11y && (s.syncNames?.(this), s.syncFocus?.(this), s.syncNav?.(this), s.syncAnnouncer?.(this), s.syncRing?.(this), s.syncRestore?.(this), s.syncAction?.(this), s.syncPosition?.(this), s.syncMotion?.(this), s.syncForced?.(this), s.syncTarget?.(this), s.syncHelp?.(this)), s.syncTheme?.(this), s.syncDensity?.(this), this.theme && s.syncTokens?.(this), s.syncStates?.(this), s.syncMotion2?.(this), s.syncParts?.(this), s.syncConditional?.(this), s.syncUnstyled?.(this), s.syncScope?.(this), this.stateOptions && (s.syncState?.(this), s.syncClipboard?.(this), s.syncDeepLink?.(this), s.syncBus?.(this), s.syncShareLink?.(this)), this.indexBar && s.syncIndex?.(this), (this.hasAttribute("dir") || this.locale) && s.syncDir?.(this), this.formatting?.relativeRefreshInterval !== void 0 && s.syncRelative?.(this), this.selectionOptions && s.syncSelection?.(this), this.keyboardNavigation?.enabled && s.syncKeyboard?.(this), this.scrollRestoration?.enabled && s.syncScrollRestore?.(this), this.paging && (s.syncPagingState?.(this), s.syncPaging?.(this), s.syncLoadMore?.(this), s.syncCursor?.(this), s.syncBidi?.(this)), this.groupDataSource && s.syncLazyGroups?.(this), (this.groupBy || this.groupsSeen) && (this.notifyGroups(), s.syncSearchGroups?.(this)), this.stickyGroupHeaders && s.watchPinnedGroup?.(this), this.observeMedia(), this.virtual) for (let e of this.virtualKeys) this.measureItem(e);
 	}
@@ -3299,7 +3150,7 @@ var d = {
 				focused: this.focusedKey === t,
 				index: n
 			});
-			if (i && typeof i == "object") for (let [e, t] of Object.entries(i)) typeof t != "string" && typeof t != "number" || l.reservedStyles.test(e.toLowerCase()) || (r[e] = String(t));
+			if (i && typeof i == "object") for (let [e, t] of Object.entries(i)) typeof t != "string" && typeof t != "number" || u.reservedStyles.test(e.toLowerCase()) || (r[e] = String(t));
 		} catch (e) {
 			m() && console.warn("WarDataView itemStyle threw", e);
 		}
@@ -3460,7 +3311,7 @@ var d = {
       <div role="status" aria-live="polite">${this.announcement}</div>`;
 	}
 };
-l("data-view", _);
+u("data-view", _);
 function v(e) {
 	return typeof e == "string" || typeof e == "number" || typeof e == "boolean" || typeof e == "bigint" ? String(e) : "";
 }

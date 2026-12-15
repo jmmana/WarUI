@@ -1,38 +1,27 @@
-// packages/components/dist/components/switch/features/persistence.js
-var e = (e) => e;
-function t(t) {
-	let n = e(t);
-	if (n.persistKey) try {
-		let e = localStorage.getItem(n.persistKey);
-		if (e === null) return;
-		let t = JSON.parse(e);
-		if (typeof t.c != "boolean") throw Error("bad state");
-		return {
-			c: t.c,
-			i: t.i === !0,
-			t: Number(t.t) || 0
-		};
-	} catch {
-		n.failSafe && (n.checked = n.failSafe === "on", n.emit("failsafe", { state: n.state }));
-		return;
-	}
-}
+// packages/components/dist/components/checkbox/features/persistence.js
+var e = /* @__PURE__ */ new WeakSet(), t = (e) => e === "false" || e === "0" ? !1 : !!e;
 function n(n) {
-	let r = e(n), i = t(n);
-	i && r.conflictRule !== "default" && (r.conflictRule !== "newest" || i.t >= r.updatedAt) && (r.restoring = !0, r.checked = i.c, r.indeterminate = i.i, r.restoring = !1);
-}
-function r(t) {
-	let n = e(t);
-	if (n.persistKey && !n.restoring) try {
-		localStorage.setItem(n.persistKey, JSON.stringify({
-			c: n.checked,
-			i: n.indeterminate,
-			t: n.now()
+	let r = n;
+	if (!r.storageKey || typeof localStorage > "u") return;
+	let i = `war-checkbox:${r.storageKey}`;
+	if (!e.has(r)) {
+		e.add(r);
+		try {
+			let e = localStorage.getItem(i), n = e ? JSON.parse(e) : void 0;
+			if (typeof n == "object" && n && "checked" in n) {
+				let e = t(n.checked), i = "indeterminate" in n && t(n.indeterminate);
+				if (e !== r.currentChecked || i !== r.currentIndeterminate) {
+					r.currentChecked = e, r.currentIndeterminate = i, r.requestUpdate();
+					return;
+				}
+			}
+		} catch {}
+	}
+	try {
+		localStorage.setItem(i, JSON.stringify({
+			checked: r.currentChecked,
+			indeterminate: r.currentIndeterminate
 		}));
 	} catch {}
 }
-function i(t, r) {
-	let i = e(t);
-	i.syncTabs && i.persistKey && r.key === i.persistKey && (n(t), i.emit("tab-sync", { state: i.state }));
-}
-export { i as onStorage, r as persist, n as restore };
+export { n as sync };

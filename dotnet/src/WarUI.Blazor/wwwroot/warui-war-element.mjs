@@ -1,5 +1,5 @@
 import { r as e, t } from "./warui-lit.mjs";
-import { a as n, c as r, i, n as a, r as o, s, t as c } from "./warui-features.mjs";
+import { a as n, c as r, l as i, n as a, o, r as s, t as c } from "./warui-features.mjs";
 // packages/components/dist/base/war-element.js
 var l = class extends t {
 	static styles = e`
@@ -25,19 +25,19 @@ var l = class extends t {
 	static features;
 	disposables = /* @__PURE__ */ new Set();
 	requestUpdate(...e) {
-		super.requestUpdate(...e), this.constructor.features && (e[0] === void 0 ? n(this) : i(this, e[0], e[1]));
+		super.requestUpdate(...e), this.constructor.features && (e[0] === void 0 ? o(this) : n(this, e[0], e[1]));
 	}
 	performUpdate() {
 		if (!this.constructor.features) return super.performUpdate();
-		o(this), super.performUpdate(), o(this);
+		s(this), super.performUpdate(), s(this);
 	}
 	getUpdateComplete() {
 		let e = super.getUpdateComplete();
-		return this.constructor.features ? (o(this), a(this) || !this.hasUpdated ? this.featuresSettled(e) : e) : e;
+		return this.constructor.features ? (s(this), a(this) || !this.hasUpdated ? this.featuresSettled(e) : e) : e;
 	}
 	async featuresSettled(e) {
 		let t = await e;
-		o(this);
+		s(this);
 		for (let e; e = a(this);) await e, t = await super.getUpdateComplete();
 		return t;
 	}
@@ -45,10 +45,10 @@ var l = class extends t {
 		return c(this, e);
 	}
 	renderFeature(e, ...t) {
-		return s(this, e, t);
+		return r(this, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.constructor.features && r(this, !0);
+		super.connectedCallback(), this.constructor.features && i(this, !0);
 	}
 	get direction() {
 		return this.ownerDocument.defaultView?.getComputedStyle?.(this).direction === "rtl" ? "rtl" : "ltr";
@@ -62,7 +62,7 @@ var l = class extends t {
 		}));
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), r(this, !1);
+		super.disconnectedCallback(), i(this, !1);
 		let e = [...this.disposables];
 		this.disposables.clear();
 		let t = [];

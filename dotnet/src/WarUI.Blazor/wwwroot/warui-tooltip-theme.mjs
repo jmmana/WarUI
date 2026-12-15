@@ -2,9 +2,10 @@ import { r as e } from "./warui-lit.mjs";
 import { t } from "./warui-features.mjs";
 import { t as n } from "./warui-war-ui-config.mjs";
 import { n as r } from "./warui-tokens.mjs";
-import { a as i, i as a, n as o, r as s } from "./warui-palettes.mjs";
-import { t as c } from "./warui-palette.mjs";
-import { t as l } from "./warui-brand.mjs";
+import { t as i } from "./warui-color.mjs";
+import { t as a } from "./warui-palette.mjs";
+import { t as o } from "./warui-brand.mjs";
+import { i as s, n as c, r as l } from "./warui-palettes.mjs";
 import { o as u } from "./warui-variants.mjs";
 import { m as d, s as f, v as p } from "./warui-copy-theming.mjs";
 // packages/components/dist/components/spinner/spinner-theme.js
@@ -127,24 +128,24 @@ var S = (e, t, n, r, i, a) => ({
 ], w = C.map((e) => e.name);
 // packages/components/dist/components/tooltip/tooltip-custom-theme.js
 function T(e) {
-	let t = l(e), n = { ...t.tokens }, r = n["--war-color-primary"], a = n["--war-color-on-primary"];
-	r && (n["--war-tooltip-background"] = r), a && (n["--war-tooltip-color"] = a), n["--war-radius-md"] && (n["--war-tooltip-radius"] = n["--war-radius-md"]), n["--war-font-family"] && (n["--war-tooltip-font-family"] = n["--war-font-family"]), r && (n["--war-tooltip-focus-ring-color"] = r);
-	let o = c[e.scheme ?? "light"].surface, s = [...t.contrast];
-	if (r && a) {
-		let e = Math.round((i(a, r) ?? 0) * 100) / 100;
-		s.push({
+	let t = o(e), n = { ...t.tokens }, r = n["--war-color-primary"], s = n["--war-color-on-primary"];
+	r && (n["--war-tooltip-background"] = r), s && (n["--war-tooltip-color"] = s), n["--war-radius-md"] && (n["--war-tooltip-radius"] = n["--war-radius-md"]), n["--war-font-family"] && (n["--war-tooltip-font-family"] = n["--war-font-family"]), r && (n["--war-tooltip-focus-ring-color"] = r);
+	let c = a[e.scheme ?? "light"].surface, l = [...t.contrast];
+	if (r && s) {
+		let e = Math.round((i(s, r) ?? 0) * 100) / 100;
+		l.push({
 			name: "tooltip text on tooltip surface",
-			foreground: a,
+			foreground: s,
 			background: r,
 			ratio: e,
 			required: 4.5,
 			pass: e >= 4.5
 		});
-		let t = Math.round((i(r, o) ?? 0) * 100) / 100;
-		s.push({
+		let t = Math.round((i(r, c) ?? 0) * 100) / 100;
+		l.push({
 			name: "tooltip surface on page",
 			foreground: r,
-			background: o,
+			background: c,
 			ratio: t,
 			required: 3,
 			pass: t >= 3
@@ -152,8 +153,8 @@ function T(e) {
 	}
 	return {
 		tokens: n,
-		contrast: s,
-		ok: s.every((e) => e.pass),
+		contrast: l,
+		ok: l.every((e) => e.pass),
 		css(e = ":root") {
 			if (!/^[\w\s.#:[\]="'>*-]+$/.test(e)) throw TypeError(`Invalid scope selector: ${e}`);
 			return `${e} {\n${Object.entries(n).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
@@ -174,9 +175,9 @@ function E(e) {
 }
 function D(e) {
 	if (e) {
-		if (typeof e == "string") return a[e];
+		if (typeof e == "string") return s[e];
 		if (Array.isArray(e)) try {
-			return o("categorical", e);
+			return c("categorical", e);
 		} catch {
 			return;
 		}
@@ -200,15 +201,15 @@ function O(e, t) {
 function k(e, t = "light") {
 	let n = D(e);
 	if (!n) return;
-	let r = c[t], i = O(n.colors, r["on-surface"]), a = O(n.colors, r.surface);
+	let r = a[t], i = O(n.colors, r["on-surface"]), o = O(n.colors, r.surface);
 	return {
 		kind: n.kind,
 		colorBlindSafe: n.colorBlindSafe,
 		accent: i.color,
 		accentRatio: i.ratio,
-		triggerAccent: a.color,
-		triggerRatio: a.ratio,
-		pass: i.ratio >= 3 && a.ratio >= 3
+		triggerAccent: o.color,
+		triggerRatio: o.ratio,
+		pass: i.ratio >= 3 && o.ratio >= 3
 	};
 }
 function A(e, t = "light", n = 5) {
@@ -216,7 +217,7 @@ function A(e, t = "light", n = 5) {
 	if (!r) throw RangeError("Unknown palette");
 	let i = k(r, t);
 	return {
-		...s(r, Math.max(1, Math.min(32, Math.floor(n)))),
+		...l(r, Math.max(1, Math.min(32, Math.floor(n)))),
 		"--war-tooltip-accent": i.accent,
 		"--war-tooltip-trigger-accent": i.triggerAccent
 	};
@@ -324,7 +325,7 @@ function W(e) {
 	return t;
 }
 function G(e = "light") {
-	let t = c[e], n = e === "high-contrast", r = n ? 7 : 4.5, a = n ? 4.5 : 3, o = [
+	let t = a[e], n = e === "high-contrast", r = n ? 7 : 4.5, o = n ? 4.5 : 3, s = [
 		[
 			"bubble text on bubble",
 			t.surface,
@@ -335,7 +336,7 @@ function G(e = "light") {
 			"bubble on page",
 			t["on-surface"],
 			t.surface,
-			a
+			o
 		],
 		[
 			"brand bubble text on brand",
@@ -347,15 +348,15 @@ function G(e = "light") {
 			"focus ring on page",
 			t["focus-ring"],
 			t.surface,
-			a
+			o
 		]
 	];
-	return n && o.push([
+	return n && s.push([
 		"border on page",
 		t["on-surface"],
 		t.surface,
 		7
-	]), o.map(([e, t, n, r]) => {
+	]), s.map(([e, t, n, r]) => {
 		let a = Math.round((i(t, n) ?? 0) * 100) / 100;
 		return {
 			name: e,
@@ -644,12 +645,6 @@ var q = {
 		if (r) try {
 			for (let e of N) t.includes(e) ? r.add(e) : r.delete(e);
 		} catch {}
-	}
-	exportTokens(e = ":root") {
-		return K(this.#t, e, {
-			contrast: !0,
-			overrides: this.#l
-		});
 	}
 };
 export { m as _, Q as a, y as b, W as c, T as d, E as f, w as g, C as h, j as i, G as l, A as m, P as n, J as o, k as p, N as r, K as s, M as t, Y as u, _ as v, x, v as y };

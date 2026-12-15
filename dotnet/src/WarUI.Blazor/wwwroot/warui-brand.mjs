@@ -1,16 +1,16 @@
-import { a as e, c as t, o as n, s as r } from "./warui-palettes.mjs";
+import { i as e, n as t, r as n, t as r } from "./warui-color.mjs";
 import { t as i } from "./warui-palette.mjs";
 // packages/themes/dist/tokens/brand.js
 var a = 4.5, o = 3;
-function s(t, r, i) {
-	let o = t;
-	for (let s = 0; s <= 20 && (o = n(t, i, s / 20), !((e(o, r) ?? 0) >= a)); s += 1);
+function s(e, n, i) {
+	let o = e;
+	for (let s = 0; s <= 20 && (o = t(e, i, s / 20), !((r(o, n) ?? 0) >= a)); s += 1);
 	return o;
 }
 function c(c) {
 	let l = c.color.trim().toLowerCase();
-	if (!r(l)) throw TypeError(`Invalid brand colour: ${c.color}`);
-	let u = n(l, l, 0), d = c.scheme ?? "light", f = i[d], p = d === "dark", m = n(u, f.surface, p ? .7 : .85), h = s(u, m, p ? "#ffffff" : "#000000"), g = t(u), _ = {
+	if (!n(l)) throw TypeError(`Invalid brand colour: ${c.color}`);
+	let u = t(l, l, 0), d = c.scheme ?? "light", f = i[d], p = d === "dark", m = t(u, f.surface, p ? .7 : .85), h = s(u, m, p ? "#ffffff" : "#000000"), g = e(u), _ = {
 		"--war-color-primary": u,
 		"--war-color-on-primary": g,
 		"--war-color-primary-container": m,
@@ -50,12 +50,12 @@ function c(c) {
 			f.surface,
 			a
 		]
-	].map(([t, n, r, i]) => {
-		let a = Math.round((e(n, r) ?? 0) * 100) / 100;
+	].map(([e, t, n, i]) => {
+		let a = Math.round((r(t, n) ?? 0) * 100) / 100;
 		return {
-			name: t,
-			foreground: n,
-			background: r,
+			name: e,
+			foreground: t,
+			background: n,
 			ratio: a,
 			required: i,
 			pass: a >= i

@@ -25,6 +25,13 @@ type NativeElement = HTMLElement & {
   filterModel?: unknown;
   totalRootCount?: number | undefined;
   opt?: unknown;
+  toolbar?: unknown;
+  toolbarRender?: unknown;
+  statusBar?: unknown;
+  rendererRecycling?: boolean;
+  rendererPoolSize?: number;
+  exportOptions?: unknown;
+  importOptions?: unknown;
 };
 
 export interface WarTreeGridProps extends Omit<
@@ -43,6 +50,13 @@ export interface WarTreeGridProps extends Omit<
   | 'filterModel'
   | 'totalRootCount'
   | 'opt'
+  | 'toolbar'
+  | 'toolbarRender'
+  | 'statusBar'
+  | 'rendererRecycling'
+  | 'rendererPoolSize'
+  | 'exportOptions'
+  | 'importOptions'
   | 'onDataBound'
   | 'onRowExpand'
   | 'onRowCollapse'
@@ -73,6 +87,13 @@ export interface WarTreeGridProps extends Omit<
   filterModel?: unknown;
   totalRootCount?: number | undefined;
   opt?: unknown;
+  toolbar?: unknown;
+  toolbarRender?: unknown;
+  statusBar?: unknown;
+  rendererRecycling?: boolean;
+  rendererPoolSize?: number;
+  exportOptions?: unknown;
+  importOptions?: unknown;
   onDataBound?: (event: CustomEvent) => void;
   onRowExpand?: (event: CustomEvent) => void;
   onRowCollapse?: (event: CustomEvent) => void;
@@ -107,6 +128,13 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       filterModel,
       totalRootCount,
       opt,
+      toolbar,
+      toolbarRender,
+      statusBar,
+      rendererRecycling,
+      rendererPoolSize,
+      exportOptions,
+      importOptions,
       onDataBound,
       onRowExpand,
       onRowCollapse,
@@ -146,6 +174,15 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       if (filterModel !== undefined) node.filterModel = filterModel;
       if (totalRootCount !== undefined) node.totalRootCount = totalRootCount;
       if (opt !== undefined) node.opt = opt;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (toolbarRender !== undefined) node.toolbarRender = toolbarRender;
+      if (statusBar !== undefined) node.statusBar = statusBar;
+      if (rendererRecycling !== undefined)
+        node.rendererRecycling = rendererRecycling;
+      if (rendererPoolSize !== undefined)
+        node.rendererPoolSize = rendererPoolSize;
+      if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (importOptions !== undefined) node.importOptions = importOptions;
       const handleonDataBound = (event: Event) => {
         onDataBound?.(event as CustomEvent);
       };

@@ -1,5 +1,6 @@
-import { O as e, S as t, _ as n, a as r, c as i, d as a, f as o, g as s, i as c, j as l, l as u, m as d, o as f, s as p, t as m, v as h, y as g } from "./warui-xlsx-export.mjs";
-import { n as _, r as v, s as y, t as b } from "./warui-export-output.mjs";
+import { O as e, S as t, _ as n, a as r, c as i, d as a, f as o, g as s, i as c, l, m as u, o as d, s as f, t as p, v as m, y as h } from "./warui-xlsx-export.mjs";
+import { n as g, r as _, s as v, t as y } from "./warui-export-output.mjs";
+import { t as b } from "./warui-spreadsheet-formulas.mjs";
 import { t as x } from "./warui-zip-store.mjs";
 // packages/core/dist/grid/csv-import.js
 var S = [
@@ -126,7 +127,7 @@ function F(e) {
 	return n;
 }
 function I(e) {
-	let t = d(e), n = e.delimiter ?? ",", r = e.lineEnding ?? "\r\n", i = 0;
+	let t = u(e), n = e.delimiter ?? ",", r = e.lineEnding ?? "\r\n", i = 0;
 	return {
 		begin: () => e.includeBom ? M.encode("﻿") : N(),
 		rows(e) {
@@ -367,18 +368,18 @@ function ne(e) {
 var G = class extends Error {
 	name = "StreamWorkerError";
 };
-function K(e) {
+function re(e) {
 	if (e.type === "error") throw new G(e.message);
 	return e;
 }
-function re() {
+function ie() {
 	let e = /* @__PURE__ */ new Map();
 	return {
 		inWorker: !1,
 		request: (t) => {
 			try {
 				let n = te(e, t);
-				return Promise.resolve(K(n));
+				return Promise.resolve(re(n));
 			} catch (e) {
 				return Promise.reject(e instanceof Error ? e : Error(String(e)));
 			}
@@ -388,7 +389,7 @@ function re() {
 		}
 	};
 }
-function ie(e) {
+function ae(e) {
 	let t = /* @__PURE__ */ new Map(), n = !1, r = (e) => {
 		for (let n of t.values()) n.reject(e);
 		t.clear();
@@ -417,54 +418,54 @@ function ie(e) {
 	};
 }
 // packages/core/dist/grid/streaming-export.js
-var ae = class extends Error {
+var oe = class extends Error {
 	rowsWritten;
 	name = "StreamExportError";
 	constructor(e, t, n) {
 		super(e, n), this.rowsWritten = t;
 	}
-}, oe = [
+}, se = [
 	"csv",
 	"jsonl",
 	"xlsx"
-], se = {
-	csv: v.csv ?? "text/csv;charset=utf-8",
+], ce = {
+	csv: _.csv ?? "text/csv;charset=utf-8",
 	jsonl: "application/x-ndjson",
-	xlsx: v.xlsx ?? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-}, q = 1048576, ce = 16384;
-function J() {
+	xlsx: _.xlsx ?? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+}, K = 1048576, le = 16384;
+function q() {
 	return new DOMException("The export was aborted.", "AbortError");
 }
-function Y() {
+function J() {
 	let e = globalThis.scheduler;
 	return typeof e?.yield == "function" ? e.yield() : new Promise((e) => setTimeout(e, 0));
 }
-function le(e, t) {
+function ue(e, t) {
 	return new Promise((n, r) => {
 		if (t.aborted) {
-			r(J());
+			r(q());
 			return;
 		}
 		let i = setTimeout(() => {
 			t.removeEventListener("abort", a), n();
 		}, e), a = () => {
-			clearTimeout(i), r(J());
+			clearTimeout(i), r(q());
 		};
 		t.addEventListener("abort", a, { once: !0 });
 	});
 }
-function X(e) {
+function Y(e) {
 	return e == null || e instanceof Date || typeof e == "string" || typeof e == "number" || typeof e == "boolean" || typeof e == "bigint" ? e : typeof e == "object" ? JSON.stringify(e) ?? "" : "";
 }
-function ue(t, d, _, v) {
-	let { grid: b } = t, x = (e, n) => {
+function de(t, u, g, _) {
+	let { grid: y } = t, x = (e, n) => {
 		if (!t.onError) throw n;
 		t.onError(e, n);
 	};
-	if (_ === "jsonl") {
-		let e = y(b, d, (e, n) => t.onError?.(e, n), (e) => v("non-finite", e));
+	if (g === "jsonl") {
+		let e = v(y, u, (e, n) => t.onError?.(e, n), (e) => _("non-finite", e));
 		return {
-			spec: { format: _ },
+			spec: { format: g },
 			header: [],
 			headerRows: 0,
 			rowLimit: 1e400,
@@ -472,31 +473,31 @@ function ue(t, d, _, v) {
 			final: () => void 0
 		};
 	}
-	let S = s(b.getColumns(), d, (e) => {
-		t.onDuplicate?.(e), v("duplicate-columns");
-	}), C = (e) => e.exportHeader ?? e.header ?? e.id, w = d.includeHeader === !1 ? void 0 : e(S.map((e) => ({
+	let S = s(y.getColumns(), u, (e) => {
+		t.onDuplicate?.(e), _("duplicate-columns");
+	}), C = (e) => e.exportHeader ?? e.header ?? e.id, w = u.includeHeader === !1 ? void 0 : e(S.map((e) => ({
 		id: e.id,
 		label: C(e)
-	})), d, !1);
-	if (_ === "csv") {
-		let e = d.valueMode === "formatted" && (g(d) || t.gridLocale !== void 0) ? h(d, t.gridLocale, (e) => v(e)) : void 0, r = d.valueMode ?? "raw";
+	})), u, !1);
+	if (g === "csv") {
+		let e = u.valueMode === "formatted" && (h(u) || t.gridLocale !== void 0) ? m(u, t.gridLocale, (e) => _(e)) : void 0, r = u.valueMode ?? "raw";
 		return {
 			spec: {
-				format: _,
-				csv: d.csv ?? {}
+				format: g,
+				csv: u.csv ?? {}
 			},
-			header: (w?.rows ?? []).map((e) => e.map((e) => X(l(e, d)))),
+			header: (w?.rows ?? []).map((e) => e.map((e) => Y(b(e, u)))),
 			headerRows: w?.rows.length ?? 0,
 			rowLimit: 1e400,
 			prepare: (t) => S.map((i) => {
 				try {
-					let a = b.getCellValue(t, i.id);
-					return X(l(n({
+					let a = y.getCellValue(t, i.id);
+					return Y(b(n({
 						row: t,
 						column: i,
 						value: a,
 						format: "csv"
-					}, r, e), d, {
+					}, r, e), u, {
 						row: t,
 						columnId: i.id,
 						format: "csv"
@@ -508,8 +509,8 @@ function ue(t, d, _, v) {
 			final: () => void 0
 		};
 	}
-	if (S.length > ce) throw RangeError("Too many XLSX columns. Use CSV.");
-	let T = d, E = o((e) => v(e)), D = E.resolve({ font: { bold: !0 } }), O = T.xlsx?.wrapText === !0, k = (e, t, n) => {
+	if (S.length > le) throw RangeError("Too many XLSX columns. Use CSV.");
+	let T = u, E = o((e) => _(e)), D = E.resolve({ font: { bold: !0 } }), O = T.xlsx?.wrapText === !0, k = (e, t, n) => {
 		let r = e.exportNumberFormat ?? t?.numberFormat ?? (n ? "yyyy-mm-dd hh:mm:ss" : void 0), i = {
 			...t,
 			...r !== void 0 && { numberFormat: r },
@@ -521,13 +522,13 @@ function ue(t, d, _, v) {
 		return r !== void 0 || i.font || i.fill || i.border || i.alignment ? E.resolve(i) : 0;
 	}, A = w?.rows.length ?? 0, j = (w?.rows ?? []).map((e, t) => {
 		let n = t + 1;
-		return `<row r="${n}">${e.map((e, t) => u(m(t, n), e, void 0, T, (e) => v(e), void 0, () => D)).join("")}</row>`;
+		return `<row r="${n}">${e.map((e, t) => l(p(t, n), e, void 0, T, (e) => _(e), void 0, () => D)).join("")}</row>`;
 	}), M = T.xlsx?.sheetName ?? "Sheet1", N = [...M.replace(/[[\]:*?/\\]/gu, "_").replace(/^'+|'+$/gu, "").trim()].slice(0, 31).join("") || "Sheet1";
-	N !== M && v("sheet-name");
-	let P = T.xlsx?.dateSystem === "1904", F = S.map((e) => e.exportWidth), I = F.some((e) => e !== void 0) ? `<cols>${F.map((e, t) => e === void 0 ? "" : `<col min="${t + 1}" max="${t + 1}" width="${e}" customWidth="1"/>`).join("")}</cols>` : "", L = A ? `<pane ySplit="${A}" topLeftCell="A${A + 1}" activePane="bottomLeft" state="frozen"/>` : "", R = d.valueMode ?? "raw";
+	N !== M && _("sheet-name");
+	let P = T.xlsx?.dateSystem === "1904", F = S.map((e) => e.exportWidth), I = F.some((e) => e !== void 0) ? `<cols>${F.map((e, t) => e === void 0 ? "" : `<col min="${t + 1}" max="${t + 1}" width="${e}" customWidth="1"/>`).join("")}</cols>` : "", L = A ? `<pane ySplit="${A}" topLeftCell="A${A + 1}" activePane="bottomLeft" state="frozen"/>` : "", R = u.valueMode ?? "raw";
 	return {
 		spec: {
-			format: _,
+			format: g,
 			parts: [
 				{
 					name: "[Content_Types].xml",
@@ -535,31 +536,31 @@ function ue(t, d, _, v) {
 				},
 				{
 					name: "_rels/.rels",
-					text: `${a}<Relationships xmlns="${f}"><Relationship Id="rId1" Type="${p}/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+					text: `${a}<Relationships xmlns="${d}"><Relationship Id="rId1" Type="${f}/officeDocument" Target="xl/workbook.xml"/></Relationships>`
 				},
 				{
 					name: "xl/workbook.xml",
-					text: `${a}<workbook xmlns="${i}" xmlns:r="${p}"><workbookPr date1904="${+!!P}"/><sheets><sheet name="${c(N)}" sheetId="1" r:id="rId1"/></sheets></workbook>`
+					text: `${a}<workbook xmlns="${i}" xmlns:r="${f}"><workbookPr date1904="${+!!P}"/><sheets><sheet name="${c(N)}" sheetId="1" r:id="rId1"/></sheets></workbook>`
 				},
 				{
 					name: "xl/_rels/workbook.xml.rels",
-					text: `${a}<Relationships xmlns="${f}"><Relationship Id="rId1" Type="${p}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${p}/styles" Target="styles.xml"/></Relationships>`
+					text: `${a}<Relationships xmlns="${d}"><Relationship Id="rId1" Type="${f}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${f}/styles" Target="styles.xml"/></Relationships>`
 				}
 			],
 			streamed: {
 				name: "xl/worksheets/sheet1.xml",
-				prefix: `${a}<worksheet xmlns="${i}" xmlns:r="${p}"><sheetViews><sheetView workbookViewId="0">${L}</sheetView></sheetViews>${I}<sheetData>`
+				prefix: `${a}<worksheet xmlns="${i}" xmlns:r="${f}"><sheetViews><sheetView workbookViewId="0">${L}</sheetView></sheetViews>${I}<sheetData>`
 			}
 		},
 		header: j,
 		headerRows: A,
-		rowLimit: q - A,
+		rowLimit: K - A,
 		prepare(e, t) {
 			let r = A + t + 1, i = "";
 			return S.forEach((t, a) => {
-				let o = m(a, r);
+				let o = p(a, r);
 				try {
-					let r = b.getCellValue(e, t.id), a = n({
+					let r = y.getCellValue(e, t.id), a = n({
 						column: t,
 						row: e,
 						value: r,
@@ -569,7 +570,7 @@ function ue(t, d, _, v) {
 						column: t,
 						value: a
 					});
-					i += u(o, a, t, T, (e) => v(e, t.id), e, (e) => k(t, s, e));
+					i += l(o, a, t, T, (e) => _(e, t.id), e, (e) => k(t, s, e));
 				} catch (e) {
 					x(t.id, e), i += `<c r="${o}"/>`;
 				}
@@ -584,7 +585,7 @@ function ue(t, d, _, v) {
 		})
 	};
 }
-async function de(e, t, n, r) {
+async function fe(e, t, n, r) {
 	let i = (e, t) => ({
 		output: t,
 		write: async (t) => void await e.write(t),
@@ -650,14 +651,14 @@ async function de(e, t, n, r) {
 		abort: () => (o = [], Promise.resolve())
 	};
 }
-function fe(e) {
+function pe(e) {
 	return { fetchRows: ({ startIndex: t, endIndex: n }) => ({
 		rows: e.slice(t, n),
 		totalCount: e.length,
 		isLastBlock: n >= e.length
 	}) };
 }
-function pe(e) {
+function me(e) {
 	let t = 0;
 	return { async fetchRows({ startIndex: n, endIndex: r, signal: i, cursor: a }) {
 		let o = await e.fetchWindow({
@@ -675,23 +676,23 @@ function pe(e) {
 		};
 	} };
 }
-var Z = 0;
-async function me(e, n) {
-	let r = e.now ?? (() => performance.now()), i = e.yieldToMain ?? Y, a = r(), o = { ...n }, s = o.format, c = [], l = /* @__PURE__ */ new Set(), u = (e, t) => {
+var X = 0;
+async function he(e, n) {
+	let r = e.now ?? (() => performance.now()), i = e.yieldToMain ?? J, a = r(), o = { ...n }, s = o.format, c = [], l = /* @__PURE__ */ new Set(), u = (e, t) => {
 		let n = `${e}\u0000${t ?? ""}`;
 		l.has(n) || (l.add(n), c.push({
 			code: e,
 			...t !== void 0 && { columnId: t }
 		}));
-	}, d = new AbortController(), f = () => d.abort(o.signal?.reason), p, m, h, g, v = !1, y = ++Z, x = 0, S = (t, n) => e.events?.emit("exportError", {
+	}, d = new AbortController(), f = () => d.abort(o.signal?.reason), p, m, h, _, v = !1, b = ++X, x = 0, S = (t, n) => e.events?.emit("exportError", {
 		error: t,
 		reason: n,
 		format: String(s)
 	}), C = async (e) => {
-		o.signal?.removeEventListener("abort", f), d.signal.aborted || d.abort(e), e !== void 0 && await m?.abort(e).catch(() => void 0), p?.close(y), v && (v = !1, await Promise.resolve(h?.closeSnapshot?.(g)).catch(() => void 0));
+		o.signal?.removeEventListener("abort", f), d.signal.aborted || d.abort(e), e !== void 0 && await m?.abort(e).catch(() => void 0), p?.close(b), v && (v = !1, await Promise.resolve(h?.closeSnapshot?.(_)).catch(() => void 0));
 	};
 	try {
-		if (o.signal?.aborted) throw J();
+		if (o.signal?.aborted) throw q();
 		let n = !1, l = [], S = {
 			format: String(s),
 			scope: o.scope,
@@ -711,34 +712,34 @@ async function me(e, n) {
 			if (t.errors.length) throw t.errors[0];
 			l.push(...t.pending);
 		}
-		if (await Promise.all(l), n) throw new b();
-		if (o.signal?.aborted) throw J();
+		if (await Promise.all(l), n) throw new y();
+		if (o.signal?.aborted) throw q();
 		o.signal?.addEventListener("abort", f, { once: !0 });
 		let w = o.format;
-		if (!oe.includes(w)) throw RangeError(`Streaming export supports ${oe.join(", ")}; got "${String(o.format)}".`);
+		if (!se.includes(w)) throw RangeError(`Streaming export supports ${se.join(", ")}; got "${String(o.format)}".`);
 		let T = o.chunkSize ?? 1e3, E = Number.isFinite(T) ? Math.min(1e5, Math.max(1, Math.floor(T))) : 1e3;
 		t(o) && u("stream-row-model-ignored");
-		let D = ue(e, o, w, u), O = o.mimeType ?? se[w], k = o.fileName?.trim() || "export", A = k.toLowerCase().endsWith(`.${w}`) ? k : `${k}.${w}`, j;
+		let D = de(e, o, w, u), O = o.mimeType ?? ce[w], k = o.fileName?.trim() || "export", A = k.toLowerCase().endsWith(`.${w}`) ? k : `${k}.${w}`, j;
 		if (o.dataSource) h = o.dataSource, j = h.openSnapshot ? "snapshot" : "offset";
-		else if (e.remoteSource) h = pe(e.remoteSource), j = "offset";
+		else if (e.remoteSource) h = me(e.remoteSource), j = "offset";
 		else {
 			let t = e.getRows?.(o.scope) ?? [];
-			o.scope === "selected" && t.length === 0 && u("empty-selection"), h = fe(t), j = "snapshot";
+			o.scope === "selected" && t.length === 0 && u("empty-selection"), h = pe(t), j = "snapshot";
 		}
 		let M = o.createWorker ?? e.createWorker;
 		if (o.useWorker && M) try {
-			p = ie(M());
+			p = ae(M());
 		} catch {
 			u("worker-unavailable");
 		}
 		else o.useWorker && u("worker-unavailable");
-		p ??= re(), m = await de(o, O, w, (e) => u(e)), h.openSnapshot && (g = await h.openSnapshot(d.signal), v = !0);
+		p ??= ie(), m = await fe(o, O, w, (e) => u(e)), h.openSnapshot && (_ = await h.openSnapshot(d.signal), v = !0);
 		let N = Math.max(1, o.timeSliceMs ?? 12), P = r(), F = 0, I = () => {
 			F = Math.max(F, r() - P);
 		}, L = () => {
 			P = r();
 		}, R = () => {
-			if (d.signal.aborted) throw J();
+			if (d.signal.aborted) throw q();
 		}, z = 0, B = 0, V = 0, H = async (e) => {
 			B = Math.max(B, e.length), I(), await m.write(e), L(), R(), z += e.length;
 		}, U = async (e) => {
@@ -749,17 +750,17 @@ async function me(e, n) {
 		}, W = 0;
 		await H(await U({
 			type: "encode-begin",
-			job: y,
+			job: b,
 			spec: D.spec
 		})), D.header.length && await H(await U({
 			type: "encode-rows",
-			job: y,
+			job: b,
 			seq: ++W,
 			rows: D.header
 		}));
-		let ee = Math.max(0, Math.floor(o.retry?.retries ?? 2)), te = Math.max(0, o.retry?.delayMs ?? 250), ne = Math.max(1, o.retry?.factor ?? 2), G = Math.max(0, o.retry?.maxDelayMs ?? 5e3), K = 0, q = 0, ce = async (e, t) => {
+		let ee = Math.max(0, Math.floor(o.retry?.retries ?? 2)), te = Math.max(0, o.retry?.delayMs ?? 250), ne = Math.max(1, o.retry?.factor ?? 2), G = Math.max(0, o.retry?.maxDelayMs ?? 5e3), re = 0, K = 0, le = async (e, t) => {
 			for (let n = 0;; n++) {
-				R(), K++;
+				R(), re++;
 				try {
 					return await h.fetchRows({
 						startIndex: e,
@@ -767,15 +768,15 @@ async function me(e, n) {
 						signal: d.signal,
 						attempt: n,
 						...t !== void 0 && { cursor: t },
-						...v && { snapshot: g }
+						...v && { snapshot: _ }
 					});
 				} catch (t) {
-					if (R(), n >= ee) throw new ae(`Fetching rows ${e}-${e + E} failed after ${n + 1} attempt(s).`, x, { cause: t });
-					q++, u("stream-retry"), await le(Math.min(G, te * ne ** n), d.signal);
+					if (R(), n >= ee) throw new oe(`Fetching rows ${e}-${e + E} failed after ${n + 1} attempt(s).`, x, { cause: t });
+					K++, u("stream-retry"), await ue(Math.min(G, te * ne ** n), d.signal);
 				}
 			}
-		}, Y, X = 0, Z = 0, me = !1, he = !1, ge, _e = 0, ve = (e, t) => {
-			let n = ce(e, t).then((e) => (X += e.rows.length, Z = Math.max(Z, X), e));
+		}, J, Y = 0, X = 0, he = !1, ge = !1, Z, _e = 0, ve = (e, t) => {
+			let n = le(e, t).then((e) => (Y += e.rows.length, X = Math.max(X, Y), e));
 			return n.catch(() => void 0), n;
 		}, Q = ve(0, void 0), ye = !0;
 		for (; Q;) {
@@ -783,28 +784,28 @@ async function me(e, n) {
 			try {
 				I(), t = await Q, L();
 			} catch (e) {
-				if (!(e instanceof ae) || !o.partialOnError) throw e;
-				he = !0, ge = e, u("partial-result");
+				if (!(e instanceof oe) || !o.partialOnError) throw e;
+				ge = !0, Z = e, u("partial-result");
 				break;
 			}
-			Q = void 0, R(), ye && (ye = !1, o.dataSource && j === "offset" && t.nextCursor !== void 0 && (j = "cursor"), j === "offset" && (o.dataSource || e.remoteSource) && u("stream-offset-paging")), t.totalCount !== void 0 && (Y = t.totalCount);
+			Q = void 0, R(), ye && (ye = !1, o.dataSource && j === "offset" && t.nextCursor !== void 0 && (j = "cursor"), j === "offset" && (o.dataSource || e.remoteSource) && u("stream-offset-paging")), t.totalCount !== void 0 && (J = t.totalCount);
 			let n = t.rows;
 			_e += n.length;
-			let s = n, c = t.isLastBlock === !0 || n.length === 0 || Y !== void 0 && _e >= Y;
-			x + s.length > D.rowLimit && (s = s.slice(0, Math.max(0, D.rowLimit - x)), me = !0, c = !0, u("xlsx-row-limit")), c || (Q = ve(_e, t.nextCursor));
+			let s = n, c = t.isLastBlock === !0 || n.length === 0 || J !== void 0 && _e >= J;
+			x + s.length > D.rowLimit && (s = s.slice(0, Math.max(0, D.rowLimit - x)), he = !0, c = !0, u("xlsx-row-limit")), c || (Q = ve(_e, t.nextCursor));
 			let l = [];
 			for (let e of s) l.push(D.prepare(e, x + l.length)), r() - P >= N && (I(), await i(), L(), R());
 			l.length && (await H(await U({
 				type: "encode-rows",
-				job: y,
+				job: b,
 				seq: ++W,
 				rows: l
-			})), V++), x += s.length, X -= n.length;
-			let d = Y === void 0 ? void 0 : Y === 0 ? 100 : Math.min(100, Math.floor(x / Y * 100)), f = r() - a, p = Y !== void 0 && x > 0 ? Math.max(0, Math.round(f / x * (Y - x))) : void 0;
-			if (o.progress?.(x, Y ?? x), e.events?.emit("exportProgress", {
+			})), V++), x += s.length, Y -= n.length;
+			let d = J === void 0 ? void 0 : J === 0 ? 100 : Math.min(100, Math.floor(x / J * 100)), f = r() - a, p = J !== void 0 && x > 0 ? Math.max(0, Math.round(f / x * (J - x))) : void 0;
+			if (o.progress?.(x, J ?? x), e.events?.emit("exportProgress", {
 				format: w,
 				processedRows: x,
-				totalRows: Y ?? x,
+				totalRows: J ?? x,
 				percent: d ?? 0,
 				...p !== void 0 && { etaMs: p },
 				bytesWritten: z,
@@ -813,7 +814,7 @@ async function me(e, n) {
 		}
 		let be = await U({
 			type: "encode-end",
-			job: y,
+			job: b,
 			seq: ++W,
 			...D.final() !== void 0 && { final: D.final() }
 		});
@@ -821,18 +822,18 @@ async function me(e, n) {
 		let $ = await m.close(be);
 		z += be.length, await C(void 0);
 		let xe = Math.max(0, r() - a), Se = m.output;
-		Se === "download" && $.blob && ((e.download ?? _)($.blob, A) || u("download-unavailable"));
+		Se === "download" && $.blob && ((e.download ?? g)($.blob, A) || u("download-unavailable"));
 		let Ce = {
 			chunkSize: E,
 			chunks: V,
 			bytesWritten: z,
-			peakBufferedRows: Z,
+			peakBufferedRows: X,
 			peakChunkBytes: B,
 			longestSliceMs: Math.round(F * 100) / 100,
 			worker: p.inWorker,
 			consistency: j,
-			fetches: K,
-			retries: q
+			fetches: re,
+			retries: K
 		};
 		return e.events?.emit("exportComplete", {
 			format: w,
@@ -847,16 +848,16 @@ async function me(e, n) {
 			mimeType: O,
 			rowCount: x,
 			warnings: c,
-			partial: he,
-			truncated: me,
-			...ge !== void 0 && { error: ge },
+			partial: ge,
+			truncated: he,
+			...Z !== void 0 && { error: Z },
 			...$.blob && { blob: $.blob },
 			...$.text !== void 0 && { text: $.text },
 			stats: Ce
 		};
 	} catch (e) {
-		let t = o.signal?.aborted === !0 || e instanceof DOMException && e.name === "AbortError", n = t ? "aborted" : e instanceof b ? "cancelled" : "failed", r = t ? J() : e;
+		let t = o.signal?.aborted === !0 || e instanceof DOMException && e.name === "AbortError", n = t ? "aborted" : e instanceof y ? "cancelled" : "failed", r = t ? q() : e;
 		throw await C(r), S(r, n), r;
 	}
 }
-export { O as i, ie as n, ne as r, me as runStreamingExport, re as t, Y as yieldToMain };
+export { O as i, ae as n, ne as r, he as runStreamingExport, ie as t, J as yieldToMain };

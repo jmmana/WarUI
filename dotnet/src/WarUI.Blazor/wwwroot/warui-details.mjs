@@ -1,53 +1,37 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-// packages/components/dist/components/result-page/features/details.js
-var r = e`:host(:not([unstyled]))`, i = e`
-  ${r} pre {
-    align-self: stretch;
-    max-block-size: var(--war-resu-details-height, 16rem);
-    margin: 0;
-    padding: 0.75rem;
+import { t as r } from "./warui-alert-dialog-i18n.mjs";
+// packages/components/dist/components/alert-dialog/features/details.js
+var i = (e) => e, a = e`
+  details {
+    margin: 0 0 var(--_gap);
+  }
+  .callout {
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 4px solid var(--_accent);
+    background: var(--war-color-surface-variant);
+  }
+  pre {
     overflow: auto;
-    border: 1px solid var(--war-color-border-subtle, var(--war-color-border));
-    border-radius: 0.5rem;
-    font-family: var(--war-resu-mono-font, ui-monospace, monospace);
-    font-size: 0.8125rem;
-    text-align: left;
+    max-block-size: 8rem;
     white-space: pre-wrap;
   }
-  @media print {
-    .details-toggle {
-      display: none !important;
-    }
-    ${r} pre.details[hidden] {
-      display: block !important;
-    }
-    ${r} pre.details {
-      max-block-size: none;
-    }
-  }
 `;
-function a(e, r, i, a) {
-	return r ? t`<button
-      type="button"
-      class="details-toggle"
-      part="details-toggle"
-      data-war-details-toggle
-      aria-expanded=${e.detailsExpanded ? "true" : "false"}
-      aria-controls=${`${i}-details`}
-      @click=${() => e.toggleDetails()}
-    >
-      ${e.detailsLabel || a}
-    </button>
-    <pre
-      class="details"
-      part="details"
-      id=${`${i}-details`}
-      dir="ltr"
-      tabindex="0"
-      ?hidden=${!e.detailsExpanded}
-    >
-${r}</pre
-    >` : n;
+function o(e, a, o) {
+	let s = i(e);
+	return a === "top" ? t`${e.callout ? t`<p class="callout" part="callout" role="note">
+            ${e.callout}
+          </p>` : n}${e.items.length ? t`<details class="items">
+            <summary>
+              ${r(s.language, e.items.length, o.item, o.items)}
+            </summary>
+            <ul>
+              ${e.items.map((e) => t`<li><bdi>${e}</bdi></li>`)}
+            </ul>
+          </details>` : n}` : !e.errorCode && !e.details ? n : t`<details class="technical">
+    <summary>${o.details}</summary>
+    ${e.errorCode ? t`<code>${e.errorCode}</code>` : n}
+    <pre>${e.details}</pre>
+  </details>`;
 }
-export { a as render, i as styles };
+export { o as render, a as styles };

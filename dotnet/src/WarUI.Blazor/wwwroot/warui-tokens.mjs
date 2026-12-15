@@ -1,4 +1,4 @@
-import { a as e } from "./warui-palettes.mjs";
+import { t as e } from "./warui-color.mjs";
 import { t } from "./warui-palette.mjs";
 // packages/themes/dist/tokens/badge.js
 var n = [

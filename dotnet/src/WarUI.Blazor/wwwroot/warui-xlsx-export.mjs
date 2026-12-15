@@ -1,35 +1,8 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-import { n as t, t as n } from "./warui-zip-store.mjs";
-// packages/core/dist/grid/spreadsheet-formulas.js
-var r = "=+-@	\r";
-function i(e, t, n, i = n?.format ?? "csv") {
-	if (typeof e != "string" || t.sanitizeFormulas === !1 || t.formulaGuard === "off") return e;
-	let a = t.formulaTriggerChars ?? r, o = (e) => {
-		let t = e.normalize("NFKC");
-		return t.length === 1 && a.includes(t);
-	}, s = 0;
-	for (; s < e.length;) {
-		let t = e.charAt(s);
-		if (o(t)) break;
-		if (!/\s/u.test(t)) return e;
-		s++;
-	}
-	if (s >= e.length || (n && t.onExportCellGuarded?.({
-		...n,
-		value: e
-	}), i === "xlsx" && (t.formulaGuard ?? (t.formulaEscapeStrategy ? "prefix" : "typed-text")) === "typed-text")) return e;
-	switch (t.formulaEscapeStrategy) {
-		case "prefixSpace": return ` ${e}`;
-		case "strip": {
-			let t = s;
-			for (; t < e.length && (o(e.charAt(t)) || /\s/u.test(e.charAt(t)));) t++;
-			return e.slice(t);
-		}
-		default: return `'${e}`;
-	}
-}
+import { t } from "./warui-spreadsheet-formulas.mjs";
+import { n, t as r } from "./warui-zip-store.mjs";
 // packages/core/dist/grid/renderer.js
-function a(e, t, n) {
+function i(e, t, n) {
 	let r = /* @__PURE__ */ new Map();
 	return {
 		get size() {
@@ -106,7 +79,7 @@ function a(e, t, n) {
 		}
 	};
 }
-function o(e) {
+function a(e) {
 	if (typeof e == "string" || typeof e == "boolean") return e;
 	if (typeof e == "number") return Number.isFinite(e) ? e : null;
 	if (typeof e == "bigint") return String(e);
@@ -118,7 +91,7 @@ function o(e) {
 	}
 }
 // packages/core/dist/grid/export-headers.js
-function s(e) {
+function o(e) {
 	let t = /* @__PURE__ */ new Map(), n = (e, r) => {
 		let i = [...r, e];
 		for (let r of e.children) typeof r == "string" ? t.has(r) || t.set(r, i) : n(r, i);
@@ -126,14 +99,14 @@ function s(e) {
 	for (let t of e) n(t, []);
 	return t;
 }
-function c(e, t, n) {
+function s(e, t, n) {
 	let r = t.headerGroupMode ?? "merge", i = t.headerGroups ?? [], a = e.map(({ label: e }) => e);
 	if (!i.length || r === "omit") return {
 		rows: [a],
 		merges: [],
 		mode: r
 	};
-	let o = s(i), c = e.map(({ id: e }) => o.get(e) ?? []);
+	let s = o(i), c = e.map(({ id: e }) => s.get(e) ?? []);
 	if (r === "flatten") {
 		let n = t.flattenSeparator ?? " / ";
 		return {
@@ -183,7 +156,7 @@ function c(e, t, n) {
 	};
 }
 // packages/core/dist/grid/aggregation.js
-function l(e, t = 1) {
+function c(e, t = 1) {
 	let n = 0, r = 0;
 	for (let i of e) {
 		let e = i / t, a = n + e;
@@ -192,7 +165,7 @@ function l(e, t = 1) {
 	}
 	return n + r;
 }
-function u(e, t, n) {
+function l(e, t, n) {
 	if (t === "count") return e.length;
 	let r = [], i = 1e400, a = -1e400;
 	for (let t of e) {
@@ -202,13 +175,13 @@ function u(e, t, n) {
 	if (!r.length) return;
 	if (t === "min") return i;
 	if (t === "max") return a;
-	let o = t === "avg" ? r.length : 1, s = l(r);
+	let o = t === "avg" ? r.length : 1, s = c(r);
 	if (Number.isFinite(s)) return s / o;
-	let c = Math.max(Math.abs(i), Math.abs(a));
-	return l(r, c) / o * c;
+	let l = Math.max(Math.abs(i), Math.abs(a));
+	return c(r, l) / o * l;
 }
 // packages/core/dist/grid/grouping.js
-function d(e) {
+function u(e) {
 	let t = Object.freeze([]), n;
 	function r(n, i, a) {
 		let o = i[a];
@@ -240,10 +213,10 @@ function d(e) {
 		}
 	};
 }
-function f(e, t) {
+function d(e, t) {
 	return e.length === t.length && e.every((e, n) => e === t[n] || Object.is(e, t[n]));
 }
-function p(e, t) {
+function f(e, t) {
 	let n = e, r;
 	for (let e of t) {
 		if (r = n.find((t) => t.key === e || Object.is(t.key, e)), !r) return;
@@ -251,27 +224,27 @@ function p(e, t) {
 	}
 	return r;
 }
-function m(e, t) {
-	return p(e, t) !== void 0;
+function p(e, t) {
+	return f(e, t) !== void 0;
 }
 // packages/core/dist/grid/export-rows.js
-function h(e) {
+function m(e) {
 	return e.rowGroups !== void 0 || e.groupTotals === !0 || e.grandTotal === !0;
 }
-function g(e) {
+function h(e) {
 	return e == null || e === "" ? "(blank)" : e instanceof Date ? e.toISOString() : typeof e == "object" ? JSON.stringify(e) ?? "" : typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" || typeof e == "bigint" ? String(e) : "";
 }
-function _(e, t, n) {
+function g(e, t, n) {
 	if (t.exportAggregate) return {
 		value: t.exportAggregate(n.map((n) => e.getCellValue(n, t.id))),
 		aggregate: "custom"
 	};
 	if (t.aggregate) return {
-		value: u(n, t.aggregate, (n) => e.getCellValue(n, t.id)),
+		value: l(n, t.aggregate, (n) => e.getCellValue(n, t.id)),
 		aggregate: t.aggregate
 	};
 }
-function ee(e, t, n, r) {
+function _(e, t, n, r) {
 	let i = r.rowGroups === void 0 && !r.groupTotals ? [] : e.getGroupBy?.() ?? [], a = (r.rowGroups ?? "include") === "flatten", o = new Set(n.map(({ id: e }) => e)), s = [...a ? i.flatMap((t) => {
 		let n = e.getColumns().find((e) => e.id === t);
 		return n && !o.has(t) ? [n] : [];
@@ -279,21 +252,21 @@ function ee(e, t, n, r) {
 		let r = /* @__PURE__ */ new Map();
 		for (let i of s) {
 			if (i === n) continue;
-			let a = _(e, i, t);
+			let a = g(e, i, t);
 			a && r.set(i.id, a);
 		}
 		return r;
-	}, u = s[0], f = i.length ? d((t, n) => e.getCellValue(t, n)).read(t, i) : [], p = (t, n, i) => {
+	}, d = s[0], f = i.length ? u((t, n) => e.getCellValue(t, n)).read(t, i) : [], m = (t, n, i) => {
 		for (let o of t) {
-			let t = [...n, o.key], s = r.collapsedGroups !== "respect" || !e.getGroupedRows || !m(e.getGroupedRows(), t) || (e.isGroupExpanded?.(t) ?? !0);
+			let t = [...n, o.key], s = r.collapsedGroups !== "respect" || !e.getGroupedRows || !p(e.getGroupedRows(), t) || (e.isGroupExpanded?.(t) ?? !0);
 			a || c.push({
 				kind: "group",
 				level: i,
-				label: `${g(o.key)} (${o.childCount})`
+				label: `${h(o.key)} (${o.childCount})`
 			});
-			let d = c.length, f = !1;
+			let u = c.length, f = !1;
 			if (s) {
-				if (o.children) f = !0, p(o.children, t, i + 1);
+				if (o.children) f = !0, m(o.children, t, i + 1);
 				else for (let e of o.rows) c.push({
 					kind: "leaf",
 					level: i + 1,
@@ -303,11 +276,11 @@ function ee(e, t, n, r) {
 			r.groupTotals && c.push({
 				kind: "subtotal",
 				level: i,
-				label: `Total ${g(o.key)}`,
-				aggregates: l(o.rows, u),
-				...s && c.length > d && {
+				label: `Total ${h(o.key)}`,
+				aggregates: l(o.rows, d),
+				...s && c.length > u && {
 					span: {
-						first: d,
+						first: u,
 						last: c.length - 1
 					},
 					nested: f
@@ -315,7 +288,7 @@ function ee(e, t, n, r) {
 			});
 		}
 	};
-	if (f.length) p(f, [], 0);
+	if (f.length) m(f, [], 0);
 	else for (let e of t) c.push({
 		kind: "leaf",
 		level: 0,
@@ -327,7 +300,7 @@ function ee(e, t, n, r) {
 			kind: "total",
 			level: 0,
 			label: "Total",
-			aggregates: l(t, u),
+			aggregates: l(t, d),
 			...c.length > 0 && r.collapsedGroups !== "respect" && {
 				span: {
 					first: 0,
@@ -374,7 +347,7 @@ function x(e, t, n = () => void 0) {
 	let r = e ?? t;
 	return r === void 0 ? "en-US" : b(r) ? r : (n("unsupported-locale"), "en-US");
 }
-function te(e, t, n = () => void 0) {
+function S(e, t, n = () => void 0) {
 	let r = x(e.locale, t, n), i = e.timeZone;
 	if (i !== void 0) try {
 		new Intl.DateTimeFormat(r, { timeZone: i });
@@ -420,11 +393,11 @@ function te(e, t, n = () => void 0) {
 		}
 	};
 }
-function S(e) {
+function ee(e) {
 	return e.locale !== void 0 || e.timeZone !== void 0 || e.dateFormat !== void 0 || e.numberFormat !== void 0;
 }
 // packages/core/dist/grid/csv-export.js
-function ne(e, t, n) {
+function te(e, t, n) {
 	let { column: r, row: i, value: a } = e;
 	if (r.exportValueGetter) return r.exportValueGetter(e);
 	if (t === "formatted") {
@@ -435,16 +408,16 @@ function ne(e, t, n) {
 	}
 	return a;
 }
-function re(e) {
+function ne(e) {
 	let t = e.delimiter ?? ",", n = e.quoteChar ?? "\"";
 	if ([...t].length !== 1 || [...n].length !== 1 || /[\r\n]/u.test(t + n)) throw RangeError("CSV delimiter and quote must each be one character other than a line break.");
 	if (t === n) throw RangeError("CSV delimiter and quote must differ.");
 	return (r) => {
-		let i = typeof r == "number" && Number.isFinite(r), a = r instanceof Date ? Number.isNaN(r.getTime()) ? "" : r.toISOString() : typeof r == "object" && r ? JSON.stringify(r) ?? "" : String(o(r) ?? ""), s = i && e.decimalSeparator === "," ? a.replace(".", ",") : a;
+		let i = typeof r == "number" && Number.isFinite(r), o = r instanceof Date ? Number.isNaN(r.getTime()) ? "" : r.toISOString() : typeof r == "object" && r ? JSON.stringify(r) ?? "" : String(a(r) ?? ""), s = i && e.decimalSeparator === "," ? o.replace(".", ",") : o;
 		return e.quoteMode === "all" || e.quoteMode === "nonNumeric" && !i || s.includes(t) || s.includes(n) || /[\r\n]/u.test(s) ? `${n}${s.replaceAll(n, n + n)}${n}` : s;
 	};
 }
-function ie(e, t, n) {
+function re(e, t, n) {
 	let r = (e) => e.exportable !== !1 && e.utility === void 0;
 	if (t.columns) {
 		if (!t.columns.length) throw RangeError("CSV export requires at least one column.");
@@ -463,49 +436,49 @@ function ie(e, t, n) {
 	})).sort((e, t) => (e.column.exportOrder ?? e.index) - (t.column.exportOrder ?? t.index)).map(({ column: e }) => e);
 	return t.includeHiddenColumns ? [...i, ...e.filter((e) => e.hidden && r(e))] : i;
 }
-function C(e, t, n, r, a, o, s) {
-	let l = n.csv ?? {}, u = re(l), d = l.delimiter ?? ",", f = ie(e.getColumns(), n, a), p = n.valueMode === "formatted" && (S(n) || s !== void 0) ? te(n, s, o) : void 0, m = h(n) ? ee(e, t, f, n) : void 0, g = m?.columns ?? f, _ = m?.records ?? t.map((e) => ({
+function C(e, n, r, i, a, o, c) {
+	let l = r.csv ?? {}, u = ne(l), d = l.delimiter ?? ",", f = re(e.getColumns(), r, a), p = r.valueMode === "formatted" && (ee(r) || c !== void 0) ? S(r, c, o) : void 0, h = m(r) ? _(e, n, f, r) : void 0, g = h?.columns ?? f, v = h?.records ?? n.map((e) => ({
 		kind: "leaf",
 		level: 0,
 		row: e
-	})), v = (e) => u(e), y = _.map((t, a) => (n.signal?.throwIfAborted(), n.progress?.(a + 1, _.length), g.map((a, o) => {
-		if (t.kind !== "leaf" || t.row === void 0) {
-			if (o === 0 && t.label !== void 0) return v(i(t.label, n));
-			let e = t.aggregates?.get(a.id)?.value;
-			return e == null ? "" : v(e);
+	})), y = (e) => u(e), b = v.map((n, a) => (r.signal?.throwIfAborted(), r.progress?.(a + 1, v.length), g.map((a, o) => {
+		if (n.kind !== "leaf" || n.row === void 0) {
+			if (o === 0 && n.label !== void 0) return y(t(n.label, r));
+			let e = n.aggregates?.get(a.id)?.value;
+			return e == null ? "" : y(e);
 		}
-		let s = t.row;
+		let s = n.row;
 		try {
-			let t = e.getCellValue(s, a.id);
-			return u(i(ne({
+			let n = e.getCellValue(s, a.id);
+			return u(t(te({
 				row: s,
 				column: a,
-				value: t,
-				format: n.format
-			}, n.valueMode ?? "raw", p), n, {
+				value: n,
+				format: r.format
+			}, r.valueMode ?? "raw", p), r, {
 				row: s,
 				columnId: a.id,
 				format: "csv"
 			}));
 		} catch (e) {
-			if (!r) throw e;
-			return r(a.id, e), "";
+			if (!i) throw e;
+			return i(a.id, e), "";
 		}
 	}).join(d)));
-	if (n.includeHeader !== !1) {
-		let e = c(g.map((e) => ({
+	if (r.includeHeader !== !1) {
+		let e = s(g.map((e) => ({
 			id: e.id,
 			label: e.exportHeader ?? e.header ?? e.id
-		})), n, !1);
-		y.unshift(...e.rows.map((e) => e.map((e) => u(i(e, n))).join(d)));
+		})), r, !1);
+		b.unshift(...e.rows.map((e) => e.map((e) => u(t(e, r))).join(d)));
 	}
-	let b = n.fileName?.trim() || "export", x = l.lineEnding ?? "\r\n", C = y.join(x);
+	let x = r.fileName?.trim() || "export", C = l.lineEnding ?? "\r\n", w = b.join(C);
 	return {
-		fileName: /\.csv$/iu.test(b) ? b : `${b}.csv`,
-		text: (l.includeBom ? "﻿" : "") + C + (l.lineEnding && y.length ? x : "")
+		fileName: /\.csv$/iu.test(x) ? x : `${x}.csv`,
+		text: (l.includeBom ? "﻿" : "") + w + (l.lineEnding && b.length ? C : "")
 	};
 }
-function ae(e, t = "csv") {
+function w(e, t = "csv") {
 	if (typeof document > "u") return;
 	let n = URL.createObjectURL(new Blob([e.text], { type: t === "json" ? "application/json" : "text/csv;charset=utf-8" })), r = document.createElement("a");
 	r.href = n, r.download = e.fileName;
@@ -516,13 +489,13 @@ function ae(e, t = "csv") {
 	}
 }
 // packages/core/dist/grid/link-column.js
-var w = /* @__PURE__ */ new Set([
+var ie = /* @__PURE__ */ new Set([
 	"http:",
 	"https:",
 	"mailto:",
 	"tel:"
 ]);
-function oe(e, t) {
+function T(e, t) {
 	return t.some((t) => {
 		let n = t.startsWith("*."), r = n ? t.slice(2) : t;
 		if (!r || /[\s/:@?#]/u.test(r)) return !1;
@@ -534,7 +507,7 @@ function oe(e, t) {
 		}
 	});
 }
-function se(e, t, n = {}) {
+function ae(e, t, n = {}) {
 	if (!e.trim() || e.length > 8192 || /[\u0000-\u001f\u007f]/u.test(e)) return {
 		allowed: !1,
 		reason: "invalid"
@@ -561,13 +534,13 @@ function se(e, t, n = {}) {
 		}
 	}
 	let a = n.allowedProtocols?.map((e) => `${e.toLowerCase().replace(/:$/u, "")}:`);
-	return !w.has(i.protocol) || a && !a.includes(i.protocol) ? {
+	return !ie.has(i.protocol) || a && !a.includes(i.protocol) ? {
 		allowed: !1,
 		reason: "protocol"
 	} : i.username || i.password ? {
 		allowed: !1,
 		reason: "credentials"
-	} : n.allowedHosts && i.hostname && !oe(i.hostname, n.allowedHosts) ? {
+	} : n.allowedHosts && i.hostname && !T(i.hostname, n.allowedHosts) ? {
 		allowed: !1,
 		reason: "host"
 	} : {
@@ -576,13 +549,13 @@ function se(e, t, n = {}) {
 	};
 }
 // packages/core/dist/grid/xlsx-images.js
-var ce = new TextDecoder("latin1");
-function T(e) {
-	if (e.length > 8 && e[0] === 137 && ce.decode(e.subarray(1, 4)) === "PNG") return "png";
+var E = new TextDecoder("latin1");
+function oe(e) {
+	if (e.length > 8 && e[0] === 137 && E.decode(e.subarray(1, 4)) === "PNG") return "png";
 	if (e.length > 4 && e[0] === 255 && e[1] === 216) return "jpeg";
-	if (e.length > 6 && ce.decode(e.subarray(0, 3)) === "GIF") return "gif";
+	if (e.length > 6 && E.decode(e.subarray(0, 3)) === "GIF") return "gif";
 }
-function E(e, t) {
+function D(e, t) {
 	let n = new DataView(e.buffer, e.byteOffset, e.byteLength);
 	try {
 		if (t === "png") return {
@@ -611,7 +584,7 @@ function E(e, t) {
 		return;
 	}
 }
-function D(e) {
+function O(e) {
 	let t = /^data:image\/(png|jpeg|jpg|gif);base64,([A-Za-z0-9+/=\s]+)$/iu.exec(e);
 	if (!t?.[1] || !t[2]) return;
 	let n = atob(t[2].replace(/\s/gu, "")), r = Uint8Array.from(n, (e) => e.charCodeAt(0)), i = t[1].toLowerCase();
@@ -620,12 +593,12 @@ function D(e) {
 		type: i === "jpg" ? "jpeg" : i
 	};
 }
-function le(e, t) {
-	let n = typeof e == "string" ? D(e) : e ?? void 0;
+function se(e, t) {
+	let n = typeof e == "string" ? O(e) : e ?? void 0;
 	if (!n || n.data.length === 0 || n.data.length > 1e7) return;
-	let r = T(n.data);
+	let r = oe(n.data);
 	if (!r || n.type && n.type !== r) return;
-	let i = E(n.data, r), a = Math.max(8, Math.min(1e3, t.width ?? 64)), o = Math.max(8, Math.min(1e3, t.height ?? 64));
+	let i = D(n.data, r), a = Math.max(8, Math.min(1e3, t.width ?? 64)), o = Math.max(8, Math.min(1e3, t.height ?? 64));
 	if (t.fit === "fill" || !i || i.width === 0 || i.height === 0) return {
 		data: n.data,
 		type: r,
@@ -640,13 +613,13 @@ function le(e, t) {
 		height: Math.max(1, Math.round(i.height * s))
 	};
 }
-var O = 9525;
-function ue(e) {
+var k = 9525;
+function ce(e) {
 	let t = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("\"", "&quot;");
-	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${e.map((e, n) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${e.column}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${e.row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${e.width * O}" cy="${e.height * O}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 2}" name="Picture ${n + 1}" descr="${t(e.alt)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${e.relId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e.width * O}" cy="${e.height * O}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join("")}</xdr:wsDr>`;
+	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${e.map((e, n) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${e.column}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${e.row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${e.width * k}" cy="${e.height * k}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 2}" name="Picture ${n + 1}" descr="${t(e.alt)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${e.relId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e.width * k}" cy="${e.height * k}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join("")}</xdr:wsDr>`;
 }
 // packages/core/dist/grid/xlsx-styles.js
-var de = {
+var le = {
 	bold: { font: { bold: !0 } },
 	accent: {
 		font: {
@@ -664,7 +637,7 @@ var de = {
 			color: "#7F7F7F"
 		} }
 	}
-}, fe = /* @__PURE__ */ new Map([
+}, ue = /* @__PURE__ */ new Map([
 	["General", 0],
 	["0", 1],
 	["0.00", 2],
@@ -673,7 +646,7 @@ var de = {
 	["0%", 9],
 	["0.00%", 10]
 ]);
-function k(e) {
+function de(e) {
 	if (!e.length || e.length > 255 || /[\u0000-\u001F<>]/u.test(e)) return !1;
 	if (e === "General") return !0;
 	if ((e.match(/"/gu)?.length ?? 0) % 2 != 0) return !1;
@@ -710,8 +683,8 @@ function M(e = () => void 0) {
 		return n || e("invalid-color"), n;
 	}, u = (t) => {
 		if (t === void 0) return 0;
-		if (!k(t)) return e("invalid-number-format"), 0;
-		let n = fe.get(t);
+		if (!de(t)) return e("invalid-number-format"), 0;
+		let n = ue.get(t);
 		if (n !== void 0) return n;
 		let r = a.get(t);
 		if (r !== void 0) return r;
@@ -768,32 +741,32 @@ function M(e = () => void 0) {
 		}
 	};
 }
-function pe(e, t = {}) {
+function fe(e, t = {}) {
 	let n = t.max ?? 60, r = Math.min(t.min ?? 6, n), i = 0;
 	for (let t of e) for (let e of t.split(/\r\n|\r|\n/u)) i = Math.max(i, [...e].length);
 	return Math.min(n, Math.max(r, i + 2));
 }
 // packages/core/dist/grid/xlsx-parts.js
-var N = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", P = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", F = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", me = "http://schemas.openxmlformats.org/package/2006/relationships", I = "application/vnd.openxmlformats-officedocument.spreadsheetml";
-function L(e) {
+var N = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", P = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", F = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", I = "http://schemas.openxmlformats.org/package/2006/relationships", L = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+function R(e) {
 	return e.replace(/[\u0000-\u0008\u000B-\u000C\u000E-\u001F￾￿]/gu, "�").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&apos;").replaceAll("\r", "&#13;");
 }
-function R(e) {
+function z(e) {
 	let t = "";
 	for (let n = e + 1; n > 0; n = Math.floor((n - 1) / 26)) t = String.fromCharCode(65 + (n - 1) % 26) + t;
 	return t;
 }
-var he = {
+var pe = {
 	Letter: 1,
 	Legal: 5,
 	A3: 8,
 	A4: 9
 };
-function z(e) {
-	return L(e.replaceAll("&", "&&").replaceAll("{page}", "&P").replaceAll("{pages}", "&N").replaceAll("{date}", "&D"));
+function me(e) {
+	return R(e.replaceAll("&", "&&").replaceAll("{page}", "&P").replaceAll("{pages}", "&N").replaceAll("{date}", "&D"));
 }
-function ge(e) {
-	let t = e.margins ?? {}, n = `<pageMargins left="${t.left ?? .7}" right="${t.right ?? .7}" top="${t.top ?? .75}" bottom="${t.bottom ?? .75}" header="0.3" footer="0.3"/>`, r = `<pageSetup${e.size ? ` paperSize="${he[e.size]}"` : ""}${e.orientation ? ` orientation="${e.orientation}"` : ""}/>`, i = e.header || e.footer ? `<headerFooter>${e.header ? `<oddHeader>&amp;C${z(e.header)}</oddHeader>` : ""}${e.footer ? `<oddFooter>&amp;C${z(e.footer)}</oddFooter>` : ""}</headerFooter>` : "";
+function he(e) {
+	let t = e.margins ?? {}, n = `<pageMargins left="${t.left ?? .7}" right="${t.right ?? .7}" top="${t.top ?? .75}" bottom="${t.bottom ?? .75}" header="0.3" footer="0.3"/>`, r = `<pageSetup${e.size ? ` paperSize="${pe[e.size]}"` : ""}${e.orientation ? ` orientation="${e.orientation}"` : ""}/>`, i = e.header || e.footer ? `<headerFooter>${e.header ? `<oddHeader>&amp;C${me(e.header)}</oddHeader>` : ""}${e.footer ? `<oddFooter>&amp;C${me(e.footer)}</oddFooter>` : ""}</headerFooter>` : "";
 	return n + r + i;
 }
 function B(e) {
@@ -801,27 +774,27 @@ function B(e) {
 	for (let n = e.length - 1; n >= 0; n--) t = t >> 14 & 1 | t << 1 & 32767, t ^= e.charCodeAt(n);
 	return t = t >> 14 & 1 | t << 1 & 32767, t ^= e.length, t ^= 52811, t.toString(16).toUpperCase().padStart(4, "0");
 }
-function _e(e) {
+function ge(e) {
 	let t = new Set(e.allow ?? []), n = (e, n) => t.has(n) ? ` ${e}="0"` : "";
 	return `<sheetProtection sheet="1" objects="1" scenarios="1"${e.password ? ` password="${B(e.password)}"` : ""}${n("sort", "sort")}${n("autoFilter", "filter")}${n("formatColumns", "formatColumns")}${n("formatRows", "formatRows")}${n("formatCells", "formatCells")}${n("insertRows", "insertRows")}${n("deleteRows", "deleteRows")}/>`;
 }
-function ve(e, t) {
+function _e(e, t) {
 	let n = (e ?? "").replace(/[^\p{L}\p{N}_.]/gu, "_").replace(/^[^\p{L}_]+/u, "_");
 	return (!n || /^[a-z]{1,3}\d+$/iu.test(n) || /^[rc]$/iu.test(n)) && (n = `${n || t}_`), n.slice(0, 255) || t;
 }
+function ve(e) {
+	let { options: t } = e, n = e.headers.map((t, n) => `<tableColumn id="${n + 1}" name="${R(t)}"${e.totals ? e.totals[n] ? " totalsRowFunction=\"sum\"" : n === 0 ? " totalsRowLabel=\"Total\"" : "" : ""}/>`).join("");
+	return `${N}<table xmlns="${P}" id="${e.id}" name="${e.name}" displayName="${e.name}" ref="${e.ref}"${e.totals ? " totalsRowCount=\"1\"" : ""}><autoFilter ref="${e.filterRef}"/><tableColumns count="${e.headers.length}">${n}</tableColumns><tableStyleInfo name="${R(t.style ?? "TableStyleMedium2")}" showFirstColumn="0" showLastColumn="0" showRowStripes="${t.bandedRows === !1 ? 0 : 1}" showColumnStripes="${+!!t.bandedColumns}"/></table>`;
+}
 function ye(e) {
-	let { options: t } = e, n = e.headers.map((t, n) => `<tableColumn id="${n + 1}" name="${L(t)}"${e.totals ? e.totals[n] ? " totalsRowFunction=\"sum\"" : n === 0 ? " totalsRowLabel=\"Total\"" : "" : ""}/>`).join("");
-	return `${N}<table xmlns="${P}" id="${e.id}" name="${e.name}" displayName="${e.name}" ref="${e.ref}"${e.totals ? " totalsRowCount=\"1\"" : ""}><autoFilter ref="${e.filterRef}"/><tableColumns count="${e.headers.length}">${n}</tableColumns><tableStyleInfo name="${L(t.style ?? "TableStyleMedium2")}" showFirstColumn="0" showLastColumn="0" showRowStripes="${t.bandedRows === !1 ? 0 : 1}" showColumnStripes="${+!!t.bandedColumns}"/></table>`;
+	let t = [...new Set(e.map((e) => e.author))], n = e.map((e) => `<comment ref="${e.ref}" authorId="${t.indexOf(e.author)}"><text><r><t xml:space="preserve">${R(e.text.slice(0, 32767))}</t></r></text></comment>`).join("");
+	return `${N}<comments xmlns="${P}"><authors>${t.map((e) => `<author>${R(e)}</author>`).join("")}</authors><commentList>${n}</commentList></comments>`;
 }
-function be(e) {
-	let t = [...new Set(e.map((e) => e.author))], n = e.map((e) => `<comment ref="${e.ref}" authorId="${t.indexOf(e.author)}"><text><r><t xml:space="preserve">${L(e.text.slice(0, 32767))}</t></r></text></comment>`).join("");
-	return `${N}<comments xmlns="${P}"><authors>${t.map((e) => `<author>${L(e)}</author>`).join("")}</authors><commentList>${n}</commentList></comments>`;
-}
-function xe(e, t) {
+function be(e, t) {
 	let n = t.map(({ row: t, column: n }, r) => `<v:shape id="_x0000_s${e * 1024 + 1025 + r}" type="#_x0000_t202" style="position:absolute;margin-left:80pt;margin-top:5pt;width:160pt;height:60pt;z-index:${r + 1};visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto"><v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>${n + 1}, 15, ${Math.max(0, t - 1)}, 2, ${n + 3}, 15, ${t + 3}, 4</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>${t}</x:Row><x:Column>${n}</x:Column></x:ClientData></v:shape>`).join("");
 	return `<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${e + 1}"/></o:shapelayout><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>${n}</xml>`;
 }
-function Se(e) {
+function V(e) {
 	return {
 		registry: M(e),
 		sheetNames: /* @__PURE__ */ new Set(),
@@ -835,7 +808,7 @@ function Se(e) {
 		drawingCount: 0
 	};
 }
-function Ce(e, t) {
+function xe(e, t) {
 	let n = [...e.replace(/[\[\]:*?/\\]/gu, "_").replace(/^'+|'+$/gu, "").trim()].slice(0, 31).join("") || "Sheet1", r = n;
 	for (let e = 2; t.has(r.toLowerCase()); e++) {
 		let t = ` (${e})`;
@@ -846,19 +819,19 @@ function Ce(e, t) {
 		changed: r !== e
 	};
 }
-function we(e, t) {
-	return t == null || t === "" ? "" : typeof t == "number" && Number.isFinite(t) ? `<c r="${e}"><v>${t}</v></c>` : typeof t == "boolean" ? `<c r="${e}" t="b"><v>${Number(t)}</v></c>` : `<c r="${e}" t="inlineStr"><is><t xml:space="preserve">${L(t instanceof Date ? t.toISOString() : typeof t == "string" ? t : JSON.stringify(t))}</t></is></c>`;
+function H(e, t) {
+	return t == null || t === "" ? "" : typeof t == "number" && Number.isFinite(t) ? `<c r="${e}"><v>${t}</v></c>` : typeof t == "boolean" ? `<c r="${e}" t="b"><v>${Number(t)}</v></c>` : `<c r="${e}" t="inlineStr"><is><t xml:space="preserve">${R(t instanceof Date ? t.toISOString() : typeof t == "string" ? t : JSON.stringify(t))}</t></is></c>`;
 }
-function V(e) {
-	return `${N}<worksheet xmlns="${P}"><sheetData>${e.map((e, t) => `<row r="${t + 1}">${e.map((e, n) => we(`${R(n)}${t + 1}`, e)).join("")}</row>`).join("")}</sheetData></worksheet>`;
+function Se(e) {
+	return `${N}<worksheet xmlns="${P}"><sheetData>${e.map((e, t) => `<row r="${t + 1}">${e.map((e, n) => H(`${z(n)}${t + 1}`, e)).join("")}</row>`).join("")}</sheetData></worksheet>`;
 }
-function Te(e, n, r) {
-	let i = n.extraSheets.filter((e) => e.position === "before").map((e) => ({
+function Ce(e, t, r) {
+	let i = t.extraSheets.filter((e) => e.position === "before").map((e) => ({
 		name: e.name,
-		xml: V(e.rows)
-	})), a = n.extraSheets.filter((e) => e.position === "after").map((e) => ({
+		xml: Se(e.rows)
+	})), a = t.extraSheets.filter((e) => e.position === "after").map((e) => ({
 		name: e.name,
-		xml: V(e.rows)
+		xml: Se(e.rows)
 	})), o = [
 		...i,
 		...e.map((e) => ({
@@ -870,18 +843,18 @@ function Te(e, n, r) {
 	], s = {}, c = [], l = (e) => `'${e.replaceAll("'", "''")}'`, u = [];
 	o.forEach((e, t) => {
 		let n = `xl/worksheets/sheet${t + 1}.xml`, r = e.bundle;
-		if (s[n] = e.xml, c.push(`<Override PartName="/${n}" ContentType="${I}.worksheet+xml"/>`), r) {
+		if (s[n] = e.xml, c.push(`<Override PartName="/${n}" ContentType="${L}.worksheet+xml"/>`), r) {
 			for (let [e, t] of Object.entries(r.parts)) s[e] = t;
 			for (let [e, t] of r.overrides) c.push(`<Override PartName="/${e}" ContentType="${t}"/>`);
-			r.rels.length && (s[`xl/worksheets/_rels/sheet${t + 1}.xml.rels`] = `${N}<Relationships xmlns="${me}">${r.rels.map((e) => `<Relationship Id="${e.id}" Type="${e.type}" Target="${L(e.target)}"${e.external ? " TargetMode=\"External\"" : ""}/>`).join("")}</Relationships>`), r.printTitles && u.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${t}">${L(`${l(e.name)}!${r.printTitles}`)}</definedName>`), r.filterRange && u.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${t}" hidden="1">${L(`${l(e.name)}!${r.filterRange}`)}</definedName>`);
+			r.rels.length && (s[`xl/worksheets/_rels/sheet${t + 1}.xml.rels`] = `${N}<Relationships xmlns="${I}">${r.rels.map((e) => `<Relationship Id="${e.id}" Type="${e.type}" Target="${R(e.target)}"${e.external ? " TargetMode=\"External\"" : ""}/>`).join("")}</Relationships>`), r.printTitles && u.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${t}">${R(`${l(e.name)}!${r.printTitles}`)}</definedName>`), r.filterRange && u.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${t}" hidden="1">${R(`${l(e.name)}!${r.filterRange}`)}</definedName>`);
 		}
 	});
-	for (let e of n.definedNames) u.push(`<definedName name="${L(e.name)}">${L(e.reference)}</definedName>`);
+	for (let e of t.definedNames) u.push(`<definedName name="${R(e.name)}">${R(e.reference)}</definedName>`);
 	let d = o.length + 1;
-	return s["[Content_Types].xml"] = `${N}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/xl/workbook.xml" ContentType="${I}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${I}.styles+xml"/>${c.join("")}</Types>`, s["_rels/.rels"] = `${N}<Relationships xmlns="${me}"><Relationship Id="rId1" Type="${F}/officeDocument" Target="xl/workbook.xml"/></Relationships>`, s["xl/workbook.xml"] = `${N}<workbook xmlns="${P}" xmlns:r="${F}"><workbookPr date1904="${+(r === "1904")}"/><sheets>${o.map((e, t) => `<sheet name="${L(e.name)}" sheetId="${t + 1}" r:id="rId${t + 1}"/>`).join("")}</sheets>${u.length ? `<definedNames>${u.join("")}</definedNames>` : ""}</workbook>`, s["xl/_rels/workbook.xml.rels"] = `${N}<Relationships xmlns="${me}">${o.map((e, t) => `<Relationship Id="rId${t + 1}" Type="${F}/worksheet" Target="worksheets/sheet${t + 1}.xml"/>`).join("")}<Relationship Id="rId${d}" Type="${F}/styles" Target="styles.xml"/></Relationships>`, s["xl/styles.xml"] = `${N}${n.registry.toXml(P)}`, t(s);
+	return s["[Content_Types].xml"] = `${N}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/xl/workbook.xml" ContentType="${L}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${L}.styles+xml"/>${c.join("")}</Types>`, s["_rels/.rels"] = `${N}<Relationships xmlns="${I}"><Relationship Id="rId1" Type="${F}/officeDocument" Target="xl/workbook.xml"/></Relationships>`, s["xl/workbook.xml"] = `${N}<workbook xmlns="${P}" xmlns:r="${F}"><workbookPr date1904="${+(r === "1904")}"/><sheets>${o.map((e, t) => `<sheet name="${R(e.name)}" sheetId="${t + 1}" r:id="rId${t + 1}"/>`).join("")}</sheets>${u.length ? `<definedNames>${u.join("")}</definedNames>` : ""}</workbook>`, s["xl/_rels/workbook.xml.rels"] = `${N}<Relationships xmlns="${I}">${o.map((e, t) => `<Relationship Id="rId${t + 1}" Type="${F}/worksheet" Target="worksheets/sheet${t + 1}.xml"/>`).join("")}<Relationship Id="rId${d}" Type="${F}/styles" Target="styles.xml"/></Relationships>`, s["xl/styles.xml"] = `${N}${t.registry.toXml(P)}`, n(s);
 }
 // packages/core/dist/grid/xlsx-export.js
-var Ee = /* @__PURE__ */ e({ createXlsxExport: () => q }), De = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", Oe = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", ke = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", H = "http://schemas.openxmlformats.org/package/2006/relationships", U = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+var we = /* @__PURE__ */ e({ createXlsxExport: () => K }), Te = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", Ee = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", De = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", Oe = "http://schemas.openxmlformats.org/package/2006/relationships", U = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 function W(e) {
 	return e.replace(/[\u0000-\u0008\u000B-\u000C\u000E-\u001F\uFFFE\uFFFF]/gu, "�").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&apos;").replaceAll("\r", "&#13;");
 }
@@ -890,31 +863,31 @@ function G(e, t) {
 	for (let t = e + 1; t > 0; t = Math.floor((t - 1) / 26)) n = String.fromCharCode(65 + (t - 1) % 26) + n;
 	return n + String(t);
 }
-function Ae(e, t, n, r, a, o, s = (e) => +!!e) {
+function ke(e, n, r, i, a, o, s = (e) => +!!e) {
 	let c = s(!1), l = `<c r="${e}"${c > 0 ? ` s="${c}"` : ""}`;
-	if (t == null) return `${l}/>`;
-	let u = n?.exportType;
-	if (u === "number" && typeof t == "string" && t.trim() !== "" && (t = Number(t)), u === "boolean" && typeof t == "string" && (t.toLowerCase() === "true" ? t = !0 : t.toLowerCase() === "false" && (t = !1)), u === "date" && typeof t == "string" && /^\d{4}-\d{2}-\d{2}/u.test(t) && (t = new Date(t)), u !== "string") {
-		if (typeof t == "number" && Number.isFinite(t) && (!u || u === "number")) return `${l}><v>${t}</v></c>`;
-		if (typeof t == "boolean" && (!u || u === "boolean")) return `${l} t="b"><v>${Number(t)}</v></c>`;
-		if (t instanceof Date && (!u || u === "date") && Number.isFinite(t.getTime())) {
-			let n = r.xlsx?.dateSystem === "1904", i = n ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
-			if (t.getTime() >= (n ? i : Date.UTC(1900, 0, 1))) {
-				let r = +(!n && t.getTime() >= Date.UTC(1900, 2, 1)), a = (t.getTime() - i) / 864e5 + r;
+	if (n == null) return `${l}/>`;
+	let u = r?.exportType;
+	if (u === "number" && typeof n == "string" && n.trim() !== "" && (n = Number(n)), u === "boolean" && typeof n == "string" && (n.toLowerCase() === "true" ? n = !0 : n.toLowerCase() === "false" && (n = !1)), u === "date" && typeof n == "string" && /^\d{4}-\d{2}-\d{2}/u.test(n) && (n = new Date(n)), u !== "string") {
+		if (typeof n == "number" && Number.isFinite(n) && (!u || u === "number")) return `${l}><v>${n}</v></c>`;
+		if (typeof n == "boolean" && (!u || u === "boolean")) return `${l} t="b"><v>${Number(n)}</v></c>`;
+		if (n instanceof Date && (!u || u === "date") && Number.isFinite(n.getTime())) {
+			let t = i.xlsx?.dateSystem === "1904", r = t ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 31);
+			if (n.getTime() >= (t ? r : Date.UTC(1900, 0, 1))) {
+				let i = +(!t && n.getTime() >= Date.UTC(1900, 2, 1)), a = (n.getTime() - r) / 864e5 + i;
 				return `<c r="${e}" s="${s(!0)}"><v>${a}</v></c>`;
 			}
 			a("early-date");
 		} else u && a("invalid-type");
 	}
-	if ((n?.allowFormula || n && r.allowFormulaColumns?.includes(n.id)) && typeof t == "string" && t.startsWith("=")) return `${l}><f>${W(t.slice(1))}</f></c>`;
-	let d = t instanceof Date ? Number.isFinite(t.getTime()) ? t.toISOString() : "" : typeof t == "string" ? t : typeof t == "number" || typeof t == "boolean" || typeof t == "bigint" ? String(t) : JSON.stringify(t) ?? "", f = i(d, r, o && n ? {
+	if ((r?.allowFormula || r && i.allowFormulaColumns?.includes(r.id)) && typeof n == "string" && n.startsWith("=")) return `${l}><f>${W(n.slice(1))}</f></c>`;
+	let d = n instanceof Date ? Number.isFinite(n.getTime()) ? n.toISOString() : "" : typeof n == "string" ? n : typeof n == "number" || typeof n == "boolean" || typeof n == "bigint" ? String(n) : JSON.stringify(n) ?? "", f = t(d, i, o && r ? {
 		row: o,
-		columnId: n.id,
+		columnId: r.id,
 		format: "xlsx"
 	} : void 0, "xlsx"), p = typeof f == "string" ? f : d, m = p.length <= 32767 ? p : p.slice(0, 32767).replace(/[\uD800-\uDBFF]$/u, "");
 	return m !== p && a("truncated-string"), `${l} t="inlineStr"><is><t xml:space="preserve">${W(m)}</t></is></c>`;
 }
-function K(e) {
+function Ae(e) {
 	return e == null ? "" : e instanceof Date ? "yyyy-mm-dd hh:mm:ss" : typeof e == "object" ? JSON.stringify(e) ?? "" : typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" || typeof e == "bigint" ? String(e) : "";
 }
 var je = {
@@ -939,57 +912,57 @@ var je = {
 		subtotal: 2
 	}
 };
-function q(e, t, n, r, i) {
-	let a = Se((e) => r(e)), o = Me(e, t, n, r, i, a), s = t.fileName?.trim() || "export";
+function K(e, t, n, r, i) {
+	let a = V((e) => r(e)), o = q(e, t, n, r, i, a), s = t.fileName?.trim() || "export";
 	return {
 		fileName: /\.xlsx$/iu.test(s) ? s : `${s}.xlsx`,
-		bytes: Te([o], a, t.xlsx?.dateSystem ?? "1900")
+		bytes: Ce([o], a, t.xlsx?.dateSystem ?? "1900")
 	};
 }
-function Me(e, t, r, i, a, o) {
-	let s = ie(e.getColumns(), t), l = a ?? e.getVisibleRows(), u = t.includeHeader !== !1, d = h(t) ? ee(e, l, s, t) : void 0, f = d?.columns ?? s, p = d?.records ?? l.map((e) => ({
+function q(e, t, n, i, a, o) {
+	let c = re(e.getColumns(), t), l = a ?? e.getVisibleRows(), u = t.includeHeader !== !1, d = m(t) ? _(e, l, c, t) : void 0, f = d?.columns ?? c, p = d?.records ?? l.map((e) => ({
 		kind: "leaf",
 		level: 0,
 		row: e
-	})), m = (e) => e.exportHeader ?? e.header ?? e.id, g = u ? c(f.map((e) => ({
+	})), h = (e) => e.exportHeader ?? e.header ?? e.id, g = u ? s(f.map((e) => ({
 		id: e.id,
-		label: m(e)
-	})), t, !0) : void 0, _ = g?.rows.length ?? 0;
-	if (p.length + _ > 1048576) throw RangeError("Too many XLSX rows. Use CSV or a streaming export.");
+		label: h(e)
+	})), t, !0) : void 0, v = g?.rows.length ?? 0;
+	if (p.length + v > 1048576) throw RangeError("Too many XLSX rows. Use CSV or a streaming export.");
 	if (f.length > 16384) throw RangeError("Too many XLSX columns. Use CSV.");
-	let { name: v, changed: y } = Ce(t.xlsx?.sheetName ?? "Sheet1", o.sheetNames);
-	y && i("sheet-name");
-	let b = o.sheetCount++, x = o.registry, te = t.xlsx?.wrapText === !0, S = t.xlsx?.outline === !0 && d !== void 0, re = f.map(() => []), C = { font: { bold: !0 } }, ae = (e) => (e ?? []).map((e) => typeof e == "string" ? { text: e } : e).filter((e) => e.text.trim() !== ""), w = t.exportBanner, oe = ae(w?.top);
-	if (w?.includeFilters) {
-		let e = (w.describeFilters?.() ?? []).filter((e) => e.trim());
-		e.length && oe.push({ text: `Filters: ${e.join("; ")}` });
+	let { name: y, changed: b } = xe(t.xlsx?.sheetName ?? "Sheet1", o.sheetNames);
+	b && i("sheet-name");
+	let x = o.sheetCount++, S = o.registry, ee = t.xlsx?.wrapText === !0, ne = t.xlsx?.outline === !0 && d !== void 0, C = f.map(() => []), w = { font: { bold: !0 } }, ie = (e) => (e ?? []).map((e) => typeof e == "string" ? { text: e } : e).filter((e) => e.text.trim() !== ""), T = t.exportBanner, E = ie(T?.top);
+	if (T?.includeFilters) {
+		let e = (T.describeFilters?.() ?? []).filter((e) => e.trim());
+		e.length && E.push({ text: `Filters: ${e.join("; ")}` });
 	}
-	let ce = ae(w?.bottom), T = oe.length, E = t.xlsx?.asTable, D = E ? E === !0 ? {} : E : void 0, O = t.xlsx?.autoFilter, fe = O ? O === !0 ? {} : O : void 0, k = t.xlsx?.protection, A = t.xlsx?.notes, j = [], M = {}, N = [], P = () => `rId${j.length + 1}`, me = new Set(k?.editableColumns);
-	k?.lockReadOnly && !k.isEditable && !k.editableColumns && i("protection-unresolved");
-	let he = (e, t) => k?.lockReadOnly === !0 && (k.isEditable?.(e, t) ?? me.has(t)), z = [], B = [], Se = f.map(() => !0), we = fe?.applyGridFilters ? fe.filters ?? [] : [], V = /* @__PURE__ */ new Map();
-	for (let e of we) {
+	let oe = ie(T?.bottom), D = E.length, O = t.xlsx?.asTable, k = O ? O === !0 ? {} : O : void 0, ue = t.xlsx?.autoFilter, de = ue ? ue === !0 ? {} : ue : void 0, A = t.xlsx?.protection, j = t.xlsx?.notes, M = [], N = {}, P = [], I = () => `rId${M.length + 1}`, pe = new Set(A?.editableColumns);
+	A?.lockReadOnly && !A.isEditable && !A.editableColumns && i("protection-unresolved");
+	let me = (e, t) => A?.lockReadOnly === !0 && (A.isEditable?.(e, t) ?? pe.has(t)), B = [], V = [], H = f.map(() => !0), Se = de?.applyGridFilters ? de.filters ?? [] : [], Ce = /* @__PURE__ */ new Map();
+	for (let e of Se) {
 		let t = f.findIndex((t) => t.id === e.columnId);
-		t < 0 || e.kind === "custom" || !e.equals ? i("filter-skipped", e.columnId) : V.set(t, new Set(e.equals));
+		t < 0 || e.kind === "custom" || !e.equals ? i("filter-skipped", e.columnId) : Ce.set(t, new Set(e.equals));
 	}
-	let Te = /* @__PURE__ */ new Set(), Ee = [], H = t.xlsx?.details, U = p.map(() => void 0);
-	H && d !== void 0 ? i("details-unsupported") : H && p.forEach((e, t) => {
-		if (e.kind !== "leaf" || e.row === void 0 || H.expandedOnly && H.isExpanded && !H.isExpanded(e.row)) return;
-		let n = H.detailExporter(e.row);
-		n && (n.rows.length || n.headers?.length) && (U[t] = n);
+	let we = /* @__PURE__ */ new Set(), Oe = [], U = t.xlsx?.details, K = p.map(() => void 0);
+	U && d !== void 0 ? i("details-unsupported") : U && p.forEach((e, t) => {
+		if (e.kind !== "leaf" || e.row === void 0 || U.expandedOnly && U.isExpanded && !U.isExpanded(e.row)) return;
+		let n = U.detailExporter(e.row);
+		n && (n.rows.length || n.headers?.length) && (K[t] = n);
 	});
-	let q = H?.mode === "inline", Me = [], Ne = T + _ + 1;
+	let q = U?.mode === "inline", Me = [], Ne = D + v + 1;
 	p.forEach((e, t) => {
 		Me[t] = Ne;
-		let n = U[t];
+		let n = K[t];
 		Ne += 1 + (q && n ? n.rows.length + +!!n.headers : 0);
 	});
-	let Pe = T + _ + 1, J = Ne - 1, Fe = [], Ie = [], Le = /* @__PURE__ */ new Map(), Re = /* @__PURE__ */ new Map(), ze = f.map(() => 0), Be = [], Y = R(Math.max(0, f.length - 1)), Ve = () => ({
+	let Pe = D + v + 1, J = Ne - 1, Fe = [], Ie = [], Le = /* @__PURE__ */ new Map(), Re = /* @__PURE__ */ new Map(), ze = f.map(() => 0), Be = [], Y = z(Math.max(0, f.length - 1)), Ve = () => ({
 		workbook: {
 			get sheetNames() {
 				return [...o.sheetNames];
 			},
 			addSheet(e, t, n) {
-				let r = Ce(e, o.sheetNames);
+				let r = xe(e, o.sheetNames);
 				return o.extraSheets.push({
 					name: r.name,
 					rows: t,
@@ -1004,8 +977,8 @@ function Me(e, t, r, i, a, o) {
 			}
 		},
 		sheet: {
-			name: v,
-			appendRow: (e) => void Ee.push([...e])
+			name: y,
+			appendRow: (e) => void Oe.push([...e])
 		},
 		range: `A${Pe}:${Y}${Math.max(Pe, J)}`
 	}), He = (e) => {
@@ -1021,36 +994,36 @@ function Me(e, t, r, i, a, o) {
 		let r = e.exportNumberFormat ?? t?.numberFormat ?? (n ? "yyyy-mm-dd hh:mm:ss" : void 0), i = {
 			...t,
 			...r !== void 0 && { numberFormat: r },
-			...(te || t?.alignment) && { alignment: {
-				...te && { wrapText: !0 },
+			...(ee || t?.alignment) && { alignment: {
+				...ee && { wrapText: !0 },
 				...t?.alignment
 			} }
 		};
-		return r !== void 0 || i.font || i.fill || i.border || i.alignment || i.protection ? x.resolve(i) : 0;
-	}, We = (e) => Me[e] ?? T + _ + e + 1, Ge = [], Ke = p.length, qe = t.xlsx?.autoWidth, Je = (e, t) => {
-		qe && re[e]?.push(t);
+		return r !== void 0 || i.font || i.fill || i.border || i.alignment || i.protection ? S.resolve(i) : 0;
+	}, We = (e) => Me[e] ?? D + v + e + 1, Ge = [], Ke = p.length, qe = t.xlsx?.autoWidth, Je = (e, t) => {
+		qe && C[e]?.push(t);
 	}, Ye = (e) => G(e, 0).slice(0, -1);
 	p.forEach((a, s) => {
 		t.signal?.throwIfAborted(), t.progress?.(s + 1, Ke);
-		let c = We(s), l = S && a.level > 0 ? ` outlineLevel="${a.level}"` : "", u = [];
+		let c = We(s), l = ne && a.level > 0 ? ` outlineLevel="${a.level}"` : "", u = [];
 		f.forEach((l, d) => {
 			let f = G(d, c);
 			if (a.kind === "leaf" && a.row !== void 0) {
 				try {
-					let r = a.row, p = ne({
+					let n = a.row, p = te({
 						column: l,
-						row: r,
-						value: e.getCellValue(r, l.id),
+						row: n,
+						value: e.getCellValue(n, l.id),
 						format: "xlsx"
 					}, t.valueMode ?? "raw"), m = t.exportCellStyle?.({
-						row: r,
+						row: n,
 						column: l,
 						value: p
 					});
-					typeof p != "number" && (Se[d] = !1);
-					let h = V.get(d);
-					if (h && !h.has(K(p)) && Te.add(c), l.exportLink) {
-						let e = Xe(l.exportLink, r, p, f);
+					typeof p != "number" && (H[d] = !1);
+					let h = Ce.get(d);
+					if (h && !h.has(Ae(p)) && we.add(c), l.exportLink) {
+						let e = Xe(l.exportLink, n, p, f);
 						e !== void 0 && (p = e, m = {
 							...m,
 							font: {
@@ -1060,32 +1033,32 @@ function Me(e, t, r, i, a, o) {
 							}
 						});
 					}
-					if (k && (m = {
+					if (A && (m = {
 						...m,
-						protection: { locked: !he(r, l.id) }
-					}), A && A.include !== !1 && A.getNote) {
-						let e = A.getNote({
-							row: r,
+						protection: { locked: !me(n, l.id) }
+					}), j && j.include !== !1 && j.getNote) {
+						let e = j.getNote({
+							row: n,
 							column: l,
 							rowIndex: s,
 							value: p
 						});
 						if (e) {
 							let t = typeof e == "string" ? e : e.text;
-							t.trim() && z.push({
+							t.trim() && B.push({
 								ref: f,
 								text: t,
-								author: A.hideAuthor ? "" : (typeof e == "string" ? void 0 : e.author) ?? A.author ?? "Author",
+								author: j.hideAuthor ? "" : (typeof e == "string" ? void 0 : e.author) ?? j.author ?? "Author",
 								row: c - 1,
 								column: d
 							});
 						}
 					}
 					if (l.exportImage) {
-						let e = le(l.exportImage.src(r), l.exportImage);
+						let e = se(l.exportImage.src(n), l.exportImage);
 						if (e) {
-							let t = `${n(e.data)}:${e.data.length}`, i = Le.get(t);
-							i || (i = `xl/media/image${++o.mediaCount}.${e.type}`, Le.set(t, i), M[i] = e.data, Ie.push({
+							let t = `${r(e.data)}:${e.data.length}`, i = Le.get(t);
+							i || (i = `xl/media/image${++o.mediaCount}.${e.type}`, Le.set(t, i), N[i] = e.data, Ie.push({
 								relId: `rId${Ie.length + 1}`,
 								path: i
 							})), Fe.push({
@@ -1094,19 +1067,19 @@ function Me(e, t, r, i, a, o) {
 								width: e.width,
 								height: e.height,
 								relId: Ie.find((e) => e.path === i).relId,
-								alt: l.exportImage.alt?.(r) ?? l.header ?? l.id
+								alt: l.exportImage.alt?.(n) ?? l.header ?? l.id
 							}), Re.set(c, Math.max(Re.get(c) ?? 0, e.height * .75 + 2)), ze[d] = Math.max(ze[d] ?? 0, e.width), u.push(`<c r="${f}"/>`);
 							return;
 						}
-						l.exportImage.src(r) && i("image-failed", l.id), p = l.exportImage.src(r) ? "[image]" : "";
+						l.exportImage.src(n) && i("image-failed", l.id), p = l.exportImage.src(n) ? "[image]" : "";
 					}
-					Je(d, K(p)), u.push(Ae(f, p, l, t, (e) => i(e, l.id), r, (e) => Ue(l, m, e)));
+					Je(d, Ae(p)), u.push(ke(f, p, l, t, (e) => i(e, l.id), n, (e) => Ue(l, m, e)));
 				} catch (e) {
-					r(l.id, e), u.push(`<c r="${f}"/>`);
+					n(l.id, e), u.push(`<c r="${f}"/>`);
 				}
 				return;
 			}
-			let p = x.resolve(C);
+			let p = S.resolve(w);
 			if (d === 0 && a.label !== void 0) {
 				Je(d, a.label), u.push(`<c r="${f}" s="${p}" t="inlineStr"><is><t xml:space="preserve">${W(a.label)}</t></is></c>`);
 				return;
@@ -1116,34 +1089,34 @@ function Me(e, t, r, i, a, o) {
 				u.push(`<c r="${f}"${p ? ` s="${p}"` : ""}/>`);
 				return;
 			}
-			let h = x.resolve({
-				...C,
+			let h = S.resolve({
+				...w,
 				...l.exportNumberFormat !== void 0 && { numberFormat: l.exportNumberFormat },
-				...k && { protection: {
+				...A && { protection: {
 					locked: !0,
-					...k.hideFormulas && t.xlsx?.totalsAsFormulas && { hidden: !0 }
+					...A.hideFormulas && t.xlsx?.totalsAsFormulas && { hidden: !0 }
 				} }
 			});
-			Je(d, K(m.value)), u.push(Ze(f, h, m, l, a, d));
+			Je(d, Ae(m.value)), u.push(Ze(f, h, m, l, a, d));
 		});
-		let d = Re.get(c), p = U[s];
-		if (p && H?.mode === "sheets" && u.length) {
-			let e = Ce(`${H.sheetPrefix ?? "Detail"} ${p.title ?? c}`, o.sheetNames);
+		let d = Re.get(c), p = K[s];
+		if (p && U?.mode === "sheets" && u.length) {
+			let e = xe(`${U.sheetPrefix ?? "Detail"} ${p.title ?? c}`, o.sheetNames);
 			o.extraSheets.push({
 				name: e.name,
 				rows: [...p.headers ? [p.headers] : [], ...p.rows],
 				position: "after"
-			}), Be.push(`<hyperlink ref="A${c}" location="'${e.name.replaceAll("'", "''")}'!A1" display="${L(e.name)}"/>`);
+			}), Be.push(`<hyperlink ref="A${c}" location="'${e.name.replaceAll("'", "''")}'!A1" display="${R(e.name)}"/>`);
 		}
-		if (Ge.push(`<row r="${c}"${l}${Te.has(c) ? " hidden=\"1\"" : ""}${d ? ` ht="${d}" customHeight="1"` : ""}>${u.join("")}</row>`), p && q) {
+		if (Ge.push(`<row r="${c}"${l}${we.has(c) ? " hidden=\"1\"" : ""}${d ? ` ht="${d}" customHeight="1"` : ""}>${u.join("")}</row>`), p && q) {
 			let e = c + 1, t = (t, n) => {
-				let r = n ? x.resolve(C) : 0, i = t.map((t, n) => {
+				let r = n ? S.resolve(w) : 0, i = t.map((t, n) => {
 					let i = G(n + 1, e);
 					if (t == null || t === "") return "";
 					if (typeof t == "number" && Number.isFinite(t)) return `<c r="${i}"${r ? ` s="${r}"` : ""}><v>${t}</v></c>`;
 					if (typeof t == "boolean") return `<c r="${i}" t="b"><v>${Number(t)}</v></c>`;
 					let a = t instanceof Date ? t.toISOString() : typeof t == "string" ? t : JSON.stringify(t);
-					return `<c r="${i}"${r ? ` s="${r}"` : ""} t="inlineStr"><is><t xml:space="preserve">${L(a)}</t></is></c>`;
+					return `<c r="${i}"${r ? ` s="${r}"` : ""} t="inlineStr"><is><t xml:space="preserve">${R(a)}</t></is></c>`;
 				});
 				Ge.push(`<row r="${e}" outlineLevel="1">${i.join("")}</row>`), e++;
 			};
@@ -1154,18 +1127,18 @@ function Me(e, t, r, i, a, o) {
 	function Xe(e, n, r, a) {
 		let o = e.href(n);
 		if (o === void 0 || o === "") return;
-		let s = t.xlsx?.linkBase, c = se(o, s ?? "", { allowRelative: s !== void 0 });
+		let s = t.xlsx?.linkBase, c = ae(o, s ?? "", { allowRelative: s !== void 0 });
 		if (!c.allowed || c.url.href.length > 2083) {
 			i("link-blocked");
 			return;
 		}
-		let l = P();
-		return j.push({
+		let l = I();
+		return M.push({
 			id: l,
 			type: `${F}/hyperlink`,
 			target: c.url.href,
 			external: !0
-		}), B.push(`<hyperlink ref="${a}" r:id="${l}"/>`), e.text?.(n) ?? K(r);
+		}), V.push(`<hyperlink ref="${a}" r:id="${l}"/>`), e.text?.(n) ?? Ae(r);
 	}
 	function Ze(e, n, r, a, o, s) {
 		let c = `<c r="${e}" s="${n}"`, l = r.value, u = typeof l == "number" && Number.isFinite(l) ? `<v>${l}</v>` : "", d = () => typeof l == "number" && Number.isFinite(l) ? `${c}><v>${l}</v></c>` : typeof l == "string" ? `${c} t="inlineStr"><is><t xml:space="preserve">${W(l)}</t></is></c>` : typeof l == "boolean" ? `${c} t="b"><v>${Number(l)}</v></c>` : `${c}/>`;
@@ -1189,8 +1162,8 @@ function Me(e, t, r, i, a, o) {
 		let _ = je[r.aggregate];
 		return `${c}><f>${o.nested ? `SUBTOTAL(${_.subtotal},${g})` : `${_.plain}(${g})`}</f>${u}</c>`;
 	}
-	let Qe = g ? g.rows.map((e) => [...e]) : [], $e = g?.merges ?? [], X = D !== void 0;
-	X && d !== void 0 && (X = !1, i("table-grouped")), X && q && U.some(Boolean) && (X = !1, i("table-grouped")), X && (!g || p.length === 0) && (X = !1, i("table-empty"));
+	let Qe = g ? g.rows.map((e) => [...e]) : [], $e = g?.merges ?? [], X = k !== void 0;
+	X && d !== void 0 && (X = !1, i("table-grouped")), X && q && K.some(Boolean) && (X = !1, i("table-grouped")), X && (!g || p.length === 0) && (X = !1, i("table-empty"));
 	let et = [];
 	if (X && g) {
 		let e = Qe[Qe.length - 1] ?? [], t = /* @__PURE__ */ new Set();
@@ -1201,109 +1174,109 @@ function Me(e, t, r, i, a, o) {
 		}), g.merges.length && (i("table-merge"), $e = []);
 	}
 	if (g) {
-		let e = t.xlsx?.headerStyle, n = typeof e == "string" ? de[e] : e, r = x.resolve(n), a = Qe.map((e, n) => {
+		let e = t.xlsx?.headerStyle, n = typeof e == "string" ? le[e] : e, r = S.resolve(n), a = Qe.map((e, n) => {
 			let a = e.map((e, a) => {
-				let o = G(a, n + 1 + T);
-				return e === "" ? `<c r="${o}"${r ? ` s="${r}"` : ""}/>` : ((n === Qe.length - 1 || g.mode !== "merge") && Je(a, e), Ae(o, e, void 0, t, (e) => i(e, f[a]?.id), void 0, () => r));
+				let o = G(a, n + 1 + D);
+				return e === "" ? `<c r="${o}"${r ? ` s="${r}"` : ""}/>` : ((n === Qe.length - 1 || g.mode !== "merge") && Je(a, e), ke(o, e, void 0, t, (e) => i(e, f[a]?.id), void 0, () => r));
 			});
-			return `<row r="${n + 1 + T}">${a.join("")}</row>`;
+			return `<row r="${n + 1 + D}">${a.join("")}</row>`;
 		});
 		Ge.unshift(...a);
 	}
 	let tt = f.map((e, t) => {
 		if (e.exportWidth !== void 0 && e.exportWidth > 0) return Math.min(255, e.exportWidth);
 		if (ze[t]) return Math.round((ze[t] / 7 + 1) * 100) / 100;
-		if (qe) return pe(re[t] ?? [], typeof qe == "object" ? qe : {});
-	}), nt = tt.some((e) => e !== void 0) ? `<cols>${tt.map((e, t) => e === void 0 ? "" : `<col min="${t + 1}" max="${t + 1}" width="${e}" customWidth="1"/>`).join("")}</cols>` : "", rt = t.xlsx?.freezeHeader && _ > 0 ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${T + _}" topLeftCell="A${T + _ + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${T + _ + 1}" sqref="A${T + _ + 1}"/></sheetView></sheetViews>` : "", it = Math.max(S ? Math.max(0, ...p.map((e) => e.level)) : 0, q && U.some(Boolean) ? 1 : 0), at = it > 0 ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${it}"/>` : "", ot = it > 0 ? "<sheetPr><outlinePr summaryBelow=\"1\"/></sheetPr>" : "", st = $e.map((e) => `<mergeCell ref="${G(e.firstColumn, e.firstRow + 1 + T)}:${G(e.lastColumn, e.lastRow + 1 + T)}"/>`), ct = [], lt = (e, t) => {
-		let n = x.resolve({
+		if (qe) return fe(C[t] ?? [], typeof qe == "object" ? qe : {});
+	}), nt = tt.some((e) => e !== void 0) ? `<cols>${tt.map((e, t) => e === void 0 ? "" : `<col min="${t + 1}" max="${t + 1}" width="${e}" customWidth="1"/>`).join("")}</cols>` : "", rt = t.xlsx?.freezeHeader && v > 0 ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${D + v}" topLeftCell="A${D + v + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${D + v + 1}" sqref="A${D + v + 1}"/></sheetView></sheetViews>` : "", it = Math.max(ne ? Math.max(0, ...p.map((e) => e.level)) : 0, q && K.some(Boolean) ? 1 : 0), at = it > 0 ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${it}"/>` : "", ot = it > 0 ? "<sheetPr><outlinePr summaryBelow=\"1\"/></sheetPr>" : "", st = $e.map((e) => `<mergeCell ref="${G(e.firstColumn, e.firstRow + 1 + D)}:${G(e.lastColumn, e.lastRow + 1 + D)}"/>`), ct = [], lt = (e, t) => {
+		let n = S.resolve({
 			alignment: {
 				wrapText: !0,
 				vertical: "top"
 			},
 			...t.style
 		});
-		return w?.mergeAcross !== !1 && f.length > 1 && ct.push(`<mergeCell ref="A${e}:${Y}${e}"/>`), `<row r="${e}"><c r="A${e}"${n ? ` s="${n}"` : ""} t="inlineStr"><is><t xml:space="preserve">${L(t.text)}</t></is></c></row>`;
-	}, ut = oe.map((e, t) => lt(t + 1, e)), dt = X && D?.totalsRow === !0, Z = J + 1, ft = "";
+		return T?.mergeAcross !== !1 && f.length > 1 && ct.push(`<mergeCell ref="A${e}:${Y}${e}"/>`), `<row r="${e}"><c r="A${e}"${n ? ` s="${n}"` : ""} t="inlineStr"><is><t xml:space="preserve">${R(t.text)}</t></is></c></row>`;
+	}, ut = E.map((e, t) => lt(t + 1, e)), dt = X && k?.totalsRow === !0, Z = J + 1, ft = "";
 	if (dt) {
-		let e = x.resolve({
-			...C,
-			...k && { protection: { locked: !0 } }
+		let e = S.resolve({
+			...w,
+			...A && { protection: { locked: !0 } }
 		}), t = f.map((t, n) => {
 			let r = G(n, Z);
-			return Se[n] ? `<c r="${r}" s="${e}"><f>SUBTOTAL(109,${R(n)}${Pe}:${R(n)}${J})</f></c>` : n === 0 ? `<c r="${r}" s="${e}" t="inlineStr"><is><t>Total</t></is></c>` : `<c r="${r}" s="${e}"/>`;
+			return H[n] ? `<c r="${r}" s="${e}"><f>SUBTOTAL(109,${z(n)}${Pe}:${z(n)}${J})</f></c>` : n === 0 ? `<c r="${r}" s="${e}" t="inlineStr"><is><t>Total</t></is></c>` : `<c r="${r}" s="${e}"/>`;
 		});
 		ft = `<row r="${Z}">${t.join("")}</row>`, Z++;
 	}
-	let pt = ce.map((e) => lt(Z++, e));
+	let pt = oe.map((e) => lt(Z++, e));
 	He("afterRows");
-	let mt = Ee.map((e) => {
+	let mt = Oe.map((e) => {
 		let t = Z++;
 		return `<row r="${t}">${e.map((e, n) => {
 			let r = G(n, t);
-			return e == null || e === "" ? "" : typeof e == "number" && Number.isFinite(e) ? `<c r="${r}"><v>${e}</v></c>` : typeof e == "boolean" ? `<c r="${r}" t="b"><v>${Number(e)}</v></c>` : `<c r="${r}" t="inlineStr"><is><t xml:space="preserve">${L(e instanceof Date ? e.toISOString() : typeof e == "string" ? e : JSON.stringify(e))}</t></is></c>`;
+			return e == null || e === "" ? "" : typeof e == "number" && Number.isFinite(e) ? `<c r="${r}"><v>${e}</v></c>` : typeof e == "boolean" ? `<c r="${r}" t="b"><v>${Number(e)}</v></c>` : `<c r="${r}" t="inlineStr"><is><t xml:space="preserve">${R(e instanceof Date ? e.toISOString() : typeof e == "string" ? e : JSON.stringify(e))}</t></is></c>`;
 		}).join("")}</row>`;
-	}), ht = [...st, ...ct], gt = ht.length ? `<mergeCells count="${ht.length}">${ht.join("")}</mergeCells>` : "", Q = T + _, _t = dt ? J + 1 : J, vt, $ = "", yt = k ? _e(k) : "", bt = "";
+	}), ht = [...st, ...ct], gt = ht.length ? `<mergeCells count="${ht.length}">${ht.join("")}</mergeCells>` : "", Q = D + v, _t = dt ? J + 1 : J, vt, $ = "", yt = A ? ge(A) : "", bt = "";
 	if (X && g) {
-		let e = ++o.tableCount, t = ve(D?.name, `Table${e}`), n = t;
+		let e = ++o.tableCount, t = _e(k?.name, `Table${e}`), n = t;
 		for (let e = 2; o.tableNames.has(n.toLowerCase()); e++) n = `${t}_${e}`;
-		n !== D?.name && i("table-name"), o.tableNames.add(n.toLowerCase());
-		let r = P();
-		j.push({
+		n !== k?.name && i("table-name"), o.tableNames.add(n.toLowerCase());
+		let r = I();
+		M.push({
 			id: r,
 			type: `${F}/table`,
 			target: `../tables/table${e}.xml`
-		}), M[`xl/tables/table${e}.xml`] = ye({
+		}), N[`xl/tables/table${e}.xml`] = ve({
 			id: e,
 			name: n,
 			ref: `A${Q}:${Y}${_t}`,
 			filterRef: `A${Q}:${Y}${J}`,
 			headers: et,
-			totals: dt ? Se : void 0,
-			options: D ?? {}
-		}), N.push([`xl/tables/table${e}.xml`, `${I}.table+xml`]), $ += `<tableParts count="1"><tablePart r:id="${r}"/></tableParts>`;
-	} else if (fe && _ > 0) {
+			totals: dt ? H : void 0,
+			options: k ?? {}
+		}), P.push([`xl/tables/table${e}.xml`, `${L}.table+xml`]), $ += `<tableParts count="1"><tablePart r:id="${r}"/></tableParts>`;
+	} else if (de && v > 0) {
 		let e = `A${Q}:${Y}${Math.max(Q, J)}`;
-		vt = `$A$${Q}:$${Y}$${Math.max(Q, J)}`, bt = `<autoFilter ref="${e}">${[...V].map(([e, t]) => `<filterColumn colId="${e}"><filters>${[...t].map((e) => `<filter val="${L(e)}"/>`).join("")}</filters></filterColumn>`).join("")}</autoFilter>`;
+		vt = `$A$${Q}:$${Y}$${Math.max(Q, J)}`, bt = `<autoFilter ref="${e}">${[...Ce].map(([e, t]) => `<filterColumn colId="${e}"><filters>${[...t].map((e) => `<filter val="${R(e)}"/>`).join("")}</filters></filterColumn>`).join("")}</autoFilter>`;
 	}
 	if (Fe.length) {
-		let e = ++o.drawingCount, t = P();
-		j.push({
+		let e = ++o.drawingCount, t = I();
+		M.push({
 			id: t,
 			type: `${F}/drawing`,
 			target: `../drawings/drawing${e}.xml`
-		}), M[`xl/drawings/drawing${e}.xml`] = ue(Fe), M[`xl/drawings/_rels/drawing${e}.xml.rels`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${Ie.map((e) => `<Relationship Id="${e.relId}" Type="${F}/image" Target="../media/${e.path.split("/").pop()}"/>`).join("")}</Relationships>`, N.push([`xl/drawings/drawing${e}.xml`, "application/vnd.openxmlformats-officedocument.drawing+xml"]), $ = `<drawing r:id="${t}"/>${$}`;
+		}), N[`xl/drawings/drawing${e}.xml`] = ce(Fe), N[`xl/drawings/_rels/drawing${e}.xml.rels`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${Ie.map((e) => `<Relationship Id="${e.relId}" Type="${F}/image" Target="../media/${e.path.split("/").pop()}"/>`).join("")}</Relationships>`, P.push([`xl/drawings/drawing${e}.xml`, "application/vnd.openxmlformats-officedocument.drawing+xml"]), $ = `<drawing r:id="${t}"/>${$}`;
 	}
-	if (t.xlsx?.pageSetup && ($ = ge(t.xlsx.pageSetup) + $), (B.length || Be.length) && ($ = `<hyperlinks>${[...B, ...Be].join("")}</hyperlinks>${$}`), z.length) {
-		let e = ++o.commentCount, t = P();
-		j.push({
+	if (t.xlsx?.pageSetup && ($ = he(t.xlsx.pageSetup) + $), (V.length || Be.length) && ($ = `<hyperlinks>${[...V, ...Be].join("")}</hyperlinks>${$}`), B.length) {
+		let e = ++o.commentCount, t = I();
+		M.push({
 			id: t,
 			type: `${F}/comments`,
 			target: `../comments${e}.xml`
 		});
-		let n = P();
-		j.push({
+		let n = I();
+		M.push({
 			id: n,
 			type: `${F}/vmlDrawing`,
 			target: `../drawings/vmlDrawing${e}.vml`
-		}), M[`xl/comments${e}.xml`] = be(z), M[`xl/drawings/vmlDrawing${e}.vml`] = xe(b, z), N.push([`xl/comments${e}.xml`, `${I}.comments+xml`]), $ = $.replace(/<tableParts/u, `<legacyDrawing r:id="${n}"/><tableParts`), $.includes("legacyDrawing") || ($ += `<legacyDrawing r:id="${n}"/>`);
+		}), N[`xl/comments${e}.xml`] = ye(B), N[`xl/drawings/vmlDrawing${e}.vml`] = be(x, B), P.push([`xl/comments${e}.xml`, `${L}.comments+xml`]), $ = $.replace(/<tableParts/u, `<legacyDrawing r:id="${n}"/><tableParts`), $.includes("legacyDrawing") || ($ += `<legacyDrawing r:id="${n}"/>`);
 	}
 	return {
-		name: v,
-		sheetXml: `${De}<worksheet xmlns="${Oe}" xmlns:r="${ke}">${ot}${rt}${at}${nt}<sheetData>${[
+		name: y,
+		sheetXml: `${Te}<worksheet xmlns="${Ee}" xmlns:r="${De}">${ot}${rt}${at}${nt}<sheetData>${[
 			...ut,
 			...Ge,
 			...ft ? [ft] : [],
 			...pt,
 			...mt
 		].join("")}</sheetData>${yt}${bt}${gt}${$}</worksheet>`,
-		rels: j,
-		parts: M,
-		overrides: N,
+		rels: M,
+		parts: N,
+		overrides: P,
 		...vt && { filterRange: vt },
-		...t.xlsx?.pageSetup?.repeatHeaderRows && _ > 0 && { printTitles: "$" + String(T + 1) + ":$" + String(Q) }
+		...t.xlsx?.pageSetup?.repeatHeaderRows && v > 0 && { printTitles: "$" + String(D + 1) + ":$" + String(Q) }
 	};
 }
-function Ne(e) {
+function Me(e) {
 	if (typeof document > "u") return;
 	let t = URL.createObjectURL(new Blob([e.bytes], { type: `${U}.sheet` })), n = document.createElement("a");
 	n.href = t, n.download = e.fileName;
@@ -1313,4 +1286,4 @@ function Ne(e) {
 		setTimeout(() => URL.revokeObjectURL(t), 0);
 	}
 }
-export { o as A, d as C, u as D, f as E, c as O, h as S, m as T, ne as _, U as a, y as b, Oe as c, De as d, M as f, ie as g, ae as h, W as i, i as j, a as k, Ae as l, re as m, q as n, H as o, C as p, Ne as r, ke as s, G as t, Ee as u, te as v, p as w, ee as x, S as y };
+export { a as A, u as C, l as D, d as E, s as O, m as S, p as T, te as _, U as a, y as b, Ee as c, Te as d, M as f, re as g, w as h, W as i, i as k, ke as l, ne as m, K as n, Oe as o, C as p, Me as r, De as s, G as t, we as u, S as v, f as w, _ as x, ee as y };

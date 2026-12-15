@@ -1,25 +1,35 @@
-import { i as e } from "./warui-tokens.mjs";
-import { c as t, d as n, f as r, m as i, p as a } from "./warui-tooltip-theme.mjs";
-// packages/components/dist/components/tooltip/features/theming.js
-function o(a, o) {
-	let s = {}, c, l, u = r(a.brand);
-	if (a.brand) try {
-		if (!u) throw TypeError("Invalid brand");
-		c = n(u), Object.assign(s, c.tokens);
+import { n as e, t } from "./warui-dropdown-theme.mjs";
+// packages/components/dist/components/dropdown/features/theming.js
+var n = /* @__PURE__ */ new WeakMap();
+function r(r) {
+	let i = n.get(r);
+	i || n.set(r, i = {
+		tokens: [],
+		seen: ""
+	}), i.seen = r.brand;
+	for (let e of i.tokens) r.style.removeProperty(e);
+	if (i.tokens = [], i.result = void 0, i.seen) try {
+		let n = e(i.seen);
+		if (!n) throw TypeError("Invalid brand");
+		let a = t(n);
+		for (let [e, t] of Object.entries(a.tokens)) r.style.setProperty(e, t), i.tokens.push(e);
+		i.result = {
+			ok: a.ok,
+			contrast: a.contrast
+		};
 	} catch (e) {
-		l = e.message;
+		i.result = {
+			ok: !1,
+			contrast: [],
+			error: e.message
+		};
 	}
-	let d = a.colorScale?.length ? a.colorScale : a.palette;
-	if (d) try {
-		Object.assign(s, i(d, o));
-	} catch {}
-	return typeof a.fontScale == "number" && Number.isFinite(a.fontScale) && Object.assign(s, e(a.fontScale)), Object.assign(s, t(a.tokens)), {
-		tokens: s,
-		brand: c,
-		error: l
-	};
 }
-function s(e, t) {
-	return a(e, t);
+function i(e) {
+	return (n.get(e)?.seen ?? "") !== e.brand && r(e), n.get(e)?.result;
 }
-export { o as collect, s as paletteReport };
+function a(n) {
+	let r = e(n.brand);
+	return r ? t(r).css(":root") : "";
+}
+export { r as applyBrand, i as brandReport, a as brandTokensCss };

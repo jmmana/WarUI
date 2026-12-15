@@ -1,15 +1,28 @@
-// packages/components/dist/components/checkbox-group/features/persistence.js
-function e(e) {
-	let t = e;
-	if (t.persistKey && typeof localStorage < "u" && t.value === void 0) try {
-		let e = JSON.parse(localStorage.getItem(t.persistKey) ?? "null");
-		Array.isArray(e) && (t.internalValue = e, t.selectionTouched = !0);
-	} catch {}
+// packages/components/dist/features/shared/persistence.js
+function e(e, t, n) {
+	return `${e}:${t}${n ? `:${n}` : ""}`;
 }
-function t(e) {
-	let t = e;
-	if (t.persistKey && typeof localStorage < "u") try {
-		localStorage.setItem(t.persistKey, JSON.stringify(t.internalValue));
-	} catch {}
+function t(e, t) {
+	try {
+		return e?.getItem(t) ?? null;
+	} catch {
+		return null;
+	}
 }
-export { e as restore, t as save };
+function n(e, t, n) {
+	try {
+		return e ? (n === null ? e.removeItem(t) : e.setItem(t, n), !0) : !1;
+	} catch {
+		return !1;
+	}
+}
+function r(e, n) {
+	let r = t(e, n);
+	if (r === null) return null;
+	try {
+		return JSON.parse(r);
+	} catch {
+		return null;
+	}
+}
+export { n as i, t as n, e as r, r as t };

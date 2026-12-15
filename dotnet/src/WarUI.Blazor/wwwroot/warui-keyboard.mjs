@@ -1,4 +1,4 @@
-import { t as e } from "./warui-panels.mjs";
+import { t as e } from "./warui-panels4.mjs";
 // packages/components/dist/components/password-input/features/keyboard.js
 function t(t) {
 	let n = t;

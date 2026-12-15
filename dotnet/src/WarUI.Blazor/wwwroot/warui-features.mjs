@@ -18,50 +18,57 @@ function f(e, t, n) {
 	let i = n !== void 0 && !Object.is(n, e[t]);
 	r.set(t, i || r.get(t) === !0);
 }
-function p(e, t) {
-	return Object.is(e, t) || Array.isArray(t) && t.length === 0 && Array.isArray(e) && e.length === 0;
+var p = (e) => e?.constructor === Object && !Object.keys(e).length;
+function m(e, t) {
+	return Object.is(e, t) || Array.isArray(t) && t.length === 0 && Array.isArray(e) && e.length === 0 || p(t) && p(e);
 }
-function m(e, t, n, r) {
+function h(e, t, n, r) {
 	let i = e.props;
-	return l(i) ? i.includes(t) && (r || n != null && n !== "" && n !== !1) : Object.hasOwn(i, t) && !p(n, i[t]);
+	return l(i) ? i.includes(t) && (r || n != null && n !== "" && n !== !1) : Object.hasOwn(i, t) && !m(n, i[t]);
 }
-function h(e) {
-	let n = a.get(e);
-	if (!n?.size) return;
-	let o = e;
+function g(e) {
+	let t = a.get(e);
+	if (!t?.size) return;
+	let n = e;
 	for (let a of c(e)) {
 		if (r.has(a) || i.has(a)) continue;
-		let s = !1;
-		for (let [e, t] of n) if (s = m(a, e, o[e], t)) break;
-		if (!s) continue;
-		let c = a.load().then((e) => g(a, e), (n) => t(e.localName, `a feature failed to load: ${String(n)}`)).finally(() => i.delete(a));
-		i.set(a, c);
+		let o = !1;
+		for (let [e, r] of t) if (o = h(a, e, n[e], r)) break;
+		o && v(e, a);
 	}
-	n.clear();
+	t.clear();
 }
-function g(e, t) {
+async function _(e, t) {
+	let a = n(e).features?.[t];
+	if (a) return r.has(a) || await (i.get(a) ?? v(e, a)), r.get(a);
+}
+function v(e, n) {
+	let r = n.load().then((e) => y(n, e), (n) => t(e.localName, `a feature failed to load: ${String(n)}`)).finally(() => i.delete(n));
+	return i.set(n, r), r;
+}
+function y(e, t) {
 	r.set(e, t);
 	for (let t of o) if (c(t).includes(e)) {
-		x(t), t.requestUpdate();
+		w(t), t.requestUpdate();
 		for (let n of u(e)) t.requestUpdate(n, void 0);
 	}
 }
-function _(e, t) {
+function b(e, t) {
 	let i = n(e).features?.[t];
 	return i && r.get(i);
 }
-function v(t, n, r) {
-	let i = _(t, n)?.render;
+function x(t, n, r) {
+	let i = b(t, n)?.render;
 	return i ? i(t, ...r) : e;
 }
-function y(e) {
+function S(e) {
 	let t = c(e).flatMap((e) => i.get(e) ?? []);
 	return t.length ? Promise.all(t) : void 0;
 }
-function b(e, t) {
-	t ? (o.add(e), x(e)) : o.delete(e);
+function C(e, t) {
+	t ? (o.add(e), w(e)) : o.delete(e);
 }
-function x(e) {
+function w(e) {
 	let t = n(e).elementStyles, i = e.renderRoot;
 	for (let [n, a] of s(e)) {
 		let e = r.get(a)?.styles;
@@ -77,4 +84,4 @@ function x(e) {
 		}
 	}
 }
-export { d as a, b as c, f as i, y as n, g as o, h as r, v as s, _ as t };
+export { f as a, x as c, _ as i, C as l, S as n, d as o, g as r, y as s, b as t };

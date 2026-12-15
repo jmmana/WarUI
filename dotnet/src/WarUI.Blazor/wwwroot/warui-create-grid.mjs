@@ -1,6 +1,7 @@
-import { A as e, C as t, D as n, E as r, O as i, S as a, T as o, _ as s, b as c, g as l, h as u, j as d, k as f, n as p, p as m, r as h, v as g, w as _, x as v } from "./warui-xlsx-export.mjs";
-import { t as y } from "./warui-dev.mjs";
-import { t as b } from "./warui-type-inference.mjs";
+import { A as e, C as t, D as n, E as r, O as i, S as a, T as o, _ as s, b as c, g as l, h as u, k as d, n as f, p, r as m, v as h, w as g, x as _ } from "./warui-xlsx-export.mjs";
+import { t as v } from "./warui-dev.mjs";
+import { t as y } from "./warui-type-inference.mjs";
+import { t as b } from "./warui-spreadsheet-formulas.mjs";
 import { a as ee, i as x, o as S } from "./warui-export-output.mjs";
 // packages/core/dist/version.js
 var C = "0.0.0";
@@ -176,7 +177,7 @@ ${e.avoidRowBreaks ? ".wg-print-root tr { break-inside: avoid; page-break-inside
 }
 `;
 }
-function ie(e, t) {
+function j(e, t) {
 	let n = e.createElement("div");
 	n.className = "wg-print-root", n.setAttribute(re, ""), n.dir = t.dir, t.lang && (n.lang = t.lang);
 	let r = e.createElement("table");
@@ -210,7 +211,7 @@ function ie(e, t) {
 	}
 	return r.append(i, s), n.append(r), n;
 }
-function j(e) {
+function M(e) {
 	let t = [];
 	for (let n of e.querySelectorAll("*")) (n.scrollTop || n.scrollLeft) && t.push({
 		element: n,
@@ -219,7 +220,7 @@ function j(e) {
 	});
 	return t;
 }
-async function M(e, t = {}) {
+async function N(e, t = {}) {
 	let n = t.window ?? (typeof window > "u" ? void 0 : window);
 	if (!n) throw Error("print() requires a browser window.");
 	let r = n.document, i = t.scope ?? "visible", a = t.preview === !0, o = e.getRows(i), s = o.length;
@@ -235,12 +236,12 @@ async function M(e, t = {}) {
 		scope: i,
 		rowCount: s,
 		preview: a
-	}, u = r.activeElement, d = j(r), f = n.scrollX, p = n.scrollY, m = ne(r, {
+	}, u = r.activeElement, d = M(r), f = n.scrollX, p = n.scrollY, m = ne(r, {
 		styleInjection: "constructable",
 		...t.cspNonce !== void 0 && { cspNonce: t.cspNonce }
 	}), h, g = A(t);
 	m.replace(g), m.strategy === "external" && (h = r.createElement("style"), h.textContent = g, r.head.append(h)), e.emitBefore(l);
-	let _ = ie(r, c), v = !1, y, b = (() => {
+	let _ = j(r, c), v = !1, y, b = (() => {
 		if (!a) {
 			r.body.append(_);
 			return;
@@ -306,28 +307,28 @@ async function M(e, t = {}) {
 	});
 }
 // packages/core/dist/grid/import-commit.js
-var N = class extends Error {
+var P = class extends Error {
 	code;
 	keys;
 	constructor(e, t, n = []) {
 		super(t), this.code = e, this.keys = n, this.name = "ImportCommitError";
 	}
-}, ae = (e, t) => e instanceof Date && t instanceof Date ? e.getTime() === t.getTime() : Object.is(e, t), oe = (e) => e == null ? "" : typeof e == "string" ? e : e instanceof Date ? String(e.getTime()) : typeof e == "bigint" ? e.toString() : JSON.stringify(e) ?? "";
-function se(e, t = "string") {
+}, ie = (e, t) => e instanceof Date && t instanceof Date ? e.getTime() === t.getTime() : Object.is(e, t), ae = (e) => e == null ? "" : typeof e == "string" ? e : e instanceof Date ? String(e.getTime()) : typeof e == "bigint" ? e.toString() : JSON.stringify(e) ?? "";
+function oe(e, t = "string") {
 	if (typeof t == "function") return t(e);
 	if (t === "strict") return e instanceof Date ? `date:${e.getTime()}` : `${typeof e}:${String(e)}`;
 	if (t === "number") {
-		let t = oe(e).trim(), n = t === "" ? NaN : Number(t);
+		let t = ae(e).trim(), n = t === "" ? NaN : Number(t);
 		return Number.isFinite(n) ? `n:${n}` : `s:${t}`;
 	}
-	return oe(e);
+	return ae(e);
 }
-var P = (e) => e == null || e === "";
-function F(e, t, n) {
+var F = (e) => e == null || e === "";
+function I(e, t, n) {
 	let { mode: r, keyField: i } = n;
-	if (r !== "append" && r !== "replace" && r !== "upsert") throw new N("invalid-mode", `Unknown import mode "${String(r)}".`);
-	if (r === "upsert" && !i) throw new N("missing-key-field", "Upsert requires keyField.");
-	let a = i !== void 0 && i !== "" && r !== "append", o = (e) => e[i], s = (e) => se(o(e), n.keyMatch);
+	if (r !== "append" && r !== "replace" && r !== "upsert") throw new P("invalid-mode", `Unknown import mode "${String(r)}".`);
+	if (r === "upsert" && !i) throw new P("missing-key-field", "Upsert requires keyField.");
+	let a = i !== void 0 && i !== "" && r !== "append", o = (e) => e[i], s = (e) => oe(o(e), n.keyMatch);
 	if (!a) {
 		let n = t.map((e) => ({ ...e })), i = r === "replace" ? e.map(({ id: e, row: t }) => ({
 			id: e,
@@ -350,17 +351,17 @@ function F(e, t, n) {
 	}
 	let c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Set(), u = 0;
 	for (let e of t) {
-		if (P(o(e))) {
+		if (F(o(e))) {
 			u++;
 			continue;
 		}
 		let t = s(e);
 		c.has(t) && l.add(String(o(e))), c.set(t, (c.get(t) ?? 0) + 1);
 	}
-	if (l.size) throw new N("duplicate-keys", `The file has duplicate values in "${i}": ${[...l].join(", ")}.`, [...l]);
-	if (u) throw new N("missing-keys", `${u} row${u === 1 ? " has" : "s have"} no value in "${i}".`);
+	if (l.size) throw new P("duplicate-keys", `The file has duplicate values in "${i}": ${[...l].join(", ")}.`, [...l]);
+	if (u) throw new P("missing-keys", `${u} row${u === 1 ? " has" : "s have"} no value in "${i}".`);
 	let d = /* @__PURE__ */ new Map();
-	for (let t of e) !P(o(t.row)) && !d.has(s(t.row)) && d.set(s(t.row), t);
+	for (let t of e) !F(o(t.row)) && !d.has(s(t.row)) && d.set(s(t.row), t);
 	let f = n.upsertFields ? new Set(n.upsertFields) : void 0, p = /* @__PURE__ */ new Map(), m = [], h = [], g = [], _ = /* @__PURE__ */ new Set();
 	for (let e of t) {
 		let t = d.get(s(e));
@@ -370,7 +371,7 @@ function F(e, t, n) {
 		}
 		_.add(t.id);
 		let n = Object.entries(e).filter(([e]) => !f || f.has(e));
-		if (!n.some(([e, n]) => !ae(t.row[e], n))) {
+		if (!n.some(([e, n]) => !ie(t.row[e], n))) {
 			h.push(t.id);
 			continue;
 		}
@@ -403,12 +404,12 @@ function F(e, t, n) {
 		nextRows: [...b, ...g]
 	};
 }
-var I = (e, t) => {
+var L = (e, t) => {
 	let n = e, r = t, i = /* @__PURE__ */ new Set([...Object.keys(n), ...Object.keys(r)]);
-	for (let e of i) if (!ae(n[e], r[e])) return !1;
+	for (let e of i) if (!ie(n[e], r[e])) return !1;
 	return !0;
 };
-function ce(e) {
+function se(e) {
 	let t, n = (e, t) => {
 		let n = e.updated.map((e) => e.id), r = e.deleted.map((e) => e.id), { mode: i, ...a } = e.counts;
 		return {
@@ -439,7 +440,7 @@ function ce(e) {
 				available: !1,
 				reason: `Row "${e}" was removed after the import, so it cannot be undone.`
 			};
-			if (!I(t, r)) return {
+			if (!L(t, r)) return {
 				available: !1,
 				reason: `Row "${e}" was edited after the import, so it cannot be undone.`
 			};
@@ -452,11 +453,11 @@ function ce(e) {
 	};
 	return {
 		preview(t, r) {
-			let i = F(e.rows(), t, r);
+			let i = I(e.rows(), t, r);
 			return n(i, i.inserted.map((e, t) => `new:${t}`));
 		},
 		commit(r, i) {
-			let a = e.rows(), o = F(a, r, i);
+			let a = e.rows(), o = I(a, r, i);
 			if (e.isRemote()) {
 				let t = n(o, []);
 				return e.onBatchChange?.({
@@ -523,13 +524,13 @@ function ce(e) {
 	};
 }
 // packages/core/dist/grid/dropped-features.js
-var L = class extends Error {
+var R = class extends Error {
 	report;
 	constructor(e) {
 		super(`${e.operation} aborted: ${e.summary}`), this.report = e, this.name = "DroppedFeaturesError";
 	}
 };
-function le(e, t, n = {}) {
+function ce(e, t, n = {}) {
 	let r = /* @__PURE__ */ new Map();
 	for (let e of t) {
 		let t = r.get(e.feature) ?? [];
@@ -545,22 +546,22 @@ function le(e, t, n = {}) {
 		groups: i,
 		total: t.length,
 		summary: a
-	}, s = typeof n.warn == "function" ? n.warn : n.warn ?? y() ? (e) => console.warn(e) : void 0;
+	}, s = typeof n.warn == "function" ? n.warn : n.warn ?? v() ? (e) => console.warn(e) : void 0;
 	if (s && t.length) {
 		if (t.length > 20) for (let t of i) s(`[warui grid] ${e}: ${t.count} ${t.feature} not carried over (${t.locations.slice(0, 3).join(", ")}${t.locations.length > 3 ? ", ..." : ""}).`);
 		else for (let n of t) s(`[warui grid] ${e}: ${n.feature} at ${n.location} not carried over: ${n.reason}`);
 	}
-	if (n.failOnDrop && t.length) throw new L(o);
+	if (n.failOnDrop && t.length) throw new R(o);
 	return o;
 }
 // packages/core/dist/grid/server-export.js
-var R = class extends Error {
+var z = class extends Error {
 	status;
 	constructor(e, t) {
 		super(e), this.status = t, this.name = "ServerExportError";
 	}
 };
-function ue(e, t = {}) {
+function le(e, t = {}) {
 	let n = t.mode ?? "rows", r = e.getVisibleRows(), i = t.maxRows ?? 1e5;
 	if (n === "rows" && r.length > i) throw RangeError(`Too many rows to send (${r.length} > ${i}); use mode "query" or raise maxRows.`);
 	return {
@@ -581,7 +582,7 @@ function ue(e, t = {}) {
 		rowCount: r.length
 	};
 }
-function z(e, t) {
+function B(e, t) {
 	let n = e.headers.get("content-disposition") ?? "", r = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/iu.exec(n);
 	if (!r?.[1]) return t;
 	try {
@@ -590,7 +591,7 @@ function z(e, t) {
 		return r[1];
 	}
 }
-async function de(e, t, n = {}) {
+async function ue(e, t, n = {}) {
 	let r = t.fetch ?? globalThis.fetch;
 	n.start?.({
 		url: t.url,
@@ -612,9 +613,9 @@ async function de(e, t, n = {}) {
 			}),
 			...t.signal && { signal: t.signal }
 		});
-		if (!i.ok) throw new R(`The export server answered ${i.status} ${i.statusText}`.trim(), i.status);
-		let a = await i.blob(), o = t.fileName ?? z(i, `export.${t.format}`);
-		return (t.deliver ?? B)(a, o), n.end?.({
+		if (!i.ok) throw new z(`The export server answered ${i.status} ${i.statusText}`.trim(), i.status);
+		let a = await i.blob(), o = t.fileName ?? B(i, `export.${t.format}`);
+		return (t.deliver ?? V)(a, o), n.end?.({
 			url: t.url,
 			format: t.format,
 			ok: !0,
@@ -626,7 +627,7 @@ async function de(e, t, n = {}) {
 			status: i.status
 		};
 	} catch (e) {
-		let r = e instanceof R ? e : new R(e instanceof Error ? e.message : "The export request failed.");
+		let r = e instanceof z ? e : new z(e instanceof Error ? e.message : "The export request failed.");
 		throw n.end?.({
 			url: t.url,
 			format: t.format,
@@ -635,7 +636,7 @@ async function de(e, t, n = {}) {
 		}), r;
 	}
 }
-function B(e, t) {
+function V(e, t) {
 	if (typeof document > "u") return;
 	let n = URL.createObjectURL(e), r = document.createElement("a");
 	r.href = n, r.download = t, r.rel = "noopener";
@@ -646,7 +647,7 @@ function B(e, t) {
 	}
 }
 // packages/core/dist/grid/features.js
-function fe(e, t) {
+function de(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	return {
 		register: (r) => {
@@ -685,16 +686,16 @@ function fe(e, t) {
 	};
 }
 // packages/core/dist/grid/state-atoms.js
-var pe = (e, t) => Object.is(e, t) || JSON.stringify(e) === JSON.stringify(t), me = "data-war-grid-instance", he = (e) => {
+var fe = (e, t) => Object.is(e, t) || JSON.stringify(e) === JSON.stringify(t), pe = "data-war-grid-instance", me = (e) => {
 	let t = e.composedPath?.() ?? [];
 	for (let e of t) {
-		let t = e?.getAttribute?.(me);
+		let t = e?.getAttribute?.(pe);
 		if (t) return t;
 	}
 };
-function ge(e, t, n = {}) {
+function he(e, t, n = {}) {
 	let r, i = [], a, o = !1, s = (t) => {
-		let n = he(t);
+		let n = me(t);
 		return n === void 0 || n === e.getInstanceId();
 	}, c = (t, r) => {
 		let i = e.getFocusedCell() ?? e.focusGrid();
@@ -752,13 +753,13 @@ function ge(e, t, n = {}) {
 	};
 }
 // packages/core/dist/grid/dev-diagnostics.js
-var _e = "wargrid:", ve = (e) => Object.values(e), ye = (e, t) => {
+var ge = "wargrid:", _e = (e) => Object.values(e), ve = (e, t) => {
 	let n = Object.values(t);
 	if (e.length !== n.length) return !1;
 	for (let t = 0; t < e.length; t++) if (!Object.is(e[t], n[t])) return !1;
 	return !0;
 };
-function be(e = {}) {
+function ye(e = {}) {
 	let t = e.enabled === !0, n = e.performance === null ? void 0 : e.performance ?? (typeof performance > "u" ? void 0 : performance), r = e.now ?? (() => n?.now ? n.now() : Date.now()), i = e.maxViolations ?? 100, a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Set(), s = [], c = {
 		count: 0,
 		lastMs: 0,
@@ -792,7 +793,7 @@ function be(e = {}) {
 			max: 0
 		};
 		if (c.count++, c.total += s, c.last = s, c.max = Math.max(c.max, s), a.set(e, c), n) {
-			let t = `${_e}${e}`;
+			let t = `${ge}${e}`;
 			try {
 				n.mark(t), o.add(t);
 			} catch {}
@@ -845,18 +846,18 @@ function be(e = {}) {
 			t && e > 1 && p("multiple-tab-stops", `The grid has ${e} tab stops; exactly one is expected.`);
 		},
 		snapshotRows(e, n) {
-			if (t) for (let t of e) f.has(t) || f.set(t, ve(t));
+			if (t) for (let t of e) f.has(t) || f.set(t, _e(t));
 		},
 		verifyRows(e, n) {
 			if (t) for (let t of e) {
 				let e = f.get(t);
-				e === void 0 ? f.set(t, ve(t)) : ye(e, t) || (f.set(t, ve(t)), p("row-mutated", "A user row object was mutated in place.", { rowId: n(t) }));
+				e === void 0 ? f.set(t, _e(t)) : ve(e, t) || (f.set(t, _e(t)), p("row-mutated", "A user row object was mutated in place.", { rowId: n(t) }));
 			}
 		},
 		checkGetter(e, n, r) {
 			if (!t) return r();
-			let i = ve(n), a = r();
-			return ye(i, n) || p("getter-mutated-row", `valueGetter of column "${e}" mutated row data.`, { columnId: e }), a;
+			let i = _e(n), a = r();
+			return ve(i, n) || p("getter-mutated-row", `valueGetter of column "${e}" mutated row data.`, { columnId: e }), a;
 		},
 		attribute(e, n) {
 			if (!t) return n();
@@ -891,7 +892,7 @@ function be(e = {}) {
 	};
 }
 // packages/core/dist/grid/grid-environment.js
-function xe(e = {}) {
+function be(e = {}) {
 	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Map(), a = 0, o = e.server ?? (typeof document > "u" || typeof window > "u"), s = e.onWarning ?? ((e) => console.warn(e));
 	return {
 		isServer: () => o,
@@ -946,37 +947,37 @@ function xe(e = {}) {
 		}
 	};
 }
-var Se;
-function V() {
-	return Se ??= xe();
+var xe;
+function H() {
+	return xe ??= be();
 }
 // packages/core/dist/grid/html-export.js
-var Ce = (e) => (e ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;"), we = ":root{color-scheme:light dark}body{font:14px/1.4 system-ui,sans-serif;margin:16px;color:CanvasText;background:Canvas}table{border-collapse:collapse;inline-size:100%}caption{text-align:start;font-weight:650;padding:8px 0}th,td{border:1px solid color-mix(in srgb,CanvasText 22%,transparent);padding:4px 8px;text-align:start;vertical-align:top}th{background:color-mix(in srgb,CanvasText 8%,Canvas);font-weight:650}td.end{text-align:end;font-variant-numeric:tabular-nums}tbody tr:nth-child(even){background:color-mix(in srgb,CanvasText 4%,Canvas)}tr.group th,tr.group td,tr.subtotal td,tr.total td{font-weight:650;background:color-mix(in srgb,CanvasText 10%,Canvas)}";
-function Te(e, t, n = {}) {
+var Se = (e) => (e ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;"), Ce = ":root{color-scheme:light dark}body{font:14px/1.4 system-ui,sans-serif;margin:16px;color:CanvasText;background:Canvas}table{border-collapse:collapse;inline-size:100%}caption{text-align:start;font-weight:650;padding:8px 0}th,td{border:1px solid color-mix(in srgb,CanvasText 22%,transparent);padding:4px 8px;text-align:start;vertical-align:top}th{background:color-mix(in srgb,CanvasText 8%,Canvas);font-weight:650}td.end{text-align:end;font-variant-numeric:tabular-nums}tbody tr:nth-child(even){background:color-mix(in srgb,CanvasText 4%,Canvas)}tr.group th,tr.group td,tr.subtotal td,tr.total td{font-weight:650;background:color-mix(in srgb,CanvasText 10%,Canvas)}";
+function we(e, t, n = {}) {
 	let { columns: r, header: i } = e, a = n.title ?? e.title, o = [], s = i?.rows ?? [r.map((e) => e.label)], c = i?.merges ?? [], l = /* @__PURE__ */ new Set();
 	for (let e of c) for (let t = e.firstRow; t <= e.lastRow; t++) for (let n = e.firstColumn; n <= e.lastColumn; n++) (t !== e.firstRow || n !== e.firstColumn) && l.add(`${t}:${n}`);
 	s.forEach((e, t) => {
 		let n = e.flatMap((e, n) => {
 			if (l.has(`${t}:${n}`)) return [];
 			let r = c.find((e) => e.firstRow === t && e.firstColumn === n), i = r ? r.lastColumn - r.firstColumn + 1 : 1, a = r ? r.lastRow - r.firstRow + 1 : 1;
-			return [`<th scope="${t + a - 1 == s.length - 1 && i === 1 ? "col" : "colgroup"}"${i > 1 ? ` colspan="${i}"` : ""}${a > 1 ? ` rowspan="${a}"` : ""}>${Ce(e)}</th>`];
+			return [`<th scope="${t + a - 1 == s.length - 1 && i === 1 ? "col" : "colgroup"}"${i > 1 ? ` colspan="${i}"` : ""}${a > 1 ? ` rowspan="${a}"` : ""}>${Se(e)}</th>`];
 		});
 		o.push(`<tr>${n.join("")}</tr>`);
 	});
 	let u = t.map((e) => {
 		let t = r.map((t, n) => {
-			let r = Ce(e.text[n] ?? ""), i = n === 0 && e.level > 0 ? ` style="padding-inline-start:${8 + e.level * 14}px"` : "", a = t.align === "end" ? " class=\"end\"" : "";
+			let r = Se(e.text[n] ?? ""), i = n === 0 && e.level > 0 ? ` style="padding-inline-start:${8 + e.level * 14}px"` : "", a = t.align === "end" ? " class=\"end\"" : "";
 			return e.kind === "group" && n === 0 ? `<th scope="row"${i}>${r}</th>` : `<td${a}${i}>${r}</td>`;
 		});
 		return `<tr${e.kind === "leaf" ? "" : ` class="${e.kind}"`} data-level="${e.level}">${t.join("")}</tr>`;
 	});
-	return `<table>${a ? `<caption>${Ce(a)}</caption>` : ""}${i !== void 0 || s.length ? `<thead>${o.join("")}</thead>` : ""}<tbody>${u.join("")}</tbody></table>`;
+	return `<table>${a ? `<caption>${Se(a)}</caption>` : ""}${i !== void 0 || s.length ? `<thead>${o.join("")}</thead>` : ""}<tbody>${u.join("")}</tbody></table>`;
 }
-function Ee(e, t, n) {
+function Te(e, t, n) {
 	let r = n.title ?? t.title ?? "Export";
-	return `<!doctype html><html lang="${Ce(n.lang ?? t.locale)}" dir="${t.direction}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${Ce(r)}</title>${n.styled === !1 ? "" : `<style>${we}</style>`}</head><body>${e}</body></html>`;
+	return `<!doctype html><html lang="${Se(n.lang ?? t.locale)}" dir="${t.direction}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${Se(r)}</title>${n.styled === !1 ? "" : `<style>${Ce}</style>`}</head><body>${e}</body></html>`;
 }
-function De() {
+function Ee() {
 	return {
 		id: "html",
 		label: "HTML",
@@ -992,18 +993,18 @@ function De() {
 			e.rows.push(...t);
 		},
 		end: (e, t) => {
-			let n = t.options.html ?? {}, r = Te(t, e.rows, n);
-			return n.fragment ? r : Ee(r, t, n);
+			let n = t.options.html ?? {}, r = we(t, e.rows, n);
+			return n.fragment ? r : Te(r, t, n);
 		}
 	};
 }
 // packages/core/dist/grid/export-adapters.js
-var H = /* @__PURE__ */ new Map(), Oe = /* @__PURE__ */ new WeakSet();
+var De = /* @__PURE__ */ new Map(), Oe = /* @__PURE__ */ new WeakSet();
 function ke() {
-	return [...H.values()];
+	return [...De.values()];
 }
 function Ae(e) {
-	return H.get(e);
+	return De.get(e);
 }
 function je(e) {
 	return Oe.has(e);
@@ -1015,7 +1016,7 @@ function Ne(e) {
 	return e instanceof Date ? Number.isNaN(e.getTime()) ? null : e.toISOString() : typeof e == "number" && !Number.isFinite(e) ? null : e ?? null;
 }
 function U(e) {
-	Oe.add(e), H.set(e.id, e);
+	Oe.add(e), De.set(e.id, e);
 }
 U({
 	id: "csv",
@@ -1069,7 +1070,7 @@ U({
 	end: () => {
 		throw Error("The built-in xlsx adapter is written by the grid. Register your own adapter with { replace: true } to override it.");
 	}
-}), H.set("pdf", Le()), H.set("html", De());
+}), De.set("pdf", Le()), De.set("html", Ee());
 function W(e, t, n) {
 	let r = e.capabilities ?? {}, i = { ...t };
 	!r.groupedHeaders && t.headerGroups?.length && (n("unsupported-header-groups"), i = {
@@ -1090,14 +1091,14 @@ function Pe(e) {
 var Fe = 500;
 async function Ie(e, t, n, r) {
 	if (e.binary && n.output === "string") throw TypeError(`The "string" output is not available for the binary "${e.id}" format. Use "blob", "download" or "callback".`);
-	let o = W(e, n, r), c = e.capabilities ?? {}, { grid: u } = t, f = l(u.getColumns(), o, t.onDuplicate), p = a(o) ? v(u, t.rows, f, o) : void 0, m = p?.columns ?? f, h = p?.records ?? t.rows.map((e) => ({
+	let o = W(e, n, r), c = e.capabilities ?? {}, { grid: u } = t, d = l(u.getColumns(), o, t.onDuplicate), f = a(o) ? _(u, t.rows, d, o) : void 0, p = f?.columns ?? d, m = f?.records ?? t.rows.map((e) => ({
 		kind: "leaf",
 		level: 0,
 		row: e
-	})), _ = g(o, t.gridLocale, r), y = o.valueMode === "formatted", b = (e) => c.sanitizeFormulas ? d(e, o) : e, ee = (e) => e == null ? "" : typeof e == "string" ? e : e instanceof Date ? Number.isNaN(e.getTime()) ? "" : _.formatDate(e) : typeof e == "number" ? _.formatNumber(e) : typeof e == "object" ? JSON.stringify(e) ?? "" : typeof e == "boolean" || typeof e == "bigint" ? String(e) : "", x = (e) => e.replace(/<[^<>]*>/gu, ""), S = h.length, C = m.map(() => []), w = h.map((e, n) => {
+	})), g = h(o, t.gridLocale, r), v = o.valueMode === "formatted", y = (e) => c.sanitizeFormulas ? b(e, o) : e, ee = (e) => e == null ? "" : typeof e == "string" ? e : e instanceof Date ? Number.isNaN(e.getTime()) ? "" : g.formatDate(e) : typeof e == "number" ? g.formatNumber(e) : typeof e == "object" ? JSON.stringify(e) ?? "" : typeof e == "boolean" || typeof e == "bigint" ? String(e) : "", x = (e) => e.replace(/<[^<>]*>/gu, ""), S = m.length, C = p.map(() => []), w = m.map((e, n) => {
 		o.signal?.throwIfAborted();
 		let r = [], i = [];
-		m.forEach((n, a) => {
+		p.forEach((n, a) => {
 			let o = null, c = "";
 			if (e.kind !== "leaf" || e.row === void 0) a === 0 && e.label !== void 0 ? (o = e.label, c = e.label) : (o = e.aggregates?.get(n.id)?.value ?? null, c = ee(o));
 			else {
@@ -1111,13 +1112,13 @@ async function Ie(e, t, n, r) {
 						value: e,
 						format: "csv"
 					};
-					o = s(t, y ? "formatted" : "raw", _), c = x(ee(y ? o : s(t, "formatted", _)));
+					o = s(t, v ? "formatted" : "raw", g), c = x(ee(v ? o : s(t, "formatted", g)));
 				} catch (e) {
 					if (!t.onError) throw e;
 					t.onError(n.id, e);
 				}
 			}
-			r.push(b(o)), i.push(b(c));
+			r.push(y(o)), i.push(y(c));
 		});
 		let a = e.kind === "leaf" && e.row !== void 0 ? t.getRowId?.(e.row, n) : void 0;
 		return {
@@ -1127,7 +1128,7 @@ async function Ie(e, t, n, r) {
 			values: r,
 			text: i
 		};
-	}), T = m.map((e, t) => {
+	}), T = p.map((e, t) => {
 		let n = e.exportType ?? Pe(C[t] ?? []);
 		return {
 			id: e.id,
@@ -1139,13 +1140,13 @@ async function Ie(e, t, n, r) {
 		};
 	}), E = o.includeHeader === !1 ? void 0 : i(T.map(({ id: e, label: t }) => ({
 		id: e,
-		label: String(b(t))
+		label: String(y(t))
 	})), o, c.groupedHeaders === !0), D = o.fileName?.trim() || "export", te = `.${e.extension}`, ne = D.toLowerCase().endsWith(te.toLowerCase()) ? D : D + te, re = typeof o.title == "string" ? o.title : void 0, O = {
 		format: e.id,
 		columns: T,
 		header: E,
-		direction: _.direction,
-		locale: _.locale,
+		direction: g.direction,
+		locale: g.locale,
 		title: re,
 		fileName: ne,
 		rowCount: w.length,
@@ -1159,7 +1160,7 @@ async function Ie(e, t, n, r) {
 		await e.writeRows(k, n, O), o.progress?.(Math.min(S, t + n.length), S);
 	}
 	o.signal?.throwIfAborted();
-	let A = await e.end(k, O), ie = {
+	let A = await e.end(k, O), j = {
 		fileName: ne,
 		rowCount: w.length,
 		mimeType: e.mimeType
@@ -1167,12 +1168,12 @@ async function Ie(e, t, n, r) {
 	if (e.binary) {
 		let e = typeof A == "string" ? new TextEncoder().encode(A) : new Uint8Array(A);
 		return {
-			...ie,
+			...j,
 			bytes: e
 		};
 	}
 	return {
-		...ie,
+		...j,
 		text: typeof A == "string" ? A : new TextDecoder().decode(A)
 	};
 }
@@ -1713,39 +1714,39 @@ function st(e, t) {
 	function g(e) {
 		for (let t of [...d]) t.cancel(e);
 	}
-	let _, v = "unknown", y = 0, b = 0, ee = 0, x = 0, S = t.blockSize, C = /* @__PURE__ */ new Set(), w = /* @__PURE__ */ new Set(), T = /* @__PURE__ */ new Map(), E = !1, D = 0, te = -1, ne = !1, re = 0, O, k = /* @__PURE__ */ new Map(), A = 0, ie = !1, j = -1, M = -1, N = !1, ae = [];
+	let _, v = "unknown", y = 0, b = 0, ee = 0, x = 0, S = t.blockSize, C = /* @__PURE__ */ new Set(), w = /* @__PURE__ */ new Set(), T = /* @__PURE__ */ new Map(), E = !1, D = 0, te = -1, ne = !1, re = 0, O, k = /* @__PURE__ */ new Map(), A = 0, j = !1, M = -1, N = -1, P = !1, ie = [];
+	function ae(e, t) {
+		return ie.some(([n, r]) => n < t && r > e);
+	}
 	function oe(e, t) {
-		return ae.some(([n, r]) => n < t && r > e);
+		ie.push([e, t]);
 	}
-	function se(e, t) {
-		ae.push([e, t]);
-	}
-	function P(e, t) {
+	function F(e, t) {
 		let n = [];
-		for (let [r, i] of ae) t <= r || e >= i ? n.push([r, i]) : (r < e && n.push([r, e]), i > t && n.push([t, i]));
-		ae = n;
+		for (let [r, i] of ie) t <= r || e >= i ? n.push([r, i]) : (r < e && n.push([r, e]), i > t && n.push([t, i]));
+		ie = n;
 	}
-	function F() {
+	function I() {
 		p.length = 0, g("superseded"), b++, c.clear(), w.clear(), x = 0, O = void 0, te = -1;
 	}
-	function I(e, t) {
+	function L(e, t) {
 		let r = e, i = t;
 		if (S !== void 0) for (let n of [...C]) {
-			let a = L(n);
+			let a = R(n);
 			a.startIndex < t && a.endIndex > e && (C.delete(n), k.delete(n), r = Math.min(r, a.startIndex), i = Math.max(i, a.endIndex));
 		}
 		for (let e of [...n.keys()]) e >= r && e < i && o(e);
 	}
-	let ce = t.evictionPolicy ?? "lru", L = (e) => {
+	let se = t.evictionPolicy ?? "lru", R = (e) => {
 		let t = S;
 		return {
 			index: e,
 			startIndex: e * t,
 			endIndex: (e + 1) * t
 		};
-	}, le = (e) => {
-		let n = L(e);
-		if (n.startIndex < M && n.endIndex > j) return !0;
+	}, ce = (e) => {
+		let n = R(e);
+		if (n.startIndex < N && n.endIndex > M) return !0;
 		if (t.protectBlock) try {
 			return !!t.protectBlock(n);
 		} catch {
@@ -1753,31 +1754,31 @@ function st(e, t) {
 		}
 		return !1;
 	};
-	function R() {
+	function z() {
 		let e = t.maxCachedBlocks, n = S;
 		if (!(e === void 0 || n === void 0 || E)) for (;;) {
-			let r = [...C].filter((e) => !le(e));
+			let r = [...C].filter((e) => !ce(e));
 			if (r.length <= e) return;
-			let i = (j + M) / 2 / n, a = r[0];
-			for (let e of r) (ce === "lru" ? (k.get(e) ?? 0) < (k.get(a) ?? 0) : Math.abs(e + .5 - i) > Math.abs(a + .5 - i) || Math.abs(e + .5 - i) === Math.abs(a + .5 - i) && (k.get(e) ?? 0) < (k.get(a) ?? 0)) && (a = e);
-			let s = L(a);
+			let i = (M + N) / 2 / n, a = r[0];
+			for (let e of r) (se === "lru" ? (k.get(e) ?? 0) < (k.get(a) ?? 0) : Math.abs(e + .5 - i) > Math.abs(a + .5 - i) || Math.abs(e + .5 - i) === Math.abs(a + .5 - i) && (k.get(e) ?? 0) < (k.get(a) ?? 0)) && (a = e);
+			let s = R(a);
 			for (let e = s.startIndex; e < s.endIndex; e++) o(e), l.delete(e);
 			C.delete(a), k.delete(a), t.evicted?.({
 				...s,
-				policy: ce
+				policy: se
 			});
 		}
 	}
-	function ue(r, i, a, f = "visible") {
-		let p = S === void 0 ? void 0 : r / S, m = b, g = ++ee, j = new AbortController(), M = !1, N, ae = {
+	function le(r, i, a, f = "visible") {
+		let p = S === void 0 ? void 0 : r / S, m = b, g = ++ee, M = new AbortController(), N = !1, P, ie = {
 			requestId: g,
 			start: r,
 			end: i,
 			block: p,
 			priority: f,
 			cancel(e) {
-				if (!M) {
-					M = !0, N !== void 0 && clearTimeout(N), N = void 0, d.delete(ae), j.abort();
+				if (!N) {
+					N = !0, P !== void 0 && clearTimeout(P), P = void 0, d.delete(ie), M.abort();
 					for (let e = r; e < i; e++) c.delete(e);
 					p !== void 0 && w.delete(p), x = Math.max(0, x - 1), t.cancelled?.({
 						requestId: g,
@@ -1788,7 +1789,7 @@ function st(e, t) {
 				}
 			}
 		};
-		d.add(ae);
+		d.add(ie);
 		for (let e = r; e < i; e++) c.add(e), l.delete(e);
 		x++, p !== void 0 && u.delete(p), p !== void 0 && w.add(p), f === "prefetch" && p !== void 0 && t.prefetchIssued?.({
 			requestId: g,
@@ -1797,15 +1798,15 @@ function st(e, t) {
 			blockIndex: p,
 			direction: h
 		});
-		let oe = () => {
-			if (M || (M = !0, d.delete(ae), m !== b)) return !1;
+		let ae = () => {
+			if (N || (N = !0, d.delete(ie), m !== b)) return !1;
 			p !== void 0 && w.delete(p);
 			for (let e = r; e < i; e++) c.delete(e);
 			return x--, !0;
-		}, se = (e) => {
-			if (!M) {
-				if (e?.name === "AbortError") oe();
-				else if (oe()) {
+		}, oe = (e) => {
+			if (!N) {
+				if (e?.name === "AbortError") ae();
+				else if (ae()) {
 					for (let e = r; e < i; e++) l.add(e);
 					te = -1, O = void 0, p !== void 0 && u.set(p, e), t.failed({
 						requestId: g,
@@ -1818,13 +1819,13 @@ function st(e, t) {
 						startIndex: r,
 						endIndex: i,
 						error: e
-					}), B();
+					}), V();
 				}
 			}
-		}, F = (e) => {
-			if (!M) try {
+		}, I = (e) => {
+			if (!N) try {
 				if (!e || !Array.isArray(e.rows)) throw TypeError("fetchWindow must resolve to an object with rows.");
-				if (!oe()) return;
+				if (!ae()) return;
 				let a = i - r, c = e.rows;
 				c.length > a && (t.warn(`fetchWindow returned ${c.length} rows for a window of ${a}. Extra rows were ignored.`), c = c.slice(0, a));
 				let l = e.totalCount, u = e.countKind ?? "exact", d = u !== "unknown" && typeof l == "number" && Number.isSafeInteger(l) && l >= 0, f = _, m = v;
@@ -1837,139 +1838,139 @@ function st(e, t) {
 					previous: b,
 					next: f,
 					kind: m
-				}), P(r, i);
+				}), F(r, i);
 				for (let e = r + c.length; e < i; e++) o(e);
 				let ee = 0;
 				if (c.forEach((e, t) => {
 					_ !== void 0 && r + t >= _ || (s(r + t, e), re = Math.max(re, r + t + 1), ee++);
-				}), p !== void 0 && (C.add(p), ie = !0, k.set(p, ++A)), t.loaded({
+				}), p !== void 0 && (C.add(p), j = !0, k.set(p, ++A)), t.loaded({
 					requestId: g,
 					startIndex: r,
 					endIndex: i,
 					rowCount: ee,
 					..._ !== void 0 && { totalCount: _ }
 				}), h && !ne && (ne = !0, t.ended({ totalCount: _ ?? 0 })), p !== void 0) {
-					for (C.add(p), ie = !0, k.set(p, ++A), T.set(p, e.nextCursor), e.nextCursor !== void 0 && (E = !0); C.has(D);) D++;
-					R();
+					for (C.add(p), j = !0, k.set(p, ++A), T.set(p, e.nextCursor), e.nextCursor !== void 0 && (E = !0); C.has(D);) D++;
+					z();
 					let t = O;
-					t && ie ? (O = void 0, he(t[0], t[1])) : me(), B();
+					t && j ? (O = void 0, me(t[0], t[1])) : pe(), V();
 				}
 			} catch (e) {
-				m === b && c.has(r) ? se(e) : m === b && t.failed({
+				m === b && c.has(r) ? oe(e) : m === b && t.failed({
 					requestId: g,
 					startIndex: r,
 					endIndex: i,
 					error: e
 				});
 			}
-		}, I = t.retry, ce = Math.max(0, I?.maxAttempts ?? 0), L = 1, le = (e) => {
-			if (M) return;
+		}, L = t.retry, se = Math.max(0, L?.maxAttempts ?? 0), R = 1, ce = (e) => {
+			if (N) return;
 			let n = !1;
-			if (m === b && !j.signal.aborted && L <= ce) try {
-				n = (I?.isRetryable ?? it)(e);
+			if (m === b && !M.signal.aborted && R <= se) try {
+				n = (L?.isRetryable ?? it)(e);
 			} catch {
 				n = !1;
 			}
 			if (!n) {
-				se(e);
+				oe(e);
 				return;
 			}
-			L++;
-			let a = at(L, I?.baseDelayMs, I?.maxDelayMs, I?.jitter, I?.random, e);
+			R++;
+			let a = at(R, L?.baseDelayMs, L?.maxDelayMs, L?.jitter, L?.random, e);
 			t.retried?.({
 				requestId: g,
 				startIndex: r,
 				endIndex: i,
-				attempt: L,
+				attempt: R,
 				delayMs: a,
 				error: e
-			}), N = setTimeout(() => {
-				N = void 0, M || j.signal.aborted || m !== b || ue();
+			}), P = setTimeout(() => {
+				P = void 0, N || M.signal.aborted || m !== b || le();
 			}, a);
-		}, ue = () => {
+		}, le = () => {
 			let t;
 			try {
 				t = Promise.resolve(e.fetchWindow({
 					requestId: g,
 					startIndex: r,
 					endIndex: i,
-					signal: j.signal,
+					signal: M.signal,
 					...a !== void 0 && { cursor: a },
 					priority: f
 				}));
 			} catch (e) {
-				le(e);
+				ce(e);
 				return;
 			}
-			t.then(F, le);
+			t.then(I, ce);
 		};
-		ue();
+		le();
 	}
-	let z = () => {
+	let B = () => {
 		let e = t.prefetchBlocks ?? 0, n = t.maxCachedBlocks;
 		return n === void 0 ? e : Math.min(e, n);
 	};
-	function de(e) {
+	function ue(e) {
 		let t = S;
-		if (e < 0 || ne || !ie || E || C.has(e) || w.has(e)) return !1;
-		let n = pe();
+		if (e < 0 || ne || !j || E || C.has(e) || w.has(e)) return !1;
+		let n = fe();
 		if (n !== void 0 && e * t >= n) return !1;
-		let r = L(e);
-		return !(r.startIndex < M && r.endIndex > j);
+		let r = R(e);
+		return !(r.startIndex < N && r.endIndex > M);
 	}
-	function B() {
+	function V() {
 		let e = S;
 		if (!(e === void 0 || E) && ![...d].some((e) => e.priority === "visible")) for (; p.length;) {
 			let t = p.shift();
-			de(t) && ue(t * e, (t + 1) * e, void 0, "prefetch");
+			ue(t) && le(t * e, (t + 1) * e, void 0, "prefetch");
 		}
 	}
-	function fe(e, n) {
+	function de(e, n) {
 		let r = S;
 		if (r === void 0) return;
 		p.length = 0, t.prefetchDirectionAware === !1 ? h = "down" : m >= 0 && (e > m ? h = "down" : e < m && (h = "up")), m = e;
-		let i = z();
+		let i = B();
 		if (i > 0 && !E) {
 			let t = Math.floor(e / r), a = Math.ceil(n / r) - 1;
 			for (let e = 1; e <= i; e++) p.push(h === "down" ? a + e : t - e);
 		}
-		B();
+		V();
 	}
-	function pe() {
+	function fe() {
 		return v === "exact" ? _ : void 0;
 	}
-	function me() {
+	function pe() {
 		let e = S;
 		if (e === void 0 || D > te || w.has(D)) return;
-		let t = pe();
-		t !== void 0 && D * e >= t || ue(D * e, (D + 1) * e, D > 0 ? T.get(D - 1) : void 0);
+		let t = fe();
+		t !== void 0 && D * e >= t || le(D * e, (D + 1) * e, D > 0 ? T.get(D - 1) : void 0);
 	}
-	function he(e, t) {
-		let n = S, r = pe(), i = r === void 0 ? t : Math.min(t, r);
+	function me(e, t) {
+		let n = S, r = fe(), i = r === void 0 ? t : Math.min(t, r);
 		if (i <= e) return;
 		let a = Math.floor(e / n), o = Math.ceil(i / n) - 1;
-		if (!E && !ie && o > 0) O = [e, i], w.has(0) || ue(0, n);
-		else if (E) te = Math.max(te, o), me();
-		else for (let e = a; e <= o; e++) C.has(e) && !oe(e * n, (e + 1) * n) || w.has(e) || ue(e * n, (e + 1) * n);
+		if (!E && !j && o > 0) O = [e, i], w.has(0) || le(0, n);
+		else if (E) te = Math.max(te, o), pe();
+		else for (let e = a; e <= o; e++) C.has(e) && !ae(e * n, (e + 1) * n) || w.has(e) || le(e * n, (e + 1) * n);
 	}
 	return {
 		cancelAll(e) {
 			p.length = 0, g(e), O = void 0, te = -1;
 		},
 		request(e, r) {
-			if (t.cancelOutOfRange !== !1 && !f && !E) for (let t of [...d]) t.priority === "visible" && (t.end <= e || t.start >= r) && (t.block !== 0 || ie) && t.cancel("outOfRange");
-			if (j = e, M = r, S !== void 0) {
-				j = e, M = r;
+			if (t.cancelOutOfRange !== !1 && !f && !E) for (let t of [...d]) t.priority === "visible" && (t.end <= e || t.start >= r) && (t.block !== 0 || j) && t.cancel("outOfRange");
+			if (M = e, N = r, S !== void 0) {
+				M = e, N = r;
 				let n = Math.floor(e / S), i = Math.ceil(r / S) - 1, a = t.maxCachedBlocks;
-				a !== void 0 && i - n + 1 > a && !N && (N = !0, t.warn(`maxCachedBlocks (${a}) is smaller than the ${i - n + 1} blocks in view. Viewport blocks are never evicted, so the limit is exceeded.`));
+				a !== void 0 && i - n + 1 > a && !P && (P = !0, t.warn(`maxCachedBlocks (${a}) is smaller than the ${i - n + 1} blocks in view. Viewport blocks are never evicted, so the limit is exceeded.`));
 				for (let e = n; e <= i && e - n < 1e4; e++) C.has(e) && k.set(e, ++A);
-				he(e, r), R(), fe(e, r);
+				me(e, r), z(), de(e, r);
 				return;
 			}
 			let i = _ === void 0 || v === "estimate" ? r : Math.min(r, _), a = [], o;
-			for (let t = e; t < i; t++) (!n.has(t) || oe(t, t + 1)) && !c.has(t) ? o ??= t : o !== void 0 && (a.push([o, t]), o = void 0);
+			for (let t = e; t < i; t++) (!n.has(t) || ae(t, t + 1)) && !c.has(t) ? o ??= t : o !== void 0 && (a.push([o, t]), o = void 0);
 			o !== void 0 && a.push([o, i]);
-			for (let [e, t] of a) ue(e, t);
+			for (let [e, t] of a) le(e, t);
 		},
 		getRow: (e) => {
 			if (S !== void 0) {
@@ -1990,7 +1991,7 @@ function st(e, t) {
 		},
 		idAt: (e) => i.get(e),
 		purge() {
-			let e = _, t = v, n = j, r = M;
+			let e = _, t = v, n = M, r = N;
 			this.reset("superseded"), _ = e, v = t, n >= 0 && this.request(n, r);
 		},
 		refresh(e, t) {
@@ -1998,10 +1999,10 @@ function st(e, t) {
 				this.purge();
 				return;
 			}
-			let r = j, i = M, a = [];
+			let r = M, i = N, a = [];
 			if (e === "all") {
 				if (S !== void 0) for (let e of C) {
-					let t = L(e);
+					let t = R(e);
 					a.push([t.startIndex, t.endIndex]);
 				}
 				else {
@@ -2010,18 +2011,18 @@ function st(e, t) {
 					t !== void 0 && a.push([t, r + 1]);
 				}
 			}
-			F(), f = !0, se(0, 1e400), t === "placeholders" && I(0, 1e400);
-			for (let [e, t] of a) S === void 0 ? this.request(e, t) : he(e, t);
-			j = r, M = i, r >= 0 && this.request(r, i), f = !1;
+			I(), f = !0, oe(0, 1e400), t === "placeholders" && L(0, 1e400);
+			for (let [e, t] of a) S === void 0 ? this.request(e, t) : me(e, t);
+			M = r, N = i, r >= 0 && this.request(r, i), f = !1;
 		},
 		invalidate(e, t, n) {
 			if (t <= e) return;
 			for (let n of c) if (n >= e && n < t) {
-				F();
+				I();
 				break;
 			}
-			se(e, t), n === "placeholders" && I(e, t);
-			let r = j, i = M;
+			oe(e, t), n === "placeholders" && L(e, t);
+			let r = M, i = N;
 			r >= 0 && this.request(r, i);
 		},
 		total: () => _,
@@ -2030,11 +2031,11 @@ function st(e, t) {
 		loadedEnd: () => re,
 		loadState: (e) => n.has(e) ? "loaded" : l.has(e) ? "error" : "loading",
 		reset(e = "manual") {
-			p.length = 0, m = -1, h = "down", g(e), f = !1, b++, n.clear(), r.clear(), i.clear(), c.clear(), l.clear(), u.clear(), _ = void 0, v = "unknown", y = 0, x = 0, C.clear(), w.clear(), T.clear(), E = !1, D = 0, te = -1, ne = !1, re = 0, O = void 0, k.clear(), ae = [], ie = !1, j = -1, M = -1;
+			p.length = 0, m = -1, h = "down", g(e), f = !1, b++, n.clear(), r.clear(), i.clear(), c.clear(), l.clear(), u.clear(), _ = void 0, v = "unknown", y = 0, x = 0, C.clear(), w.clear(), T.clear(), E = !1, D = 0, te = -1, ne = !1, re = 0, O = void 0, k.clear(), ie = [], j = !1, M = -1, N = -1;
 		},
 		failedBlockList() {
 			return S === void 0 ? [] : [...u].sort((e, t) => e[0] - t[0]).map(([e, t]) => ({
-				...L(e),
+				...R(e),
 				error: t
 			}));
 		},
@@ -2043,9 +2044,9 @@ function st(e, t) {
 			if (t === void 0) return 0;
 			let n = [...u.keys()].filter((t) => e === void 0 || t === e).sort((e, t) => e - t);
 			if (!n.length) return 0;
-			if (E) return te = Math.max(te, n[0]), me(), 1;
+			if (E) return te = Math.max(te, n[0]), pe(), 1;
 			let r = 0;
-			for (let e of n) w.has(e) || (ue(e * t, (e + 1) * t), r++);
+			for (let e of n) w.has(e) || (le(e * t, (e + 1) * t), r++);
 			return r;
 		},
 		cacheState() {
@@ -2053,17 +2054,17 @@ function st(e, t) {
 			if (S !== void 0) {
 				let t = /* @__PURE__ */ new Set([...C, ...w]);
 				for (let n of [...t].sort((e, t) => e - t)) e.push({
-					...L(n),
+					...R(n),
 					state: C.has(n) ? "loaded" : "loading",
 					lastAccess: k.get(n) ?? 0,
-					protected: le(n),
-					stale: oe(n * S, (n + 1) * S)
+					protected: ce(n),
+					stale: ae(n * S, (n + 1) * S)
 				});
 			}
 			return {
 				blockSize: S,
 				maxCachedBlocks: t.maxCachedBlocks,
-				evictionPolicy: ce,
+				evictionPolicy: se,
 				blocks: e
 			};
 		}
@@ -4075,7 +4076,7 @@ var _n = class extends Error {
 	}
 }, vn = Array.isArray;
 function yn(e) {
-	let t = e.environment ?? V(), n = t.claimInstanceId(e.instanceId);
+	let t = e.environment ?? H(), n = t.claimInstanceId(e.instanceId);
 	try {
 		let r = bn(e.columnStore && !e.remoteSource ? {
 			...e,
@@ -4086,7 +4087,7 @@ function yn(e) {
 			environment: t
 		});
 		r.onDispose(() => t.releaseInstanceId(n));
-		let i = fe(r, r);
+		let i = de(r, r);
 		if (r.onDispose(() => i.dispose()), Object.assign(r, { registerFeature(e) {
 			if (r.isDisposed()) throw new _n();
 			return i.register([e]);
@@ -4102,7 +4103,7 @@ function yn(e) {
 function bn(i, a) {
 	if (!vn(i.rows)) throw new $("rows", "expected an array");
 	if (!vn(i.columns)) throw new $("columns", "expected an array");
-	let s = i.development ?? y(), c = (e) => s ? Object.freeze(e) : e, l = c([...i.rows]), d = /* @__PURE__ */ new WeakMap(), g = /* @__PURE__ */ new Map(), v = i.onWarning ?? ((e) => console.warn(e));
+	let s = i.development ?? v(), c = (e) => s ? Object.freeze(e) : e, l = c([...i.rows]), h = /* @__PURE__ */ new WeakMap(), _ = /* @__PURE__ */ new Map(), b = i.onWarning ?? ((e) => console.warn(e));
 	if (i.suppressFieldDotNotation !== void 0 && typeof i.suppressFieldDotNotation != "boolean") throw new $("suppressFieldDotNotation", "expected a boolean");
 	let T = i.suppressFieldDotNotation === !0, E = [
 		"asc",
@@ -4110,11 +4111,11 @@ function bn(i, a) {
 		null
 	], D = (e, t) => {
 		let n = Array.isArray(e) && e.length > 0 && e.every((e) => e === "asc" || e === "desc" || e === null);
-		return !n && s && v(`${t}: expected a non-empty array of "asc", "desc" or null; using the default cycle`), n;
+		return !n && s && b(`${t}: expected a non-empty array of "asc", "desc" or null; using the default cycle`), n;
 	}, ne = i.sortingOrder !== void 0 && D(i.sortingOrder, "sortingOrder") ? i.sortingOrder : E, re = /* @__PURE__ */ new Map(), O = /* @__PURE__ */ new Map(), k = (e) => re.get(e) ?? ne, A = c(i.columns.map((e, t) => {
 		let n = `columns[${t}]`;
 		if (typeof e?.id != "string" || !e.id.trim()) throw new $(`${n}.id`, "expected a non-empty string");
-		if (g.has(e.id)) throw new $(`${n}.id`, `duplicate column id "${e.id}"`);
+		if (_.has(e.id)) throw new $(`${n}.id`, `duplicate column id "${e.id}"`);
 		if (e.valueGetter !== void 0 && typeof e.valueGetter != "function") throw new $(`${n}.valueGetter`, "expected a function");
 		if (e.expression !== void 0) {
 			if (typeof e.expression != "string") throw new $(`${n}.expression`, "expected a string");
@@ -4129,46 +4130,46 @@ function bn(i, a) {
 			if (l.length && !l.some((e) => t in e)) {
 				let e = new $(`${n}.field`, `unknown field "${r}"`);
 				if (i.strict) throw e;
-				s && v(e.message);
+				s && b(e.message);
 			}
 		}
 		if (e.sortable !== void 0 && typeof e.sortable != "boolean") throw new $(`${n}.sortable`, "expected a boolean");
 		e.sortingOrder !== void 0 && re.set(e.id, D(e.sortingOrder, `${n}.sortingOrder`) ? e.sortingOrder : ne);
 		let a = c({ ...e });
-		return g.set(a.id, a), a;
-	})), ie = A.flatMap((e) => e.expression === void 0 ? [] : [{
+		return _.set(a.id, a), a;
+	})), j = A.flatMap((e) => e.expression === void 0 ? [] : [{
 		id: e.id,
 		expression: e.expression
-	}]), j = ie.length ? Vt({
-		columns: ie,
+	}]), M = j.length ? Vt({
+		columns: j,
 		fields: A.filter((e) => e.utility === void 0).map((e) => e.id),
 		...i.expressionEngine && { expressionEngine: i.expressionEngine },
 		getFieldValue: (e, t) => Le(e, t),
 		onExpressionError: i.onExpressionError ?? ((e) => {
-			s && v(`columns.${e.columnId}.expression: ${e.error.message} (${e.error.line}:${e.error.column})`);
+			s && b(`columns.${e.columnId}.expression: ${e.error.message} (${e.error.line}:${e.error.column})`);
 		})
-	}) : void 0, N = Object.freeze([]), ae = (e) => {
+	}) : void 0, P = Object.freeze([]), ie = (e) => {
 		let t = /* @__PURE__ */ new Set();
 		for (let n of e) {
-			let e = g.get(n);
-			!e || e.groupable === !1 ? v(`WarGrid: cannot group by column "${n}" because it is unknown or not groupable`) : t.has(n) ? v(`WarGrid: duplicate grouping column "${n}" ignored`) : t.add(n);
+			let e = _.get(n);
+			!e || e.groupable === !1 ? b(`WarGrid: cannot group by column "${n}" because it is unknown or not groupable`) : t.has(n) ? b(`WarGrid: duplicate grouping column "${n}" ignored`) : t.add(n);
 		}
-		return t.size ? Object.freeze([...t]) : N;
-	}, oe = ae(i.grouping?.groupBy ?? []), se = Object.freeze({
+		return t.size ? Object.freeze([...t]) : P;
+	}, ae = ie(i.grouping?.groupBy ?? []), oe = Object.freeze({
 		showChildCount: i.grouping?.showChildCount ?? !0,
 		indentPerLevel: i.grouping?.indentPerLevel ?? 16,
 		defaultExpanded: i.grouping?.defaultExpanded ?? !1,
 		aggregateOnlyVisibleLevels: i.grouping?.aggregateOnlyVisibleLevels ?? !1,
 		...i.grouping?.panel && { panel: Object.freeze({ ...i.grouping.panel }) }
-	}), P = i.onSubscriptionError ?? ((e) => console.error(e)), F = ze(i.onEventError ?? P), I = qe((e) => F.emit(`lifecycle:${e}`, { phase: e }), () => new _n()), R = Jt(), z = be({
+	}), F = i.onSubscriptionError ?? ((e) => console.error(e)), I = ze(i.onEventError ?? F), L = qe((e) => I.emit(`lifecycle:${e}`, { phase: e }), () => new _n()), z = Jt(), B = ye({
 		enabled: i.devMode === !0,
-		onViolation: (e) => F.emit("diagnostics:invariantViolation", e)
+		onViolation: (e) => I.emit("diagnostics:invariantViolation", e)
 	});
-	I.onDispose(() => z.dispose());
-	let B = Xt(i.commandLog ?? !1, P), fe = (e) => {
+	L.onDispose(() => B.dispose());
+	let V = Xt(i.commandLog ?? !1, F), de = (e) => {
 		if (!Number.isSafeInteger(e) || e < 1) throw new $("commandLog.maxBatches", "expected a positive safe integer");
 	};
-	if (typeof i.commandLog == "object" && i.commandLog.maxBatches !== void 0 && fe(i.commandLog.maxBatches), i.rowModel !== void 0 && i.rowModel !== "local" && i.rowModel !== "remote") throw new $("rowModel", "expected \"local\" or \"remote\"");
+	if (typeof i.commandLog == "object" && i.commandLog.maxBatches !== void 0 && de(i.commandLog.maxBatches), i.rowModel !== void 0 && i.rowModel !== "local" && i.rowModel !== "remote") throw new $("rowModel", "expected \"local\" or \"remote\"");
 	if (i.rowModel === "remote" && typeof i.remoteSource?.fetchWindow != "function") throw new $("remoteSource", "expected an object with a fetchWindow function");
 	if (i.maxVirtualHeightStrategy !== void 0 && i.maxVirtualHeightStrategy !== "scale" && i.maxVirtualHeightStrategy !== "clamp") throw new $("maxVirtualHeightStrategy", "expected \"scale\" or \"clamp\"");
 	if (i.placeholderStyle !== void 0 && i.placeholderStyle !== "skeleton" && i.placeholderStyle !== "text" && i.placeholderStyle !== "none") throw new $("placeholderStyle", "expected \"skeleton\", \"text\" or \"none\"");
@@ -4198,31 +4199,31 @@ function bn(i, a) {
 	if (i.protectBlock !== void 0 && typeof i.protectBlock != "function") throw new $("protectBlock", "expected a function");
 	if (i.maxSortKeys !== void 0 && (!Number.isSafeInteger(i.maxSortKeys) || i.maxSortKeys < 1)) throw new $("maxSortKeys", "expected a positive safe integer");
 	if (i.defaultNullsOrder !== void 0 && i.defaultNullsOrder !== "first" && i.defaultNullsOrder !== "last" && i.defaultNullsOrder !== "backend-default") throw new $("defaultNullsOrder", "expected \"first\", \"last\" or \"backend-default\"");
-	let me = (e) => {
+	let pe = (e) => {
 		let t = e ?? i.refreshDisplay ?? "staleWhileRevalidate";
 		if (t !== "staleWhileRevalidate" && t !== "placeholders") throw new $("refreshDisplay", "expected \"staleWhileRevalidate\" or \"placeholders\"");
 		return t;
 	};
-	me(void 0);
-	let he = i.maxSortKeys ?? 3;
+	pe(void 0);
+	let me = i.maxSortKeys ?? 3;
 	for (let [e, t] of [["defaultColDef.sortable", i.defaultColDef?.sortable]]) if (t !== void 0 && typeof t != "boolean") throw new $(e, "expected a boolean");
-	let _e = i.defaultNullsOrder === "first" || i.defaultNullsOrder === "last" ? i.defaultNullsOrder : void 0, ve = (e) => _e ?? (e === "asc" ? "last" : "first"), ye = i.rowModel === "remote" ? i.remoteSource : void 0, xe = i.createExportWorker, Se = i.rowModel === "remote" && i.remoteSource ? st(i.remoteSource, {
-		evicted: (e) => F.emit("blockEvicted", e),
-		cancelled: (e) => F.emit("requestCancelled", e),
+	let ge = i.defaultNullsOrder === "first" || i.defaultNullsOrder === "last" ? i.defaultNullsOrder : void 0, _e = (e) => ge ?? (e === "asc" ? "last" : "first"), ve = i.rowModel === "remote" ? i.remoteSource : void 0, be = i.createExportWorker, xe = i.rowModel === "remote" && i.remoteSource ? st(i.remoteSource, {
+		evicted: (e) => I.emit("blockEvicted", e),
+		cancelled: (e) => I.emit("requestCancelled", e),
 		cancelOutOfRange: i.cancelOutOfRangeRequests ?? !0,
 		...i.retry !== void 0 && { retry: i.retry },
 		...i.onBlockFailed !== void 0 && { blockFailed: (e) => {
 			try {
 				i.onBlockFailed?.(e);
 			} catch (e) {
-				P(e);
+				F(e);
 			}
 		} },
 		...i.onRequestRetry !== void 0 && { retried: (e) => {
 			try {
 				i.onRequestRetry?.(e);
 			} catch (e) {
-				P(e);
+				F(e);
 			}
 		} },
 		...i.prefetchBlocks !== void 0 && { prefetchBlocks: i.prefetchBlocks },
@@ -4231,7 +4232,7 @@ function bn(i, a) {
 			try {
 				i.onPrefetchIssued?.(e);
 			} catch (e) {
-				P(e);
+				F(e);
 			}
 		} },
 		...i.getRowId !== void 0 && { getId: (e, t) => {
@@ -4242,59 +4243,59 @@ function bn(i, a) {
 		...i.evictionPolicy !== void 0 && { evictionPolicy: i.evictionPolicy },
 		...i.protectBlock !== void 0 && { protectBlock: i.protectBlock },
 		loaded: (e) => {
-			F.emit("remoteWindowLoaded", e), queueMicrotask(Ee);
+			I.emit("remoteWindowLoaded", e), queueMicrotask(Te);
 		},
 		failed: (e) => {
-			F.emit("remoteWindowFailed", e), queueMicrotask(Ee);
+			I.emit("remoteWindowFailed", e), queueMicrotask(Te);
 		},
-		countChanged: (e) => F.emit("totalCountChanged", e),
-		ended: (e) => F.emit("endOfDataReached", e),
+		countChanged: (e) => I.emit("totalCountChanged", e),
+		ended: (e) => I.emit("endOfDataReached", e),
 		...i.blockSize !== void 0 && { blockSize: i.blockSize },
 		warn: (e) => {
-			s && v(e);
+			s && b(e);
 		}
-	}) : void 0, V = () => {
-		if (!Se) throw new $("rowModel", "the remote row model is not enabled");
-		return Se;
-	}, Ce = [
+	}) : void 0, H = () => {
+		if (!xe) throw new $("rowModel", "the remote row model is not enabled");
+		return xe;
+	}, Se = [
 		"visible",
 		"all",
 		"purge"
-	], we, Te;
-	function Ee() {
-		if (!Te || !Se || Se.loading()) return;
-		let e = Te;
-		Te = void 0, F.emit("remoteRefreshed", { ...e });
-	}
-	function De() {
+	], Ce, we;
+	function Te() {
+		if (!we || !xe || xe.loading()) return;
 		let e = we;
-		we = void 0;
-		let t = I.phase();
-		e && Se && t !== "disposing" && t !== "disposed" && (Te = {
-			...e,
-			calls: e.calls + (Te?.calls ?? 0)
-		}, Se.refresh(e.mode, e.display), queueMicrotask(Ee));
+		we = void 0, I.emit("remoteRefreshed", { ...e });
 	}
-	let H = i.getRowId, Oe = !1, Me = (e) => {
-		d.set(e, He(e, H, {
+	function Ee() {
+		let e = Ce;
+		Ce = void 0;
+		let t = L.phase();
+		e && xe && t !== "disposing" && t !== "disposed" && (we = {
+			...e,
+			calls: e.calls + (we?.calls ?? 0)
+		}, xe.refresh(e.mode, e.display), queueMicrotask(Te));
+	}
+	let De = i.getRowId, Oe = !1, Me = (e) => {
+		h.set(e, He(e, De, {
 			strictId: s,
 			...i.onDuplicateRowId && { onDuplicate: (e) => {
-				s && v(`Duplicate row id "${e.id}" at index ${e.index} was ignored. The first occurrence at index ${e.firstIndex} wins.`);
+				s && b(`Duplicate row id "${e.id}" at index ${e.index} was ignored. The first occurrence at index ${e.firstIndex} wins.`);
 				try {
 					i.onDuplicateRowId?.(e);
 				} catch (e) {
-					P(e);
+					F(e);
 				}
 			} }
-		})), s && !H && !Oe && e.length && (Oe = !0, v("WarGrid is using source indexes for row identity. Supply getRowId for stable IDs."));
+		})), s && !De && !Oe && e.length && (Oe = !0, b("WarGrid is using source indexes for row identity. Supply getRowId for stable IDs."));
 	};
 	Me(l);
 	function Ne(e) {
 		if (e.pageSize !== void 0 && (!Number.isSafeInteger(e.pageSize) || e.pageSize <= 0)) throw new $("pipeline.pageSize", "expected a positive safe integer");
 		if (e.pageIndex !== void 0 && (!Number.isSafeInteger(e.pageIndex) || e.pageIndex < 0)) throw new $("pipeline.pageIndex", "expected a non-negative safe integer");
-		if (B.enabled && (e.filter || e.groupBy)) throw new $("pipeline", "command logging requires declarative filterText and groupColumn");
-		if (e.filterText && !g.has(e.filterText.columnId)) throw new $("pipeline.filterText", "expected an existing column");
-		if (e.groupColumn !== void 0 && !g.has(e.groupColumn)) throw new $("pipeline.groupColumn", "expected an existing column");
+		if (V.enabled && (e.filter || e.groupBy)) throw new $("pipeline", "command logging requires declarative filterText and groupColumn");
+		if (e.filterText && !_.has(e.filterText.columnId)) throw new $("pipeline.filterText", "expected an existing column");
+		if (e.groupColumn !== void 0 && !_.has(e.groupColumn)) throw new $("pipeline.groupColumn", "expected an existing column");
 		return c({
 			...e,
 			...e.filterText && { filterText: c({ ...e.filterText }) }
@@ -4311,34 +4312,34 @@ function bn(i, a) {
 		query: c({
 			sort: c([]),
 			pipeline: Ne(i.pipeline ?? {}),
-			...oe.length && { groupBy: oe }
+			...ae.length && { groupBy: ae }
 		}),
 		selection: c({ rowIds: c([]) })
-	}, c, P, i.batching ?? "microtask", (e, t) => {
-		B.commit(t), F.emit("batch:committed", e);
+	}, c, F, i.batching ?? "microtask", (e, t) => {
+		V.commit(t), I.emit("batch:committed", e);
 	}), W = () => {
 		let e = U.read();
-		if (!e || I.phase() === "disposing" || I.phase() === "disposed") throw new _n();
+		if (!e || L.phase() === "disposing" || L.phase() === "disposed") throw new _n();
 		return e;
 	}, Pe = typeof i.valueCache == "object" && i.valueCache.expireOn || "rowChange";
 	if (Pe === "manual" && !i.getRowId) throw new $("valueCache.expireOn", "'manual' requires getRowId");
 	let Fe = w(Pe, i.getRowId && ((e) => i.getRowId(e, 0))), Le = (e, t) => {
-		let n = W(), r = g.get(t);
+		let n = W(), r = _.get(t);
 		if (!r) throw new $("columnId", `unknown column "${t}"`);
-		if (r.expression !== void 0 && j) return j.getValue(e, r.id);
+		if (r.expression !== void 0 && M) return M.getValue(e, r.id);
 		if (r.valueGetter) {
-			let t = r.valueGetter, a = () => z.isEnabled() ? z.checkGetter(r.id, e, () => t(e)) : t(e);
+			let t = r.valueGetter, a = () => B.isEnabled() ? B.checkGetter(r.id, e, () => t(e)) : t(e);
 			return r.cacheValue ?? !!i.valueCache ? Fe.read(e, r.id, n.rows, a) : a();
 		}
 		return r.field === void 0 ? void 0 : rt(e, r.field, T);
 	}, Be = 0, Ve = Ke(Le, (e) => {
-		Be++, U.afterBatch(() => F.emit("rowModel:recomputed", { stages: e }));
-	}, c, _e, i.manualSorting === !0), Ue = !1, Ge = i.locale, G = () => {
+		Be++, U.afterBatch(() => I.emit("rowModel:recomputed", { stages: e }));
+	}, c, ge, i.manualSorting === !0), Ue = !1, Ge = i.locale, G = () => {
 		let { rows: e, query: t } = W();
-		if (!z.isEnabled()) return Ve.read(e, t.sort, t.pipeline);
-		let n = Be, r = z.start(), i = Ve.read(e, t.sort, t.pipeline);
-		return Be !== n && z.record("rowModel", r), i;
-	}, Je = t(Le), Ye = () => W().query.groupBy ?? N, Xe = () => {
+		if (!B.isEnabled()) return Ve.read(e, t.sort, t.pipeline);
+		let n = Be, r = B.start(), i = Ve.read(e, t.sort, t.pipeline);
+		return Be !== n && B.record("rowModel", r), i;
+	}, Je = t(Le), Ye = () => W().query.groupBy ?? P, Xe = () => {
 		let e = Ye();
 		return Je.read(e.length ? G().sort : [], e);
 	};
@@ -4347,23 +4348,23 @@ function bn(i, a) {
 		if (e === "visible") return G().visible;
 		if (e === "filtered") return G().sort;
 		let n = t.rows;
-		if (e === "all") return We(n, t.query.sort, Le, _e);
+		if (e === "all") return We(n, t.query.sort, Le, ge);
 		let r = new Set(t.selection.rowIds);
-		return We([...d.get(n)?.values() ?? []].filter(({ id: e }) => r.has(e)).map(({ data: e }) => e), t.query.sort, Le, _e);
+		return We([...h.get(n)?.values() ?? []].filter(({ id: e }) => r.has(e)).map(({ data: e }) => e), t.query.sort, Le, ge);
 	}
 	function Qe(e, t, n) {
 		let r = Ze(t.scope);
-		return t.scope === "selected" && r.length === 0 && (F.emit("export:warning", { code: "empty-selection" }), n("empty-selection")), Ie(e, {
+		return t.scope === "selected" && r.length === 0 && (I.emit("export:warning", { code: "empty-selection" }), n("empty-selection")), Ie(e, {
 			grid: Q,
 			rows: r,
 			gridLocale: Ge,
-			getRowId: (e, t) => H?.(e, t),
-			onError: (e, t) => F.emit("exportError", {
+			getRowId: (e, t) => De?.(e, t),
+			onError: (e, t) => I.emit("exportError", {
 				columnId: e,
 				error: t
 			}),
 			onDuplicate: (e) => {
-				F.emit("export:duplicate-columns", { columnIds: e }), n("duplicate-columns");
+				I.emit("export:duplicate-columns", { columnIds: e }), n("duplicate-columns");
 			}
 		}, t, n);
 	}
@@ -4372,26 +4373,26 @@ function bn(i, a) {
 		let n = Ze(e.scope);
 		if (e.format === "xlsx") return {
 			kind: "xlsx",
-			file: p(Q, e, (e, t) => F.emit("exportError", {
+			file: f(Q, e, (e, t) => I.emit("exportError", {
 				columnId: e,
 				error: t
 			}), (e, n) => {
-				F.emit("export:xlsx-warning", {
+				I.emit("export:xlsx-warning", {
 					code: e,
 					...n !== void 0 && { columnId: n }
 				}), t(e, n);
 			}, n),
 			rowCount: n.length
 		};
-		let r = (e, t) => F.emit("exportError", {
+		let r = (e, t) => I.emit("exportError", {
 			columnId: e,
 			error: t
 		}), i = e.format === "json" ? ee(Q, e, r, (e) => {
-			F.emit("export:non-finite", { columnId: e }), t("non-finite", e);
-		}, n) : m(Q, n, e, r, (e) => {
-			F.emit("export:duplicate-columns", { columnIds: e }), t("duplicate-columns");
+			I.emit("export:non-finite", { columnId: e }), t("non-finite", e);
+		}, n) : p(Q, n, e, r, (e) => {
+			I.emit("export:duplicate-columns", { columnIds: e }), t("duplicate-columns");
 		}, (e) => t(e), Ge);
-		return e.format === "csv" && e.scope === "selected" && n.length === 0 && (F.emit("export:warning", { code: "empty-selection" }), t("empty-selection")), {
+		return e.format === "csv" && e.scope === "selected" && n.length === 0 && (I.emit("export:warning", { code: "empty-selection" }), t("empty-selection")), {
 			kind: "text",
 			file: i,
 			format: e.format === "json" ? "json" : "csv",
@@ -4399,14 +4400,14 @@ function bn(i, a) {
 		};
 	}
 	function tt(e, t) {
-		let n = se.defaultExpanded, i = n === !0 || typeof n == "number" && e.length <= n;
+		let n = oe.defaultExpanded, i = n === !0 || typeof n == "number" && e.length <= n;
 		return t.find((t) => r(t.path, e))?.expanded ?? i;
 	}
 	function it(e, t) {
 		W();
 		let n = Object.freeze([...e]), i = [];
 		U.change((e) => {
-			let a = e.query.groupBy ?? N, s = Ve.read(e.rows, e.query.sort, e.query.pipeline).sort, l = Je.read(s, a);
+			let a = e.query.groupBy ?? P, s = Ve.read(e.rows, e.query.sort, e.query.pipeline).sort, l = Je.read(s, a);
 			if (!o(l, n)) return e;
 			let u = [...e.query.groupExpansion ?? []], d = t ? n.map((e, t) => Object.freeze(n.slice(0, t + 1))) : [n];
 			for (let e of d) {
@@ -4425,12 +4426,12 @@ function bn(i, a) {
 				})
 			} : e;
 		}, () => {
-			for (let e of i) F.emit("groupExpandedChanged", e);
+			for (let e of i) I.emit("groupExpandedChanged", e);
 			i = [];
 		});
 	}
 	function at() {
-		let t = W(), n = G(), r = d.get(t.rows)?.values() ?? [], i = /* @__PURE__ */ new Map();
+		let t = W(), n = G(), r = h.get(t.rows)?.values() ?? [], i = /* @__PURE__ */ new Map();
 		for (let e of r) {
 			let t = i.get(e.data);
 			t ? t.push(e) : i.set(e.data, [e]);
@@ -4438,7 +4439,7 @@ function bn(i, a) {
 		let a = /* @__PURE__ */ new Map(), o = t.query.pipeline, s = (o.pageIndex ?? 0) * (o.pageSize ?? 0), l = n.flatten.slice(0, s + n.visible.length).map((e) => {
 			let t = a.get(e) ?? 0;
 			return a.set(e, t + 1), i.get(e)?.[t]?.id ?? "";
-		}).slice(s), u = new Set(t.selection.rowIds), f = n.visible.map((n, r) => {
+		}).slice(s), u = new Set(t.selection.rowIds), d = n.visible.map((n, r) => {
 			let i = l[r] ?? "";
 			return c({
 				id: i,
@@ -4456,7 +4457,7 @@ function bn(i, a) {
 				...t === void 0 ? {} : { width: t },
 				...n && { renderMode: n }
 			}))),
-			rows: c(f),
+			rows: c(d),
 			scroll: c({ ...t.scroll }),
 			...t.focusedCell && { focusedCell: c({ ...t.focusedCell }) }
 		});
@@ -4492,7 +4493,7 @@ function bn(i, a) {
 						top: t,
 						left: n
 					})
-				}, void 0, B.enabled ? {
+				}, void 0, V.enabled ? {
 					type: "scroll",
 					top: t,
 					left: n
@@ -4501,7 +4502,7 @@ function bn(i, a) {
 			}
 		}
 	}
-	let dt = f(at, ut, i.onRendererError ?? P), mt, gt, _t = 0, vt = {
+	let dt = d(at, ut, i.onRendererError ?? F), mt, gt, _t = 0, vt = {
 		loading: !1,
 		error: void 0,
 		hasMore: !1,
@@ -4525,13 +4526,13 @@ function bn(i, a) {
 			...vt,
 			loading: !0,
 			error: void 0
-		}, F.emit("data:loading", { requestId: r });
+		}, I.emit("data:loading", { requestId: r });
 		let c = (e) => {
 			s() || (gt = void 0, vt = {
 				...vt,
 				loading: !1,
 				error: e
-			}, F.emit("data:error", {
+			}, I.emit("data:error", {
 				requestId: r,
 				error: e
 			}));
@@ -4544,7 +4545,7 @@ function bn(i, a) {
 					error: void 0,
 					hasMore: o,
 					totalCount: a
-				}, U.afterBatch(() => F.emit("data:loaded", {
+				}, U.afterBatch(() => I.emit("data:loaded", {
 					requestId: r,
 					rowCount: i.length,
 					totalCount: a,
@@ -4565,9 +4566,9 @@ function bn(i, a) {
 	let bt = (e, t) => {
 		throw new $(e, t);
 	}, K = (e) => {
-		let t = en(e, (e) => g.has(e), bt, he);
+		let t = en(e, (e) => _.has(e), bt, me);
 		JSON.stringify(Q.getQuery()) !== JSON.stringify(t) && U.batch(() => {
-			Q.setSort(t.sort), Q.setPipeline(rn(t)), U.afterBatch(() => F.emit("query:changed", { query: t }));
+			Q.setSort(t.sort), Q.setPipeline(rn(t)), U.afterBatch(() => I.emit("query:changed", { query: t }));
 		});
 	}, xt = !1, q = !1, J = (e) => {
 		let t = q;
@@ -4577,7 +4578,7 @@ function bn(i, a) {
 		} finally {
 			q = t;
 		}
-	}, St, Ct = [], Y = ct({ mode: i.selection?.mode }), wt = () => [...d.get(W().rows)?.values() ?? []].map((e) => e.id), Tt = (e) => {
+	}, St, Ct = [], Y = ct({ mode: i.selection?.mode }), wt = () => [...h.get(W().rows)?.values() ?? []].map((e) => e.id), Tt = (e) => {
 		let t = xt;
 		xt = !0;
 		try {
@@ -4590,23 +4591,23 @@ function bn(i, a) {
 		Tt(() => Ft(t, !0));
 	};
 	Y.on((e) => {
-		F.emit("selection:changed", e), xt || Et();
+		I.emit("selection:changed", e), xt || Et();
 	});
 	let X = i.history ? lt(i.history) : void 0, Z = i.validation ? ft(i.validation) : void 0, Dt = (e, t) => {
 		X && !q && X.record(e, t);
 	}, Ot = ht({
 		getRowIds: () => {
 			let e = /* @__PURE__ */ new Map();
-			for (let t of d.get(W().rows)?.values() ?? []) e.has(t.data) || e.set(t.data, t.id);
+			for (let t of h.get(W().rows)?.values() ?? []) e.has(t.data) || e.set(t.data, t.id);
 			return G().visible.map((t) => e.get(t) ?? "");
 		},
 		rowHeight: i.viewport?.rowHeight ?? 32,
 		prefersReducedMotion: () => typeof matchMedia == "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
 	});
-	Ot.on((e) => F.emit("viewport:changed", e));
+	Ot.on((e) => I.emit("viewport:changed", e));
 	let kt = pt({
 		errorPolicy: i.errorPolicy,
-		onError: (e) => F.emit("grid:error", e),
+		onError: (e) => I.emit("grid:error", e),
 		checkInvariants: () => {
 			let e = W();
 			if (!vn(e.rows) || !vn(e.columns)) throw Error("Grid state invariant violated");
@@ -4617,7 +4618,7 @@ function bn(i, a) {
 			let r, i;
 			if (kt.run(e.id, t, () => {
 				try {
-					i = z.attribute(e.id, () => e[t]?.(n));
+					i = B.attribute(e.id, () => e[t]?.(n));
 				} catch (e) {
 					throw r = { error: e }, e;
 				}
@@ -4635,9 +4636,9 @@ function bn(i, a) {
 			...e.teardown && { teardown: t("teardown") }
 		};
 	}, jt = dn(() => Q, {
-		registered: (e) => F.emit("plugin:registered", e),
-		unregistered: (e) => F.emit("plugin:unregistered", e),
-		report: P
+		registered: (e) => I.emit("plugin:registered", e),
+		unregistered: (e) => I.emit("plugin:unregistered", e),
+		report: F
 	}), Mt = !1, Nt, Pt = (e) => {
 		let t = k(e), n = W().query.sort, r = n.length === 1 ? n[0] : void 0, i = r?.columnId === e ? r.direction : null, a = O.get(e), o = ((a !== void 0 && t[a] === i ? a : t.indexOf(i)) + 1) % t.length;
 		return {
@@ -4655,19 +4656,19 @@ function bn(i, a) {
 				selection: c({ rowIds: n })
 			});
 		}, () => {
-			F.emit("selectionChanged", { rowIds: n }), Dt("selection", {
+			I.emit("selectionChanged", { rowIds: n }), Dt("selection", {
 				previous: r,
 				next: n
 			}), !t && !xt && Tt(() => Y.batch(() => {
 				Y.clear(), Y.selectRows(n);
 			}));
-		}, B.enabled ? {
+		}, V.enabled ? {
 			type: "selection",
 			rowIds: n
 		} : void 0);
 	}
-	let It = ce({
-		rows: () => [...d.get(W().rows)?.values() ?? []].map((e) => ({
+	let It = se({
+		rows: () => [...h.get(W().rows)?.values() ?? []].map((e) => ({
 			id: e.id,
 			row: e.data
 		})),
@@ -4676,14 +4677,14 @@ function bn(i, a) {
 			Q.setRows(e), mt instanceof Zt && mt.replaceRows(e);
 		},
 		setSelection: (e) => {
-			let t = d.get(W().rows);
+			let t = h.get(W().rows);
 			Ft(e.filter((e) => t?.has(e)), !1);
 		},
 		batch: (e) => Q.batch(e),
 		record: (e) => X && !q ? X.record("import:commit", e) : !1,
-		isRemote: () => Se !== void 0 || mt !== void 0 && !(mt instanceof Zt),
+		isRemote: () => xe !== void 0 || mt !== void 0 && !(mt instanceof Zt),
 		onBatchChange: i.onBatchChange,
-		emit: (e) => F.emit("importCommitted", e)
+		emit: (e) => I.emit("importCommitted", e)
 	});
 	X?.register("import:commit", {
 		undo: () => J(() => It.undo()),
@@ -4701,7 +4702,7 @@ function bn(i, a) {
 			throw new $("features", "not available during creation");
 		},
 		subscribeSlice(e, t) {
-			return W(), U.subscribe((t) => xn(t, e), t, { equalityFn: pe }, W());
+			return W(), U.subscribe((t) => xn(t, e), t, { equalityFn: fe }, W());
 		},
 		setInputTarget(e) {
 			W(), Lt.setInputTarget(e);
@@ -4709,31 +4710,31 @@ function bn(i, a) {
 		getInputTarget: () => Lt.getInputTarget(),
 		setDevMode(e) {
 			let t = W();
-			z.setEnabled(e), e && z.snapshotRows(t.rows, Rt);
+			B.setEnabled(e), e && B.snapshotRows(t.rows, Rt);
 		},
 		getDiagnostics() {
-			return W(), z.getReport();
+			return W(), B.getReport();
 		},
 		getStageTimings() {
-			return W(), z.getStageTimings();
+			return W(), B.getStageTimings();
 		},
 		reportTabStops(e) {
-			W(), z.checkTabStops(e);
+			W(), B.checkTabStops(e);
 		},
 		reportRenderFrame(e) {
-			W(), z.recordFrame(e);
+			W(), B.recordFrame(e);
 		},
 		getCapabilities() {
-			return W(), R.list();
+			return W(), z.list();
 		},
 		hasCapability(e) {
-			return W(), R.has(e);
+			return W(), z.has(e);
 		},
 		provideCapability(e) {
-			return W(), R.provide(e);
+			return W(), z.provide(e);
 		},
 		undo() {
-			W(), R.undo();
+			W(), z.undo();
 		},
 		redo() {
 			if (W(), !X) throw new qt("history");
@@ -4787,7 +4788,7 @@ function bn(i, a) {
 			}));
 			return import("./warui-streaming-import.mjs").then((i) => i.streamImport(e, {
 				columns: r,
-				createWorker: xe,
+				createWorker: be,
 				commit: (e, r) => {
 					W(), It.commit(e, {
 						mode: n === "replace" && !r.first ? "append" : n,
@@ -4797,14 +4798,14 @@ function bn(i, a) {
 			}, {
 				...t,
 				onProgress: (e) => {
-					t.onProgress?.(e), F.emit("importProgress", e);
+					t.onProgress?.(e), I.emit("importProgress", e);
 				}
 			}));
 		},
 		notifyFileDrop(e) {
 			W();
 			let t = !1;
-			return F.emit("fileDrop", {
+			return I.emit("fileDrop", {
 				file: e,
 				get defaultPrevented() {
 					return t;
@@ -4817,37 +4818,37 @@ function bn(i, a) {
 		undoImport: () => (W(), It.undo()),
 		inferColumnTypes(e, t) {
 			W();
-			let n = b(e, t);
-			return F.emit("typesInferred", {
+			let n = y(e, t);
+			return I.emit("typesInferred", {
 				...n,
 				source: "grid"
 			}), n;
 		},
 		reportDroppedFeatures(e, t, n) {
 			W();
-			let r = le(e, t, {
+			let r = ce(e, t, {
 				...n,
 				failOnDrop: !1
 			});
-			if (F.emit("featuresDropped", {
+			if (I.emit("featuresDropped", {
 				...r,
 				source: "grid"
-			}), n?.failOnDrop && r.total) throw new L(r);
+			}), n?.failOnDrop && r.total) throw new R(r);
 			return r;
 		},
 		getExportState(e) {
-			return W(), ue(Q, e);
+			return W(), le(Q, e);
 		},
 		exportOnServer(e) {
-			return W(), de(ue(Q, e), e, {
-				start: (e) => F.emit("serverExportStart", e),
-				end: (e) => F.emit("serverExportEnd", e)
+			return W(), ue(le(Q, e), e, {
+				start: (e) => I.emit("serverExportStart", e),
+				end: (e) => I.emit("serverExportEnd", e)
 			});
 		},
 		getImportUndoState: () => (W(), It.undoState()),
 		validate() {
 			if (W(), !Z) return Promise.reject(new qt("validation"));
-			let e = [...d.get(W().rows)?.values() ?? []].map((e) => ({
+			let e = [...h.get(W().rows)?.values() ?? []].map((e) => ({
 				id: e.id,
 				row: e.data
 			}));
@@ -4855,7 +4856,7 @@ function bn(i, a) {
 		},
 		validateCell(e, t, n) {
 			if (W(), !Z) return Promise.reject(new qt("validation"));
-			let r = d.get(W().rows)?.get(e);
+			let r = h.get(W().rows)?.get(e);
 			if (!r) throw new $("validateCell", `unknown row "${e}"`);
 			return Z.validateCell(e, t, n, r.data);
 		},
@@ -4877,7 +4878,7 @@ function bn(i, a) {
 			return W(), St = void 0, Ot.scrollToRow(e, t);
 		},
 		scrollToColumn(e) {
-			if (W(), !g.has(e)) throw new $("scrollToColumn", `unknown column "${e}"`);
+			if (W(), !_.has(e)) throw new $("scrollToColumn", `unknown column "${e}"`);
 			Ot.scrollToColumn(e);
 		},
 		attachScrollContainer(e) {
@@ -4952,38 +4953,38 @@ function bn(i, a) {
 					offset: o.viewport.offset,
 					columnAnchorId: void 0
 				}, Ot.restore(St));
-			}), F.emit("state:imported", {
+			}), I.emit("state:imported", {
 				warnings: a.warnings,
 				migratedFrom: a.migratedFrom,
 				announcement: a.announcement
 			}), a;
 		},
 		getVisibleRows: () => G().visible,
-		print: (e) => M({
+		print: (e) => N({
 			grid: Q,
 			getRows: Ze,
 			...Ge !== void 0 && { gridLocale: Ge },
-			emitBefore: (e) => F.emit("beforePrint", e),
-			emitAfter: (e) => F.emit("afterPrint", e)
+			emitBefore: (e) => I.emit("beforePrint", e),
+			emitAfter: (e) => I.emit("afterPrint", e)
 		}, e),
 		getExportRowCount: (e) => Ze(e).length,
 		exportData: ((e) => {
 			let t = et(e);
-			return t.kind === "xlsx" ? (e.download !== !1 && h(t.file), t.file) : (e.download !== !1 && u(t.file, t.format), t.file);
+			return t.kind === "xlsx" ? (e.download !== !1 && m(t.file), t.file) : (e.download !== !1 && u(t.file, t.format), t.file);
 		}),
 		runExport: (e) => (W(), e.stream === !0 ? import("./warui-streaming-export.mjs").then((t) => t.runStreamingExport({
 			grid: Q,
-			events: F,
+			events: I,
 			gridLocale: Ge,
 			getRows: (e) => Ze(e),
-			remoteSource: ye,
-			createWorker: xe,
-			onError: (e, t) => F.emit("exportError", {
+			remoteSource: ve,
+			createWorker: be,
+			onError: (e, t) => I.emit("exportError", {
 				columnId: e,
 				error: t
 			}),
-			onDuplicate: (e) => F.emit("export:duplicate-columns", { columnIds: e })
-		}, e)) : x({ events: F }, {
+			onDuplicate: (e) => I.emit("export:duplicate-columns", { columnIds: e })
+		}, e)) : x({ events: I }, {
 			format: e.format,
 			options: { ...e },
 			totalRows: (e) => Ze(e.scope).length,
@@ -4994,11 +4995,11 @@ function bn(i, a) {
 				if (e.format === "jsonl") {
 					let n = Ze(e.scope);
 					return {
-						...S(Q, n, e, (e, t) => F.emit("exportError", {
+						...S(Q, n, e, (e, t) => I.emit("exportError", {
 							columnId: e,
 							error: t
 						}), (e) => {
-							F.emit("export:non-finite", { columnId: e }), t("non-finite", e);
+							I.emit("export:non-finite", { columnId: e }), t("non-finite", e);
 						}),
 						rowCount: n.length
 					};
@@ -5023,9 +5024,9 @@ function bn(i, a) {
 		getGroupBy: Ye,
 		setGroupBy(e) {
 			W();
-			let t = ae(e);
+			let t = ie(e);
 			U.change((e) => {
-				let n = e.query.groupBy ?? N;
+				let n = e.query.groupBy ?? P;
 				return n.length === t.length && n.every((e, n) => e === t[n]) ? e : {
 					...e,
 					query: c({
@@ -5038,11 +5039,11 @@ function bn(i, a) {
 		},
 		getGroupedRows: Xe,
 		getGroupAggregate(e, t) {
-			let r = W(), i = g.get(t)?.aggregate;
+			let r = W(), i = _.get(t)?.aggregate;
 			if (!i) return;
-			let a = _(Xe(), e);
+			let a = g(Xe(), e);
 			if (a) {
-				if (se.aggregateOnlyVisibleLevels) {
+				if (oe.aggregateOnlyVisibleLevels) {
 					let t = r.query.groupExpansion ?? [];
 					for (let n = 1; n < e.length; n++) if (!tt(e.slice(0, n), t)) return;
 				}
@@ -5053,18 +5054,18 @@ function bn(i, a) {
 		collapseGroup: (e) => it(e, !1),
 		isGroupExpanded: (e) => o(Xe(), e) && tt(e, W().query.groupExpansion ?? []),
 		getGroupingOptions: () => Object.freeze({
-			...se,
+			...oe,
 			groupBy: Ye()
 		}),
 		getStageRows: (e) => G()[e],
-		getRowById: (e) => d.get(W().rows)?.get(e),
-		getRowNode: (e) => d.get(W().rows)?.get(e),
-		getRowIndex: (e) => d.get(W().rows)?.get(e)?.index ?? -1,
+		getRowById: (e) => h.get(W().rows)?.get(e),
+		getRowNode: (e) => h.get(W().rows)?.get(e),
+		getRowIndex: (e) => h.get(W().rows)?.get(e)?.index ?? -1,
 		setRows(e) {
 			W();
 			let t = c([...e]);
 			Me(t);
-			let n = B.enabled ? Sn(t) : void 0, r = d.get(t), a = [];
+			let n = V.enabled ? Sn(t) : void 0, r = h.get(t), a = [];
 			U.change((e) => {
 				let n = e.selection.rowIds, o = n.filter((e) => r?.has(e)), s = e.focusedCell, l = {
 					...e,
@@ -5074,7 +5075,7 @@ function bn(i, a) {
 				if (s && !r?.has(s.rowId)) {
 					let t;
 					if (i.focusRestoreOnRefresh) {
-						let n = [...d.get(e.rows)?.values() ?? []], i = n.findIndex((e) => e.id === s.rowId), a = (e) => r?.has(e.id) === !0;
+						let n = [...h.get(e.rows)?.values() ?? []], i = n.findIndex((e) => e.id === s.rowId), a = (e) => r?.has(e.id) === !0;
 						t = (n.slice(i + 1).find(a) ?? n.slice(0, Math.max(i, 0)).reverse().find(a))?.id;
 					}
 					t === void 0 ? delete l.focusedCell : l.focusedCell = c({
@@ -5087,7 +5088,7 @@ function bn(i, a) {
 				}
 				return l;
 			}, () => {
-				for (let e of a) F.emit("focus:changed", e);
+				for (let e of a) I.emit("focus:changed", e);
 				let e = new Set(r?.keys());
 				Tt(() => Y.pruneRows(e));
 				for (let t of Z?.getValidationErrors() ?? []) e.has(t.rowId) || Z?.removeRow(t.rowId);
@@ -5114,17 +5115,17 @@ function bn(i, a) {
 				};
 			}, () => {
 				if (n) {
-					F.emit("filterChanged", { active: t.filter !== void 0 || t.filterText !== void 0 });
+					I.emit("filterChanged", { active: t.filter !== void 0 || t.filterText !== void 0 });
 					let e = !Y.getSelection().inclusive;
 					Y.notifyQueryChange("filter"), e && Et();
 				}
-			}, B.enabled ? {
+			}, V.enabled ? {
 				type: "pipeline",
 				config: t
 			} : void 0);
 		},
 		setColumnWidth(e, t) {
-			if (W(), !g.has(e) || !Number.isFinite(t) || t <= 0) throw new $("columnWidth", "expected an existing column and positive width");
+			if (W(), !_.has(e) || !Number.isFinite(t) || t <= 0) throw new $("columnWidth", "expected an existing column and positive width");
 			let n;
 			U.change((r) => {
 				if (r.columns.some((n) => n.id === e && n.width === t)) return r;
@@ -5141,7 +5142,7 @@ function bn(i, a) {
 				id: e,
 				previous: n,
 				next: t
-			}), B.enabled ? {
+			}), V.enabled ? {
 				type: "column-width",
 				id: e,
 				width: t
@@ -5170,17 +5171,17 @@ function bn(i, a) {
 				columnId: t
 			}), r;
 			U.change((i) => {
-				if (!d.get(i.rows)?.has(e) || !g.has(t)) throw new $("focusedCell", "expected an existing row and column");
+				if (!h.get(i.rows)?.has(e) || !_.has(t)) throw new $("focusedCell", "expected an existing row and column");
 				return i.focusedCell?.rowId === e && i.focusedCell.columnId === t ? i : (r = i.focusedCell, {
 					...i,
 					focusedCell: n
 				});
 			}, () => {
-				F.emit("cellFocused", n), F.emit("focus:changed", {
+				I.emit("cellFocused", n), I.emit("focus:changed", {
 					previous: r,
 					next: n
 				});
-			}, B.enabled ? {
+			}, V.enabled ? {
 				type: "focus",
 				...n
 			} : void 0);
@@ -5194,7 +5195,7 @@ function bn(i, a) {
 					e = t.focusedCell;
 					let n = { ...t };
 					return delete n.focusedCell, n;
-				}, () => F.emit("focus:changed", {
+				}, () => I.emit("focus:changed", {
 					previous: e,
 					next: void 0
 				}));
@@ -5203,28 +5204,28 @@ function bn(i, a) {
 		focusGrid() {
 			let e = W().focusedCell;
 			if (e) return e;
-			let t = G().visible[0], n = [...d.get(W().rows)?.values() ?? []].find((e) => e.data === t), r = W().columns[0];
+			let t = G().visible[0], n = [...h.get(W().rows)?.values() ?? []].find((e) => e.data === t), r = W().columns[0];
 			if (n && r) return Q.focusCell(n.id, r.id), Q.getFocusedCell();
 		},
 		on(e, t, n = {}) {
-			return W(), F.register(e, t, n, !1);
+			return W(), I.register(e, t, n, !1);
 		},
 		once(e, t, n = {}) {
-			return W(), F.register(e, t, n, !0);
+			return W(), I.register(e, t, n, !0);
 		},
 		off(e, t) {
-			W(), F.off(e, t);
+			W(), I.off(e, t);
 		},
 		getColumns: () => W().columns,
 		getCellValue: Le,
 		clearValueCache: (e) => {
-			W(), Fe.clear(e?.flatMap((e) => d.get(W().rows)?.get(e)?.data ?? []));
+			W(), Fe.clear(e?.flatMap((e) => h.get(W().rows)?.get(e)?.data ?? []));
 		},
 		getState: W,
 		setSort(e) {
-			if (W(), e.length > he) throw new $("sort", `expected at most ${he} sort keys, got ${e.length}`);
+			if (W(), e.length > me) throw new $("sort", `expected at most ${me} sort keys, got ${e.length}`);
 			let t = c(e.map(({ columnId: e, direction: t, nulls: n }) => {
-				if (!g.has(e) || t !== "asc" && t !== "desc" || n !== void 0 && n !== "first" && n !== "last") throw new $("sort", `invalid sort column or direction for "${e}"`);
+				if (!_.has(e) || t !== "asc" && t !== "desc" || n !== void 0 && n !== "first" && n !== "last") throw new $("sort", `invalid sort column or direction for "${e}"`);
 				return c({
 					columnId: e,
 					direction: t,
@@ -5241,11 +5242,11 @@ function bn(i, a) {
 					})
 				};
 			}, () => {
-				F.emit("sortChanged", { sort: t }), Dt("sort", {
+				I.emit("sortChanged", { sort: t }), Dt("sort", {
 					previous: n,
 					next: t
 				}), Y.notifyQueryChange("sort");
-			}, B.enabled ? {
+			}, V.enabled ? {
 				type: "sort",
 				sort: t
 			} : void 0);
@@ -5253,7 +5254,7 @@ function bn(i, a) {
 		getSortModel: () => W().query.sort,
 		isSortable(e) {
 			W();
-			let t = g.get(e);
+			let t = _.get(e);
 			if (!t) throw new $("sort", `unknown column "${e}"`);
 			return t.sortable ?? i.defaultColDef?.sortable ?? !1;
 		},
@@ -5269,7 +5270,7 @@ function bn(i, a) {
 			}]), !0;
 		},
 		getAriaSort(e) {
-			if (W(), !g.has(e)) throw new $("sort", `unknown column "${e}"`);
+			if (W(), !_.has(e)) throw new $("sort", `unknown column "${e}"`);
 			let t = W().query.sort.find((t) => t.columnId === e);
 			return t ? t.direction === "asc" ? "ascending" : "descending" : "none";
 		},
@@ -5289,13 +5290,13 @@ function bn(i, a) {
 			W(), U.flush();
 		},
 		getCommandLog() {
-			return W(), B.read();
+			return W(), V.read();
 		},
 		clearCommandLog() {
-			W(), B.clear();
+			W(), V.clear();
 		},
 		setCommandLogLimit(e) {
-			W(), fe(e), B.setLimit(e);
+			W(), de(e), V.setLimit(e);
 		},
 		replay(e) {
 			if (W(), U.batching()) throw new $("commandLog", "cannot replay within an existing batch");
@@ -5305,7 +5306,7 @@ function bn(i, a) {
 				if (!Number.isSafeInteger(e.sequence) || e.sequence <= n) throw new $("commandLog", "invalid or repeated batch sequence");
 				n = e.sequence;
 			}
-			U.flush(), B.replay(() => {
+			U.flush(), V.replay(() => {
 				for (let e of t) U.batch(() => {
 					for (let t of e.commands) switch (t.type) {
 						case "sort":
@@ -5362,8 +5363,8 @@ function bn(i, a) {
 		},
 		applyTransaction(e) {
 			if (W(), !(mt instanceof Zt)) throw new $("dataSource", "transactions require a client data source");
-			if (!H && (e.update || e.remove)) throw new $("getRowId", "update and remove transactions require getRowId");
-			let t = mt, n = t.withTransaction(e, H ?? ((e, t) => t));
+			if (!De && (e.update || e.remove)) throw new $("getRowId", "update and remove transactions require getRowId");
+			let t = mt, n = t.withTransaction(e, De ?? ((e, t) => t));
 			Q.setRows(n), t.replaceRows(n);
 		},
 		getDataState: () => (W(), { ...vt }),
@@ -5378,61 +5379,61 @@ function bn(i, a) {
 		},
 		requestWindow(e, t) {
 			W();
-			let n = V();
+			let n = H();
 			if (!Number.isSafeInteger(e) || e < 0 || !Number.isSafeInteger(t) || t <= e) throw new $("remoteWindow", "expected integer startIndex >= 0 and endIndex > startIndex");
 			n.request(e, t);
 		},
 		getRemoteRow(e) {
-			return W(), V().getRow(e);
+			return W(), H().getRow(e);
 		},
 		getRemoteRowCount() {
-			return W(), V().total();
+			return W(), H().total();
 		},
 		isRemoteLoading() {
-			return W(), V().loading();
+			return W(), H().loading();
 		},
 		getTotalCount() {
-			return W(), V().total();
+			return W(), H().total();
 		},
 		getCountKind() {
-			return W(), V().kind();
+			return W(), H().kind();
 		},
 		getVirtualHeight(e, t = 16e6) {
-			return W(), ot(V().total() ?? 0, e, t, i.maxVirtualHeightStrategy);
+			return W(), ot(H().total() ?? 0, e, t, i.maxVirtualHeightStrategy);
 		},
 		resetRemote() {
-			W(), V().reset();
+			W(), H().reset();
 		},
 		cancelPendingRequests() {
-			W(), V().cancelAll("manual");
+			W(), H().cancelAll("manual");
 		},
 		getScrollableRowCount() {
 			W();
-			let e = V(), t = e.total();
+			let e = H(), t = e.total();
 			return t !== void 0 && e.kind() !== "estimate" ? t : Math.max(e.loadedEnd(), t ?? 0) + (i.infiniteGrowthRows ?? i.blockSize ?? 100);
 		},
 		getCacheState() {
-			return W(), V().cacheState();
+			return W(), H().cacheState();
 		},
 		getErrorBands() {
 			W();
-			let e = V(), t = e.total();
+			let e = H(), t = e.total();
 			return e.failedBlockList().map((e) => $e(e, t, i.errorRowRenderer));
 		},
 		retryFailedBlocks() {
-			return W(), V().retryFailed();
+			return W(), H().retryFailed();
 		},
 		retryBlock(e) {
-			return W(), V().retryFailed(e) > 0;
+			return W(), H().retryFailed(e) > 0;
 		},
 		getRowNodeById(e) {
-			return W(), V().nodeById(String(e));
+			return W(), H().nodeById(String(e));
 		},
 		setRemoteFocus(e, t) {
 			W();
-			let n = V();
+			let n = H();
 			if (!Number.isSafeInteger(e) || e < 0) throw new $("remoteFocus", "expected a non-negative integer index");
-			if (!g.has(t)) throw new $("remoteFocus", "expected an existing column");
+			if (!_.has(t)) throw new $("remoteFocus", "expected an existing column");
 			Nt = {
 				index: e,
 				columnId: t,
@@ -5441,7 +5442,7 @@ function bn(i, a) {
 		},
 		resolveRemoteFocus() {
 			W();
-			let e = V(), t = Nt;
+			let e = H(), t = Nt;
 			if (t) {
 				if (t.id !== void 0) {
 					let n = e.nodeById(t.id);
@@ -5461,27 +5462,27 @@ function bn(i, a) {
 			}
 		},
 		refreshRemote(e = {}) {
-			W(), V();
+			W(), H();
 			let t = e.mode ?? "visible";
-			if (!Ce.includes(t)) throw new $("refreshRemote.mode", "expected \"visible\", \"all\" or \"purge\"");
-			let n = me(e.display), r = we;
-			we = {
-				mode: r && Ce.indexOf(r.mode) > Ce.indexOf(t) ? r.mode : t,
+			if (!Se.includes(t)) throw new $("refreshRemote.mode", "expected \"visible\", \"all\" or \"purge\"");
+			let n = pe(e.display), r = Ce;
+			Ce = {
+				mode: r && Se.indexOf(r.mode) > Se.indexOf(t) ? r.mode : t,
 				display: n,
 				calls: (r?.calls ?? 0) + 1
-			}, r || queueMicrotask(De);
+			}, r || queueMicrotask(Ee);
 		},
 		invalidateRange(e, t, n = {}) {
 			W();
-			let r = V();
+			let r = H();
 			if (!Number.isSafeInteger(e) || e < 0 || !Number.isSafeInteger(t) || t <= e) throw new $("invalidateRange", "expected integer startIndex >= 0 and endIndex > startIndex");
-			r.invalidate(e, t, me(n.display));
+			r.invalidate(e, t, pe(n.display));
 		},
 		invalidateGroup(e, t = {}) {
 			W();
-			let n = V();
+			let n = H();
 			if (!vn(e) || !e.length || e.some((e) => typeof e != "string")) throw new $("groupPath", "expected a non-empty array of strings");
-			let r = me(t.display), a = (() => {
+			let r = pe(t.display), a = (() => {
 				try {
 					return i.remoteSource?.groupRange?.(e);
 				} catch {
@@ -5491,7 +5492,7 @@ function bn(i, a) {
 			n.invalidate(o?.startIndex ?? 0, o?.endIndex ?? 1e400, r);
 		},
 		isRemoteRefreshing() {
-			return W(), V(), we !== void 0 || Te !== void 0;
+			return W(), H(), Ce !== void 0 || we !== void 0;
 		},
 		getQuery() {
 			let { query: e } = W();
@@ -5505,7 +5506,7 @@ function bn(i, a) {
 		},
 		getRemoteRowNode(e) {
 			W();
-			let t = V(), n = t.getRow(e), r = t.loadState(e);
+			let t = H(), n = t.getRow(e), r = t.loadState(e);
 			return n === void 0 ? {
 				index: e,
 				loadState: r
@@ -5517,11 +5518,11 @@ function bn(i, a) {
 		},
 		getPlaceholder(e) {
 			W();
-			let t = V().loadState(e);
+			let t = H().loadState(e);
 			if (t !== "loaded") return Yt(e, t, i.placeholderStyle ?? "skeleton", i.placeholderRenderer);
 		},
 		getQueryAst() {
-			return mn(pn(Q.getQuery(), ve));
+			return mn(pn(Q.getQuery(), _e));
 		},
 		setQueryAst(e) {
 			W(), K(gn(e, bt));
@@ -5530,9 +5531,9 @@ function bn(i, a) {
 		subscribe: (e, t, n = {}) => U.subscribe(e, t, n, W()),
 		async attachRenderer(e) {
 			W();
-			let t = dt.add(e), n = I.phase();
+			let t = dt.add(e), n = L.phase();
 			try {
-				n === "created" || n === "detached" ? (Mt = !0, await I.attach({
+				n === "created" || n === "detached" ? (Mt = !0, await L.attach({
 					render: t.first,
 					measure: t.measure,
 					detach: () => {
@@ -5544,28 +5545,28 @@ function bn(i, a) {
 			}
 		},
 		detachRenderer(e) {
-			W(), dt.remove(e) && !dt.size && Mt && I.detach();
+			W(), dt.remove(e) && !dt.size && Mt && L.detach();
 		},
-		getLifecyclePhase: I.phase,
-		attach: I.attach,
-		detach: I.detach,
-		whenReady: I.whenReady,
-		isDisposed: () => I.phase() === "disposed",
-		onDispose: I.onDispose,
+		getLifecyclePhase: L.phase,
+		attach: L.attach,
+		detach: L.detach,
+		whenReady: L.whenReady,
+		isDisposed: () => L.phase() === "disposed",
+		onDispose: L.onDispose,
 		dispose() {
-			I.dispose(() => {
-				gt?.abort(), mt = void 0, Se?.reset("destroyed"), U.clear(), R.clear(), B.clear(), g.clear(), Fe.clear(), Se?.reset(), Ve.clear(), F.clear(), dt.clear();
+			L.dispose(() => {
+				gt?.abort(), mt = void 0, xe?.reset("destroyed"), U.clear(), z.clear(), V.clear(), _.clear(), Fe.clear(), xe?.reset(), Ve.clear(), I.clear(), dt.clear();
 			});
 		}
 	};
-	if (I.onDispose(() => Je.clear()), i.accessibleName !== void 0) {
-		let e = a.environment.registerAccessibleName(a.id, i.accessibleName, s ? v : () => void 0);
-		I.onDispose(e);
+	if (L.onDispose(() => Je.clear()), i.accessibleName !== void 0) {
+		let e = a.environment.registerAccessibleName(a.id, i.accessibleName, s ? b : () => void 0);
+		L.onDispose(e);
 	}
-	if (X && (R.provide({
+	if (X && (z.provide({
 		capability: "history",
 		undo: () => void X.undo()
-	}), X.on((e) => F.emit("history:changed", e)), X.register("selection", {
+	}), X.on((e) => I.emit("history:changed", e)), X.register("selection", {
 		undo: (e) => J(() => Q.setSelection(e.previous)),
 		redo: (e) => J(() => Q.setSelection(e.next))
 	}), X.register("sort", {
@@ -5575,7 +5576,7 @@ function bn(i, a) {
 	}), X.register("column-width", {
 		undo: (e) => e.previous !== void 0 && J(() => Q.setColumnWidth(e.id, e.previous)),
 		redo: (e) => J(() => Q.setColumnWidth(e.id, e.next))
-	})), Z && (R.provide({ capability: "validation" }), Z.on((e) => F.emit("validation:changed", { errors: e }))), I.onDispose(() => jt.disposeAll()), i.stateAtoms) {
+	})), Z && (z.provide({ capability: "validation" }), Z.on((e) => I.emit("validation:changed", { errors: e }))), L.onDispose(() => jt.disposeAll()), i.stateAtoms) {
 		let e = i.stateAtoms, t = !1, n = (e, t) => {
 			let n = W();
 			if (e === "sort") Q.setSort(t);
@@ -5596,55 +5597,55 @@ function bn(i, a) {
 			let i = e[r];
 			if (!i) continue;
 			let a = i.get();
-			pe(a, xn(W(), r)) || n(r, a);
+			fe(a, xn(W(), r)) || n(r, a);
 			let o = i.subscribe((e) => {
-				if (!(t || I.phase() === "disposed")) {
+				if (!(t || L.phase() === "disposed")) {
 					t = !0;
 					try {
 						n(r, e);
 					} catch (e) {
-						P(e);
+						F(e);
 					} finally {
 						t = !1;
 					}
 				}
 			});
-			I.onDispose(o);
+			L.onDispose(o);
 			let s = U.subscribe((e) => xn(e, r), (e) => {
 				if (!t) {
 					t = !0;
 					try {
 						i.set(e) || n(r, i.get());
 					} catch (e) {
-						P(e);
+						F(e);
 					} finally {
 						t = !1;
 					}
 				}
-			}, { equalityFn: pe }, W());
-			I.onDispose(s);
+			}, { equalityFn: fe }, W());
+			L.onDispose(s);
 		}
 	}
-	let Lt = ge(Q, a.environment, {
+	let Lt = he(Q, a.environment, {
 		inputTarget: i.inputTarget,
 		...i.onInputTargetChange && { onInputTargetChange: i.onInputTargetChange },
 		...i.getRowId && { getRowId: i.getRowId }
 	});
-	I.onDispose(() => Lt.dispose());
+	L.onDispose(() => Lt.dispose());
 	let Rt = (e) => String(W().rows.indexOf(e));
-	if (z.isEnabled() && z.snapshotRows(l, Rt), U.subscribe((e) => e.version, () => {
-		if (!z.isEnabled()) return;
+	if (B.isEnabled() && B.snapshotRows(l, Rt), U.subscribe((e) => e.version, () => {
+		if (!B.isEnabled()) return;
 		let e = W();
-		z.checkVersion(e.version), z.verifyRows(e.rows, Rt), z.checkRowIds(e.rows.map((e, t) => String(H ? H(e, t) : t)));
+		B.checkVersion(e.version), B.verifyRows(e.rows, Rt), B.checkRowIds(e.rows.map((e, t) => String(De ? De(e, t) : t)));
 	}, {}, W()), i.plugins !== void 0) {
 		if (!vn(i.plugins)) throw new $("plugins", "expected an array");
 		jt.addAll(i.plugins.map(At));
 	}
-	if (i.initialState !== void 0 && Q.importState(i.initialState), U.subscribe((e) => e.version, () => dt.update(), {}, W()), U.subscribe((e) => e.query.groupBy ?? N, (e, t) => F.emit("groupingChanged", {
+	if (i.initialState !== void 0 && Q.importState(i.initialState), U.subscribe((e) => e.version, () => dt.update(), {}, W()), U.subscribe((e) => e.query.groupBy ?? P, (e, t) => I.emit("groupingChanged", {
 		groupBy: e,
 		previous: t
-	}), {}, W()), U.subscribe((e) => JSON.stringify(pn(nn(e.query.sort, e.query.pipeline), ve)), () => F.emit("queryChange", { ast: Q.getQueryAst() }), {}, W()), U.subscribe((e) => JSON.stringify(pn(nn(e.query.sort, {}), ve).sort), () => F.emit("sortChange", { sort: Q.getQueryAst().sort }), {}, W()), Se) {
-		let e = Se;
+	}), {}, W()), U.subscribe((e) => JSON.stringify(pn(nn(e.query.sort, e.query.pipeline), _e)), () => I.emit("queryChange", { ast: Q.getQueryAst() }), {}, W()), U.subscribe((e) => JSON.stringify(pn(nn(e.query.sort, {}), _e).sort), () => I.emit("sortChange", { sort: Q.getQueryAst().sort }), {}, W()), xe) {
+		let e = xe;
 		U.subscribe((e) => JSON.stringify([e.query.sort, e.query.pipeline.filterText ?? null]), () => e.cancelAll("modelChanged"), {}, W());
 	}
 	return Q;
