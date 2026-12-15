@@ -44,7 +44,7 @@ export abstract class WarElement extends LitElement {
   ): void {
     super.requestUpdate(...args);
     const features = (this.constructor as typeof WarElement).features;
-    if (features && args[0] !== undefined) noteFeature(this, args[0]);
+    if (features && args[0] !== undefined) noteFeature(this, args[0], args[1]);
   }
 
   protected override performUpdate(): void {
@@ -58,7 +58,11 @@ export abstract class WarElement extends LitElement {
 
   protected override getUpdateComplete(): Promise<boolean> {
     const done = super.getUpdateComplete();
-    return (this.constructor as typeof WarElement).features
+    if (!(this.constructor as typeof WarElement).features) return done;
+    flushFeatures(this);
+    // Nothing loading: no extra awaits, so timing matches a plain element.
+    // Before the first update, props set pre-upgrade may start loads mid-update.
+    return featuresLoading(this) || !this.hasUpdated
       ? this.featuresSettled(done)
       : done;
   }
