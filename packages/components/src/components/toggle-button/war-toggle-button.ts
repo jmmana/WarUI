@@ -199,19 +199,19 @@ export class WarToggleButton extends WarElement {
 
   static override features = {
     badge: {
-      props: ['badge', 'badgeVariant'],
+      props: { badge: undefined, badgeVariant: undefined },
       load: () => import('./features/badge.js'),
     },
     loading: {
-      props: ['loading'],
+      props: { loading: false },
       load: () => import('./features/loading.js'),
     },
     shortcut: {
-      props: ['shortcut'],
+      props: { shortcut: undefined },
       load: () => import('./features/shortcut.js'),
     },
     history: {
-      props: ['trackHistory'],
+      props: { trackHistory: false },
       load: () => import('./features/history.js'),
     },
   };

@@ -322,15 +322,20 @@ export class WarSwitch extends WarElement {
   /** Loaded when one of their properties is set; `switch/full` loads all. */
   static override features = {
     conflict: {
-      props: ['conflict'],
+      props: { conflict: 'server' },
       load: () => import('./features/conflict.js'),
     },
     schedule: {
-      props: ['schedule'],
+      props: { schedule: '' },
       load: () => import('./features/schedule.js'),
     },
     persistence: {
-      props: ['persistKey', 'syncTabs', 'conflictRule', 'failSafe'],
+      props: {
+        persistKey: '',
+        syncTabs: false,
+        conflictRule: 'stored',
+        failSafe: '',
+      },
       load: () => import('./features/persistence.js'),
     },
   };

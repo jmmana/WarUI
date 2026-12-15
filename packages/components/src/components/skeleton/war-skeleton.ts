@@ -192,11 +192,11 @@ export class WarSkeleton extends WarElement {
   /** Loaded when one of their properties is set; `skeleton/full` loads all. */
   static override features = {
     responsive: {
-      props: ['responsiveLines'],
+      props: { responsiveLines: undefined },
       load: () => import('./features/responsive.js'),
     },
     unstyled: {
-      props: ['unstyled'],
+      props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
   };

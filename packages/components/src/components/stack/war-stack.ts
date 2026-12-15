@@ -261,7 +261,7 @@ export class WarStack extends WarElement {
   /** Loaded when `rovingFocus` is set; `stack/full` loads all. */
   static override features = {
     roving: {
-      props: ['rovingFocus'],
+      props: { rovingFocus: false },
       load: () => import('./features/roving-focus.js'),
     },
   };

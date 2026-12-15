@@ -104,11 +104,17 @@ export class WarTriStateCheckbox extends WarElement {
   /** Loaded when one of their properties is set; `tri-state-checkbox/full` loads all. */
   static override features = {
     appearance: {
-      props: ['theme', 'density', 'variant', 'labelPosition', 'labelAlign'],
+      props: {
+        theme: 'auto',
+        density: 'comfortable',
+        variant: 'default',
+        labelPosition: 'end',
+        labelAlign: 'center',
+      },
       load: () => import('./features/appearance.js'),
     },
     badge: {
-      props: ['showStateBadge'],
+      props: { showStateBadge: false },
       load: () => import('./features/badge.js'),
     },
   };
