@@ -6,23 +6,7 @@ import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { SWIPE_KEYS, joinParts, mergeBurst } from './backdrop-a11y.js';
-import {
-  formatBackdropDate,
-  formatBackdropNumber,
-  formatBackdropQuantity,
-  formatIcuPlural,
-  toBackdropPseudoLocale,
-  truncateBackdropMiddle,
-} from './backdrop-i18n.js';
-import {
-  WAR_BACKDROP_THEMES,
-  resolveBackdropTheme,
-} from './backdrop-theming.js';
-import {
-  applyInert,
-  findFocusTarget,
-  watchRoutes,
-} from './backdrop-integration.js';
+import { applyInert, findFocusTarget } from './backdrop-integration.js';
 import {
   WAR_BACKDROP_ALIGNS,
   WAR_BACKDROP_CORNERS,
@@ -35,7 +19,6 @@ import {
   MAX_DURATION,
   WAR_BACKDROP_CAUSES,
   WAR_BACKDROP_LAYERS,
-  WAR_BACKDROP_SHAPES,
   WAR_BACKDROP_STACKS,
   WAR_BACKDROP_TRANSITIONS,
   parseBackground,
@@ -45,7 +28,6 @@ import {
   parseMs,
   parseOpacity,
   parseZIndex,
-  spotlightPath,
   toNumber,
   type Hole,
   type WarBackdropLayer,
@@ -56,6 +38,11 @@ import {
   stackPosition,
   stackSize,
 } from './backdrop-stack.js';
+import type * as Formatting from './features/formatting.js';
+import type * as Portal from './features/portal.js';
+import type * as Spotlight from './features/spotlight.js';
+
+const THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
 
 export {
   WAR_BACKDROP_LAYERS,
@@ -72,7 +59,6 @@ export interface WarBackdropEventDetail {
 export type WarBackdropImageLoader = (url: string) => Promise<boolean>;
 
 type Waiter = { want: boolean; resolve: (done: boolean) => void };
-const SCROLL = { capture: true, passive: true } as const;
 
 function edgeOf(
   value: unknown,
@@ -120,6 +106,72 @@ function edgeOf(
  * @cssprop --war-z-overlay - Value of the `overlay` layer (also one token per layer).
  */
 export class WarBackdrop extends WarElement {
+  /** Loaded when one of their properties is set; `backdrop/full` loads all. */
+  static override features = {
+    formatting: {
+      props: [
+        'messages',
+        'pseudo',
+        'numberFormat',
+        'numberingSystem',
+        'eta',
+        'etaMode',
+        'calendar',
+        'timeZone',
+        'amount',
+        'currency',
+        'unit',
+        'unitSystem',
+        'showCount',
+        'maxLabel',
+        'locale',
+      ],
+      load: () => import('./features/formatting.js'),
+    },
+    tour: {
+      props: ['tour', 'tourStep'],
+      load: () => import('./features/tour.js'),
+    },
+    status: {
+      props: [
+        'loading',
+        'message',
+        'detail',
+        'progress',
+        'steps',
+        'step',
+        'cancelAfter',
+        'cancelLabel',
+        'timeout',
+        'errorMessage',
+        'retryLabel',
+        'skeleton',
+        'skeletonLines',
+        'successDuration',
+        'busyText',
+        'doneText',
+        'showCount',
+        'amount',
+        'eta',
+        'verbosity',
+      ],
+      load: () => import('./features/status.js'),
+    },
+    spotlight: {
+      props: [
+        'spotlight',
+        'spotlightPadding',
+        'spotlightShape',
+        'spotlightRadius',
+      ],
+      load: () => import('./features/spotlight.js'),
+    },
+    portal: {
+      props: ['portal', 'routeRule', 'theme'],
+      load: () => import('./features/portal.js'),
+    },
+  };
+
   static override properties = {
     open: { type: Boolean, reflect: true },
     opacity: { type: Number },
@@ -806,7 +858,6 @@ export class WarBackdrop extends WarElement {
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
   declare density: 'compact' | 'comfortable' | 'spacious';
   declare size: 'sm' | 'md' | 'lg';
-  #themeSetByPortal = false;
   #hovered = false;
   #focused = false;
   declare label: string | undefined;
@@ -837,9 +888,6 @@ export class WarBackdrop extends WarElement {
   private readonly i18n = new LocalizeController(this);
   #dialogs: HTMLElement[] = [];
   #restoreInert: (() => void) | undefined;
-  #unwatchRoute: (() => void) | undefined;
-  #marker: Comment | undefined;
-  #moving = false;
   declare loading: boolean;
   declare message: string | undefined;
   declare detail: string | undefined;
@@ -897,8 +945,6 @@ export class WarBackdrop extends WarElement {
   #lastPosition = 0;
   #waiters: Waiter[] = [];
   #positioned: { element: HTMLElement; previous: string } | undefined;
-  #observer: ResizeObserver | undefined;
-  #measureFrame: number | undefined;
   #requestedImage: string | undefined;
 
   constructor() {
@@ -1044,7 +1090,7 @@ export class WarBackdrop extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.#moving) return;
+    if (this.feature<typeof Portal>('portal')?.isMoving(this)) return;
     this.addEventListener('keydown', this.#onLayerKey);
     this.addEventListener('mouseenter', this.#onHover);
     this.addEventListener('mouseleave', this.#onHover);
@@ -1055,15 +1101,14 @@ export class WarBackdrop extends WarElement {
       'war-backdrop-register',
       this.#onRegister,
     );
-    this.#unwatchRoute = watchRoutes(this.ownerDocument, () => {
-      if (this.routeRule === 'close' && this.visible) void this.hide('route');
-    });
+    if (this.routeRule === 'close')
+      this.feature<typeof Portal>('portal')?.startRouteWatch(this);
     this.#wanted = false;
     if (this.open) void this.#request(true, 'property');
   }
 
   override disconnectedCallback(): void {
-    if (this.#moving) {
+    if (this.feature<typeof Portal>('portal')?.isMoving(this)) {
       super.disconnectedCallback();
       return;
     }
@@ -1077,8 +1122,7 @@ export class WarBackdrop extends WarElement {
       'war-backdrop-register',
       this.#onRegister,
     );
-    this.#unwatchRoute?.();
-    this.#unwatchRoute = undefined;
+    this.feature<typeof Portal>('portal')?.stopRouteWatch(this);
     this.#restoreInert?.();
     this.#restoreInert = undefined;
     this.#unlock();
@@ -1127,10 +1171,17 @@ export class WarBackdrop extends WarElement {
       this.getAttribute('dir') !== this.textDirection
     )
       this.setAttribute('dir', this.textDirection);
-    const theme = enumOr(this.theme, WAR_BACKDROP_THEMES, 'auto');
+    const theme = enumOr(this.theme, THEMES, 'auto');
     if (theme !== 'auto') this.setAttribute('data-war-theme', theme);
-    else if (!this.#themeSetByPortal && this.getAttribute('data-war-theme'))
+    else if (
+      !this.feature<typeof Portal>('portal')?.hasPortalTheme(this) &&
+      this.getAttribute('data-war-theme')
+    )
       this.removeAttribute('data-war-theme');
+    if (changed.has('routeRule') && this.routeRule === 'close')
+      this.feature<typeof Portal>('portal')?.startRouteWatch(this);
+    if (changed.has('portal') && this.portal && this.visible)
+      this.feature<typeof Portal>('portal')?.moveToBody(this);
     const active = this.visible;
     if (active) this.#holdContainer();
     else this.#releaseContainer();
@@ -1303,38 +1354,11 @@ export class WarBackdrop extends WarElement {
 
   /** Moves the host to the body so no ancestor stacking context can cover it. */
   #moveToBody(): void {
-    const body = this.ownerDocument.body;
-    if (this.parentElement === body || this.#marker) return;
-    const inherited = resolveBackdropTheme(this.parentElement);
-    if (inherited && !this.getAttribute('data-war-theme')) {
-      this.setAttribute('data-war-theme', inherited);
-      this.#themeSetByPortal = true;
-    }
-    this.#marker = this.ownerDocument.createComment('war-backdrop');
-    this.#moving = true;
-    try {
-      this.parentNode?.insertBefore(this.#marker, this);
-      body.append(this);
-    } finally {
-      this.#moving = false;
-    }
+    this.feature<typeof Portal>('portal')?.moveToBody(this);
   }
 
   #moveBack(): void {
-    const marker = this.#marker;
-    if (!marker) return;
-    this.#marker = undefined;
-    if (this.#themeSetByPortal) {
-      this.#themeSetByPortal = false;
-      this.removeAttribute('data-war-theme');
-    }
-    this.#moving = true;
-    try {
-      if (marker.parentNode) marker.replaceWith(this);
-      else marker.remove();
-    } finally {
-      this.#moving = false;
-    }
+    this.feature<typeof Portal>('portal')?.moveBack(this);
   }
 
   #unlock(): void {
@@ -1419,25 +1443,19 @@ export class WarBackdrop extends WarElement {
   }
 
   #t(key: string, values?: Record<string, string | number>): string {
-    const own = this.messages?.[key];
-    const loc = this.i18n.locale;
-    let text =
-      own !== undefined
-        ? formatIcuPlural(own, values ?? {}, loc, (n) => this.#num(n))
-        : this.i18n.message(key, values);
-    if (this.pseudo)
-      text = text === key ? `[!${key}!]` : toBackdropPseudoLocale(text);
-    return text;
+    const fmt = this.feature<typeof Formatting>('formatting');
+    if (fmt)
+      return fmt.formatMessage(this, this.i18n.locale, key, values, (k, v) =>
+        this.i18n.message(k, v),
+      );
+    return this.i18n.message(key, values);
   }
 
   /** A number in the element's locale and numbering system. */
   #num(value: number, percent = false): string {
-    return formatBackdropNumber(value, {
-      locale: this.i18n.locale,
-      numberingSystem: this.numberingSystem,
-      compact: this.numberFormat === 'compact',
-      percent,
-    });
+    const fmt = this.feature<typeof Formatting>('formatting');
+    if (fmt) return fmt.formatNumber(this, this.i18n.locale, value, percent);
+    return percent ? `${value}%` : String(value);
   }
 
   /** Switches language and direction at run time; state and focus are kept. */
@@ -1455,20 +1473,24 @@ export class WarBackdrop extends WarElement {
   }
 
   #eta(): string {
-    const when = formatBackdropDate(this.eta, {
-      locale: this.i18n.locale,
-      calendar: this.calendar,
-      timeZone: this.timeZone,
-      relative: this.etaMode === 'relative',
-    });
-    return when ? this.#t('backdropEta', { when }) : '';
+    return (
+      this.feature<typeof Formatting>('formatting')?.formatEta(
+        this,
+        this.i18n.locale,
+        (k, v) => this.#t(k, v),
+      ) ?? ''
+    );
   }
 
   /** Shortens a label when `max-label` is set; the full text stays in `title`. */
   #short(label: string): string {
-    return this.maxLabel
-      ? truncateBackdropMiddle(label, this.maxLabel, this.i18n.locale)
-      : label;
+    return (
+      this.feature<typeof Formatting>('formatting')?.shorten(
+        this,
+        this.i18n.locale,
+        label,
+      ) ?? label
+    );
   }
 
   /** Queues a polite message; a burst within 150 ms is spoken once. Never when verbosity is off. */
@@ -1899,88 +1921,16 @@ export class WarBackdrop extends WarElement {
 
   // ----- spotlight -----
 
-  #target(): HTMLElement | undefined {
-    const value = this.spotlight;
-    if (value instanceof HTMLElement) return value;
-    if (typeof value !== 'string' || !value.trim()) return undefined;
-    try {
-      const root = this.getRootNode() as Document | ShadowRoot;
-      return root.querySelector<HTMLElement>(value) ?? undefined;
-    } catch {
-      devWarn('war-backdrop', `invalid spotlight selector "${value}".`);
-      return undefined;
-    }
-  }
-
   #startTracking(): void {
-    this.#stopTracking();
-    const view = this.ownerDocument.defaultView;
-    const schedule = () => {
-      if (this.#measureFrame !== undefined) return;
-      const raf = view?.requestAnimationFrame?.bind(view);
-      if (!raf) return this.#measure();
-      this.#measureFrame = raf(() => {
-        this.#measureFrame = undefined;
-        this.#measure();
-      });
-    };
-    view?.addEventListener('resize', schedule);
-    view?.addEventListener('scroll', schedule, SCROLL);
-    const target = this.#target();
-    if (typeof ResizeObserver !== 'undefined') {
-      this.#observer = new ResizeObserver(schedule);
-      if (target) this.#observer.observe(target);
-      this.#observer.observe(this);
-    }
-    this.#untrack = () => {
-      view?.removeEventListener('resize', schedule);
-      view?.removeEventListener('scroll', schedule, SCROLL);
-    };
-    this.#measure();
+    this.feature<typeof Spotlight>('spotlight')?.startTracking(this);
   }
-  #untrack: (() => void) | undefined;
 
   #stopTracking(): void {
-    this.#untrack?.();
-    this.#untrack = undefined;
-    this.#observer?.disconnect();
-    this.#observer = undefined;
-    const view = this.ownerDocument.defaultView;
-    if (this.#measureFrame !== undefined)
-      view?.cancelAnimationFrame?.(this.#measureFrame);
-    this.#measureFrame = undefined;
-    if (this.hole) this.hole = undefined;
+    this.feature<typeof Spotlight>('spotlight')?.stopTracking(this);
   }
 
   #measure(): void {
-    const target = this.#target();
-    const base = this.renderRoot.querySelector<HTMLElement>('[part="base"]');
-    if (!target || !base || !this.visible) {
-      if (this.hole) this.hole = undefined;
-      return;
-    }
-    if (!target.isConnected) {
-      this.hole = undefined;
-      return;
-    }
-    const t = target.getBoundingClientRect();
-    const b = base.getBoundingClientRect();
-    const pad = Math.max(toNumber(this.spotlightPadding) ?? 8, 0);
-    const hole = {
-      x: t.left - b.left - pad,
-      y: t.top - b.top - pad,
-      width: t.width + pad * 2,
-      height: t.height + pad * 2,
-    };
-    const old = this.hole;
-    if (
-      !old ||
-      old.x !== hole.x ||
-      old.y !== hole.y ||
-      old.width !== hole.width ||
-      old.height !== hole.height
-    )
-      this.hole = hole;
+    this.feature<typeof Spotlight>('spotlight')?.measure(this);
   }
 
   // ----- background image -----
@@ -2065,14 +2015,7 @@ export class WarBackdrop extends WarElement {
     ]
       .filter(Boolean)
       .join(' ');
-    const clip =
-      this.hole && this.spotlight
-        ? spotlightPath(
-            this.hole,
-            enumOr(this.spotlightShape, WAR_BACKDROP_SHAPES, 'rounded'),
-            Math.max(toNumber(this.spotlightRadius) ?? 8, 0),
-          )
-        : undefined;
+    const clip = this.feature<typeof Spotlight>('spotlight')?.clipPath(this);
     const corner = enumOr(this.closeButton, WAR_BACKDROP_CORNERS, undefined);
     const align =
       edgeOf(this.edge) ?? enumOr(this.align, WAR_BACKDROP_ALIGNS, 'center');
@@ -2103,7 +2046,23 @@ export class WarBackdrop extends WarElement {
         >
           <slot></slot>
         </div>
-        ${this.#renderStatus()} ${this.#renderTour()}
+        ${this.renderFeature('status', {
+          t: (k: string, v?: Record<string, string | number>) => this.#t(k, v),
+          num: (value: number, percent?: boolean) => this.#num(value, percent),
+          eta: () => this.#eta(),
+          quantity: () =>
+            this.feature<typeof Formatting>('formatting')?.formatQuantity(
+              this,
+              this.i18n.locale,
+            ) ?? '',
+          pending: (count: number) => this.#pending(count),
+          short: (label: string) => this.#short(label),
+          onCancel: () => this.emit('cancel', {}),
+        })}
+        ${this.renderFeature('tour', {
+          t: (k: string, v?: Record<string, string | number>) => this.#t(k, v),
+          num: (value: number, percent?: boolean) => this.#num(value, percent),
+        })}
         ${
           this.description
             ? html`<span id="desc" class="sr">${this.description}</span>`
@@ -2149,198 +2108,6 @@ export class WarBackdrop extends WarElement {
             : nothing
         }
       </div>
-    </div>`;
-  }
-
-  #renderTour() {
-    const steps = this.tour ?? [];
-    if (!steps.length || !this.visible) return nothing;
-    const at = Math.min(Math.max(this.tourStep, 0), steps.length - 1);
-    const step = steps[at]!;
-    const last = at === steps.length - 1;
-    return html`<div part="tour" role="dialog" aria-live="polite">
-      ${step.title ? html`<strong part="tour-title">${step.title}</strong>` : nothing}
-      ${step.text ? html`<span part="tour-text">${step.text}</span>` : nothing}
-      <span part="tour-count"
-        >${this.#t('backdropTourStep', { step: this.#num(at + 1), total: this.#num(steps.length) })}</span
-      >
-      <span part="tour-actions">
-        ${
-          at > 0
-            ? html`<button
-                part="tour-back"
-                type="button"
-                @click=${() => this.prevStep()}
-              >
-                ${this.#t('backdropTourBack')}
-              </button>`
-            : nothing
-        }
-        <button
-          part="tour-next"
-          type="button"
-          @click=${() => (last ? void this.endTour() : this.nextStep())}
-        >
-          ${this.#t(last ? 'backdropTourDone' : 'backdropTourNext')}
-        </button>
-      </span>
-    </div>`;
-  }
-
-  #renderStatus() {
-    const steps = (
-      Array.isArray(this.steps)
-        ? [...(this.steps as readonly string[])]
-        : typeof this.steps === 'string'
-          ? this.steps.split(',')
-          : []
-    )
-      .map((x) => String(x).trim())
-      .filter(Boolean);
-    const showStatus =
-      this.loading ||
-      this.amount !== undefined ||
-      (this.eta !== undefined && this.eta !== '') ||
-      this.showCount ||
-      !!this.message ||
-      this.skeleton ||
-      steps.length > 0 ||
-      this.failed ||
-      this.succeeded;
-    if (!showStatus && !this.liveText) return nothing;
-    const current = Math.min(
-      Math.max(Math.floor(this.step) || 0, 0),
-      steps.length - 1,
-    );
-    const progress = this.shownProgress;
-    return html`<div part="status" data-failed=${this.failed ? '' : nothing}>
-      ${
-        this.skeleton
-          ? html`<div part="skeleton" aria-hidden="true">
-              ${Array.from(
-                {
-                  length: Math.min(
-                    Math.max(Math.floor(this.skeletonLines) || 3, 1),
-                    8,
-                  ),
-                },
-                (_, i) =>
-                  html`<span
-                    class="line"
-                    style=${styleMap({ 'inline-size': `${100 - (i % 3) * 20}%` })}
-                  ></span>`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${
-        this.succeeded
-          ? html`<slot name="success"
-              ><span part="success" aria-hidden="true">&#10003;</span></slot
-            >`
-          : this.failed
-            ? html`<slot name="error"
-                  ><span part="error"
-                    ><bdi
-                      >${this.errorMessage || this.#t('backdropError')}</bdi
-                    ></span
-                  ></slot
-                ><button
-                  part="retry"
-                  type="button"
-                  @click=${() => this.retry()}
-                >
-                  ${this.retryLabel || this.#t('backdropRetry')}
-                </button>`
-            : this.loading
-              ? html`<slot name="spinner"
-                  ><span part="spinner" aria-hidden="true"></span
-                ></slot>`
-              : nothing
-      }
-      ${
-        this.message && !this.failed && !this.succeeded
-          ? html`<slot name="message"
-              ><span part="message"><bdi>${this.message}</bdi></span></slot
-            >`
-          : nothing
-      }
-      ${
-        this.detail && !this.failed
-          ? html`<span part="detail"><bdi>${this.detail}</bdi></span>`
-          : nothing
-      }
-      ${
-        this.eta !== undefined && this.eta !== '' && !this.failed
-          ? html`<span part="eta">${this.#eta()}</span>`
-          : nothing
-      }
-      ${
-        this.amount !== undefined && Number.isFinite(this.amount)
-          ? html`<span part="amount"
-              >${formatBackdropQuantity(this.amount, {
-                locale: this.i18n.locale,
-                currency: this.currency,
-                unit: this.unit,
-                unitSystem: this.unitSystem,
-                numberingSystem: this.numberingSystem,
-              })}</span
-            >`
-          : nothing
-      }
-      ${
-        this.showCount && this.pendingCount > 0
-          ? html`<span part="pending"
-              >${this.#pending(this.pendingCount)}</span
-            >`
-          : nothing
-      }
-      ${
-        progress !== undefined && !this.failed
-          ? html`<span
-              part="progress"
-              role="progressbar"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow=${progress}
-              ><span
-                part="progress-fill"
-                style=${styleMap({ 'inline-size': `${progress}%` })}
-              ></span
-              ><span class="value">${this.#num(progress, true)}</span></span
-            >`
-          : nothing
-      }
-      ${
-        steps.length
-          ? html`<ol part="steps">
-              ${steps.map(
-                (label, i) =>
-                  html`<li
-                    aria-current=${i === current ? 'step' : nothing}
-                    data-done=${i < current ? '' : nothing}
-                    title=${this.#short(label) !== label ? label : nothing}
-                  >
-                    <bdi>${this.#short(label)}</bdi>
-                  </li>`,
-              )}
-            </ol>`
-          : nothing
-      }
-      ${
-        this.canCancel && !this.failed && !this.succeeded
-          ? html`<button
-              part="cancel"
-              type="button"
-              @click=${() => this.emit('cancel', {})}
-            >
-              ${this.cancelLabel || this.#t('backdropCancel')}
-            </button>`
-          : nothing
-      }
-      <span part="live" class="sr" role="status" aria-live="polite"
-        >${this.liveText}</span
-      >
     </div>`;
   }
 

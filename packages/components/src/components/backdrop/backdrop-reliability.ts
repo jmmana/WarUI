@@ -65,9 +65,7 @@ export interface BackdropDiff {
 }
 
 /** Applies keyed updates incrementally; paused updates are queued and applied once on resume. */
-export function createIncrementalUpdater(
-  apply: (diff: BackdropDiff) => void,
-): {
+export function createIncrementalUpdater(apply: (diff: BackdropDiff) => void): {
   update(next: Record<string, string>): BackdropDiff;
   pause(): void;
   resume(): void;
@@ -117,15 +115,13 @@ const shared = new Map<Element, Set<Resize>>();
 let sharedObserver: ResizeObserver | undefined;
 
 /** Observes many elements with one ResizeObserver; returns the remover. */
-export function observeShared(
-  el: Element,
-  run: Resize,
-): () => void {
+export function observeShared(el: Element, run: Resize): () => void {
   sharedObserver ??= new ResizeObserver((entries) => {
     for (const entry of entries) {
       const set = shared.get(entry.target);
       const box = entry.contentRect;
-      if (set) for (const fn of set) fn({ width: box.width, height: box.height });
+      if (set)
+        for (const fn of set) fn({ width: box.width, height: box.height });
     }
   });
   let set = shared.get(el);
@@ -154,7 +150,11 @@ export const sharedObserverCount = (): number => shared.size;
 /** Responds to container size: redraws only when the size changes, never while hidden, and picks a detail level. */
 export function watchContainer(
   el: Element,
-  redraw: (size: { width: number; height: number; detail: 'full' | 'compact' }) => void,
+  redraw: (size: {
+    width: number;
+    height: number;
+    detail: 'full' | 'compact';
+  }) => void,
   minSize = 160,
 ): () => void {
   let width = -1;
@@ -186,7 +186,12 @@ export async function loadLazyFeature<T>(
 export function createErrorBoundary<T>(
   run: () => T,
   report: (error: unknown) => void = () => undefined,
-): { value(): T | undefined; error(): unknown; retry(): T | undefined; errorState(): boolean } {
+): {
+  value(): T | undefined;
+  error(): unknown;
+  retry(): T | undefined;
+  errorState(): boolean;
+} {
   let good: T | undefined;
   let failure: unknown;
   const attempt = (): T | undefined => {
@@ -209,14 +214,16 @@ export function createErrorBoundary<T>(
 }
 
 /** Kind of data the backdrop content is in. */
-export type BackdropDataState = 'ready' | 'empty' | 'loading' | 'partial' | 'invalid';
+export type BackdropDataState =
+  'ready' | 'empty' | 'loading' | 'partial' | 'invalid';
 
 /** Classifies data without ever throwing and returns the next step for the user. */
 export function classifyBackdropData(
   input: unknown,
   loading = false,
 ): { state: BackdropDataState; hint: string } {
-  if (loading) return { state: 'loading', hint: 'Wait a moment while data loads.' };
+  if (loading)
+    return { state: 'loading', hint: 'Wait a moment while data loads.' };
   if (input === null || input === undefined)
     return { state: 'empty', hint: 'Add data to see it here.' };
   if (!Array.isArray(input))
@@ -267,7 +274,9 @@ export function createBackdropFakeClock(start = 0): {
 
 /** Formats a number with a fixed locale so output is the same everywhere. */
 export const formatFixed = (value: number, fixedLocale = 'en-US'): string =>
-  new Intl.NumberFormat(fixedLocale, { maximumFractionDigits: 2 }).format(value);
+  new Intl.NumberFormat(fixedLocale, { maximumFractionDigits: 2 }).format(
+    value,
+  );
 
 /** Named reference states for screenshot and accessibility checks. */
 export const BACKDROP_REFERENCE_STATES: readonly {
