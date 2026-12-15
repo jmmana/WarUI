@@ -20,6 +20,16 @@ import type {
   WarGridTree,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
+import {
+  attachTreeKeys,
+  createTreeBinding,
+  treeHooks,
+  type TreeBinding,
+  type WarGridDetailOptions,
+  type WarGridDetailPanels,
+  type WarGridTree,
+  type WarGridTreeExpandChangeDetail,
+  type WarGridTreeOptions,
 } from './element-tree.js';
 import {
   mountChrome,
@@ -1983,6 +1993,8 @@ function createClass(): CustomElementConstructor {
       if ((this.treeOpts || this.detailOpts) && !treeModule) this.loadTree();
       if ((this.treeOpts || this.detailOpts) && treeModule) {
         this.treed = treeModule.createTreeBinding<Row>({
+      if (this.treeOpts || this.detailOpts) {
+        this.treed = createTreeBinding<Row>({
           rows: this.rows(),
           columns: definitions,
           getRowId: this.extra?.getRowId ?? this.cfg?.getRowId,
@@ -2828,6 +2840,9 @@ let serverParts:
       extras: typeof import('./element-server-extras.js');
     }
   | undefined;
+}
+
+let groupingModule: typeof import('./element-grouping.js') | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 

@@ -14,5 +14,9 @@ provideGridFeatures({ validation, changes, grouping, tree, spreadsheet,
   serverBlocks,
   serverExtras,
 });
+import * as validation from './element-validation.js';
+import { provideGridFeatures } from './element.js';
+
+provideGridFeatures({ validation, changes, grouping });
 
 export * from './element.js';

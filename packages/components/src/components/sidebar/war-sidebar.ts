@@ -1,4 +1,9 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import {
+  readStored,
+  storageKey,
+  writeStored,
+} from '../../features/shared/persistence.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { FocusRestoreController } from '../../controllers/focus-restore.js';
@@ -875,19 +880,15 @@ export class WarSidebar extends WarElement {
   // State
 
   private get storageKey(): string {
-    return `war-sidebar:${this.persistKey}${this.workspace ? `:${this.workspace}` : ''}`;
+    return storageKey('war-sidebar', this.persistKey, this.workspace);
   }
 
   private load(): void {
     if (!this.persistKey) return;
-    let text: string | null = null;
-    try {
-      text =
-        this.ownerDocument.defaultView?.localStorage.getItem(this.storageKey) ??
-        null;
-    } catch {
-      return;
-    }
+    const text = readStored(
+      this.ownerDocument.defaultView?.localStorage,
+      this.storageKey,
+    );
     const state = parseState(text);
     this.saved = this.configVersion
       ? mergeConfig(sanitizeItems(this.items ?? []), state, this.configVersion)
@@ -904,14 +905,12 @@ export class WarSidebar extends WarElement {
     this.saved = { ...this.saved, ...patch };
     this.requestUpdate();
     if (!this.persistKey) return;
-    try {
-      this.ownerDocument.defaultView?.localStorage.setItem(
-        this.storageKey,
-        JSON.stringify(this.saved),
-      );
-    } catch {
-      // Storage can be full or blocked; the choice then lasts for this visit.
-    }
+    // Storage can be full or blocked; the choice then lasts for this visit.
+    writeStored(
+      this.ownerDocument.defaultView?.localStorage,
+      this.storageKey,
+      JSON.stringify(this.saved),
+    );
   }
 
   /** Saves a menu edit that `undo()` can step back. */
