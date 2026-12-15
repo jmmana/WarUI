@@ -196,6 +196,7 @@ const canonical = new URL(canonicalPath ?? Astro.url.pathname, v2 ? LAYOUT.canon
       import '@warlockcode/warui/features/runtime-theme';
       import '@warlockcode/warui/locales/es';
       import '@warlockcode/warui-core/grid/full';
+      import '@warlockcode/warui/components/tree-grid/full';
       const rootEl = document.documentElement;
       const store = (key: string, value: string | null) => {
         try { if (value === null) localStorage.removeItem(`warui-docs-${key}`); else localStorage.setItem(`warui-docs-${key}`, value); } catch { /* storage unavailable */ }
