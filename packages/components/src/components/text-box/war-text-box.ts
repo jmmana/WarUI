@@ -557,6 +557,8 @@ export class WarTextBox extends WarElement {
   private warnedSwitch = false;
   private warnedName = false;
   private reportedInvalid = false;
+  /** Autofocus waits for a textarea whose feature was still loading. */
+  private focusLater = false;
 
   constructor() {
     super();
@@ -1506,6 +1508,10 @@ export class WarTextBox extends WarElement {
       if (changed.has('autoGrow') || changed.has('maxRows')) this.measure();
       else this.scheduleMeasure();
     }
+    if (this.focusLater && this.inputElement) {
+      this.focusLater = false;
+      this.inputElement.focus();
+    }
     const invalid = this.showsInvalid;
     if (invalid !== this.reportedInvalid) {
       this.reportedInvalid = invalid;
@@ -1563,7 +1569,8 @@ export class WarTextBox extends WarElement {
       this.emit<WarTextBoxValueDetail>('input', { value: this.adopted });
       this.adopted = undefined;
     }
-    if (this.autofocus) this.inputElement?.focus();
+    if (this.autofocus && this.inputElement) this.inputElement.focus();
+    else this.focusLater = this.autofocus;
   }
 
   private renderInput(
