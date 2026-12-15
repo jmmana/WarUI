@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineWarGrid, type WarGridElement } from './element.js';
+import { defineWarGrid, type WarGridElement } from './full.js';
 
 interface Row extends Record<string, unknown> {
   id: number;

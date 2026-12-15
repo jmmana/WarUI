@@ -1,4 +1,5 @@
-import { html, nothing } from 'lit';
+/* eslint-disable @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+import { html } from 'lit';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Host = Record<string, any>;

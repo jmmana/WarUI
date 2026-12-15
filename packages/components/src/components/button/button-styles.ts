@@ -100,7 +100,6 @@ export const buttonStyles: CSSResult = css`
     line-height: inherit;
     text-decoration: none;
     cursor: pointer;
-    /* Compositor-only: transform and opacity (colour changes are instant). */
     transition:
       transform
         var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
@@ -144,7 +143,6 @@ export const buttonStyles: CSSResult = css`
     display: contents;
   }
 
-  /* An icon that is still loading keeps its final size, so nothing shifts. */
   [part='icon'][data-icon-pending] {
     inline-size: var(
       --war-button-icon-size,
@@ -254,7 +252,6 @@ export const buttonStyles: CSSResult = css`
     min-inline-size: var(--war-button-min-width, 0px);
   }
 
-  /* Size scale (xs..xl) */
   [part='base'][data-size='xs'] {
     --_btn-size-height: 1.75rem;
     --_btn-size-padding-inline: 0.5rem;
@@ -295,7 +292,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-size-gap: 0.625rem;
   }
 
-  /* Density modes */
   [part='base'][data-density='compact'] {
     --_btn-density-height-delta: -0.25rem;
     --_btn-density-gap-delta: -0.125rem;
@@ -348,7 +344,6 @@ export const buttonStyles: CSSResult = css`
     block-size: auto;
   }
 
-  /* Shapes */
   [part='base'][data-shape='square'] {
     border-radius: 0;
   }
@@ -403,7 +398,6 @@ export const buttonStyles: CSSResult = css`
     clip-path: inset(50%);
   }
 
-  /* Overflow & text/icon alignment */
   [part='base'][data-overflow='ellipsis'] [part='label'] {
     min-inline-size: 0;
     overflow: hidden;
@@ -455,7 +449,6 @@ export const buttonStyles: CSSResult = css`
     text-align: end;
   }
 
-  /* Logical content alignment */
   [part='base'][data-content-align='start'] {
     justify-content: flex-start;
   }
@@ -482,7 +475,6 @@ export const buttonStyles: CSSResult = css`
     flex-shrink: 0;
   }
 
-  /* RTL directional icon mirroring */
   :host(:dir(rtl))
     [part='base'][data-mirror-rtl]
     [part='intent-icon'][data-directional],
@@ -505,7 +497,6 @@ export const buttonStyles: CSSResult = css`
     transform: scaleX(-1);
   }
 
-  /* Invisible touch target extension */
   [part='base'][data-hit-area='always']::after {
     content: '';
     position: absolute;
@@ -547,7 +538,6 @@ export const buttonStyles: CSSResult = css`
     pointer-events: auto;
   }
 
-  /* Intent token sets */
   [part='base'][data-intent='primary'] {
     --_btn-color: var(--war-color-primary);
     --_btn-on: var(--war-color-on-primary);
@@ -607,7 +597,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-soft-fg: var(--war-color-on-info-container);
   }
 
-  /* Custom / registered intent values are supplied via inline --_btn-* custom props */
   [part='base'][data-custom-intent] {
     --_btn-color: var(--_custom-base, var(--war-color-neutral));
     --_btn-on: var(--_custom-on, var(--war-color-on-neutral));
@@ -619,7 +608,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-custom-border: var(--_custom-border, var(--_btn-color));
   }
 
-  /* Variant mapping (orthogonal to intent) */
   [part='base'][data-variant='solid'] {
     --_btn-bg: var(--_btn-color);
     --_btn-fg: var(--_btn-on);
@@ -770,7 +758,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-shadow: var(--war-button-shadow-2);
   }
 
-  /* Dark-mode elevated surface tint so elevation separates from dark page surface */
   :host([data-war-theme='dark'])
     [part='base'][data-variant='elevated']:not([data-elevation='0']),
   :host([data-resolved-scheme='dark'])
@@ -815,7 +802,6 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  /* Gradient variant */
   [part='base'][data-variant='gradient'] {
     --_grad-from: var(
       --war-button-gradient-from,
@@ -852,7 +838,6 @@ export const buttonStyles: CSSResult = css`
     filter: brightness(0.94);
   }
 
-  /* Interaction state layers (hover & active) */
   @media (hover: hover) {
     [part='base']:hover:not([aria-disabled='true'])::before {
       opacity: var(--war-button-hover-opacity, 0.08);
@@ -870,7 +855,6 @@ export const buttonStyles: CSSResult = css`
     opacity: var(--war-button-active-opacity, 0.14);
   }
 
-  /* Inverse / on-dark surface rendering */
   [part='base'][data-inverse] {
     --war-button-focus-ring-color: var(--war-color-surface);
     --_inv-tint: color-mix(
@@ -950,7 +934,6 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  /* Disabled & busy states */
   [part='base'][aria-disabled='true']:not([aria-busy='true']) {
     background-color: var(--war-color-disabled);
     background-image: none;
@@ -1013,14 +996,12 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  /* High-contrast theme overrides */
   :host([data-war-theme='high-contrast']) [part='base'] {
     --war-button-border-width: 2px;
     box-shadow: none;
     background-image: none;
   }
 
-  /* Windows forced-colors / high-contrast mode + preview attribute */
   @media (forced-colors: active) {
     [part='base'] {
       forced-color-adjust: auto;

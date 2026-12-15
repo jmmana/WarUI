@@ -247,6 +247,14 @@ interface Snapshot {
   actions: string[];
 }
 
+const NO_PLACEMENT: FabEffective = {
+  position: undefined,
+  offset: { x: 16, y: 16 },
+  size: undefined,
+  extended: undefined,
+  hidden: false,
+};
+
 /**
  * Floating action button: the primary action of a screen. Renders a native
  * `<button>` (or `<a>` when `href` is set).
@@ -404,14 +412,6 @@ interface Snapshot {
  * @cssprop --war-fab-action-foreground - Action foreground.
  * @cssprop --war-fab-action-label-max-inline-size - Longest action label before clipping.
  */
-const NO_PLACEMENT: FabEffective = {
-  position: undefined,
-  offset: { x: 16, y: 16 },
-  size: undefined,
-  extended: undefined,
-  hidden: false,
-};
-
 export class WarFab extends WarElement {
   /** Loaded when one of their properties is set; `fab/full` loads all. */
   static override features = {

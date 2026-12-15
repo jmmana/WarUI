@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import { html, nothing } from 'lit';
 import { formatRangeSummary, pagerButtons } from '../paging.js';
 
@@ -45,7 +46,7 @@ export function render(host: Host, position: 'top' | 'bottom') {
               type="button"
               aria-current=${button.current ? 'page' : nothing}
               aria-label=${`Page ${button.page}`}
-              @click=${() => host.goToPage(button.page!)}
+              @click=${() => host.goToPage(button.page)}
             >
               ${button.page}
             </button>`,
