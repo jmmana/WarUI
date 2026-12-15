@@ -10,13 +10,12 @@ import { WarElement } from '../../base/war-element.js';
 import { createBuiltInDecoders } from './viewer-decoders.js';
 import {
   createConverterDecoder,
-  WarDocumentViewerWorkerPool,
+  type WarDocumentViewerWorkerPool,
   type WorkerLike,
 } from './viewer-extend.js';
 import {
   checkPolicy,
   decideFormat,
-  runDecoderConformance,
   WarDocumentViewerDiagnostics,
   WarDocumentViewerRegistry,
   withDecodeTimeout,
@@ -114,6 +113,8 @@ const EXTENSION_ACCEPT: Record<string, string> = {
 const ABORT = (): DOMException =>
   new DOMException('The load was cancelled.', 'AbortError');
 
+const emptyFallback: WarDocumentViewerFallback = {};
+
 const formatPercent = (loaded: number, total: number | null): number | null =>
   total && total > 0 ? Math.min(100, Math.floor((loaded / total) * 100)) : null;
 
@@ -154,6 +155,22 @@ const formatPercent = (loaded: number, total: number | null): number | null =>
  */
 export class WarDocumentViewer extends WarElement {
   static override styles = [WarElement.styles, viewerStyles];
+
+  /** Loaded when one of their properties is set; `document-viewer/full` loads all. */
+  static override features = {
+    password: {
+      props: ['passwordPrompt', 'passwordProvider', 'passwordPromptTemplate'],
+      load: () => import('./features/password.js'),
+    },
+    fallback: {
+      props: ['fallback', 'errorTemplate', 'lastError'],
+      load: () => import('./features/fallback.js'),
+    },
+    fileDrop: {
+      props: ['showOpenButton', 'allowDrop', 'dropOverlayTemplate', 'dragging'],
+      load: () => import('./features/file-drop.js'),
+    },
+  };
   static override properties: PropertyDeclarations = {
     source: { attribute: false },
     sourceEncoding: { attribute: 'source-encoding' },
@@ -549,7 +566,7 @@ export class WarDocumentViewer extends WarElement {
     this.loadId = 0;
     this.policy = {};
     this.detection = {};
-    this.fallback = {};
+    this.fallback = emptyFallback;
     this.image = {};
     this.svg = {};
     this.text = {};
@@ -1021,10 +1038,11 @@ export class WarDocumentViewer extends WarElement {
   }
 
   /** Runs the conformance checks on a decoder. */
-  runConformance(
+  async runConformance(
     decoder: WarDocumentViewerDecoder,
     fixtures: { valid: Uint8Array; corrupt: Uint8Array },
   ): Promise<WarDocumentViewerConformanceResult[]> {
+    const { runDecoderConformance } = await import('./viewer-formats.js');
     return runDecoderConformance(decoder, fixtures);
   }
 
@@ -1123,10 +1141,14 @@ export class WarDocumentViewer extends WarElement {
       this.worker?.enabled &&
       typeof Worker !== 'undefined'
     ) {
-      this.#pool ??= new WarDocumentViewerWorkerPool(
-        (url) => new Worker(url) as unknown as WorkerLike,
-        Math.max(1, this.worker.poolSize ?? 2),
-      );
+      if (!this.#pool) {
+        const { WarDocumentViewerWorkerPool } =
+          await import('./viewer-extend.js');
+        this.#pool = new WarDocumentViewerWorkerPool(
+          (url) => new Worker(url) as unknown as WorkerLike,
+          Math.max(1, this.worker.poolSize ?? 2),
+        );
+      }
       try {
         prepared = await this.#pool.run(decoder.workerUrl, {
           bytes: bytes.slice(),
@@ -1403,126 +1425,28 @@ export class WarDocumentViewer extends WarElement {
     </div>`;
   }
 
-  #renderError(): WarDocumentViewerTemplateResult {
-    const error = this.lastError;
-    if (!error) return html``;
-    if (this.errorTemplate) return this.errorTemplate(this.#context());
-    const facts = this.#lastFacts;
-    const isFallback = [
-      'unsupported-type',
-      'too-large',
-      'password',
-      'decoder',
-    ].includes(error.code);
-    const size = this.#lastBytes?.byteLength ?? 0;
-    const reason = error.subtype?.startsWith('policy:')
-      ? `policy ${error.subtype.slice(7)}`
-      : this.#message(error);
-    const custom = this.fallback?.template;
-    if (isFallback && custom)
-      return html`<div
-        class="overlay error fallback"
-        part="fallback"
-        role="alert"
-      >
-        ${custom({
-          fileName: facts.fileName || 'Untitled',
-          fileSize: size,
-          format: facts.format ?? 'unknown',
-          mimeType: facts.mimeType,
-          reason,
-          download: () => this.download(),
-        })}
-        <p class="error-code" data-code=${error.code} hidden>${error.code}</p>
-      </div>`;
-    return html`<div
-      class="overlay error ${isFallback ? 'fallback' : ''}"
-      part="error"
-      role="alert"
-    >
-      <p>${this.#message(error)}</p>
-      ${
-        isFallback
-          ? html`<dl class="fallback-facts">
-              <dt>File</dt>
-              <dd class="fact-name">${facts.fileName || 'Untitled'}</dd>
-              <dt>Size</dt>
-              <dd class="fact-size">${size} bytes</dd>
-              <dt>Type</dt>
-              <dd class="fact-type">${facts.format ?? 'unknown'}</dd>
-              <dt>Reason</dt>
-              <dd class="fact-reason">${reason}</dd>
-            </dl>`
-          : nothing
-      }
-      <p class="error-code" data-code=${error.code}>
-        ${error.code}${error.status ? ` ${error.status}` : ''}${
-          error.subtype ? ` / ${error.subtype}` : ''
-        }
-      </p>
-      ${
-        isFallback && this.#lastBytes && this.fallback?.showDownload !== false
-          ? html`<button
-              type="button"
-              data-action="download"
-              @click=${() => this.download()}
-            >
-              Download
-            </button>`
-          : nothing
-      }
-      <button
-        type="button"
-        data-action="retry"
-        @click=${() => void this.reload().catch(() => undefined)}
-      >
-        Retry
-      </button>
-    </div>`;
+  protected resolvePassword(value: string | null): void {
+    this.#passwordResolve?.(value);
   }
 
-  #renderPassword(): WarDocumentViewerTemplateResult {
-    const request = this.passwordPrompt;
-    if (!request) return html``;
-    const submit = (value: string): void => this.#passwordResolve?.(value);
-    const cancel = (): void => this.cancelLoad();
-    if (this.passwordPromptTemplate)
-      return this.passwordPromptTemplate({ ...request, submit, cancel });
-    return html`<form
-      class="overlay password"
-      part="password"
-      role="dialog"
-      aria-label="Password required"
-      @submit=${(event: Event) => {
-        event.preventDefault();
-        const input = (event.target as HTMLFormElement).elements.namedItem(
-          'password',
-        ) as HTMLInputElement;
-        submit(input.value);
-      }}
-    >
-      <p>This document is password protected.</p>
-      ${
-        request.reason === 'incorrect'
-          ? html`<p class="error" role="alert">
-              Incorrect password (attempt
-              ${request.attempt - 1}${
-                this.maxPasswordAttempts
-                  ? ` of ${this.maxPasswordAttempts}`
-                  : ''
-              })
-            </p>`
-          : nothing
-      }
-      <input
-        name="password"
-        type="password"
-        autocomplete="off"
-        aria-label="Password"
-      />
-      <button type="submit">Open</button>
-      <button type="button" @click=${cancel}>Cancel</button>
-    </form>`;
+  protected message(error: WarDocumentViewerError): string {
+    return this.#message(error);
+  }
+
+  protected templateContext(): WarDocumentViewerTemplateContext {
+    return this.#context();
+  }
+
+  protected get lastBytes(): Uint8Array | null {
+    return this.#lastBytes;
+  }
+
+  protected get lastFacts(): {
+    fileName: string;
+    mimeType: string;
+    format?: string;
+  } {
+    return this.#lastFacts;
   }
 
   protected override render(): WarDocumentViewerTemplateResult {
@@ -1547,17 +1471,7 @@ export class WarDocumentViewer extends WarElement {
             ([name]) =>
               html`<span class="cap" data-capability=${name}>${name}</span>`,
           )}
-        ${
-          this.showOpenButton
-            ? html`<button
-                type="button"
-                data-action="open"
-                @click=${() => this.openFilePicker()}
-              >
-                Open
-              </button>`
-            : nothing
-        }
+        ${this.renderFeature('fileDrop', 'open')}
         ${
           this.showCancelButton && state === 'loading'
             ? html`<button
@@ -1590,15 +1504,9 @@ export class WarDocumentViewer extends WarElement {
           : nothing
       }
       ${state === 'loading' ? this.#renderLoading() : nothing}
-      ${state === 'password' ? this.#renderPassword() : nothing}
-      ${state === 'error' ? this.#renderError() : nothing}
-      ${
-        this.dragging
-          ? html`<div class="drop" part="drop">
-              ${this.dropOverlayTemplate ? this.dropOverlayTemplate() : 'Drop a file to open it'}
-            </div>`
-          : nothing
-      }
+      ${state === 'password' ? this.renderFeature('password') : nothing}
+      ${state === 'error' ? this.renderFeature('fallback') : nothing}
+      ${this.renderFeature('fileDrop')}
       <span class="visually-hidden" role="status" aria-live="polite"
         >${state}</span
       >
