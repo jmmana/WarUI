@@ -26,6 +26,8 @@ import {
 } from './switch-state.js';
 import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
 import type * as Persistence from './features/persistence.js';
+import type * as Conflict from './features/conflict.js';
+import type * as Schedule from './features/schedule.js';
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 import { en as switchEnglish } from '@warlockcode/warui-core/i18n/messages/war-switch';
 import { registerMessages } from '../../base/messages.js';
@@ -319,6 +321,14 @@ export class WarSwitch extends WarElement {
 
   /** Loaded when one of their properties is set; `switch/full` loads all. */
   static override features = {
+    conflict: {
+      props: ['conflict'],
+      load: () => import('./features/conflict.js'),
+    },
+    schedule: {
+      props: ['schedule'],
+      load: () => import('./features/schedule.js'),
+    },
     persistence: {
       props: ['persistKey', 'syncTabs', 'conflictRule', 'failSafe'],
       load: () => import('./features/persistence.js'),
@@ -836,8 +846,6 @@ export class WarSwitch extends WarElement {
   private restoring = false;
   #log: { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] = [];
   #stats = { changes: 0, pointer: 0, keyboard: 0, programmatic: 0, reset: 0, lastChangeAt: 0 };
-  #remote: boolean | undefined;
-  #scheduleTimer: ReturnType<typeof setTimeout> | undefined;
   #autoOffTimer: ReturnType<typeof setTimeout> | undefined;
   #last = 0;
   #lockedUntil = 0;
@@ -1234,23 +1242,7 @@ export class WarSwitch extends WarElement {
 
   /** The schedule formatted for `timeZone` and `locale`. */
   getScheduleText(): string {
-    const at = Date.parse(this.schedule);
-    if (!this.schedule || !Number.isFinite(at)) return '';
-    const options: Intl.DateTimeFormatOptions = {
-      ...(this.dateFormat ?? { dateStyle: 'medium', timeStyle: 'short' }),
-      ...(this.timeZone ? { timeZone: this.timeZone } : {}),
-      ...(this.calendar ? { calendar: this.calendar } : {}),
-      ...(this.numberingSystem
-        ? { numberingSystem: this.numberingSystem }
-        : {}),
-    };
-    let text: string;
-    try {
-      text = new Intl.DateTimeFormat(this.activeLocale, options).format(at);
-    } catch {
-      text = new Intl.DateTimeFormat('en').format(at);
-    }
-    return this.msg('switchScheduledFor', { when: text });
+    return this.feature<typeof Schedule>('schedule')?.text(this) ?? '';
   }
 
   private readonly onStorage = (event: StorageEvent): void => {
@@ -1263,26 +1255,15 @@ export class WarSwitch extends WarElement {
 
   /** Applies a server value; `conflict` decides what happens when the user already changed it. */
   applyRemote(checked: boolean): 'applied' | 'kept' | 'pending' {
-    const local = this.dirty && this.checked !== checked;
-    if (!local || this.conflict === 'server') {
-      this.setChecked(checked);
-      return 'applied';
-    }
-    this.emit('conflict', { local: this.checked, remote: checked });
-    if (this.conflict === 'ask') {
-      this.#remote = checked;
-      this.toggleAttribute('data-conflict', true);
-      return 'pending';
-    }
-    return 'kept';
+    const feature = this.feature<typeof Conflict>('conflict');
+    if (feature) return feature.applyRemote(this, checked);
+    this.setChecked(checked);
+    return 'applied';
   }
 
   /** Settles a pending conflict by taking the server value or keeping the local one. */
   resolveConflict(useRemote: boolean): void {
-    const remote = this.#remote;
-    this.#remote = undefined;
-    this.toggleAttribute('data-conflict', false);
-    if (useRemote && remote !== undefined) this.setChecked(remote);
+    this.feature<typeof Conflict>('conflict')?.resolveConflict(this, useRemote);
   }
 
   /** Recorded state changes while `trackHistory` is on. */
@@ -2136,7 +2117,7 @@ export class WarSwitch extends WarElement {
     window.removeEventListener('online', this.onOnline);
     this.#scheme?.removeEventListener?.('change', this.onScheme);
     clearTimeout(this.#holdTimer);
-    clearTimeout(this.#scheduleTimer);
+    this.feature<typeof Schedule>('schedule')?.stop(this);
     clearTimeout(this.#autoOffTimer);
     clearTimeout(this.#announceTimer);
     this.#unwatch?.();
@@ -2211,18 +2192,6 @@ export class WarSwitch extends WarElement {
     this.syncForm();
   }
 
-  /** Timers cannot wait longer than 32 bits of milliseconds, so long waits are chained. */
-  private armSchedule(at: number): void {
-    const wait = at - this.now();
-    this.#scheduleTimer = setTimeout(
-      () => {
-        if (wait > 2_147_483_647) this.armSchedule(at);
-        else this.setChecked(true);
-      },
-      Math.min(wait, 2_147_483_647),
-    );
-  }
-
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const elapsed = performance.now() - this.#startedAt;
@@ -2275,12 +2244,8 @@ export class WarSwitch extends WarElement {
     }
     if (changed.has('persistKey'))
       this.feature<typeof Persistence>('persistence')?.restore(this);
-    if (changed.has('schedule')) {
-      clearTimeout(this.#scheduleTimer);
-      const at = Date.parse(this.schedule);
-      if (this.schedule && Number.isFinite(at) && at > this.now())
-        this.armSchedule(at);
-    }
+    if (changed.has('schedule'))
+      this.feature<typeof Schedule>('schedule')?.sync(this);
     if (changed.has('touchTarget'))
       this.style.setProperty(
         '--war-switch-touch-target',
