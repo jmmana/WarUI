@@ -3,6 +3,7 @@ import { WarPivotGrid } from './war-pivot-grid.js';
 import * as breadcrumb from './features/breadcrumb.js';
 import * as chartPicker from './features/chart-picker.js';
 import * as drillThrough from './features/drill-through.js';
+import * as exporting from './features/exporting.js';
 import * as legend from './features/legend.js';
 import * as selectionSummary from './features/selection-summary.js';
 import * as tooltip from './features/tooltip.js';
@@ -13,6 +14,7 @@ provideFeatures(WarPivotGrid, {
   breadcrumb,
   chartPicker,
   drillThrough,
+  exporting,
   legend,
   ruleEditor,
   selectionSummary,
