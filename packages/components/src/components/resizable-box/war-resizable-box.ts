@@ -16,6 +16,7 @@ import {
   type WarResizableBoxSizeOptions,
 } from './resizable-box-model.js';
 import { resizableBoxStyles } from './resizable-box-styles.js';
+import type * as Persist from './features/persist.js';
 import { en as resizableBoxMessages } from '@warlockcode/warui-core/i18n/messages/resizable-box';
 import { registerMessages } from '../../base/messages.js';
 
@@ -82,6 +83,14 @@ export class WarResizableBox extends WarKitElement {
   static readonly suffix = 'resizable-box';
 
   static override styles = [WarKitElement.styles as never, resizableBoxStyles];
+
+  /** Loaded when one of their properties is set; `resizable-box/full` loads all. */
+  static override features = {
+    persist: {
+      props: { storageKey: '' },
+      load: () => import('./features/persist.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -228,22 +237,10 @@ export class WarResizableBox extends WarKitElement {
       width: this.width === null ? '' : String(this.width),
       height: this.height === null ? '' : String(this.height),
     };
-    if (!this.restored && this.storageKey) {
+    const stored = this.feature<typeof Persist>('persist');
+    if (!this.restored && this.storageKey && stored) {
       this.restored = true;
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(`war-resizable-box:${this.storageKey}`) ??
-            'null',
-        ) as WarResizableBoxSize | null;
-        if (
-          saved &&
-          Number.isFinite(saved.width) &&
-          Number.isFinite(saved.height)
-        )
-          this.chosen = { width: saved.width, height: saved.height };
-      } catch {
-        // A broken saved value is ignored.
-      }
+      stored.restore(this);
     }
     this.sync();
     if (typeof ResizeObserver !== 'undefined') {
