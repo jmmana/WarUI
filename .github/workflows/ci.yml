@@ -91,6 +91,8 @@ jobs:
         run: pnpm run test
       - name: Build
         run: pnpm run build
+      - name: Bundle size (informational)
+        run: pnpm run size:check
 
   # One job per browser. Chromium follows the runner choice; Firefox and WebKit always
   # run on GitHub-hosted runners, in parallel, to keep load off our server.
