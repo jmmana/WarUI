@@ -123,6 +123,17 @@ export class WarAudioPlayer extends WarKitElement {
       ],
       load: () => import('./features/transcript.js'),
     },
+    playlist: {
+      props: [
+        'playlist',
+        'activeTrackIndex',
+        'shuffle',
+        'reorderableQueue',
+        'searchablePlaylist',
+        'showTrackFavorites',
+      ],
+      load: () => import('./features/playlist.js'),
+    },
   };
 
   static override properties = {
@@ -1782,14 +1793,7 @@ export class WarAudioPlayer extends WarKitElement {
     return html`${this.renderFeature('transcript')}
       ${this.menu === 'chapters' ? html`<ul class="menu" part="chapter-list" role="menu">${this.chapters.map((c, i) => html`<li role="none"><button type="button" role="menuitem" ?aria-current=${i === this.chapterIndex} @click=${() => (this.goToChapter(i), (this.menu = ''))}>${c.title}</button></li>`)}</ul>` : nothing}
       ${this.showShortcutsHelp ? html`<div class="help" part="help" role="dialog" aria-label=${this.lbl('shortcuts')}><dl>${audioPlayerShortcuts.map(([k, v]) => html`<dt>${k === ' ' ? this.lbl('space') : k}</dt><dd>${this.lbl(v)}</dd>`)}</dl><span class="mod">${this.lbl(/Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl')}</span></div>` : nothing}
-      ${this.playlist.length > 1
-        ? html`<div class="queue" part="queue">
-            ${this.searchablePlaylist ? html`<input type="search" aria-label="Search queue" .value=${this.queueFilter} @input=${(e: Event) => this.setQueueFilter((e.target as HTMLInputElement).value)} />` : nothing}
-            <ol>${this.filteredQueue.map(({ track, index }) => html`<li data-active=${index === this.activeTrackIndex} draggable=${this.reorderableQueue ? 'true' : 'false'} tabindex=${this.reorderableQueue ? '0' : '-1'}
-              @keydown=${(e: KeyboardEvent) => { if (this.reorderableQueue && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this.moveTrack(index, index + (e.key === 'ArrowUp' ? -1 : 1)); } }}>
-              <button type="button" @click=${() => this.selectTrack(index)}>${this.bdi(track.title ?? track.src)}</button>
-              ${this.showTrackFavorites ? html`<button type="button" class="fav" aria-pressed=${String(!!track.favorite)} aria-label="Favorite" @click=${() => this.toggleFavorite(index)}>*</button>` : nothing}</li>`)}</ol></div>`
-        : nothing}
+      ${this.renderFeature('playlist')}
       ${this.showLevelMeter ? html`<span class=${`meter ${this.clipping ? 'clip' : ''}`} part="meter">${Number.isFinite(this.levelPeakDb) ? `${this.levelPeakDb.toFixed(1)} dBFS` : '-inf'} / RMS ${Number.isFinite(this.levelRmsDb) ? this.levelRmsDb.toFixed(1) : '-inf'}</span>` : nothing}
       ${this.autoplayBlockedState && this.muted ? html`<button type="button" class="unmute" part="unmute-prompt" @click=${() => this.toggleMute()}>${this.lbl('tapToUnmute')}</button>` : nothing}
       ${this.error ? html`<div class="error" part="error" role="alert">${this.error} <button type="button" @click=${() => this.retry()}>${this.lbl('retry')}</button></div>` : nothing}
