@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } f
 import { guard } from 'lit/directives/guard.js';
 import type { DiagramPort } from '@warlockcode/warui-core/diagram/model';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-import { DiagramTransformController, transformStyles, type DiagramTransformOptions } from './transform-controller.js';
+import type { DiagramTransformOptions } from './transform-controller.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { themes } from '@warlockcode/warui-themes';
 import {
@@ -82,8 +82,6 @@ import {
   ER_NODE_TYPE,
   exportErSql,
   layoutErTables,
-  ER_CARDINALITIES,
-  ER_SQL_TYPES,
   createErTableNode,
   erColumnsOf as erColumnsOfNode,
   type ErCardinality,
@@ -92,7 +90,6 @@ import {
   ER_ROW_HEIGHT,
   createErRelationship,
   applyErRelationship,
-  erCardinalityOf,
   erPortPoint,
   refreshErTableNode,
   validateErRelationship,
@@ -319,7 +316,23 @@ function nodeLabel(node: DiagramNode): string {
  * @csspart connector-label - A label of a connector.
  * @csspart anchor - A connection point shown by `show-anchors`.
  */
+
 export class WarDiagram extends WarElement {
+  /** Loaded when one of their properties is set; `diagram/full` loads all. */
+  static override features = {
+    transform: {
+      props: { transformOptions: {} },
+      load: () => import('./features/transform.js'),
+    },
+    findBar: {
+      props: { searchEnabled: false, findOpen: false },
+      load: () => import('./features/find-bar.js'),
+    },
+    erEditor: {
+      props: { editor: undefined, effect: undefined },
+      load: () => import('./features/er-editor.js'),
+    },
+  };
   static override properties = {
     model: { attribute: false },
     viewport: { attribute: false, state: true },
@@ -469,7 +482,6 @@ export class WarDiagram extends WarElement {
   };
 
   static override styles = [
-    transformStyles,
     WarElement.styles,
     unsafeCSS(`:host{${DIAGRAM_TOKENS.map((t) => `--war-diagram-${t.name}:${t.default};`).join('')}}
 :host([data-war-theme='light']){${palette('light')}}
@@ -1075,7 +1087,11 @@ export class WarDiagram extends WarElement {
   declare selectedIds: string[];
   /** Direct manipulation: marquee, lasso, resize and rotate handles, guides, keyboard transform mode. */
   declare transformOptions: DiagramTransformOptions;
-  private readonly transformer = new DiagramTransformController(this as never);
+  private get transformer() {
+    return this.feature<typeof import('./features/transform.js')>(
+      'transform',
+    )?.controllerFor(this);
+  }
   /** Which clicks may select: nothing, one element, or several (Shift toggles). API calls ignore it. */
   declare selectionMode: 'none' | 'single' | 'multiple';
   /** Clicking empty canvas clears the selection. */
@@ -2256,31 +2272,11 @@ export class WarDiagram extends WarElement {
   }
 
   private renderFindBar() {
-    if (!this.searchEnabled || !this.findOpen) return nothing;
-    const total = this.findIds.length;
-    const wrap = this.searchWrapAround;
-    return html`<div class="find-bar" role="search">
-      <label class="find-label">${this.extras.t('find.label')}
-        <input class="find-input" type="search" .value=${this.findQuery}
-          @input=${(e: Event) => this.onFindInput(e)} @keydown=${(e: KeyboardEvent) => this.onFindKeyDown(e)} />
-      </label>
-      <span class="find-count" aria-live="polite">${total ? this.extras.t('find.count', { index: this.findIndex + 1, total }) : this.findQuery ? this.extras.t('find.count', { index: 0, total: 0 }) : ''}</span>
-      <button type="button" class="find-prev" aria-label=${this.extras.t('find.previous')}
-        ?disabled=${!total || (!wrap && this.findIndex <= 0)} @click=${() => this.findPrevious()}>&uarr;</button>
-      <button type="button" class="find-next" aria-label=${this.extras.t('find.next')}
-        ?disabled=${!total || (!wrap && this.findIndex >= total - 1)} @click=${() => this.findNext()}>&darr;</button>
-      <button type="button" class="find-close" aria-label=${this.extras.t('find.close')} @click=${() => this.closeFind()}>&times;</button>
-    </div>`;
+    return this.renderFeature('findBar');
   }
 
-  private findOverlay(nodeById: Map<string, DiagramNode>) {
-    if (!this.findIds.length) return nothing;
-    const active = this.findIds[this.findIndex];
-    return this.findIds.map((id) => {
-      const n = nodeById.get(id);
-      if (!n) return nothing;
-      return svg`<rect class=${`find-ring${id === active ? ' active' : ''}`} x=${n.x - 3} y=${n.y - 3} width=${n.width + 6} height=${n.height + 6} aria-hidden="true"></rect>`;
-    });
+  private findOverlay() {
+    return this.renderFeature('findBar', 'overlay');
   }
 
   ensureVisible(id: string, margin = 16): boolean {
@@ -3282,8 +3278,8 @@ export class WarDiagram extends WarElement {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
-    this.transformer.options = this.transformOptions ?? {};
-    if (this.transformer.pointerDown(event)) return;
+    const tf = this.feature<typeof import('./features/transform.js')>('transform');
+    if (tf?.pointerDown(this, event)) return;
     this.startLongPress(event);
     this.down = {
       target: resolveDiagramPointerTarget(event.target as Element),
@@ -3501,7 +3497,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
-    if (this.transformer.pointerMove(event)) return;
+    if (this.feature<typeof import('./features/transform.js')>('transform')?.pointerMove(this, event)) return;
     if (this.longPress && this.pressed === undefined) this.cancelLongPress();
     else if (this.longPress && Math.hypot(event.clientX - (this.pressed?.x ?? event.clientX), event.clientY - (this.pressed?.y ?? event.clientY)) > 4)
       this.cancelLongPress();
@@ -3638,7 +3634,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
-    if (this.transformer.pointerUp(event)) return;
+    if (this.feature<typeof import('./features/transform.js')>('transform')?.pointerUp(this, event)) return;
     this.cancelLongPress();
     if (this.resizing?.pointerId === event.pointerId) {
       this.emit('node-resize', {
@@ -3760,8 +3756,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    this.transformer.options = this.transformOptions ?? {};
-    if (this.transformer.keyDown(event)) {
+    if (this.feature<typeof import('./features/transform.js')>('transform')?.keyDown(this, event)) {
       event.preventDefault();
       return;
     }
@@ -3886,24 +3881,39 @@ export class WarDiagram extends WarElement {
   // ---- transform host adapter ----------------------------------------
 
   private renderTransform() {
-    this.transformer.options = this.transformOptions ?? {};
-    return this.transformer.render();
+    return this.renderFeature('transform');
   }
 
   /** Adds a port to a node (see `transformOptions.ports`). */
   addPort(nodeId: string, port: DiagramPort): boolean {
-    this.transformer.portController.options = this.transformOptions?.ports;
-    return this.transformer.portController.addPort(nodeId, port);
+    return (
+      this.feature<typeof import('./features/transform.js')>('transform')?.addPort(
+        this,
+        nodeId,
+        port,
+      ) ?? false
+    );
   }
 
   updatePort(nodeId: string, portId: string, patch: Partial<Omit<DiagramPort, 'id'>>): boolean {
-    this.transformer.portController.options = this.transformOptions?.ports;
-    return this.transformer.portController.updatePort(nodeId, portId, patch);
+    return (
+      this.feature<typeof import('./features/transform.js')>('transform')?.updatePort(
+        this,
+        nodeId,
+        portId,
+        patch,
+      ) ?? false
+    );
   }
 
   removePort(nodeId: string, portId: string): boolean {
-    this.transformer.portController.options = this.transformOptions?.ports;
-    return this.transformer.portController.removePort(nodeId, portId);
+    return (
+      this.feature<typeof import('./features/transform.js')>('transform')?.removePort(
+        this,
+        nodeId,
+        portId,
+      ) ?? false
+    );
   }
 
   selectFromGesture(ids: readonly string[], additive: boolean): void {
@@ -4286,157 +4296,7 @@ export class WarDiagram extends WarElement {
   }
 
   private renderEditor() {
-    const editor = this.editor;
-    if (!editor) return '';
-    const close = () => {
-      this.editor = undefined;
-    };
-    const keys = (event: KeyboardEvent) => {
-      event.stopPropagation();
-      if (event.key === 'Escape' || event.key === 'Enter') {
-        event.preventDefault();
-        close();
-        this.shadowRoot?.querySelector<SVGElement>('svg')?.focus();
-      }
-    };
-    if (editor.kind === 'edge') {
-      const connector = this.model.connectors.find((c) => c.id === editor.id);
-      if (!connector) return '';
-      const card = (end: 'source' | 'target', labelText: string) =>
-        html` <label
-          >${labelText}
-          <select
-            @change=${(e: Event) => this.updateRelationship(connector.id, { [end === 'source' ? 'sourceCard' : 'targetCard']: (e.target as HTMLSelectElement).value as ErCardinality })}
-          >
-            ${ER_CARDINALITIES.map((c) => html`<option value=${c} ?selected=${c === erCardinalityOf(connector, end)}>${c}</option>`)}
-          </select>
-        </label>`;
-      return html`<div
-        class="er-editor"
-        role="dialog"
-        aria-label="Edit relationship"
-        style=${this.editorStyle(editor)}
-        @keydown=${keys}
-      >
-        ${card('source', 'From end')}${card('target', 'To end')}
-        <label
-          >Name
-          <input
-            type="text"
-            .value=${typeof connector.data?.label === 'string' ? connector.data.label : ''}
-            @change=${(e: Event) => this.updateRelationship(connector.id, { label: (e.target as HTMLInputElement).value })}
-          />
-        </label>
-        <label class="inline"
-          ><input
-            type="checkbox"
-            ?checked=${connector.data?.identifying !== false}
-            @change=${(e: Event) => this.updateRelationship(connector.id, { identifying: (e.target as HTMLInputElement).checked })}
-          />
-          Identifying</label
-        >
-        <button
-          type="button"
-          @click=${() => this.removeRelationship(connector.id)}
-        >
-          Delete
-        </button>
-        <button type="button" @click=${close}>Close</button>
-      </div>`;
-    }
-    const node = this.model.getNode(editor.nodeId);
-    if (!node) return '';
-    if (editor.kind === 'table') {
-      return html`<div
-        class="er-editor"
-        role="dialog"
-        aria-label="Edit table"
-        style=${this.editorStyle(editor)}
-        @keydown=${keys}
-      >
-        <label
-          >Table name
-          <input
-            type="text"
-            .value=${nodeLabel(node)}
-            @input=${(e: Event) => this.renameTable(node.id, (e.target as HTMLInputElement).value, false)}
-          />
-        </label>
-        <button type="button" @click=${() => this.addColumn(node.id)}>
-          Add column
-        </button>
-        <button
-          type="button"
-          @click=${() => {
-            this.commitSelection([node.id], [], 'user');
-            this.removeSelection();
-          }}
-        >
-          Delete table
-        </button>
-        <button type="button" @click=${close}>Close</button>
-      </div>`;
-    }
-    const column = erColumnsOfNode(node).find((c) => c.id === editor.columnId);
-    if (!column) return '';
-    const types = ER_SQL_TYPES.includes(column.type)
-      ? ER_SQL_TYPES
-      : [column.type, ...ER_SQL_TYPES];
-    const flag = (key: 'pk' | 'fk' | 'unique' | 'nullable', text: string) =>
-      html` <label class="inline"
-        ><input
-          type="checkbox"
-          ?checked=${column[key] === true}
-          @change=${(e: Event) => this.updateColumn(node.id, column.id, { [key]: (e.target as HTMLInputElement).checked })}
-        />
-        ${text}</label
-      >`;
-    return html`<div
-      class="er-editor"
-      role="dialog"
-      aria-label="Edit column"
-      style=${this.editorStyle(editor)}
-      @keydown=${keys}
-    >
-      <label
-        >Column name
-        <input
-          type="text"
-          .value=${column.name}
-          @input=${(e: Event) => this.updateColumn(node.id, column.id, { name: (e.target as HTMLInputElement).value }, false)}
-        />
-      </label>
-      <label
-        >Type
-        <select
-          @change=${(e: Event) => this.updateColumn(node.id, column.id, { type: (e.target as HTMLSelectElement).value })}
-        >
-          ${types.map((t) => html`<option value=${t} ?selected=${t === column.type}>${t}</option>`)}
-        </select>
-      </label>
-      ${flag('pk', 'PK')}${flag('fk', 'FK')}${flag('unique', 'Unique')}${flag('nullable', 'Nullable')}
-      <button
-        type="button"
-        aria-label="Move column up"
-        @click=${() => this.moveColumn(node.id, column.id, -1)}
-      >
-        Up
-      </button>
-      <button
-        type="button"
-        aria-label="Move column down"
-        @click=${() => this.moveColumn(node.id, column.id, 1)}
-      >
-        Down
-      </button>
-      <button
-        type="button"
-        @click=${() => this.removeColumn(node.id, column.id)}
-      >
-        Remove
-      </button>
-      <button type="button" @click=${close}>Close</button>
-    </div>`;
+    return this.renderFeature('erEditor');
   }
 
   private portAt(
@@ -4525,18 +4385,7 @@ export class WarDiagram extends WarElement {
   }
 
   private renderEffect() {
-    const fx = this.effect;
-    if (!fx) return '';
-    const ripple = (c: DiagramPoint, key: string) =>
-      [0, 1, 2].map(
-        (i) =>
-          svg`<circle class="er-ripple" cx=${c.x} cy=${c.y} r="6" style=${`animation-delay:${i * 180}ms`} data-fx=${key}></circle>`,
-      );
-    const route = this.getConnectorRoute(fx.id);
-    return svg`<g class="er-effect" pointer-events="none">
-      ${ripple(fx.a, 'source')}${ripple(fx.b, 'target')}
-      ${route ? svg`<circle class="er-dot" r="4"><animateMotion dur="0.9s" begin="0s" fill="freeze" path=${route.path}></animateMotion></circle>` : ''}
-    </g>`;
+    return this.renderFeature('erEditor', 'effect');
   }
 
   private snap(value: number): number {
@@ -5968,7 +5817,7 @@ export class WarDiagram extends WarElement {
             }
             ${this.connectorLayer === 'above' ? nothing : connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.connectorLayer === 'above' ? connectors.map((connector) => this.renderConnector(connector, nodeById, parallel)) : nothing} ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
+            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.connectorLayer === 'above' ? connectors.map((connector) => this.renderConnector(connector, nodeById, parallel)) : nothing} ${this.findOverlay()} ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
             ${this.renderTransform()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}

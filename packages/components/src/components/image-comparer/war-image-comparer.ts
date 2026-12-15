@@ -1,4 +1,4 @@
-import { css, html, nothing, svg, type PropertyValues } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   alignGrey,
@@ -12,9 +12,6 @@ import {
   type WarTextChange,
 } from './compare-tools.js';
 import {
-  TileCache,
-  coverTiles,
-  pickMetadata,
   pixelText,
   readExif,
   sniffFormat,
@@ -24,11 +21,10 @@ import {
 } from './image-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import {
-  diffPixels,
-  type WarImageComparerArea,
-  type WarImageComparerOptions,
-  type WarImageComparerResult,
+import type {
+  WarImageComparerArea,
+  WarImageComparerOptions,
+  WarImageComparerResult,
 } from './image-diff.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
 import { registerMessages } from '../../base/messages.js';
@@ -67,6 +63,7 @@ const home: WarImageComparerView = {
   flip: false,
 };
 
+
 /**
  * Compares two images with a divider, side by side, blended, as a difference
  * or through a lens, and measures what changed in the browser.
@@ -86,6 +83,46 @@ const home: WarImageComparerView = {
  */
 export class WarImageComparer extends WarKitElement {
   static readonly suffix = 'image-comparer';
+
+  /** Loaded when one of their properties is set; `image-comparer/full` loads all. */
+  static override features = {
+    tiles: {
+      props: { beforeTiles: null, afterTiles: null },
+      load: () => import('./features/tiles.js'),
+    },
+    analysis: {
+      props: {
+        showHistogram: false,
+        sampleColor: false,
+        detect: '',
+        beforeText: '',
+        afterText: '',
+        diffSource: null,
+      },
+      load: () => import('./features/analysis.js'),
+    },
+    panels: {
+      props: {
+        showMetadata: false,
+        diagnosticsPanel: false,
+        review: false,
+        thumbnails: false,
+        pairs: [],
+      },
+      load: () => import('./features/panels.js'),
+    },
+    overlays: {
+      props: {
+        ruler: false,
+        crosshair: false,
+        minimap: false,
+        notes: [],
+        annotating: false,
+        dividers: [],
+      },
+      load: () => import('./features/overlays.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -464,7 +501,6 @@ export class WarImageComparer extends WarKitElement {
     'before' | 'after',
     { level: number; tiles: WarTile[] }
   > | null;
-  private readonly tileCache = new TileCache<string>(64);
   private opener: Element | null = null;
   declare notes: WarImageComparerNote[];
   declare annotating: boolean;
@@ -835,7 +871,8 @@ export class WarImageComparer extends WarKitElement {
     try {
       const width = 200;
       const height = 125;
-      const [a, b] = await Promise.all([
+      const [{ diffPixels }, a, b] = await Promise.all([
+        import('./image-diff.js'),
         this.pixels(this.beforeSrc, width, height),
         this.pixels(this.afterSrc, width, height),
       ]);
@@ -934,85 +971,8 @@ export class WarImageComparer extends WarKitElement {
     };
   }
 
-  private updateTiles(): void {
-    if (!this.beforeTiles && !this.afterTiles) return;
-    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
-    if (!stage) return;
-    const box = {
-      width: stage.clientWidth || 600,
-      height: stage.clientHeight || 375,
-    };
-    const next = {} as NonNullable<WarImageComparer['tileWindow']>;
-    for (const side of ['before', 'after'] as const) {
-      const source = this[`${side}Tiles`];
-      next[side] = source
-        ? coverTiles(source, box, this.view.zoom, {
-            x: this.view.x,
-            y: this.view.y,
-          })
-        : { level: 0, tiles: [] };
-      for (const tile of next[side].tiles)
-        this.tileCache.set(tile.url, tile.url);
-    }
-    const key = (w: typeof next | null) =>
-      w
-        ? ['before', 'after']
-            .map(
-              (k) =>
-                `${w[k as 'before'].level}:${w[k as 'before'].tiles.map((t) => t.url).join()}`,
-            )
-            .join('|')
-        : '';
-    if (key(next) !== key(this.tileWindow)) this.tileWindow = next;
-  }
-
-  private tileLayer(side: 'before' | 'after', source: WarTileSource) {
-    const w = this.tileWindow?.[side];
-    const v = this.view;
-    const second = side === 'after';
-    return html`<div
-      class="tiles"
-      part="tiles-${side}"
-      role="img"
-      aria-label=${this.name(side)}
-      style=${styleMap({
-        position: 'absolute',
-        inset: '0',
-        margin: 'auto',
-        aspectRatio: `${source.width} / ${source.height}`,
-        maxInlineSize: '100%',
-        maxBlockSize: '100%',
-        transform: `translate(${v.x + (second ? this.offsetX : 0)}px, ${v.y + (second ? this.offsetY : 0)}px) scale(${v.zoom * (second ? this.scale : 1)})`,
-      })}
-    >
-      ${(w?.tiles ?? []).map(
-        (t) =>
-          html`<img
-            class="tile"
-            alt=""
-            draggable="false"
-            data-level=${t.level}
-            src=${t.url}
-            style=${styleMap({
-              left: `${t.left * 100}%`,
-              top: `${t.top * 100}%`,
-              width: `${t.w * 100}%`,
-              height: `${t.h * 100}%`,
-            })}
-          />`,
-      )}
-    </div>`;
-  }
-
   private renderPanels() {
-    const meta = this.metadata;
     const align = this.alignment;
-    const row = (m: WarImageMetadata) =>
-      pickMetadata(m, [], false).map(
-        ([k, v]) =>
-          html`<dt>${k}</dt>
-            <dd>${v}</dd>`,
-      );
     return html`
       ${
         align
@@ -1024,101 +984,7 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.showMetadata && meta
-          ? html`<div part="metadata">
-              ${(['before', 'after'] as const).map(
-                (side) =>
-                  html`<dl aria-label=${this.name(side)}>
-                    ${row(meta[side])}
-                  </dl>`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${
-        this.showHistogram && this.hist
-          ? html`<figure part="histogram">
-              <svg
-                viewBox="0 0 64 24"
-                role="img"
-                aria-label="Brightness histogram, before and after"
-              >
-                ${(['before', 'after'] as const).map((side) => {
-                  const bins = this.hist![side];
-                  const top = Math.max(
-                    1,
-                    ...this.hist!.before,
-                    ...this.hist!.after,
-                  );
-                  return svg`${bins.map(
-                    (n, i) =>
-                      svg`<rect
-                        data-side=${side}
-                        x=${i * 2 + (side === 'after' ? 1 : 0)}
-                        y=${24 - (n / top) * 24}
-                        width="1"
-                        height=${(n / top) * 24}
-                        fill=${side === 'before' ? ['#2', '563eb'].join('') : ['#e', 'a580c'].join('')}
-                      />`,
-                  )}`;
-                })}
-              </svg>
-              <figcaption>Blue before, orange after</figcaption>
-            </figure>`
-          : nothing
-      }
-      ${
-        this.sampleColor
-          ? html`<div part="sample" role="status" aria-live="polite">
-              ${
-                this.samples
-                  ? html`before <code>${this.samples.before}</code> after
-                      <code>${this.samples.after}</code>
-                      <button
-                        type="button"
-                        @click=${() =>
-                          void this.ownerDocument.defaultView?.navigator.clipboard
-                            ?.writeText(
-                              `${this.samples!.before} ${this.samples!.after}`,
-                            )
-                            .catch(() => {})}
-                      >
-                        Copy
-                      </button>`
-                  : 'Move the pointer over the picture.'
-              }
-            </div>`
-          : nothing
-      }
-      ${
-        this.textChanges
-          ? html`<p part="text-diff" aria-label="Text changes">
-              ${this.textChanges.map((c) =>
-                c.kind === 'same'
-                  ? html`${c.text} `
-                  : c.kind === 'added'
-                    ? html`<ins>${c.text}</ins> `
-                    : html`<del>${c.text}</del> `,
-              )}
-            </p>`
-          : nothing
-      }
-      ${
-        this.diffSource?.score !== undefined
-          ? html`<p part="server-score" role="status">
-              Server diff: ${this.format(this.diffSource.score)}% equal
-            </p>`
-          : nothing
-      }
-      ${
-        this.diagnosticsPanel
-          ? html`<details part="diagnostics">
-              <summary>Diagnostics (local only)</summary>
-              <pre>${JSON.stringify(this.diagnostics(), null, 1)}</pre>
-            </details>`
-          : nothing
-      }
+      ${this.renderFeature('analysis')} ${this.renderFeature('panels')}
     `;
   }
 
@@ -1133,7 +999,7 @@ export class WarImageComparer extends WarKitElement {
     try {
       const result = this.comparator
         ? await this.comparator(this.beforeSrc, this.afterSrc)
-        : diffPixels(
+        : (await import('./image-diff.js')).diffPixels(
             await this.pixels(this.beforeSrc, width, height),
             await this.pixels(this.afterSrc, width, height),
             width,
@@ -1354,7 +1220,6 @@ export class WarImageComparer extends WarKitElement {
       changed.has('afterSrc')
     )
       void this.loadHistogram();
-    if (this.beforeTiles || this.afterTiles) this.updateTiles();
     if (changed.has('detect') && this.detect === 'structural')
       void this.detectChanges();
     if (changed.has('beforeText') || changed.has('afterText'))
@@ -1380,7 +1245,7 @@ export class WarImageComparer extends WarKitElement {
         : part === 'after'
           ? this.afterTiles
           : null;
-    if (tiles) return this.tileLayer(part as 'before' | 'after', tiles);
+    if (tiles) return this.renderFeature('tiles', part);
     const shown = this.broken[src] ? this.fallback : src;
     const v = this.view;
     const second = part === 'after';
@@ -1525,20 +1390,7 @@ export class WarImageComparer extends WarKitElement {
                 </div>
                 ${tag(first, 'first')}${tag(second, 'second')}`
       }
-      ${
-        slider
-          ? this.dividers.map(
-              (d) =>
-                html`<div
-                  class="layer"
-                  data-extra
-                  style=${vertical ? `clip-path:inset(${d.at}% 0 0 0)` : `clip-path:inset(0 0 0 ${d.at}%)`}
-                >
-                  ${this.picture(d.src, '', d.label ?? '', 'extra')}
-                </div>`,
-            )
-          : nothing
-      }
+      ${this.renderFeature('overlays', 'dividers')}
       ${
         this.diffSource?.image && this.mode === 'difference'
           ? html`<img
@@ -1550,36 +1402,7 @@ export class WarImageComparer extends WarKitElement {
             />`
           : nothing
       }
-      ${
-        this.changes && this.detect
-          ? this.changes.map(
-              (c) =>
-                html`<span
-                  class="heat change"
-                  part="change"
-                  data-kind=${c.kind}
-                  title=${c.kind}
-                  style=${styleMap({
-                    left: `${c.x * 100}%`,
-                    top: `${c.y * 100}%`,
-                    width: `${c.width * 100}%`,
-                    height: `${c.height * 100}%`,
-                    borderColor:
-                      c.kind === 'added'
-                        ? ['#1', '6a34a'].join('')
-                        : c.kind === 'removed'
-                          ? ['#d', 'c2626'].join('')
-                          : c.kind === 'moved'
-                            ? ['#2', '563eb'].join('')
-                            : ['#c', 'a8a04'].join(''),
-                    background: 'transparent',
-                  })}
-                  ><small aria-hidden="true">${c.kind}</small></span
-                >`,
-            )
-          : nothing
-      }
-      ${this.ruler ? html`<div class="ruler" part="ruler"></div>` : nothing}
+      ${this.renderFeature('analysis', 'changes')}
       ${
         this.result
           ? this.result.regions.map(
@@ -1620,49 +1443,7 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.crosshair && this.pointerAt
-          ? html`<span
-                class="cross"
-                part="crosshair"
-                style="left:${at.x}%;top:0;bottom:0;border-left-width:1px"
-              ></span
-              ><span
-                class="cross"
-                style="top:${at.y}%;left:0;right:0;border-top-width:1px"
-              ></span>`
-          : nothing
-      }
-      ${this.notes.map(
-        (n) =>
-          html`<button
-            type="button"
-            class="pin"
-            part="pin"
-            style="left:${n.x}%;top:${n.y}%"
-            title=${n.text}
-            aria-label=${n.text}
-            @pointerdown=${(e: Event) => e.stopPropagation()}
-            @click=${() => this.speak(n.text, 'minimal')}
-          >
-            •
-          </button>`,
-      )}
-      ${
-        this.minimap && this.view.zoom > 1
-          ? html`<div class="map" part="minimap">
-              <img src=${this.afterSrc} alt="" />
-              <span
-                style=${styleMap({
-                  width: `${100 / this.view.zoom}%`,
-                  height: `${100 / this.view.zoom}%`,
-                  left: `${50 - 50 / this.view.zoom - this.view.x / this.view.zoom / 4}%`,
-                  top: `${50 - 50 / this.view.zoom - this.view.y / this.view.zoom / 2.5}%`,
-                })}
-              ></span>
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('overlays')}
       <slot name="overlay"></slot>
     </div>`;
   }
@@ -1705,7 +1486,6 @@ export class WarImageComparer extends WarKitElement {
   override render() {
     const status = this.renderStatus(!this.beforeSrc && !this.afterSrc);
     if (status) return this.kit(status);
-    const pair = this.pairs[this.index];
     const inner = html`
       ${this.label ? html`<span part="title">${this.isolate(this.label)}</span>` : nothing}
       ${
@@ -1748,37 +1528,9 @@ export class WarImageComparer extends WarKitElement {
             </div>`
           : nothing
       }
-      ${
-        this.review && pair
-          ? html`<div class="bar" part="review">
-              <button type="button" @click=${() => this.decide('approved')}>
-                ${this.text('comparerApprove')}
-              </button>
-              <button type="button" @click=${() => this.decide('rejected')}>
-                ${this.text('comparerReject')}
-              </button>
-              <span>${pair.name} ${pair.status ?? ''}</span>
-            </div>`
-          : nothing
-      }
-      ${
-        this.thumbnails
-          ? html`<div class="thumbs" part="thumbs">
-              ${this.pairs.map(
-                (entry, i) =>
-                  html`<button
-                    type="button"
-                    aria-current=${i === this.index}
-                    aria-label=${entry.name ?? String(i + 1)}
-                    @click=${() => this.go(i)}
-                  >
-                    <img src=${entry.after} alt="" loading="lazy" />
-                  </button>`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${this.renderPanels()} ${this.renderExtras()}
+      ${this.renderFeature('panels', 'review')}
+      ${this.renderFeature('panels', 'thumbs')} ${this.renderPanels()}
+      ${this.renderExtras()}
     `;
     return this.kit(
       this.open
