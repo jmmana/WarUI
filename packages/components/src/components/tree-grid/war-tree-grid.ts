@@ -33,7 +33,7 @@ import { TreeApiState, type TreeApiProps } from './tree-api.js';
 import { TreeMenu, type TreeMenuProps } from './tree-menu.js';
 import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
 import type { TreeToolbarProps } from './features/toolbar.js';
-import { TreeStatus, type TreeStatusProps } from './tree-status.js';
+import type { TreeStatusProps } from './features/status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
 import { TreeAliases, type TreeAliasProps } from './tree-aliases.js';
@@ -205,6 +205,10 @@ export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = {
+    status: {
+      props: ['statusBar'],
+      load: () => import('./features/status.js'),
+    },
     toolbar: {
       props: ['toolbar', 'toolbarRender'],
       load: () => import('./features/toolbar.js'),
@@ -273,7 +277,7 @@ export class WarTreeGrid extends WarElement {
     ...TreeCommands.properties,
     toolbar: { attribute: false },
     toolbarRender: { attribute: false },
-    ...TreeStatus.properties,
+    statusBar: { attribute: false },
     ...TreePlugins.properties,
     ...TreePlatform.properties,
     ...TreeAliases.properties,
@@ -320,7 +324,9 @@ export class WarTreeGrid extends WarElement {
   get toolbarUi() {
     return this.feature<typeof import('./features/toolbar.js')>('toolbar')?.get(this);
   }
-  readonly statusUi: TreeStatus;
+  get statusUi() {
+    return this.feature<typeof import('./features/status.js')>('status')?.get(this);
+  }
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
   readonly aliases: TreeAliases;
@@ -383,7 +389,6 @@ export class WarTreeGrid extends WarElement {
     this.apiState = new TreeApiState(this);
     this.commandRegistry = new TreeCommands(this);
     this.menu = new TreeMenu(this);
-    this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
     this.platform = new TreePlatform(this);
     this.aliases = new TreeAliases(this);
@@ -498,7 +503,7 @@ export class WarTreeGrid extends WarElement {
     this.apiState.dispose();
     this.menu.dispose();
     this.toolbarUi?.dispose();
-    this.statusUi.dispose();
+    this.statusUi?.dispose();
     this.pluginHost.dispose();
     this.platform.dispose();
     this.renderers.dispose();
@@ -1627,7 +1632,7 @@ export class WarTreeGrid extends WarElement {
     this.apiState.afterUpdate();
     this.menu.afterUpdate();
     this.toolbarUi?.afterUpdate();
-    this.statusUi.afterUpdate();
+    this.statusUi?.afterUpdate();
     this.platform.afterUpdate();
   }
 
@@ -1833,7 +1838,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}${this.menu.render()}
       </div>
-      ${this.statusUi.render()}${this.renderFeature('toolbar', 'bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
+      ${this.renderFeature('status')}${this.renderFeature('toolbar', 'bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
     `;
     void rtl;
   }

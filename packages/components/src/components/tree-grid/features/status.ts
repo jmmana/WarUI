@@ -1,3 +1,4 @@
+/** TREE-A13-F14: configurable status panels. */
 /**
  * Status bar of war-tree-grid (A13-F14): count panels, an aggregate of the
  * selected leaf rows, a loading panel and custom panels. Values are debounced.
@@ -7,14 +8,14 @@
  * (equal to total without one), selected = selected nodes.
  */
 import {
+  css,
   html,
   nothing,
-  type PropertyDeclarations,
   type TemplateResult,
 } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
-import { treeFormatNumber } from './tree-intl.js';
-import type { WarTreeGrid } from './war-tree-grid.js';
+import { devWarn } from '../../../base/dev-warn.js';
+import { treeFormatNumber } from '../tree-intl.js';
+import type { WarTreeGrid } from '../war-tree-grid.js';
 
 export interface StatusPanelContext {
   api: WarTreeGrid['api'];
@@ -62,10 +63,6 @@ interface Snapshot {
 }
 
 export class TreeStatus {
-  static properties: PropertyDeclarations = {
-    statusBar: { attribute: false },
-  };
-
   private snap: Snapshot | undefined;
   private sig = '';
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -307,3 +304,36 @@ export class TreeStatus {
     </div>`;
   }
 }
+
+const instances = new WeakMap<WarTreeGrid, TreeStatus>();
+
+export function get(host: WarTreeGrid): TreeStatus {
+  let status = instances.get(host);
+  if (!status) {
+    status = new TreeStatus(host);
+    instances.set(host, status);
+  }
+  return status;
+}
+
+export function render(host: WarTreeGrid) {
+  return get(host).render();
+}
+
+export const styles = css`
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.25rem 0.5rem;
+      border-block-start: 1px solid var(--_border);
+    }
+    .sb-group {
+      display: flex;
+      gap: 1rem;
+    }
+    .sb-label {
+      opacity: 0.7;
+      margin-inline-end: 0.25rem;
+    }
+`;
