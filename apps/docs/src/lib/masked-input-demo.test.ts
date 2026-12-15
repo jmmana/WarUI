@@ -1,11 +1,18 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
+import { Messages } from '@warlockcode/warui-core';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { MaskedExample } from './masked-input-demo.js';
 
 const modules = import.meta.glob<{ default: MaskedExample }>(
   '../examples/masked-input/*.ts',
   { eager: true },
 );
+
+// The Spanish texts load with a dynamic import on first use; load them first so the
+// example's two-tick settle never races a cold import.
+beforeAll(async () => {
+  await new Messages().load('es');
+});
 
 afterEach(() => document.body.replaceChildren());
 
