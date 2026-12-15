@@ -48,5 +48,11 @@ export interface DiagramInternals {
   ): void;
   moveColumn(nodeId: string, columnId: string, delta: -1 | 1): void;
   removeColumn(nodeId: string, columnId: string): void;
+  commitSelection(
+    nodeIds: readonly string[],
+    connectorIds: readonly string[],
+    source: 'user' | 'api' | 'keyboard',
+  ): void;
+  removeSelection(): void;
   requestUpdate(): void;
 }
