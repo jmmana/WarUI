@@ -7,9 +7,9 @@ export default warMenuBarExample(
   {
     setup: ({ bar, stage, log, button }) => {
       bar.palette = 'ocean';
-      log(JSON.stringify(bar.paletteReport));
+      void bar.getPaletteReport().then((r) => log(JSON.stringify(r)));
       void stage;
     },
-    code: "bar.palette = 'ocean';\nlog(JSON.stringify(bar.paletteReport));",
+    code: "bar.palette = 'ocean';\nlog(JSON.stringify(await bar.getPaletteReport()));",
   },
 );

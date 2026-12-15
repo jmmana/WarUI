@@ -7,9 +7,9 @@ export default warMenuBarExample(
   {
     setup: ({ bar, stage, log, button }) => {
       bar.brand = 'not a colour {';
-      log(JSON.stringify(bar.brandReport));
+      void bar.getBrandReport().then((r) => log(JSON.stringify(r)));
       void stage;
     },
-    code: "bar.brand = 'not a colour {';\nlog(JSON.stringify(bar.brandReport));",
+    code: "bar.brand = 'not a colour {';\nlog(JSON.stringify(await bar.getBrandReport()));",
   },
 );
