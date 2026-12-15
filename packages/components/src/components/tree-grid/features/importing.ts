@@ -1,12 +1,12 @@
+/** TREE-A10-F16, TREE-A10-F17, TREE-A10-F18: import and validation. */
 /**
  * Import into war-tree-grid (A10): JSON and CSV sources, hierarchy
  * reconstruction, merge modes, type coercion and an error report.
  */
-import { IMPORT_ALIASES, treeAliasPick } from './tree-aliases.js';
-import type { PropertyDeclarations } from 'lit';
-import type { WarTreeGrid } from './war-tree-grid.js';
-import { treeRead } from './tree-model.js';
-import type { TreeColumnDef } from './tree-columns.js';
+import { IMPORT_ALIASES, treeAliasPick } from '../tree-aliases.js';
+import type { WarTreeGrid } from '../war-tree-grid.js';
+import { treeRead } from '../tree-model.js';
+import type { TreeColumnDef } from '../tree-columns.js';
 import {
   treeCsvParse,
   treeCsvSerialize,
@@ -16,7 +16,7 @@ import {
   treeParseLocaleNumber,
   type TreeImportIssue,
   type TreeImportRow,
-} from './tree-io-core.js';
+} from '../tree-io-core.js';
 
 export interface TreeImportOptions {
   shape?: 'auto' | 'nested' | 'flat';
@@ -113,9 +113,6 @@ export function treeSplitPath(path: string, sep: string): string[] {
 }
 
 export class TreeImport {
-  static properties: PropertyDeclarations = {
-    importOptions: { attribute: false },
-  };
   lastReport: TreeImportReport | undefined;
 
   constructor(private readonly grid: WarTreeGrid) {}
@@ -841,4 +838,15 @@ export class TreeImport {
       ]);
     return treeCsvSerialize(rows, { lineEnding: 'lf' });
   }
+}
+
+const instances = new WeakMap<WarTreeGrid, TreeImport>();
+
+export function get(host: WarTreeGrid): TreeImport {
+  let importer = instances.get(host);
+  if (!importer) {
+    importer = new TreeImport(host);
+    instances.set(host, importer);
+  }
+  return importer;
 }

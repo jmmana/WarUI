@@ -334,7 +334,7 @@ export class TreeApi {
   getStatusPanel(
     id: string,
   ): { id: string; label: string; value: string } | undefined {
-    return this.grid.statusUi.getPanel(id);
+    return this.grid.statusUi?.getPanel(id);
   }
   getState(slices?: readonly import('./tree-state.js').GridStateSlice[]) {
     return this.grid.viewState.getState(slices);

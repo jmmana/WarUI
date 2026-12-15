@@ -1,18 +1,19 @@
+/** TREE-A13-F12: configurable toolbar. */
 /**
  * Configurable toolbar of war-tree-grid (A13-F12). Built-in items (quick
  * filter, expand/collapse all, density, export) and custom items are bound to
  * the command registry; narrow toolbars move trailing items into a More menu.
  */
 import {
+  css,
   html,
   nothing,
-  type PropertyDeclarations,
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
-import { treeShortcutAria } from './tree-commands.js';
-import type { WarTreeGrid } from './war-tree-grid.js';
+import { devWarn } from '../../../base/dev-warn.js';
+import { treeShortcutAria } from '../tree-commands.js';
+import type { WarTreeGrid } from '../war-tree-grid.js';
 
 export interface ToolbarItem {
   id: string;
@@ -45,11 +46,6 @@ export const TREE_TOOLBAR_BUILTINS = [
 ] as const;
 
 export class TreeToolbar {
-  static properties: PropertyDeclarations = {
-    toolbar: { attribute: false },
-    toolbarRender: { attribute: false },
-  };
-
   private moreOpen = false;
   private visible = Infinity;
   private focusIndex = 0;
@@ -321,3 +317,57 @@ export class TreeToolbar {
     </div>`;
   }
 }
+
+const instances = new WeakMap<WarTreeGrid, TreeToolbar>();
+
+export function get(host: WarTreeGrid): TreeToolbar {
+  let toolbar = instances.get(host);
+  if (!toolbar) {
+    toolbar = new TreeToolbar(host);
+    instances.set(host, toolbar);
+  }
+  return toolbar;
+}
+
+export function render(host: WarTreeGrid, position: 'top' | 'bottom') {
+  return get(host).render(position);
+}
+
+export const styles = css`
+    .toolbar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.25rem;
+      align-items: center;
+      padding: 0.25rem;
+      position: relative;
+      overflow: hidden;
+      border-block-end: 1px solid var(--_border);
+    }
+    .tb-btn,
+    .tb-more {
+      min-block-size: 24px;
+      background: transparent;
+      border: 1px solid var(--_border);
+      color: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tb-btn[aria-pressed='true'] {
+      outline: 2px solid var(--_focus, currentColor);
+    }
+    .tb-btn[aria-disabled='true'] {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .tb-menu {
+      position: absolute;
+      inset-inline-end: 0;
+      inset-block-start: 100%;
+      z-index: 15;
+      display: grid;
+      padding: 0.25rem;
+      background: var(--_surface);
+      border: 1px solid var(--_border);
+    }
+`;
