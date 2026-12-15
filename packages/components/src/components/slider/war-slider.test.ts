@@ -89,6 +89,8 @@ import {
   sliderFontScale,
   sliderPalettes,
 } from './slider-theme.js';
+// Spanish is an explicit import: the slider texts in `es`.
+import './locales/es.js';
 
 async function mount(
   attrs: Record<string, string | boolean> = {},

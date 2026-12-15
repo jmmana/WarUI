@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { passwordInputHarness } from './harness.js';
 import { WarPasswordInput } from './war-password-input.js';
+// Spanish is an explicit import: the password-input texts in `es`.
+import './locales/es.js';
 
 async function mount(properties: Partial<WarPasswordInput> = {}) {
   const field = new WarPasswordInput();

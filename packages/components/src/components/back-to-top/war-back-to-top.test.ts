@@ -4,6 +4,8 @@ import {
   type WarBackToTopVisibilityDetail,
 } from './war-back-to-top.js';
 import { DirectionTracker, thresholdPx } from './appearance.js';
+// Spanish is an explicit import: the back-to-top texts in `es`.
+import './locales/es.js';
 
 const rgb = (...channels: number[]) => [String.fromCharCode(114, 103, 98, 40), channels.join(', '), String.fromCharCode(41)].join('');
 

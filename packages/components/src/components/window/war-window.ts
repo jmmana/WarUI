@@ -19,6 +19,10 @@ import {
 } from './window-geometry.js';
 import { readStored, windows, windowStorage } from './window-manager.js';
 import { windowStyles } from './window-styles.js';
+import { en as windowEnglish } from '@warlockcode/warui-core/i18n/messages/window';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('window', 'en', windowEnglish);
 
 export type WarWindowState =
   'normal' | 'minimized' | 'maximized' | 'fullscreen';

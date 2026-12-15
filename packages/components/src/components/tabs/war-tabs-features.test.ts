@@ -6,6 +6,8 @@ import {
   warTabsTestUtils as utils,
 } from './testing.js';
 import type { WarTabsItem } from './types.js';
+// Spanish is an explicit import: the tabs texts in `es`.
+import './locales/es.js';
 
 const items = (): WarTabsItem[] => [
   { value: 'a', label: 'Alpha', content: 'A' },

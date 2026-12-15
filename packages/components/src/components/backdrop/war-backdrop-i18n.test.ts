@@ -13,6 +13,8 @@ import {
   truncateBackdropMiddle,
   validateIcuPlural,
 } from './backdrop-i18n.js';
+// Spanish is an explicit import: the backdrop texts in `es`.
+import './locales/es.js';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {

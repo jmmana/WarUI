@@ -59,6 +59,10 @@ import {
   type WarRangeSliderValue,
 } from './range-slider-model.js';
 import { rangeSliderStyles } from './range-slider-styles.js';
+import { en as rangeSliderEnglish } from '@warlockcode/warui-core/i18n/messages/range-slider';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('range-slider', 'en', rangeSliderEnglish);
 
 export type WarRangeSliderSource =
   | 'pointer'

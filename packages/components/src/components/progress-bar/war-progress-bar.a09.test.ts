@@ -2,6 +2,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarProgressBar } from './war-progress-bar.js';
 import { progressPseudoLocalize } from './progress-model.js';
+// Spanish is an explicit import: the progress-bar texts in `es`.
+import './locales/es.js';
 
 async function mount(props: Record<string, unknown> = {}) {
   const el = document.createElement('war-progress-bar') as WarProgressBar;

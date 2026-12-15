@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarCheckboxGroup } from './war-checkbox-group.js';
+// Spanish is an explicit import: the checkbox-group texts in `es`.
+import './locales/es.js';
 
 afterEach(() => document.body.replaceChildren());
 
