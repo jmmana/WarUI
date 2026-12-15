@@ -3,14 +3,13 @@ import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
-  createPackerWorker,
   pack,
   resolveTracks,
   type WarMasonryPackItem,
-  type WarMasonryPackReply,
   type WarMasonryPackOptions,
   type WarMasonryWorkerLike,
 } from './masonry-model.js';
+import type * as PackWorker from './features/worker.js';
 import { masonryStyles } from './masonry-styles.js';
 import {
   detectScriptLanguage,
@@ -102,6 +101,14 @@ export class WarMasonry extends WarKitElement {
   static readonly suffix = 'masonry';
 
   static override styles = [WarKitElement.styles as never, masonryStyles];
+
+  /** Loaded when one of their properties is set; `masonry/full` loads all. */
+  static override features = {
+    worker: {
+      props: { useWorker: false, packerWorker: null },
+      load: () => import('./features/worker.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -934,57 +941,17 @@ export class WarMasonry extends WarKitElement {
     items: WarMasonryPackItem[],
     options: WarMasonryPackOptions,
   ): ReturnType<typeof pack> | null {
-    const worker = this.useWorker ? this.acquireWorker() : null;
-    if (!worker) return pack(items, options);
-    const key = JSON.stringify([items, options]);
-    if (this.workerResult?.key === key) return this.workerResult.result;
-    if (this.workerKey === key) return null;
-    this.workerKey = key;
-    const id = ++this.job;
-    const onMessage = (event: { data: WarMasonryPackReply }) => {
-      if (event.data.id !== id) return;
-      cleanup();
-      if (event.data.result && this.workerKey === key) {
-        this.workerResult = { key, result: event.data.result };
+    if (!this.useWorker) return pack(items, options);
+    const worker = this.feature<typeof PackWorker>('worker');
+    if (worker) return worker.packNow(this, items, options);
+    // The worker code is still loading: wait for it, then lay out again.
+    void this.loadFeatureModule<typeof PackWorker>('worker').then(
+      (module) => {
+        if (!module) this.useWorker = false;
         this.layout();
-      } else if (event.data.error) this.workerFailed(event.data.error);
-    };
-    const onError = (event: { message?: string }) => {
-      cleanup();
-      this.workerFailed(event.message ?? 'worker error');
-    };
-    const cleanup = () => {
-      worker.removeEventListener('message', onMessage);
-      worker.removeEventListener('error', onError);
-    };
-    worker.addEventListener('message', onMessage);
-    worker.addEventListener('error', onError);
-    try {
-      worker.postMessage({ id, items, options });
-    } catch (error) {
-      cleanup();
-      this.workerFailed(String(error), false);
-    }
-    return this.useWorker && this.workerKey === key
-      ? null
-      : pack(items, options);
-  }
-
-  private acquireWorker(): WarMasonryWorkerLike | null {
-    if (this.packerWorker) return this.packerWorker;
-    this.ownWorker ??= createPackerWorker();
-    return this.ownWorker;
-  }
-
-  /** A crashed worker is dropped for good; packing goes back to the main thread. */
-  private workerFailed(message: string, relayout = true): void {
-    this.ownWorker?.terminate();
-    this.ownWorker = null;
-    this.packerWorker = null;
-    this.useWorker = false;
-    this.workerKey = '';
-    this.send('error', { message: `packing worker failed: ${message}` });
-    if (relayout) this.layout();
+      },
+    );
+    return null;
   }
 
   /** Runs the layout, inside a view transition when asked for. */
