@@ -498,6 +498,20 @@ export class WarDateTimePicker extends WarElement {
       ],
       load: () => import('./features/zones.js'),
     },
+    compare: {
+      props: [
+        'showCompareToggle',
+        'compareEnabled',
+        'compareMode',
+        'compareValue',
+        'multipleRanges',
+        'ranges',
+        'combinedApply',
+        'compare',
+        'comparisonInputLayout',
+      ],
+      load: () => import('./features/compare.js'),
+    },
   };
   static override properties = {
     value: { attribute: false },
@@ -5021,125 +5035,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderCompare() {
-    if (this.selection !== 'range') return nothing;
-    const c = this.getComparisonRange();
-    const mode = this.compareMode ?? 'previous-period';
-    const modes: WarDateTimePickerCompareMode[] = [
-      'previous-period',
-      'previous-year',
-      'weekday-aligned',
-      'week-aligned-year',
-      'custom',
-    ];
-    return html`${
-      this.showCompareToggle || this.compareEnabled
-        ? html`<div part="compare">
-            <label
-              ><input
-                type="checkbox"
-                part="compare-toggle"
-                .checked=${!!this.compareEnabled}
-                @change=${(e: Event) => {
-                  this.compareEnabled = (e.target as HTMLInputElement).checked;
-                  this.emitCombined('toggle');
-                }}
-              />
-              Compare</label
-            >
-            ${
-              this.compareEnabled
-                ? html`<select
-                      part="compare-mode"
-                      aria-label="Comparison mode"
-                      @change=${(e: Event) => {
-                        this.compareMode = (e.target as HTMLSelectElement)
-                          .value as WarDateTimePickerCompareMode;
-                        this.emitCombined('mode');
-                      }}
-                    >
-                      ${modes.map(
-                        (m) =>
-                          html`<option value=${m} ?selected=${m === mode}>
-                            ${m}
-                          </option>`,
-                      )}
-                    </select>
-                    ${
-                      mode === 'custom'
-                        ? html`<input
-                            part="compare-input"
-                            aria-label="Comparison range"
-                            .value=${this.compareValue ? `${this.formatDay(this.compareValue.start)}${this.rangeSeparator ?? ' – '}${this.formatDay(this.compareValue.end)}` : ''}
-                            @change=${(e: Event) => {
-                              this.commitCompareText(
-                                (e.target as HTMLInputElement).value,
-                              );
-                            }}
-                          />`
-                        : nothing
-                    }
-                    <span part="compare-legend">
-                      <i part="legend-primary"></i> Selected
-                      <i part="legend-comparison"></i>
-                      ${c ? `${this.formatDay(c.start)} – ${this.formatDay(c.end)}` : 'Comparison'}
-                    </span>
-                    <span part="compare-summary"
-                      >${this.getComparisonSummary() ?? ''}</span
-                    >`
-                : nothing
-            }
-          </div>`
-        : nothing
-    }${
-      this.multipleRanges || this.ranges?.length
-        ? html`<ul part="range-list" aria-label="Ranges">
-            ${(this.ranges ?? []).map(
-              (r, i) =>
-                html`<li part="range-item" data-index=${i}>
-                  <span
-                    >${r.label ?? `${this.formatDay(r.start)} – ${this.formatDay(r.end)}`}</span
-                  >
-                  <button
-                    type="button"
-                    part="range-up"
-                    aria-label="Move up"
-                    ?disabled=${i === 0}
-                    @click=${() => this.moveRange(i, i - 1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    part="range-remove"
-                    aria-label=${`Remove range ${i + 1}`}
-                    @click=${() => this.removeRange(i)}
-                  >
-                    ×
-                  </button>
-                </li>`,
-            )}
-          </ul>`
-        : nothing
-    }${
-      this.combinedApply
-        ? html`<div part="combined-actions">
-            <button
-              type="button"
-              part="combined-apply"
-              @click=${() => this.applyCombined()}
-            >
-              Apply
-            </button>
-            <button
-              type="button"
-              part="combined-cancel"
-              @click=${() => this.cancelCombined()}
-            >
-              Cancel
-            </button>
-          </div>`
-        : nothing
-    }`;
+    return this.renderFeature('compare');
   }
 
   /** Where a day sits relative to the comparison and extra ranges. */
@@ -5592,17 +5488,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderComparison() {
-    const c = this.comparisonRange;
-    if (!c || this.comparisonInputLayout === 'hidden') return nothing;
-    return html`<div
-      part="comparison-text"
-      data-layout=${this.comparisonInputLayout ?? 'inline'}
-    >
-      <span part="comparison-label"
-        >${this.comparisonLabel ?? 'Compared with'}</span
-      >
-      ${c.start}${this.comparisonSeparator ?? ' – '}${c.end}
-    </div>`;
+    return this.renderFeature('compare', 'comparison');
   }
 
   private rangePosition(wall: number): {
