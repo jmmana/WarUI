@@ -780,19 +780,19 @@ export class WarSlider extends WarElement {
 
   static override features = {
     speed: {
-      props: ['speed'],
+      props: { speed: false },
       load: () => import('./features/speed.js'),
     },
     rating: {
-      props: ['rating'],
+      props: { rating: false },
       load: () => import('./features/rating.js'),
     },
     zoom: {
-      props: ['zoom'],
+      props: { zoom: false },
       load: () => import('./features/zoom.js'),
     },
     presets: {
-      props: ['presets'],
+      props: { presets: null },
       load: () => import('./features/presets.js'),
     },
   };
