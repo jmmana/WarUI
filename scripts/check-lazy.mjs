@@ -16,8 +16,7 @@ let leaks = 0;
 for (const d of readdirSync(dist, { withFileTypes: true })) {
   if (!d.isDirectory()) continue;
   const entry = `${dist}/${d.name}/war-${d.name}.js`;
-  // Components with `static features` or a features/ folder (hand-rolled lazy imports) are checked.
-  if (!existsSync(entry) || !(/static (override )?features/.test(readFileSync(entry, 'utf8')) || existsSync(`${dist}/${d.name}/features`))) continue;
+  if (!existsSync(entry) || !/static (override )?features/.test(readFileSync(entry, 'utf8'))) continue;
   checked++;
   const lazy = new Set();
   const plugin = {

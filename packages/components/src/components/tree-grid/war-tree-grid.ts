@@ -831,6 +831,11 @@ export class WarTreeGrid extends WarElement {
     const generation = this.io.generation;
     let inner: import('./tree-io.js').TreeExportJob<T> | undefined;
     let cancelled = false;
+    const loaded = this.feature<typeof import('./features/exporting.js')>(
+      'exporting',
+    );
+    // Already loaded: start at once, as the grid always did.
+    if (loaded) return run(loaded.get(this, this.io));
     const job = import('./features/exporting.js').then((module) => {
       if (this.io.generation !== generation)
         throw new TreeExportError('destroyed', 'the grid was removed');

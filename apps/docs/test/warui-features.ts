@@ -3,3 +3,4 @@
 import '@warlockcode/warui/features/runtime-theme';
 import '@warlockcode/warui/locales/es';
 import '@warlockcode/warui-core/grid/full';
+import '@warlockcode/warui/components/tree-grid/full';

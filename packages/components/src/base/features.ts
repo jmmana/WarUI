@@ -276,7 +276,7 @@ export function adoptFeatureStyles(host: Host): void {
   }
 }
 
-featureHooks.run = {
+const runtime = {
   featuresLoading,
   featureModule,
   flushFeatures,
@@ -285,6 +285,7 @@ featureHooks.run = {
   renderFeature,
   trackFeatureHost,
 };
+featureHooks.run = runtime;
 
 /**
  * Declares a component's features (`static features = defineFeatures({...})`).
@@ -292,5 +293,8 @@ featureHooks.run = {
  * runtime into the bundle, so components without features do not carry it.
  */
 export function defineFeatures<T extends WarFeatures>(features: T): T {
+  // Installing the runtime here keeps a minifier from inlining the call and
+  // dropping this module (and so its hooks) from the bundle.
+  featureHooks.run ??= runtime;
   return features;
 }
