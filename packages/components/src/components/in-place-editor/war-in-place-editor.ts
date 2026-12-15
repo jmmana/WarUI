@@ -2,10 +2,11 @@ import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import type * as Mask from './features/mask.js';
+import type * as Units from './features/units.js';
+import { provideFeature } from '../../base/features.js';
 import { inPlaceEditorStyles } from './in-place-editor-styles.js';
 import {
   inPlaceEditorCheckRules,
-  inPlaceEditorConvertUnit,
   inPlaceEditorCount,
   inPlaceEditorEquals,
   inPlaceEditorFormatDuration,
@@ -119,6 +120,11 @@ export class WarInPlaceEditor extends WarKitElement {
     mask: {
       props: { mask: '', allowedChars: '' },
       load: () => import('./features/mask.js'),
+    },
+    /** Unit conversion; also loaded by the first call to `convertTo()`. */
+    units: {
+      props: { units: [] },
+      load: () => import('./features/units.js'),
     },
   };
 
@@ -1279,13 +1285,18 @@ export class WarInPlaceEditor extends WarKitElement {
   }
 
   /** Converts a number with a unit to another unit. */
-  convertTo(unit: string, from = this.unit): number {
-    return inPlaceEditorConvertUnit(
-      Number(this.value),
-      from,
-      unit,
-      this.unitFactors,
-    );
+  async convertTo(unit: string, from = this.unit): Promise<number> {
+    return (await this.unitsFeature()).convertTo(this, unit, from);
+  }
+
+  /** Loads the `units` feature (once) and returns its module. */
+  private async unitsFeature(): Promise<typeof Units> {
+    const existing = this.feature<typeof Units>('units');
+    if (existing) return existing;
+    const feature = WarInPlaceEditor.features.units;
+    const loaded = await feature.load();
+    provideFeature(feature, loaded);
+    return loaded;
   }
 
   /** Copies a secret to the clipboard. */
