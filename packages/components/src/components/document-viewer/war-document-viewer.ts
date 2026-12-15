@@ -113,6 +113,8 @@ const EXTENSION_ACCEPT: Record<string, string> = {
 const ABORT = (): DOMException =>
   new DOMException('The load was cancelled.', 'AbortError');
 
+const emptyFallback: WarDocumentViewerFallback = {};
+
 const formatPercent = (loaded: number, total: number | null): number | null =>
   total && total > 0 ? Math.min(100, Math.floor((loaded / total) * 100)) : null;
 
@@ -159,6 +161,10 @@ export class WarDocumentViewer extends WarElement {
     password: {
       props: ['passwordPrompt', 'passwordProvider', 'passwordPromptTemplate'],
       load: () => import('./features/password.js'),
+    },
+    fallback: {
+      props: ['fallback', 'errorTemplate', 'lastError'],
+      load: () => import('./features/fallback.js'),
     },
   };
   static override properties: PropertyDeclarations = {
@@ -556,7 +562,7 @@ export class WarDocumentViewer extends WarElement {
     this.loadId = 0;
     this.policy = {};
     this.detection = {};
-    this.fallback = {};
+    this.fallback = emptyFallback;
     this.image = {};
     this.svg = {};
     this.text = {};
@@ -1416,84 +1422,6 @@ export class WarDocumentViewer extends WarElement {
     </div>`;
   }
 
-  #renderError(): WarDocumentViewerTemplateResult {
-    const error = this.lastError;
-    if (!error) return html``;
-    if (this.errorTemplate) return this.errorTemplate(this.#context());
-    const facts = this.#lastFacts;
-    const isFallback = [
-      'unsupported-type',
-      'too-large',
-      'password',
-      'decoder',
-    ].includes(error.code);
-    const size = this.#lastBytes?.byteLength ?? 0;
-    const reason = error.subtype?.startsWith('policy:')
-      ? `policy ${error.subtype.slice(7)}`
-      : this.#message(error);
-    const custom = this.fallback?.template;
-    if (isFallback && custom)
-      return html`<div
-        class="overlay error fallback"
-        part="fallback"
-        role="alert"
-      >
-        ${custom({
-          fileName: facts.fileName || 'Untitled',
-          fileSize: size,
-          format: facts.format ?? 'unknown',
-          mimeType: facts.mimeType,
-          reason,
-          download: () => this.download(),
-        })}
-        <p class="error-code" data-code=${error.code} hidden>${error.code}</p>
-      </div>`;
-    return html`<div
-      class="overlay error ${isFallback ? 'fallback' : ''}"
-      part="error"
-      role="alert"
-    >
-      <p>${this.#message(error)}</p>
-      ${
-        isFallback
-          ? html`<dl class="fallback-facts">
-              <dt>File</dt>
-              <dd class="fact-name">${facts.fileName || 'Untitled'}</dd>
-              <dt>Size</dt>
-              <dd class="fact-size">${size} bytes</dd>
-              <dt>Type</dt>
-              <dd class="fact-type">${facts.format ?? 'unknown'}</dd>
-              <dt>Reason</dt>
-              <dd class="fact-reason">${reason}</dd>
-            </dl>`
-          : nothing
-      }
-      <p class="error-code" data-code=${error.code}>
-        ${error.code}${error.status ? ` ${error.status}` : ''}${
-          error.subtype ? ` / ${error.subtype}` : ''
-        }
-      </p>
-      ${
-        isFallback && this.#lastBytes && this.fallback?.showDownload !== false
-          ? html`<button
-              type="button"
-              data-action="download"
-              @click=${() => this.download()}
-            >
-              Download
-            </button>`
-          : nothing
-      }
-      <button
-        type="button"
-        data-action="retry"
-        @click=${() => void this.reload().catch(() => undefined)}
-      >
-        Retry
-      </button>
-    </div>`;
-  }
-
   protected resolvePassword(value: string | null): void {
     this.#passwordResolve?.(value);
   }
@@ -1584,7 +1512,7 @@ export class WarDocumentViewer extends WarElement {
       }
       ${state === 'loading' ? this.#renderLoading() : nothing}
       ${state === 'password' ? this.renderFeature('password') : nothing}
-      ${state === 'error' ? this.#renderError() : nothing}
+      ${state === 'error' ? this.renderFeature('fallback') : nothing}
       ${
         this.dragging
           ? html`<div class="drop" part="drop">
