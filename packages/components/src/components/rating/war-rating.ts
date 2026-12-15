@@ -197,11 +197,11 @@ export class WarRating extends WarElement {
 
   static override features = {
     readout: {
-      props: ['showLabel', 'labelFormat'],
+      props: { showLabel: false, labelFormat: null },
       load: () => import('./features/readout.js'),
     },
     unstyled: {
-      props: ['unstyled'],
+      props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
   };

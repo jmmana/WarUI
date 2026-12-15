@@ -704,11 +704,11 @@ export class WarMultiSelect extends WarElement {
   /** Loaded when one of their properties is set; `multi-select/full` loads all. */
   static override features = {
     toolbar: {
-      props: ['toolbar'],
+      props: { toolbar: false },
       load: () => import('./features/toolbar.js'),
     },
     columns: {
-      props: ['panelLayout'],
+      props: { panelLayout: 'list' },
       load: () => import('./features/columns.js'),
     },
   };

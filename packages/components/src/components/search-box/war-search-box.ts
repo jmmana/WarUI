@@ -22,12 +22,9 @@ import {
 import type { BuilderView, WarSearchBoxCondition } from './builder.js';
 import {
   abbreviate,
-  datePresets,
   formatSuggestionAmount,
   formatSuggestionDate,
   parseDateWords,
-  presetLabel,
-  presetRange,
   pseudoLocalize,
   ScanDetector,
   systemClock,
@@ -184,11 +181,11 @@ export class WarSearchBox extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     finder: {
-      props: ['findIn'],
+      props: { findIn: '' },
       load: () => import('./features/finder.js'),
     },
     dates: {
-      props: ['dateParsing'],
+      props: { dateParsing: false },
       load: () => import('./features/dates.js'),
     },
   };

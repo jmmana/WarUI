@@ -186,11 +186,11 @@ export class WarPopover extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     items: {
-      props: ['items'],
+      props: { items: undefined },
       load: () => import('./features/items.js'),
     },
     picker: {
-      props: ['picker'],
+      props: { picker: 'none' },
       load: () => import('./features/picker.js'),
     },
   };

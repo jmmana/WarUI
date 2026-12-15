@@ -186,15 +186,15 @@ export class WarPasswordInput extends WarElement {
   /** Loaded when one of their properties is set; `password-input/full` loads all. */
   static override features = {
     meter: {
-      props: ['strengthMeter'],
+      props: { strengthMeter: false },
       load: () => import('./features/meter.js'),
     },
     rules: {
-      props: ['showRules', 'rulesOnFocus'],
+      props: { showRules: false, rulesOnFocus: false },
       load: () => import('./features/rules.js'),
     },
     keyboard: {
-      props: ['virtualKeyboard'],
+      props: { virtualKeyboard: false },
       load: () => import('./features/keyboard.js'),
     },
   };

@@ -170,15 +170,15 @@ export class WarOrgChart extends WarChartElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     table: {
-      props: ['tableView'],
+      props: { tableView: false },
       load: () => import('./features/table.js'),
     },
     controls: {
-      props: ['controls'],
+      props: { controls: false },
       load: () => import('./features/controls.js'),
     },
     minimap: {
-      props: ['minimap'],
+      props: { minimap: false },
       load: () => import('./features/minimap.js'),
     },
   };

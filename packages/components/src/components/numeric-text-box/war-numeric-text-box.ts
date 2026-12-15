@@ -260,7 +260,7 @@ export class WarNumericTextBox extends WarElement {
   /** Loaded when one of their properties is set; `numeric-text-box/full` loads all. */
   static override features = {
     range: {
-      props: ['rangeBar', 'rangeBarEditable'],
+      props: { rangeBar: false, rangeBarEditable: false },
       load: () => import('./features/range.js'),
     },
   };
