@@ -60,6 +60,13 @@ type NativeElement = HTMLElement & {
   transitionDuration?: number;
   showStateBadge?: boolean;
   trackHistory?: boolean;
+  history?: {
+    from: WarTriState;
+    to: WarTriState;
+    at: number;
+    source: string;
+  }[];
+  recorded?: WarTriState | undefined;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -107,6 +114,8 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'transitionDuration'
   | 'showStateBadge'
   | 'trackHistory'
+  | 'history'
+  | 'recorded'
   | 'state'
   | 'indeterminate'
   | 'value'
@@ -162,6 +171,13 @@ export interface WarTriStateCheckboxProps extends Omit<
   transitionDuration?: number;
   showStateBadge?: boolean;
   trackHistory?: boolean;
+  history?: {
+    from: WarTriState;
+    to: WarTriState;
+    at: number;
+    source: string;
+  }[];
+  recorded?: WarTriState | undefined;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -232,6 +248,8 @@ export const WarTriStateCheckbox = forwardRef<
     transitionDuration,
     showStateBadge,
     trackHistory,
+    history,
+    recorded,
     state,
     indeterminate,
     value,
@@ -300,6 +318,8 @@ export const WarTriStateCheckbox = forwardRef<
       node.transitionDuration = transitionDuration;
     if (showStateBadge !== undefined) node.showStateBadge = showStateBadge;
     if (trackHistory !== undefined) node.trackHistory = trackHistory;
+    if (history !== undefined) node.history = history;
+    if (recorded !== undefined) node.recorded = recorded;
     if (state !== undefined) node.state = state;
     if (indeterminate !== undefined) node.indeterminate = indeterminate;
     if (value !== undefined) node.value = value;

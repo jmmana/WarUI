@@ -51,6 +51,8 @@ const CONTAINERS: Record<string, string> = {
   xl: '1140px',
 };
 
+type Masonry = typeof import('./features/masonry.js');
+
 /**
  * @tag war-grid-system
  *
@@ -76,8 +78,6 @@ const CONTAINERS: Record<string, string> = {
  * @cssprop --war-grid-system-cell-bg - Cell background.
  * @cssprop --war-grid-system-cell-radius - Cell corners.
  */
-type Masonry = typeof import('./features/masonry.js');
-
 export class WarGridSystem extends WarKitElement {
   static readonly suffix = 'grid-system';
 

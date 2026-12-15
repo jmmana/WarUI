@@ -59,6 +59,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public double? TransitionDuration { get; set; }
     [Parameter] public bool? ShowStateBadge { get; set; }
     [Parameter] public bool? TrackHistory { get; set; }
+    [Parameter] public JsonElement? History { get; set; }
+    [Parameter] public JsonElement? Recorded { get; set; }
     [Parameter] public string? State { get; set; }
     [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -168,6 +170,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["transitionDuration"] = TransitionDuration,
             ["showStateBadge"] = ShowStateBadge,
             ["trackHistory"] = TrackHistory,
+            ["history"] = History,
+            ["recorded"] = Recorded,
             ["state"] = State,
             ["indeterminate"] = Indeterminate,
             ["value"] = Value,
