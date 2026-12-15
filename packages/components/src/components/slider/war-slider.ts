@@ -791,6 +791,10 @@ export class WarSlider extends WarElement {
       props: ['zoom'],
       load: () => import('./features/zoom.js'),
     },
+    presets: {
+      props: ['presets'],
+      load: () => import('./features/presets.js'),
+    },
   };
 
   static override properties = {
@@ -13746,39 +13750,7 @@ export class WarSlider extends WarElement {
           : nothing}
 
         ${this.presets && this.presets.length > 0
-          ? (() => {
-              const sortedPresets = this.effectivePresets;
-              return html`<div
-                class="presets"
-                part="presets"
-                role="group"
-                aria-label=${this.message('sliderPresets')}
-              >
-                ${sortedPresets.map((preset, index) => {
-                  const parsed = this.parseExternalInput(preset.value);
-                  const active =
-                    parsed !== null && Math.abs(parsed.raw - this.internalRaw) < 1e-6;
-                  return html`<button
-                    type="button"
-                    class="preset-btn"
-                    part="preset"
-                    title=${preset.description || preset.label}
-                    aria-label=${preset.label}
-                    aria-pressed=${active ? 'true' : 'false'}
-                    aria-posinset=${index + 1}
-                    aria-setsize=${sortedPresets.length}
-                    ?data-active=${active}
-                    ?disabled=${this.isInteractionLocked || Boolean(preset.disabled)}
-                    @click=${() => this.applyPreset(index)}
-                  >
-                    ${this.renderBidi(
-                      preset.label,
-                      this.formatVisualText(preset.label, { abbreviate: true }),
-                    )}
-                  </button>`;
-                })}
-              </div>`;
-            })()
+          ? this.renderFeature('presets')
           : nothing}
 
         ${shownErrors.length > 0
