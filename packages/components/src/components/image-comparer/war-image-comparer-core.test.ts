@@ -14,10 +14,12 @@ describe('WarImageComparer core', () => {
     expect(el.shadowRoot?.querySelector('[part="divider"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="before"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="after"]')).toBeTruthy();
-    expect(el.feature('tiles')).toBeUndefined();
-    expect(el.feature('analysis')).toBeUndefined();
-    expect(el.feature('panels')).toBeUndefined();
-    expect(el.feature('overlays')).toBeUndefined();
+    const feat = (name: string) =>
+      (el as unknown as { feature(n: string): unknown }).feature(name);
+    expect(feat('tiles')).toBeUndefined();
+    expect(feat('analysis')).toBeUndefined();
+    expect(feat('panels')).toBeUndefined();
+    expect(feat('overlays')).toBeUndefined();
 
     el.remove();
   });

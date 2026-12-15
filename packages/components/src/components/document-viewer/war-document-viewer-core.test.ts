@@ -11,9 +11,11 @@ describe('WarDocumentViewer core', () => {
     expect(el.shadowRoot?.querySelector('[part="viewer"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="pages"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="empty"]')).toBeTruthy();
-    expect(el.feature('password')).toBeUndefined();
-    expect(el.feature('fallback')).toBeUndefined();
-    expect(el.feature('fileDrop')).toBeUndefined();
+    const feat = (name: string) =>
+      (el as unknown as { feature(n: string): unknown }).feature(name);
+    expect(feat('password')).toBeUndefined();
+    expect(feat('fallback')).toBeUndefined();
+    expect(feat('fileDrop')).toBeUndefined();
 
     el.remove();
   });

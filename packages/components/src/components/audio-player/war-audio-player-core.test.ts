@@ -12,10 +12,12 @@ describe('WarAudioPlayer core', () => {
     expect(el.shadowRoot?.querySelector('[part="base"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="play-button"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="scrubber"]')).toBeTruthy();
-    expect(el.feature('transcript')).toBeUndefined();
-    expect(el.feature('playlist')).toBeUndefined();
-    expect(el.feature('visualizer')).toBeUndefined();
-    expect(el.feature('panels')).toBeUndefined();
+    const feat = (name: string) =>
+      (el as unknown as { feature(n: string): unknown }).feature(name);
+    expect(feat('transcript')).toBeUndefined();
+    expect(feat('playlist')).toBeUndefined();
+    expect(feat('visualizer')).toBeUndefined();
+    expect(feat('panels')).toBeUndefined();
 
     el.remove();
   });

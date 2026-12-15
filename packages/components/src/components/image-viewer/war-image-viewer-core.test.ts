@@ -12,11 +12,13 @@ describe('WarImageViewer core', () => {
     expect(el.shadowRoot?.querySelector('[part="stage"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="image"]')).toBeTruthy();
     expect(el.shadowRoot?.querySelector('[part="toolbar"]')).toBeTruthy();
-    expect(el.feature('tiles')).toBeUndefined();
-    expect(el.feature('inspector')).toBeUndefined();
-    expect(el.feature('editor')).toBeUndefined();
-    expect(el.feature('panels')).toBeUndefined();
-    expect(el.feature('overlays')).toBeUndefined();
+    const feat = (name: string) =>
+      (el as unknown as { feature(n: string): unknown }).feature(name);
+    expect(feat('tiles')).toBeUndefined();
+    expect(feat('inspector')).toBeUndefined();
+    expect(feat('editor')).toBeUndefined();
+    expect(feat('panels')).toBeUndefined();
+    expect(feat('overlays')).toBeUndefined();
 
     el.remove();
   });
