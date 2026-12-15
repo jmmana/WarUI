@@ -57,6 +57,13 @@ type NativeElement = HTMLElement & {
   transitionDuration?: number;
   showStateBadge?: boolean;
   trackHistory?: boolean;
+  history?: {
+    from: WarTriState;
+    to: WarTriState;
+    at: number;
+    source: string;
+  }[];
+  recorded?: WarTriState | undefined;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -141,6 +148,17 @@ export const WarTriStateCheckbox = defineComponent({
     transitionDuration: Number,
     showStateBadge: { type: Boolean, default: undefined },
     trackHistory: { type: Boolean, default: undefined },
+    history: {
+      type: null as unknown as PropType<
+        {
+          from: WarTriState;
+          to: WarTriState;
+          at: number;
+          source: string;
+        }[]
+      >,
+    },
+    recorded: { type: null as unknown as PropType<WarTriState | undefined> },
     state: {
       type: null as unknown as PropType<
         'unchecked' | 'indeterminate' | 'checked' | undefined
@@ -244,6 +262,8 @@ export const WarTriStateCheckbox = defineComponent({
           node.showStateBadge = props.showStateBadge;
         if (props.trackHistory !== undefined)
           node.trackHistory = props.trackHistory;
+        if (props.history !== undefined) node.history = props.history;
+        if (props.recorded !== undefined) node.recorded = props.recorded;
         if (props.state !== undefined) node.state = props.state;
         if (props.indeterminate !== undefined)
           node.indeterminate = props.indeterminate;

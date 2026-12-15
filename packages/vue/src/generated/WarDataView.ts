@@ -413,6 +413,12 @@ type NativeElement = HTMLElement & {
   onQueryChange?: WarDataViewQueryChangeHandler | undefined;
   data?: WarDataViewData;
   anchorKey?: WarDataViewKey | undefined;
+  searchDraft?: string;
+  serverFacets?: object;
+  activePresetId?: string;
+  presetError?: string;
+  presetSaving?: boolean;
+  facetTick?: number;
 };
 
 export const WarDataView = defineComponent({
@@ -1094,6 +1100,12 @@ export const WarDataView = defineComponent({
     anchorKey: {
       type: null as unknown as PropType<WarDataViewKey | undefined>,
     },
+    searchDraft: String,
+    serverFacets: { type: null as unknown as PropType<object> },
+    activePresetId: String,
+    presetError: String,
+    presetSaving: { type: Boolean, default: undefined },
+    facetTick: Number,
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -1531,6 +1543,17 @@ export const WarDataView = defineComponent({
           node.onQueryChange = props.onQueryChange;
         if (props.data !== undefined) node.data = props.data;
         if (props.anchorKey !== undefined) node.anchorKey = props.anchorKey;
+        if (props.searchDraft !== undefined)
+          node.searchDraft = props.searchDraft;
+        if (props.serverFacets !== undefined)
+          node.serverFacets = props.serverFacets;
+        if (props.activePresetId !== undefined)
+          node.activePresetId = props.activePresetId;
+        if (props.presetError !== undefined)
+          node.presetError = props.presetError;
+        if (props.presetSaving !== undefined)
+          node.presetSaving = props.presetSaving;
+        if (props.facetTick !== undefined) node.facetTick = props.facetTick;
       },
       { flush: 'post' },
     );

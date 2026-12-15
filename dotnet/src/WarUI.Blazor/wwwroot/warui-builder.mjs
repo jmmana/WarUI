@@ -1,4 +1,5 @@
-import { o as e } from "./warui-lit.mjs";
+import "./warui-lit.mjs";
+import { a as e } from "./warui-lit-html.mjs";
 // packages/components/dist/components/search-box/builder.js
 function t(e) {
 	return e.filter((e) => e.value.trim()).map((e) => {

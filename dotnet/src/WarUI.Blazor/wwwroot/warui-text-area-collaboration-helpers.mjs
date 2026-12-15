@@ -1,34 +1,13 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
 import { a as t } from "./warui-text-area-helpers.mjs";
-import { a as n } from "./warui-text-area-i18n-helpers.mjs";
-// packages/components/dist/components/text-area/text-area-collaboration-helpers.js
-var r = /* @__PURE__ */ e({
-	DEFAULT_AUTOSAVE_MS: () => i,
-	DEFAULT_LARGE_IMPORT_WARN_BYTES: () => s,
-	DEFAULT_MAX_RECENT_VALUES: () => 10,
-	DEFAULT_MAX_VERSIONS: () => 20,
-	applyRemoteEditToText: () => y,
-	buildAnnotationSegments: () => p,
-	buildRemoteCursorSegments: () => x,
-	computeTextDiff: () => _,
-	computeTextEditDelta: () => d,
-	decodeTextBytes: () => T,
-	encodeTextBytes: () => w,
-	formatSavedTimestamp: () => u,
-	normalizeAutosaveInterval: () => c,
-	normalizeLineEndings: () => C,
-	parseDraftRecord: () => l,
-	parseRecentValuesStorage: () => E,
-	pushRecentValue: () => D,
-	reconcileAnnotations: () => f,
-	resolveMentionsFromText: () => S,
-	trimVersionsToLimit: () => v
-}), i = 1e3, a = 20, o = 10, s = 524288;
-function c(e) {
-	if (e === !0) return i;
+import { s as n } from "./warui-text-area-i18n-helpers.mjs";
+// packages/components/dist/components/text-area/text-area-collaboration-core.js
+var r = 1e3, i = 20, a = 10, o = 524288;
+function s(e) {
+	if (e === !0) return r;
 	if (typeof e == "number" && Number.isFinite(e) && e > 0) return Math.max(50, Math.floor(e));
 }
-function l(e) {
+function c(e) {
 	if (e) try {
 		let t = JSON.parse(e);
 		if (t && typeof t == "object" && typeof t.value == "string") {
@@ -45,7 +24,7 @@ function l(e) {
 		};
 	}
 }
-function u(e, t, r, i, a) {
+function l(e, t, r, i, a) {
 	if (!(a?.calendar || a?.timeZone || a?.dateFormat)) {
 		let n = Math.max(0, Math.floor((t - e) / 1e3));
 		if (n < 10) return i("textAreaSaveSavedJustNow");
@@ -64,7 +43,7 @@ function u(e, t, r, i, a) {
 		numberingSystem: a?.numberingSystem
 	}) ?? String(e) });
 }
-function d(e, t) {
+function u(e, t) {
 	if (e === t) return {
 		start: 0,
 		oldEnd: 0,
@@ -82,9 +61,9 @@ function d(e, t) {
 		delta: t.length - e.length
 	};
 }
-function f(e, n, r) {
+function d(e, n, r) {
 	if (e.length === 0 || n === r) return [...e];
-	let { start: i, oldEnd: a, newEnd: o, delta: s } = d(n, r);
+	let { start: i, oldEnd: a, newEnd: o, delta: s } = u(n, r);
 	return e.map((e) => {
 		let c = t(e.start, n.length), l = Math.max(c, t(e.end, n.length)), u = c, d = l;
 		return l <= i || (c >= a ? (u = c + s, d = l + s) : (c > i && (u = Math.min(o, c)), d = l < a ? Math.max(u, o) : Math.max(u, l + s))), u = t(u, r.length), d = Math.max(u, t(d, r.length)), {
@@ -95,7 +74,7 @@ function f(e, n, r) {
 		};
 	});
 }
-function p(e, n) {
+function f(e, n) {
 	if (!e) return [];
 	let r = n.filter((e) => !e.resolved).map((n) => ({
 		id: n.id,
@@ -120,13 +99,13 @@ function p(e, n) {
 	}
 	return o;
 }
-var m = 700;
-function h(e) {
+var p = 700;
+function m(e) {
 	if (!e) return [];
 	let t = e.match(/[^\s]+|\s+/g);
-	return t && t.length <= m ? t : e.split(/(?<=\n)/);
+	return t && t.length <= p ? t : e.split(/(?<=\n)/);
 }
-function g(e) {
+function h(e) {
 	let t = [];
 	for (let n of e) {
 		if (!n.text) continue;
@@ -135,7 +114,7 @@ function g(e) {
 	}
 	return t;
 }
-function _(e, t) {
+function g(e, t) {
 	if (e === t) return {
 		fromValue: e,
 		toValue: t,
@@ -147,7 +126,7 @@ function _(e, t) {
 		removedCount: 0,
 		summary: "0 added, 0 removed"
 	};
-	let n = h(e), r = h(t), i = n.length, a = r.length, o = [];
+	let n = m(e), r = m(t), i = n.length, a = r.length, o = [];
 	if (i * a <= 25e4) {
 		let e = new Int32Array((i + 1) * (a + 1)), t = a + 1;
 		for (let o = i - 1; o >= 0; --o) for (let i = a - 1; i >= 0; --i) e[o * t + i] = n[o] === r[i] ? 1 + e[(o + 1) * t + (i + 1)] : Math.max(e[(o + 1) * t + i], e[o * t + (i + 1)]);
@@ -171,7 +150,7 @@ function _(e, t) {
 			text: r[c]
 		}), c += 1;
 	} else {
-		let { start: n, oldEnd: r, newEnd: i } = d(e, t);
+		let { start: n, oldEnd: r, newEnd: i } = u(e, t);
 		o = [
 			{
 				kind: "equal",
@@ -191,7 +170,7 @@ function _(e, t) {
 			}
 		];
 	}
-	let s = g(o), c = 0, l = 0;
+	let s = h(o), c = 0, l = 0;
 	for (let e of s) e.kind === "insert" ? c += e.text.length : e.kind === "delete" && (l += e.text.length);
 	return {
 		fromValue: e,
@@ -202,14 +181,14 @@ function _(e, t) {
 		summary: `${c} added, ${l} removed`
 	};
 }
-function v(e, t = 20) {
+function _(e, t = 20) {
 	let n = Math.max(1, Math.floor(t));
 	return e.length <= n ? [...e] : e.slice(e.length - n);
 }
-function y(e, n, r, i) {
+function v(e, n, r, i) {
 	let a = t(n, e.length), o = Math.max(a, t(r, e.length));
 	if (typeof i.value == "string") {
-		let t = i.value, { start: n, oldEnd: r, newEnd: s, delta: c } = d(e, t), l = b(a, o, n, r, s - n, c, t.length);
+		let t = i.value, { start: n, oldEnd: r, newEnd: s, delta: c } = u(e, t), l = y(a, o, n, r, s - n, c, t.length);
 		return {
 			value: t,
 			selectionStart: l.start,
@@ -219,9 +198,9 @@ function y(e, n, r, i) {
 			insertedLength: s - n
 		};
 	}
-	let s = t(i.start, e.length), c = Math.max(s, t(i.end, e.length)), l = i.text ?? "", u = e.slice(0, s) + l + e.slice(c), f = l.length - (c - s), p = b(a, o, s, c, l.length, f, u.length);
+	let s = t(i.start, e.length), c = Math.max(s, t(i.end, e.length)), l = i.text ?? "", d = e.slice(0, s) + l + e.slice(c), f = l.length - (c - s), p = y(a, o, s, c, l.length, f, d.length);
 	return {
-		value: u,
+		value: d,
 		selectionStart: p.start,
 		selectionEnd: p.end,
 		appliedStart: s,
@@ -229,14 +208,14 @@ function y(e, n, r, i) {
 		insertedLength: l.length
 	};
 }
-function b(e, n, r, i, a, o, s) {
+function y(e, n, r, i, a, o, s) {
 	let c = e, l = n;
 	return i <= e ? (c = e + o, l = n + o) : r >= n || (e === n ? (c = r + a, l = c) : (c = e <= r ? e : r + a, l = n >= i ? n + o : r + a)), c = t(c, s), l = Math.max(c, t(l, s)), {
 		start: c,
 		end: l
 	};
 }
-function x(e, n) {
+function b(e, n) {
 	let r = n.map((n) => {
 		let r = t(n.index, e.length), i = n.selectionEnd === void 0 ? r : Math.max(r, t(n.selectionEnd, e.length));
 		return {
@@ -257,7 +236,7 @@ function x(e, n) {
 	}
 	return o;
 }
-function S(e, t, n, r) {
+function x(e, t, n, r) {
 	let i = /* @__PURE__ */ new Map();
 	for (let e of n) i.set(e.id, e);
 	for (let e of r) for (let t of e.items ?? []) i.has(t.id) || i.set(t.id, t);
@@ -328,12 +307,12 @@ function S(e, t, n, r) {
 		occurrences: [...e.occurrences].sort((e, t) => e.start - t.start)
 	}));
 }
-function C(e, t) {
+function S(e, t) {
 	if (t === "preserve") return e;
 	let n = e.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 	return t === "crlf" ? n.replace(/\n/g, "\r\n") : n;
 }
-function w(e, t) {
+function C(e, t) {
 	if (t === "utf-16le") {
 		let t = new Uint8Array(2 + e.length * 2);
 		t[0] = 255, t[1] = 254;
@@ -353,7 +332,7 @@ function w(e, t) {
 	}
 	return new TextEncoder().encode(e);
 }
-function T(e, t = "utf-8") {
+function w(e, t = "utf-8") {
 	let n = new Uint8Array(e), r = t.trim().toLowerCase(), i = r === "utf-16" || r === "utf-16le" ? "utf-16le" : r === "latin1" || r === "iso-8859-1" ? "iso-8859-1" : "utf-8", a;
 	if (typeof TextDecoder < "u") try {
 		a = new TextDecoder(i).decode(n);
@@ -363,7 +342,7 @@ function T(e, t = "utf-8") {
 	else a = Array.from(n, (e) => String.fromCharCode(e)).join("");
 	return a.replace(/^\uFEFF/, "");
 }
-function E(e) {
+function T(e) {
 	if (!e) return [];
 	try {
 		let t = JSON.parse(e);
@@ -371,9 +350,32 @@ function E(e) {
 	} catch {}
 	return [];
 }
-function D(e, t, n = 10) {
+function E(e, t, n = 10) {
 	if (!t.trim()) return [...e];
 	let r = Math.max(1, Math.floor(n));
 	return [t, ...e.filter((e) => e !== t)].slice(0, r);
 }
-export { S as _, p as a, T as c, c as d, C as f, f as g, D as h, y as i, w as l, E as m, o as n, x as o, l as p, a as r, _ as s, s as t, u, r as v, v as y };
+// packages/components/dist/components/text-area/text-area-collaboration-helpers.js
+var D = /* @__PURE__ */ e({
+	DEFAULT_AUTOSAVE_MS: () => r,
+	DEFAULT_LARGE_IMPORT_WARN_BYTES: () => o,
+	DEFAULT_MAX_RECENT_VALUES: () => 10,
+	DEFAULT_MAX_VERSIONS: () => 20,
+	applyRemoteEditToText: () => v,
+	buildAnnotationSegments: () => f,
+	buildRemoteCursorSegments: () => b,
+	computeTextDiff: () => g,
+	computeTextEditDelta: () => u,
+	decodeTextBytes: () => w,
+	encodeTextBytes: () => C,
+	formatSavedTimestamp: () => l,
+	normalizeAutosaveInterval: () => s,
+	normalizeLineEndings: () => S,
+	parseDraftRecord: () => c,
+	parseRecentValuesStorage: () => T,
+	pushRecentValue: () => E,
+	reconcileAnnotations: () => d,
+	resolveMentionsFromText: () => x,
+	trimVersionsToLimit: () => _
+});
+export { d as _, v as a, g as c, l as d, s as f, E as g, T as h, i, w as l, c as m, o as n, f as o, S as p, a as r, b as s, D as t, C as u, x as v, _ as y };

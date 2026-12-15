@@ -1,41 +1,44 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-import { a as t, i as n, n as r, o as i, r as a, s as o, t as s } from "./warui-palettes.mjs";
-import { i as c, n as l, t as u } from "./warui-tokens.mjs";
-import { d } from "./warui-lit.mjs";
+import { a as t, i as n, n as r, r as i, t as a } from "./warui-palettes.mjs";
+import { i as o, n as s, t as c } from "./warui-tokens.mjs";
+import { t as l } from "./warui-brand.mjs";
+import { t as u } from "./warui-palette.mjs";
+import "./warui-lit.mjs";
+import { n as d, r as f, t as p } from "./warui-theme-scope.mjs";
 // packages/components/dist/components/slider/slider-theme.js
-var f = /* @__PURE__ */ e({
-	SLIDER_DENSITIES: () => m,
-	SLIDER_PARTS: () => g,
-	SLIDER_STATES: () => h,
-	SLIDER_THEMES: () => p,
-	SLIDER_TOKENS: () => _,
-	WarSliderThemeProvider: () => P,
-	buildSliderThemeStyles: () => L,
-	createSliderTheme: () => D,
-	createSliderThemeProvider: () => F,
-	defineSliderPalette: () => x,
-	exportSliderTokens: () => O,
-	inheritedSliderDensity: () => N,
-	isValidSliderTokenName: () => w,
-	isValidSliderTokenValue: () => T,
-	pickReadableOnColor: () => E,
-	resolveSliderTheme: () => M,
-	sliderColorScale: () => b,
-	sliderFontScale: () => C,
-	sliderPaletteTokens: () => S,
-	sliderPalettes: () => y,
-	sliderTokens: () => v
-}), p = [
+var m = /* @__PURE__ */ e({
+	SLIDER_DENSITIES: () => g,
+	SLIDER_PARTS: () => v,
+	SLIDER_STATES: () => _,
+	SLIDER_THEMES: () => h,
+	SLIDER_TOKENS: () => y,
+	WarSliderThemeProvider: () => N,
+	buildSliderThemeStyles: () => F,
+	createSliderTheme: () => k,
+	createSliderThemeProvider: () => P,
+	defineSliderPalette: () => C,
+	exportSliderTokens: () => A,
+	inheritedSliderDensity: () => M,
+	isValidSliderTokenName: () => E,
+	isValidSliderTokenValue: () => D,
+	pickReadableOnColor: () => O,
+	resolveSliderTheme: () => j,
+	sliderColorScale: () => S,
+	sliderFontScale: () => T,
+	sliderPaletteTokens: () => w,
+	sliderPalettes: () => x,
+	sliderTokens: () => b
+}), h = [
 	"light",
 	"dark",
 	"auto",
 	"high-contrast"
-], m = [
+], g = [
 	"default",
 	"compact",
 	"comfortable",
 	"spacious"
-], h = [
+], _ = [
 	"hovered",
 	"focused",
 	"selected",
@@ -46,7 +49,7 @@ var f = /* @__PURE__ */ e({
 	"dragging",
 	"readonly",
 	"invalid"
-], g = /* @__PURE__ */ "base.header.label.timezone.step-hint.value.control-row.mute-button.start-icon.end-icon.decrement-button.increment-button.track.rail.buffered.buffered-range.zones.zone.fill.chapters.chapter.marks.mark.markers.marker.marker-label.pending-marker.thumb.bubble.tooltip.empty.readout.ticks.tick.tick-label.zone-labels.zone-label.end-labels.min-label.max-label.histogram.histogram-bar.preview.preview-item.effect-preview.stops.stop.rating-stops.rating-stop.rating-clear.zoom-controls.zoom-fit.zoom-reset.speed-presets.speed-preset.speed-pause.speed-reset.speed-preview.reset-button.presets.preset.validation-error.warning.warning-confirm.loader.loading-status.error.retry-button.submit-status.pending-status.schedule-status.schedule-cancel.link-status.keyboard-alternatives.alt-min.alt-decrement.alt-increment.alt-max.alt-hold-confirm.alt-tooltip.keymap.text-alternative.print-summary.debug.reason.popover-trigger.popover-panel.popover-close.popover-apply.compare.compare-before.compare-after.compare-before-label.compare-after-label.compare-divider.arc.arc-rail.arc-fill.arc-readout".split("."), _ = [
+], v = /* @__PURE__ */ "base.header.label.timezone.step-hint.value.control-row.mute-button.start-icon.end-icon.decrement-button.increment-button.track.rail.buffered.buffered-range.zones.zone.fill.chapters.chapter.marks.mark.markers.marker.marker-label.pending-marker.thumb.bubble.tooltip.empty.readout.ticks.tick.tick-label.zone-labels.zone-label.end-labels.min-label.max-label.histogram.histogram-bar.preview.preview-item.effect-preview.stops.stop.rating-stops.rating-stop.rating-clear.zoom-controls.zoom-fit.zoom-reset.speed-presets.speed-preset.speed-pause.speed-reset.speed-preview.reset-button.presets.preset.validation-error.warning.warning-confirm.loader.loading-status.error.retry-button.submit-status.pending-status.schedule-status.schedule-cancel.link-status.keyboard-alternatives.alt-min.alt-decrement.alt-increment.alt-max.alt-hold-confirm.alt-tooltip.keymap.text-alternative.print-summary.debug.reason.popover-trigger.popover-panel.popover-close.popover-apply.compare.compare-before.compare-after.compare-before-label.compare-after-label.compare-divider.arc.arc-rail.arc-fill.arc-readout".split("."), y = [
 	{
 		name: "--war-slider-track-color",
 		category: "colour",
@@ -269,81 +272,67 @@ var f = /* @__PURE__ */ e({
 		default: "var(--war-elevation-md)",
 		description: "Elevation shadow on the floating popover dialog."
 	}
-], v = _, y = n, b = s, x = r, S = a, C = c;
-function w(e) {
+], b = y, x = n, S = a, C = r, w = i, T = o;
+function E(e) {
 	return /^--[a-zA-Z0-9_-]+$/.test(e.trim());
 }
-function T(e) {
+function D(e) {
 	let t = e.trim();
 	return !(!t || /[;{}]/.test(t) || /javascript:|expression\s*\(/i.test(t));
 }
-function E(e, t = "light") {
-	let n = i[t]["on-surface"], r = i[t].surface;
-	return (o(e, n) ?? 0) >= (o(e, r) ?? 0) ? n : r;
+function O(e, n = "light") {
+	let r = u[n]["on-surface"], i = u[n].surface;
+	return (t(e, r) ?? 0) >= (t(e, i) ?? 0) ? r : i;
 }
-function D(e) {
-	let n = t(e), r = {
-		...n.tokens,
-		"--war-slider-fill-color": n.tokens["--war-color-primary"] ?? "",
-		"--war-slider-thumb-border": n.tokens["--war-color-primary"] ?? "",
-		"--war-slider-focus-ring": n.tokens["--war-color-focus-ring"] ?? ""
+function k(e) {
+	let t = l(e), n = {
+		...t.tokens,
+		"--war-slider-fill-color": t.tokens["--war-color-primary"] ?? "",
+		"--war-slider-thumb-border": t.tokens["--war-color-primary"] ?? "",
+		"--war-slider-focus-ring": t.tokens["--war-color-focus-ring"] ?? ""
 	};
-	return n.tokens["--war-radius-md"] && (r["--war-slider-track-radius"] = n.tokens["--war-radius-md"], r["--war-slider-bubble-radius"] = n.tokens["--war-radius-md"]), {
-		tokens: r,
-		contrast: n.contrast,
-		ok: n.ok,
+	return t.tokens["--war-radius-md"] && (n["--war-slider-track-radius"] = t.tokens["--war-radius-md"], n["--war-slider-bubble-radius"] = t.tokens["--war-radius-md"]), {
+		tokens: n,
+		contrast: t.contrast,
+		ok: t.ok,
 		css(e = ":root") {
 			if (!/^[\w\s.#:[\]="'>*-]+$/.test(e)) throw TypeError(`Invalid scope selector: ${e}`);
-			return `${e} {\n${Object.entries(r).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
+			return `${e} {\n${Object.entries(n).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
 		}
 	};
 }
-function O(e = "light", t = ":root", n = {}) {
-	let r = n.components !== !1, i = n.contrast !== !1, a = l(e, t, {
+function A(e = "light", t = ":root", n = {}) {
+	let r = n.components !== !1, i = n.contrast !== !1, a = s(e, t, {
 		components: !1,
 		contrast: !1
 	}), o = [];
-	if (r) for (let e of _) e.default && o.push(`  ${e.name}: ${e.default};`);
-	if (n.extraTokens) for (let [e, t] of Object.entries(n.extraTokens)) w(e) && T(t) && o.push(`  ${e}: ${t};`);
-	let s = a;
+	if (r) for (let e of y) e.default && o.push(`  ${e.name}: ${e.default};`);
+	if (n.extraTokens) for (let [e, t] of Object.entries(n.extraTokens)) E(e) && D(t) && o.push(`  ${e}: ${t};`);
+	let l = a;
 	if (o.length > 0) {
-		let e = s.lastIndexOf("}");
-		e !== -1 && (s = `${s.slice(0, e)}${o.join("\n")}\n}\n`);
+		let e = l.lastIndexOf("}");
+		e !== -1 && (l = `${l.slice(0, e)}${o.join("\n")}\n}\n`);
 	}
-	if (!i) return s;
-	let c = u(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`), d = (n.extraContrast ?? []).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`);
-	return `/* Contrast of the ${e} theme\n${[...c, ...d].join("\n")}\n */\n${s}`;
+	if (!i) return l;
+	let u = c(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`), d = (n.extraContrast ?? []).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`);
+	return `/* Contrast of the ${e} theme\n${[...u, ...d].join("\n")}\n */\n${l}`;
 }
-function k(e) {
-	let t = e;
-	return e.parentNode ?? t.host ?? null;
+function j(e, t, n) {
+	return f(e, t, n);
 }
-function A(e, t) {
-	for (let n = k(e); n; n = k(n)) {
-		if (n.nodeType !== 1) continue;
-		let e = t(n);
-		if (e !== void 0) return e;
-	}
-}
-function j(e) {
-	return e === "light" || e === "dark" || e === "high-contrast" ? e : void 0;
-}
-function M(e, t, n) {
-	return t === "auto" ? A(e, (e) => j(e.getAttribute("data-war-theme")) ?? j(e.getAttribute("data-theme"))) ?? (n ? "dark" : "light") : t;
-}
-function N(e) {
+function M(e) {
 	let t = {
 		compact: "compact",
 		normal: "comfortable",
 		comfortable: "comfortable",
 		spacious: "spacious"
 	};
-	return A(e, (e) => {
+	return d(e, (e) => {
 		let n = e.getAttribute("data-war-density") ?? e.getAttribute("data-density");
 		return n === null ? void 0 : t[n];
 	});
 }
-var P = class {
+var N = class {
 	element;
 	options;
 	appliedTokens = /* @__PURE__ */ new Map();
@@ -384,14 +373,14 @@ var P = class {
 	computeTargetState() {
 		let e = this.options.theme ?? "auto", t = {};
 		if (e !== "auto") {
-			let n = i[e], r = i.light;
+			let n = u[e], r = u.light;
 			for (let [i, a] of Object.entries(n)) (a !== r[i] || e !== "light") && (t[`--war-color-${i}`] = a);
 		}
 		if (this.options.brand) {
-			let e = D(this.options.brand);
+			let e = k(this.options.brand);
 			for (let [n, r] of Object.entries(e.tokens)) t[n] = r;
 		}
-		if (this.options.tokens) for (let [e, n] of Object.entries(this.options.tokens)) w(e) && T(n) && (t[e] = n.trim());
+		if (this.options.tokens) for (let [e, n] of Object.entries(this.options.tokens)) E(e) && D(n) && (t[e] = n.trim());
 		return {
 			theme: e,
 			density: this.options.density,
@@ -413,62 +402,10 @@ var P = class {
 		for (let t of this.portals) this.syncTarget(t, e);
 	}
 };
-function F(e = {}, t) {
-	return new P(e, t);
+function P(e = {}, t) {
+	return new N(e, t);
 }
-function I(e, t) {
-	return [
-		"surface",
-		"on-surface",
-		"primary",
-		"on-primary",
-		"secondary",
-		"danger",
-		"warning",
-		"success",
-		"info",
-		"border",
-		"border-subtle",
-		"focus-ring",
-		"disabled",
-		"on-disabled"
-	].map((n) => {
-		let r = e[n] ?? "";
-		return t ? `--war-color-${n}: ${r}; --_theme-${n}: ${r};` : `--_theme-${n}: ${r};`;
-	}).join(" ");
+function F() {
+	return p();
 }
-function L() {
-	let e = I(i.light, !1), t = I(i.dark, !1), n = I(i["high-contrast"], !1), r = I(i.light, !0), a = I(i.dark, !0), o = I(i["high-contrast"], !0);
-	return d(`
-    :host {
-      ${e}
-    }
-    @media (prefers-color-scheme: dark) {
-      :host(:not([data-war-theme='light']):not([data-war-theme='high-contrast']):not([data-theme='light']):not([data-theme='high-contrast'])) {
-        ${t}
-      }
-    }
-    :host([data-war-theme='light']),
-    :host([data-theme='light']) {
-      ${r}
-    }
-    :host([data-war-theme='dark']),
-    :host([data-theme='dark']) {
-      ${a}
-    }
-    :host([data-war-theme='high-contrast']),
-    :host([data-theme='high-contrast']) {
-      ${o}
-    }
-    .base[data-theme='light'] {
-      ${e}
-    }
-    .base[data-theme='dark'] {
-      ${t}
-    }
-    .base[data-theme='high-contrast'] {
-      ${n}
-    }
-  `);
-}
-export { f as S, b as _, _ as a, y as b, D as c, O as d, N as f, M as g, E as h, p as i, F as l, T as m, g as n, P as o, w as p, h as r, L as s, m as t, x as u, C as v, v as x, S as y };
+export { m as S, S as _, y as a, x as b, k as c, A as d, M as f, j as g, O as h, h as i, P as l, D as m, v as n, N as o, E as p, _ as r, F as s, g as t, C as u, T as v, b as x, w as y };

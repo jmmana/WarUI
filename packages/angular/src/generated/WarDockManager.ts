@@ -35,7 +35,8 @@ type NativeElement = HTMLElement & {
   menuOpen?: string;
   maximizedId?: string;
   hotZone?: string;
-  overflowing?: Record<string, boolean>;
+  overflowing?: Record<string, boolean> | null;
+  floats?: boolean;
   compact?: boolean;
   label?: string;
   locale?: string;
@@ -119,7 +120,8 @@ export class WarDockManager {
   readonly menuOpen = input<string>();
   readonly maximizedId = input<string>();
   readonly hotZone = input<string>();
-  readonly overflowing = input<Record<string, boolean>>();
+  readonly overflowing = input<Record<string, boolean> | null>();
+  readonly floats = input<boolean>();
   readonly compact = input<boolean>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -214,6 +216,8 @@ export class WarDockManager {
       if (hotZone !== undefined) control.hotZone = hotZone;
       const overflowing = this.overflowing();
       if (overflowing !== undefined) control.overflowing = overflowing;
+      const floats = this.floats();
+      if (floats !== undefined) control.floats = floats;
       const compact = this.compact();
       if (compact !== undefined) control.compact = compact;
       const label = this.label();

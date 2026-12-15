@@ -1,7 +1,8 @@
 import "./warui-lit.mjs";
-import { a as e, o as t, t as n } from "./warui-catalog.mjs";
+import { t as e } from "./warui-catalog.mjs";
+import { Dn as t, On as n } from "./warui-window.mjs";
 // packages/components/dist/controllers/localize-controller.js
-var r = new n(), i = class {
+var r = new e(), i = class {
 	host;
 	messages;
 	observer;
@@ -39,7 +40,7 @@ var r = new n(), i = class {
 		this.observer?.disconnect(), this.observer = void 0, this.requestedLocale = void 0, this.request++;
 	}
 	refresh = () => {
-		let n = this.host.ownerDocument, r = n.documentElement, i = t(this.host.getAttribute("lang"), r.lang, n.defaultView?.navigator.languages), a = e(i, this.host.getAttribute("dir"), r.dir);
+		let e = this.host.ownerDocument, r = e.documentElement, i = n(this.host.getAttribute("lang"), r.lang, e.defaultView?.navigator.languages), a = t(i, this.host.getAttribute("dir"), r.dir);
 		if ((i !== this.currentLocale || a !== this.currentDirection) && (this.currentLocale = i, this.currentDirection = a, this.host.requestUpdate()), i !== this.requestedLocale) {
 			this.requestedLocale = i;
 			let e = ++this.request;
@@ -49,4 +50,7 @@ var r = new n(), i = class {
 		}
 	};
 };
-export { i as t };
+function a(e, t) {
+	return r.register(e, t);
+}
+export { a as n, i as t };
