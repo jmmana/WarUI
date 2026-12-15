@@ -20,7 +20,6 @@ import {
 } from '../slider/slider-i18n.js';
 import {
   applyMagnetSnap,
-  computeTicks,
   defaultTrueConverter,
   formatSliderValue,
   matchesWheelModifier,
@@ -184,6 +183,10 @@ export class WarRangeSlider extends WarElement {
     histogram: {
       props: ['histogram', 'data'],
       load: () => import('./features/histogram.js'),
+    },
+    ticks: {
+      props: ['ticks', 'stops', 'tickFormat'],
+      load: () => import('./features/ticks.js'),
     },
   };
 
@@ -1825,58 +1828,7 @@ export class WarRangeSlider extends WarElement {
   }
 
   private renderTicks() {
-    if (!this.visible || this.orientation === 'vertical') return nothing;
-    const { min, max } = this.shownBounds;
-    const stops = this.stopList;
-    let ticks;
-    try {
-      ticks = stops.length
-        ? stops.map((s) => ({
-            rawValue: s.index,
-            major: true,
-            showLabel: true,
-            label: s.label,
-          }))
-        : computeTicks({
-            ticks: this.ticks,
-            minorTicks: 0,
-            min,
-            max,
-            step: this.rules.step,
-            scale: this.scale,
-            scaleExponent: this.scaleExponent,
-            scaleFn: this.scaleFn,
-            axis: this.axis,
-            type: this.type,
-            locale: this.language,
-            timeZone: this.timeZone || 'UTC',
-            trackWidth: this.width,
-            formatTick: (raw) => this.formatValue(raw),
-            tickFormat: this.tickFormat as never,
-          });
-    } catch (error) {
-      this.fail(error);
-      return nothing;
-    }
-    if (!ticks.length) return nothing;
-    return html`<div class="ticks" aria-hidden="true">
-      ${ticks.map(
-        (tick) =>
-          html`<span class="tick" part="tick" style=${this.spot(tick.rawValue)}>
-            ${
-              tick.showLabel
-                ? html`<span
-                    >${
-                      stops.length || !this.tickFormat
-                        ? tick.label
-                        : this.custom(this.tickFormat, tick.rawValue)
-                    }</span
-                  >`
-                : nothing
-            }
-          </span>`,
-      )}
-    </div>`;
+    return this.renderFeature('ticks');
   }
 
   private renderThumb(raw: number, index: number) {
