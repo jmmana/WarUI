@@ -269,7 +269,6 @@ import {
   type PivotExprValidation,
 } from './pivot-expression.js';
 import type { WarPivotGridNullHandling } from './pivot-values.js';
-import { renderValueDialog } from './pivot-value-dialog.js';
 import { pivotGridStyles } from './pivot-grid-styles.js';
 import {
   DEFAULT_ORDER,
@@ -768,6 +767,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    valueDialog: {
+      props: ['dialog'],
+      load: () => import('./features/value-dialog.js'),
+    },
     legend: {
       props: ['conditionalA11y'],
       load: () => import('./features/legend.js'),
@@ -9277,52 +9280,18 @@ export class WarPivotGrid extends WarElement {
   }
 
   private renderDialog(): TemplateResult | typeof nothing {
-    const dlg = this.dialog;
-    if (!dlg) return nothing;
-    const base = this.getValueField(dlg.id);
-    if (!base) return nothing;
-    const config = { ...base, ...dlg.draft };
+    if (!this.dialog) return nothing;
     const names = [...(this.engine?.aggregators ?? [])].filter(
-      (n) => !this.allowedAggregates || this.allowedAggregates.includes(n),
+      (name) =>
+        !this.allowedAggregates || this.allowedAggregates.includes(name),
     );
-    return renderValueDialog({
-      id: dlg.id,
-      title: `Value field settings: ${base.caption ?? base.field}`,
-      config,
-      aggregates: names.map((name) => ({
+    return this.renderFeature(
+      'valueDialog',
+      names.map((name) => ({
         name,
         label: this.engine?.aggregatorLabel(name) ?? name,
       })),
-      modes: [
-        'none',
-        'percentOfGrandTotal',
-        'percentOfRowTotal',
-        'percentOfColumnTotal',
-        'percentOfParentRowTotal',
-        'percentOfParentColumnTotal',
-        'percentOfParentTotal',
-        'differenceFrom',
-        'percentDifferenceFrom',
-        'runningTotal',
-        'percentRunningTotal',
-        'rankAscending',
-        'rankDescending',
-        'index',
-      ],
-      error: dlg.error,
-      onChange: (patch) => {
-        this.dialog = { ...dlg, draft: { ...dlg.draft, ...patch } };
-      },
-      onApply: () => {
-        if (this.setValueField(dlg.id, dlg.draft)) this.closeValueFieldDialog();
-        else
-          this.dialog = {
-            ...dlg,
-            error: 'The change was rejected',
-          };
-      },
-      onCancel: () => this.closeValueFieldDialog(),
-    });
+    ) as TemplateResult | typeof nothing;
   }
 
   private tpl(

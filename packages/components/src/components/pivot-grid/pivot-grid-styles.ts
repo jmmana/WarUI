@@ -393,27 +393,6 @@ export const pivotGridStyles = [
       overflow: hidden;
       clip-path: inset(50%);
     }
-    .value-dialog {
-      position: fixed;
-      inset-block-start: 20%;
-      inset-inline: 0;
-      margin-inline: auto;
-      inline-size: min(24rem, 90vw);
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding: 1rem;
-      background: var(--_surface);
-      color: var(--_text);
-      border: 1px solid var(--_border);
-      border-radius: 0.5rem;
-      z-index: 10;
-    }
-    .value-dialog label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.125rem;
-    }
     .cf-pattern-0 {
       background-image: repeating-linear-gradient(
         45deg,
