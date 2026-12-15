@@ -452,3 +452,47 @@ export function createObserverHubs() {
 
   return { observeResize, observeVisible, sharedObserverCount };
 }
+
+export interface UpdateStats {
+  renders: number;
+  totalMs: number;
+  lastMs: number;
+  maxMs: number;
+  overBudget: number;
+}
+
+/** Runs one render, turning a thrown error into `onFault`, and records how long it took against a budget. */
+export function measureUpdate(
+  clock: { now(): number },
+  stats: UpdateStats,
+  budget: number,
+  render: () => void,
+  onFault: (error: unknown) => void,
+): void {
+  const start = clock.now();
+  try {
+    render();
+  } catch (error) {
+    onFault(error);
+  }
+  const ms = Math.max(0, clock.now() - start);
+  stats.renders += 1;
+  stats.totalMs += ms;
+  stats.lastMs = ms;
+  stats.maxMs = Math.max(stats.maxMs, ms);
+  if (ms > budget) stats.overBudget += 1;
+}
+
+/** Sets the declared, non-internal properties of `target` from `changes`; others are reported to `warn`. */
+export function applyUpdateData(
+  target: object,
+  properties: Record<string, { state?: boolean }>,
+  changes: Readonly<Record<string, unknown>>,
+  warn: (message: string) => void,
+): void {
+  for (const [name, value] of Object.entries(changes)) {
+    if (properties[name] && !properties[name].state)
+      (target as Record<string, unknown>)[name] = value;
+    else warn(`updateData ignored unknown property "${name}".`);
+  }
+}

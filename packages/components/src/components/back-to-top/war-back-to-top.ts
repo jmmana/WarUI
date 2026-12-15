@@ -122,6 +122,7 @@ import {
 } from './back-to-top-reliability.js';
 import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
 import { registerMessages } from '../../base/messages.js';
+import { measureUpdate } from '../../base/reliability-kit.js';
 
 registerMessages('back-to-top', 'en', backToTopEnglish);
 
@@ -2068,18 +2069,13 @@ export class WarBackToTop extends WarElement {
   }
 
   protected override update(changed: PropertyValues<this>): void {
-    const start = this.activeClock.now();
-    try {
-      super.update(changed);
-    } catch (error) {
-      this.recordFault('update', error);
-    }
-    const ms = Math.max(0, this.activeClock.now() - start);
-    this.stats.renders += 1;
-    this.stats.totalMs += ms;
-    this.stats.lastMs = ms;
-    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
-    if (ms > this.budget) this.stats.overBudget += 1;
+    measureUpdate(
+      this.activeClock,
+      this.stats,
+      this.budget,
+      () => super.update(changed),
+      (error) => this.recordFault('update', error),
+    );
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

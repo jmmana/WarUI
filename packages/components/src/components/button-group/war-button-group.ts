@@ -164,6 +164,7 @@ import {
 import { en as buttonGroupEnglish } from '@warlockcode/warui-core/i18n/messages/button-group';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { syncStateAttributes } from '../../base/states.js';
 
 registerMessages('button-group', 'en', buttonGroupEnglish);
 
@@ -2551,19 +2552,7 @@ export class WarButtonGroup extends WarElement {
   }
 
   private syncStates(): void {
-    const active = this.states;
-    if (active.length) this.setAttribute('data-state', active.join(' '));
-    else this.removeAttribute('data-state');
-    const set = this.internals?.states;
-    if (!set) return;
-    for (const name of BUTTON_GROUP_STATES) {
-      try {
-        if (active.includes(name)) set.add(name);
-        else set.delete(name);
-      } catch {
-        // Older engines only accept dashed identifiers; `data-state` remains active.
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, BUTTON_GROUP_STATES);
   }
 
   private syncCustomStyles(): void {

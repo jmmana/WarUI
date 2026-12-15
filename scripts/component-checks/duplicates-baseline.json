@@ -16,20 +16,6 @@
     "line-chart"
   ],
   "duplicates": {
-    "1026db0a12d8": {
-      "tokens": 130,
-      "entries": [
-        "components/org-chart/war-org-chart.ts::WarOrgChart.onPan",
-        "components/sankey-diagram/war-sankey-diagram.ts::WarSankeyDiagram.onPan"
-      ]
-    },
-    "11afa3f57e2d": {
-      "tokens": 79,
-      "entries": [
-        "components/data-view/pagingbidi.ts::firstVisibleIndex",
-        "components/data-view/scrollrestore.ts::firstVisibleIndex"
-      ]
-    },
     "147ed78273b5": {
       "tokens": 100,
       "entries": [
@@ -58,13 +44,6 @@
         "components/menu-bar/war-menu-bar.ts::WarMenuBar.fire"
       ]
     },
-    "50141ba31243": {
-      "tokens": 234,
-      "entries": [
-        "components/lightbox/war-lightbox.ts::WarLightbox.format",
-        "components/list-box/war-list-box.ts::WarListBox.format"
-      ]
-    },
     "59579f474adb": {
       "tokens": 70,
       "entries": [
@@ -87,13 +66,6 @@
         "components/copy-button/copy-i18n.ts::toCopyPseudoLocale"
       ]
     },
-    "78bfc9a9c745": {
-      "tokens": 106,
-      "entries": [
-        "controllers/locale-controller.ts::LocaleController.hostConnected",
-        "controllers/localize-controller.ts::LocalizeController.hostConnected"
-      ]
-    },
     "7bfc41646a90": {
       "tokens": 76,
       "entries": [
@@ -110,25 +82,11 @@
         "components/tooltip/tooltip-custom-theme.ts::parseTooltipBrand"
       ]
     },
-    "89db50852f86": {
-      "tokens": 98,
-      "entries": [
-        "components/list-box/war-list-box.ts::WarListBox.text",
-        "components/range-slider/war-range-slider.ts::WarRangeSlider.text"
-      ]
-    },
     "8c281068f3c7": {
       "tokens": 84,
       "entries": [
         "components/menu-bar/menu-bar-theme.ts::resolveMenuBarPalette",
         "components/popover/popover-theme.ts::resolvePopoverPalette"
-      ]
-    },
-    "8d59b7ecedd2": {
-      "tokens": 87,
-      "entries": [
-        "components/badge/war-badge.ts::WarBadge.updateData",
-        "components/chip/war-chip.ts::WarChip.updateData"
       ]
     },
     "9833139c8c55": {
@@ -147,34 +105,11 @@
         "components/icon-button/icon-button-theme.ts::luminance"
       ]
     },
-    "ba28412c700f": {
-      "tokens": 119,
-      "entries": [
-        "components/back-to-top/war-back-to-top.ts::WarBackToTop.update",
-        "components/badge/war-badge.ts::WarBadge.update",
-        "components/chip/war-chip.ts::WarChip.update"
-      ]
-    },
     "badefaa32715": {
       "tokens": 89,
       "entries": [
         "components/chip/chip-i18n.ts::sortByLocale",
         "components/text-area/text-area-i18n-more.ts::sortTextAreaItemsByLocale"
-      ]
-    },
-    "bc698a005413": {
-      "tokens": 93,
-      "entries": [
-        "components/avatar/war-avatar.ts::WarAvatar.syncStates",
-        "components/badge/war-badge.ts::WarBadge.syncStates",
-        "components/button-group/war-button-group.ts::WarButtonGroup.syncStates"
-      ]
-    },
-    "fbb9fd2ae2eb": {
-      "tokens": 122,
-      "entries": [
-        "components/data-view/features/remote.ts::normalize",
-        "components/data-view/war-data-view.ts::normalize"
       ]
     }
   },

@@ -37,6 +37,7 @@ import { registerMessages } from '../../base/messages.js';
 import { lightboxCoreStyles } from './lightbox-core-styles.js';
 import type * as InfoPanel from './features/info-panel.js';
 import { defineFeatures } from '../../base/features.js';
+import { formatLocaleValue } from '../../base/locale-format.js';
 
 registerMessages('lightbox', 'en', lightboxEnglish);
 
@@ -727,34 +728,8 @@ export class WarLightbox extends WarElement {
 
   /** Formats numbers and dates the way the information panel shows them. */
   format(value: unknown): string {
-    const numbering = this.numberingSystem || undefined;
     try {
-      if (value instanceof Date)
-        return new Intl.DateTimeFormat(this.language, {
-          calendar: this.calendar || undefined,
-          numberingSystem: numbering,
-          timeZone: this.timeZone || undefined,
-          ...(this.dateFormat ?? { dateStyle: 'medium' }),
-        }).format(value);
-      if (typeof value === 'number') {
-        let amount = value;
-        let unit = this.unit;
-        if (unit === 'kilometer' && this.unitSystem === 'imperial') {
-          amount = value * 0.621371;
-          unit = 'mile';
-        }
-        return new Intl.NumberFormat(this.language, {
-          numberingSystem: numbering,
-          ...(this.currency
-            ? { style: 'currency', currency: this.currency }
-            : unit
-              ? { style: 'unit', unit, maximumFractionDigits: 1 }
-              : {}),
-          ...(this.abbreviate ? { notation: 'compact' } : {}),
-          ...(this.numberFormat ?? {}),
-        }).format(amount);
-      }
-      return typeof value === 'string' ? value : '';
+      return formatLocaleValue(this, value);
     } catch (error) {
       this.fail(error);
       return String(value);

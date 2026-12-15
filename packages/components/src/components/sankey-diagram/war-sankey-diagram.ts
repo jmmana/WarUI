@@ -26,6 +26,7 @@ import {
   type WarSankeyDiagramAlign,
 } from './sankey-layout.js';
 import { defineFeatures } from '../../base/features.js';
+import { startPan } from '../../base/pointer-pan.js';
 
 export type WarSankeyDiagramLinkColor =
   'source' | 'target' | 'gradient' | 'neutral';
@@ -920,20 +921,7 @@ export class WarSankeyDiagram extends WarChartElement {
   }
 
   private onPan(event: PointerEvent): void {
-    if (event.button !== 0) return;
-    const start: [number, number] = [event.clientX, event.clientY];
-    const from = this.pan;
-    const move = (e: PointerEvent) =>
-      (this.pan = [
-        from[0] + e.clientX - start[0],
-        from[1] + e.clientY - start[1],
-      ]);
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
+    startPan(event, this.pan, (pan) => (this.pan = pan));
   }
 
   protected override draw(

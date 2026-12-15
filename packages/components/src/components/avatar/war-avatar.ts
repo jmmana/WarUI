@@ -68,6 +68,7 @@ import {
 } from './avatar-theme.js';
 import { en as avatarEnglish } from '@warlockcode/warui-core/i18n/messages/avatar';
 import { registerMessages } from '../../base/messages.js';
+import { syncStateAttributes } from '../../base/states.js';
 
 registerMessages('avatar', 'en', avatarEnglish);
 
@@ -2235,19 +2236,7 @@ export class WarAvatar extends WarElement {
   }
 
   private syncStates(): void {
-    const active = this.states;
-    if (active.length) this.setAttribute('data-state', active.join(' '));
-    else this.removeAttribute('data-state');
-    const states = this.internals?.states;
-    if (!states) return;
-    for (const name of AVATAR_STATES) {
-      try {
-        if (active.includes(name)) states.add(name);
-        else states.delete(name);
-      } catch {
-        // Browsers without CustomStateSet still receive the stable data-state attribute.
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, AVATAR_STATES);
   }
 
   /** True when something else (such as a group) gave the host its own role. */

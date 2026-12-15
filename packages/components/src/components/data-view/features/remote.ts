@@ -13,6 +13,7 @@ import type {
   WarDataViewQuery,
   WarDataViewSubscribable,
 } from '../types.js';
+import { normalizeError } from '../errors.js';
 
 type H = any;
 interface RequestRun {
@@ -26,22 +27,6 @@ const stableKey = (query: WarDataViewQuery): string => {
     return String(Object.keys(query));
   }
 };
-const normalize = (cause: unknown): WarDataViewError => {
-  const value =
-    cause && typeof cause === 'object'
-      ? (cause as Record<string, unknown>)
-      : {};
-  const status = typeof value.status === 'number' ? value.status : undefined;
-  return {
-    message: typeof value.message === 'string' ? value.message : String(cause),
-    ...(status === undefined ? {} : { status }),
-    ...(typeof value.code === 'string' ? { code: value.code } : {}),
-    cause,
-    retryable:
-      status === undefined || status === 408 || status === 429 || status >= 500,
-  };
-};
-
 export async function request(
 this: H,
   source: Promise<WarDataViewItem[]> | WarDataViewProvider,
@@ -115,7 +100,7 @@ this: H,
         return;
       } catch (cause) {
         if (signal.aborted || !this.isConnected) return;
-        const error = normalize(cause);
+        const error = normalizeError(cause);
         this.onError?.(error);
         this.emit('error', error);
         const retryable =
@@ -206,7 +191,7 @@ this: H,
     this.settle('add', keys, 'commit', undefined, { replaced });
   } catch (cause) {
     if (this.optimistic) this.localRemove(keys);
-    this.settle('add', keys, 'rollback', normalize(cause));
+    this.settle('add', keys, 'rollback', normalizeError(cause));
   }
 }
 
@@ -237,7 +222,7 @@ this: H,
     );
     this.settle('update', keys, 'commit');
   } catch (cause) {
-    this.settle('update', keys, 'rollback', normalize(cause));
+    this.settle('update', keys, 'rollback', normalizeError(cause));
     if (this.optimistic)
       for (const key of keys) {
         const before = this.baseline.get(key);
@@ -270,7 +255,7 @@ this: H,
     this.settle('remove', keys, 'commit');
   } catch (cause) {
     if (this.optimistic) this.localAdd(prior);
-    this.settle('remove', keys, 'rollback', normalize(cause));
+    this.settle('remove', keys, 'rollback', normalizeError(cause));
   }
 }
 
@@ -300,7 +285,7 @@ this: H,
       if (!active()) return;
       ended = true;
       this.emissions = [];
-      const error = normalize(cause);
+      const error = normalizeError(cause);
       this.onStreamError?.(error);
       this.onError?.(error);
       this.fail(error);

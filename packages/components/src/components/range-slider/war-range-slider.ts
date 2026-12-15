@@ -60,6 +60,7 @@ import { rangeSliderStyles } from './range-slider-styles.js';
 import { en as rangeSliderEnglish } from '@warlockcode/warui-core/i18n/messages/range-slider';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { messageText } from '../../base/locale-format.js';
 
 registerMessages('range-slider', 'en', rangeSliderEnglish);
 
@@ -814,15 +815,14 @@ export class WarRangeSlider extends WarElement {
   }
 
   private text(key: string, values: MessageValues = {}): string {
-    const own = this.messages?.[key];
-    let text =
-      own === undefined ? catalog.format(key, this.language, values) : own;
-    if (own !== undefined)
-      for (const [name, value] of Object.entries(values))
-        text = text.split(`{${name}}`).join(String(value));
-    return this.pseudoLocale
-      ? pseudoLocalizeText(text, { expand: true, accent: true })
-      : text;
+    return messageText(
+      catalog,
+      key,
+      this.language,
+      this.messages?.[key],
+      values,
+      this.pseudoLocale,
+    );
   }
 
   /** Formats one internal number the way the slider shows it. */

@@ -36,6 +36,7 @@ import { listBoxStyles } from './list-box-styles.js';
 import { en as listBoxEnglish } from '@warlockcode/warui-core/i18n/messages/list-box';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { formatLocaleValue, messageText } from '../../base/locale-format.js';
 
 registerMessages('list-box', 'en', listBoxEnglish);
 
@@ -804,47 +805,20 @@ export class WarListBox extends WarElement {
   }
 
   private text(key: string, values: MessageValues = {}): string {
-    const own = this.messages?.[key];
-    let text =
-      own === undefined ? catalog.format(key, this.language, values) : own;
-    if (own !== undefined)
-      for (const [name, value] of Object.entries(values))
-        text = text.split(`{${name}}`).join(String(value));
-    return this.pseudoLocale
-      ? pseudoLocalizeText(text, { expand: true, accent: true })
-      : text;
+    return messageText(
+      catalog,
+      key,
+      this.language,
+      this.messages?.[key],
+      values,
+      this.pseudoLocale,
+    );
   }
 
   /** Formats numbers, `Date`s and `{ date }` values with the list's locale. */
   format(value: unknown): string {
-    const numbering = this.numberingSystem || undefined;
     try {
-      if (value instanceof Date)
-        return new Intl.DateTimeFormat(this.language, {
-          calendar: this.calendar || undefined,
-          numberingSystem: numbering,
-          timeZone: this.timeZone || undefined,
-          ...(this.dateFormat ?? { dateStyle: 'medium' }),
-        }).format(value);
-      if (typeof value === 'number') {
-        let amount = value;
-        let unit = this.unit;
-        if (unit === 'kilometer' && this.unitSystem === 'imperial') {
-          amount = value * 0.621371;
-          unit = 'mile';
-        }
-        return new Intl.NumberFormat(this.language, {
-          numberingSystem: numbering,
-          ...(this.currency
-            ? { style: 'currency', currency: this.currency }
-            : unit
-              ? { style: 'unit', unit, maximumFractionDigits: 1 }
-              : {}),
-          ...(this.abbreviate ? { notation: 'compact' } : {}),
-          ...(this.numberFormat ?? {}),
-        }).format(amount);
-      }
-      return typeof value === 'string' ? value : '';
+      return formatLocaleValue(this, value);
     } catch (error) {
       this.fail(error);
       return String(value);
