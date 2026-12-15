@@ -2232,7 +2232,7 @@ function createClass(): CustomElementConstructor {
                 this.ownerDocument,
                 tree,
                 this.treeOpts,
-                definitions as ColumnDef<Row>[],
+                definitions,
                 hooks as never,
                 this.treeOpts !== undefined,
               )
