@@ -56,6 +56,10 @@ import {
   stackPosition,
   stackSize,
 } from './backdrop-stack.js';
+import { en as backdropEnglish } from '@warlockcode/warui-core/i18n/messages/backdrop';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('backdrop', 'en', backdropEnglish);
 
 export {
   WAR_BACKDROP_LAYERS,

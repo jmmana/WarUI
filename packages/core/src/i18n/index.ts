@@ -1,6 +1,5 @@
 export {
   Messages,
-  english,
   formatMessage,
   validateMessage,
   type LocaleLoader,
@@ -8,6 +7,12 @@ export {
   type MessageCatalog,
   type MessageValues,
 } from './catalog.js';
+export { english } from './english.js';
+export {
+  messageLanguage,
+  registerMessages,
+  registeredMessage,
+} from './registry.js';
 export {
   formatNumber,
   formatCount,

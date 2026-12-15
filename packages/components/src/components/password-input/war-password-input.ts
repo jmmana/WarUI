@@ -31,6 +31,10 @@ import {
   type WarPasswordInputEstimator,
   type WarPasswordInputRule,
 } from './strength.js';
+import { en as passwordInputEnglish } from '@warlockcode/warui-core/i18n/messages/password-input';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('password-input', 'en', passwordInputEnglish);
 
 export interface WarPasswordVisibilityDetail {
   visible: boolean;

@@ -19,6 +19,10 @@ import {
   type WarBottomSheetSnapPoint,
 } from './sheet-geometry.js';
 import { bottomSheetStyles } from './sheet-styles.js';
+import { en as bottomSheetEnglish } from '@warlockcode/warui-core/i18n/messages/bottomSheet';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('bottomSheet', 'en', bottomSheetEnglish);
 
 export type { WarBottomSheetDetent, WarBottomSheetSnapPoint };
 

@@ -55,6 +55,10 @@ import {
   sortEntries,
   staticTrailHtml,
 } from './breadcrumb-extras.js';
+import { en as breadcrumbEnglish } from '@warlockcode/warui-core/i18n/messages/breadcrumb';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('breadcrumb', 'en', breadcrumbEnglish);
 
 export type WarBreadcrumbTemplateResult = TemplateResult;
 
