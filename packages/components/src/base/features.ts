@@ -11,8 +11,13 @@ export interface WarFeatureModule {
 
 /** One lazily loaded feature of a component. */
 export interface WarFeature {
-  /** Setting any of these properties (or their attributes) loads the feature. */
-  readonly props: readonly string[];
+  /**
+   * The properties that load the feature, each with its default: the value
+   * the constructor gives it, or `undefined` when it has none. Setting one
+   * (or its attribute) to any other value loads the feature. A plain list of
+   * names means every default is empty (`undefined`, `null`, `''` or `false`).
+   */
+  readonly props: Readonly<Record<string, unknown>> | readonly string[];
   readonly load: () => Promise<object>;
 }
 
@@ -33,72 +38,71 @@ const statics = (host: Host) => host.constructor as unknown as FeatureClass;
 
 const modules = new WeakMap<WarFeature, WarFeatureModule>();
 const loading = new Map<WarFeature, Promise<unknown>>();
-const touched = new WeakMap<Host, Set<string>>();
-/** Defaults per class, read once from the first instance's own initial values. */
-const pristine = new WeakMap<object, Record<string, unknown>>();
+/**
+ * Properties set since the last update, and whether a set moved one away from
+ * a value it already had (which the list form counts as a use).
+ */
+const touched = new WeakMap<Host, Map<string, boolean>>();
 const live = new Set<Host>();
 
 const entries = (host: Host): [string, WarFeature][] =>
   Object.entries(statics(host).features ?? {});
 const declared = (host: Host): WarFeature[] =>
   entries(host).map(([, feature]) => feature);
+const isList = (props: WarFeature['props']): props is readonly string[] =>
+  Array.isArray(props);
+const propsOf = (feature: WarFeature): readonly string[] =>
+  isList(feature.props) ? feature.props : Object.keys(feature.props);
 
-/** Notes a feature property that changed; decided before the next update. */
+/** Notes a property that was set; decided before the next update. */
 export function noteFeature(
   host: Host,
   name: PropertyKey,
   previous?: unknown,
 ): void {
   if (typeof name !== 'string') return;
-    const defaults = defaultsOf(host);
-  if (!(name in defaults))
-    defaults[name] =
-      previous !== undefined
-        ? previous
-        : inConstructor()
-          ? (host as unknown as Record<string, unknown>)[name]
-          : undefined;
   let names = touched.get(host);
-  if (!names) touched.set(host, (names = new Set()));
-  names.add(name);
-}
-
-/** True when the running code is a constructor, so a first set is initial. */
-function inConstructor(): boolean {
-  const frames = (new Error().stack ?? '').split('\n').slice(1);
-  for (const frame of frames) {
-    if (/requestUpdate|reactive-element|noteFeature|inConstructor|\bset\b|\.set /.test(frame))
-      continue;
-    return /\bnew\s|constructor/.test(frame);
-  }
-  return false;
+  if (!names) touched.set(host, (names = new Map<string, boolean>()));
+  const moved =
+    previous !== undefined &&
+    !Object.is(previous, (host as unknown as Record<string, unknown>)[name]);
+  names.set(name, moved || names.get(name) === true);
 }
 
 /**
- * Class defaults, never learned from a value someone set. A property set while
- * the constructor runs has that value as its default; a first set from anywhere
- * else reports the default as its previous value (undefined when the field has
- * no initializer). No extra instance is ever constructed.
+ * True when a property set on the host needs the feature: its value differs
+ * from the declared default. The list form has no declared defaults, so it
+ * counts any non-empty value, or a set that changed a value already there.
  */
-function defaultsOf(host: Host): Record<string, unknown> {
-  let defaults = pristine.get(host.constructor);
-  if (!defaults) pristine.set(host.constructor, (defaults = {}));
-  return defaults;
+function uses(
+  feature: WarFeature,
+  name: string,
+  value: unknown,
+  moved: boolean,
+): boolean {
+  const props = feature.props;
+  if (isList(props))
+    return (
+      props.includes(name) &&
+      (moved ||
+        (value !== undefined &&
+          value !== null &&
+          value !== '' &&
+          value !== false))
+    );
+  return Object.hasOwn(props, name) && !Object.is(value, props[name]);
 }
 
 /** Starts loading every feature whose properties differ from their defaults. */
 export function flushFeatures(host: Host): void {
   const names = touched.get(host);
   if (!names?.size) return;
-  const probe = defaultsOf(host);
   const values = host as unknown as Record<string, unknown>;
   for (const feature of declared(host)) {
     if (modules.has(feature) || loading.has(feature)) continue;
-    const used = feature.props.some((name) => {
-      if (!names.has(name)) return false;
-      const value = values[name];
-      return !Object.is(value, probe[name]);
-    });
+    let used = false;
+    for (const [name, moved] of names)
+      if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
     const run = feature
       .load()
@@ -123,7 +127,7 @@ export function provideFeature(feature: WarFeature, module: object): void {
     if (declared(host).includes(feature)) {
       adoptFeatureStyles(host);
       host.requestUpdate();
-      for (const name of feature.props) host.requestUpdate(name, undefined);
+      for (const name of propsOf(feature)) host.requestUpdate(name, undefined);
     }
 }
 
