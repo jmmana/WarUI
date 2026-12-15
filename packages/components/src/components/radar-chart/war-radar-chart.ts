@@ -116,7 +116,7 @@ export class WarRadarChart extends WarChartElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     zoomcontrols: {
-      props: ['zoomControls'],
+      props: { zoomControls: false },
       load: () => import('./features/zoomcontrols.js'),
     },
   };

@@ -124,7 +124,7 @@ export class WarDropdownButton extends WarSplitButton {
   static override features = {
     ...WarSplitButton.features,
     touch: {
-      props: ['touchTargets'],
+      props: { touchTargets: false },
       load: () => import('./features/touch.js'),
     },
   };

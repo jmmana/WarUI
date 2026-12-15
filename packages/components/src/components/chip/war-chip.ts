@@ -525,7 +525,7 @@ export class WarChip extends WarElement {
   /** Loaded when one of their properties is set; `chip/full` loads all. */
   static override features = {
     menuPosition: {
-      props: ['menu'],
+      props: { menu: false },
       load: () => import('./features/menu-position.js'),
     },
   };

@@ -213,7 +213,7 @@ export class WarAccordion extends WarElement {
   /** Loaded when one of their properties is set; `accordion/full` loads all. */
   static override features = {
     persist: {
-      props: ['persistKey', 'persistStorage'],
+      props: { persistKey: '', persistStorage: 'local' },
       load: () => import('./features/persist.js'),
     },
   };

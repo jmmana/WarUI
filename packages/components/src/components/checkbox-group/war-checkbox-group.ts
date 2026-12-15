@@ -240,19 +240,19 @@ export class WarCheckboxGroup extends WarElement {
   /** Loaded when one of their properties is set; `checkbox-group/full` loads all. */
   static override features = {
     navigation: {
-      props: ['roving', 'rangeSelect'],
+      props: { roving: false, rangeSelect: false },
       load: () => import('./features/navigation.js'),
     },
     reorder: {
-      props: ['reorderable'],
+      props: { reorderable: false },
       load: () => import('./features/reorder.js'),
     },
     persistence: {
-      props: ['persistKey'],
+      props: { persistKey: '' },
       load: () => import('./features/persistence.js'),
     },
     announce: {
-      props: ['announce', 'announceLevel'],
+      props: { announce: false, announceLevel: 'polite' },
       load: () => import('./features/announce.js'),
     },
   };

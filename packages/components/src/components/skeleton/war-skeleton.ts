@@ -192,8 +192,12 @@ export class WarSkeleton extends WarElement {
   /** Loaded when one of their properties is set; `skeleton/full` loads all. */
   static override features = {
     responsive: {
-      props: ['responsiveLines'],
+      props: { responsiveLines: undefined },
       load: () => import('./features/responsive.js'),
+    },
+    unstyled: {
+      props: { unstyled: false },
+      load: () => import('./features/unstyled.js'),
     },
   };
 
@@ -567,18 +571,6 @@ export class WarSkeleton extends WarElement {
       }
       :host(:dir(rtl)) .shimmer {
         animation-name: war-skeleton-wave-rtl;
-      }
-      :host([unstyled]) .block {
-        background: none;
-        box-shadow: none;
-        animation: none !important;
-      }
-      :host([unstyled]) .shimmer {
-        display: none;
-      }
-      :host([unstyled]) ::slotted([slot='placeholder']) {
-        background: none;
-        animation: none !important;
       }
       :host([animation='pulse']) .block {
         animation: war-skeleton-pulse var(--_dur) ease-in-out infinite;

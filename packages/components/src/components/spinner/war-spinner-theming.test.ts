@@ -12,6 +12,7 @@ import {
   toSpinnerTokenEntries,
 } from './exports.js';
 
+import './full.js';
 async function add(
   attributes: Record<string, string> = {},
   children: Element[] = [],

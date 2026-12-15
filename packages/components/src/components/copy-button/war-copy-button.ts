@@ -808,11 +808,16 @@ export class WarCopyButton extends WarElement {
   /** Loaded when one of their properties is set; `copy-button/full` loads all. */
   static override features = {
     toast: {
-      props: ['toast'],
+      props: { toast: undefined },
       load: () => import('./features/toast.js'),
     },
     adorn: {
-      props: ['overlay', 'revealOnHover', 'adornment', 'for'],
+      props: {
+        overlay: false,
+        revealOnHover: false,
+        adornment: false,
+        for: undefined,
+      },
       load: () => import('./features/adorn.js'),
     },
   };

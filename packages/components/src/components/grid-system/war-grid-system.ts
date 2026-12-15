@@ -84,7 +84,7 @@ export class WarGridSystem extends WarKitElement {
   /** Loaded when `masonry` is set; `grid-system/full` loads all. */
   static override features = {
     masonry: {
-      props: ['masonry'],
+      props: { masonry: false },
       load: () => import('./features/masonry.js'),
     },
   };

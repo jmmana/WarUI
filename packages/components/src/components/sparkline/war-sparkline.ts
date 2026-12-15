@@ -240,7 +240,7 @@ export class WarSparkline extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     table: {
-      props: ['tableView'],
+      props: { tableView: false },
       load: () => import('./features/table.js'),
     },
   };

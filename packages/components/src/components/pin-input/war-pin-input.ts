@@ -192,15 +192,15 @@ export class WarPinInput extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     resend: {
-      props: ['resendIn'],
+      props: { resendIn: 0 },
       load: () => import('./features/resend.js'),
     },
     alternative: {
-      props: ['alternative'],
+      props: { alternative: '' },
       load: () => import('./features/alternative.js'),
     },
     amount: {
-      props: ['amount', 'currency', 'unit'],
+      props: { amount: undefined, currency: '', unit: '' },
       load: () => import('./features/amount.js'),
     },
   };

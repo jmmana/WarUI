@@ -148,35 +148,45 @@ export class WarProgressBar extends WarElement {
   /** Loaded when one of their properties is set; `progress-bar/full` loads all. */
   static override features = {
     meta: {
-      props: ['showEta', 'showElapsed', 'remainingItems', 'previous'],
+      props: {
+        showEta: false,
+        showElapsed: false,
+        remainingItems: null,
+        previous: null,
+      },
       load: () => import('./features/meta.js'),
     },
     lists: {
-      props: ['steps', 'legend', 'sortLegend', 'textAlternative'],
+      props: {
+        steps: none,
+        legend: false,
+        sortLegend: false,
+        textAlternative: false,
+      },
       load: () => import('./features/lists.js'),
     },
     actions: {
-      props: ['controls'],
+      props: { controls: false },
       load: () => import('./features/actions.js'),
     },
     shape: {
-      props: ['shape', 'blocks'],
+      props: { shape: 'linear', blocks: 10 },
       load: () => import('./features/shape.js'),
     },
     interaction: {
-      props: ['interactive'],
+      props: { interactive: false },
       load: () => import('./features/interaction.js'),
     },
     overlays: {
-      props: [
-        'segments',
-        'zones',
-        'markers',
-        'target',
-        'limit',
-        'rangeStart',
-        'rangeEnd',
-      ],
+      props: {
+        segments: none,
+        zones: none,
+        markers: none,
+        target: null,
+        limit: null,
+        rangeStart: null,
+        rangeEnd: null,
+      },
       load: () => import('./features/overlays.js'),
     },
   };

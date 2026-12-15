@@ -109,7 +109,7 @@ export class WarAppBar extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     crumbs: {
-      props: ['breadcrumbs'],
+      props: { breadcrumbs: undefined },
       load: () => import('./features/crumbs.js'),
     },
   };

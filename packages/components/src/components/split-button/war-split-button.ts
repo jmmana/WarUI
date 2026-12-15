@@ -173,29 +173,40 @@ export class WarSplitButton extends WarDropdown {
   static override features = {
     ...WarDropdown.features,
     persist: {
-      props: ['persistSelectionKey', 'storageType'],
+      props: { persistSelectionKey: '', storageType: 'local' },
       load: () => import('./features/persist.js'),
     },
     shortcut: {
-      props: ['primaryShortcut', 'showShortcut', 'platformOverride'],
+      props: {
+        primaryShortcut: '',
+        showShortcut: false,
+        platformOverride: undefined,
+      },
       load: () => import('./features/shortcut.js'),
     },
     announce: {
-      props: ['announceChanges', 'announceTemplate'],
+      props: {
+        announceChanges: true,
+        announceTemplate: 'Primary action: {label}',
+      },
       load: () => import('./features/announce.js'),
     },
     actions: {
-      props: [
-        'onBeforeSelect',
-        'confirmAction',
-        'visibleWhen',
-        'context',
-        'promoteOnSelect',
-      ],
+      props: {
+        onBeforeSelect: undefined,
+        confirmAction: undefined,
+        visibleWhen: undefined,
+        context: undefined,
+        promoteOnSelect: false,
+      },
       load: () => import('./features/actions.js'),
     },
     hooks: {
-      props: ['trackHook', 'actionCompleteHook', 'actionErrorHook'],
+      props: {
+        trackHook: undefined,
+        actionCompleteHook: undefined,
+        actionErrorHook: undefined,
+      },
       load: () => import('./features/hooks.js'),
     },
   };

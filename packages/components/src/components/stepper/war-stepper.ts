@@ -108,7 +108,7 @@ export class WarStepper extends WarKitElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     mobile: {
-      props: ['variant', 'mobileBelow'],
+      props: { variant: 'default', mobileBelow: 0 },
       load: () => import('./features/mobile.js'),
     },
   };

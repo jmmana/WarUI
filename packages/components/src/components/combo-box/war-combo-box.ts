@@ -239,11 +239,11 @@ export class WarComboBox extends WarAutocomplete {
   static override features = {
     ...WarAutocomplete.features,
     tree: {
-      props: ['popupType'],
+      props: { popupType: 'listbox' },
       load: () => import('./features/tree.js'),
     },
     grid: {
-      props: ['popupType', 'columns'],
+      props: { popupType: 'listbox', columns: undefined },
       load: () => import('./features/grid.js'),
     },
   };

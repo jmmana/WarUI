@@ -15,12 +15,7 @@ import {
   type WarBreadcrumbNode,
 } from './breadcrumb-path.js';
 import { collapseTrail, limitForWidth } from './breadcrumb-collapse.js';
-import {
-  filterEntries,
-  formatPath,
-  highlight,
-  shortcutHelp,
-} from './breadcrumb-menu.js';
+import { formatPath, shortcutHelp } from './breadcrumb-menu.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import {
@@ -52,7 +47,6 @@ import {
   parseTheme,
   readableSegment,
   routesTrail,
-  sortEntries,
   staticTrailHtml,
 } from './breadcrumb-extras.js';
 import { en as breadcrumbEnglish } from '@warlockcode/warui-core/i18n/messages/breadcrumb';
@@ -95,6 +89,9 @@ export interface WarBreadcrumbItem {
   badgeColor?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
   hideZeroBadge?: boolean;
 }
+
+/** Shared initial value of `favorites`, so the feature loader can compare it by identity. */
+const noFavorites = Object.freeze([]) as never[];
 
 /**
  * An ordered navigation trail.
@@ -327,6 +324,14 @@ export class WarBreadcrumb extends WarElement {
     metricsMarks: { type: Boolean, attribute: 'metrics-marks' },
     menuScroll: { state: true },
     announcement: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `breadcrumb/full` loads all. */
+  static override features = {
+    menu: {
+      props: { siblingsMenu: false, childrenMenu: false, favorites: noFavorites },
+      load: () => import('./features/menu.js'),
+    },
   };
 
   static override styles = css`
@@ -1103,7 +1108,7 @@ export class WarBreadcrumb extends WarElement {
     this.acceptTypes = [];
     this.contextMenu = false;
     this.menuItems = [];
-    this.favorites = [];
+    this.favorites = noFavorites;
     this.favoriteButton = false;
     this.splitItems = false;
     this.shortcuts = false;
@@ -1466,84 +1471,6 @@ export class WarBreadcrumb extends WarElement {
     }
   }
 
-  private renderMenu(entries: readonly WarBreadcrumbItem[], index: number) {
-    const state = this.menu;
-    if (!state) return nothing;
-    const sorted = sortEntries(
-      filterEntries(entries, state.query),
-      this.effectiveLocale,
-      this.numericSort,
-      this.collation,
-    );
-    const windowed = this.virtualizeMenu
-      ? this.menuWindow(sorted.length)
-      : { start: 0, end: sorted.length };
-    const shown = sorted.slice(windowed.start, windowed.end);
-    const rowHeight = Math.max(1, this.menuItemHeight);
-    return html`<div
-      part="menu"
-      role="menu"
-      data-virtual=${this.virtualizeMenu ? 'true' : nothing}
-      data-total=${this.virtualizeMenu ? String(sorted.length) : nothing}
-      style=${
-        this.virtualizeMenu
-          ? `max-block-size:${rowHeight * 8}px;overflow:auto;padding-block-start:${windowed.start * rowHeight}px;padding-block-end:${(sorted.length - windowed.end) * rowHeight}px`
-          : nothing
-      }
-      @scroll=${
-        this.virtualizeMenu
-          ? (event: Event) => {
-              this.menuScroll = (event.target as HTMLElement).scrollTop;
-            }
-          : nothing
-      }
-      @keydown=${(event: KeyboardEvent) => this.onMenuKey(event)}
-    >
-      ${
-        this.menuSearch
-          ? html`<input
-              part="menu-search"
-              type="search"
-              aria-label=${this.msg('breadcrumbSearch')}
-              placeholder=${this.searchPlaceholder || this.msg('breadcrumbSearch')}
-              .value=${state.query}
-              @input=${(event: Event) => {
-                this.menu = {
-                  ...state,
-                  query: (event.target as HTMLInputElement).value,
-                };
-                this.requestUpdate();
-              }}
-            />`
-          : nothing
-      }
-      ${
-        state.loading
-          ? html`<div part="menu-status" role="status">
-              ${this.msg('breadcrumbLoading')}
-            </div>`
-          : state.error
-            ? html`<div part="menu-status" role="alert">
-                ${this.msg('breadcrumbLoadError')}
-              </div>`
-            : shown.length
-              ? shown.map(
-                  (entry) =>
-                    html`<a
-                      part="menu-item"
-                      role="menuitem"
-                      href=${safeHref(entry.href) ?? '#'}
-                      @click=${(event: MouseEvent) => this.chooseEntry(event, entry, index)}
-                      >${highlight(entry.label, state.query)}</a
-                    >`,
-                )
-              : html`<div part="menu-status">
-                  ${this.msg('breadcrumbNoResults')}
-                </div>`
-      }
-    </div>`;
-  }
-
   private onMenuKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       this.renderRoot
@@ -1658,7 +1585,7 @@ export class WarBreadcrumb extends WarElement {
                       </button>
                       ${
                         this.menu?.key === 'favorites'
-                          ? this.renderMenu(this.menu.entries, -1)
+                          ? this.renderFeature('menu', this.menu.entries, -1)
                           : nothing
                       }</span
                     >`
@@ -3073,7 +3000,7 @@ export class WarBreadcrumb extends WarElement {
       ${split || !hasMenu ? trigger : nothing}
       ${
         hasMenu && this.menu?.key === menuKey
-          ? this.renderMenu(this.menu.entries, index)
+          ? this.renderFeature('menu', this.menu.entries, index)
           : nothing
       }
       ${

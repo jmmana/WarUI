@@ -1,7 +1,7 @@
 import type { CSSResult } from 'lit';
 import { afterEach, expect, it } from 'vitest';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { WarRating } from './war-rating.js';
+import { WarRating } from './full.js';
 
 async function mount(
   props: Partial<WarRating> = {},

@@ -129,11 +129,11 @@ export class WarTimeline extends WarElement {
   /** Loaded when `overview` or `data-table` is set; `timeline/full` loads all. */
   static override features = {
     overview: {
-      props: ['overview'],
+      props: { overview: false },
       load: () => import('./features/overview.js'),
     },
     table: {
-      props: ['dataTable'],
+      props: { dataTable: false },
       load: () => import('./features/table.js'),
     },
   };

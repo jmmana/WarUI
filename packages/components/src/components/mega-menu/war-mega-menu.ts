@@ -67,11 +67,11 @@ export class WarMegaMenu extends WarKitElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     bottom: {
-      props: ['mobileMode'],
+      props: { mobileMode: 'accordion' },
       load: () => import('./features/bottom.js'),
     },
     mobile: {
-      props: ['mobileMode'],
+      props: { mobileMode: 'accordion' },
       load: () => import('./features/mobile.js'),
     },
   };

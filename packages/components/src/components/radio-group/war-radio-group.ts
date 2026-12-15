@@ -195,19 +195,24 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
   /** Loaded when one of their properties is set; `radio-group/full` loads all. */
   static override features = {
     persistence: {
-      props: ['persistKey'],
+      props: { persistKey: '' },
       load: () => import('./features/persistence.js'),
     },
     other: {
-      props: ['allowOther'],
+      props: { allowOther: false },
       load: () => import('./features/other.js'),
     },
     preview: {
-      props: ['preview', 'previewTemplate', 'summary', 'summaryTemplate'],
+      props: {
+        preview: false,
+        previewTemplate: undefined,
+        summary: false,
+        summaryTemplate: undefined,
+      },
       load: () => import('./features/preview.js'),
     },
     remote: {
-      props: ['loadItems', 'cacheKey'],
+      props: { loadItems: undefined, cacheKey: '' },
       load: () => import('./features/remote.js'),
     },
   };

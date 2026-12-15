@@ -308,7 +308,7 @@ export class WarDivider extends WarElement {
   /** Loaded when `resizable` is set; `divider/full` loads all. */
   static override features = {
     resize: {
-      props: ['resizable'],
+      props: { resizable: false },
       load: () => import('./features/resize.js'),
     },
   };

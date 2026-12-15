@@ -173,11 +173,11 @@ export class WarPagination extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     size: {
-      props: ['showPageSizeSelector'],
+      props: { showPageSizeSelector: false },
       load: () => import('./features/size.js'),
     },
     jumper: {
-      props: ['showQuickJumper'],
+      props: { showQuickJumper: false },
       load: () => import('./features/jumper.js'),
     },
   };

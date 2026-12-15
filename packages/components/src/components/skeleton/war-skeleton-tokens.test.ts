@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { WarSkeleton } from './war-skeleton.js';
+import { WarSkeleton } from './full.js';
 import {
   deriveHighlight,
   radiusValue,

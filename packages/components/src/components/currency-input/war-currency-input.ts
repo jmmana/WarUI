@@ -46,8 +46,9 @@ const codes = (list: string): string[] => list.split(/[\s,]+/).filter(Boolean);
 export class WarCurrencyInput extends WarNumericTextBox {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
+    ...WarNumericTextBox.features,
     calculator: {
-      props: ['calculator', 'calculatorHistory'],
+      props: { calculator: false, calculatorHistory: false },
       load: () => import('./features/calculator.js'),
     },
   };

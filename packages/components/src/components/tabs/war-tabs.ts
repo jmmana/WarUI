@@ -107,7 +107,7 @@ export class WarTabs extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     menu: {
-      props: ['menu'],
+      props: { menu: null },
       load: () => import('./features/menu.js'),
     },
   };

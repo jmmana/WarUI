@@ -168,7 +168,7 @@ export class WarResultPage extends WarElement {
   /** Loaded when one of their properties is set; `result-page/full` loads all. */
   static override features = {
     details: {
-      props: ['details', 'detailsLabel', 'detailsExpanded'],
+      props: { details: '', detailsLabel: '', detailsExpanded: false },
       load: () => import('./features/details.js'),
     },
   };

@@ -135,11 +135,18 @@ export class WarSidebar extends WarElement {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = {
     tools: {
-      props: ['workspaces', 'searchable', 'tagFilter'],
+      props: { workspaces: undefined, searchable: false, tagFilter: false },
       load: () => import('./features/tools.js'),
     },
     bar: {
-      props: ['quickActions', 'notifications', 'helpHref', 'customizable', 'pinnable', 'closable'],
+      props: {
+        quickActions: undefined,
+        notifications: undefined,
+        helpHref: '',
+        customizable: false,
+        pinnable: false,
+        closable: false,
+      },
       load: () => import('./features/bar.js'),
     },
   };

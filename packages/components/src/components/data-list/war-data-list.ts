@@ -322,15 +322,20 @@ export class WarDataList extends WarElement {
   /** Loaded when a toolbar property is set; `data-list/full` loads all. */
   static override features = {
     indexbar: {
-      props: ['indexBar'],
+      props: { indexBar: false },
       load: () => import('./features/indexbar.js'),
     },
     toolbar: {
-      props: ['searchable', 'showSortSelector', 'showActiveFilters', 'facets'],
+      props: {
+        searchable: false,
+        showSortSelector: false,
+        showActiveFilters: false,
+        facets: undefined,
+      },
       load: () => import('./features/toolbar.js'),
     },
     pager: {
-      props: ['pagingMode'],
+      props: { pagingMode: 'none' },
       load: () => import('./features/pager.js'),
     },
   };

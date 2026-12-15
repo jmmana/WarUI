@@ -102,11 +102,11 @@ export class WarMaskedInput extends WarTextBox {
   static override features = {
     ...WarTextBox.features,
     boxes: {
-      props: ['layout'],
+      props: { layout: '' },
       load: () => import('./features/boxes.js'),
     },
     remaining: {
-      props: ['remainingMessages'],
+      props: { remainingMessages: undefined },
       load: () => import('./features/remaining.js'),
     },
   };

@@ -34,7 +34,7 @@ export class WarToast extends WarElement {
   /** Loaded when the toast opens; `toast/full` loads it up front. */
   static override features = {
     queue: {
-      props: ['open'],
+      props: { open: false },
       load: () => import('./features/queue.js'),
     },
   };

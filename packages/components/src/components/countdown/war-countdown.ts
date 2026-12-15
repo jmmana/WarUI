@@ -109,7 +109,11 @@ export class WarCountdown extends WarElement {
   /** Loaded when one of their properties is set; `countdown/full` loads all. */
   static override features = {
     persist: {
-      props: ['persistKey', 'persistStorage', 'syncKey'],
+      props: {
+        persistKey: undefined,
+        persistStorage: 'local',
+        syncKey: undefined,
+      },
       load: () => import('./features/persist.js'),
     },
   };

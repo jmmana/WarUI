@@ -98,7 +98,7 @@ export class WarInputGroup extends WarElement {
   /** Loaded when `pattern` is set; `full` loads all. */
   static override features = {
     extra: {
-      props: ['pattern'],
+      props: { pattern: '' },
       load: () => import('./features/extra.js'),
     },
   };

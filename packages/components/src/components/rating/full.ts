@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarRating } from './war-rating.js';
 import * as readout from './features/readout.js';
+import * as unstyled from './features/unstyled.js';
 
-provideFeatures(WarRating, { readout });
+provideFeatures(WarRating, { readout, unstyled });
 
 export * from './war-rating.js';

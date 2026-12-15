@@ -681,6 +681,14 @@ export class WarCard extends WarElement {
     closing: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `card/full` loads all. */
+  static override features = {
+    unstyled: {
+      props: { unstyled: false },
+      load: () => import('./features/unstyled.js'),
+    },
+  };
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     surfaceStyles,
@@ -778,12 +786,6 @@ export class WarCard extends WarElement {
       :host([data-war-theme='high-contrast']:focus-visible),
       :host([data-war-theme='high-contrast'][focus-ring='always']:focus) {
         outline-width: max(4px, var(--war-card-focus-ring-width, 2px));
-      }
-      :host([unstyled]) article {
-        background: var(--war-card-background, transparent);
-        border-color: var(--war-card-border-color, transparent);
-        border-radius: var(--war-card-radius, 0);
-        box-shadow: none !important;
       }
       article[data-media='start'],
       article[data-media='end'] {

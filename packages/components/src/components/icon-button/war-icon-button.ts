@@ -228,11 +228,11 @@ export class WarIconButton extends WarElement {
   /** Loaded when one of their properties is set; `icon-button/full` loads all. */
   static override features = {
     shortcut: {
-      props: ['shortcut'],
+      props: { shortcut: undefined },
       load: () => import('./features/shortcut.js'),
     },
     responsive: {
-      props: ['responsive'],
+      props: { responsive: undefined },
       load: () => import('./features/responsive.js'),
     },
   };
