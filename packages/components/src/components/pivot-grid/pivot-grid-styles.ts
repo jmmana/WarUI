@@ -482,12 +482,6 @@ export const pivotGridStyles = [
       padding: 0.25rem 0.5rem;
       border: 1px solid var(--_border);
     }
-    .selection-summary {
-      display: flex;
-      gap: 1rem;
-      padding: 0.25rem 0.5rem;
-      border: 1px solid var(--_border);
-    }
     .context-menu {
       position: fixed;
       z-index: 20;

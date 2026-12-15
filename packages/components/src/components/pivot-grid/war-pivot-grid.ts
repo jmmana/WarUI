@@ -171,7 +171,6 @@ import {
   defaultMenuItems,
   normalizeRange,
   renderMenu,
-  summarize,
   toHtmlTable,
   toTsv,
   type MenuState,
@@ -767,6 +766,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    selectionSummary: {
+      props: ['selection'],
+      load: () => import('./features/selection-summary.js'),
+    },
     breadcrumb: {
       props: ['breadcrumb'],
       load: () => import('./features/breadcrumb.js'),
@@ -5898,16 +5901,9 @@ export class WarPivotGrid extends WarElement {
   }
 
   private renderSummary(): TemplateResult | typeof nothing {
-    const o = this.selection;
-    if (!o?.showSummary || !this.ranges.length) return nothing;
-    const vals: unknown[] = [];
-    this.forEachSelectedCell((c) => {
-      if (c.kind === 'value' || o.summaryIncludesTotals) vals.push(c.raw);
-    });
-    const sum = summarize(vals, o.summaryAggregates ?? ['count', 'sum', 'avg']);
-    return html`<div class="selection-summary" role="status" aria-live="polite">
-      ${Object.entries(sum).map(([k, v]) => html`<span data-agg=${k}>${k}: ${new Intl.NumberFormat(this.locale, { maximumFractionDigits: 2 }).format(v)}</span>`)}
-    </div>`;
+    if (!this.selection?.showSummary || !this.ranges.length) return nothing;
+    return this.renderFeature('selectionSummary') as
+      TemplateResult | typeof nothing;
   }
 
   // clipboard
