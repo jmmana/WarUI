@@ -3,11 +3,10 @@ import type { WarFeatures } from './base/features.js';
 import * as warui from './index.js';
 
 // happy-dom has no ElementInternals.
-HTMLElement.prototype.attachInternals ??= () =>
-  ({
-    setFormValue() {},
-    setValidity() {},
-  }) as unknown as ElementInternals;
+if (!('attachInternals' in HTMLElement.prototype))
+  Object.defineProperty(HTMLElement.prototype, 'attachInternals', {
+    value: () => ({ setFormValue() {}, setValidity() {} }),
+  });
 
 interface FeatureClass {
   new (): HTMLElement;
