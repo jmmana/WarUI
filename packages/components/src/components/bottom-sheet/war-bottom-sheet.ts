@@ -11,16 +11,16 @@ import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import {
   nearestDetent,
   parseSnapPoints,
-  resist,
   resolveDetents,
-  settleDetent,
-  velocityOf,
   type WarBottomSheetDetent,
   type WarBottomSheetSnapPoint,
 } from './sheet-geometry.js';
-import { bottomSheetStyles } from './sheet-styles.js';
 import { en as bottomSheetEnglish } from '@warlockcode/warui-core/i18n/messages/bottomSheet';
 import { registerMessages } from '../../base/messages.js';
+import { bottomSheetCoreStyles } from './sheet-core-styles.js';
+import type * as Gestures from './features/gestures.js';
+import type * as Layout from './features/layout.js';
+import type * as Persistence from './features/persistence.js';
 
 registerMessages('bottomSheet', 'en', bottomSheetEnglish);
 
@@ -140,7 +140,11 @@ const PRESETS: Record<
 };
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
-const NO_DRAG = 'input,select,textarea,[contenteditable],[data-war-no-drag]';
+const emptyStrings: string[] = [];
+const emptyProfiles: WarBottomSheetProfile[] = [];
+const emptyInputProfiles: WarBottomSheetInputProfiles = {};
+const emptyOverrides: Record<string, string> = {};
+const emptyActions: WarBottomSheetAction[] = [];
 
 /** Booleans that default to `true` and are switched off with `="false"`. */
 const onByDefault = {
@@ -150,7 +154,6 @@ const onByDefault = {
 
 /** Open sheets per document, bottom to top. */
 const stacks = new WeakMap<Document, WarBottomSheet[]>();
-const savedScroll = new Map<string, number>();
 const locks = new WeakMap<Document, { count: number; undo: () => void }>();
 const catalog = new Messages();
 
@@ -262,7 +265,71 @@ interface Gesture {
  * @csspart footer - Action row.
  */
 export class WarBottomSheet extends WarElement {
-  static override styles = [WarElement.styles, bottomSheetStyles];
+  static override styles = [WarElement.styles, bottomSheetCoreStyles];
+
+  /** Loaded when one of their properties is set; `bottom-sheet/full` loads all. */
+  static override features = {
+    edgeReveal: {
+      props: { edgeReveal: false, edgeSize: 24 },
+      load: () => import('./features/edge-reveal.js'),
+    },
+    actions: {
+      props: {
+        actions: [],
+        preset: '',
+        pending: false,
+        error: '',
+        dirty: false,
+        beforeClose: null,
+      },
+      load: () => import('./features/actions.js'),
+    },
+    layout: {
+      props: {
+        variant: '',
+        radius: '',
+        density: '',
+        split: false,
+        splitRatio: 0.5,
+        peekAt: '',
+        takeover: false,
+        pushTarget: '',
+        scaleParents: false,
+        displaceParent: 0,
+        flattenOnFullHeight: false,
+        printMode: '',
+        theme: 'auto',
+      },
+      load: () => import('./features/layout.js'),
+    },
+    persistence: {
+      props: {
+        storageKey: '',
+        scrollKey: '',
+        preserveAnchor: false,
+        historyDismiss: false,
+      },
+      load: () => import('./features/persistence.js'),
+    },
+    gestures: {
+      props: {
+        snapPoints: '',
+        defaultSnapPoint: '',
+        controlledSnap: false,
+        profiles: [],
+        swipeDirection: 'down',
+        inputProfiles: emptyInputProfiles,
+        expandOnScroll: false,
+        distanceThreshold: 0.5,
+        velocityThreshold: 0.5,
+        maxSkip: 1,
+        resistance: 0.35,
+        resistanceCap: 48,
+        dismissThreshold: 0.5,
+      },
+      load: () => import('./features/gestures.js'),
+    },
+  };
 
   static override properties = {
     open: { type: Boolean, reflect: true },
@@ -519,8 +586,8 @@ export class WarBottomSheet extends WarElement {
     this.snapPoint = '';
     this.defaultSnapPoint = '';
     this.controlledSnap = false;
-    this.snapPointLabels = [];
-    this.profiles = [];
+    this.snapPointLabels = emptyStrings;
+    this.profiles = emptyProfiles;
     this.minHeight = 0;
     this.maxHeight = 0;
     this.topClearance = 0;
@@ -541,7 +608,7 @@ export class WarBottomSheet extends WarElement {
     this.swipeDirection = 'down';
     this.edgeReveal = false;
     this.edgeSize = 24;
-    this.inputProfiles = {};
+    this.inputProfiles = emptyInputProfiles;
     this.variant = '';
     this.radius = '';
     this.theme = 'auto';
@@ -568,7 +635,7 @@ export class WarBottomSheet extends WarElement {
     this.isolateBidi = true;
     this.locale = '';
     this.numberingSystem = '';
-    this.i18nOverrides = {};
+    this.i18nOverrides = emptyOverrides;
     this.lockBodyScroll = true;
     this.lazyMount = false;
     this.unmountOnClose = false;
@@ -580,7 +647,7 @@ export class WarBottomSheet extends WarElement {
     this.peekAt = '';
     this.footerMode = 'pinned';
     this.panel = '';
-    this.actions = [];
+    this.actions = emptyActions;
     this.pending = false;
     this.pendingCancelable = true;
     this.error = '';
@@ -781,8 +848,7 @@ export class WarBottomSheet extends WarElement {
 
   /** Forgets the stored detent of `storage-key`. */
   resetPreference(): void {
-    if (this.storageKey)
-      this.storage()?.removeItem(`war-sheet:${this.storageKey}`);
+    this.feature<typeof Persistence>('persistence')?.clearSnap(this);
   }
 
   // ----------------------------------------------------------------- lifecycle
@@ -1446,50 +1512,19 @@ export class WarBottomSheet extends WarElement {
       height: detent.height,
     });
     this.announcement = this.announceDetents ? this.valueText(detent) : '';
-    if (this.storageKey)
-      this.storage()?.setItem(
-        `war-sheet:${this.storageKey}`,
-        JSON.stringify({ v: 1, snapPoint: detent.id }),
-      );
+    this.feature<typeof Persistence>('persistence')?.saveSnap(this, detent.id);
     this.syncHooks();
     this.requestUpdate();
   }
 
-  private storage(): Storage | undefined {
-    try {
-      return this.ownerDocument.defaultView?.localStorage;
-    } catch {
-      return undefined;
-    }
-  }
-
   private storedSnap(): string {
-    if (!this.storageKey) return '';
-    try {
-      const saved = JSON.parse(
-        this.storage()?.getItem(`war-sheet:${this.storageKey}`) ?? 'null',
-      ) as { v?: number; snapPoint?: string } | null;
-      return saved?.v === 1 ? String(saved.snapPoint) : '';
-    } catch {
-      return '';
-    }
+    return (
+      this.feature<typeof Persistence>('persistence')?.storedSnap(this) ?? ''
+    );
   }
 
   private reserve(height: number): void {
-    if (!this.pushTarget) return;
-    if (!this.pushed) {
-      const element = this.ownerDocument.querySelector<HTMLElement>(
-        this.pushTarget,
-      );
-      if (!element) return;
-      const padding = element.style.paddingBlockEnd;
-      this.pushed = { element, padding };
-      this.sessionCleanups.push(() => {
-        element.style.paddingBlockEnd = padding;
-        this.pushed = null;
-      });
-    }
-    this.pushed.element.style.paddingBlockEnd = `${height}px`;
+    this.feature<typeof Layout>('layout')?.reserve(this, height);
   }
 
   private proposeSnap(detent: WarBottomSheetDetent): void {
@@ -1504,16 +1539,6 @@ export class WarBottomSheet extends WarElement {
 
   // ------------------------------------------------------------------ gestures
 
-  private profileFor(
-    type: Gesture['type'],
-  ): Required<WarBottomSheetInputProfile> {
-    return {
-      enabled: true,
-      slop: type === 'mouse' ? 3 : 8,
-      ...this.inputProfiles[type],
-    };
-  }
-
   private startGesture(
     pointer: number,
     type: Gesture['type'],
@@ -1521,142 +1546,26 @@ export class WarBottomSheet extends WarElement {
     y: number,
     path: EventTarget[],
   ): boolean {
-    if (this.gesture || !this.swipeable || !this.target || this.takeover)
-      return false;
-    if (!this.profileFor(type).enabled) return false;
-    const elements = path.filter(
-      (node): node is HTMLElement => node instanceof HTMLElement,
+    return (
+      this.feature<typeof Gestures>('gestures')?.startGesture(
+        this,
+        pointer,
+        type,
+        x,
+        y,
+        path,
+      ) ?? false
     );
-    const zone = elements.some(
-      (node) =>
-        node.matches('.handle,header') || node.hasAttribute('data-war-drag'),
-    );
-    if (!zone && elements.some((node) => node.matches(NO_DRAG))) return false;
-    const body = this.body;
-    if (!zone && (!body || !elements.includes(body))) return false;
-    if (!zone && !this.scrollHandoff && !this.expandOnScroll) return false;
-    this.gesture = {
-      pointer,
-      type,
-      x,
-      y,
-      from: this.lastHeight,
-      height: this.lastHeight,
-      mode: 'pending',
-      origin: zone ? 'handle' : 'body',
-      path: elements,
-      samples: [],
-    };
-    return true;
-  }
-
-  /** Does something between the target and the body still scroll that way? */
-  private canScroll(gesture: Gesture, down: boolean): boolean {
-    const body = this.body;
-    for (const node of gesture.path) {
-      const element = node as HTMLElement;
-      const room = element.scrollHeight - element.clientHeight;
-      if (room > 0) {
-        const style = getComputedStyle(element);
-        if (/auto|scroll/.test(style.overflowY) || element === body) {
-          // Pulling down scrolls toward the start.
-          if (down ? element.scrollTop > 0 : element.scrollTop < room - 1)
-            return true;
-        }
-      }
-      if (element === body) break;
-    }
-    return false;
   }
 
   private moveGesture(x: number, y: number, time: number): boolean {
-    const gesture = this.gesture;
-    if (!gesture) return false;
-    const dx = x - gesture.x;
-    const dy = y - gesture.y;
-    if (gesture.mode === 'pending') {
-      if (Math.hypot(dx, dy) < this.profileFor(gesture.type).slop) return false;
-      const horizontal = Math.abs(dx) > Math.abs(dy);
-      if (horizontal) {
-        const forward = this.direction === 'rtl' ? -dx : dx;
-        if (this.swipeDirection === 'down' || forward < 0) {
-          this.gesture = null;
-          return false;
-        }
-        gesture.mode = 'horizontal';
-      } else {
-        if (this.swipeDirection === 'inline-end') {
-          this.gesture = null;
-          return false;
-        }
-        if (gesture.origin === 'body' && !this.claimsBody(gesture, dy)) {
-          this.gesture = null;
-          return false;
-        }
-        gesture.mode = 'vertical';
-      }
-      const root = this.renderRoot.querySelector<HTMLElement>('.root');
-      root?.setAttribute('data-dragging', '');
-      if (gesture.mode === 'horizontal') root?.setAttribute('data-swipe-x', '');
-      else {
-        // One height write; every later frame only moves the transform.
-        const top = this.maxEligible();
-        this.surface?.style.setProperty('height', `${top}px`);
-        this.surface?.style.setProperty(
-          '--war-sheet-offset',
-          `${top - gesture.from}px`,
-        );
-      }
-      this.emit<WarBottomSheetDragDetail>('drag-start', {
-        height: gesture.from,
-        velocity: 0,
-        target: this.snapPoint,
-      });
-    }
-    if (gesture.mode === 'horizontal') {
-      const sign = this.direction === 'rtl' ? -1 : 1;
-      const forward = Math.max(0, dx * sign);
-      gesture.height = forward;
-      this.surface?.style.setProperty('--war-sheet-x', `${forward * sign}px`);
-    } else {
-      const eligible = this.resolved.filter((detent) => !detent.disabled);
-      const low = this.canDragDismiss ? 0 : (eligible[0]?.height ?? 0);
-      const top = this.maxEligible();
-      const raw = gesture.from - dy;
-      gesture.height = this.reducedMotion
-        ? Math.min(top, Math.max(low, raw))
-        : resist(raw, low, top, this.resistance, this.resistanceCap);
-      this.surface?.style.setProperty(
-        '--war-sheet-offset',
-        `${top - gesture.height}px`,
-      );
-      const lowest = eligible[0]?.height ?? 0;
-      if (lowest)
-        this.renderRoot
-          .querySelector<HTMLElement>('.scrim')
-          ?.style.setProperty(
-            '--war-sheet-scrim-progress',
-            String(Math.min(1, gesture.height / lowest)),
-          );
-    }
-    gesture.samples.push({ time, height: gesture.height });
-    if (gesture.samples.length > 32) gesture.samples.shift();
-    return true;
-  }
-
-  private claimsBody(gesture: Gesture, dy: number): boolean {
-    const down = dy > 0;
-    if (this.canScroll(gesture, down)) return false;
-    if (down) return this.scrollHandoff;
-    return this.expandOnScroll && this.lastHeight < this.maxEligible();
-  }
-
-  private maxEligible(): number {
-    return Math.max(
-      ...this.resolved
-        .filter((detent) => !detent.disabled)
-        .map((detent) => detent.height),
-      this.lastHeight,
+    return (
+      this.feature<typeof Gestures>('gestures')?.moveGesture(
+        this,
+        x,
+        y,
+        time,
+      ) ?? false
     );
   }
 
@@ -1665,54 +1574,11 @@ export class WarBottomSheet extends WarElement {
   }
 
   private endGesture(time: number, cancelled: boolean): void {
-    const gesture = this.gesture;
-    this.gesture = null;
-    if (!gesture || gesture.mode === 'pending') return;
-    if (cancelled) {
-      this.rest(true);
-      return;
-    }
-    const velocity = velocityOf(gesture.samples, time, this.velocityWindow);
-    if (gesture.mode === 'horizontal') {
-      const width = this.surface?.offsetWidth || this.hostSize.width;
-      const away =
-        gesture.height > width * this.dismissThreshold ||
-        velocity >= this.velocityThreshold;
-      this.emit<WarBottomSheetDragDetail>('drag-end', {
-        height: this.lastHeight,
-        velocity,
-        target: away ? null : this.snapPoint,
-      });
-      if (away && this.dismissible) void this.request(false, 'drag', 'user');
-      else this.rest(true);
-      return;
-    }
-    const target = settleDetent({
-      detents: this.resolved,
-      start: this.snapPoint,
-      height: gesture.height,
-      velocity,
-      velocityThreshold: this.velocityThreshold,
-      distanceThreshold: this.distanceThreshold,
-      maxSkip: this.maxSkip,
-      dismissThreshold: this.dismissThreshold,
-      dismissible: this.canDragDismiss,
-    });
-    this.emit<WarBottomSheetDragDetail>('drag-end', {
-      height: gesture.height,
-      velocity,
-      target,
-    });
-    const root = this.renderRoot.querySelector<HTMLElement>('.root');
-    root?.removeAttribute('data-dragging');
-    void this.surface?.offsetWidth;
-    if (target === null) {
-      void this.request(false, 'drag', 'user');
-      return;
-    }
-    const detent = this.resolved.find((entry) => entry.id === target);
-    this.rest(true);
-    if (detent && detent.id !== this.snapPoint) this.proposeSnap(detent);
+    this.feature<typeof Gestures>('gestures')?.endGesture(
+      this,
+      time,
+      cancelled,
+    );
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
@@ -1785,28 +1651,6 @@ export class WarBottomSheet extends WarElement {
   // ----------------------------------------------------------- edge reveal
 
   private edge: { pointer: number; y: number; travel: number } | null = null;
-
-  private readonly onEdgeDown = (event: PointerEvent): void => {
-    if (event.button !== 0 || this.edge) return;
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    this.edge = { pointer: event.pointerId, y: event.clientY, travel: 0 };
-  };
-
-  private readonly onEdgeMove = (event: PointerEvent): void => {
-    if (this.edge?.pointer !== event.pointerId) return;
-    this.edge.travel = Math.max(0, this.edge.y - event.clientY);
-    (event.currentTarget as HTMLElement).style.height =
-      `${this.edgeSize + this.edge.travel}px`;
-  };
-
-  private readonly onEdgeUp = (event: PointerEvent): void => {
-    if (this.edge?.pointer !== event.pointerId) return;
-    const { travel } = this.edge;
-    this.edge = null;
-    (event.currentTarget as HTMLElement).style.height = `${this.edgeSize}px`;
-    if (event.type === 'pointerup' && travel >= this.edgeSize * 2)
-      void this.request(true, 'drag', 'user');
-  };
 
   // ------------------------------------------------------------ keyboard/focus
 
@@ -1955,15 +1799,17 @@ export class WarBottomSheet extends WarElement {
   // ------------------------------------------------------------------ scrolling
 
   private restoreScroll(): void {
-    const saved = savedScroll.get(this.scrollKey);
-    if (this.scrollKey && this.body) this.body.scrollTop = saved ?? 0;
+    this.feature<typeof Persistence>('persistence')?.restoreScroll(this);
   }
 
   private readonly onBodyScroll = (): void => {
     const body = this.body;
     if (!body || !this.target) return;
     if (this.scrollKey && this.phase === 'open')
-      savedScroll.set(this.scrollKey, body.scrollTop);
+      this.feature<typeof Persistence>('persistence')?.saveScroll(
+        this,
+        body.scrollTop,
+      );
     const atStart = body.scrollTop <= 0;
     const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 1;
     this.renderRoot
@@ -1972,7 +1818,8 @@ export class WarBottomSheet extends WarElement {
     this.renderRoot
       .querySelector('.panel')
       ?.classList.toggle('more-below', !atEnd && this.stickyFooter);
-    if (this.preserveAnchor) this.recordAnchor(body);
+    if (this.preserveAnchor)
+      this.feature<typeof Persistence>('persistence')?.recordAnchor(this, body);
     const boundary = `${atStart}${atEnd}`;
     if (boundary === this.boundary) return;
     this.boundary = boundary;
@@ -1982,31 +1829,8 @@ export class WarBottomSheet extends WarElement {
     });
   };
 
-  private recordAnchor(body: HTMLElement): void {
-    const top = body.getBoundingClientRect().top;
-    const element = [...this.children].find(
-      (child) => !child.slot && child.getBoundingClientRect().bottom > top + 1,
-    );
-    this.anchor = element
-      ? { element, top: element.getBoundingClientRect().top - top }
-      : null;
-  }
-
   private restoreAnchor(): void {
-    const body = this.body;
-    const anchor = this.anchor;
-    if (!this.preserveAnchor || !body || !anchor) return;
-    if (!anchor.element.isConnected) {
-      this.emit<WarBottomSheetActionDetail>('anchor-lost', {
-        id: anchor.element.id,
-      });
-      this.recordAnchor(body);
-      return;
-    }
-    const now =
-      anchor.element.getBoundingClientRect().top -
-      body.getBoundingClientRect().top;
-    body.scrollTop += now - anchor.top;
+    this.feature<typeof Persistence>('persistence')?.restoreAnchor(this);
   }
 
   // --------------------------------------------------------------------- panels
@@ -2051,11 +1875,7 @@ export class WarBottomSheet extends WarElement {
   }
 
   private syncTheme(): void {
-    const dark =
-      this.theme === 'dark' ||
-      (this.theme !== 'light' && !!this.closest('[data-theme="dark"],.dark'));
-    if (dark) this.setAttribute('data-war-theme', 'dark');
-    else this.removeAttribute('data-war-theme');
+    this.feature<typeof Layout>('layout')?.syncTheme(this);
   }
 
   private get language(): string {
@@ -2151,39 +1971,15 @@ export class WarBottomSheet extends WarElement {
     return this.isolateBidi ? html`<bdi>${value}</bdi>` : value;
   }
 
-  private onAction(action: WarBottomSheetAction): void {
-    if (action.disabled || this.pending || this.expired) return;
-    if (action.form) {
-      const form = this.ownerDocument.getElementById(action.form);
-      (form as HTMLFormElement | null)?.requestSubmit();
-    }
-    this.emit<WarBottomSheetActionDetail>('action', { id: action.id });
-  }
-
   private renderFooter() {
-    const actions = this.actions.length
-      ? this.actions
-      : (PRESETS[this.preset]?.actions ?? []);
-    // The primary action always takes the end position.
-    const ordered = [...actions].sort(
-      (a, b) => Number(!!a.primary) - Number(!!b.primary),
-    );
+    const presetActions = PRESETS[this.preset]?.actions ?? [];
     const filled =
-      ordered.length > 0 || !!this.querySelector(':scope > [slot="footer"]');
+      this.actions.length > 0 ||
+      presetActions.length > 0 ||
+      !!this.querySelector(':scope > [slot="footer"]');
     return html`<footer part="footer" ?hidden=${!filled}>
       <slot name="footer"></slot>
-      ${ordered.map(
-        (action) =>
-          html`<button
-            type="button"
-            class=${action.primary ? 'primary' : ''}
-            data-action=${action.id}
-            ?disabled=${action.disabled || this.pending || this.expired}
-            @click=${() => this.onAction(action)}
-          >
-            ${action.label}
-          </button>`,
-      )}
+      ${this.renderFeature('actions', 'actions', presetActions)}
     </footer>`;
   }
 
@@ -2326,73 +2122,11 @@ export class WarBottomSheet extends WarElement {
       <div ?hidden=${!peeking}><slot name="peek"></slot></div>
       ${flow ? footer : nothing}
     </div>`;
-    const status = html`${
-      this.pending
-        ? html`<div class="state" role="status">
-            ${this.text('bottomSheetPending')}
-          </div>`
-        : nothing
-    }${
-      this.error
-        ? html`<div class="state" role="alert">
-            <span>${this.error}</span>
-            <button
-              type="button"
-              @click=${() =>
-                this.emit<WarBottomSheetLifecycleDetail>('retry', {
-                  reason: 'retry',
-                })}
-            >
-              ${this.text('bottomSheetRetry')}
-            </button>
-          </div>`
-        : nothing
-    }${
-      this.confirming
-        ? html`<div class="state" role="alertdialog" aria-label="confirm">
-            <span>${this.text('bottomSheetDiscard')}</span>
-            <button
-              type="button"
-              data-discard
-              @click=${() => {
-                const reason = this.confirming!;
-                this.confirming = null;
-                this.dirty = false;
-                void this.request(false, reason, 'user');
-              }}
-            >
-              ${this.text('bottomSheetDiscardConfirm')}
-            </button>
-            <button
-              type="button"
-              data-keep
-              @click=${() => {
-                this.confirming = null;
-                this.requestUpdate();
-              }}
-            >
-              ${this.text('bottomSheetDiscardKeep')}
-            </button>
-          </div>`
-        : nothing
-    }`;
+    const status = this.renderFeature('actions', 'status');
     const live = this.language;
     const labelled = !this.label && !!this.heading;
     return html`
-      ${
-        this.edgeReveal && this.phase === 'closed'
-          ? html`<div
-              class="edge"
-              part="edge"
-              data-edge
-              aria-hidden="true"
-              @pointerdown=${this.onEdgeDown}
-              @pointermove=${this.onEdgeMove}
-              @pointerup=${this.onEdgeUp}
-              @pointercancel=${this.onEdgeUp}
-            ></div>`
-          : nothing
-      }
+      ${this.renderFeature('edgeReveal')}
       <dialog
         ?open=${onServer() && this.open}
         ?data-ssr=${onServer() && this.open}
