@@ -336,17 +336,23 @@ export class WarTreeGrid extends WarElement {
   readonly menu: TreeMenu;
   readonly commandRegistry: TreeCommands;
   get toolbarUi() {
-    return this.feature<typeof import('./features/toolbar.js')>('toolbar')?.get(this);
+    return this.feature<typeof import('./features/toolbar.js')>('toolbar')?.get(
+      this,
+    );
   }
   get statusUi() {
-    return this.feature<typeof import('./features/status.js')>('status')?.get(this);
+    return this.feature<typeof import('./features/status.js')>('status')?.get(
+      this,
+    );
   }
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
   readonly aliases: TreeAliases;
   private rendererLoad: Promise<void> | undefined;
   get renderers(): TreeRenderers {
-    return this.feature<typeof import('./features/renderers.js')>('renderers')?.get(this) as TreeRenderers;
+    return this.feature<typeof import('./features/renderers.js')>(
+      'renderers',
+    )?.get(this) as TreeRenderers;
   }
 
   protected override async getUpdateComplete(): Promise<boolean> {
@@ -360,18 +366,25 @@ export class WarTreeGrid extends WarElement {
 
   private ensureRenderers(): void {
     const hasRenderer = (columns: readonly TreeColumn[] | undefined): boolean =>
-      !!columns?.some((column) => !!column.cellRenderer || hasRenderer(column.children));
-    if (this.renderers || this.rendererLoad || !hasRenderer(this.columns)) return;
-    this.rendererLoad = import('./features/renderers.js').then((module) => {
-      provideFeature(WarTreeGrid.features.renderers, module);
-    }).finally(() => {
-      this.rendererLoad = undefined;
-    });
+      !!columns?.some(
+        (column) => !!column.cellRenderer || hasRenderer(column.children),
+      );
+    if (this.renderers || this.rendererLoad || !hasRenderer(this.columns))
+      return;
+    this.rendererLoad = import('./features/renderers.js')
+      .then((module) => {
+        provideFeature(WarTreeGrid.features.renderers, module);
+      })
+      .finally(() => {
+        this.rendererLoad = undefined;
+      });
   }
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
   get importer() {
-    return this.feature<typeof import('./features/importing.js')>('importing')?.get(this);
+    return this.feature<typeof import('./features/importing.js')>(
+      'importing',
+    )?.get(this);
   }
   readonly printer: TreePrint;
   readonly viewState: TreeState;
@@ -843,13 +856,23 @@ export class WarTreeGrid extends WarElement {
     return (await this.loadImporter()).importPreview(source, options);
   }
   getImportReport(page?: { page?: number; pageSize?: number }) {
-    return this.importer?.getImportReport(page) ?? {
-      inserted: 0, updated: 0, skipped: 0, errors: 0, total: 0, pages: 1,
-      page: page?.page ?? 0, issues: [],
-    };
+    return (
+      this.importer?.getImportReport(page) ?? {
+        inserted: 0,
+        updated: 0,
+        skipped: 0,
+        errors: 0,
+        total: 0,
+        pages: 1,
+        page: page?.page ?? 0,
+        issues: [],
+      }
+    );
   }
   exportImportReportCsv(): string {
-    return this.importer?.exportImportReportCsv() ?? 'line,field,value,code,message';
+    return (
+      this.importer?.exportImportReportCsv() ?? 'line,field,value,code,message'
+    );
   }
   print(options?: TreePrintOptions) {
     return this.printer.print(options);

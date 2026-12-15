@@ -234,5 +234,4 @@ ${indents}
     const { print } = await import('./features/print.js');
     return print(this, options);
   }
-
 }
