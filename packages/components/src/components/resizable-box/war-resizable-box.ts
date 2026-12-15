@@ -15,6 +15,7 @@ import {
   type WarResizableBoxHandle,
   type WarResizableBoxSizeOptions,
 } from './resizable-box-model.js';
+import type * as Storage from './features/storage.js';
 import { resizableBoxStyles } from './resizable-box-styles.js';
 import { en as resizableBoxMessages } from '@warlockcode/warui-core/i18n/messages/resizable-box';
 import { registerMessages } from '../../base/messages.js';
@@ -82,6 +83,14 @@ export class WarResizableBox extends WarKitElement {
   static readonly suffix = 'resizable-box';
 
   static override styles = [WarKitElement.styles as never, resizableBoxStyles];
+
+  /** Loaded when one of their properties is set; `resizable-box/full` loads all. */
+  static override features = {
+    storage: {
+      props: { storageKey: '' },
+      load: () => import('./features/storage.js'),
+    },
+  };
 
   static override properties = {
     ...WarKitElement.properties,
@@ -228,23 +237,6 @@ export class WarResizableBox extends WarKitElement {
       width: this.width === null ? '' : String(this.width),
       height: this.height === null ? '' : String(this.height),
     };
-    if (!this.restored && this.storageKey) {
-      this.restored = true;
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(`war-resizable-box:${this.storageKey}`) ??
-            'null',
-        ) as WarResizableBoxSize | null;
-        if (
-          saved &&
-          Number.isFinite(saved.width) &&
-          Number.isFinite(saved.height)
-        )
-          this.chosen = { width: saved.width, height: saved.height };
-      } catch {
-        // A broken saved value is ignored.
-      }
-    }
     this.sync();
     if (typeof ResizeObserver !== 'undefined') {
       this.sizes = new ResizeObserver(() => this.requestUpdate());
@@ -268,6 +260,11 @@ export class WarResizableBox extends WarKitElement {
 
   protected override willUpdate(changed?: PropertyValues): void {
     super.willUpdate(changed);
+    const storage = this.feature<typeof Storage>('storage');
+    if (storage && !this.restored && this.storageKey) {
+      this.restored = true;
+      this.chosen = storage.restore(this.storageKey) ?? this.chosen;
+    }
     this.sync();
   }
 
@@ -495,25 +492,20 @@ export class WarResizableBox extends WarKitElement {
     return this.activeHandles;
   }
 
-  clearSavedSize(): void {
-    if (this.storageKey)
-      try {
-        localStorage.removeItem(`war-resizable-box:${this.storageKey}`);
-      } catch {
-        // Storage may be blocked.
-      }
+  /** Forgets the saved size; loads the storage feature on first use. */
+  async clearSavedSize(): Promise<void> {
+    const storage = await this.loadFeatureModule<typeof Storage>('storage');
+    if (this.storageKey) storage?.clear(this.storageKey);
   }
 
   private persist(): void {
     if (!this.storageKey) return;
-    try {
-      localStorage.setItem(
-        `war-resizable-box:${this.storageKey}`,
-        JSON.stringify(this.getSize()),
+    const storage = this.feature<typeof Storage>('storage');
+    if (storage) storage.save(this.storageKey, this.getSize());
+    else
+      void this.loadFeatureModule<typeof Storage>('storage').then(
+        (module) => module?.save(this.storageKey, this.getSize()),
       );
-    } catch {
-      // Storage may be blocked.
-    }
   }
 
   private get activeHandles(): WarResizableBoxHandle[] {

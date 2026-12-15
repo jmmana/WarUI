@@ -82,14 +82,15 @@ describe('war-resizable-box', () => {
     expect(box.getHandles()).toEqual(['e', 's', 'se']);
   });
 
-  it('saves the size under its storage key', () => {
+  it('saves the size under its storage key', async () => {
     localStorage.clear();
     const box = document.createElement('war-resizable-box');
     box.storageKey = 'k';
     document.body.append(box);
+    await box.updateComplete;
     box.setSize(222, 111);
     expect(localStorage.getItem('war-resizable-box:k')).toContain('"width"');
-    box.clearSavedSize();
+    await box.clearSavedSize();
     expect(localStorage.getItem('war-resizable-box:k')).toBeNull();
   });
 });

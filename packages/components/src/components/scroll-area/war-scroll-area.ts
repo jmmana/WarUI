@@ -1344,8 +1344,9 @@ export class WarScrollArea extends WarElement {
   }
 
   /** Stops the automatic scrolling. */
-  async stopAutoScroll(): Promise<void> {
+  stopAutoScroll(): Promise<void> {
     this.cancelAuto();
+    return Promise.resolve();
   }
 
   private cancelAuto(): void {
