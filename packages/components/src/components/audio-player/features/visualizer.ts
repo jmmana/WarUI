@@ -13,7 +13,13 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
   const self = internal(host);
   if (where === 'meter') {
     if (!host.showLevelMeter) return nothing;
-    return html`<span class=${`meter ${self.clipping ? 'clip' : ''}`} part="meter">${Number.isFinite(self.levelPeakDb) ? `${self.levelPeakDb.toFixed(1)} dBFS` : '-inf'} / RMS ${Number.isFinite(self.levelRmsDb) ? self.levelRmsDb.toFixed(1) : '-inf'}</span>`;
+    return html`<span
+      class=${`meter ${self.clipping ? 'clip' : ''}`}
+      part="meter"
+      >${Number.isFinite(self.levelPeakDb) ? `${self.levelPeakDb.toFixed(1)} dBFS` : '-inf'}
+      / RMS
+      ${Number.isFinite(self.levelRmsDb) ? self.levelRmsDb.toFixed(1) : '-inf'}</span
+    >`;
   }
   const v = host.visualizer;
   if (v === 'spectrum' || v === 'oscilloscope') {
@@ -60,7 +66,8 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
               ? base
               : base + 40 - h;
         const played =
-          host.duration > 0 && (i + 0.5) / row.length <= host.currentTime / host.duration;
+          host.duration > 0 &&
+          (i + 0.5) / row.length <= host.currentTime / host.duration;
         return html`<rect
           class=${played ? 'played' : 'unplayed'}
           x=${i * w}

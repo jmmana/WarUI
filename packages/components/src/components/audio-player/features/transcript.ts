@@ -12,15 +12,12 @@ const internal = (host: WarAudioPlayer) =>
 export function render(host: WarAudioPlayer) {
   const self = internal(host);
   const cues = self.visibleCues;
-  return html`${
+  const captions =
     host.showCaptions && self.caption
-      ? html`<div
-          class="captions"
-          part="captions"
-          lang=${host.activeTrackLang || nothing}
-        >${self.caption}</div>`
-      : nothing
-  }${
+      ? // prettier-ignore
+        html`<div class="captions" part="captions" lang=${host.activeTrackLang || nothing}>${self.caption}</div>`
+      : nothing;
+  return html`${captions}${
     host.showTranscript
       ? html`<div
           class="transcript"
@@ -57,7 +54,9 @@ export function render(host: WarAudioPlayer) {
                   class="speakers"
                   aria-label="Speaker"
                   @change=${(e: Event) =>
-                    host.setSpeakerFilter((e.target as HTMLSelectElement).value)}
+                    host.setSpeakerFilter(
+                      (e.target as HTMLSelectElement).value,
+                    )}
                 >
                   <option value="">All</option>
                   ${self.speakers.map(
@@ -85,9 +84,9 @@ export function render(host: WarAudioPlayer) {
                         ? c.words.map(
                             (w, i) =>
                               html`<span
-                                class=${i === self.activeWord
-                                  ? 'word on'
-                                  : 'word'}
+                                class=${
+                                  i === self.activeWord ? 'word on' : 'word'
+                                }
                                 >${w.text}
                               </span>`,
                           )

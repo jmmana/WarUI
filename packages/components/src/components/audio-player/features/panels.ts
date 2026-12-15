@@ -10,7 +10,8 @@ import type { AudioPlayerInternals } from './internals.js';
 
 export function render(host: WarAudioPlayer): TemplateResult {
   const self = host as unknown as AudioPlayerInternals;
-  return html`${self.menu === 'chapters'
+  return html`${
+    self.menu === 'chapters'
       ? html`<ul class="menu" part="chapter-list" role="menu">
           ${host.chapters.map(
             (c, i) =>
@@ -26,8 +27,10 @@ export function render(host: WarAudioPlayer): TemplateResult {
               </li>`,
           )}
         </ul>`
-      : nothing}
-    ${host.showShortcutsHelp
+      : nothing
+  }
+  ${
+    host.showShortcutsHelp
       ? html`<div
           class="help"
           part="help"
@@ -47,10 +50,13 @@ export function render(host: WarAudioPlayer): TemplateResult {
             )}</span
           >
         </div>`
-      : nothing}
-    ${host.devInspector
+      : nothing
+  }
+  ${
+    host.devInspector
       ? html`<ul class="inspector" part="inspector">
           ${self.inspect().map((m) => html`<li>${m}</li>`)}
         </ul>`
-      : nothing}`;
+      : nothing
+  }`;
 }

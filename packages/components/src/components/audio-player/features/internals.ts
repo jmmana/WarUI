@@ -1,5 +1,8 @@
 import type { TemplateResult } from 'lit';
-import type { WarAudioPlayerCue, WarAudioPlayerTrack } from '../audio-player-model.js';
+import type {
+  WarAudioPlayerCue,
+  WarAudioPlayerTrack,
+} from '../audio-player-model.js';
 
 /**
  * Members of WarAudioPlayer shared with its feature modules.
