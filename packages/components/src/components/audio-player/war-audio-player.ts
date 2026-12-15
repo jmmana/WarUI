@@ -134,6 +134,21 @@ export class WarAudioPlayer extends WarKitElement {
       ],
       load: () => import('./features/playlist.js'),
     },
+    visualizer: {
+      props: [
+        'visualizer',
+        'peaks',
+        'barWidth',
+        'barGap',
+        'barRadius',
+        'barAlign',
+        'stereoChannels',
+        'showLevelMeter',
+        'clipThresholdDb',
+        'zoomLevel',
+      ],
+      load: () => import('./features/visualizer.js'),
+    },
   };
 
   static override properties = {
@@ -1689,36 +1704,11 @@ export class WarAudioPlayer extends WarKitElement {
   private bdi(text: string): TemplateResult | string {
     return this.isolateBidi ? html`<bdi>${text}</bdi>` : text;
   }
-  private renderWave(): TemplateResult | typeof nothing {
-    const v = this.visualizer;
-    if (v === 'spectrum' || v === 'oscilloscope') {
-      const data = this.reduced ? [] : this.bars.slice(0, 64);
-      return html`<svg class="wave" part="waveform" data-visualizer=${v} aria-hidden="true" viewBox=${`0 0 ${Math.max(1, data.length)} 1`} preserveAspectRatio="none">
-        ${data.map((h, i) => html`<rect x=${i} y=${1 - h} width="0.8" height=${h}></rect>`)}
-      </svg>`;
-    }
-    const stereo = this.stereoChannels && !Array.isArray(this.peaks);
-    const rows = stereo ? [(this.peaks as { left: number[] }).left, (this.peaks as { right: number[] }).right] : [this.visiblePeaks];
-    const w = this.barWidth + this.barGap;
-    return html`<svg class="wave" part="waveform" data-visualizer=${v} data-stereo=${stereo ? 'true' : 'false'} aria-hidden="true"
-      viewBox=${`0 0 ${Math.max(1, (rows[0]?.length ?? 1) * w)} ${rows.length * 40}`} preserveAspectRatio="none">
-      ${rows.map((row, r) =>
-        row.map((p, i) => {
-          const h = Math.max(1, p * 36);
-          const base = r * 40;
-          const mirror = v === 'mirror-waveform';
-          const y = mirror || this.barAlign === 'center' ? base + 20 - h / 2 : this.barAlign === 'top' ? base : base + 40 - h;
-          const played = this.duration > 0 && (i + 0.5) / row.length <= this.currentTime / this.duration;
-          return html`<rect class=${played ? 'played' : 'unplayed'} x=${i * w} y=${y} width=${this.barWidth} height=${h} rx=${this.barRadius}></rect>`;
-        }),
-      )}
-    </svg>`;
-  }
   private renderTimeline(): TemplateResult {
     const total = this.duration;
     const hover = this.hovering >= 0 && this.showHoverTime ? this.tf(this.hovering * total) : '';
     return html`<div class="timeline" part="scrubber-wrap" @pointermove=${this.onScrubMove} @pointerleave=${() => ((this.hovering = -1), this.requestUpdate())}>
-      ${this.renderWave()}
+      ${this.feature('visualizer') ? this.renderFeature('visualizer', 'wave') : html`<svg class="wave" part="waveform" aria-hidden="true"></svg>`}
       <div class="track" part="scrubber" role="slider" tabindex="0" aria-label=${this.lbl('seek')}
         aria-valuemin="0" aria-valuemax=${Math.floor(total)} aria-valuenow=${Math.floor(this.currentTime)}
         aria-valuetext=${this.valueText} @keydown=${this.onScrubKey} @pointerdown=${this.onScrubDown} @pointerup=${this.onScrubUp}>
@@ -1794,7 +1784,7 @@ export class WarAudioPlayer extends WarKitElement {
       ${this.menu === 'chapters' ? html`<ul class="menu" part="chapter-list" role="menu">${this.chapters.map((c, i) => html`<li role="none"><button type="button" role="menuitem" ?aria-current=${i === this.chapterIndex} @click=${() => (this.goToChapter(i), (this.menu = ''))}>${c.title}</button></li>`)}</ul>` : nothing}
       ${this.showShortcutsHelp ? html`<div class="help" part="help" role="dialog" aria-label=${this.lbl('shortcuts')}><dl>${audioPlayerShortcuts.map(([k, v]) => html`<dt>${k === ' ' ? this.lbl('space') : k}</dt><dd>${this.lbl(v)}</dd>`)}</dl><span class="mod">${this.lbl(/Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl')}</span></div>` : nothing}
       ${this.renderFeature('playlist')}
-      ${this.showLevelMeter ? html`<span class=${`meter ${this.clipping ? 'clip' : ''}`} part="meter">${Number.isFinite(this.levelPeakDb) ? `${this.levelPeakDb.toFixed(1)} dBFS` : '-inf'} / RMS ${Number.isFinite(this.levelRmsDb) ? this.levelRmsDb.toFixed(1) : '-inf'}</span>` : nothing}
+      ${this.renderFeature('visualizer', 'meter')}
       ${this.autoplayBlockedState && this.muted ? html`<button type="button" class="unmute" part="unmute-prompt" @click=${() => this.toggleMute()}>${this.lbl('tapToUnmute')}</button>` : nothing}
       ${this.error ? html`<div class="error" part="error" role="alert">${this.error} <button type="button" @click=${() => this.retry()}>${this.lbl('retry')}</button></div>` : nothing}
       ${this.devInspector ? html`<ul class="inspector" part="inspector">${this.inspect().map((m) => html`<li>${m}</li>`)}</ul>` : nothing}`;
