@@ -414,18 +414,6 @@ export const pivotGridStyles = [
       flex-direction: column;
       gap: 0.125rem;
     }
-    .rule-legend {
-      margin-block-start: 0.5rem;
-      padding: 0.5rem;
-      border: 1px solid var(--_border);
-    }
-    .legend-swatch {
-      display: inline-block;
-      inline-size: 1rem;
-      block-size: 1rem;
-      margin-inline-end: 0.5rem;
-      border: 1px solid var(--_text);
-    }
     .cf-pattern-0 {
       background-image: repeating-linear-gradient(
         45deg,

@@ -13,6 +13,7 @@ import {
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { provideFeature } from '../../base/features.js';
 import { pivotText, type WarPivotGridAggregator } from './pivot-aggregators.js';
 import {
   MIME,
@@ -767,6 +768,10 @@ export class WarPivotGrid extends WarElement {
   static override styles = layerStyles([WarElement.styles, ...pivotGridStyles]);
 
   static override features = {
+    legend: {
+      props: ['conditionalA11y'],
+      load: () => import('./features/legend.js'),
+    },
     chartPicker: {
       props: ['showChartTypePicker'],
       load: () => import('./features/chart-picker.js'),
@@ -4709,7 +4714,7 @@ export class WarPivotGrid extends WarElement {
         </div>
         ${lc.renderPanel()}
       </div>
-      ${lc.renderOverlays()}${this.renderDialog()}${this.renderFeature('ruleEditor', this.ruleDraft, () => this.applyRuleDraft())}${this.renderLegend()}${this.renderInteractionOverlays()}`;
+      ${lc.renderOverlays()}${this.renderDialog()}${this.renderFeature('ruleEditor', this.ruleDraft, () => this.applyRuleDraft())}${this.renderFeature('legend', this.legendOpen)}${this.renderInteractionOverlays()}`;
   }
 
   protected override firstUpdated(): void {
@@ -6776,6 +6781,16 @@ export class WarPivotGrid extends WarElement {
       }
     | undefined;
   private legendOpen = false;
+  private legendLoad: Promise<void> | undefined;
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    let done = await super.getUpdateComplete();
+    while (this.legendLoad) {
+      await this.legendLoad;
+      done = await super.getUpdateComplete();
+    }
+    return done;
+  }
   private ruleEditorFocus = false;
   private readonly predicates = new Map<
     string,
@@ -6844,6 +6859,15 @@ export class WarPivotGrid extends WarElement {
 
   /** Shows the legend of the rule descriptions. */
   showRuleLegend(): void {
+    if (!this.feature('legend') && !this.legendLoad) {
+      this.legendLoad = import('./features/legend.js')
+        .then((module) => {
+          provideFeature(WarPivotGrid.features.legend, module);
+        })
+        .finally(() => {
+          this.legendLoad = undefined;
+        });
+    }
     this.legendOpen = true;
     this.requestUpdate();
   }
@@ -6851,41 +6875,6 @@ export class WarPivotGrid extends WarElement {
   hideRuleLegend(): void {
     this.legendOpen = false;
     this.requestUpdate();
-  }
-
-  private renderLegend(): TemplateResult | typeof nothing {
-    const a = this.conditionalA11y;
-    if (!this.legendOpen && !(a?.enabled && a.legend)) return nothing;
-    const rules = this.conditionalRules.filter(
-      (r) => r.enabled !== false && r.description,
-    );
-    return html`<section
-      class="rule-legend"
-      role="region"
-      aria-labelledby="legend-title"
-      tabindex="-1"
-    >
-      <h3 id="legend-title">Conditional formatting legend</h3>
-      <ul>
-        ${rules.map(
-          (r, i) =>
-            html`<li data-rule=${r.id ?? ''}>
-              <span
-                class="legend-swatch cf-pattern-${i % 4}"
-                aria-hidden="true"
-              ></span
-              >${r.description}
-            </li>`,
-        )}
-      </ul>
-      <button
-        type="button"
-        data-action="close-legend"
-        @click=${() => this.hideRuleLegend()}
-      >
-        Close
-      </button>
-    </section>`;
   }
 
   /** Drops cached formatters and statistics, then draws again. */
