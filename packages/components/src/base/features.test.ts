@@ -56,7 +56,7 @@ class Fixture extends WarElement {
 /** A fresh class per test, so every test starts with nothing loaded. */
 function define(load = vi.fn(() => Promise.resolve(featureModule()))) {
   const features: WarFeatures = {
-    extra: { props: ['extra', 'rows'], load },
+    extra: { props: { extra: '', rows: 3 }, load },
   };
   const Class = class extends Fixture {
     static override features = features;
@@ -228,4 +228,196 @@ test('updateComplete adds no extra microtasks when no feature is loading', async
   const withFeatures = await ticks(el.updateComplete);
   plain.plain = 'again';
   expect(await ticks(plain.updateComplete)).toBe(withFeatures);
+});
+
+test('the component constructor runs exactly once per element', async () => {
+  let constructed = 0;
+  class Counted extends WarElement {
+    static override properties = { extra: {} };
+    static override features: WarFeatures = {
+      extra: { props: ['extra'], load: () => Promise.resolve(featureModule()) },
+    };
+    declare extra: string;
+    constructor() {
+      super();
+      constructed++;
+      this.extra = '';
+    }
+  }
+  const name = tag();
+  customElements.define(name, Counted);
+  const el = document.createElement(name) as Counted;
+  document.body.append(el);
+  el.extra = 'x';
+  await el.updateComplete;
+  el.extra = 'y';
+  await el.updateComplete;
+  expect(constructed).toBe(1);
+  el.remove();
+});
+
+test('a full entry exposes feature CSS in styles and elementStyles', () => {
+  const { Class } = define(vi.fn(() => Promise.resolve(featureModule())));
+  provideFeatures(Class, { extra: featureModule() });
+  const flat = [Class.styles].flat(Infinity);
+  expect(flat).toContain(extraStyles);
+  expect(
+    (Class as unknown as { elementStyles: unknown[] }).elementStyles,
+  ).toContain(extraStyles);
+});
+
+/** A feature prop with no initializer: its default is always undefined. */
+function defineBare() {
+  const load = vi.fn(() => Promise.resolve(featureModule()));
+  class Bare extends WarElement {
+    static override properties = { bare: {} };
+    static override features: WarFeatures = {
+      bare: { props: ['bare'], load },
+    };
+    declare bare: string | undefined;
+  }
+  return { Bare, load, name: tag() };
+}
+
+test('an attribute in HTML loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBare();
+  customElements.define(name, Bare);
+  document.body.innerHTML = `<${name} bare="x"></${name}>`;
+  const el = document.body.firstElementChild as InstanceType<typeof Bare>;
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a property set before upgrade loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBare();
+  const el = document.createElement(name) as InstanceType<typeof Bare>;
+  el.bare = 'x';
+  document.body.append(el);
+  customElements.define(name, Bare);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a property set right after createElement loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBare();
+  customElements.define(name, Bare);
+  const el = document.createElement(name) as InstanceType<typeof Bare>;
+  el.bare = 'x';
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+/** The same feature declared with its default (no initializer: undefined). */
+function defineBareDeclared() {
+  const load = vi.fn(() => Promise.resolve(featureModule()));
+  class Bare extends WarElement {
+    static override properties = { bare: {} };
+    static override features: WarFeatures = {
+      bare: { props: { bare: undefined }, load },
+    };
+    declare bare: string | undefined;
+  }
+  return { Bare, load, name: tag() };
+}
+
+test('declared defaults: an attribute in HTML loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBareDeclared();
+  customElements.define(name, Bare);
+  document.body.innerHTML = `<${name} bare="x"></${name}>`;
+  const el = document.body.firstElementChild as InstanceType<typeof Bare>;
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('declared defaults: a property set before upgrade loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBareDeclared();
+  const el = document.createElement(name) as InstanceType<typeof Bare>;
+  el.bare = 'x';
+  document.body.append(el);
+  customElements.define(name, Bare);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('declared defaults: a property set right after createElement loads a feature with no initializer', async () => {
+  const { Bare, load, name } = defineBareDeclared();
+  customElements.define(name, Bare);
+  const el = document.createElement(name) as InstanceType<typeof Bare>;
+  el.bare = 'x';
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('a value set from inside another constructor is a use, not a default', async () => {
+  for (const make of [defineBare, defineBareDeclared]) {
+    const { Bare, load, name } = make();
+    customElements.define(name, Bare);
+    // Framework wrappers and parent components often set props while constructing.
+    class Owner {
+      readonly el = document.createElement(name) as InstanceType<typeof Bare>;
+      constructor() {
+        this.el.bare = 'owned';
+      }
+    }
+    const { el } = new Owner();
+    document.body.append(el);
+    await el.updateComplete;
+    expect(load).toHaveBeenCalledOnce();
+  }
+});
+
+test('declared defaults: a non-empty default is not a use, an empty non-default is', async () => {
+  const { Class, load } = define();
+  const el = new Class();
+  document.body.append(el);
+  el.rows = 3;
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  el.rows = 0;
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+/** A list-form feature: one empty default and one non-empty default. */
+function defineListed(quiet: boolean) {
+  const load = vi.fn(() => Promise.resolve(featureModule()));
+  class Listed extends WarElement {
+    static override properties = { extra: {}, quiet: { type: Boolean } };
+    static override features: WarFeatures = {
+      extra: { props: quiet ? ['extra', 'quiet'] : ['extra'], load },
+    };
+    declare extra: string;
+    declare quiet: boolean;
+    constructor() {
+      super();
+      this.extra = '';
+      this.quiet = true;
+    }
+  }
+  const name = tag();
+  customElements.define(name, Listed);
+  return { load, name };
+}
+
+test('the list form keeps empty defaults lazy', async () => {
+  const { load, name } = defineListed(false);
+  const el = document.createElement(name) as WarElement & { extra: string };
+  el.extra = '';
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  el.extra = 'x';
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('the list form loads when a set turns a value empty', async () => {
+  const { load, name } = defineListed(true);
+  const el = document.createElement(name) as WarElement & { quiet: boolean };
+  el.quiet = false;
+  document.body.append(el);
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
 });
