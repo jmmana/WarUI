@@ -1,0 +1,158 @@
+/**
+ * AlertDialog timed interactions: confirm delay, press-and-hold, undo grace
+ * period, session countdown and reopen cooldown.
+ * Roadmap IDs: ALERT-A03-F07, ALERT-A04-F08, ALERT-A04-F09, ALERT-A04-F12, ALERT-A08-F12.
+ */
+import { css, html, nothing } from 'lit';
+import {
+  warAlertDialogCount,
+  type WarAlertDialogLabels,
+} from '../alert-dialog-i18n.js';
+import type {
+  WarAlertDialog,
+  WarAlertDialogResult,
+} from '../war-alert-dialog.js';
+import type { AlertDialogInternals } from './internals.js';
+
+const internal = (host: WarAlertDialog) =>
+  host as unknown as AlertDialogInternals;
+
+export const styles = css`
+  button[data-holding] {
+    outline: 3px dashed var(--_accent);
+  }
+  .undo {
+    position: fixed;
+    inset-inline: 1rem;
+    inset-block-end: 1rem;
+    z-index: var(--war-z-modal, 1000);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    max-inline-size: 24rem;
+    margin-inline: auto;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-md);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+  }
+`;
+
+export function startDelay(host: WarAlertDialog): void {
+  const self = internal(host);
+  self.waitingDelay = host.testMode ? 0 : host.confirmDelay;
+  if (self.waitingDelay)
+    self.later(
+      'delay',
+      () => {
+        self.waitingDelay = 0;
+        self.requestUpdate();
+      },
+      self.waitingDelay,
+    );
+}
+
+export function startSession(host: WarAlertDialog): void {
+  const self = internal(host);
+  self.sessionLeft = host.sessionSeconds;
+  if (self.sessionLeft) tick(host);
+}
+
+function tick(host: WarAlertDialog): void {
+  const self = internal(host);
+  self.later(
+    'session',
+    () => {
+      self.sessionLeft--;
+      self.requestUpdate();
+      if (self.sessionLeft > 0) tick(host);
+      else self.request('timeout');
+    },
+    1000,
+  );
+  self.requestUpdate();
+}
+
+export function startCooldown(host: WarAlertDialog): void {
+  const self = internal(host);
+  if (!host.cooldownMs) return;
+  self.cooling = true;
+  self.later('cooldown', () => (self.cooling = false), host.cooldownMs);
+}
+
+export function startUndo(
+  host: WarAlertDialog,
+  result: WarAlertDialogResult,
+): void {
+  const self = internal(host);
+  if (!host.undoMs) return;
+  self.undoPending = true;
+  self.requestUpdate();
+  self.later(
+    'undo',
+    () => {
+      self.undoPending = false;
+      self.requestUpdate();
+      self.emit('commit', result);
+    },
+    host.undoMs,
+  );
+}
+
+export function undo(host: WarAlertDialog): void {
+  const self = internal(host);
+  clearTimeout(self.timers.get('undo'));
+  self.undoPending = false;
+  self.requestUpdate();
+  self.emit('undo', {});
+}
+
+export function startHold(host: WarAlertDialog): void {
+  const self = internal(host);
+  if (!host.holdMs || self.holding || self.blocked) return;
+  self.holding = true;
+  self.requestUpdate();
+  self.later(
+    'hold',
+    () => {
+      endHold(host);
+      void self.confirm();
+    },
+    host.holdMs,
+  );
+}
+
+export function endHold(host: WarAlertDialog): void {
+  const self = internal(host);
+  clearTimeout(self.timers.get('hold'));
+  if (!self.holding) return;
+  self.holding = false;
+  self.requestUpdate();
+}
+
+export function render(
+  host: WarAlertDialog,
+  where: 'session' | 'undo',
+  text?: WarAlertDialogLabels,
+) {
+  const self = internal(host);
+  if (where === 'session') {
+    if (!host.sessionSeconds || !text) return nothing;
+    return html`<p class="session" role="timer">
+      ${warAlertDialogCount(
+        self.language,
+        self.sessionLeft,
+        text.seconds,
+        text.seconds,
+      )}
+    </p>`;
+  }
+  if (!self.undoPending) return nothing;
+  const labels = self.text();
+  return html`<div class="undo" part="undo" role="status">
+    <span>${labels.done}</span>
+    <button type="button" @click=${() => undo(host)}>${labels.undo}</button>
+  </div>`;
+}

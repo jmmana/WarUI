@@ -1,0 +1,165 @@
+/**
+ * AlertDialog confirmation guards: type-to-confirm, prompt/PIN input,
+ * acknowledgement checkbox, checklist selection and remember choice.
+ * Roadmap IDs: ALERT-A04-F01, ALERT-A04-F02, ALERT-A04-F03, ALERT-A04-F04,
+ * ALERT-A04-F05, ALERT-A04-F06, ALERT-A04-F07, ALERT-A09-F09.
+ */
+import { css, html, nothing } from 'lit';
+import {
+  warAlertDialogCount,
+  type WarAlertDialogLabels,
+} from '../alert-dialog-i18n.js';
+import type { WarAlertDialog } from '../war-alert-dialog.js';
+import type { AlertDialogInternals } from './internals.js';
+
+const internal = (host: WarAlertDialog) =>
+  host as unknown as AlertDialogInternals;
+
+export const styles = css`
+  .entry,
+  .check,
+  fieldset {
+    margin: 0 0 var(--_gap);
+  }
+  fieldset {
+    padding: 0.5rem;
+    border: 1px solid var(--war-color-border);
+  }
+  .entry {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.75rem;
+  }
+  .field {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-sm);
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+    font: inherit;
+  }
+`;
+
+export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
+  const self = internal(host);
+  const [typeBefore, typeAfter] = text.type.split('{text}');
+  return html`
+    ${
+      host.checklist.length
+        ? html`<fieldset class="checklist">
+            <legend>
+              ${warAlertDialogCount(
+                self.language,
+                self.result('api').selected.length,
+                text.item,
+                text.items,
+              )}
+            </legend>
+            ${host.checklist.map(
+              (entry) =>
+                html`<label class="check"
+                  ><input
+                    type="checkbox"
+                    .checked=${!self.excluded.has(entry)}
+                    @change=${(event: Event) => {
+                      if ((event.target as HTMLInputElement).checked)
+                        self.excluded.delete(entry);
+                      else self.excluded.add(entry);
+                      self.requestUpdate();
+                    }}
+                  /><bdi>${entry}</bdi></label
+                >`,
+            )}
+          </fieldset>`
+        : nothing
+    }
+    ${
+      host.confirmText
+        ? html`<label class="entry"
+            ><span
+              >${typeBefore}<bdi><strong>${host.confirmText}</strong></bdi
+              >${typeAfter}</span
+            ><input
+              class="field"
+              data-guard="text"
+              autocomplete="off"
+              spellcheck="false"
+              .value=${self.typed}
+              @paste=${(event: Event) => {
+                if (host.preventPaste) event.preventDefault();
+              }}
+              @drop=${(event: Event) => {
+                if (host.preventPaste) event.preventDefault();
+              }}
+              @input=${(event: Event) => {
+                self.typed = (event.target as HTMLInputElement).value;
+                self.requestUpdate();
+              }}
+          /></label>`
+        : nothing
+    }
+    ${
+      host.promptLabel
+        ? html`<label class="entry"
+            ><span>${host.promptLabel}</span
+            ><input
+              class="field"
+              data-guard="prompt"
+              type=${host.promptType === 'text' ? 'text' : 'password'}
+              inputmode=${host.promptType === 'pin' ? 'numeric' : 'text'}
+              autocomplete=${
+                host.promptType === 'password'
+                  ? 'current-password'
+                  : host.promptType === 'pin'
+                    ? 'one-time-code'
+                    : 'off'
+              }
+              .value=${host.value}
+              @input=${(event: Event) => {
+                const input = event.target as HTMLInputElement;
+                if (host.promptType === 'pin')
+                  input.value = input.value.replace(/\D/g, '');
+                host.value = input.value;
+              }}
+          /></label>`
+        : nothing
+    }
+    ${
+      host.requireCheckbox
+        ? html`<label class="check"
+            ><input
+              type="checkbox"
+              data-guard="ack"
+              .checked=${self.ticked}
+              @change=${(event: Event) => {
+                self.ticked = (event.target as HTMLInputElement).checked;
+                self.requestUpdate();
+              }}
+            />${host.requireCheckbox}</label
+          >`
+        : nothing
+    }
+    ${
+      host.rememberLabel
+        ? html`<label class="check"
+            ><input
+              type="checkbox"
+              data-guard="remember"
+              .checked=${self.remember}
+              @change=${(event: Event) => {
+                self.remember = (event.target as HTMLInputElement).checked;
+              }}
+            />${host.rememberLabel}</label
+          >`
+        : nothing
+    }
+  `;
+}

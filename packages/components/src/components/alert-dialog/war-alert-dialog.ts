@@ -5,11 +5,13 @@ import { WarElement } from '../../base/war-element.js';
 import '../modal/war-modal.js';
 import type { WarModal, WarModalReason } from '../modal/war-modal.js';
 import {
-  warAlertDialogCount,
   warAlertDialogLabels,
   type WarAlertDialogLabels,
 } from './alert-dialog-i18n.js';
-import { alertDialogStyles } from './alert-dialog-styles.js';
+import { alertDialogCoreStyles } from './alert-dialog-core-styles.js';
+import type * as Coordination from './features/coordination.js';
+import type * as Motion from './features/motion.js';
+import type * as Timers from './features/timers.js';
 
 export type WarAlertDialogReason =
   | 'confirm'
@@ -55,6 +57,9 @@ const icons = {
   warning: '⚠',
   danger: '✖',
 };
+
+const emptyStrings: string[] = [];
+const emptySteps: WarAlertDialogStep[] = [];
 
 let defaults: Partial<WarAlertDialog> = {};
 
@@ -193,7 +198,52 @@ export class WarAlertDialog extends WarElement {
     step: { type: Number },
     crossTabKey: { type: String, attribute: 'cross-tab-key' },
   };
-  static override styles = [WarElement.styles, alertDialogStyles];
+  static override styles = [WarElement.styles, alertDialogCoreStyles];
+
+  /** Loaded when one of their properties is set; `alert-dialog/full` loads all. */
+  static override features = {
+    guards: {
+      props: [
+        'confirmText',
+        'preventPaste',
+        'requireCheckbox',
+        'promptLabel',
+        'promptType',
+        'value',
+        'checklist',
+        'rememberLabel',
+        'rememberKey',
+        'storage',
+      ],
+      load: () => import('./features/guards.js'),
+    },
+    details: {
+      props: ['callout', 'items', 'errorCode', 'details'],
+      load: () => import('./features/details.js'),
+    },
+    timers: {
+      props: [
+        'confirmDelay',
+        'holdMs',
+        'undoMs',
+        'sessionSeconds',
+        'cooldownMs',
+      ],
+      load: () => import('./features/timers.js'),
+    },
+    motion: {
+      props: ['animationDuration', 'motionPreset'],
+      load: () => import('./features/motion.js'),
+    },
+    coordination: {
+      props: ['steps', 'step', 'guardUnload', 'crossTabKey'],
+      load: () => import('./features/coordination.js'),
+    },
+    surfaces: {
+      props: ['surface', 'density', 'headerStyle', 'elevated', 'buttonOrder'],
+      load: () => import('./features/surfaces.js'),
+    },
+  };
 
   declare open: boolean;
   declare defaultOpen: boolean;
@@ -360,7 +410,7 @@ export class WarAlertDialog extends WarElement {
       size: 'sm',
       dividers: false,
       callout: '',
-      items: [],
+      items: emptyStrings,
       placement: 'center',
       errorCode: '',
       details: '',
@@ -377,7 +427,7 @@ export class WarAlertDialog extends WarElement {
       promptLabel: '',
       promptType: 'text',
       value: '',
-      checklist: [],
+      checklist: emptyStrings,
       rememberLabel: '',
       rememberKey: '',
       holdMs: 0,
@@ -398,7 +448,7 @@ export class WarAlertDialog extends WarElement {
       guardUnload: false,
       cooldownMs: 0,
       animationDuration: 0,
-      steps: [],
+      steps: emptySteps,
       step: 0,
       crossTabKey: '',
       ...defaults,
@@ -539,36 +589,7 @@ export class WarAlertDialog extends WarElement {
 
   /** Animates only opacity and transform, from the current state. */
   private async animateDialog(entering: boolean): Promise<void> {
-    const dialog = this.modal?.shadowRoot?.querySelector('dialog');
-    const duration = this.motion;
-    if (!dialog || !duration || typeof dialog.animate !== 'function') return;
-    const hidden = {
-      opacity: '0',
-      transform: {
-        scale: 'scale(0.9)',
-        fade: 'none',
-        'slide-up': 'translateY(2rem)',
-        none: 'none',
-      }[this.motionPreset],
-    };
-    const shown = { opacity: '1', transform: 'none' };
-    let from = entering ? hidden : shown;
-    if (this.animation?.playState === 'running') {
-      const now = getComputedStyle(dialog);
-      from = { opacity: now.opacity, transform: now.transform };
-    }
-    this.animation?.cancel();
-    const animation = dialog.animate([from, entering ? shown : hidden], {
-      duration,
-      easing: 'ease-out',
-      fill: entering ? 'none' : 'forwards',
-    });
-    this.animation = animation;
-    // A paused or throttled timeline must never keep the dialog open.
-    await Promise.race([
-      animation.finished.catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, duration + 100)),
-    ]);
+    await this.feature<typeof Motion>('motion')?.animateDialog(this, entering);
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -601,11 +622,32 @@ export class WarAlertDialog extends WarElement {
     return this.renderRoot.querySelector<WarModal>('war-modal');
   }
 
-  protected override updated(): void {
-    if (this.open === this.shown) return;
-    this.shown = this.open;
-    if (this.open) void this.entered();
-    else this.left();
+  protected override updated(changed: PropertyValues): void {
+    if (this.open !== this.shown) {
+      this.shown = this.open;
+      if (this.open) void this.entered();
+      else this.left();
+      return;
+    }
+    if (!this.open || !this.shown) return;
+    const timers = this.feature<typeof Timers>('timers');
+    if (
+      changed.has('confirmDelay') &&
+      this.confirmDelay > 0 &&
+      !this.timers.has('delay')
+    )
+      timers?.startDelay(this);
+    if (
+      changed.has('sessionSeconds') &&
+      this.sessionSeconds > 0 &&
+      !this.timers.has('session')
+    )
+      timers?.startSession(this);
+    if (
+      (changed.has('guardUnload') || changed.has('crossTabKey')) &&
+      (this.guardUnload || (this.crossTabKey && !this.channel))
+    )
+      this.feature<typeof Coordination>('coordination')?.attach(this);
   }
 
   /** Development warnings; silent unless `setDevMode(true)` was called. */
@@ -621,27 +663,10 @@ export class WarAlertDialog extends WarElement {
 
   private async entered(): Promise<void> {
     this.diagnose();
-    this.waitingDelay = this.testMode ? 0 : this.confirmDelay;
-    if (this.waitingDelay)
-      this.later(
-        'delay',
-        () => {
-          this.waitingDelay = 0;
-          this.requestUpdate();
-        },
-        this.waitingDelay,
-      );
-    this.sessionLeft = this.sessionSeconds;
-    if (this.sessionLeft) this.tick();
-    if (this.guardUnload)
-      this.ownerDocument.defaultView?.addEventListener(
-        'beforeunload',
-        this.onUnload,
-      );
-    if (this.crossTabKey && typeof BroadcastChannel === 'function') {
-      this.channel = new BroadcastChannel(`war-alert:${this.crossTabKey}`);
-      this.channel.onmessage = () => this.request('remote');
-    }
+    const timers = this.feature<typeof Timers>('timers');
+    timers?.startDelay(this);
+    timers?.startSession(this);
+    this.feature<typeof Coordination>('coordination')?.attach(this);
     await this.modal?.updateComplete;
     if (!this.open) return;
     void this.animateDialog(true);
@@ -651,28 +676,11 @@ export class WarAlertDialog extends WarElement {
     this.emit('after-open', {});
   }
 
-  private tick(): void {
-    this.later(
-      'session',
-      () => {
-        this.sessionLeft--;
-        this.requestUpdate();
-        if (this.sessionLeft > 0) this.tick();
-        else this.request('timeout');
-      },
-      1000,
-    );
-    this.requestUpdate();
-  }
-
   private left(): void {
     const result = this.result(this.reason);
     this.release();
     this.loading = false;
-    if (this.cooldownMs) {
-      this.cooling = true;
-      this.later('cooldown', () => (this.cooling = false), this.cooldownMs);
-    }
+    this.feature<typeof Timers>('timers')?.startCooldown(this);
     const waiting = this.waiting.splice(0);
     const closed = () => {
       this.emit('after-close', {});
@@ -813,26 +821,7 @@ export class WarAlertDialog extends WarElement {
       )?.requestSubmit();
     this.emit('after-confirm', result);
     await this.afterConfirmAction?.(result);
-    if (this.undoMs) {
-      this.undoPending = true;
-      this.requestUpdate();
-      this.later(
-        'undo',
-        () => {
-          this.undoPending = false;
-          this.requestUpdate();
-          this.emit('commit', result);
-        },
-        this.undoMs,
-      );
-    }
-  }
-
-  private undo(): void {
-    clearTimeout(this.timers.get('undo'));
-    this.undoPending = false;
-    this.requestUpdate();
-    this.emit('undo', {});
+    this.feature<typeof Timers>('timers')?.startUndo(this, result);
   }
 
   private async secondary(): Promise<void> {
@@ -843,24 +832,11 @@ export class WarAlertDialog extends WarElement {
   }
 
   private startHold(): void {
-    if (!this.holdMs || this.holding || this.blocked) return;
-    this.holding = true;
-    this.requestUpdate();
-    this.later(
-      'hold',
-      () => {
-        this.endHold();
-        void this.confirm();
-      },
-      this.holdMs,
-    );
+    this.feature<typeof Timers>('timers')?.startHold(this);
   }
 
   private endHold(): void {
-    clearTimeout(this.timers.get('hold'));
-    if (!this.holding) return;
-    this.holding = false;
-    this.requestUpdate();
+    this.feature<typeof Timers>('timers')?.endHold(this);
   }
 
   private readonly onKey = (event: KeyboardEvent): void => {
@@ -924,121 +900,6 @@ export class WarAlertDialog extends WarElement {
     return html`${before}<bdi>${this.subject}</bdi>${after.join('{subject}')}`;
   }
 
-  private renderGuards(text: WarAlertDialogLabels) {
-    const [typeBefore, typeAfter] = text.type.split('{text}');
-    return html`
-      ${
-        this.checklist.length
-          ? html`<fieldset class="checklist">
-              <legend>
-                ${warAlertDialogCount(
-                  this.language,
-                  this.result('api').selected.length,
-                  text.item,
-                  text.items,
-                )}
-              </legend>
-              ${this.checklist.map(
-                (entry) =>
-                  html`<label class="check"
-                    ><input
-                      type="checkbox"
-                      .checked=${!this.excluded.has(entry)}
-                      @change=${(event: Event) => {
-                        if ((event.target as HTMLInputElement).checked)
-                          this.excluded.delete(entry);
-                        else this.excluded.add(entry);
-                        this.requestUpdate();
-                      }}
-                    /><bdi>${entry}</bdi></label
-                  >`,
-              )}
-            </fieldset>`
-          : nothing
-      }
-      ${
-        this.confirmText
-          ? html`<label class="entry"
-              ><span
-                >${typeBefore}<bdi><strong>${this.confirmText}</strong></bdi
-                >${typeAfter}</span
-              ><input
-                class="field"
-                data-guard="text"
-                autocomplete="off"
-                spellcheck="false"
-                .value=${this.typed}
-                @paste=${(event: Event) => {
-                  if (this.preventPaste) event.preventDefault();
-                }}
-                @drop=${(event: Event) => {
-                  if (this.preventPaste) event.preventDefault();
-                }}
-                @input=${(event: Event) => {
-                  this.typed = (event.target as HTMLInputElement).value;
-                  this.requestUpdate();
-                }}
-            /></label>`
-          : nothing
-      }
-      ${
-        this.promptLabel
-          ? html`<label class="entry"
-              ><span>${this.promptLabel}</span
-              ><input
-                class="field"
-                data-guard="prompt"
-                type=${this.promptType === 'text' ? 'text' : 'password'}
-                inputmode=${this.promptType === 'pin' ? 'numeric' : 'text'}
-                autocomplete=${
-                  this.promptType === 'password'
-                    ? 'current-password'
-                    : this.promptType === 'pin'
-                      ? 'one-time-code'
-                      : 'off'
-                }
-                .value=${this.value}
-                @input=${(event: Event) => {
-                  const input = event.target as HTMLInputElement;
-                  if (this.promptType === 'pin')
-                    input.value = input.value.replace(/\D/g, '');
-                  this.value = input.value;
-                }}
-            /></label>`
-          : nothing
-      }
-      ${
-        this.requireCheckbox
-          ? html`<label class="check"
-              ><input
-                type="checkbox"
-                data-guard="ack"
-                .checked=${this.ticked}
-                @change=${(event: Event) => {
-                  this.ticked = (event.target as HTMLInputElement).checked;
-                  this.requestUpdate();
-                }}
-              />${this.requireCheckbox}</label
-            >`
-          : nothing
-      }
-      ${
-        this.rememberLabel
-          ? html`<label class="check"
-              ><input
-                type="checkbox"
-                data-guard="remember"
-                .checked=${this.remember}
-                @change=${(event: Event) => {
-                  this.remember = (event.target as HTMLInputElement).checked;
-                }}
-              />${this.rememberLabel}</label
-            >`
-          : nothing
-      }
-    `;
-  }
-
   private renderActions(text: WarAlertDialogLabels) {
     const last = this.step >= this.steps.length - 1;
     return html`<div
@@ -1051,19 +912,7 @@ export class WarAlertDialog extends WarElement {
       ${
         this.slotted('footer')
           ? html`<slot name="footer"></slot>`
-          : html`${
-                this.step > 0
-                  ? html`<button
-                      type="button"
-                      part="back"
-                      @click=${() => {
-                        this.step--;
-                      }}
-                    >
-                      ${text.back}
-                    </button>`
-                  : nothing
-              }
+          : html`${this.renderFeature('coordination', text)}
               <button
                 type="button"
                 part="cancel"
@@ -1215,53 +1064,11 @@ export class WarAlertDialog extends WarElement {
       <div class="description" part="description">
         <slot name="description">${this.renderDescription(description)}</slot>
       </div>
-      ${
-        this.callout
-          ? html`<p class="callout" part="callout" role="note">
-              ${this.callout}
-            </p>`
-          : nothing
-      }
-      ${
-        this.items.length
-          ? html`<details class="items">
-              <summary>
-                ${warAlertDialogCount(
-                  this.language,
-                  this.items.length,
-                  text.item,
-                  text.items,
-                )}
-              </summary>
-              <ul>
-                ${this.items.map((item) => html`<li><bdi>${item}</bdi></li>`)}
-              </ul>
-            </details>`
-          : nothing
-      }
+      ${this.renderFeature('details', 'top', text)}
       <slot></slot>
-      ${this.renderGuards(text)}
-      ${
-        this.errorCode || this.details
-          ? html`<details class="technical">
-              <summary>${text.details}</summary>
-              ${this.errorCode ? html`<code>${this.errorCode}</code>` : nothing}
-              <pre>${this.details}</pre>
-            </details>`
-          : nothing
-      }
-      ${
-        this.sessionSeconds
-          ? html`<p class="session" role="timer">
-              ${warAlertDialogCount(
-                this.language,
-                this.sessionLeft,
-                text.seconds,
-                text.seconds,
-              )}
-            </p>`
-          : nothing
-      }
+      ${this.renderFeature('guards', text)}
+      ${this.renderFeature('details', 'technical', text)}
+      ${this.renderFeature('timers', 'session', text)}
       ${
         this.progressValue >= 0
           ? html`<progress
@@ -1280,16 +1087,10 @@ export class WarAlertDialog extends WarElement {
   }
 
   override render() {
-    return html`${this.mounted ? this.renderModal() : nothing}${
-      this.undoPending
-        ? html`<div class="undo" part="undo" role="status">
-            <span>${this.text().done}</span>
-            <button type="button" @click=${() => this.undo()}>
-              ${this.text().undo}
-            </button>
-          </div>`
-        : nothing
-    }`;
+    return html`${this.mounted ? this.renderModal() : nothing}${this.renderFeature(
+      'timers',
+      'undo',
+    )}`;
   }
 }
 

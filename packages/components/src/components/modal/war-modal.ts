@@ -8,7 +8,6 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import { modalCoreStyles } from './modal-core-styles.js';
 import type * as Actions from './features/actions.js';
-import type * as Countdown from './features/countdown.js';
 import type * as Frame from './features/frame.js';
 import type * as Guards from './features/guards.js';
 import type * as I18n from './features/i18n.js';
@@ -830,7 +829,9 @@ export class WarModal extends WarElement {
 
   /** Adds time to a running auto-close countdown. */
   extend(milliseconds = this.autoClose): void {
-    this.feature<typeof Countdown>('countdown')?.extend(this, milliseconds);
+    if (!this.ticking) return;
+    this.left += milliseconds;
+    this.requestUpdate();
   }
 
   /** Restores the original position and size. */
@@ -1020,8 +1021,6 @@ export class WarModal extends WarElement {
         (this.route || this.closeOnBack)
       )
         this.feature<typeof Route>('route')?.enterRoute(this);
-      if (changed.has('autoClose') && !this.ticking && this.autoClose > 0)
-        this.feature<typeof Countdown>('countdown')?.startTimer(this);
       if (changed.has('loader') && this.loader && !this.loaded)
         void this.feature<typeof Actions>('actions')?.load(this);
       if (
@@ -1075,7 +1074,7 @@ export class WarModal extends WarElement {
     this.emit('after-open', {});
     // Notices never steal focus.
     if (this.mode !== 'dialog') {
-      this.feature<typeof Countdown>('countdown')?.startTimer(this);
+      this.startTimer();
       return;
     }
     const stops = this.stops();
@@ -1090,7 +1089,7 @@ export class WarModal extends WarElement {
     target.focus();
     if (this.shownModal && !this.noTrap) this.trap.activate();
     // Started after the initial focus so that it does not pause the countdown.
-    this.feature<typeof Countdown>('countdown')?.startTimer(this);
+    this.startTimer();
   }
 
   private lockPage(): () => void {
@@ -1117,7 +1116,7 @@ export class WarModal extends WarElement {
     this.trap.deactivate();
     this.unlock();
     this.unlock = undefined;
-    this.feature<typeof Countdown>('countdown')?.stopTimer(this);
+    this.stopTimer();
     this.observer?.disconnect();
     this.observer = undefined;
     const dialog = this.dialog;
@@ -1166,8 +1165,34 @@ export class WarModal extends WarElement {
     this.feature<typeof Layout>('layout')?.onViewport(this, update);
   };
 
+  private startTimer(): void {
+    this.stopTimer();
+    if (this.autoClose <= 0) return;
+    this.left = this.autoClose;
+    this.ticking = setInterval(() => {
+      if (
+        this.held ||
+        this.paused ||
+        this.ownerDocument.visibilityState === 'hidden'
+      )
+        return;
+      this.left -= 250;
+      if (this.left <= 0) {
+        this.stopTimer();
+        this.dismiss('timeout');
+      } else this.requestUpdate();
+    }, 250);
+    this.requestUpdate();
+  }
+
+  private stopTimer(): void {
+    clearInterval(this.ticking);
+    this.ticking = undefined;
+    this.held = false;
+  }
+
   private hold(value: boolean): void {
-    this.feature<typeof Countdown>('countdown')?.hold(this, value);
+    if (!this.noPauseOnHover) this.held = value;
   }
 
   /** Draws attention to the open dialog with motion and a text cue. */
