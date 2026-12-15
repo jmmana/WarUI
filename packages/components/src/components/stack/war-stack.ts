@@ -70,7 +70,6 @@ const DEFAULT_GAP = 'md';
 const ROLES = ['group', 'list', 'region'] as const;
 const FOCUSABLE =
   'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable="true"]';
-const TEXT_ENTRY = 'input,textarea,select,[contenteditable="true"]';
 
 const trueByDefault = {
   fromAttribute: (value: string | null): boolean =>
@@ -79,6 +78,7 @@ const trueByDefault = {
 };
 const DEFAULT_DENSITY: WarStackDensity = 'comfortable';
 
+type Roving = typeof import('./features/roving-focus.js');
 type ResolvedTheme = Exclude<WarStackTheme, 'auto'>;
 type ThemeColors = Record<string, string>;
 const themeColors = (name: ResolvedTheme): ThemeColors => themes[name];
@@ -258,6 +258,14 @@ const flag = {
  * @cssprop --war-stack-divider-color - Colour of the dividers (default `currentColor`).
  */
 export class WarStack extends WarElement {
+  /** Loaded when `rovingFocus` is set; `stack/full` loads all. */
+  static override features = {
+    roving: {
+      props: ['rovingFocus'],
+      load: () => import('./features/roving-focus.js'),
+    },
+  };
+
   static override properties = {
     axis: { reflect: true },
     gap: { reflect: true },
@@ -1282,45 +1290,7 @@ export class WarStack extends WarElement {
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
-    if (!this.rovingFocus || event.defaultPrevented) return;
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const target = event.target as Element | null;
-    if (!target?.closest || target.closest('war-stack') !== this) return;
-    if (target.closest(TEXT_ENTRY)) return;
-    const items = Array.from(
-      this.querySelectorAll<HTMLElement>(FOCUSABLE),
-    ).filter(
-      (item) =>
-        !item.matches(':disabled') &&
-        !item.closest('[hidden],[data-war-empty],[inert]') &&
-        item.closest('war-stack') === this,
-    );
-    const current = items.findIndex(
-      (item) => item === target || item.contains(target),
-    );
-    if (current < 0) return;
-    const axis = this.getAxis();
-    const reversed = axis.endsWith('reverse');
-    let forward: string;
-    let back: string;
-    if (axis.startsWith('row')) {
-      // Arrows follow the visual direction: the flow flips in rtl and on reverse axes.
-      const leftward = (this.resolvedDirection === 'rtl') !== reversed;
-      forward = leftward ? 'ArrowLeft' : 'ArrowRight';
-      back = leftward ? 'ArrowRight' : 'ArrowLeft';
-    } else {
-      forward = reversed ? 'ArrowUp' : 'ArrowDown';
-      back = reversed ? 'ArrowDown' : 'ArrowUp';
-    }
-    let next: number;
-    if (event.key === forward) next = (current + 1) % items.length;
-    else if (event.key === back)
-      next = (current - 1 + items.length) % items.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = items.length - 1;
-    else return;
-    event.preventDefault();
-    items[next]?.focus();
+    this.feature<Roving>('roving')?.handleKeydown(this, event);
   };
 
   /** Resolved axis after the responsive map and the fallback to `column`. Maps to the issue's `getDirection()`. */
