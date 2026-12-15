@@ -21,19 +21,19 @@ import {
   type WarAppearance,
   type WarTone,
 } from '../../base/variants.js';
+import { featureModule, provideFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
+import type * as Color from './features/color.js';
 import {
   BUILTIN_BUTTON_INTENTS,
   closestOption,
-  deriveIntentPalette,
-  evaluateGradientContrast,
   getRegisteredIntent,
   intentRegistryChanges,
   parseButtonColor,
   registerIntent,
   type ButtonContrastMode,
   type WarButtonContrastWarning,
-} from './button-colors.js';
+} from './button-colors-base.js';
 import {
   resolveButtonProviderConfig,
   watchButtonConfig,
@@ -355,7 +355,46 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @cssprop --war-button-label-text-overflow - Text overflow of the label (for example `ellipsis`).
  * @cssprop --war-button-label-white-space - White space of the label (for example `nowrap`).
  */
+/** Set once the colour feature was requested by a registered intent. */
+let colorRequested = false;
+
 export class WarButton extends WarElement {
+  /** Loaded when one of their properties is set; `button/full` loads all. */
+  static override features = {
+    color: {
+      props: [
+        'customColor',
+        'labelColor',
+        'contrastMode',
+        'gradientFrom',
+        'gradientTo',
+        'gradientAngle',
+      ],
+      load: () => import('./features/color.js'),
+    },
+    dashed: { props: ['dashed'], load: () => import('./features/dashed.js') },
+    cta: {
+      props: ['cta', 'attention'],
+      load: () => import('./features/cta.js'),
+    },
+    pressed: {
+      props: ['pressed'],
+      load: () => import('./features/pressed.js'),
+    },
+    tooltip: {
+      props: ['truncateTooltip'],
+      load: () => import('./features/tooltip.js'),
+    },
+  };
+
+  /** A registered intent needs the palette although no colour property is set. */
+  private needColor(): void {
+    if (colorRequested || featureModule(this, 'color')) return;
+    colorRequested = true;
+    const feature = WarButton.features.color;
+    void feature.load().then((module) => provideFeature(feature, module));
+  }
+
   static readonly formAssociated = true;
   static development = false;
 
@@ -872,13 +911,17 @@ export class WarButton extends WarElement {
     if (!name || !this.iconLoader || hasButtonIcon(name)) return;
     if (this.iconRequests.has(name)) return;
     this.iconRequests.add(name);
-    this.iconLoader(name).then(
-      (path) => {
-        registerButtonIcons({ [name]: path });
-        this.requestUpdate();
-      },
-      (error: unknown) => this.emit('icon-error', { name, error }),
-    );
+    // Asked after the pending frame: `updateComplete` of a component with
+    // features takes a few more microtasks than a plain element.
+    setTimeout(() => {
+      this.iconLoader?.(name).then(
+        (path) => {
+          registerButtonIcons({ [name]: path });
+          this.requestUpdate();
+        },
+        (error: unknown) => this.emit('icon-error', { name, error }),
+      );
+    }, 0);
   }
   declare iconPressed: string | undefined;
   declare descriptionPlacement: 'below' | 'hidden' | undefined;
@@ -3343,88 +3386,25 @@ export class WarButton extends WarElement {
     if (gap.value && !gap.isNegative)
       customStyles['--war-button-gap'] = gap.value;
 
-    const registeredColor = getRegisteredIntent(intent);
-    const activeCustomColor =
-      intent === 'custom' ? this.customColor : registeredColor;
-    const isCustomIntent = Boolean(
-      activeCustomColor && parseButtonColor(activeCustomColor),
+    const colors = this.feature<typeof Color>('color')?.derive(
+      {
+        dark: this.effectiveDark,
+        customColor: this.customColor,
+        labelColor: this.labelColor,
+        contrastMode: this.contrastMode,
+        gradientFrom: this.gradientFrom,
+        gradientTo: this.gradientTo,
+        gradientAngle: this.gradientAngle,
+        warn: (warning, mode) => this.emitContrastWarning(warning, mode),
+      },
+      intent,
+      variant,
+      inverse,
+      customStyles,
     );
-
-    const contrastMode = this.contrastMode ?? 'auto';
-    const palette =
-      isCustomIntent && activeCustomColor
-        ? deriveIntentPalette(activeCustomColor, {
-            dark: this.effectiveDark,
-            inverse,
-            labelColor: this.labelColor,
-            contrastMode,
-            variant,
-            intent,
-          })
-        : undefined;
-
-    if (palette) {
-      customStyles['--_custom-base'] = palette.base;
-      customStyles['--_custom-on'] = palette.onBase;
-      customStyles['--_custom-soft-bg'] = palette.softBg;
-      customStyles['--_custom-soft-fg'] = palette.softFg;
-      customStyles['--_custom-border'] = palette.border;
-      customStyles['--_custom-grad-from'] = palette.gradientFrom;
-      customStyles['--_custom-grad-to'] = palette.gradientTo;
-      if (palette.contrastWarning && variant !== 'gradient') {
-        this.emitContrastWarning(palette.contrastWarning, contrastMode);
-      }
-    }
-
-    let isGradientFlat = false;
-    if (variant === 'gradient') {
-      customStyles['--war-button-gradient-angle'] = `${this.gradientAngle}deg`;
-      const validFrom = parseButtonColor(this.gradientFrom)
-        ? this.gradientFrom!.trim()
-        : undefined;
-      const validTo = parseButtonColor(this.gradientTo)
-        ? this.gradientTo!.trim()
-        : undefined;
-      if (validFrom) customStyles['--war-button-gradient-from'] = validFrom;
-      if (validTo) customStyles['--war-button-gradient-to'] = validTo;
-
-      const evalFrom = validFrom ?? palette?.gradientFrom;
-      const evalTo = validTo ?? palette?.gradientTo;
-      if (evalFrom && evalTo) {
-        isGradientFlat = evalFrom.toLowerCase() === evalTo.toLowerCase();
-        const gradCheck = evaluateGradientContrast(evalFrom, evalTo, {
-          dark: this.effectiveDark,
-          inverse,
-          labelColor: this.labelColor,
-          contrastMode,
-          intent,
-        });
-        if (gradCheck) {
-          customStyles['--_custom-grad-fg'] = gradCheck.labelHex;
-          if (gradCheck.warning) {
-            this.emitContrastWarning(gradCheck.warning, contrastMode);
-          }
-        }
-      } else if (validFrom && !validTo && palette) {
-        const gradCheck = evaluateGradientContrast(
-          validFrom,
-          palette.gradientTo,
-          {
-            dark: this.effectiveDark,
-            inverse,
-            labelColor: this.labelColor,
-            contrastMode,
-            intent,
-          },
-        );
-        if (gradCheck) {
-          customStyles['--_custom-grad-fg'] = gradCheck.labelHex;
-          if (gradCheck.warning) {
-            this.emitContrastWarning(gradCheck.warning, contrastMode);
-          }
-        }
-      }
-    }
+    const isCustomIntent = colors?.isCustomIntent ?? false;
+    const isGradientFlat = colors?.isGradientFlat ?? false;
+    if (getRegisteredIntent(intent) !== undefined) this.needColor();
 
     const stateIcon =
       this.iconStates?.[
