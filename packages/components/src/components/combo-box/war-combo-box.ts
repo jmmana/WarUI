@@ -235,6 +235,19 @@ const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
  * @csspart option - One option.
  */
 export class WarComboBox extends WarAutocomplete {
+  /** Loaded when `popupType` is set; `full` loads all. */
+  static override features = {
+    ...WarAutocomplete.features,
+    tree: {
+      props: ['popupType'],
+      load: () => import('./features/tree.js'),
+    },
+    grid: {
+      props: ['popupType', 'columns'],
+      load: () => import('./features/grid.js'),
+    },
+  };
+
   static override properties = {
     ...WarAutocomplete.properties,
     defaultValue: { attribute: 'default-value' },
@@ -1614,61 +1627,7 @@ export class WarComboBox extends WarAutocomplete {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const query = this.typed ? this.inputValue.trim().toLowerCase() : '';
-    return results.map((option) => {
-      const row = this.treeByOption.get(option.id);
-      if (!row) return nothing;
-      const siblings = row.node.parent?.children ?? this.tree?.nodes ?? [];
-      const isActive = active?.id === option.id;
-      const state = this.multiple ? this.checkState(row) : 'none';
-      const label = row.node.label;
-      const at = query ? label.toLowerCase().indexOf(query) : -1;
-      return html`<div
-        part=${`option${isActive ? ' option-active' : ''}${row.matched ? ' option-matched' : ''}`}
-        role="treeitem"
-        id=${this.optionDomId(option)}
-        aria-level=${row.depth + 1}
-        aria-setsize=${siblings.length}
-        aria-posinset=${siblings.indexOf(row.node) + 1}
-        aria-expanded=${row.hasChildren ? String(row.expanded) : nothing}
-        aria-selected=${this.multiple ? nothing : String(this.isSelected(option))}
-        aria-checked=${this.multiple && this.checkboxes ? (state === 'some' ? 'mixed' : String(state === 'all')) : nothing}
-        aria-disabled=${option.disabled ? 'true' : nothing}
-        style=${styleMap({
-          paddingInlineStart: `${row.depth * this.indentSize}px`,
-        })}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() => this.choose(option)}
-        @mousemove=${() => {
-          if (!isActive && !option.disabled) {
-            this.tracker.setActiveIndex(results.indexOf(option));
-            this.requestUpdate();
-          }
-        }}
-      >
-        <span
-          part="tree-toggle"
-          aria-hidden="true"
-          @click=${(e: Event) => {
-            e.stopPropagation();
-            if (row.hasChildren) this.toggleNode(row);
-          }}
-          >${row.hasChildren ? (row.loading ? '…' : row.expanded ? '▾' : '▸') : ''}</span
-        >${
-          this.multiple && this.checkboxes
-            ? html`<span part="checkbox" aria-hidden="true"
-                >${state === 'all' ? '☑' : state === 'some' ? '▣' : '☐'}</span
-              >`
-            : nothing
-        }${
-          at >= 0
-            ? html`${label.slice(0, at)}<mark part="match"
-                  >${label.slice(at, at + query.length)}</mark
-                >${label.slice(at + query.length)}`
-            : label
-        }
-      </div>`;
-    });
+    return this.renderFeature('tree', results, active);
   }
 
   private cellCount(): number {
@@ -1690,43 +1649,7 @@ export class WarComboBox extends WarAutocomplete {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const columns = this.columns ?? [];
-    return results.map((option) => {
-      const isActive = active?.id === option.id;
-      const rowId = this.optionDomId(option);
-      return html`<div
-        part=${isActive ? 'option option-active' : 'option'}
-        role="row"
-        id=${rowId}
-        aria-selected=${String(this.isSelected(option))}
-        aria-disabled=${option.disabled ? 'true' : nothing}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @mousemove=${() => {
-          if (!isActive && !option.disabled) {
-            this.tracker.setActiveIndex(results.indexOf(option));
-            this.requestUpdate();
-          }
-        }}
-      >
-        ${columns.map(
-          (c, i) =>
-            html`<span
-              part=${isActive && i === this.activeCell ? 'cell cell-active' : 'cell'}
-              role="gridcell"
-              id="${rowId}-c${i}"
-              @click=${() => {
-                this.activeCell = i;
-                if (c.action) this.activateCell(option, c);
-                else this.choose(option);
-              }}
-              >${
-                this.renderCell?.(option.item, c) ??
-                (c.action ? c.header : text(field(option.item, c.field) ?? ''))
-              }</span
-            >`,
-        )}
-      </div>`;
-    });
+    return this.renderFeature('grid', results, active);
   }
 
   private activateCell(
