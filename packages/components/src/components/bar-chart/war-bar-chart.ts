@@ -81,11 +81,8 @@ import {
   type InteractionModeFn,
 } from './bar-chart-modes.js';
 import { exportCsvLarge } from './bar-chart-bigexport.js';
-import { buildPdf, rasterise, type WarBarChartPdf } from './bar-chart-pdf.js';
+import type { WarBarChartPdf } from './bar-chart-pdf.js';
 import {
-  autoRows,
-  pageCaption,
-  pageRanges,
   printDocument,
   printHtml,
   printPages,
@@ -1943,57 +1940,8 @@ export class WarBarChart extends WarElement {
   }
   /** One SVG per printed page, all on the value scale of the whole chart. */
   async getPrintPages(): Promise<{ svg: string; caption: string }[]> {
-    const options = this.print ?? {};
-    const rows = this.exportRows();
-    const perPage = options.paginate
-      ? options.rowsPerPage === undefined || options.rowsPerPage === 'auto'
-        ? autoRows(720, this.direct === 'horizontal' ? 24 : 12)
-        : options.rowsPerPage
-      : Math.max(1, rows.length);
-    const ranges = pageRanges(rows.length, perPage);
-    const [low, high] = this.domainNow;
-    const data = Array.isArray(this.driller.data) ? this.driller.data : [];
-    const pages: { svg: string; caption: string }[] = [];
-    for (const [i, [from, to]] of ranges.entries()) {
-      const page = document.createElement('war-bar-chart');
-      for (const key of (
-        this.constructor as typeof WarBarChart
-      ).elementProperties.keys()) {
-        const value = (this as unknown as Record<string, unknown>)[String(key)];
-        if (value !== undefined)
-          (page as unknown as Record<string, unknown>)[String(key)] = value;
-      }
-      Object.assign(page, {
-        data:
-          data.length === rows.length
-            ? data.slice(from, to)
-            : rows.slice(from, to).map((r) => r.datum),
-        zoom: undefined,
-        viewport: undefined,
-        toolbar: undefined,
-        animation: false,
-        print: undefined,
-        drilldown: undefined,
-        aggregation: undefined,
-        valueAxis: {
-          ...(this.valueAxis ?? {}),
-          min: low,
-          max: high,
-          nice: false,
-          ...(options.repeatAxes === false && i > 0 ? { hidden: true } : {}),
-        },
-        legend: options.repeatLegend === false && i > 0 ? false : this.legend,
-      });
-      page.style.cssText = 'position:fixed;left:-99999px;top:0';
-      document.body.append(page);
-      await page.updateComplete;
-      pages.push({
-        svg: page.toSVG(),
-        caption: pageCaption(options.pageCaption, i + 1, ranges.length),
-      });
-      page.remove();
-    }
-    return pages;
+    const { getPrintPages } = await import('./features/print-pages.js');
+    return getPrintPages(this);
   }
   /** Arrow key mapping of the bars. */
   declare keyboard: WarBarChartKeyboard | undefined;
@@ -2377,43 +2325,8 @@ export class WarBarChart extends WarElement {
 
   /** The chart as a PDF 1.7 file built in the browser: vector paths and text, or a raster picture. */
   async exportPDF(options: WarBarChartPdf = {}): Promise<Blob> {
-    const pdf: WarBarChartPdf = { ...this.exportOptions?.pdf, ...options };
-    await document.fonts?.ready;
-    const svgText = this.toSVG();
-    const root = new DOMParser().parseFromString(
-      svgText,
-      'image/svg+xml',
-    ).documentElement;
-    const width = Number(root.getAttribute('width'));
-    const height = Number(root.getAttribute('height'));
-    const description =
-      pdf.description ??
-      this.exportOptions?.accessibility?.description ??
-      this.generateDescription();
-    const bytes = buildPdf({
-      svg: pdf.mode === 'raster' ? undefined : root,
-      image:
-        pdf.mode === 'raster'
-          ? await rasterise(
-              svgText,
-              width,
-              height,
-              pdf.scale ?? this.exportOptions?.scale ?? 2,
-            )
-          : undefined,
-      width,
-      height,
-      options: {
-        ...pdf,
-        description,
-        language: pdf.language ?? (this.tongue || 'en'),
-        table: pdf.table,
-      },
-      title: this.exportOptions?.title ?? this.label,
-      date: new Date(),
-      locale: this.tongue || undefined,
-    });
-    return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+    const { exportPdf } = await import('./features/pdf.js');
+    return exportPdf(this, options);
   }
 
   private exports = new Map<string, AbortController>();

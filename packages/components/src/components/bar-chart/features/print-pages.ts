@@ -1,0 +1,57 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment */
+import { autoRows, pageCaption, pageRanges } from '../bar-chart-print.js';
+
+type Host = Record<string, any>;
+export async function getPrintPages(host: Host): Promise<{ svg: string; caption: string }[]> {
+    const options = host.print ?? {};
+    const rows = host.exportRows();
+    const perPage = options.paginate
+      ? options.rowsPerPage === undefined || options.rowsPerPage === 'auto'
+        ? autoRows(720, host.direct === 'horizontal' ? 24 : 12)
+        : options.rowsPerPage
+      : Math.max(1, rows.length);
+    const ranges = pageRanges(rows.length, perPage);
+    const [low, high] = host.domainNow;
+    const data = Array.isArray(host.driller.data) ? host.driller.data : [];
+    const pages: { svg: string; caption: string }[] = [];
+    for (const [i, [from, to]] of ranges.entries()) {
+      const page = document.createElement('war-bar-chart');
+      for (const key of (
+        host.constructor as any
+      ).elementProperties.keys()) {
+        const value = (host as Record<string, unknown>)[String(key)];
+        if (value !== undefined)
+          (page as unknown as Record<string, unknown>)[String(key)] = value;
+      }
+      Object.assign(page, {
+        data:
+          data.length === rows.length
+            ? data.slice(from, to)
+            : rows.slice(from, to).map((r: { datum: unknown }) => r.datum),
+        zoom: undefined,
+        viewport: undefined,
+        toolbar: undefined,
+        animation: false,
+        print: undefined,
+        drilldown: undefined,
+        aggregation: undefined,
+        valueAxis: {
+          ...(host.valueAxis ?? {}),
+          min: low,
+          max: high,
+          nice: false,
+          ...(options.repeatAxes === false && i > 0 ? { hidden: true } : {}),
+        },
+        legend: options.repeatLegend === false && i > 0 ? false : host.legend,
+      });
+      page.style.cssText = 'position:fixed;left:-99999px;top:0';
+      document.body.append(page);
+      await page.updateComplete;
+      pages.push({
+        svg: page.toSVG(),
+        caption: pageCaption(options.pageCaption, i + 1, ranges.length),
+      });
+      page.remove();
+    }
+    return pages;
+}
