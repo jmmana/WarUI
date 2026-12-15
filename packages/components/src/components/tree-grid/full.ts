@@ -2,9 +2,10 @@ import { provideFeatures } from '../../base/features.js';
 import { WarTreeGrid } from './war-tree-grid.js';
 import * as importing from './features/importing.js';
 import * as print from './features/print.js';
+import * as renderers from './features/renderers.js';
 import * as status from './features/status.js';
 import * as toolbar from './features/toolbar.js';
 
-provideFeatures(WarTreeGrid, { importing, print, status, toolbar });
+provideFeatures(WarTreeGrid, { importing, print, renderers, status, toolbar });
 
 export * from './war-tree-grid.js';

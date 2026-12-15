@@ -37,7 +37,7 @@ import type { TreeStatusProps } from './features/status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
 import { TreeAliases, type TreeAliasProps } from './tree-aliases.js';
-import { TreeRenderers, type TreeRendererProps } from './tree-renderers.js';
+import type { TreeRendererProps, TreeRenderers } from './features/renderers.js';
 import { TreeMiddleware } from './tree-middleware.js';
 import { TREE_PARTS, TreeIntl, type TreeIntlProps } from './tree-intl.js';
 import { TreeQueryUi } from './tree-query-ui.js';
@@ -214,6 +214,10 @@ export class WarTreeGrid extends WarElement {
       props: ['printOptions'],
       load: () => import('./features/print.js'),
     },
+    renderers: {
+      props: ['rendererRecycling', 'rendererPoolSize'],
+      load: () => import('./features/renderers.js'),
+    },
     status: {
       props: ['statusBar'],
       load: () => import('./features/status.js'),
@@ -290,7 +294,8 @@ export class WarTreeGrid extends WarElement {
     ...TreePlugins.properties,
     ...TreePlatform.properties,
     ...TreeAliases.properties,
-    ...TreeRenderers.properties,
+    rendererRecycling: { attribute: 'renderer-recycling', type: Boolean },
+    rendererPoolSize: { attribute: 'renderer-pool-size', type: Number },
     ...TreeIo.properties,
     importOptions: { attribute: false },
     ...TreePrint.properties,
@@ -339,7 +344,30 @@ export class WarTreeGrid extends WarElement {
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
   readonly aliases: TreeAliases;
-  readonly renderers: TreeRenderers;
+  private rendererLoad: Promise<void> | undefined;
+  get renderers(): TreeRenderers {
+    return this.feature<typeof import('./features/renderers.js')>('renderers')?.get(this) as TreeRenderers;
+  }
+
+  protected override async getUpdateComplete(): Promise<boolean> {
+    let done = await super.getUpdateComplete();
+    while (this.rendererLoad) {
+      await this.rendererLoad;
+      done = await super.getUpdateComplete();
+    }
+    return done;
+  }
+
+  private ensureRenderers(): void {
+    const hasRenderer = (columns: readonly TreeColumn[] | undefined): boolean =>
+      !!columns?.some((column) => !!column.cellRenderer || hasRenderer(column.children));
+    if (this.renderers || this.rendererLoad || !hasRenderer(this.columns)) return;
+    this.rendererLoad = import('./features/renderers.js').then((module) => {
+      provideFeature(WarTreeGrid.features.renderers, module);
+    }).finally(() => {
+      this.rendererLoad = undefined;
+    });
+  }
   readonly middlewareHost: TreeMiddleware;
   readonly io: TreeIo;
   get importer() {
@@ -403,7 +431,6 @@ export class WarTreeGrid extends WarElement {
     this.pluginHost = new TreePlugins(this);
     this.platform = new TreePlatform(this);
     this.aliases = new TreeAliases(this);
-    this.renderers = new TreeRenderers(this);
     this.middlewareHost = new TreeMiddleware(this);
     this.io = new TreeIo(this);
     this.printer = new TreePrint(this, this.io);
@@ -436,6 +463,7 @@ export class WarTreeGrid extends WarElement {
   protected override willUpdate(changed: PropertyValues): void {
     this.platform.gate();
     const optionChanged = OPTION_KEYS.some((key) => changed.has(key));
+    this.ensureRenderers();
     this.colsUi.sync(changed);
     this.expansion.sync(changed);
     this.query.sync(changed);
@@ -516,7 +544,7 @@ export class WarTreeGrid extends WarElement {
     this.statusUi?.dispose();
     this.pluginHost.dispose();
     this.platform.dispose();
-    this.renderers.dispose();
+    this.renderers?.dispose();
     this.viewState.dispose();
     this.sourceCancelled = true;
     this.unsubscribe?.();
