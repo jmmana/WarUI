@@ -69,6 +69,17 @@ export function noteFeature(
   names.set(name, moved || names.get(name) === true);
 }
 
+/** True when `value` is the declared default; any two empty arrays match. */
+export function isFeatureDefault(value: unknown, declared: unknown): boolean {
+  return (
+    Object.is(value, declared) ||
+    (Array.isArray(declared) &&
+      declared.length === 0 &&
+      Array.isArray(value) &&
+      value.length === 0)
+  );
+}
+
 /**
  * True when a property set on the host needs the feature: its value differs
  * from the declared default. The list form has no declared defaults, so it
@@ -90,7 +101,7 @@ function uses(
           value !== '' &&
           value !== false))
     );
-  return Object.hasOwn(props, name) && !Object.is(value, props[name]);
+  return Object.hasOwn(props, name) && !isFeatureDefault(value, props[name]);
 }
 
 /** Starts loading every feature whose properties differ from their defaults. */

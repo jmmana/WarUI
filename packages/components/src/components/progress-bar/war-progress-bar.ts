@@ -19,7 +19,6 @@ import { registerMessages } from '../../base/messages.js';
 
 registerMessages('progress-bar', 'en', progressBarEnglish);
 
-const none = Object.freeze([]) as never[];
 
 /**
  * Displays known or unknown progress of a task.
@@ -158,7 +157,7 @@ export class WarProgressBar extends WarElement {
     },
     lists: {
       props: {
-        steps: none,
+        steps: [],
         legend: false,
         sortLegend: false,
         textAlternative: false,
@@ -179,9 +178,9 @@ export class WarProgressBar extends WarElement {
     },
     overlays: {
       props: {
-        segments: none,
-        zones: none,
-        markers: none,
+        segments: [],
+        zones: [],
+        markers: [],
         target: null,
         limit: null,
         rangeStart: null,
@@ -369,7 +368,10 @@ export class WarProgressBar extends WarElement {
     this.percentPrecision = 0;
     this.roundMode = 'floor';
     // Shared, so an untouched list is the default the feature loader compares with.
-    this.steps = this.segments = this.zones = this.markers = none;
+    this.steps = [];
+    this.segments = [];
+    this.zones = [];
+    this.markers = [];
     this.currentStep = this.buffer = this.target = this.limit = null;
     this.rangeStart = this.rangeEnd = this.previous = null;
     this.remainingItems = this.formatOptions = this.formatter = null;

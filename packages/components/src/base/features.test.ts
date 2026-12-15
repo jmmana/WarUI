@@ -421,3 +421,46 @@ test('the list form loads when a set turns a value empty', async () => {
   await el.updateComplete;
   expect(load).toHaveBeenCalledOnce();
 });
+
+class ListFixture extends WarElement {
+  static override properties = { list: { attribute: false } };
+  declare list: string[];
+  constructor() {
+    super();
+    this.list = [];
+  }
+  override render() {
+    return html`<span part="core"></span>`;
+  }
+}
+
+function defineList() {
+  const load = vi.fn(() => Promise.resolve({}));
+  const Class = class extends ListFixture {
+    static override features = { items: { props: { list: [] }, load } };
+  };
+  customElements.define(tag(), Class);
+  return { Class, load };
+}
+
+test('an empty array default does not load the feature and stays mutable', async () => {
+  const { Class, load } = defineList();
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.list = [];
+  await el.updateComplete;
+  expect(load).not.toHaveBeenCalled();
+  expect(() => el.list.push('a')).not.toThrow();
+  expect(new Class().list).toEqual([]);
+});
+
+test('a non-empty array loads the feature', async () => {
+  const { Class, load } = defineList();
+  const el = new Class();
+  document.body.append(el);
+  await el.updateComplete;
+  el.list = ['a'];
+  await el.updateComplete;
+  expect(load).toHaveBeenCalledOnce();
+});

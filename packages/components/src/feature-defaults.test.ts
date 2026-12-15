@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { WarFeatures } from './base/features.js';
+import { isFeatureDefault, type WarFeatures } from './base/features.js';
 import * as warui from './index.js';
 
 interface FeatureClass {
@@ -34,7 +34,10 @@ test.each(components)(
         ).toBe(true);
       if (Array.isArray(props)) continue;
       for (const [name, value] of Object.entries(props))
-        expect(el[name], `${feature}: default of ${name}`).toBe(value);
+        expect(
+          isFeatureDefault(el[name], value),
+          `${feature}: default of ${name}`,
+        ).toBe(true);
     }
   },
 );
