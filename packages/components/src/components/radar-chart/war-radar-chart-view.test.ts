@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { clampView, placeLabels } from './radar-math.js';
-import { WarRadarChart } from './war-radar-chart.js';
+import { WarRadarChart } from './full.js';
 
 const many = Array.from({ length: 16 }, (_, i) => `Capability number ${i + 1}`);
 async function mount(props: Partial<WarRadarChart> = {}) {
