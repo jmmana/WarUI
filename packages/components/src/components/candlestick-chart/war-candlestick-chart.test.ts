@@ -92,9 +92,9 @@ describe('war-candlestick-chart', () => {
     element.updateTick(500, 1, Date.parse(data[29]!.time) + 1000);
     await element.updateComplete;
     expect(element.getCandleAt(29)!.c).toBe(500);
-    element.placePoint(Date.parse(data[3]!.time), 100);
-    element.placePoint(Date.parse(data[9]!.time), 120);
-    expect(element.getDrawings()).toHaveLength(1);
+    await element.placePoint(Date.parse(data[3]!.time), 100);
+    await element.placePoint(Date.parse(data[9]!.time), 120);
+    expect(await element.getDrawings()).toHaveLength(1);
   });
   it('fires alerts once', async () => {
     const seen: unknown[] = [];

@@ -102,10 +102,10 @@ const drawTool = (
   expected,
   props: { tool: 'none' },
   setup({ element, button }) {
-    button(`Draw with the ${tool} tool`, () => {
+    button(`Draw with the ${tool} tool`, async () => {
       element.tool = tool;
       for (const [i, price] of points)
-        element.placePoint(Date.parse(daily[i]!.time), price);
+        await element.placePoint(Date.parse(daily[i]!.time), price);
     });
     button('Clear', () => (element.drawings = []));
   },
@@ -544,11 +544,11 @@ const demos: Record<string, ChartDemo> = {
   'A05-F02': {
     expected: 'A horizontal and a vertical line.',
     setup({ element, button }) {
-      button('Add lines', () => {
+      button('Add lines', async () => {
         element.tool = 'hline';
-        element.placePoint(Date.parse(daily[at(30)]!.time), price(at(30)));
+        await element.placePoint(Date.parse(daily[at(30)]!.time), price(at(30)));
         element.tool = 'vline';
-        element.placePoint(Date.parse(daily[at(30)]!.time), price(at(30)));
+        await element.placePoint(Date.parse(daily[at(30)]!.time), price(at(30)));
       });
     },
   },
@@ -604,14 +604,17 @@ const demos: Record<string, ChartDemo> = {
     setup({ element, button, panel }) {
       const out = panel('Saved');
       let saved = '';
-      button('Draw a trend line', () => {
+      button('Draw a trend line', async () => {
         element.tool = 'trend';
-        element.placePoint(Date.parse(daily[at(50)]!.time), price(at(50)));
-        element.placePoint(Date.parse(daily[at(5)]!.time), price(at(5)));
+        await element.placePoint(Date.parse(daily[at(50)]!.time), price(at(50)));
+        await element.placePoint(Date.parse(daily[at(5)]!.time), price(at(5)));
       });
       button(
         'Save',
-        () => (out.textContent = saved = JSON.stringify(element.getDrawings())),
+        async () =>
+          (out.textContent = saved = JSON.stringify(
+            await element.getDrawings(),
+          )),
       );
       button('Clear', () => (element.drawings = []));
       button('Load', () => saved && (element.drawings = JSON.parse(saved)));
@@ -623,14 +626,14 @@ const demos: Record<string, ChartDemo> = {
     from: (v) => ({ magnet: v.magnet }),
     setup({ element, button, panel }) {
       const out = panel('Placed');
-      button('Place a point near a close', () => {
+      button('Place a point near a close', async () => {
         element.tool = 'hline';
-        element.placePoint(
+        await element.placePoint(
           Date.parse(daily[at(20)]!.time),
           price(at(20)) + 0.4,
         );
         out.textContent = String(
-          element.getDrawings().at(-1)?.points[0]?.price,
+          (await element.getDrawings()).at(-1)?.points[0]?.price,
         );
       });
     },
@@ -640,36 +643,40 @@ const demos: Record<string, ChartDemo> = {
     setup({ element, button, panel }) {
       const out = panel('Drawings');
       const read = () =>
-        void element.updateComplete.then(
-          () =>
-            (out.textContent = JSON.stringify(
-              element
-                .getDrawings()
-                .map((d) => ({ id: d.id, locked: d.locked, hidden: d.hidden })),
-            )),
-        );
-      button('Add', () => {
+        void element.updateComplete
+          .then(() => element.getDrawings())
+          .then(
+            (drawings) =>
+              (out.textContent = JSON.stringify(
+                drawings.map((d) => ({
+                  id: d.id,
+                  locked: d.locked,
+                  hidden: d.hidden,
+                })),
+              )),
+          );
+      button('Add', async () => {
         element.tool = 'hline';
-        element.placePoint(
+        await element.placePoint(
           0 + Date.parse(daily[at(20)]!.time),
           price(lastIndex) - 5 * element.drawings.length,
         );
         element.tool = 'none';
         read();
       });
-      button('Lock first', () => {
-        element.updateDrawing(element.drawings[0]!.id, { locked: true });
+      button('Lock first', async () => {
+        await element.updateDrawing(element.drawings[0]!.id, { locked: true });
         read();
       });
-      button('Hide first', () => {
-        element.updateDrawing(element.drawings[0]!.id, {
+      button('Hide first', async () => {
+        await element.updateDrawing(element.drawings[0]!.id, {
           hidden: true,
           locked: false,
         });
         read();
       });
-      button('Delete first', () => {
-        element.removeDrawing(element.drawings[0]!.id);
+      button('Delete first', async () => {
+        await element.removeDrawing(element.drawings[0]!.id);
         read();
       });
     },

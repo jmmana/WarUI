@@ -214,6 +214,25 @@ export function featureModule<T>(host: Host, name: string): T | undefined {
   return (feature && modules.get(feature)) as T | undefined;
 }
 
+/**
+ * Loads a feature by name, on demand, and resolves with its module. Used by
+ * public methods of an optional feature, which are therefore async.
+ */
+export async function loadFeatureModule<T>(host: Host, name: string): Promise<T> {
+  const feature = statics(host).features?.[name];
+  if (!feature) throw new Error(`${host.localName}: unknown feature ${name}`);
+  let run = loading.get(feature);
+  if (!modules.has(feature) && !run) {
+    run = feature
+      .load()
+      .then((module) => provideFeature(feature, module))
+      .finally(() => loading.delete(feature));
+    loading.set(feature, run);
+  }
+  await run;
+  return modules.get(feature) as T;
+}
+
 /** Renders a feature's part, or `nothing` until it has loaded. */
 export function renderFeature(
   host: Host,

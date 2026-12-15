@@ -729,9 +729,9 @@ export class WarWordCloud extends WarChartElement {
     this.seed = seed;
   }
 
-  exportData(format: 'json' | 'csv' = 'json'): string {
+  async exportData(format: 'json' | 'csv' = 'json'): Promise<string> {
     return format === 'csv'
-      ? this.toCSV()
+      ? await this.toCSV()
       : JSON.stringify(
           this.entries.map(({ text, value, category }) => ({
             text,
@@ -744,7 +744,7 @@ export class WarWordCloud extends WarChartElement {
   }
 
   /** The cloud as a standalone SVG document. */
-  exportSvg(): string {
+  exportSvg(): Promise<string> {
     return this.toSVG();
   }
 

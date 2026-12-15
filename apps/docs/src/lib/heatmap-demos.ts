@@ -865,9 +865,8 @@ const demos: Record<string, ChartDemo> = {
       let saved: unknown;
       button(
         'Show CSV',
-        () =>
-          (out.textContent = element
-            .toCSV()
+        async () =>
+          (out.textContent = (await element.toCSV())
             .split('\n')
             .slice(0, 4)
             .join('\n')),

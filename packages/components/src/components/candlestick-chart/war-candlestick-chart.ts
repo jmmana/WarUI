@@ -30,7 +30,6 @@ import {
   type WarCandlestickChartFields,
 } from './candle-data.js';
 import {
-  computeIndicator,
   type WarCandlestickChartIndicator,
   type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
@@ -41,9 +40,7 @@ import {
 } from './candle-modules.js';
 import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import { paintCandles, type CandlePaintItem } from './candle-canvas.js';
-import { sameCandles, updateTail } from './candle-incremental.js';
 import {
-  isTransferable,
   type CandleWorkerReply,
   type CandleWorkerRequest,
 } from './candle-worker-core.js';
@@ -114,15 +111,6 @@ const colorsOf = {
   eastern: ['var(--war-color-danger)', 'var(--war-color-success)'],
   accessible: ['var(--war-color-info)', 'var(--war-color-warning)'],
 } as const;
-const need: Record<string, number> = {
-  trend: 2,
-  fib: 2,
-  zone: 2,
-  measure: 2,
-  hline: 1,
-  vline: 1,
-  note: 1,
-};
 /** The smallest part of a worker the chart relies on. */
 export interface CandleWorkerLike {
   postMessage(message: CandleWorkerRequest): void;
@@ -190,6 +178,14 @@ export class WarCandlestickChart extends WarChartElement {
     navigator: {
       props: { navigator: false },
       load: () => import('./features/navigator.js'),
+    },
+    indicators: {
+      props: { indicators: [], alerts: undefined },
+      load: () => import('./features/indicators.js'),
+    },
+    drawings: {
+      props: { drawings: [], tool: 'none' },
+      load: () => import('./features/drawings.js'),
     },
   };
 
@@ -857,8 +853,11 @@ export class WarCandlestickChart extends WarChartElement {
       const value = (c: WarCandlestickChartCandle[]) => {
         if (alert.source === 'price') return c.at(-1)?.c;
         const ind = this.indicators.find((i) => i.id === alert.source);
-        return ind
-          ? (computeIndicator(ind, c).lines[0]?.values.at(-1) ?? undefined)
+        const compute = this.feature<
+          typeof import('./features/indicators.js')
+        >('indicators')?.computeIndicator;
+        return ind && compute
+          ? (compute(ind, c).lines[0]?.values.at(-1) ?? undefined)
           : undefined;
       };
       const now = value(shown);
@@ -937,76 +936,6 @@ export class WarCandlestickChart extends WarChartElement {
       indicatorsComputed: this.computed,
       merge: this.lod,
     };
-  }
-
-  private openChannel(): CandleWorkerLike | undefined {
-    if (this.channel) return this.channel;
-    try {
-      this.channel =
-        (this.workerFactory?.() as CandleWorkerLike | undefined) ??
-        (typeof Worker === 'undefined'
-          ? undefined
-          : new Worker(new URL('./candle-worker.js', import.meta.url), {
-              type: 'module',
-            }));
-    } catch {
-      this.channel = undefined;
-    }
-    this.channel?.addEventListener('message', (event) =>
-      this.jobFinished(event.data),
-    );
-    return this.channel;
-  }
-
-  /** Sends one indicator to the worker; false when there is no worker. */
-  private startJob(
-    i: WarCandlestickChartIndicator,
-    key: string,
-    candles: WarCandlestickChartCandle[],
-  ): boolean {
-    for (const job of this.jobs.values())
-      if (
-        job.indicator === i &&
-        job.key === key &&
-        sameCandles(job.candles, candles)
-      )
-        return true;
-    const channel = this.openChannel();
-    if (!channel) return false;
-    const id = ++this.jobIds;
-    // An older request for the same indicator is no longer wanted.
-    for (const [old, job] of this.jobs)
-      if (job.indicator === i) this.jobs.delete(old);
-    this.jobs.set(id, { indicator: i, key, candles });
-    if (this.jobs.size === 1) {
-      this.jobTotal = 0;
-      this.jobDone = 0;
-    }
-    this.jobTotal++;
-    channel.postMessage({
-      id,
-      indicator: i,
-      candles,
-    } satisfies CandleWorkerRequest);
-    return true;
-  }
-
-  private jobFinished(reply: CandleWorkerReply): void {
-    const job = this.jobs.get(reply.id);
-    if (!job) return; // cancelled or replaced
-    this.jobs.delete(reply.id);
-    this.jobDone++;
-    if ('result' in reply) {
-      this.settled.set(job.indicator, {
-        key: job.key,
-        candles: job.candles,
-        result: reply.result,
-      });
-      this.stats.worker++;
-      this.computed++;
-      this.requestUpdate();
-    } else this.emit('data-error', { message: reply.error });
-    this.emit('progress', { done: this.jobDone, total: this.jobTotal });
   }
 
   /** Stops the work in the worker. Indicators not yet computed stay empty. */
@@ -1300,71 +1229,33 @@ export class WarCandlestickChart extends WarChartElement {
     );
   }
 
+  /** Indicator values; empty until the indicators feature has loaded. */
   private indicator(
     i: WarCandlestickChartIndicator,
   ): WarCandlestickChartIndicatorResult {
-    let result = this.results.get(i);
-    if (result) return result;
-    const base = i.frame
-      ? resample(this.raw, {
-          frame: i.frame,
-          weekStart: this.weekStart,
-          fiscalStart: this.fiscalStart,
-        })
-      : this.series;
-    const key = `${i.type}|${i.period}|${i.deviations}|${i.frame}`;
-    const before = this.settled.get(i);
-    // The same candles as the last time (a redraw): nothing to compute.
-    if (before?.key === key && sameCandles(before.candles, base)) {
-      this.results.set(i, before.result);
-      return before.result;
-    }
-    const tail =
-      this.incremental && before?.key === key
-        ? updateTail(i, before.candles, base, before.result)
-        : null;
-    if (tail) {
-      result = tail;
-      this.stats.incremental++;
-      this.stats.lastBars += 1;
-    } else if (
-      this.worker &&
-      !i.frame &&
-      isTransferable(i) &&
-      this.startJob(i, key, base)
-    ) {
-      // The answer arrives later; draw without this indicator for now.
-      return { pane: ownPane.has(i.type) ? 'own' : 'price', lines: [] };
-    } else {
-      result = computeIndicator(i, base);
-      this.computed++;
-      this.stats.full++;
-    }
-    if (!i.frame && i.type !== 'custom')
-      this.settled.set(i, { key, candles: base, result });
-    if (i.frame) {
-      // Each candle takes the value of the larger candle it belongs to.
-      const at = (t: number) => {
-        let k = -1;
-        base.forEach((b, n) => b.t <= t && (k = n));
-        return k;
-      };
-      const map = <T>(v: T[]) => this.series.map((c) => v[at(c.t)] ?? null);
-      result = {
-        ...result,
-        lines: result.lines.map((l) => ({
-          ...l,
-          values: map<number | null>(l.values),
-        })),
-      };
-    }
-    this.results.set(i, result);
-    return result;
+    const m = this.feature<typeof import('./features/indicators.js')>(
+      'indicators',
+    );
+    return m
+      ? m.indicator.call(this, i)
+      : { pane: ownPane.has(i.type) ? 'own' : 'price', lines: [] };
   }
 
-  getIndicator(id: string): WarCandlestickChartIndicatorResult | undefined {
-    const i = this.indicators.find((x) => x.id === id);
-    return i && this.indicator(i);
+  getIndicator(
+    id: string,
+  ): Promise<WarCandlestickChartIndicatorResult | undefined> {
+    return this.viaFeature('indicators', () => {
+      const i = this.indicators.find((x) => x.id === id);
+      return i && this.indicator(i);
+    });
+  }
+
+  /** Runs `fn` with a loaded feature, at once when it is already loaded. */
+  private viaFeature<M, R>(name: string, fn: (module: M) => R): Promise<R> {
+    const loaded = this.feature<M>(name);
+    return loaded
+      ? Promise.resolve(fn(loaded))
+      : this.loadFeatureModule<M>(name).then(fn);
   }
 
   /** Index of a time among the candles; fractions lie between two. */
@@ -1393,48 +1284,28 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   /** Adds a point of the drawing that the current tool needs. */
-  placePoint(time: number, price: number): void {
-    if (this.tool === 'none') return;
-    let p = price;
-    const near = this.series[Math.round(this.indexOf(time))];
-    if (this.magnet && near) {
-      const spots = [near.o, near.h, near.l, near.c];
-      p = spots.reduce((a, b) =>
-        Math.abs(b - price) < Math.abs(a - price) ? b : a,
-      );
-    }
-    const points = [...this.pending, { time, price: p }];
-    if (points.length < need[this.tool]!) {
-      this.pending = points;
-      return;
-    }
-    const drawing: WarCandlestickChartDrawing = {
-      id: `d${++this.ids}`,
-      type: this.tool,
-      points,
-      ...(this.tool === 'note' ? { text: 'Note' } : {}),
-    };
-    this.pending = [];
-    this.drawings = [...this.drawings, drawing];
-    this.emit('drawing-add', drawing);
-  }
-
-  updateDrawing(id: string, patch: Partial<WarCandlestickChartDrawing>): void {
-    this.drawings = this.drawings.map((d) =>
-      d.id === id && (!d.locked || 'locked' in patch) ? { ...d, ...patch } : d,
+  placePoint(time: number, price: number): Promise<void> {
+    return this.viaFeature('drawings', (m: typeof import('./features/drawings.js')) =>
+      m.placePoint.call(this, time, price),
     );
-    this.emit('drawing-change', { id, ...patch });
   }
 
-  removeDrawing(id: string): void {
-    if (this.drawings.find((d) => d.id === id)?.locked) return;
-    this.drawings = this.drawings.filter((d) => d.id !== id);
-    if (this.picked === id) this.picked = '';
-    this.emit('drawing-change', { id, removed: true });
+  updateDrawing(id: string, patch: Partial<WarCandlestickChartDrawing>): Promise<void> {
+    return this.viaFeature('drawings', (m: typeof import('./features/drawings.js')) =>
+      m.updateDrawing.call(this, id, patch),
+    );
   }
 
-  getDrawings(): WarCandlestickChartDrawing[] {
-    return this.drawings.map((d) => ({ ...d, points: [...d.points] }));
+  removeDrawing(id: string): Promise<void> {
+    return this.viaFeature('drawings', (m: typeof import('./features/drawings.js')) =>
+      m.removeDrawing.call(this, id),
+    );
+  }
+
+  getDrawings(): Promise<WarCandlestickChartDrawing[]> {
+    return this.viaFeature('drawings', (m: typeof import('./features/drawings.js')) =>
+      m.getDrawings.call(this),
+    );
   }
 
   /** Candle patterns found in the shown candles. */
@@ -1541,7 +1412,7 @@ export class WarCandlestickChart extends WarChartElement {
   protected override activate(mark: WarChartMark, extend = false): void {
     if (this.tool !== 'none') {
       const r = mark.raw as Record<string, number>;
-      this.placePoint(Date.parse(mark.key), this.cursorPrice() ?? r['close']!);
+      void this.placePoint(Date.parse(mark.key), this.cursorPrice() ?? r['close']!);
       return;
     }
     super.activate(mark, extend);
@@ -1615,7 +1486,7 @@ export class WarCandlestickChart extends WarChartElement {
       if (price !== undefined) {
         event.preventDefault();
         event.stopPropagation();
-        return this.placePoint(candle.t, price);
+        return void this.placePoint(candle.t, price);
       }
     }
     if (event.key === '+' || event.key === '=') this.zoomBy(1 / 1.25);
@@ -1627,7 +1498,7 @@ export class WarCandlestickChart extends WarChartElement {
       (event.key === 'Delete' || event.key === 'Backspace') &&
       this.picked
     )
-      this.removeDrawing(this.picked);
+      void this.removeDrawing(this.picked);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -2092,60 +1963,16 @@ export class WarCandlestickChart extends WarChartElement {
     }
 
     // Drawings.
-    const drawn: SVGTemplateResult[] = [];
-    for (const d of this.drawings) {
-      if (d.hidden) continue;
-      const pts = d.points.map((p) => ({
-        x: xAt(this.indexOf(p.time)) + slot / 2,
-        y: py(p.price),
-        price: p.price,
-        time: p.time,
-      }));
-      const a = pts[0]!;
-      const b = pts[1];
-      const picked = this.picked === d.id;
-      const stroke = `stroke:${picked ? 'var(--war-color-primary)' : 'var(--war-color-on-surface)'};stroke-width:${picked ? 3 : 1.5};fill:none`;
-      let body: SVGTemplateResult | undefined;
-      if (d.type === 'hline')
-        body = svg`<path d="M${x0} ${a.y}H${x0 + width}" style=${stroke}></path><text x=${x0 + 4} y=${a.y - 3}>${this.formatValue(a.price)}</text>`;
-      else if (d.type === 'vline')
-        body = svg`<path d="M${a.x} ${main.top}V${main.top + main.height}" style=${stroke}></path>`;
-      else if (d.type === 'note')
-        body = svg`<circle cx=${a.x} cy=${a.y} r="4" style="fill:var(--war-color-warning);stroke:var(--war-color-on-surface)"></circle><text x=${a.x + 8} y=${a.y - 6}>${d.text ?? ''}</text>`;
-      else if (b && d.type === 'trend')
-        body = svg`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" style=${stroke}></path>`;
-      else if (b && d.type === 'zone')
-        body = svg`<rect x=${Math.min(a.x, b.x)} y=${Math.min(a.y, b.y)} width=${Math.abs(b.x - a.x)} height=${Math.abs(b.y - a.y)} style="fill:var(--war-color-info);opacity:0.2;stroke:var(--war-color-info)"></rect>`;
-      else if (b && d.type === 'fib')
-        body = svg`${[0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((lv) => {
-          const price = a.price + (b.price - a.price) * lv;
-          return svg`<path d="M${Math.min(a.x, b.x)} ${py(price)}H${x0 + width}" style="stroke:var(--war-color-secondary);stroke-dasharray:3 3"></path>
-            <text x=${x0 + width - 4} y=${py(price) - 2} text-anchor="end">${lv} · ${this.formatValue(Math.round(price * 100) / 100)}</text>`;
-        })}`;
-      else if (b && d.type === 'measure') {
-        const diff = b.price - a.price;
-        const bars = Math.round(this.indexOf(b.time) - this.indexOf(a.time));
-        body = svg`<path d="M${a.x} ${a.y}L${b.x} ${b.y}" style=${stroke}></path>
-          <text part="measure" x=${(a.x + b.x) / 2} y=${(a.y + b.y) / 2 - 6} text-anchor="middle" style="font-weight:600">${diff >= 0 ? '+' : ''}${this.formatValue(Math.round(diff * 100) / 100)} (${((diff / a.price) * 100).toFixed(2)}%) · ${bars} bars</text>`;
-      }
-      if (body)
-        drawn.push(
-          svg`<g part="drawing" data-drawing=${d.id} data-type=${d.type} style="cursor:pointer" @click=${(
-            e: Event,
-          ) => {
-            if (this.tool !== 'none') return;
-            e.stopPropagation();
-            this.picked = this.picked === d.id ? '' : d.id;
-          }}>${body}</g>`,
-        );
-    }
-    out.push(
-      svg`<clipPath id="${this.uid}-plot"><rect x=${x0} y=${main.top} width=${Math.max(0, width)} height=${Math.max(0, main.height)}></rect></clipPath><g clip-path="url(#${this.uid}-plot)">${drawn}</g>`,
+    this.feature<typeof import('./features/drawings.js')>('drawings')?.render.call(
+      this,
+      out,
+      x0,
+      width,
+      main,
+      slot,
+      py,
+      xAt,
     );
-    for (const [i, p] of this.pending.entries())
-      out.push(
-        svg`<circle aria-hidden="true" cx=${xAt(this.indexOf(p.time)) + slot / 2} cy=${py(p.price)} r="4" style="fill:var(--war-color-primary)" data-pending=${i}></circle>`,
-      );
 
     // Crosshair, labels and OHLC legend.
     const hover = this.cursor ?? undefined;
@@ -2214,7 +2041,7 @@ export class WarCandlestickChart extends WarChartElement {
           const p = this.local2(e);
           const i = Math.round((p.x - x0) / slot - 0.5) + this.start;
           const price = this.priceOf?.(p.y);
-          if (price !== undefined) this.placePoint(this.timeAt(i), price);
+          if (price !== undefined) void this.placePoint(this.timeAt(i), price);
         }}></rect>
       <g
         @pointermove=${(e: PointerEvent) => this.moved(e)}
