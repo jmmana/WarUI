@@ -12,6 +12,10 @@ import {
   type WarSplitterPane,
 } from './splitter-model.js';
 import { splitterStyles } from './splitter-styles.js';
+import { en as splitterMessages } from '@warlockcode/warui-core/i18n/messages/splitter';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('splitter', 'en', splitterMessages);
 
 export type WarSplitterOrientation = 'horizontal' | 'vertical' | 'auto';
 export type WarSplitterCause =

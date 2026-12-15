@@ -41,6 +41,14 @@
     "./testing/toast-cypress": {
       "types": "./dist/testing-toast-cypress.d.ts",
       "import": "./dist/testing-toast-cypress.js"
+    },
+    "./features/runtime-theme": {
+      "types": "./dist/features/runtime-theme.d.ts",
+      "import": "./dist/features/runtime-theme.js"
+    },
+    "./locales/es": {
+      "types": "./dist/locales/es.d.ts",
+      "import": "./dist/locales/es.js"
     }
   },
   "sideEffects": [
@@ -48,7 +56,9 @@
     "./dist/components/**/war-*.js",
     "./dist/ssr.js",
     "./dist/autocomplete.js",
-    "./dist/components/autocomplete/autocomplete-feature-*.js"
+    "./dist/components/autocomplete/autocomplete-feature-*.js",
+    "./dist/features/*.js",
+    "./dist/locales/*.js"
   ],
   "files": [
     "dist"

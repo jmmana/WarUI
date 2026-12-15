@@ -7,7 +7,7 @@ import {
 } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { defaultTrueConverter } from '../slider/slider-model.js';
+import { defaultTrueConverter } from '../../base/converters.js';
 import {
   fillVariables,
   holePath,
@@ -28,6 +28,10 @@ import {
   type WarTourToken,
 } from './tour-model.js';
 import { tourStyles } from './tour-styles.js';
+import { en as tourMessages } from '@warlockcode/warui-core/i18n/messages/tour';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tour', 'en', tourMessages);
 
 export type WarTourCause =
   | 'api'

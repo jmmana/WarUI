@@ -15,6 +15,10 @@ const packageAliases: Record<string, Record<string, string>> = {
     ),
   },
   components: {
+    // Before the package alias, which would also capture this subpath.
+    '@warlockcode/warui-core/i18n/messages': fileURLToPath(
+      new URL('./packages/core/src/i18n/messages', import.meta.url),
+    ),
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -32,6 +36,10 @@ const packageAliases: Record<string, Record<string, string>> = {
       new URL('./packages/components/src/index.ts', import.meta.url),
     ),
     '@warlockcode/warui-themes': themes,
+    // Before the package alias, which would also capture this subpath.
+    '@warlockcode/warui-core/i18n/messages': fileURLToPath(
+      new URL('./packages/core/src/i18n/messages', import.meta.url),
+    ),
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -105,6 +113,12 @@ export default defineConfig({
             '@warlockcode/warui/testing': fileURLToPath(
               new URL('./packages/components/src/testing.ts', import.meta.url),
             ),
+            '@warlockcode/warui/features': fileURLToPath(
+              new URL('./packages/components/src/features', import.meta.url),
+            ),
+            '@warlockcode/warui/locales': fileURLToPath(
+              new URL('./packages/components/src/locales', import.meta.url),
+            ),
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),
@@ -116,7 +130,10 @@ export default defineConfig({
           testTimeout: 30_000,
           hookTimeout: 30_000,
           include: ['apps/docs/src/**/*.test.ts'],
-          setupFiles: ['apps/docs/test/drain-pending.ts'],
+          setupFiles: [
+            'apps/docs/test/drain-pending.ts',
+            'apps/docs/test/warui-features.ts',
+          ],
         },
       },
       {

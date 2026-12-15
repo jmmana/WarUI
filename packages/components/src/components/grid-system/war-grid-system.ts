@@ -13,6 +13,10 @@ import {
   type WarGridSystemCellSpec,
 } from './grid-system-model.js';
 import { gridSystemStyles } from './grid-system-styles.js';
+import { en as gridSystemMessages } from '@warlockcode/warui-core/i18n/messages/grid-system';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('grid-system', 'en', gridSystemMessages);
 
 export interface WarGridSystemCell {
   id: string | number;

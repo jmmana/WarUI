@@ -30,6 +30,10 @@ import {
   type WarImageComparerOptions,
   type WarImageComparerResult,
 } from './image-diff.js';
+import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('image-comparer', 'en', imageComparerMessages);
 
 export type WarImageComparerMode =
   'slider' | 'side' | 'overlay' | 'difference' | 'lens' | 'toggle';

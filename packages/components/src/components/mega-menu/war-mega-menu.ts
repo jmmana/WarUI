@@ -18,6 +18,10 @@ import {
 } from './mega-menu-model.js';
 import { megaBottomBarSplit } from './mega-menu-extras.js';
 import { megaMenuStyles } from './mega-menu-styles.js';
+import { en as megaMenuMessages } from '@warlockcode/warui-core/i18n/messages/mega-menu';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('mega-menu', 'en', megaMenuMessages);
 
 export interface WarMegaMenuState {
   open: string;

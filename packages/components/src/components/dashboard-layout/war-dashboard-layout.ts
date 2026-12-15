@@ -35,6 +35,10 @@ import {
   type DashboardChrome,
   type DashboardHeaderAction,
 } from '@warlockcode/warui-core';
+import { en as dashboardLayoutMessages } from '@warlockcode/warui-core/i18n/messages/dashboard-layout';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('dashboard-layout', 'en', dashboardLayoutMessages);
 
 export type WarDashboardBreakpoint = (typeof defaultBreakpoints)[number];
 export type WarDashboardReflowStrategy = ReflowStrategy;
