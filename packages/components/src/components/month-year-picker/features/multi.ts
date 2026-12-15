@@ -11,7 +11,7 @@ import {
   formatMultiAccessibleLabel,
   formatMultiChipLabel,
   multiItemKey,
-  type WarMonthYearPickerMultiItem,
+  type WarMonthYearPickerMultiValueItem,
   type WarMonthYearPickerPeriodShortcut,
 } from '../month-year-picker-multi.js';
 import type { WarMonthYearPicker } from '../war-month-year-picker.js';
@@ -21,17 +21,17 @@ interface MultiHost {
   _multiActivePresetId: string | null;
   _multiFocusedIdx: number;
   _liveAnnouncement: string;
-  _activeMultiList(): WarMonthYearPickerMultiItem[];
-  _workingMultiList(): WarMonthYearPickerMultiItem[];
-  _visibleMultiItems(): WarMonthYearPickerMultiItem[];
+  _activeMultiList(): WarMonthYearPickerMultiValueItem[];
+  _workingMultiList(): WarMonthYearPickerMultiValueItem[];
+  _visibleMultiItems(): WarMonthYearPickerMultiValueItem[];
   _lockedKeys(): Set<string>;
   _gridColumns(): number;
-  _isMultiItemLocked(item: WarMonthYearPickerMultiItem): boolean;
-  _isMultiItemDateDisabled(item: WarMonthYearPickerMultiItem): boolean;
-  _handleChipDismiss(item: WarMonthYearPickerMultiItem): void;
+  _isMultiItemLocked(item: WarMonthYearPickerMultiValueItem): boolean;
+  _isMultiItemDateDisabled(item: WarMonthYearPickerMultiValueItem): boolean;
+  _handleChipDismiss(item: WarMonthYearPickerMultiValueItem): void;
   _handleMultiGridKeyDown(event: KeyboardEvent): void;
   _handleMultiCellClick(
-    item: WarMonthYearPickerMultiItem,
+    item: WarMonthYearPickerMultiValueItem,
     event: MouseEvent,
   ): void;
   _togglePeriodShortcut(sc: WarMonthYearPickerPeriodShortcut): void;
@@ -102,79 +102,91 @@ function renderMultiControl(host: WarMonthYearPicker) {
         }
       }}
     >
-      ${host.displayMode === 'summary'
-        ? html`<span class="myp-summary">${summaryText}</span>`
-        : html`
-            <div
-              class="myp-chips"
-              data-fixed-height=${host.displayMode === 'chips-with-overflow'
-                ? 'true'
-                : 'false'}
-            >
-              ${items.length === 0
-                ? html`<span class="myp-summary">${host.placeholder}</span>`
-                : visibleChips.map((item) => {
-                    const label = formatMultiChipLabel(
-                      item,
-                      host.granularity,
-                      includeYear,
-                      host.monthFormat,
-                      host.locale,
-                      host.formatChip,
-                    );
-                    const a11yLabel = formatMultiAccessibleLabel(
-                      item,
-                      host.granularity,
-                      host.locale,
-                    );
-                    const locked = self._isMultiItemLocked(item);
-                    return html`
-                      <span
-                        class="myp-chip"
-                        data-variant=${host.chipVariant}
-                        data-multi-key=${multiItemKey(item, host.granularity)}
-                        aria-label=${a11yLabel}
-                      >
-                        <span>${label}</span>
-                        ${host.chipRemovable && !locked
-                          ? html`
-                              <button
-                                type="button"
-                                class="myp-chip-remove"
-                                aria-label=${`Remove ${a11yLabel}`}
-                                @click=${(e: Event) => {
-                                  e.stopPropagation();
-                                  self._handleChipDismiss(item);
-                                }}
-                              >
-                                &times;
-                              </button>
-                            `
-                          : nothing}
-                      </span>
-                    `;
-                  })}
-              ${overflowCount > 0
-                ? html`
-                    <span class="myp-overflow-badge">+${overflowCount}</span>
-                  `
-                : nothing}
-            </div>
-          `}
-      ${showClearBtn
-        ? html`
-            <button
-              type="button"
-              class="myp-icon-btn"
-              data-action="clear-multi"
-              aria-label="Clear all"
-              ?disabled=${clearDisabled}
-              @click=${() => host.clearSelection()}
-            >
-              &times;
-            </button>
-          `
-        : nothing}
+      ${
+        host.displayMode === 'summary'
+          ? html`<span class="myp-summary">${summaryText}</span>`
+          : html`
+              <div
+                class="myp-chips"
+                data-fixed-height=${
+                  host.displayMode === 'chips-with-overflow' ? 'true' : 'false'
+                }
+              >
+                ${
+                  items.length === 0
+                    ? html`<span class="myp-summary">${host.placeholder}</span>`
+                    : visibleChips.map((item) => {
+                        const label = formatMultiChipLabel(
+                          item,
+                          host.granularity,
+                          includeYear,
+                          host.monthFormat,
+                          host.locale,
+                          host.formatChip,
+                        );
+                        const a11yLabel = formatMultiAccessibleLabel(
+                          item,
+                          host.granularity,
+                          host.locale,
+                        );
+                        const locked = self._isMultiItemLocked(item);
+                        return html`
+                          <span
+                            class="myp-chip"
+                            data-variant=${host.chipVariant}
+                            data-multi-key=${multiItemKey(item, host.granularity)}
+                            aria-label=${a11yLabel}
+                          >
+                            <span>${label}</span>
+                            ${
+                              host.chipRemovable && !locked
+                                ? html`
+                                    <button
+                                      type="button"
+                                      class="myp-chip-remove"
+                                      aria-label=${`Remove ${a11yLabel}`}
+                                      @click=${(e: Event) => {
+                                        e.stopPropagation();
+                                        self._handleChipDismiss(item);
+                                      }}
+                                    >
+                                      &times;
+                                    </button>
+                                  `
+                                : nothing
+                            }
+                          </span>
+                        `;
+                      })
+                }
+                ${
+                  overflowCount > 0
+                    ? html`
+                        <span class="myp-overflow-badge"
+                          >+${overflowCount}</span
+                        >
+                      `
+                    : nothing
+                }
+              </div>
+            `
+      }
+      ${
+        showClearBtn
+          ? html`
+              <button
+                type="button"
+                class="myp-icon-btn"
+                data-action="clear-multi"
+                aria-label="Clear all"
+                ?disabled=${clearDisabled}
+                @click=${() => host.clearSelection()}
+              >
+                &times;
+              </button>
+            `
+          : nothing
+      }
       <button
         type="button"
         class="myp-icon-btn"
@@ -262,27 +274,33 @@ function renderMultiPopup(host: WarMonthYearPicker) {
   };
 
   return html`
-    ${host.multiPresets && host.multiPresets.length > 0
-      ? html`
-          <div class="myp-presets" role="group" aria-label="Selection presets">
-            ${host.multiPresets.map(
-              (p) => html`
-                <button
-                  type="button"
-                  class="myp-preset-btn"
-                  data-multi-preset=${p.id}
-                  aria-pressed=${self._multiActivePresetId === p.id
-                    ? 'true'
-                    : 'false'}
-                  @click=${() => host.applyMultiPreset(p.id)}
-                >
-                  ${p.label}
-                </button>
-              `,
-            )}
-          </div>
-        `
-      : nothing}
+    ${
+      host.multiPresets && host.multiPresets.length > 0
+        ? html`
+            <div
+              class="myp-presets"
+              role="group"
+              aria-label="Selection presets"
+            >
+              ${host.multiPresets.map(
+                (p) => html`
+                  <button
+                    type="button"
+                    class="myp-preset-btn"
+                    data-multi-preset=${p.id}
+                    aria-pressed=${
+                      self._multiActivePresetId === p.id ? 'true' : 'false'
+                    }
+                    @click=${() => host.applyMultiPreset(p.id)}
+                  >
+                    ${p.label}
+                  </button>
+                `,
+              )}
+            </div>
+          `
+        : nothing
+    }
     <div class="myp-header" part="header">
       <button
         type="button"
@@ -304,86 +322,100 @@ function renderMultiPopup(host: WarMonthYearPicker) {
         &rsaquo;
       </button>
     </div>
-    ${host.showSelectAll ||
-    (host.clearable && host.clearButtonPlacement === 'header')
-      ? html`
-          <div class="myp-bulk-bar">
-            ${host.showSelectAll
-              ? html`
+    ${
+      host.showSelectAll ||
+      (host.clearable && host.clearButtonPlacement === 'header')
+        ? html`
+            <div class="myp-bulk-bar">
+              ${
+                host.showSelectAll
+                  ? html`
+                      <button
+                        type="button"
+                        class="myp-preset-btn"
+                        data-action="select-all"
+                        role="checkbox"
+                        aria-checked=${selectAllState}
+                        @click=${() => host.selectAll()}
+                      >
+                        Select all
+                      </button>
+                    `
+                  : nothing
+              }
+              ${
+                host.clearable && host.clearButtonPlacement === 'header'
+                  ? html`
+                      <button
+                        type="button"
+                        class="myp-preset-btn"
+                        data-action="clear-multi"
+                        ?disabled=${clearDisabled}
+                        @click=${() => host.clearSelection()}
+                      >
+                        Clear all
+                      </button>
+                    `
+                  : nothing
+              }
+            </div>
+          `
+        : nothing
+    }
+    ${
+      host.showPeriodShortcuts && !isYear
+        ? html`
+            <div
+              class="myp-shortcuts-bar"
+              role="group"
+              aria-label="Period shortcuts"
+            >
+              ${shortcuts.map(
+                (sc) => html`
                   <button
                     type="button"
                     class="myp-preset-btn"
-                    data-action="select-all"
-                    role="checkbox"
-                    aria-checked=${selectAllState}
-                    @click=${() => host.selectAll()}
+                    data-shortcut-id=${sc.id}
+                    @click=${() => self._togglePeriodShortcut(sc)}
                   >
-                    Select all
+                    ${sc.label}
                   </button>
-                `
-              : nothing}
-            ${host.clearable && host.clearButtonPlacement === 'header'
-              ? html`
+                `,
+              )}
+            </div>
+          `
+        : nothing
+    }
+    ${
+      host.showYearSelectionBadges && sortedYearEntries.length > 0
+        ? html`
+            <div
+              class="myp-year-badges"
+              role="group"
+              aria-label="Selected years"
+            >
+              ${sortedYearEntries.map(
+                ([yr, cnt]) => html`
                   <button
                     type="button"
-                    class="myp-preset-btn"
-                    data-action="clear-multi"
-                    ?disabled=${clearDisabled}
-                    @click=${() => host.clearSelection()}
+                    class="myp-year-badge-btn"
+                    data-year-badge=${String(yr)}
+                    @click=${() => {
+                      host.viewYear = yr;
+                      self._emit('war-navigate', {
+                        viewYear: host.viewYear,
+                        pageStartYear: self._pageStartYear,
+                      });
+                    }}
                   >
-                    Clear all
+                    ${yr} (${cnt})
                   </button>
-                `
-              : nothing}
-          </div>
-        `
-      : nothing}
-    ${host.showPeriodShortcuts && !isYear
-      ? html`
-          <div
-            class="myp-shortcuts-bar"
-            role="group"
-            aria-label="Period shortcuts"
-          >
-            ${shortcuts.map(
-              (sc) => html`
-                <button
-                  type="button"
-                  class="myp-preset-btn"
-                  data-shortcut-id=${sc.id}
-                  @click=${() => self._togglePeriodShortcut(sc)}
-                >
-                  ${sc.label}
-                </button>
-              `,
-            )}
-          </div>
-        `
-      : nothing}
-    ${host.showYearSelectionBadges && sortedYearEntries.length > 0
-      ? html`
-          <div class="myp-year-badges" role="group" aria-label="Selected years">
-            ${sortedYearEntries.map(
-              ([yr, cnt]) => html`
-                <button
-                  type="button"
-                  class="myp-year-badge-btn"
-                  data-year-badge=${String(yr)}
-                  @click=${() => {
-                    host.viewYear = yr;
-                    self._emit('war-navigate', {
-                      viewYear: host.viewYear,
-                      pageStartYear: self._pageStartYear,
-                    });
-                  }}
-                >
-                  ${yr} (${cnt})
-                </button>
-              `,
-            )}
-          </div>
-        `
-      : nothing}
+                `,
+              )}
+            </div>
+          `
+        : nothing
+    }
     <div
       class="myp-grid"
       part="grid"
@@ -416,59 +448,69 @@ function renderMultiPopup(host: WarMonthYearPicker) {
             @click=${(e: MouseEvent) => self._handleMultiCellClick(item, e)}
           >
             <span class="myp-cell-label">${label}</span>
-            ${selected
-              ? html`<span class="myp-cell-check" aria-hidden="true">✓</span>`
-              : nothing}
+            ${
+              selected
+                ? html`<span class="myp-cell-check" aria-hidden="true">✓</span>`
+                : nothing
+            }
           </button>
         `;
       })}
     </div>
-    ${host.showCounter ||
-    host.commitMode === 'apply' ||
-    (host.clearable && host.clearButtonPlacement === 'footer')
-      ? html`
-          <div class="myp-footer">
-            ${host.showCounter
-              ? html`<span class="myp-counter">${counterText}</span>`
-              : nothing}
-            ${host.clearable && host.clearButtonPlacement === 'footer'
-              ? html`
-                  <button
-                    type="button"
-                    class="myp-preset-btn"
-                    data-action="clear-multi"
-                    ?disabled=${clearDisabled}
-                    @click=${() => host.clearSelection()}
-                  >
-                    Clear all
-                  </button>
-                `
-              : nothing}
-            ${host.commitMode === 'apply'
-              ? html`
-                  <div>
-                    <button
-                      type="button"
-                      class="myp-preset-btn"
-                      data-action="cancel-draft"
-                      @click=${() => host.cancelDraft()}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      class="myp-preset-btn"
-                      data-action="apply-draft"
-                      @click=${() => host.applyDraft()}
-                    >
-                      Apply
-                    </button>
-                  </div>
-                `
-              : nothing}
-          </div>
-        `
-      : nothing}
+    ${
+      host.showCounter ||
+      host.commitMode === 'apply' ||
+      (host.clearable && host.clearButtonPlacement === 'footer')
+        ? html`
+            <div class="myp-footer">
+              ${
+                host.showCounter
+                  ? html`<span class="myp-counter">${counterText}</span>`
+                  : nothing
+              }
+              ${
+                host.clearable && host.clearButtonPlacement === 'footer'
+                  ? html`
+                      <button
+                        type="button"
+                        class="myp-preset-btn"
+                        data-action="clear-multi"
+                        ?disabled=${clearDisabled}
+                        @click=${() => host.clearSelection()}
+                      >
+                        Clear all
+                      </button>
+                    `
+                  : nothing
+              }
+              ${
+                host.commitMode === 'apply'
+                  ? html`
+                      <div>
+                        <button
+                          type="button"
+                          class="myp-preset-btn"
+                          data-action="cancel-draft"
+                          @click=${() => host.cancelDraft()}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          class="myp-preset-btn"
+                          data-action="apply-draft"
+                          @click=${() => host.applyDraft()}
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    `
+                  : nothing
+              }
+            </div>
+          `
+        : nothing
+    }
     <div class="sr-only" role="status" aria-live="polite">
       ${self._liveAnnouncement}
     </div>

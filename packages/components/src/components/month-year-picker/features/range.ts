@@ -160,11 +160,7 @@ function renderRangePanel(host: WarMonthYearPicker, panelIndex: number) {
             else if (idx > startIdx && idx < endIdx) rangeState = 'in-range';
           } else if (startIdx !== null && endIdx === null) {
             if (idx === startIdx) rangeState = 'start';
-            else if (
-              !self._draftRange &&
-              host.allowOpenEnd &&
-              idx > startIdx
-            ) {
+            else if (!self._draftRange && host.allowOpenEnd && idx > startIdx) {
               rangeState = 'in-range';
             }
           } else if (startIdx === null && endIdx !== null) {
@@ -191,10 +187,9 @@ function renderRangePanel(host: WarMonthYearPicker, panelIndex: number) {
 
           const reverseHint = Boolean(
             self._draftRange?.start &&
-              self._draftRange.end === null &&
-              host.reverseSelection === 'reject' &&
-              idx <
-                rangePointToIndex(self._draftRange.start, host.granularity),
+            self._draftRange.end === null &&
+            host.reverseSelection === 'reject' &&
+            idx < rangePointToIndex(self._draftRange.start, host.granularity),
           );
 
           const isEndpoint =
@@ -279,72 +274,76 @@ export function render(host: WarMonthYearPicker) {
       : 1;
 
   return html`
-    ${host.presets && host.presets.length > 0
-      ? html`
-          <div class="myp-presets" role="group" aria-label="Range presets">
-            ${host.presets.map((p) => {
-              const resolved = p.resolve(refDate);
-              const isActive = rangeValuesEqual(
-                self._activeRange(),
-                resolved,
-                host.granularity,
-              );
-              return html`
-                <button
-                  type="button"
-                  class="myp-preset-btn"
-                  data-preset-id=${p.id}
-                  aria-pressed=${isActive ? 'true' : 'false'}
-                  @click=${() => host.applyPreset(p.id)}
-                >
-                  ${p.label}
-                </button>
-              `;
-            })}
-          </div>
-        `
-      : nothing}
-    ${host.showInputs
-      ? html`
-          <div class="myp-range-inputs">
-            <input
-              type="text"
-              class="myp-range-input"
-              data-range-input="start"
-              aria-label="Range start"
-              aria-invalid=${self._rangeStartError ? 'true' : 'false'}
-              placeholder=${host.inputFormat}
-              .value=${self._rangeStartInput}
-              @input=${(e: Event) => {
-                self._rangeStartInput = (e.target as HTMLInputElement).value;
-                self._rangeStartError = '';
-              }}
-              @blur=${() => self._handleRangeInputCommit('start')}
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key === 'Enter') self._handleRangeInputCommit('start');
-              }}
-            />
-            <span>–</span>
-            <input
-              type="text"
-              class="myp-range-input"
-              data-range-input="end"
-              aria-label="Range end"
-              aria-invalid=${self._rangeEndError ? 'true' : 'false'}
-              placeholder=${host.inputFormat}
-              .value=${self._rangeEndInput}
-              @input=${(e: Event) => {
-                self._rangeEndInput = (e.target as HTMLInputElement).value;
-                self._rangeEndError = '';
-              }}
-              @blur=${() => self._handleRangeInputCommit('end')}
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key === 'Enter') self._handleRangeInputCommit('end');
-              }}
-            />
-          </div>
-        `
-      : nothing}
+    ${
+      host.presets && host.presets.length > 0
+        ? html`
+            <div class="myp-presets" role="group" aria-label="Range presets">
+              ${host.presets.map((p) => {
+                const resolved = p.resolve(refDate);
+                const isActive = rangeValuesEqual(
+                  self._activeRange(),
+                  resolved,
+                  host.granularity,
+                );
+                return html`
+                  <button
+                    type="button"
+                    class="myp-preset-btn"
+                    data-preset-id=${p.id}
+                    aria-pressed=${isActive ? 'true' : 'false'}
+                    @click=${() => host.applyPreset(p.id)}
+                  >
+                    ${p.label}
+                  </button>
+                `;
+              })}
+            </div>
+          `
+        : nothing
+    }
+    ${
+      host.showInputs
+        ? html`
+            <div class="myp-range-inputs">
+              <input
+                type="text"
+                class="myp-range-input"
+                data-range-input="start"
+                aria-label="Range start"
+                aria-invalid=${self._rangeStartError ? 'true' : 'false'}
+                placeholder=${host.inputFormat}
+                .value=${self._rangeStartInput}
+                @input=${(e: Event) => {
+                  self._rangeStartInput = (e.target as HTMLInputElement).value;
+                  self._rangeStartError = '';
+                }}
+                @blur=${() => self._handleRangeInputCommit('start')}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Enter') self._handleRangeInputCommit('start');
+                }}
+              />
+              <span>–</span>
+              <input
+                type="text"
+                class="myp-range-input"
+                data-range-input="end"
+                aria-label="Range end"
+                aria-invalid=${self._rangeEndError ? 'true' : 'false'}
+                placeholder=${host.inputFormat}
+                .value=${self._rangeEndInput}
+                @input=${(e: Event) => {
+                  self._rangeEndInput = (e.target as HTMLInputElement).value;
+                  self._rangeEndError = '';
+                }}
+                @blur=${() => self._handleRangeInputCommit('end')}
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key === 'Enter') self._handleRangeInputCommit('end');
+                }}
+              />
+            </div>
+          `
+        : nothing
+    }
     <div
       class="myp-panels"
       data-panels=${String(effectivePanels)}
@@ -357,15 +356,17 @@ export function render(host: WarMonthYearPicker) {
       ${renderRangePanel(host, 0)}
       ${effectivePanels === 2 ? renderRangePanel(host, 1) : nothing}
     </div>
-    ${host.showSpanLength && spanText
-      ? html`
-          <div class="myp-range-bar">
-            <span class="myp-span-indicator" data-limit-state=${limitState}>
-              ${spanText}
-            </span>
-          </div>
-        `
-      : nothing}
+    ${
+      host.showSpanLength && spanText
+        ? html`
+            <div class="myp-range-bar">
+              <span class="myp-span-indicator" data-limit-state=${limitState}>
+                ${spanText}
+              </span>
+            </div>
+          `
+        : nothing
+    }
     <div class="sr-only" role="status" aria-live="polite">
       ${self._liveAnnouncement}
     </div>
