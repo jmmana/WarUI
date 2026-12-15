@@ -44,6 +44,14 @@ const codes = (list: string): string[] => list.split(/[\s,]+/).filter(Boolean);
  * @fires war-calculator-result - The calculator closed. Detail: `{ expression, result, applied }`.
  */
 export class WarCurrencyInput extends WarNumericTextBox {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    calculator: {
+      props: ['calculator', 'calculatorHistory'],
+      load: () => import('./features/calculator.js'),
+    },
+  };
+
   static override properties = {
     ...WarNumericTextBox.properties,
     customCurrencies: { attribute: false },
@@ -415,144 +423,6 @@ export class WarCurrencyInput extends WarNumericTextBox {
     );
   }
 
-  private renderCalculator() {
-    if (!this.calculator) return nothing;
-    const label = `${this.label || 'Amount'}: calculator`;
-    const preview = this.calculatorOpen
-      ? this.calculate(this.calculatorText)
-      : null;
-    const keys = [
-      '7',
-      '8',
-      '9',
-      '÷',
-      '4',
-      '5',
-      '6',
-      '×',
-      '1',
-      '2',
-      '3',
-      '-',
-      '0',
-      '.',
-      '⌫',
-      '+',
-    ];
-    return html`<button
-        type="button"
-        part="calculator-button"
-        aria-haspopup="dialog"
-        aria-expanded=${this.calculatorOpen ? 'true' : 'false'}
-        aria-label=${label}
-        ?disabled=${this.disabled || this.readonly}
-        @click=${() =>
-          this.calculatorOpen ? this.closeCalculator() : this.openCalculator()}
-      >
-        ±×
-      </button>
-      ${
-        this.calculatorOpen
-          ? html`<div
-              part="calculator"
-              role="dialog"
-              aria-label=${label}
-              @keydown=${(event: KeyboardEvent) => {
-                if (event.key === 'Escape') {
-                  event.stopPropagation();
-                  this.closeCalculator();
-                }
-              }}
-            >
-              <input
-                part="calculator-input"
-                inputmode="decimal"
-                aria-label="Expression"
-                aria-invalid=${this.calculatorProblem ? 'true' : 'false'}
-                .value=${this.calculatorText}
-                @input=${(event: Event) => {
-                  this.calculatorText = (
-                    event.target as HTMLInputElement
-                  ).value;
-                  this.calculate(this.calculatorText);
-                  this.requestUpdate();
-                }}
-                @keydown=${(event: KeyboardEvent) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    this.applyCalculator();
-                  }
-                }}
-              />
-              <output part="calculator-result" aria-live="polite">
-                ${
-                  this.calculatorProblem ||
-                  (preview === null ? '' : `= ${preview}`)
-                }
-              </output>
-              <span part="calculator-keys" role="group" aria-label="Keys">
-                ${keys.map(
-                  (key) =>
-                    html`<button
-                      type="button"
-                      @click=${() => {
-                        this.calculatorText =
-                          key === '⌫'
-                            ? this.calculatorText.slice(0, -1)
-                            : this.calculatorText + key;
-                        this.calculate(this.calculatorText);
-                        this.requestUpdate();
-                      }}
-                    >
-                      ${key}
-                    </button>`,
-                )}
-                <button
-                  type="button"
-                  @click=${() => {
-                    this.calculatorText = '';
-                    this.calculatorProblem = '';
-                    this.requestUpdate();
-                  }}
-                >
-                  C
-                </button>
-              </span>
-              ${
-                this.calculatorHistory && this.calculatorLog.length
-                  ? html`<ol part="calculator-history" aria-label="History">
-                      ${this.calculatorLog.map(
-                        (entry) =>
-                          html`<li>
-                            <button
-                              type="button"
-                              @click=${() => {
-                                this.calculatorText = entry.result;
-                                this.requestUpdate();
-                              }}
-                            >
-                              ${entry.expression} = ${entry.result}
-                            </button>
-                          </li>`,
-                      )}
-                    </ol>`
-                  : nothing
-              }
-              <button
-                type="button"
-                part="calculator-apply"
-                @click=${() => this.applyCalculator()}
-              >
-                Apply
-              </button>
-              <button type="button" @click=${() => this.closeCalculator()}>
-                Cancel
-              </button>
-            </div>`
-          : nothing
-      }`;
-  }
-
   /** Names the year and the currency of the rules in use. */
   asOfText(): string {
     if (this.asOf === undefined) return '';
@@ -799,7 +669,7 @@ export class WarCurrencyInput extends WarNumericTextBox {
                   </button>`
                 : nothing
             }
-            ${this.renderCalculator()}
+            ${this.renderFeature('calculator')}
             ${
               this.asOf !== undefined
                 ? html`<span part="as-of" id="as-of">${this.asOfText()}</span>`
