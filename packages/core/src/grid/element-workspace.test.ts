@@ -153,6 +153,20 @@ describe('menus (GRID-A22-F06, F23)', () => {
   });
 });
 
+describe('built-in commands need no lazy code', () => {
+  it('runs export.csv and reports the chrome state on the first call', () => {
+    const original = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = () => 'blob:x';
+    try {
+      const element = mount({ toolbar: { export: {} } });
+      expect(element.getChromeState().version).toBe(1);
+      expect(element.executeCommand('export.csv')).toBe(true);
+    } finally {
+      URL.createObjectURL = original;
+    }
+  });
+});
+
 describe('export (GRID-A22-F09)', () => {
   it('writes RFC 4180 text for the rows and columns in scope', async () => {
     const written: string[] = [];
