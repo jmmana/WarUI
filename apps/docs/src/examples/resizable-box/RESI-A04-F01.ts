@@ -16,16 +16,15 @@ export default warResizableBoxExample(
         await drag(s, 'se', 70, 40);
         log('saved ' + localStorage.getItem('war-resizable-box:demo-box'));
       });
-      button('New box with the same key', async () => {
+      button('New box with the same key', () => {
         const again = make({ 'storage-key': 'demo-box' });
-        await again.updateComplete;
         log('restored ' + size(again));
       });
-      button('clearSavedSize()', async () => {
-        await s.clearSavedSize();
+      button('clearSavedSize()', () => {
+        s.clearSavedSize();
         log('saved: ' + localStorage.getItem('war-resizable-box:demo-box'));
       });
     },
-    code: "button('Resize and save', async () => { await drag(s, 'se', 70, 40); log('saved ' + localStorage.getItem('war-resizable-box:demo-box')); });\nbutton('New box with the same key', async () => { const again = make({ 'storage-key': 'demo-box' }); await again.updateComplete; log('restored ' + size(again)); });\nbutton('clearSavedSize()', async () => { await s.clearSavedSize(); log('saved: ' + localStorage.getItem('war-resizable-box:demo-box')); });",
+    code: "button('Resize and save', async () => { await drag(s, 'se', 70, 40); log('saved ' + localStorage.getItem('war-resizable-box:demo-box')); });\nbutton('New box with the same key', () => { const again = make({ 'storage-key': 'demo-box' }); log('restored ' + size(again)); });\nbutton('clearSavedSize()', () => { s.clearSavedSize(); log('saved: ' + localStorage.getItem('war-resizable-box:demo-box')); });",
   },
 );
