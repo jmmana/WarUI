@@ -166,11 +166,6 @@ export class WarSelect extends SelectPersist {
       props: { multiple: false },
       load: () => import('./features/multiple.js'),
     },
-    /** Optional public tree methods; loaded by the first call to one of them. */
-    api: {
-      props: {},
-      load: () => import('./features/api.js'),
-    },
   };
 
   /** Applies a pending multiple selection and closes. */

@@ -37,7 +37,7 @@ describe('war-select tree', () => {
     expect(await labels(el)).toEqual(['Fruit', 'Far']);
     el.toggleNode('fruit');
     expect(await labels(el)).toEqual(['Fruit', 'Apple', 'Kiwi', 'Far']);
-    await el.collapseAll();
+    el.collapseAll();
     el.search('kiw');
     expect(await labels(el)).toEqual(['Fruit', 'Kiwi']);
   });
@@ -47,8 +47,8 @@ describe('war-select tree', () => {
     el.shadowRoot!.querySelector<HTMLElement>('[part=option]')!.click();
     await el.updateComplete;
     expect(el.value).toEqual(['fruit', 'apple', 'kiwi']);
-    expect(await el.getTreeValue('leaf')).toEqual(['apple', 'kiwi']);
-    expect(await el.getTreeValue('parent')).toEqual(['fruit']);
+    expect(el.getTreeValue('leaf')).toEqual(['apple', 'kiwi']);
+    expect(el.getTreeValue('parent')).toEqual(['fruit']);
   });
 
   it('loads children once opened', async () => {

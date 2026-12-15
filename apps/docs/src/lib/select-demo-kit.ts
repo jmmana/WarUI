@@ -25,7 +25,7 @@ export interface SelectScenario {
   /** Events written to a log, newest first. */
   events?: readonly string[];
   /** Live state shown under the element. */
-  state?: (element: SelectElement) => string | Promise<string>;
+  state?: (element: SelectElement) => string;
   /** Wraps the element in a form with submit and reset buttons. */
   form?: boolean;
   /** Anything else, such as slotted content. */
@@ -125,10 +125,7 @@ export function selectDemo(
       log.style.display = 'block';
       log.style.whiteSpace = 'pre-line';
       const refresh = () => {
-        if (scenario.state)
-          void Promise.resolve(scenario.state(element)).then((text) => {
-            state.textContent = text;
-          });
+        if (scenario.state) state.textContent = scenario.state(element);
       };
       const button = (text: string, run?: () => void) => {
         const control = doc.createElement('button');
