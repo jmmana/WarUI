@@ -1108,7 +1108,7 @@ export class WarBreadcrumb extends WarElement {
     this.acceptTypes = [];
     this.contextMenu = false;
     this.menuItems = [];
-    this.favorites = [];
+    this.favorites = noFavorites;
     this.favoriteButton = false;
     this.splitItems = false;
     this.shortcuts = false;
