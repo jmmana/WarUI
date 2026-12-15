@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarBadge } from './war-badge.js';
 import * as aggregate from './features/aggregate.js';
+import * as flip from './features/flip.js';
 
-provideFeatures(WarBadge, { aggregate });
+provideFeatures(WarBadge, { aggregate, flip });
 
 export * from './war-badge.js';

@@ -14,6 +14,7 @@ import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/lo
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import type * as Flip from './features/flip.js';
 import type * as Aggregate from './features/aggregate.js';
 import {
   WAR_APPEARANCES,
@@ -1038,6 +1039,10 @@ export class WarBadge extends WarElement {
     aggregate: {
       props: ['aggregate'],
       load: () => import('./features/aggregate.js'),
+    },
+    flip: {
+      props: ['autoFlip'],
+      load: () => import('./features/flip.js'),
     },
   };
 
@@ -3135,59 +3140,7 @@ export class WarBadge extends WarElement {
       'data-contained',
       this.placed && !this.clip && this.clippedByAncestor(),
     );
-    this.bindFlip();
-    this.measureFlip();
-  }
-
-  private bindFlip(): void {
-    const view = this.ownerDocument.defaultView;
-    if (!(this.placed && this.autoFlip && view)) {
-      this.unbindFlip?.();
-      return;
-    }
-    if (this.unbindFlip) return;
-    let frame = 0;
-    const schedule = (): void => {
-      if (frame) return;
-      frame = view.requestAnimationFrame(() => {
-        frame = 0;
-        this.measureFlip();
-      });
-    };
-    view.addEventListener('scroll', schedule, { capture: true, passive: true });
-    view.addEventListener('resize', schedule, { passive: true });
-    const dispose = (): void => {
-      view.removeEventListener('scroll', schedule, { capture: true });
-      view.removeEventListener('resize', schedule);
-      if (frame) view.cancelAnimationFrame(frame);
-      this.unbindFlip = undefined;
-      this.disposables.delete(dispose);
-    };
-    this.unbindFlip = dispose;
-    this.disposables.add(dispose);
-  }
-
-  private measureFlip(): void {
-    let x = false;
-    let y = false;
-    const view = this.ownerDocument.defaultView;
-    const anchor =
-      (this.offsetParent as HTMLElement | null) ?? this.parentElement;
-    if (this.placed && this.autoFlip && this.placement && view && anchor) {
-      const root = this.ownerDocument.documentElement;
-      ({ x, y } = flipAxes(
-        anchor.getBoundingClientRect(),
-        this.getBoundingClientRect(),
-        {
-          width: root.clientWidth || view.innerWidth,
-          height: root.clientHeight || view.innerHeight,
-        },
-        this.placement,
-        this.direction === 'rtl',
-      ));
-    }
-    this.toggleAttribute('data-flip-x', x);
-    this.toggleAttribute('data-flip-y', y);
+    this.feature<typeof Flip>('flip')?.syncFlip(this);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
