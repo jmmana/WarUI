@@ -9,7 +9,7 @@ import {
   type WarBadgeEventMap,
 } from './framework.js';
 import { interactWithBadge, readBadge, setBadgeData } from './testing.js';
-import { WarBadge, type WarBadgeChangeDetail } from './war-badge.js';
+import { WarBadge, type WarBadgeChangeDetail } from './full.js';
 
 afterEach(() => document.body.replaceChildren());
 

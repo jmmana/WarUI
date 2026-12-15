@@ -14,6 +14,9 @@ import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/lo
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import type * as Flip from './features/flip.js';
+import type * as Clear from './features/clear.js';
+import type * as Aggregate from './features/aggregate.js';
 import {
   WAR_APPEARANCES,
   WAR_TONES,
@@ -1032,6 +1035,22 @@ export class WarBadge extends WarElement {
     featureStates: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `badge/full` loads all. */
+  static override features = {
+    aggregate: {
+      props: ['aggregate'],
+      load: () => import('./features/aggregate.js'),
+    },
+    clear: {
+      props: ['clearOn'],
+      load: () => import('./features/clear.js'),
+    },
+    flip: {
+      props: ['autoFlip'],
+      load: () => import('./features/flip.js'),
+    },
+  };
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
@@ -1764,7 +1783,6 @@ export class WarBadge extends WarElement {
   private seen = 0;
   private tipTimer: ReturnType<typeof setTimeout> | undefined;
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
-  private unbindClear: (() => void) | undefined;
   private unbindAggregate: (() => void) | undefined;
   declare showOnFocus: boolean;
   declare textAlternative: WarBadgeTextAlternative;
@@ -3043,91 +3061,8 @@ export class WarBadge extends WarElement {
 
   /** Binds `clear-on` and `aggregate` to the current host and attributes. */
   private syncIntegration(): void {
-    this.bindClear();
-    this.bindAggregate();
-  }
-
-  private bindClear(): void {
-    this.unbindClear?.();
-    this.unbindClear = undefined;
-    const mode = this.clearOn;
-    if (mode === 'none') return;
-    const target: HTMLElement = this.parentElement ?? this;
-    let dispose: () => void;
-    if (mode === 'visible') {
-      const Observer = this.ownerDocument.defaultView?.IntersectionObserver;
-      if (!Observer) return;
-      const observer = new Observer((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) this.clear();
-      });
-      observer.observe(this);
-      dispose = () => observer.disconnect();
-    } else {
-      const type = mode === 'click' ? 'click' : 'focusin';
-      const listener = (event: Event): void => {
-        if (!event.defaultPrevented) this.clear();
-      };
-      target.addEventListener(type, listener);
-      dispose = () => target.removeEventListener(type, listener);
-    }
-    const cleanup = (): void => {
-      dispose();
-      this.unbindClear = undefined;
-      this.disposables.delete(cleanup);
-    };
-    this.unbindClear = cleanup;
-    this.disposables.add(cleanup);
-  }
-
-  private aggregateContainer(): Element | undefined {
-    const selector = String(this.aggregate ?? '').trim();
-    if (!selector) return undefined;
-    try {
-      const root = this.getRootNode() as Document | ShadowRoot;
-      return root.querySelector(selector) ?? undefined;
-    } catch {
-      this.warn(`invalid aggregate selector "${selector}" ignored.`);
-      return undefined;
-    }
-  }
-
-  private sumChildren(container: Element): number {
-    let sum = 0;
-    for (const child of container.querySelectorAll<WarBadge>(this.localName)) {
-      if (child === this || child.hasAttribute('aggregate')) continue;
-      const amount = Number(child.getAttribute('value'));
-      if (Number.isFinite(amount) && amount > 0) sum += Math.round(amount);
-      if (sum >= MAX_COUNT) return MAX_COUNT;
-    }
-    return sum;
-  }
-
-  private bindAggregate(): void {
-    this.unbindAggregate?.();
-    this.unbindAggregate = undefined;
-    if (!this.aggregate) return;
-    const update = (): void => {
-      const container = this.aggregateContainer();
-      this.setValue(container ? this.sumChildren(container) : 0, 'aggregate');
-    };
-    update();
-    const container = this.aggregateContainer();
-    const View = this.ownerDocument.defaultView?.MutationObserver;
-    if (!container || !View) return;
-    const observer = new View(update);
-    observer.observe(container, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ['value', 'aggregate'],
-    });
-    const cleanup = (): void => {
-      observer.disconnect();
-      this.unbindAggregate = undefined;
-      this.disposables.delete(cleanup);
-    };
-    this.unbindAggregate = cleanup;
-    this.disposables.add(cleanup);
+    this.feature<typeof Clear>('clear')?.bindClear(this);
+    this.feature<typeof Aggregate>('aggregate')?.bindAggregate(this);
   }
 
   /** True when the badge is anchored to a corner of its host. */
@@ -3177,59 +3112,7 @@ export class WarBadge extends WarElement {
       'data-contained',
       this.placed && !this.clip && this.clippedByAncestor(),
     );
-    this.bindFlip();
-    this.measureFlip();
-  }
-
-  private bindFlip(): void {
-    const view = this.ownerDocument.defaultView;
-    if (!(this.placed && this.autoFlip && view)) {
-      this.unbindFlip?.();
-      return;
-    }
-    if (this.unbindFlip) return;
-    let frame = 0;
-    const schedule = (): void => {
-      if (frame) return;
-      frame = view.requestAnimationFrame(() => {
-        frame = 0;
-        this.measureFlip();
-      });
-    };
-    view.addEventListener('scroll', schedule, { capture: true, passive: true });
-    view.addEventListener('resize', schedule, { passive: true });
-    const dispose = (): void => {
-      view.removeEventListener('scroll', schedule, { capture: true });
-      view.removeEventListener('resize', schedule);
-      if (frame) view.cancelAnimationFrame(frame);
-      this.unbindFlip = undefined;
-      this.disposables.delete(dispose);
-    };
-    this.unbindFlip = dispose;
-    this.disposables.add(dispose);
-  }
-
-  private measureFlip(): void {
-    let x = false;
-    let y = false;
-    const view = this.ownerDocument.defaultView;
-    const anchor =
-      (this.offsetParent as HTMLElement | null) ?? this.parentElement;
-    if (this.placed && this.autoFlip && this.placement && view && anchor) {
-      const root = this.ownerDocument.documentElement;
-      ({ x, y } = flipAxes(
-        anchor.getBoundingClientRect(),
-        this.getBoundingClientRect(),
-        {
-          width: root.clientWidth || view.innerWidth,
-          height: root.clientHeight || view.innerHeight,
-        },
-        this.placement,
-        this.direction === 'rtl',
-      ));
-    }
-    this.toggleAttribute('data-flip-x', x);
-    this.toggleAttribute('data-flip-y', y);
+    this.feature<typeof Flip>('flip')?.syncFlip(this);
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -3246,9 +3129,10 @@ export class WarBadge extends WarElement {
     this.syncStates();
     this.syncAnchoring();
     this.checkContrast();
-    if (changed.has('clearOn') || !this.hasBoundIntegration) this.bindClear();
+    if (changed.has('clearOn') || !this.hasBoundIntegration)
+      this.feature<typeof Clear>('clear')?.bindClear(this);
     if (changed.has('aggregate') || !this.hasBoundIntegration)
-      this.bindAggregate();
+      this.feature<typeof Aggregate>('aggregate')?.bindAggregate(this);
     this.hasBoundIntegration = true;
     if (changed.has('column'))
       this.setHostVar(

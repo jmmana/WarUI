@@ -1,40 +1,25 @@
-import { html, nothing, svg, type PropertyValues } from 'lit';
-import { ref } from 'lit/directives/ref.js';
+import { html, nothing, type PropertyValues } from 'lit';
 import { formatMessage, type MessageValues } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   progressColor,
-  progressDuration,
-  progressEstimate,
   progressPercent,
-  type ProgressMarker,
   type ProgressPart,
   type ProgressZone,
 } from './progress-model.js';
 import { progressBarStyles } from './progress-styles.js';
+import { finite, list, paint } from './progress-util.js';
+import type * as Interaction from './features/interaction.js';
+import type * as Overlays from './features/overlays.js';
+import type * as Shape from './features/shape.js';
 import { en as progressBarEnglish } from '@warlockcode/warui-core/i18n/messages/progress-bar';
 import { registerMessages } from '../../base/messages.js';
 
 registerMessages('progress-bar', 'en', progressBarEnglish);
 
-const finite = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-const list = <T>(value: unknown): T[] =>
-  Array.isArray(value)
-    ? (value as T[]).filter((item) => item !== null && item !== undefined)
-    : [];
-
-// Writes through the CSSOM so a strict style policy never blocks the layout.
-const paint = (styles: Record<string, string>) =>
-  ref((node) => {
-    const style = (node as HTMLElement | undefined)?.style;
-    if (!style) return;
-    node?.removeAttribute('style');
-    for (const [name, value] of Object.entries(styles))
-      style.setProperty(name, value);
-  });
+const none = Object.freeze([]) as never[];
 
 /**
  * Displays known or unknown progress of a task.
@@ -159,6 +144,42 @@ export class WarProgressBar extends WarElement {
   };
 
   static override styles = [WarElement.styles, progressBarStyles];
+
+  /** Loaded when one of their properties is set; `progress-bar/full` loads all. */
+  static override features = {
+    meta: {
+      props: ['showEta', 'showElapsed', 'remainingItems', 'previous'],
+      load: () => import('./features/meta.js'),
+    },
+    lists: {
+      props: ['steps', 'legend', 'sortLegend', 'textAlternative'],
+      load: () => import('./features/lists.js'),
+    },
+    actions: {
+      props: ['controls'],
+      load: () => import('./features/actions.js'),
+    },
+    shape: {
+      props: ['shape', 'blocks'],
+      load: () => import('./features/shape.js'),
+    },
+    interaction: {
+      props: ['interactive'],
+      load: () => import('./features/interaction.js'),
+    },
+    overlays: {
+      props: [
+        'segments',
+        'zones',
+        'markers',
+        'target',
+        'limit',
+        'rangeStart',
+        'rangeEnd',
+      ],
+      load: () => import('./features/overlays.js'),
+    },
+  };
 
   declare value: number;
   declare min: number;
@@ -337,10 +358,8 @@ export class WarProgressBar extends WarElement {
         '';
     this.percentPrecision = 0;
     this.roundMode = 'floor';
-    this.steps = [];
-    this.segments = [];
-    this.zones = [];
-    this.markers = [];
+    // Shared, so an untouched list is the default the feature loader compares with.
+    this.steps = this.segments = this.zones = this.markers = none;
     this.currentStep = this.buffer = this.target = this.limit = null;
     this.rangeStart = this.rangeEnd = this.previous = null;
     this.remainingItems = this.formatOptions = this.formatter = null;
@@ -796,139 +815,19 @@ export class WarProgressBar extends WarElement {
     }
   }
 
-  private seek(value: number, rangeStart = false): void {
-    if (this.disabled) return;
-    const { min, max } = this.range;
-    const next = Math.min(max, Math.max(min, value));
-    if (this.rangeStart !== null && this.rangeEnd !== null) {
-      if (rangeStart) this.rangeStart = Math.min(next, this.rangeEnd);
-      else this.rangeEnd = Math.max(next, this.rangeStart);
-      this.notify('war-range-change', {
-        start: this.rangeStart,
-        end: this.rangeEnd,
-      });
-      return;
-    }
-    this.value = next;
-    this.notify('war-seek', { value: next });
-  }
+  private readonly keydown = (event: KeyboardEvent): void =>
+    this.feature<typeof Interaction>('interaction')?.keydown(this, event);
 
-  private readonly keydown = (event: KeyboardEvent): void => {
-    if (!this.interactive || this.disabled) return;
-    const { min, max } = this.range;
-    const range = this.rangeStart !== null && this.rangeEnd !== null;
-    const start = range && event.shiftKey;
-    const from = range
-      ? ((start ? this.rangeStart : this.rangeEnd) ?? min)
-      : this.range.now;
-    const forward = this.localize.direction === 'rtl' ? -1 : 1;
-    const step = finite(this.step, 1) || 1;
-    const page = Math.max(step, (max - min) / 10);
-    const moves: Record<string, number> = {
-      ArrowRight: from + step * forward,
-      ArrowLeft: from - step * forward,
-      ArrowUp: from + step,
-      ArrowDown: from - step,
-      PageUp: from + page,
-      PageDown: from - page,
-      Home: min,
-      End: max,
-    };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    this.seek(next, start);
-  };
-
-  private readonly pointer = (event: PointerEvent): void => {
-    if (!this.interactive || this.disabled) return;
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    let ratio =
-      this.orientation === 'vertical'
-        ? (box.bottom - event.clientY) / box.height
-        : (event.clientX - box.left) / box.width;
-    if (this.localize.direction === 'rtl' && this.orientation !== 'vertical')
-      ratio = 1 - ratio;
-    const { min, max } = this.range;
-    const step = finite(this.step, 1) || 1;
-    const value = min + Math.round((ratio * (max - min)) / step) * step;
-    const start =
-      this.rangeStart !== null &&
-      this.rangeEnd !== null &&
-      Math.abs(value - this.rangeStart) < Math.abs(value - this.rangeEnd);
-    this.seek(value, start);
-  };
-
-  private act(action: 'pause' | 'resume' | 'cancel' | 'retry'): void {
-    const event = new CustomEvent('war-action', {
-      detail: { action },
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    });
-    if (!this.dispatchEvent(event)) return;
-    this.onUsage?.('war-action', { action });
-    if (action === 'retry') this.reset();
-    else this[action]();
-  }
-
-  private renderParts() {
-    const { min, max } = this.range;
-    let offset = 0;
-    return list<ProgressPart>(this.segments).map((part, index) => {
-      const size = (Math.max(0, finite(part.value, 0)) / (max - min)) * 100;
-      const start = offset;
-      offset += size;
-      const title = [part.label, this.number(part.value), part.description]
-        .filter(Boolean)
-        .join(': ');
-      return html`<span
-        class="part"
-        part="segment"
-        role="img"
-        tabindex="0"
-        aria-label=${title}
-        title=${title}
-        ${paint({
-          'inset-inline-start': `${Math.min(100, start)}%`,
-          'inline-size': `${Math.min(100 - Math.min(100, start), size)}%`,
-          'background-color': progressColor(part.color, index),
-        })}
-      ></span>`;
-    });
-  }
+  private readonly pointer = (event: PointerEvent): void =>
+    this.feature<typeof Interaction>('interaction')?.pointer(this, event);
 
   private renderTrack() {
-    const { now, ratio } = this.range;
-    const cells = this.shape === 'blocks';
-    if (cells) {
-      const count = Math.min(200, Math.max(1, Math.trunc(this.blocks) || 10));
-      return Array.from(
-        { length: count },
-        (_, index) =>
-          html`<span
-            class="cell"
-            ?data-filled=${!this.indeterminate && (index + 1) / count <= ratio}
-          ></span>`,
-      );
-    }
-    const zone = this.zone;
-    const fill = zone?.color ?? this.color;
-    const parts = list<ProgressPart>(this.segments);
+    const { ratio } = this.range;
+    if (this.shape === 'blocks')
+      return this.feature<typeof Shape>('shape')?.cells(this) ?? nothing;
+    const fill = this.zone?.color ?? this.color;
     return html`
-      ${list<ProgressZone>(this.zones).map(
-        (item, index) =>
-          html`<span
-            class="zone"
-            title=${item.label ?? ''}
-            ${paint({
-              'inset-inline-start': this.at(item.from),
-              'inline-size': `${100 - this.ratioOf(item.from) * 100}%`,
-              'background-color': progressColor(item.color, index),
-            })}
-          ></span>`,
-      )}
+      ${this.feature<typeof Overlays>('overlays')?.before(this)}
       ${
         this.buffer === null
           ? nothing
@@ -938,20 +837,10 @@ export class WarProgressBar extends WarElement {
               ${paint({ 'inline-size': this.at(this.buffer) })}
             ></span>`
       }
+      ${this.feature<typeof Overlays>('overlays')?.range(this)}
       ${
-        this.rangeStart === null || this.rangeEnd === null
-          ? nothing
-          : html`<span
-              class="range"
-              ${paint({
-                'inset-inline-start': this.at(this.rangeStart),
-                'inline-size': `${Math.max(0, this.ratioOf(this.rangeEnd) - this.ratioOf(this.rangeStart)) * 100}%`,
-              })}
-            ></span>`
-      }
-      ${
-        parts.length
-          ? this.renderParts()
+        list<ProgressPart>(this.segments).length
+          ? this.feature<typeof Overlays>('overlays')?.segments(this)
           : html`<span
               class="fill"
               part="fill"
@@ -963,27 +852,7 @@ export class WarProgressBar extends WarElement {
               })}
             ></span>`
       }
-      ${list<ProgressMarker>(this.markers).map((marker) => {
-        const title = `${marker.label ?? ''} ${this.number(marker.value)}`;
-        return html`<span
-          class="marker"
-          role="img"
-          tabindex="0"
-          title=${title}
-          aria-label=${title}
-          ?data-reached=${now >= marker.value}
-          ${paint({ 'inset-inline-start': this.at(marker.value) })}
-        ></span>`;
-      })}
-      ${(['target', 'limit'] as const).map((kind) => {
-        const value = this[kind];
-        return value === null
-          ? nothing
-          : html`<span
-              class=${kind}
-              ${paint({ 'inset-inline-start': this.at(value) })}
-            ></span>`;
-      })}
+      ${this.feature<typeof Overlays>('overlays')?.after(this)}
       ${
         this.textPosition === 'inside' && !this.indeterminate
           ? html`<span class="inside" aria-hidden="true"
@@ -994,75 +863,6 @@ export class WarProgressBar extends WarElement {
     `;
   }
 
-  private renderArc() {
-    const semi = this.shape === 'semicircle';
-    const length = semi ? Math.PI * 42 : 2 * Math.PI * 42;
-    const filled = length * (this.indeterminate ? 0.25 : this.range.ratio);
-    const path = semi
-      ? 'M 8 50 A 42 42 0 0 1 92 50'
-      : 'M 50 8 A 42 42 0 1 1 49.99 8';
-    return html`<svg
-      viewBox=${semi ? '0 0 100 56' : '0 0 100 100'}
-      aria-hidden="true"
-      ?data-indeterminate=${this.indeterminate && !semi}
-    >
-      ${svg`<path class="arc-track" d=${path} stroke-width="8"></path>
-      <path class="arc" part="fill" d=${path} stroke-width="8"
-        stroke-dasharray=${`${filled} ${length}`}></path>`}
-    </svg>`;
-  }
-
-  private renderMeta() {
-    const items: string[] = [];
-    const { max, now } = this.range;
-    const { locale } = this.localize;
-    if (this.showElapsed)
-      items.push(
-        this.text('progressBarElapsed', {
-          time: progressDuration(this.clock() - this.startedAt, locale),
-        }),
-      );
-    const estimate =
-      this.showEta && now < max && this.status === 'active'
-        ? progressEstimate(this.samples, max)
-        : null;
-    if (estimate) {
-      const speed = this.number(estimate.speed, { maximumFractionDigits: 1 });
-      items.push(
-        this.text('progressBarRemaining', {
-          time: progressDuration(estimate.remaining, locale),
-        }),
-        this.text('progressBarFinish', {
-          time: new Intl.DateTimeFormat(locale, {
-            timeStyle: 'short',
-          }).format(this.clock() + estimate.remaining),
-        }),
-        this.text('progressBarSpeed', {
-          speed: this.unit ? `${speed} ${this.unit}` : speed,
-        }),
-      );
-    }
-    if (this.remainingItems !== null)
-      items.push(this.text('progressBarLeft', { count: this.remainingItems }));
-    if (this.previous !== null) items.push(this.delta(now - this.previous));
-    return items.length
-      ? html`<div class="meta">
-          ${items.map((item) => html`<span>${item}</span>`)}
-        </div>`
-      : nothing;
-  }
-
-  private get rows(): (readonly [string, string])[] {
-    const rows: (readonly [string, string])[] = [
-      [this.name || this.accessibleName, this.valueText],
-    ];
-    for (const part of list<ProgressPart>(this.segments))
-      rows.push([part.label ?? '', this.number(part.value)]);
-    for (const marker of list<ProgressMarker>(this.markers))
-      rows.push([marker.label ?? '', this.number(marker.value)]);
-    return rows;
-  }
-
   private get accessibleName(): string {
     return (
       this.label ||
@@ -1070,106 +870,6 @@ export class WarProgressBar extends WarElement {
       this.heading ||
       this.text('progressBarLabel')
     );
-  }
-
-  private renderLists() {
-    const steps = list<ProgressPart>(this.steps);
-    const parts = list<ProgressPart>(this.segments);
-    const entries = parts.map((part, index) => ({ part, index }));
-    if (this.sortLegend) {
-      const collator = new Intl.Collator(this.localize.locale, {
-        numeric: true,
-      });
-      entries.sort((a, b) =>
-        collator.compare(a.part.label ?? '', b.part.label ?? ''),
-      );
-    }
-    return html`
-      ${
-        steps.some((s) => s.label)
-          ? html`<ol class="steps">
-              ${steps.map(
-                (item, index) =>
-                  html`<li
-                    aria-current=${
-                      index + 1 === this.currentStep ? 'step' : nothing
-                    }
-                  >
-                    <bdi>${item.label}</bdi>
-                    <small>${item.description}</small>
-                  </li>`,
-              )}
-            </ol>`
-          : nothing
-      }
-      ${
-        this.legend && parts.length
-          ? html`<ul class="legend" part="legend">
-              ${entries.map(
-                ({ part, index }) =>
-                  html`<li>
-                    <span
-                      class="swatch"
-                      ${paint({
-                        'background-color': progressColor(part.color, index),
-                      })}
-                    ></span>
-                    <bdi>${part.label}</bdi> ${this.number(part.value)}
-                  </li>`,
-              )}
-            </ul>`
-          : nothing
-      }
-      ${
-        this.textAlternative
-          ? html`<table class="sr-only">
-              <caption>
-                ${this.text('progressBarData')}
-              </caption>
-              <tr>
-                <th>${this.text('progressBarName')}</th>
-                <th>${this.text('progressBarAmount')}</th>
-              </tr>
-              ${this.rows.map(
-                ([name, value]) =>
-                  html`<tr>
-                    <th scope="row">${name}</th>
-                    <td>${value}</td>
-                  </tr>`,
-              )}
-            </table>`
-          : nothing
-      }
-    `;
-  }
-
-  private renderActions() {
-    if (!this.controls) return nothing;
-    const actions =
-      this.status === 'active'
-        ? this.state === 'complete'
-          ? []
-          : (['pause', 'cancel'] as const)
-        : this.status === 'paused'
-          ? (['resume', 'cancel'] as const)
-          : this.status === 'success'
-            ? []
-            : (['retry'] as const);
-    return html`<div class="actions" part="actions">
-      ${actions.map(
-        (action) =>
-          html`<button
-            type="button"
-            data-action=${action}
-            ?disabled=${this.disabled}
-            @click=${() => this.act(action)}
-          >
-            ${this.text(
-              `progressBar${action[0]?.toUpperCase()}${action.slice(1)}`,
-            )}
-          </button>`,
-      )}
-    </div>`;
   }
 
   override render() {
@@ -1213,7 +913,7 @@ export class WarProgressBar extends WarElement {
             </div>`
           : nothing
       }
-      ${arc ? this.renderArc() : nothing}
+      ${arc ? (this.feature<typeof Shape>('shape')?.arc(this) ?? nothing) : nothing}
       <div
         class=${arc ? 'sr-only' : this.shape === 'blocks' ? 'track cells' : 'track'}
         part="track"
@@ -1255,13 +955,13 @@ export class WarProgressBar extends WarElement {
             </div>`
           : nothing
       }
-      ${this.minimal ? nothing : this.renderMeta()}
+      ${this.minimal ? nothing : this.renderFeature('meta')}
       ${
         this.caption && !this.minimal
           ? html`<div class="caption"><bdi>${this.caption}</bdi></div>`
           : nothing
       }
-      ${this.renderLists()} ${this.renderActions()}
+      ${this.renderFeature('lists')} ${this.renderFeature('actions')}
       <slot></slot>
       <span class="sr-only" role="status" aria-atomic="true"
         >${this.announcement}</span

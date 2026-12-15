@@ -1,3 +1,4 @@
+import type * as MenuPosition from './features/menu-position.js';
 import {
   css,
   html,
@@ -519,6 +520,14 @@ export class WarChip extends WarElement {
     compact: { state: true },
     partsReady: { state: true },
     featureStates: { state: true },
+  };
+
+  /** Loaded when one of their properties is set; `chip/full` loads all. */
+  static override features = {
+    menuPosition: {
+      props: ['menu'],
+      load: () => import('./features/menu-position.js'),
+    },
   };
 
   static override styles: CSSResultGroup = [
@@ -2531,30 +2540,12 @@ export class WarChip extends WarElement {
     if (open) {
       this.interact('menu-open');
       void this.updateComplete.then(() => {
-        this.positionMenu();
+        this.feature<typeof MenuPosition>('menuPosition')?.positionMenu(this);
         const items = this.menuItems;
         if (focus !== false)
           (focus === 'last' ? items.at(-1) : items[0])?.focus();
       });
     }
-  }
-
-  /** Flips the popup above the chip, or aligns it to the other edge, when it would leave the viewport. */
-  private positionMenu(): void {
-    const menu = this.shadowRoot?.querySelector<HTMLElement>('[part="menu"]');
-    const base = this.shadowRoot?.querySelector<HTMLElement>('[part="base"]');
-    const view = this.ownerDocument.defaultView;
-    if (!menu || !base || !view) return;
-    const popup = menu.getBoundingClientRect();
-    const anchor = base.getBoundingClientRect();
-    const below = view.innerHeight - anchor.bottom;
-    const flipUp = popup.height > below && anchor.top > below;
-    const overflowEnd =
-      this.direction === 'rtl' ? popup.left < 0 : popup.right > view.innerWidth;
-    if (flipUp) menu.setAttribute('data-placement', 'top');
-    else menu.removeAttribute('data-placement');
-    if (overflowEnd) menu.setAttribute('data-align', 'end');
-    else menu.removeAttribute('data-align');
   }
 
   private readonly handleOutsideClick = (event: Event): void => {
