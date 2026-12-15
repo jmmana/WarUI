@@ -2,3 +2,4 @@
 // example tests do the same: runtime themes and the Spanish texts.
 import '@warlockcode/warui/features/runtime-theme';
 import '@warlockcode/warui/locales/es';
+import '@warlockcode/warui-core/grid/full';
