@@ -30,7 +30,9 @@
       "import": "./dist/*.js"
     }
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/grid/full.js"
+  ],
   "files": [
     "dist"
   ],

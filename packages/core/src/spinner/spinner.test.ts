@@ -51,14 +51,14 @@ describe('SPIN-A08-F09 core tree-shakeable spinner exports', () => {
     });
   });
 
-  test('package.json declares sideEffects: false and spinner subpath exports', () => {
+  test('package.json declares only the grid full entry as side-effectful and spinner subpath exports', () => {
     const pkg = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
     ) as {
-      sideEffects: boolean;
+      sideEffects: string[];
       exports: Record<string, unknown>;
     };
-    expect(pkg.sideEffects).toBe(false);
+    expect(pkg.sideEffects).toEqual(['./dist/grid/full.js']);
     expect(pkg.exports['./spinner']).toEqual({
       types: './dist/spinner/index.d.ts',
       import: './dist/spinner/index.js',
