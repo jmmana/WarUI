@@ -372,6 +372,19 @@ export class WarButton extends WarElement {
       ],
       load: () => import('./features/color.js'),
     },
+    dashed: { props: ['dashed'], load: () => import('./features/dashed.js') },
+    cta: {
+      props: ['cta', 'attention'],
+      load: () => import('./features/cta.js'),
+    },
+    pressed: {
+      props: ['pressed'],
+      load: () => import('./features/pressed.js'),
+    },
+    tooltip: {
+      props: ['truncateTooltip'],
+      load: () => import('./features/tooltip.js'),
+    },
   };
 
   /** A registered intent needs the palette although no colour property is set. */
