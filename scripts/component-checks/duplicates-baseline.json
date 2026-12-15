@@ -1,5 +1,4 @@
 {
-  "_rule": "Existing violations of the component weight rules. THIS FILE MAY ONLY SHRINK: never add an entry. New duplicate function bodies, orphan feature files or undeclared features/ folders fail CI; fix the code instead. When you remove one, run `node scripts/check-components.mjs --shrink-baseline` and commit the smaller file. See CONTRIBUTING.md, 'Component weight rules'.",
   "orphans": [
     "features/shared/announce.ts",
     "features/shared/direction.ts",
@@ -66,20 +65,6 @@
         "components/pagination/pagination-extras.ts::warPaginationBaselineMatrix"
       ]
     },
-    "408599bcfc1c": {
-      "tokens": 80,
-      "entries": [
-        "components/image-comparer/image-tools.ts::TileCache.set",
-        "components/image-viewer/image-tools.ts::TileCache.set"
-      ]
-    },
-    "4424fc63715a": {
-      "tokens": 804,
-      "entries": [
-        "components/image-comparer/image-tools.ts::parseTiff",
-        "components/image-viewer/image-tools.ts::parseTiff"
-      ]
-    },
     "474dad82cac5": {
       "tokens": 73,
       "entries": [
@@ -104,13 +89,6 @@
       "entries": [
         "components/lightbox/war-lightbox.ts::WarLightbox.format",
         "components/list-box/war-list-box.ts::WarListBox.format"
-      ]
-    },
-    "5560883e37c0": {
-      "tokens": 137,
-      "entries": [
-        "components/image-comparer/image-tools.ts::readExif",
-        "components/image-viewer/image-tools.ts::readExif"
       ]
     },
     "56df7d135893": {
@@ -163,13 +141,6 @@
         "components/tree-grid/tree-playground.ts::anonymous#fn"
       ]
     },
-    "7c1a17159866": {
-      "tokens": 114,
-      "entries": [
-        "components/image-comparer/image-tools.ts::averageHash",
-        "components/image-viewer/image-tools.ts::averageHash"
-      ]
-    },
     "8033a9648e5f": {
       "tokens": 91,
       "entries": [
@@ -177,13 +148,6 @@
         "components/menu-bar/menu-bar-theme.ts::parseMenuBarBrand",
         "components/popover/popover-theme.ts::parsePopoverBrand",
         "components/tooltip/tooltip-custom-theme.ts::parseTooltipBrand"
-      ]
-    },
-    "845475305be9": {
-      "tokens": 100,
-      "entries": [
-        "components/image-comparer/image-tools.ts::pixelText",
-        "components/image-viewer/image-tools.ts::pixelText"
       ]
     },
     "89db50852f86": {
@@ -234,13 +198,6 @@
       "entries": [
         "components/collapse/export-state.ts::exportState",
         "components/divider/export-state.ts::exportState"
-      ]
-    },
-    "b0f469d34bb6": {
-      "tokens": 79,
-      "entries": [
-        "components/image-comparer/image-tools.ts::pickMetadata",
-        "components/image-viewer/image-tools.ts::pickMetadata"
       ]
     },
     "b26081eafc0f": {
@@ -307,13 +264,6 @@
         "components/divider/reliability.ts::classifyData"
       ]
     },
-    "dd8542851371": {
-      "tokens": 247,
-      "entries": [
-        "components/image-comparer/image-tools.ts::visibleTiles",
-        "components/image-viewer/image-tools.ts::visibleTiles"
-      ]
-    },
     "dffc15156a49": {
       "tokens": 78,
       "entries": [
@@ -343,5 +293,6 @@
         "components/divider/reliability.ts::observeResize"
       ]
     }
-  }
+  },
+  "_rule": "Existing violations of the component weight rules. THIS FILE MAY ONLY SHRINK: never add an entry. New duplicate function bodies, orphan feature files or undeclared features/ folders fail CI; fix the code instead. When you remove one, run `node scripts/check-components.mjs --shrink-baseline` and commit the smaller file. See CONTRIBUTING.md, 'Component weight rules'."
 }
