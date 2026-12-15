@@ -32,7 +32,7 @@ import {
 import { TreeApiState, type TreeApiProps } from './tree-api.js';
 import { TreeMenu, type TreeMenuProps } from './tree-menu.js';
 import { TreeCommands, type TreeCommandProps } from './tree-commands.js';
-import { TreeToolbar, type TreeToolbarProps } from './tree-toolbar.js';
+import type { TreeToolbarProps } from './features/toolbar.js';
 import { TreeStatus, type TreeStatusProps } from './tree-status.js';
 import { TreePlugins, type TreePluginProps } from './tree-plugins.js';
 import { TreePlatform, type TreePlatformProps } from './tree-platform.js';
@@ -204,6 +204,13 @@ const KEBAB: Record<string, string> = {
 export class WarTreeGrid extends WarElement {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
+  static override features = {
+    toolbar: {
+      props: ['toolbar', 'toolbarRender'],
+      load: () => import('./features/toolbar.js'),
+    },
+  };
+
   static override properties: PropertyDeclarations = {
     data: { attribute: false },
     dataSource: { attribute: false },
@@ -264,7 +271,8 @@ export class WarTreeGrid extends WarElement {
     ...TreeApiState.properties,
     ...TreeMenu.properties,
     ...TreeCommands.properties,
-    ...TreeToolbar.properties,
+    toolbar: { attribute: false },
+    toolbarRender: { attribute: false },
     ...TreeStatus.properties,
     ...TreePlugins.properties,
     ...TreePlatform.properties,
@@ -309,7 +317,9 @@ export class WarTreeGrid extends WarElement {
   readonly apiState: TreeApiState;
   readonly menu: TreeMenu;
   readonly commandRegistry: TreeCommands;
-  readonly toolbarUi: TreeToolbar;
+  get toolbarUi() {
+    return this.feature<typeof import('./features/toolbar.js')>('toolbar')?.get(this);
+  }
   readonly statusUi: TreeStatus;
   readonly pluginHost: TreePlugins;
   readonly platform: TreePlatform;
@@ -373,7 +383,6 @@ export class WarTreeGrid extends WarElement {
     this.apiState = new TreeApiState(this);
     this.commandRegistry = new TreeCommands(this);
     this.menu = new TreeMenu(this);
-    this.toolbarUi = new TreeToolbar(this);
     this.statusUi = new TreeStatus(this);
     this.pluginHost = new TreePlugins(this);
     this.platform = new TreePlatform(this);
@@ -426,7 +435,7 @@ export class WarTreeGrid extends WarElement {
     this.intl.sync(changed);
     this.apiState.sync(changed);
     this.commandRegistry.sync(changed as Map<string, unknown>);
-    this.toolbarUi.sync(changed);
+    this.toolbarUi?.sync(changed);
     this.pluginHost.sync(changed);
     this.menu.sync();
     if (changed.has('dataSource')) this.subscribeSource();
@@ -488,7 +497,7 @@ export class WarTreeGrid extends WarElement {
     this.a11y.dispose();
     this.apiState.dispose();
     this.menu.dispose();
-    this.toolbarUi.dispose();
+    this.toolbarUi?.dispose();
     this.statusUi.dispose();
     this.pluginHost.dispose();
     this.platform.dispose();
@@ -1617,7 +1626,7 @@ export class WarTreeGrid extends WarElement {
     this.intl.afterUpdate();
     this.apiState.afterUpdate();
     this.menu.afterUpdate();
-    this.toolbarUi.afterUpdate();
+    this.toolbarUi?.afterUpdate();
     this.statusUi.afterUpdate();
     this.platform.afterUpdate();
   }
@@ -1653,7 +1662,7 @@ export class WarTreeGrid extends WarElement {
     const template = leaves.map((l) => `${widths.get(l.id) ?? 0}px`).join(' ');
     const rtl = ui.rtl;
     return html`
-      ${this.toolbarUi.render('top')}${this.queryUi.renderSearch()}
+      ${this.renderFeature('toolbar', 'top')}${this.queryUi.renderSearch()}
       <div
         class="scroller"
         part="scroller"
@@ -1824,7 +1833,7 @@ export class WarTreeGrid extends WarElement {
         ${ui.chooserOpen ? this.renderChooser() : nothing}
         ${this.queryUi.renderMenu(leaves, widths)}${this.menu.render()}
       </div>
-      ${this.statusUi.render()}${this.toolbarUi.render('bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
+      ${this.statusUi.render()}${this.renderFeature('toolbar', 'bottom')}${this.dnd.renderPreview()}${this.dnd.renderLive()}${this.editUi.renderBar()}${this.selection.renderSummary()}${this.selection.renderPager()}${this.queryUi.renderLive()}${this.selection.renderLive()}${this.rowx.renderLive()}${this.io.renderLive()}${this.a11y.renderLive()}${this.a11y.renderHelp()}
     `;
     void rtl;
   }

@@ -9,7 +9,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import type { Command } from './tree-commands.js';
 import type { ContextMenuItem } from './tree-menu.js';
 import type { StatusPanel } from './tree-status.js';
-import type { ToolbarItem } from './tree-toolbar.js';
+import type { ToolbarItem } from './features/toolbar.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import type { TreeGridEvent } from './tree-api.js';
 
