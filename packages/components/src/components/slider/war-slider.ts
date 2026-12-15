@@ -778,6 +778,13 @@ export class WarSlider extends WarElement {
   /** Exports base and slider design tokens as plain CSS text. */
   static readonly exportTokens = exportSliderTokens;
 
+  static override features = {
+    speed: {
+      props: ['speed'],
+      load: () => import('./features/speed.js'),
+    },
+  };
+
   static override properties = {
     value: {},
     defaultValue: { attribute: 'default-value' },
@@ -13662,93 +13669,15 @@ export class WarSlider extends WarElement {
                 </div>`
               : nothing;
 
-          const speedBlock = this.speed
-            ? (() => {
-                const sCfg = this.effectiveSpeedConfig;
-                const currentSpeed = this.speedPaused ? 0 : this.internalRaw;
-                const isPaused = this.speedPaused || currentSpeed <= 0;
-                const isReduced =
-                  this.motion === 'reduce' ||
-                  (this.motion !== 'full' &&
-                    sCfg.respectReducedMotion &&
-                    this.reducedMotion);
-                const animDur =
-                  !isPaused && currentSpeed > 0
-                    ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
-                    : '1s';
-                speedDurations.push(animDur);
-                return html`<div
-                  class="speed-controls"
-                  part="speed-presets"
-                  role="group"
-                  aria-label=${accessibleName}
-                >
-                  ${sCfg.presets.map((p) => {
-                    const active =
-                      !isPaused && Math.abs(p.value - this.internalRaw) < 1e-6;
-                    return html`<button
-                      type="button"
-                      class="speed-btn"
-                      part="speed-preset"
-                      aria-pressed=${active ? 'true' : 'false'}
-                      ?data-active=${active}
-                      ?disabled=${this.isInteractionLocked}
-                      @click=${() => {
-                        this.speedPaused = false;
-                        this.applyRawChange(p.value, {
-                          programmatic: false,
-                          source: 'user',
-                          cause: 'preset',
-                          emitInput: true,
-                          emitChange: true,
-                        });
-                      }}
-                    >
-                      ${p.label}
-                    </button>`;
-                  })}
-                  ${sCfg.allowPause
-                    ? html`<button
-                        type="button"
-                        class="action-btn"
-                        part="speed-pause"
-                        aria-pressed=${isPaused ? 'true' : 'false'}
-                        ?disabled=${this.isInteractionLocked}
-                        @click=${() => this.togglePause()}
-                      >
-                        ${isPaused
-                          ? this.message('sliderSpeedResume')
-                          : this.message('sliderSpeedPause')}
-                      </button>`
-                    : nothing}
-                  <button
-                    type="button"
-                    class="action-btn"
-                    part="speed-reset"
-                    ?disabled=${this.isInteractionLocked}
-                    @click=${() => this.resetSpeed()}
-                  >
-                    ${this.message('sliderResetButton')}
-                  </button>
-                  <span
-                    class="speed-preview"
-                    part="speed-preview"
-                    ?data-paused=${isPaused}
-                    ?data-reduced-motion=${isReduced}
-                  >
-                    <span class="speed-dot" aria-hidden="true"></span>
-                    <span
-                      >${isReduced
-                        ? this.message('sliderReducedMotion')
-                        : formatSpeedValue(
-                            currentSpeed,
-                            this.message('sliderSpeedPaused'),
-                          )}</span
-                    >
-                  </span>
-                </div>`;
-              })()
-            : nothing;
+          const speedFeat = this.feature<typeof import('./features/speed.js')>(
+            'speed',
+          );
+          const speedResult =
+            this.speed && speedFeat
+              ? speedFeat.renderSpeed(this, accessibleName)
+              : null;
+          if (speedResult) speedDurations.push(speedResult.speedDur);
+          const speedBlock = speedResult ? speedResult.node : nothing;
 
           this.pendingShadowStyles = {
             trackTouchAction,
