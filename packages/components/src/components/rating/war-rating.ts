@@ -1,12 +1,8 @@
 import { css, html, nothing, svg, type PropertyValues } from 'lit';
 import { WarUITestMode } from '../../base/dev-warn.js';
-import {
-  formatMessage,
-  formatNumber,
-  Messages,
-  resolveDirection,
-  resolveLocale,
-} from '@warlockcode/warui-core';
+import { formatMessage, Messages } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';

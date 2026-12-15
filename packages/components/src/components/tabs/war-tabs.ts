@@ -2,12 +2,10 @@ import {
   formatCount,
   formatCurrency,
   formatDate,
-  formatMessage,
   formatNumber,
   formatRelativeTime,
-  Messages,
-  type Message,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/formatters';
+import { formatMessage, Messages, type Message } from '@warlockcode/warui-core';
 import { createTheme, paletteTokens } from '@warlockcode/warui-themes';
 import { html, nothing } from 'lit';
 import { onServer } from '../../base/server-dialog.js';

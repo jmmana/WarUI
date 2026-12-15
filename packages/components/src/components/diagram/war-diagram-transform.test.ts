@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createDiagramModel } from '@warlockcode/warui-core';
+import { createDiagramModel } from '@warlockcode/warui-core/diagram/model';
 import { WarDiagram } from './war-diagram.js';
 
 async function mount(options: WarDiagram['transformOptions'] = {}): Promise<WarDiagram> {

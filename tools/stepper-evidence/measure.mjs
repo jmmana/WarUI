@@ -33,6 +33,7 @@ async function bundle(entry) {
     resolve: {
       alias: {
         '@warlockcode/warui-themes': `${root}packages/themes/src/index.ts`,
+        '@warlockcode/warui-core/': `${root}packages/core/src/`,
         '@warlockcode/warui-core': `${root}packages/core/src/index.ts`,
       },
     },

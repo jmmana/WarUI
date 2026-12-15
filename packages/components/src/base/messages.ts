@@ -2,12 +2,9 @@
 // English strings when its module loads; other languages are registered by
 // the host with a synchronous import such as `@warlockcode/warui/locales/es`,
 // so there is no flash of English text and no catalog of every component.
-import {
-  formatNumber,
-  resolveLocale,
-  type Message,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
+import { type Message, type MessageValues } from '@warlockcode/warui-core';
 
 type Strings = Readonly<Record<string, Message>>;
 

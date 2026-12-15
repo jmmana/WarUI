@@ -6,7 +6,7 @@ import type {
 } from 'lit';
 import { adoptStyles, css, html, nothing, render } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { resolveDirection, resolveLocale } from '@warlockcode/warui-core';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { WarUITestMode, devWarn, isDevMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';

@@ -1,5 +1,5 @@
 import type { MessageValues } from '@warlockcode/warui-core';
-import { formatNumber } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 
 /** Messages whose `count` selects a plural form: the number stays numeric so CLDR rules apply. */

@@ -3,19 +3,18 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import {
   bringToFront,
-  closePaneGuarded,
-  dockAt,
   dockPane,
   floatPane,
   getFloating,
+} from '@warlockcode/warui-core/dock/floating';
+import { closePaneGuarded, reorderPane } from '@warlockcode/warui-core/dock/tabs';
+import { dockAt, type DockZone } from '@warlockcode/warui-core/dock/docking';
+import {
   normalizeLayout,
-  reorderPane,
   resizeDividerByKey,
   type DockLayout,
-  type DockNode,
-  type DockPane,
-  type DockZone,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/dock/layout';
+import { type DockNode, type DockPane } from '@warlockcode/warui-core/dock/document-area';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';

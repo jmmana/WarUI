@@ -24,6 +24,10 @@
     "./i18n/messages/*": {
       "types": "./dist/i18n/messages/*.d.ts",
       "import": "./dist/i18n/messages/*.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
     }
   },
   "sideEffects": false,

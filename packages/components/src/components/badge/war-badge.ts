@@ -8,15 +8,9 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
-import {
-  Messages,
-  formatMessage,
-  normalizeDigits,
-  resolveDirection,
-  resolveLocale,
-  validateMessage,
-  type Message,
-} from '@warlockcode/warui-core';
+import { Messages, formatMessage, validateMessage, type Message } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
