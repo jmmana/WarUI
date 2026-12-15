@@ -47,3 +47,6 @@ Component PRs must not touch `packages/components/src/index.ts`, `tools/wrapper-
 - Translations: put `export const en` and `export const es` in `packages/core/src/i18n/messages/<name>.ts`; the same generator merges them.
 - Grid PRs must not touch `packages/core/src/index.ts` or `packages/core/src/grid/README.md`. Exports go in `packages/core/src/grid/<area-or-feature>/exports.ts` or `grid/<feature>.exports.ts` (collected by the same generator); docs go in `grid/docs/<feature>.md`.
 - Wrapper generation: add an empty file named after the tag, such as `tools/wrapper-gen/tags/war-chip`.
+
+## Component weight rules (read before touching `packages/components`)
+Optional functions never live in a component's core: they go in `<component>/features/*.ts`, declared with `defineFeatures` and loaded lazily; array and object defaults are fresh inline `[]`/`{}`; optional public methods are async. Search `base/`, `features/shared/` and `packages/core` before writing a helper, and never copy a function into a second component or leave a `features/` file nobody loads. Full rules in [CONTRIBUTING.md](CONTRIBUTING.md#component-weight-rules); CI runs `node scripts/check-components.mjs` (the duplicate baseline may only shrink).

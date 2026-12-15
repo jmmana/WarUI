@@ -1,0 +1,347 @@
+{
+  "_rule": "Existing violations of the component weight rules. THIS FILE MAY ONLY SHRINK: never add an entry. New duplicate function bodies, orphan feature files or undeclared features/ folders fail CI; fix the code instead. When you remove one, run `node scripts/check-components.mjs --shrink-baseline` and commit the smaller file. See CONTRIBUTING.md, 'Component weight rules'.",
+  "orphans": [
+    "features/shared/announce.ts",
+    "features/shared/direction.ts",
+    "features/shared/format.ts",
+    "features/shared/lazy-render.ts",
+    "features/shared/motion.ts",
+    "features/shared/palette.ts",
+    "features/shared/touch-targets.ts",
+    "features/shared/validation.ts"
+  ],
+  "undeclared": [
+    "avatar",
+    "chart-kit",
+    "gauge",
+    "line-chart"
+  ],
+  "duplicates": {
+    "0795bc85ae1c": {
+      "tokens": 115,
+      "entries": [
+        "components/collapse/reliability.ts::FrameMeter.report",
+        "components/divider/reliability.ts::FrameMeter.report"
+      ]
+    },
+    "0f3d3b6d02f9": {
+      "tokens": 134,
+      "entries": [
+        "components/collapse/reliability.ts::observeVisible",
+        "components/divider/reliability.ts::observeVisible"
+      ]
+    },
+    "1026db0a12d8": {
+      "tokens": 130,
+      "entries": [
+        "components/org-chart/war-org-chart.ts::WarOrgChart.onPan",
+        "components/sankey-diagram/war-sankey-diagram.ts::WarSankeyDiagram.onPan"
+      ]
+    },
+    "11afa3f57e2d": {
+      "tokens": 79,
+      "entries": [
+        "components/data-view/pagingbidi.ts::firstVisibleIndex",
+        "components/data-view/scrollrestore.ts::firstVisibleIndex"
+      ]
+    },
+    "147ed78273b5": {
+      "tokens": 100,
+      "entries": [
+        "components/back-to-top/back-to-top-locale.ts::inheritedDirection",
+        "components/badge/badge-locale.ts::inheritedDirection"
+      ]
+    },
+    "2b8325705718": {
+      "tokens": 93,
+      "entries": [
+        "components/switch/war-switch.ts::watchSize",
+        "components/tabs/war-tabs.ts::watchSize"
+      ]
+    },
+    "3fe54d5503a4": {
+      "tokens": 71,
+      "entries": [
+        "components/date-time-picker/range-testing.ts::rangeStateMatrix",
+        "components/pagination/pagination-extras.ts::warPaginationBaselineMatrix"
+      ]
+    },
+    "408599bcfc1c": {
+      "tokens": 80,
+      "entries": [
+        "components/image-comparer/image-tools.ts::TileCache.set",
+        "components/image-viewer/image-tools.ts::TileCache.set"
+      ]
+    },
+    "4424fc63715a": {
+      "tokens": 804,
+      "entries": [
+        "components/image-comparer/image-tools.ts::parseTiff",
+        "components/image-viewer/image-tools.ts::parseTiff"
+      ]
+    },
+    "474dad82cac5": {
+      "tokens": 73,
+      "entries": [
+        "components/input-group/war-input-group.ts::WarInputGroup.fire",
+        "components/menu-bar/war-menu-bar.ts::WarMenuBar.fire"
+      ]
+    },
+    "4cd4e71be774": {
+      "tokens": 89,
+      "entries": [
+        "components/autocomplete/autocomplete-testing.ts::autoCompleteSeededRandom",
+        "components/color-picker/devx-data.ts::mulberry32",
+        "components/data-list/devtools.ts::mulberry32",
+        "components/date-time-picker/range-testing.ts::rangeSeededRandom",
+        "components/pivot-grid/pivot-perf.ts::seeded",
+        "components/tooltip/tooltip-reliability.ts::mulberry",
+        "components/virtual-scroller/virtual-scroller-perf.ts::seededRandom"
+      ]
+    },
+    "50141ba31243": {
+      "tokens": 234,
+      "entries": [
+        "components/lightbox/war-lightbox.ts::WarLightbox.format",
+        "components/list-box/war-list-box.ts::WarListBox.format"
+      ]
+    },
+    "5560883e37c0": {
+      "tokens": 137,
+      "entries": [
+        "components/image-comparer/image-tools.ts::readExif",
+        "components/image-viewer/image-tools.ts::readExif"
+      ]
+    },
+    "56df7d135893": {
+      "tokens": 74,
+      "entries": [
+        "components/collapse/reliability.ts::LazyFeature.load",
+        "components/divider/reliability.ts::LazyFeature.load"
+      ]
+    },
+    "59579f474adb": {
+      "tokens": 70,
+      "entries": [
+        "components/collapse/war-collapse.ts::WarCollapse.emit",
+        "components/divider/war-divider.ts::WarDivider.emit"
+      ]
+    },
+    "604261e2546f": {
+      "tokens": 79,
+      "entries": [
+        "components/button-group/button-group-i18n.ts::abbreviateButtonLabel",
+        "components/copy-button/copy-i18n.ts::abbreviateCopyLabel"
+      ]
+    },
+    "675f1fdf95e2": {
+      "tokens": 243,
+      "entries": [
+        "components/collapse/reliability.ts::subscribe",
+        "components/divider/reliability.ts::subscribe"
+      ]
+    },
+    "681b1bd69016": {
+      "tokens": 70,
+      "entries": [
+        "components/button-group/button-group-i18n.ts::toPseudoLocale",
+        "components/chip/chip-i18n.ts::toPseudoLocale",
+        "components/copy-button/copy-i18n.ts::toCopyPseudoLocale"
+      ]
+    },
+    "78bfc9a9c745": {
+      "tokens": 106,
+      "entries": [
+        "controllers/locale-controller.ts::LocaleController.hostConnected",
+        "controllers/localize-controller.ts::LocalizeController.hostConnected"
+      ]
+    },
+    "7bfc41646a90": {
+      "tokens": 76,
+      "entries": [
+        "components/pivot-grid/pivot-export-binary.ts::anonymous#fn",
+        "components/tree-grid/tree-playground.ts::anonymous#fn"
+      ]
+    },
+    "7c1a17159866": {
+      "tokens": 114,
+      "entries": [
+        "components/image-comparer/image-tools.ts::averageHash",
+        "components/image-viewer/image-tools.ts::averageHash"
+      ]
+    },
+    "8033a9648e5f": {
+      "tokens": 91,
+      "entries": [
+        "components/dropdown/dropdown-theme.ts::parseDropdownBrand",
+        "components/menu-bar/menu-bar-theme.ts::parseMenuBarBrand",
+        "components/popover/popover-theme.ts::parsePopoverBrand",
+        "components/tooltip/tooltip-custom-theme.ts::parseTooltipBrand"
+      ]
+    },
+    "845475305be9": {
+      "tokens": 100,
+      "entries": [
+        "components/image-comparer/image-tools.ts::pixelText",
+        "components/image-viewer/image-tools.ts::pixelText"
+      ]
+    },
+    "89db50852f86": {
+      "tokens": 98,
+      "entries": [
+        "components/list-box/war-list-box.ts::WarListBox.text",
+        "components/range-slider/war-range-slider.ts::WarRangeSlider.text"
+      ]
+    },
+    "8ba0193aa55f": {
+      "tokens": 221,
+      "entries": [
+        "components/back-to-top/back-to-top-reliability.ts::observeBackToTopSize",
+        "components/badge/reliability.ts::observeSize",
+        "components/chip/chip-reliability.ts::observeChipSize"
+      ]
+    },
+    "8c281068f3c7": {
+      "tokens": 84,
+      "entries": [
+        "components/menu-bar/menu-bar-theme.ts::resolveMenuBarPalette",
+        "components/popover/popover-theme.ts::resolvePopoverPalette"
+      ]
+    },
+    "8d59b7ecedd2": {
+      "tokens": 87,
+      "entries": [
+        "components/badge/war-badge.ts::WarBadge.updateData",
+        "components/chip/war-chip.ts::WarChip.updateData"
+      ]
+    },
+    "8f0e61ae1244": {
+      "tokens": 211,
+      "entries": [
+        "components/back-to-top/back-to-top-reliability.ts::observeBackToTopVisibility",
+        "components/chip/chip-reliability.ts::observeChipVisibility"
+      ]
+    },
+    "9833139c8c55": {
+      "tokens": 78,
+      "entries": [
+        "components/cascading-select/cascading-model.ts::cascadingSelectWindow",
+        "components/transfer-list/transfer-load.ts::transferWindow"
+      ]
+    },
+    "ab037bea926e": {
+      "tokens": 114,
+      "entries": [
+        "components/collapse/export-state.ts::exportState",
+        "components/divider/export-state.ts::exportState"
+      ]
+    },
+    "b0f469d34bb6": {
+      "tokens": 79,
+      "entries": [
+        "components/image-comparer/image-tools.ts::pickMetadata",
+        "components/image-viewer/image-tools.ts::pickMetadata"
+      ]
+    },
+    "b26081eafc0f": {
+      "tokens": 72,
+      "entries": [
+        "components/collapse/collapse-theme.ts::luminance",
+        "components/color-picker/war-color-picker-swatches.ts::luminance",
+        "components/empty-state/theming.ts::luminance",
+        "components/icon-button/icon-button-theme.ts::luminance"
+      ]
+    },
+    "ba28412c700f": {
+      "tokens": 119,
+      "entries": [
+        "components/back-to-top/war-back-to-top.ts::WarBackToTop.update",
+        "components/badge/war-badge.ts::WarBadge.update",
+        "components/chip/war-chip.ts::WarChip.update"
+      ]
+    },
+    "badefaa32715": {
+      "tokens": 89,
+      "entries": [
+        "components/chip/chip-i18n.ts::sortByLocale",
+        "components/text-area/text-area-i18n-more.ts::sortTextAreaItemsByLocale"
+      ]
+    },
+    "bc4fb79af97c": {
+      "tokens": 271,
+      "entries": [
+        "components/back-to-top/back-to-top-reliability.ts::createBackToTopFakeClock",
+        "components/button-group/button-group-reliability.ts::createButtonGroupFakeClock",
+        "components/chip/chip-reliability.ts::createChipFakeClock",
+        "components/spinner/spinner-reliability.ts::createSpinnerFakeClock"
+      ]
+    },
+    "bc698a005413": {
+      "tokens": 93,
+      "entries": [
+        "components/avatar/war-avatar.ts::WarAvatar.syncStates",
+        "components/badge/war-badge.ts::WarBadge.syncStates",
+        "components/button-group/war-button-group.ts::WarButtonGroup.syncStates"
+      ]
+    },
+    "beea4b07a720": {
+      "tokens": 193,
+      "entries": [
+        "components/back-to-top/back-to-top-reliability.ts::seededBackToTopReferenceStates",
+        "components/badge/reliability.ts::seededReferenceStates",
+        "components/button-group/button-group-reliability.ts::seededButtonGroupReferenceStates",
+        "components/chip/chip-reliability.ts::seededChipReferenceStates"
+      ]
+    },
+    "c1a83f4e439d": {
+      "tokens": 258,
+      "entries": [
+        "components/collapse/reliability.ts::createFakeClock",
+        "components/divider/reliability.ts::createFakeClock"
+      ]
+    },
+    "c3fe32690a3f": {
+      "tokens": 170,
+      "entries": [
+        "components/collapse/reliability.ts::classifyData",
+        "components/divider/reliability.ts::classifyData"
+      ]
+    },
+    "dd8542851371": {
+      "tokens": 247,
+      "entries": [
+        "components/image-comparer/image-tools.ts::visibleTiles",
+        "components/image-viewer/image-tools.ts::visibleTiles"
+      ]
+    },
+    "dffc15156a49": {
+      "tokens": 78,
+      "entries": [
+        "components/dropdown/dropdown-fuzz.ts::mulberry32",
+        "components/transfer-list/transfer-testing.ts::rng"
+      ]
+    },
+    "f976f4576d08": {
+      "tokens": 91,
+      "entries": [
+        "components/collapse/reliability.ts::seededRandom",
+        "components/divider/reliability.ts::seededRandom",
+        "components/word-cloud/word-layout.ts::random"
+      ]
+    },
+    "fbb9fd2ae2eb": {
+      "tokens": 122,
+      "entries": [
+        "components/data-view/features/remote.ts::normalize",
+        "components/data-view/war-data-view.ts::normalize"
+      ]
+    },
+    "fea4c3d1af3d": {
+      "tokens": 110,
+      "entries": [
+        "components/collapse/reliability.ts::observeResize",
+        "components/divider/reliability.ts::observeResize"
+      ]
+    }
+  }
+}
