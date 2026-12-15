@@ -160,6 +160,14 @@ export type {
  * @csspart error - Error message.
  */
 export class WarSelect extends SelectPersist {
+  /** Loaded when one of their properties is set; `select/full` loads all. */
+  static override features = {
+    multiple: {
+      props: { multiple: false },
+      load: () => import('./features/multiple.js'),
+    },
+  };
+
   /** Applies a pending multiple selection and closes. */
   done(): void {
     const draft = this.draft;

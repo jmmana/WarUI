@@ -17,7 +17,6 @@ import { type WarSelectMessageOverrides } from './select-messages.js';
 import type { WarSelectGroupContext } from './select-display.js';
 import { selectDisplayStyles } from './select-display-styles.js';
 import { selectActionStyles } from './select-action-styles.js';
-import { selectMultiStyles } from './select-multi-styles.js';
 import { type WarSelectFilter } from './select-search.js';
 import { selectStateStyles } from './select-state-styles.js';
 import { selectStyles } from './select-styles.js';
@@ -225,7 +224,6 @@ export abstract class SelectElement extends WarElement {
     reducedMotion,
     forcedColors,
     selectStyles,
-    selectMultiStyles,
     selectActionStyles,
     selectStateStyles,
     selectDisplayStyles,
