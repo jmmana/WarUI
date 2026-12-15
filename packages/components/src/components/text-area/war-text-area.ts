@@ -1390,7 +1390,10 @@ export class WarTextArea extends WarElement {
 
   /** Loads the `api` feature (once) and returns its module. */
   private async apiFeature(): Promise<typeof Api> {
-    return (await loadFeature<typeof Api>(this, 'api'))!;
+    return (
+      this.feature<typeof Api>('api') ??
+      (await loadFeature<typeof Api>(this, 'api'))!
+    );
   }
 
   static formAssociated = true;
@@ -9763,7 +9766,7 @@ export class WarTextArea extends WarElement {
 
   /** Returns the documented lifecycle event order for user edits and validation. */
   async getEventOrderReference(): Promise<readonly string[]> {
-    return (await this.apiFeature()).getEventOrderReference(this);
+    return (await this.apiFeature()).getEventOrderReference();
   }
 
   /** Emits a chat or email send event and clears the draft when `clearOnSend` is enabled. */

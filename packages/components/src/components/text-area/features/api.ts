@@ -90,7 +90,7 @@ export function describeChanges(h: Host, options: { announce?: boolean } = {}): 
   return resolvedSummary;
 }
 
-export function getEventOrderReference(_h: Host): readonly string[] {
+export function getEventOrderReference(): readonly string[] {
   return [
     'war-text-area-focus',
     'war-text-area-input',
