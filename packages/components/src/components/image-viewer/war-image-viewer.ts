@@ -4,7 +4,6 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
   averageHash,
-  cropRect,
   groupSimilar,
   pickMetadata,
   pixelText,
@@ -116,6 +115,10 @@ export class WarImageViewer extends WarKitElement {
     inspector: {
       props: ['inspector', 'pixelGrid'],
       load: () => import('./features/inspector.js'),
+    },
+    editor: {
+      props: ['editor', 'cropRatio', 'straighten'],
+      load: () => import('./features/editor.js'),
     },
   };
 
@@ -911,6 +914,7 @@ export class WarImageViewer extends WarKitElement {
     image.src = src;
     if (!(await loaded)) return null;
     const angle = ((options.angle ?? this.straighten) * Math.PI) / 180;
+    const { cropRect } = await import('./image-tools.js');
     const crop = cropRect(
       image.naturalWidth,
       image.naturalHeight,
@@ -1452,57 +1456,7 @@ export class WarImageViewer extends WarKitElement {
             </dl>`
           : nothing
       }
-      ${
-        this.editor && allowed?.edit !== false
-          ? html`<form
-              part="editor"
-              aria-label="Edit image"
-              @submit=${(e: Event) => {
-                e.preventDefault();
-                void this.editImage();
-              }}
-            >
-              <label
-                >Ratio
-                <select
-                  @change=${(e: Event) =>
-                    (this.cropRatio = (e.target as HTMLSelectElement).value)}
-                >
-                  ${['1', '4/3', '16/9', '3/4'].map(
-                    (r) =>
-                      html`<option value=${r} ?selected=${r === this.cropRatio}>
-                        ${r}
-                      </option>`,
-                  )}
-                </select></label
-              >
-              <label
-                >Straighten
-                <input
-                  type="range"
-                  min="-15"
-                  max="15"
-                  step="0.5"
-                  .value=${String(this.straighten)}
-                  @input=${(e: Event) =>
-                    (this.straighten = Number(
-                      (e.target as HTMLInputElement).value,
-                    ))}
-                />
-              </label>
-              <button type="submit">Save as new image</button>
-              ${
-                this.edited
-                  ? html`<img
-                      part="edited"
-                      src=${this.edited.url}
-                      alt="Edited ${item.alt ?? ''} ${this.edited.width} by ${this.edited.height}"
-                    />`
-                  : nothing
-              }
-            </form>`
-          : nothing
-      }
+      ${this.renderFeature('editor')}
       ${
         this.duplicateGroups
           ? html`<ul part="duplicates" aria-label="Similar images">
