@@ -1,4 +1,9 @@
 import { html, nothing, type PropertyValues } from 'lit';
+import {
+  readStored,
+  storageKey,
+  writeStored,
+} from '../../features/shared/persistence.js';
 import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { enumOr } from '../../base/variants.js';
@@ -767,13 +772,8 @@ export class WarDrawer extends WarElement {
 
   private store(value: string | null): void {
     if (!this.persistKey) return;
-    try {
-      const key = this.storageKey();
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    } catch {
-      // Storage can be blocked; resizing still works for this visit.
-    }
+    // Storage can be blocked; resizing still works for this visit.
+    writeStored(localStorage, this.storageKey(), value);
   }
 
   private breakpoint(): number | undefined {
@@ -786,17 +786,17 @@ export class WarDrawer extends WarElement {
   /** With a `sizeMap`, each breakpoint remembers its own size. */
   private storageKey(): string {
     const at = this.breakpoint();
-    return `war-drawer:${this.persistKey}${at === undefined ? '' : `:${at}`}`;
+    return storageKey(
+      'war-drawer',
+      this.persistKey,
+      at === undefined ? undefined : String(at),
+    );
   }
 
   private loadSize(): void {
     this.keyLoaded = this.storageKey();
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(this.keyLoaded);
-    } catch {
-      // Blocked storage: start at the default size.
-    }
+    // Blocked storage: start at the default size.
+    const saved = readStored(localStorage, this.keyLoaded);
     this.resized = saved && /^\d+px$/.test(saved) ? saved : '';
     this.requestUpdate();
   }
