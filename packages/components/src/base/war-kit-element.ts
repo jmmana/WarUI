@@ -6,27 +6,25 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import { Messages, type MessageValues } from '@warlockcode/warui-core';
-import {
-  colorScale,
-  createTheme,
-  exportTokens,
-  type BrandInput,
-  type BrandTheme,
-  type PaletteName,
+import type { MessageValues } from '@warlockcode/warui-core';
+import { en as kitMessages } from '@warlockcode/warui-core/i18n/messages/kit';
+import type {
+  BrandInput,
+  BrandTheme,
+  PaletteName,
 } from '@warlockcode/warui-themes';
 import { LiveRegionController } from '../controllers/live-region.js';
-import { LocalizeController } from '../controllers/localize-controller.js';
-import { pseudoLocalizeText } from '../components/slider/slider-i18n.js';
-import { defaultTrueConverter } from '../components/slider/slider-model.js';
-import {
-  buildSliderThemeStyles,
-  resolveSliderTheme,
-} from '../components/slider/slider-theme.js';
+import { LocaleController } from '../controllers/locale-controller.js';
+import { defaultTrueConverter } from './converters.js';
+import { devWarn } from './dev-warn.js';
+import { lookupMessage, registerMessages } from './messages.js';
+import { pseudoLocalizeText } from './pseudo-localize.js';
 import { defineWarElement } from './registration.js';
+import { requireRuntimeTheme, runtimeTheme } from './runtime-theme-slot.js';
+import { buildThemeFallbackStyles, resolveTheme } from './theme-scope.js';
 import { WarElement } from './war-element.js';
 
-const catalog = new Messages();
+registerMessages('kit', 'en', kitMessages);
 const sizeTargets = new Map<Element, (width: number) => void>();
 let sizeObserver: ResizeObserver | undefined;
 
@@ -125,7 +123,7 @@ const kitStyles = css`
 export abstract class WarKitElement extends WarElement {
   static override styles: CSSResultGroup = [
     WarElement.styles,
-    buildSliderThemeStyles(),
+    buildThemeFallbackStyles(),
     kitStyles,
   ];
 
@@ -213,7 +211,7 @@ export abstract class WarKitElement extends WarElement {
   declare testid: string | null;
   declare clock: (() => number) | null;
 
-  private readonly localize = new LocalizeController(this, catalog);
+  private readonly localize = new LocaleController(this);
   private readonly live = new LiveRegionController(this);
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly log: { type: string; at: number; detail: unknown }[] = [];
@@ -225,6 +223,7 @@ export abstract class WarKitElement extends WarElement {
   private lastRenderMs = 0;
   private featureText = '';
   private featureState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
+  private brandWarned = false;
   /** Inline width of the element, as last measured. */
   protected hostWidth = 0;
 
@@ -272,9 +271,12 @@ export abstract class WarKitElement extends WarElement {
     this.clock = null;
   }
 
-  /** Generates a complete theme from a few brand values. */
+  /**
+   * Generates a complete theme from a few brand values. Needs
+   * `@warlockcode/warui/features/runtime-theme`.
+   */
   static createTheme(brand: BrandInput): BrandTheme {
-    return createTheme(brand);
+    return requireRuntimeTheme('createTheme()').createTheme(brand);
   }
 
   /** Registers this element under another prefix or in a scoped registry. */
@@ -355,7 +357,7 @@ export abstract class WarKitElement extends WarElement {
   text(key: string, values: MessageValues = {}): string {
     const own = this.messages?.[key];
     let text: string;
-    if (own === undefined) text = catalog.format(key, this.language, values);
+    if (own === undefined) text = lookupMessage(key, this.language, values);
     else {
       text = own;
       for (const [name, value] of Object.entries(values))
@@ -366,12 +368,14 @@ export abstract class WarKitElement extends WarElement {
       : text;
   }
 
-  /** Fetches the message pack of a locale that was not set on the element. */
-  protected loadMessages(locale: string): void {
-    void catalog.load(locale).then(
-      () => this.requestUpdate(),
-      () => {},
-    );
+  /**
+   * Draws again for a locale that was not set on the element. Languages are
+   * registered synchronously (for example by importing
+   * `@warlockcode/warui/locales/es`), so there is nothing to fetch.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- subclasses pass it.
+  protected loadMessages(_locale: string): void {
+    this.requestUpdate();
   }
 
   /** Formats a number or date for the locale. */
@@ -533,21 +537,33 @@ export abstract class WarKitElement extends WarElement {
   /** The theme in use. */
   get resolvedTheme(): 'light' | 'dark' | 'high-contrast' {
     const view = this.ownerDocument.defaultView;
-    return resolveSliderTheme(
+    return resolveTheme(
       this,
       this.theme,
       Boolean(view?.matchMedia?.('(prefers-color-scheme: dark)').matches),
     );
   }
 
-  /** The tokens of the current theme as CSS text. */
+  /**
+   * The tokens of the current theme as CSS text. Needs
+   * `@warlockcode/warui/features/runtime-theme`.
+   */
   exportTokens(scope = ':root'): string {
-    return exportTokens(this.resolvedTheme, scope);
+    return requireRuntimeTheme('exportTokens()').exportTokens(
+      this.resolvedTheme,
+      scope,
+    );
   }
 
-  /** Colours of the chosen palette. */
+  /**
+   * Colours of the chosen palette. Needs
+   * `@warlockcode/warui/features/runtime-theme`.
+   */
   swatches(count: number): string[] {
-    return colorScale((this.palette || 'okabe-ito') as PaletteName, count);
+    return requireRuntimeTheme('swatches()').colorScale(
+      (this.palette || 'okabe-ito') as PaletteName,
+      count,
+    );
   }
 
   /** Render count and time of the last render, for the frame budget. */
@@ -583,14 +599,23 @@ export abstract class WarKitElement extends WarElement {
   /** Classes, direction and appearance of the root of the template. */
   protected kit(body: unknown, part = 'base'): TemplateResult {
     let brand = '';
-    if (this.brand) {
+    const generator = this.brand ? runtimeTheme() : undefined;
+    if (generator) {
       try {
-        brand = Object.entries(createTheme({ color: this.brand }).tokens)
+        brand = Object.entries(
+          generator.createTheme({ color: this.brand }).tokens,
+        )
           .map(([name, value]) => `${name}:${value}`)
           .join(';');
       } catch (error) {
         this.fail(error);
       }
+    } else if (this.brand && !this.brandWarned) {
+      this.brandWarned = true;
+      devWarn(
+        this.localName,
+        "`brand` is ignored until '@warlockcode/warui/features/runtime-theme' is imported.",
+      );
     }
     if (this.fontScale) brand += `;--_font-scale:${this.fontScale}`;
     if (this.lineHeight) brand += `;line-height:${this.lineHeight}`;
@@ -694,12 +719,9 @@ export abstract class WarKitElement extends WarElement {
   }
 
   protected override updated(changed: PropertyValues): void {
-    // An explicit `locale` needs its own message pack.
+    // An explicit `locale` may use texts registered after this update.
     if (changed.has('locale') && this.locale)
-      void catalog.load(this.locale).then(
-        () => this.requestUpdate(),
-        () => {},
-      );
+      void Promise.resolve().then(() => this.requestUpdate());
     this.renders++;
     this.lastRenderMs = (globalThis.performance?.now() ?? 0) - this.renderStart;
     if (this.testid) this.setAttribute('data-testid', this.testid);

@@ -24,6 +24,10 @@ import {
   type WarSignaturePadStylusAction,
   type WarSignaturePadStylusButtons,
 } from './signature-extras.js';
+import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('signature-pad', 'en', signaturePadMessages);
 
 export interface WarSignaturePadExport {
   /** Cuts the empty space around the ink. */

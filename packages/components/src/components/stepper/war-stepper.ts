@@ -22,6 +22,10 @@ import {
   type WarStepperValidator,
 } from './stepper-model.js';
 import { stepperStyles } from './stepper-styles.js';
+import { en as stepperMessages } from '@warlockcode/warui-core/i18n/messages/stepper';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('stepper', 'en', stepperMessages);
 
 /** True only outside a browser-like global scope; Lit's isServer is also true under the node build used by DOM tests. */
 const stepperServerSide = (): boolean => typeof window === 'undefined';

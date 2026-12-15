@@ -13,12 +13,12 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { pseudoLocalizeText } from '../slider/slider-i18n.js';
-import { defaultTrueConverter } from '../slider/slider-model.js';
+import { defaultTrueConverter } from '../../base/converters.js';
+import { pseudoLocalizeText } from '../../base/pseudo-localize.js';
 import {
-  buildSliderThemeStyles,
-  resolveSliderTheme,
-} from '../slider/slider-theme.js';
+  buildThemeFallbackStyles,
+  resolveTheme,
+} from '../../base/theme-scope.js';
 import {
   matchScore,
   moveValues,
@@ -154,7 +154,7 @@ export class WarListBox extends WarElement {
 
   static override styles = [
     WarElement.styles as never,
-    buildSliderThemeStyles(),
+    buildThemeFallbackStyles(),
     listBoxStyles,
   ];
 
@@ -2675,7 +2675,7 @@ export class WarListBox extends WarElement {
       class="base"
       part="base"
       data-testid=${this.testid ?? nothing}
-      data-theme=${resolveSliderTheme(this, this.theme, prefersDark)}
+      data-theme=${resolveTheme(this, this.theme, prefersDark)}
       data-density=${this.narrow ? 'compact' : this.density}
       data-size=${this.size}
       data-touch=${this.touchTargets}

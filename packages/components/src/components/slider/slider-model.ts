@@ -14,6 +14,8 @@ import {
   type WarSliderUnitSystem,
 } from './slider-i18n.js';
 
+export { defaultTrueConverter } from '../../base/converters.js';
+
 export type WarSliderValueType = 'number' | 'date' | 'time' | 'duration';
 export type WarSliderDisplayAs = 'value' | 'percentage' | 'relative';
 export type WarSliderOrientation = 'horizontal' | 'vertical';
@@ -191,13 +193,6 @@ export const DEFAULT_SLIDER_KEYMAP: Readonly<Record<string, WarSliderKeyAction>>
   PageDown: 'pageDown',
   Home: 'min',
   End: 'max',
-};
-
-/** Lit attribute converter for boolean properties that default to `true`. */
-export const defaultTrueConverter = {
-  fromAttribute: (value: string | null): boolean =>
-    value === null ? true : value.trim().toLowerCase() !== 'false',
-  toAttribute: (value: boolean): string | null => (value ? null : 'false'),
 };
 
 export interface WarSliderStop {
