@@ -7,6 +7,12 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 const planned = JSON.parse(readFileSync('docs/progress/planned.json', 'utf8'));
 const FOLDER = { grid: 'WarGrid', button: 'WarButton', calendar: 'WarCalendar', dashboard: 'WarDashboardLayout', 'date-time-picker': 'WarDateTimePicker', dock: 'WarDockManager', fab: 'WarFAB', kanban: 'WarKanbanBoard' };
 const pascal = (s) => 'War' + s.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join('');
+const sizeFile = 'docs/progress/size.json'; // gzip bytes per examples folder, written by `pnpm size --json`
+const sizeByName = new Map();
+if (existsSync(sizeFile)) {
+  for (const [folder, bytes] of Object.entries(JSON.parse(readFileSync(sizeFile, 'utf8')))) sizeByName.set(FOLDER[folder] ?? pascal(folder), bytes);
+}
+const gzip = (name) => (sizeByName.has(name) ? `${(sizeByName.get(name) / 1024).toFixed(1)} KB` : '');
 const done = new Map();
 const root = 'apps/docs/src/examples';
 if (existsSync(root)) {
@@ -67,8 +73,8 @@ const body = [
   '<details>',
   '<summary><b>All components</b></summary>',
   '',
-  '| Component | Family | Epic | Features | Developed | Progress |',
-  '| --- | --- | --- | ---: | ---: | ---: |',
+  '| Component | Family | Epic | Features | Developed | Progress | gzip |',
+  '| --- | --- | --- | ---: | ---: | ---: | ---: |',
   ...rows,
   '',
   '</details>',

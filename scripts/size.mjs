@@ -2,7 +2,8 @@
 //   node scripts/size.mjs            print the table
 //   node scripts/size.mjs --check    exit 1 if an entry with "enforce": true is over budget
 //   node scripts/size.mjs --seed     write size-budget.json (measured + 15 %, informational)
-//   node scripts/size.mjs --write    rewrite the size table in PROGRESS.md
+//   node scripts/size.mjs --write    rewrite the size table in PROGRESS.md and docs/progress/size.json
+//   node scripts/size.mjs --json     only rewrite docs/progress/size.json (read by `pnpm progress` and the docs)
 // Needs `pnpm run build` first (reads packages/components/dist).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -20,6 +21,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = `${root}packages/components/dist/components`;
 const budgetPath = `${root}packages/components/size-budget.json`;
 const progressPath = `${root}PROGRESS.md`;
+const sizeJsonPath = `${root}docs/progress/size.json`;
 const external = ['react', 'react-dom', 'vue', '@angular/*'];
 
 async function gzipBytes(options) {
@@ -78,6 +80,17 @@ const budgets = existsSync(budgetPath)
 const rows = Object.entries(sizes).map(([e, b]) => compare(e, b, budgets));
 const table = formatTable(rows);
 console.log(table);
+
+if (args.has('--write') || args.has('--json')) {
+  // Committed so `pnpm progress:check` and the docs build need no full build: gzip bytes of each war-<name> entry.
+  const perComponent = Object.fromEntries(
+    Object.entries(sizes)
+      .filter(([e]) => /^[^/]+\/war-[^/]+$/.test(e))
+      .map(([e, b]) => [e.split('/')[0], b])
+      .sort(([a], [b]) => a.localeCompare(b, 'en')),
+  );
+  writeFileSync(sizeJsonPath, `${JSON.stringify(perComponent, null, 2)}\n`);
+}
 
 if (args.has('--write')) {
   const date = new Date().toISOString().slice(0, 10);
