@@ -25,6 +25,7 @@ import {
   type WarSidebarItem,
   type WarSidebarState,
 } from './sidebar-model.js';
+import { safeUrl } from './sidebar-url.js';
 import { sidebarStyles } from './sidebar-styles.js';
 import { en as sidebarEnglish } from '@warlockcode/warui-core/i18n/messages/sidebar';
 import { registerMessages } from '../../base/messages.js';
@@ -90,14 +91,6 @@ interface Section {
 const ROW_HEIGHT = 44;
 const HISTORY = 20;
 
-const safeUrl = (value: string | undefined): string | undefined => {
-  if (!value) return undefined;
-  const scheme = /^\s*([a-z][a-z\d+.-]*):/i.exec(value)?.[1]?.toLowerCase();
-  return !scheme || ['http', 'https', 'mailto', 'tel'].includes(scheme)
-    ? value
-    : undefined;
-};
-
 /**
  * Side navigation with nested groups, icon-only collapse, an overlay mode for small
  * screens, search, personalisation and saved state.
@@ -139,6 +132,18 @@ const safeUrl = (value: string | undefined): string | undefined => {
  * @cssprop --war-sidebar-offset-top - Space kept for a top bar.
  */
 export class WarSidebar extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = {
+    tools: {
+      props: ['workspaces', 'searchable', 'tagFilter'],
+      load: () => import('./features/tools.js'),
+    },
+    bar: {
+      props: ['quickActions', 'notifications', 'helpHref', 'customizable', 'pinnable', 'closable'],
+      load: () => import('./features/bar.js'),
+    },
+  };
+
   static override properties = {
     items: { attribute: false },
     label: { type: String },
@@ -1954,165 +1959,11 @@ export class WarSidebar extends WarElement {
   }
 
   private renderTools() {
-    const tags = this.tagFilter
-      ? [...new Set(flatten(this.tree).flatMap((item) => item.tags ?? []))]
-      : [];
-    return html`<div class="tools">
-      ${
-        this.workspaces
-          ? html`<select
-              aria-label=${this.text('sidebarWorkspace')}
-              @change=${(event: Event) => {
-                const select = event.target as HTMLSelectElement;
-                if (select.value === '+') {
-                  select.value = this.workspace;
-                  this.change('action', '', { action: 'create-workspace' });
-                  return;
-                }
-                this.workspace = select.value;
-                this.change('action', select.value, { action: 'workspace' });
-              }}
-            >
-              ${this.workspaces.map(
-                (space) =>
-                  html`<option
-                    value=${space.id}
-                    ?selected=${space.id === this.workspace}
-                  >
-                    ${space.icon ?? ''} ${space.label}
-                  </option>`,
-              )}
-              <option value="+">${this.text('sidebarCreateWorkspace')}</option>
-            </select>`
-          : nothing
-      }
-      ${
-        this.searchable
-          ? html`<input
-              type="search"
-              part="search"
-              aria-label=${this.text('sidebarSearch')}
-              placeholder=${this.text('sidebarSearch')}
-              .value=${this.query}
-              @input=${(event: Event) => {
-                this.query = (event.target as HTMLInputElement).value;
-                this.put('first', 0);
-              }}
-            />`
-          : nothing
-      }
-      ${
-        tags.length
-          ? html`<div role="group" aria-label=${this.text('sidebarTags')}>
-              ${tags.map(
-                (tag) =>
-                  html`<button
-                    class="tool"
-                    type="button"
-                    aria-pressed=${String(this.tag === tag)}
-                    @click=${() => {
-                      this.tag = this.tag === tag ? '' : tag;
-                    }}
-                  >
-                    ${tag}
-                    (${this.number(
-                      flatten(this.tree).filter((item) =>
-                        item.tags?.includes(tag),
-                      ).length,
-                    )})
-                  </button>`,
-              )}
-            </div>`
-          : nothing
-      }
-    </div>`;
+    return this.renderFeature('tools');
   }
 
   private renderBar() {
-    const unread = (this.notifications ?? []).filter(
-      (note) => !note.read && !this.saved.read?.includes(note.id),
-    ).length;
-    return html`<div class="bar">
-      ${(this.quickActions ?? []).map((action) =>
-        this.button(
-          action.shortcut
-            ? `${action.label} (${action.shortcut})`
-            : action.label,
-          action.icon ?? action.label.slice(0, 1),
-          () => this.change('action', action.id, { action: 'quick' }),
-        ),
-      )}
-      ${
-        this.notifications
-          ? this.button(
-              `${this.text('sidebarNotifications')} (${this.number(unread)})`,
-              `🔔${unread ? this.number(unread) : ''}`,
-              () => {
-                this.put('showNotifications', !this.ui.showNotifications);
-              },
-            )
-          : nothing
-      }
-      ${
-        safeUrl(this.helpHref)
-          ? html`<a
-              class="tool"
-              href=${this.helpHref}
-              aria-label=${this.text('sidebarHelp')}
-              >?</a
-            >`
-          : nothing
-      }
-      ${
-        this.customizable && !this.rail
-          ? html`${this.button(
-              this.text('sidebarEdit'),
-              '✎',
-              () => {
-                this.editing = !this.editing;
-              },
-              this.editing,
-            )}${
-              this.editing
-                ? html`${this.button(this.text('sidebarUndo'), '↶', () =>
-                    this.undo(),
-                  )}${this.button(this.text('sidebarReset'), '⟲', () =>
-                    this.reset(),
-                  )}`
-                : nothing
-            }`
-          : nothing
-      }
-      ${
-        this.pinnable && !this.floating
-          ? this.button(
-              this.text('sidebarPin'),
-              '📌',
-              () => {
-                this.pinned = !this.pinned;
-                this.save({ pinned: this.pinned });
-                this.notify();
-              },
-              this.pinned,
-            )
-          : nothing
-      }
-      ${
-        this.floating
-          ? this.button(this.text('sidebarClose'), '✕', () => this.close())
-          : this.closable
-            ? this.button(this.text('sidebarClose'), '✕', () => {
-                this.closed = true;
-                this.notify();
-                void this.updateComplete.then(() =>
-                  this.renderRoot
-                    .querySelector<HTMLElement>('.reopen')
-                    ?.focus(),
-                );
-              })
-            : nothing
-      }
-    </div>`;
+    return this.renderFeature('bar');
   }
 
   private renderNotifications() {
