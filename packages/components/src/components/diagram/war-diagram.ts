@@ -328,6 +328,10 @@ export class WarDiagram extends WarElement {
       props: ['transformOptions'],
       load: () => import('./features/transform.js'),
     },
+    findBar: {
+      props: ['searchEnabled', 'findOpen'],
+      load: () => import('./features/find-bar.js'),
+    },
   };
   static override properties = {
     model: { attribute: false },
@@ -2268,31 +2272,11 @@ export class WarDiagram extends WarElement {
   }
 
   private renderFindBar() {
-    if (!this.searchEnabled || !this.findOpen) return nothing;
-    const total = this.findIds.length;
-    const wrap = this.searchWrapAround;
-    return html`<div class="find-bar" role="search">
-      <label class="find-label">${this.extras.t('find.label')}
-        <input class="find-input" type="search" .value=${this.findQuery}
-          @input=${(e: Event) => this.onFindInput(e)} @keydown=${(e: KeyboardEvent) => this.onFindKeyDown(e)} />
-      </label>
-      <span class="find-count" aria-live="polite">${total ? this.extras.t('find.count', { index: this.findIndex + 1, total }) : this.findQuery ? this.extras.t('find.count', { index: 0, total: 0 }) : ''}</span>
-      <button type="button" class="find-prev" aria-label=${this.extras.t('find.previous')}
-        ?disabled=${!total || (!wrap && this.findIndex <= 0)} @click=${() => this.findPrevious()}>&uarr;</button>
-      <button type="button" class="find-next" aria-label=${this.extras.t('find.next')}
-        ?disabled=${!total || (!wrap && this.findIndex >= total - 1)} @click=${() => this.findNext()}>&darr;</button>
-      <button type="button" class="find-close" aria-label=${this.extras.t('find.close')} @click=${() => this.closeFind()}>&times;</button>
-    </div>`;
+    return this.renderFeature('findBar');
   }
 
-  private findOverlay(nodeById: Map<string, DiagramNode>) {
-    if (!this.findIds.length) return nothing;
-    const active = this.findIds[this.findIndex];
-    return this.findIds.map((id) => {
-      const n = nodeById.get(id);
-      if (!n) return nothing;
-      return svg`<rect class=${`find-ring${id === active ? ' active' : ''}`} x=${n.x - 3} y=${n.y - 3} width=${n.width + 6} height=${n.height + 6} aria-hidden="true"></rect>`;
-    });
+  private findOverlay() {
+    return this.renderFeature('findBar', 'overlay');
   }
 
   ensureVisible(id: string, margin = 16): boolean {
@@ -5994,7 +5978,7 @@ export class WarDiagram extends WarElement {
             }
             ${this.connectorLayer === 'above' ? nothing : connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.connectorLayer === 'above' ? connectors.map((connector) => this.renderConnector(connector, nodeById, parallel)) : nothing} ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
+            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.connectorLayer === 'above' ? connectors.map((connector) => this.renderConnector(connector, nodeById, parallel)) : nothing} ${this.findOverlay()} ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
             ${this.renderTransform()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
