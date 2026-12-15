@@ -19,8 +19,8 @@ export default warDropdownExample(
         value: '12',
         'aria-label': 'Radius',
       }) as HTMLInputElement;
-      const report = () => {
-        const result = drop.brandReport;
+      const report = async () => {
+        const result = await drop.getBrandReport();
         log(
           result?.error
             ? `Invalid brand: ${result.error}`
@@ -43,6 +43,6 @@ export default warDropdownExample(
       stage.append(colour, radius);
       report();
     },
-    code: "drop.brand = JSON.stringify({ color: '#1e3a8a', radius: '12px' });\nconsole.log(drop.brandReport.contrast); // every pair with its ratio\nconsole.log(drop.brandTokensCss); // plain tokens to paste",
+    code: "drop.brand = JSON.stringify({ color: '#1e3a8a', radius: '12px' });\nconsole.log((await drop.getBrandReport()).contrast); // every pair with its ratio\nconsole.log(await drop.getBrandTokensCss()); // plain tokens to paste",
   },
 );
