@@ -3,7 +3,6 @@ import { keyed } from 'lit/directives/keyed.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { Messages, type MessageValues } from '@warlockcode/warui-core';
 import {
-  colorScale,
   createTheme,
   exportTokens,
   type BrandInput,
@@ -16,7 +15,6 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import { defaultTrueConverter } from '../../base/converters.js';
-import { pseudoLocalizeText } from '../../base/pseudo-localize.js';
 import {
   buildThemeFallbackStyles,
   resolveTheme,
@@ -34,7 +32,8 @@ import {
   type WarLightboxTypeRule,
   type WarLightboxView,
 } from './lightbox-model.js';
-import { lightboxStyles } from './lightbox-styles.js';
+import { lightboxCoreStyles } from './lightbox-core-styles.js';
+import type * as InfoPanel from './features/info-panel.js';
 
 export type WarLightboxCause =
   | 'api'
@@ -146,8 +145,50 @@ export class WarLightbox extends WarElement {
   static override styles = [
     WarElement.styles as never,
     buildThemeFallbackStyles(),
-    lightboxStyles,
+    lightboxCoreStyles,
   ];
+
+  /** Loaded when one of their properties is set; `lightbox/full` loads all. */
+  static override features = {
+    thumbnails: {
+      props: ['thumbnails', 'thumbPosition', 'thumbSize', 'palette'],
+      load: () => import('./features/thumbnails.js'),
+    },
+    infoPanel: {
+      props: ['infoPanel', 'infoFields', 'collator', 'pseudoLocale'],
+      load: () => import('./features/info-panel.js'),
+    },
+    minimap: {
+      props: [
+        'minimap',
+        'minimapPosition',
+        'watermark',
+        'watermarkOpacity',
+        'ambient',
+        'ambientBlur',
+      ],
+      load: () => import('./features/minimap.js'),
+    },
+    overlays: {
+      props: [
+        'contextMenuItems',
+        'printLayout',
+        'showKeymap',
+        'keyboardAlternatives',
+        'inspector',
+        'changeSummary',
+        'actions',
+        'toolbarItems',
+        'indicator',
+        'compare',
+        'comparePair',
+        'density',
+        'size',
+        'touchTargets',
+      ],
+      load: () => import('./features/overlays.js'),
+    },
+  };
 
   static override properties = {
     items: { type: Array },
@@ -664,7 +705,8 @@ export class WarLightbox extends WarElement {
       for (const [name, value] of Object.entries(values))
         text = text.split(`{${name}}`).join(String(value));
     return this.pseudoLocale
-      ? pseudoLocalizeText(text, { expand: true, accent: true })
+      ? (this.feature<typeof InfoPanel>('infoPanel')?.pseudoLocalize(text) ??
+          text)
       : text;
   }
 
@@ -2150,102 +2192,11 @@ export class WarLightbox extends WarElement {
   private renderIndicator() {
     const total = this.slides.length;
     if (this.indicator === 'none' || !total) return nothing;
-    if (this.indicator === 'bar')
-      return html`<progress
-        max=${total}
-        .value=${this.index + 1}
-        aria-label=${this.counterText}
-      ></progress>`;
-    if (this.indicator === 'dots') {
-      // Long sets show a window of dots around the current one.
-      const start = Math.max(0, Math.min(this.index - 4, total - 9));
-      return html`<span>
-        ${this.slides
-          .slice(start, start + 9)
-          .map(
-            (_, i) =>
-              html`<button
-                type="button"
-                class="dot"
-                aria-label=${this.name(start + i)}
-                aria-current=${String(start + i === this.index)}
-                @click=${() => this.goTo(start + i, 'button')}
-              ></button>`,
-          )}
-      </span>`;
-    }
+    if (this.indicator === 'bar' || this.indicator === 'dots')
+      return this.renderFeature('overlays', 'indicator');
     return html`<span class="counter" part="counter"
       >${this.counterText}</span
     >`;
-  }
-
-  private renderThumbs(side: boolean): TemplateResult {
-    const total = this.slides.length;
-    // Large sets only render a window around the current slide.
-    const start =
-      total > 60 ? Math.max(0, Math.min(this.index - 25, total - 50)) : 0;
-    const end = total > 60 ? start + 50 : total;
-    const colors = this.palette ? colorScale(this.palette, 5) : [];
-    const groups = [...new Set(this.items.map((i) => i.group ?? ''))];
-    return html`<div class="thumbs" part="thumbnails" ?data-side=${side}>
-      ${
-        total > 60
-          ? html`<small
-              >${this.digits(start + 1)}–${this.digits(end)} /
-              ${this.digits(total)}</small
-            >`
-          : nothing
-      }
-      ${this.slides.slice(start, end).map((item, i) => {
-        const at = start + i;
-        const src = this.thumb(item);
-        const color = colors.length
-          ? colors[groups.indexOf(item.group ?? '') % colors.length]
-          : '';
-        return html`<button
-          type="button"
-          aria-label=${this.name(at)}
-          aria-current=${String(at === this.index)}
-          style=${color ? `border:3px solid ${color}` : ''}
-          @click=${() => {
-            this.panel = null;
-            this.goTo(at, 'thumbnail');
-            this.requestUpdate();
-          }}
-        >
-          ${
-            src
-              ? html`<img src=${src} alt="" loading="lazy" />`
-              : this.typeOf(item)
-          }
-        </button>`;
-      })}
-    </div>`;
-  }
-
-  private renderInfo() {
-    const item = this.current;
-    if (!item || !(this.showInfo ?? this.infoPanel)) return nothing;
-    let fields =
-      this.infoFields ??
-      Object.keys(item).filter((k) =>
-        ['title', 'caption', 'date', 'size', 'author', 'price'].includes(k),
-      );
-    if (this.collator)
-      fields = [...fields].sort((a, b) =>
-        new Intl.Collator(this.language).compare(a, b),
-      );
-    return html`<dl class="panel" part="info">
-      ${fields.map((field) => {
-        let value = item[field];
-        if (field === 'date' && typeof value === 'string')
-          value = new Date(value);
-        return value === undefined
-          ? nothing
-          : html`<dt>${field}</dt>
-              <dd><bdi>${this.format(value)}</bdi></dd>`;
-      })}
-    </dl>`;
   }
 
   private renderStage(): unknown {
@@ -2278,27 +2229,6 @@ export class WarLightbox extends WarElement {
       </div>`;
     }
     return keyed(this.index, this.renderSlide(this.index));
-  }
-
-  private renderMinimap() {
-    const item = this.current;
-    if (!this.minimap || !item || this.view.zoom <= 1) return nothing;
-    const box = this.stageBox;
-    const size = 100 / this.view.zoom;
-    const left =
-      50 - size / 2 - (this.view.x / (box?.width || 1) / this.view.zoom) * 100;
-    const top =
-      50 - size / 2 - (this.view.y / (box?.height || 1) / this.view.zoom) * 100;
-    return html`<div
-      class="minimap"
-      data-position=${this.minimapPosition}
-      aria-hidden="true"
-    >
-      <img src=${this.source(this.index)} alt="" />
-      <span
-        style=${`left:${left}%;top:${top}%;width:${size}%;height:${size}%`}
-      ></span>
-    </div>`;
   }
 
   override render(): TemplateResult {
@@ -2338,7 +2268,9 @@ export class WarLightbox extends WarElement {
       .join(';');
     const side = this.thumbPosition !== 'bottom';
     const thumbs =
-      this.thumbnails && total > 1 ? this.renderThumbs(side) : nothing;
+      this.thumbnails && total > 1
+        ? this.renderFeature('thumbnails', side)
+        : nothing;
     const caption =
       item?.caption && this.captionPosition !== 'hidden'
         ? html`<div
@@ -2360,7 +2292,6 @@ export class WarLightbox extends WarElement {
       : typeof pages === 'number'
         ? pages
         : 0;
-    const ambient = this.ambient && item ? this.thumb(item) : '';
     return html`<dialog
       part="dialog"
       aria-label=${this.getAttribute('aria-label') ?? label}
@@ -2406,15 +2337,7 @@ export class WarLightbox extends WarElement {
           : nothing
       }
       <div class="frame">
-        ${
-          ambient
-            ? html`<div
-                class="ambient"
-                aria-hidden="true"
-                style=${`background-image:url("${ambient}")`}
-              ></div>`
-            : nothing
-        }
+        ${this.renderFeature('minimap', 'ambient')}
         <div class="bar" part="toolbar" role="toolbar" aria-label=${label}>
           ${this.renderIndicator()}
           <strong><bdi>${item?.title ?? ''}</bdi></strong>
@@ -2496,22 +2419,18 @@ export class WarLightbox extends WarElement {
                 ? html`<span class="mark" aria-hidden="true">★</span>`
                 : nothing
             }
-            ${
-              this.watermark
-                ? html`<span class="watermark" aria-hidden="true"
-                    >${this.watermark}</span
-                  >`
-                : nothing
-            }
-            ${this.renderMinimap()}
+            ${this.renderFeature('minimap', 'watermark')}
+            ${this.renderFeature('minimap', 'minimap')}
             ${
               this.panel === 'overview'
-                ? html`<div class="overview">${this.renderThumbs(false)}</div>`
+                ? html`<div class="overview">
+                    ${this.renderFeature('thumbnails', false)}
+                  </div>`
                 : nothing
             }
           </div>
           ${side && this.thumbPosition === 'end' ? thumbs : nothing}
-          ${this.renderInfo()}
+          ${this.renderFeature('infoPanel')}
         </div>
         <div class="foot">
           ${
@@ -2574,76 +2493,10 @@ export class WarLightbox extends WarElement {
             ${this.describe()} ${this.getAttribute('aria-description') ?? ''}
           </div>
         </div>
-        ${
-          this.panel === 'help'
-            ? html`<div class="help" role="note">
-                <strong>${this.text('lightboxHelp')}</strong>
-                <span>${this.text('lightboxKeys')}</span>
-                ${Object.entries(this.keymap ?? {}).map(
-                  ([key, action]) => html`<span>${key}: ${action}</span>`,
-                )}
-              </div>`
-            : nothing
-        }
-        ${
-          this.panel === 'menu'
-            ? html`<div class="menu" role="menu">
-                ${(this.contextMenuItems ?? []).map(
-                  (entry) =>
-                    html`<button
-                      type="button"
-                      role="menuitem"
-                      @click=${() => {
-                        this.send('action', {
-                          id: entry.id,
-                          index: this.index,
-                          item,
-                        });
-                        this.panel = null;
-                        this.requestUpdate();
-                      }}
-                    >
-                      ${entry.label}
-                    </button>`,
-                )}
-              </div>`
-            : nothing
-        }
+        ${this.renderFeature('overlays', 'panels')}
         ${
           this.popup
             ? html`<div class="popup" role="status">${this.popup}</div>`
-            : nothing
-        }
-        <div class="sheet" aria-hidden="true">
-          ${
-            this.printing
-              ? (this.printLayout === 'sheet'
-                  ? this.slides
-                  : item
-                    ? [item]
-                    : []
-                ).map(
-                  (entry) =>
-                    html`<figure>
-                      <img src=${this.thumb(entry)} alt="" />
-                      <figcaption>${entry.title ?? entry.alt}</figcaption>
-                    </figure>`,
-                )
-              : nothing
-          }
-        </div>
-        ${
-          this.printing
-            ? html`<button
-                type="button"
-                style="position:absolute;inset:auto auto 0.5rem 0.5rem;z-index:6"
-                @click=${() => {
-                  this.printing = false;
-                  this.requestUpdate();
-                }}
-              >
-                ${this.text('lightboxClose')} ⎙
-              </button>`
             : nothing
         }
       </div>
