@@ -1,4 +1,4 @@
-/** Action buttons, overflow, confirmation, undo expiry, shortcuts and embedded forms: ALER-A02, ALER-A03. */
+/** Action list, links, confirmation, overflow, shortcuts, undo expiry, embedded form and busy state: ALER-A04-F01 to ALER-A04-F12. */
 import { html, nothing } from 'lit';
 import {
   formValues,

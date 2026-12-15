@@ -1,4 +1,4 @@
-/** Visibility rules: schedule, frequency, suppression, escalation, grouping, deferral, cross-tab sync and flags: ALER-A07, ALER-A08. */
+/** Visibility rules: condition, suppression, window, show limit, escalation, store, group, deferral, broadcast, flags: ALER-A06-F01, F03 to F09, F11, F12. */
 import { RulesController } from '../rules.js';
 import type { WarAlert } from '../war-alert.js';
 

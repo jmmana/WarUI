@@ -1,4 +1,4 @@
-/** Banner, toast and contextual placement: stacks, portals, anchors, safe areas and breakpoints: ALER-A05, ALER-A06. */
+/** Banner, toast and contextual placement, offsets, stacks, collisions, breakpoints, portal, width, safe area, anchor: ALER-A05-F02 to ALER-A05-F09, F11, F12. */
 import { PlacementController } from '../placement.js';
 import type { WarAlert } from '../war-alert.js';
 
