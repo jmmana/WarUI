@@ -9,10 +9,10 @@ import {
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarAppearance, WarTone } from '../../base/variants.js';
-import {
-  type BUILTIN_BUTTON_INTENTS,
-  type ButtonContrastMode,
-  type WarButtonContrastWarning,
+import type {
+  BUILTIN_BUTTON_INTENTS,
+  ButtonContrastMode,
+  WarButtonContrastWarning,
 } from './button-colors-base.js';
 import type {
   WarButtonBreakpointKey,
