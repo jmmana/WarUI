@@ -1,7 +1,11 @@
 // Per-member weight estimate: minify each member's text, deflate it, scale to the file's share.
 import { deflateRawSync } from 'node:zlib';
 import { transformSync } from 'esbuild';
-import { listClassMembers, listTopLevelItems, parseSource } from './ts-members.mjs';
+import {
+  listClassMembers,
+  listTopLevelItems,
+  parseSource,
+} from './ts-members.mjs';
 
 /** Minifies a snippet of TypeScript and returns the deflated byte count (0 when it does not compile alone). */
 export function measureSnippet(text, isClassMember) {

@@ -170,7 +170,11 @@ export default defineConfig({
           name: 'tools',
           environment: 'node',
           testTimeout: 60_000,
-          include: ['tools/bundle-budget/**/*.test.ts'],
+          include: [
+            'tools/bundle-budget/**/*.test.ts',
+            'tools/weight-map/**/*.test.ts',
+            'tools/material-api-diff/**/*.test.ts',
+          ],
         },
       },
       ...(

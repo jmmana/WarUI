@@ -60,12 +60,20 @@ export function listTopLevelItems(sourceFile) {
   const items = [];
   for (const statement of sourceFile.statements) {
     if (ts.isFunctionDeclaration(statement) && statement.name) {
-      items.push({ name: statement.name.text, kind: 'function', text: statement.getText(sourceFile) });
+      items.push({
+        name: statement.name.text,
+        kind: 'function',
+        text: statement.getText(sourceFile),
+      });
     } else if (ts.isVariableStatement(statement)) {
       const names = statement.declarationList.declarations
         .map((declaration) => declaration.name.getText(sourceFile))
         .join(', ');
-      items.push({ name: names, kind: 'variable', text: statement.getText(sourceFile) });
+      items.push({
+        name: names,
+        kind: 'variable',
+        text: statement.getText(sourceFile),
+      });
     }
   }
   return items;
