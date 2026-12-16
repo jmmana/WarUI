@@ -1,6 +1,7 @@
 /** WarButton with every feature loaded synchronously. */
 import { provideFeatures } from '../../base/features.js';
 import { WarButton } from './war-button.js';
+import { features as featureIndex } from './feature-index.js';
 import * as configProvider from './features/config-provider.js';
 import * as state from './features/state.js';
 import * as stateChange from './features/state-change.js';
@@ -189,6 +190,6 @@ provideFeatures(WarButton, {
   perfMarks,
   controlRef,
   development,
-});
+}, featureIndex);
 
 export * from './war-button.js';

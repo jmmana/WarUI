@@ -5,7 +5,7 @@ import {
   type PropertyValues,
 } from 'lit';
 import { featureHooks } from './feature-hooks.js';
-import type { WarFeatures } from './features.js';
+import type { WarFeatures, WarFeatureTriggers } from './features.js';
 
 export abstract class WarElement extends LitElement {
   static override styles: CSSResultGroup = css`
@@ -34,6 +34,10 @@ export abstract class WarElement extends LitElement {
    * See "Core + features" in CONVENTIONS.md.
    */
   static features?: WarFeatures;
+  /** Loads the features table of a class whose `features` starts empty. */
+  static featureIndex?: () => Promise<{ features: WarFeatures }>;
+  /** What loads that index: feature events and context (properties always do). */
+  static featureTriggers?: WarFeatureTriggers;
 
   protected readonly disposables = new Set<() => void>();
 
