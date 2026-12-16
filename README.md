@@ -169,11 +169,11 @@ Solid boxes are downloaded with the page. Dashed boxes are downloaded only when 
 | --- | ---: | ---: | --- |
 | `text-box` | 20.1 KB | 26.5 KB | 10: mask, multiline, validation, actions, counter, timing, paste, autofill, suggestions, testing |
 
-`text-box` is the first component split this way; the others follow the same pattern as they are converted. Sizes are minified gzip, measured by [`scripts/size.mjs`](scripts/size.mjs) on `develop` (`pnpm run build && pnpm size`); a feature's cost is the bundle with that feature minus the core.
+Components that have optional features follow the same pattern, and CI enforces it. Sizes are minified gzip, measured by [`scripts/size.mjs`](scripts/size.mjs) on `develop` (`pnpm run build && pnpm size`); a feature's cost is the bundle with that feature minus the core.
 
 **Why it matters.** Most pages use a fraction of what a component can do. A plain text field should not ship a mask engine, a multiline editor and async validation. With a small core the first load is faster, and each feature costs bytes only on the pages that use it.
 
-**Shared code is downloaded once.** Behaviour that several components need has one implementation in [`features/shared`](packages/components/src/features/shared): persistence, test hooks, motion, direction, palette, touch targets, announcements, lazy rendering, validation and formatting. `drawer`, `pagination` and `sidebar` all remember their state through the same persistence module. Together with the base element and Lit, that is why those three weigh **51.5 KB** in one bundle and not the 69.2 KB their separate sizes (21.6 + 22.9 + 24.7) add up to.
+**Shared code is downloaded once.** Behaviour that several components need has one implementation, in [`base/`](packages/components/src/base) or [`features/shared`](packages/components/src/features/shared) (persistence and test hooks), and every component imports it. `drawer`, `pagination` and `sidebar` all remember their state through the same persistence module. Together with the base element and Lit, that is why those three weigh **51.5 KB** in one bundle and not the 69.2 KB their separate sizes (21.6 + 22.9 + 24.7) add up to.
 
 Plain HTML. No extra import: the attribute loads the feature.
 
@@ -194,7 +194,46 @@ import { WarTextBox } from '@warlockcode/warui-react';
 export const Code = () => <WarTextBox label="Code" mask="999-999" />;
 ```
 
-Lazy features are on `develop` and are not in the published 1.2.0 packages yet.
+### Load everything at once: `<component>/full`
+
+Every component with optional features has a `full` entry that loads all of them up front, with no asynchronous step. Use it for server rendering, preloading and tests:
+
+```js
+import '@warlockcode/warui/components/text-box/full';
+```
+
+### Public methods of optional features are async
+
+A feature may not be loaded yet, so every public method or getter that belongs to an optional feature returns a Promise. Await it:
+
+```js
+// 1.x: synchronous
+const rsi = chart.getIndicator('rsi');
+
+// 2.0: the indicator code loads on first use
+const rsi = await chart.getIndicator('rsi');
+```
+
+Core members, attributes, properties and events did not change. With `<component>/full` the feature is already loaded, but the method still returns a Promise, so the same `await` works everywhere.
+
+### Upgrading to 2.0
+
+These members became async (or moved to an async method). The full list lives in the [`weight-v2-*` changesets](.changeset).
+
+| Component | 1.x | 2.0 |
+| --- | --- | --- |
+| `candlestick-chart` | `getIndicator(id)`, `placePoint(time, price)`, `updateDrawing(id, patch)`, `removeDrawing(id)`, `getDrawings()` | the same calls, awaited |
+| `context-menu` | `contrastReport()`, `validate()` | the same calls, awaited |
+| `data-view` | `packMasonry()` | `await el.packMasonry()` (remote data, retries, optimistic writes and streams load on demand, no signature change) |
+| `dropdown` | `brandReport`, `brandTokensCss` | `await el.getBrandReport()`, `await el.getBrandTokensCss()` |
+| `popover` | `brandReport`, `paletteReport`, `brandTokensCss` | `await el.getBrandReport()`, `await el.getPaletteReport()`, `await el.getBrandTokensCss()` |
+| `tooltip` | `brandReport`, `paletteReport`, `exportTokens()` | `await el.getBrandReport()`, `await el.getPaletteReport()`, `await el.exportTokens()` |
+| `text-area` | `getShortcutReference()`, `describeChanges()`, `getEventOrderReference()`, `saveVersion()`, `restoreVersion()`, `addAnnotation()`, `exportFile()`, `applyRemoteChange()`, `itemState`, `keyboardAlternatives` | the methods awaited; `await el.getItemState()`, `await el.getKeyboardAlternatives()` |
+| Chart components (`funnel-chart`, `pie-chart`, `radar-chart`, `scatter-chart`, `heatmap`, `treemap`, `sunburst`, `sankey-diagram`, `org-chart`, `word-cloud`, `candlestick-chart`) | `toSVG()`, `toCSV()`, `exportTokens()`; `word-cloud`: `exportData(format)`, `exportSvg()` | the same calls, awaited |
+
+The rules that keep components light are in [CONTRIBUTING.md, "Component weight rules"](CONTRIBUTING.md#component-weight-rules).
+
+2.0 is not in the published 1.2.0 packages yet.
 
 ## The ecosystem
 

@@ -1,6 +1,7 @@
 import { formatMessage, validateMessage, type Message } from '@warlockcode/warui-core';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
+import { abbreviateGraphemes, pseudoLocaleText } from '../../base/i18n-kit.js';
 
 /** Writing modes supported by `war-button-group` for horizontal and vertical scripts. */
 export const BUTTON_GROUP_WRITING_MODES = [
@@ -46,60 +47,10 @@ export interface WarButtonGroupQuantityOptions {
   numberFormat?: Intl.NumberFormatOptions;
 }
 
-const PSEUDO_MAP: Readonly<Record<string, string>> = {
-  a: 'ȧ',
-  b: 'ƀ',
-  c: 'ƈ',
-  d: 'ḓ',
-  e: 'ḗ',
-  f: 'ƒ',
-  g: 'ɠ',
-  h: 'ħ',
-  i: 'ī',
-  j: 'ĵ',
-  k: 'ķ',
-  l: 'ŀ',
-  m: 'ḿ',
-  n: 'ƞ',
-  o: 'ǿ',
-  p: 'ƥ',
-  q: 'ɋ',
-  r: 'ř',
-  s: 'ş',
-  t: 'ŧ',
-  u: 'ŭ',
-  v: 'ṽ',
-  w: 'ẇ',
-  x: 'ẋ',
-  y: 'ẏ',
-  z: 'ẑ',
-  A: 'Ȧ',
-  B: 'Ɓ',
-  C: 'Ƈ',
-  D: 'Ḓ',
-  E: 'Ḗ',
-  F: 'Ƒ',
-  G: 'Ɠ',
-  H: 'Ħ',
-  I: 'Ī',
-  J: 'Ĵ',
-  K: 'Ķ',
-  L: 'Ŀ',
-  M: 'Ḿ',
-  N: 'Ƞ',
-  O: 'Ǿ',
-  P: 'Ƥ',
-  Q: 'Ɋ',
-  R: 'Ř',
-  S: 'Ş',
-  T: 'Ŧ',
-  U: 'Ŭ',
-  V: 'Ṽ',
-  W: 'Ẇ',
-  X: 'Ẋ',
-  Y: 'Ẏ',
-  Z: 'Ẑ',
-};
+/** A lengthened accented pseudo-locale rendering (`[... !!!]`) to test truncation, overflow and hardcoded text. */
+export function toPseudoLocale(text: string): string {
+  return pseudoLocaleText(text);
+}
 
 const IMPERIAL_CONVERSIONS: Readonly<
   Record<string, { unit: string; factor: number }>
@@ -474,20 +425,15 @@ function splitGraphemes(text: string, locale = 'en'): string[] {
   return [...text];
 }
 
-/**
- * Grapheme-safe label abbreviation that never splits surrogate pairs or
- * combining marks. Returns the original label when within `maxLength`.
- */
+/** Grapheme-safe label abbreviation: never splits surrogate pairs or combining marks. */
 export function abbreviateButtonLabel(
   label: string,
   maxLength: number,
   locale = 'en',
 ): string {
-  const limit = Math.floor(maxLength);
-  if (!label || !Number.isFinite(limit) || limit <= 0) return label;
-  const graphemes = splitGraphemes(label, locale);
-  if (graphemes.length <= limit) return label;
-  return `${graphemes.slice(0, Math.max(1, limit - 1)).join('')}…`;
+  return abbreviateGraphemes(label, maxLength, (text) =>
+    splitGraphemes(text, locale),
+  );
 }
 
 /**
@@ -543,13 +489,3 @@ export function formatValidatedMessage(
   return '';
 }
 
-/**
- * Transforms a string into a lengthened accented pseudo-locale representation
- * (`[... !!!]`) to test clipping, overflow and hardcoded strings.
- */
-export function toPseudoLocale(text: string): string {
-  if (!text) return text;
-  const mapped = [...text].map((ch) => PSEUDO_MAP[ch] ?? ch).join('');
-  const padCount = Math.max(1, Math.ceil(text.length * 0.3));
-  return `[${mapped} ${'!'.repeat(padCount)}]`;
-}

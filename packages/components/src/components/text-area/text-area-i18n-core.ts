@@ -1,7 +1,7 @@
 import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { validateMessage, type Message, type MessageValues } from '@warlockcode/warui-core';
-
+import { PSEUDO_MAP } from '../../base/i18n-kit.js';
 
 export const TEXT_AREA_BIDI_MODES = ['isolate', 'plaintext', 'none'] as const;
 export type WarTextAreaBidi = (typeof TEXT_AREA_BIDI_MODES)[number];
@@ -50,61 +50,6 @@ export interface WarTextAreaQuantityOptions {
 const BIDI_SET = new Set<string>(TEXT_AREA_BIDI_MODES);
 const UNIT_SYSTEM_SET = new Set<string>(TEXT_AREA_UNIT_SYSTEMS);
 const WRITING_MODE_SET = new Set<string>(TEXT_AREA_WRITING_MODES);
-
-const PSEUDO_MAP: Readonly<Record<string, string>> = {
-  a: 'ȧ',
-  b: 'ƀ',
-  c: 'ƈ',
-  d: 'ḓ',
-  e: 'ḗ',
-  f: 'ƒ',
-  g: 'ɠ',
-  h: 'ħ',
-  i: 'ī',
-  j: 'ĵ',
-  k: 'ķ',
-  l: 'ŀ',
-  m: 'ḿ',
-  n: 'ƞ',
-  o: 'ǿ',
-  p: 'ƥ',
-  q: 'ɋ',
-  r: 'ř',
-  s: 'ş',
-  t: 'ŧ',
-  u: 'ŭ',
-  v: 'ṽ',
-  w: 'ẇ',
-  x: 'ẋ',
-  y: 'ẏ',
-  z: 'ẑ',
-  A: 'Ȧ',
-  B: 'Ɓ',
-  C: 'Ƈ',
-  D: 'Ḓ',
-  E: 'Ḗ',
-  F: 'Ƒ',
-  G: 'Ɠ',
-  H: 'Ħ',
-  I: 'Ī',
-  J: 'Ĵ',
-  K: 'Ķ',
-  L: 'Ŀ',
-  M: 'Ḿ',
-  N: 'Ƞ',
-  O: 'Ǿ',
-  P: 'Ƥ',
-  Q: 'Ɋ',
-  R: 'Ř',
-  S: 'Ş',
-  T: 'Ŧ',
-  U: 'Ŭ',
-  V: 'Ṽ',
-  W: 'Ẇ',
-  X: 'Ẋ',
-  Y: 'Ẏ',
-  Z: 'Ẑ',
-};
 
 const IMPERIAL_CONVERSIONS: Readonly<
   Record<string, { unit: string; factor: number }>

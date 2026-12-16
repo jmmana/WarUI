@@ -1,5 +1,6 @@
 import { paginationRange } from './pagination-items.js';
 import type { WarPaginationController } from './pagination-controller.js';
+import { stateMatrix } from '../../base/reliability-kit.js';
 
 /* Small framework-neutral helpers behind the docs/adapter/tooling features. */
 
@@ -456,15 +457,11 @@ export function createWarPaginationHarness(
   };
 }
 
-// ---- Visual baselines, parity, migration, changelog (A13-F14, F18, F19, F20) ----
+/** Cartesian product of state axes for visual baselines. */
 export function warPaginationBaselineMatrix(
   axes: Record<string, readonly string[]>,
 ): Record<string, string>[] {
-  return Object.entries(axes).reduce<Record<string, string>[]>(
-    (acc, [key, values]) =>
-      acc.flatMap((c) => values.map((v) => ({ ...c, [key]: v }))),
-    [{}],
-  );
+  return stateMatrix(axes);
 }
 export function warPaginationDiffExceeds(
   changedPixels: number,

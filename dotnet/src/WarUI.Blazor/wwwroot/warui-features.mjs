@@ -1,87 +1,101 @@
 import "./warui-lit.mjs";
 import { t as e } from "./warui-lit-html.mjs";
 import { n as t } from "./warui-dev-warn.mjs";
+import { t as n } from "./warui-feature-hooks.mjs";
 // packages/components/dist/base/features.js
-var n = (e) => e.constructor, r = /* @__PURE__ */ new WeakMap(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new WeakMap(), o = /* @__PURE__ */ new Set(), s = (e) => Object.entries(n(e).features ?? {}), c = (e) => s(e).map(([, e]) => e), l = (e) => Array.isArray(e), u = (e) => l(e.props) ? e.props : Object.keys(e.props);
-function d(e) {
-	for (let t of c(e)) {
-		if (r.has(t) || i.has(t) || l(t.props)) continue;
-		let n = a.get(e);
-		n || a.set(e, n = /* @__PURE__ */ new Map());
+var r = (e) => e.constructor, i = /* @__PURE__ */ new WeakMap(), a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new WeakMap(), s = /* @__PURE__ */ new Set(), c = (e) => Object.entries(r(e).features ?? {}), l = (e) => c(e).map(([, e]) => e), u = (e) => Array.isArray(e), d = (e) => u(e.props) ? e.props : Object.keys(e.props);
+function f(e) {
+	for (let t of l(e)) {
+		if (i.has(t) || a.has(t) || u(t.props)) continue;
+		let n = o.get(e);
+		n || o.set(e, n = /* @__PURE__ */ new Map());
 		for (let e of Object.keys(t.props)) n.has(e) || n.set(e, !1);
 	}
 }
-function f(e, t, n) {
+function p(e, t, n) {
 	if (typeof t != "string") return;
-	let r = a.get(e);
-	r || a.set(e, r = /* @__PURE__ */ new Map());
+	let r = o.get(e);
+	r || o.set(e, r = /* @__PURE__ */ new Map());
 	let i = n !== void 0 && !Object.is(n, e[t]);
 	r.set(t, i || r.get(t) === !0);
 }
-var p = (e) => Array.isArray(e) ? +!e.length : e?.constructor === Object && !Object.keys(e).length ? 2 : 0;
-function m(e, t) {
-	return Object.is(e, t) || p(t) > 0 && p(t) === p(e);
+var m = (e) => Array.isArray(e) ? +!e.length : e?.constructor === Object && !Object.keys(e).length ? 2 : 0;
+function h(e, t) {
+	return Object.is(e, t) || m(t) > 0 && m(t) === m(e);
 }
-function h(e, t, n, r) {
+function g(e, t, n, r) {
 	let i = e.props;
-	return l(i) ? i.includes(t) && (r || n != null && n !== "" && n !== !1) : Object.hasOwn(i, t) && !m(n, i[t]);
+	return u(i) ? i.includes(t) && (r || n != null && n !== "" && n !== !1) : Object.hasOwn(i, t) && !h(n, i[t]);
 }
-function g(e) {
-	let t = a.get(e);
+function _(e) {
+	let t = o.get(e);
 	if (!t?.size) return;
 	let n = e;
-	for (let a of c(e)) {
-		if (r.has(a) || i.has(a)) continue;
+	for (let r of l(e)) {
+		if (i.has(r) || a.has(r)) continue;
 		let o = !1;
-		for (let [e, r] of t) if (o = h(a, e, n[e], r)) break;
-		o && v(e, a);
+		for (let [e, i] of t) if (o = g(r, e, n[e], i)) break;
+		o && y(e, r);
 	}
 	t.clear();
 }
-async function _(e, t) {
-	let a = n(e).features?.[t];
-	if (a) return r.has(a) || await (i.get(a) ?? v(e, a)), r.get(a);
+async function v(e, t) {
+	let n = r(e).features?.[t];
+	if (n) return i.has(n) || await (a.get(n) ?? y(e, n)), i.get(n);
 }
-function v(e, n) {
-	let r = n.load().then((e) => y(n, e), (n) => t(e.localName, `a feature failed to load: ${String(n)}`)).finally(() => i.delete(n));
-	return i.set(n, r), r;
-}
-function y(e, t) {
-	r.set(e, t);
-	for (let t of o) if (c(t).includes(e)) {
-		w(t), t.requestUpdate();
-		for (let n of u(e)) t.requestUpdate(n, void 0);
-	}
+function y(e, n) {
+	let r = n.load().then((e) => b(n, e), (n) => t(e.localName, `a feature failed to load: ${String(n)}`)).finally(() => a.delete(n));
+	return a.set(n, r), r;
 }
 function b(e, t) {
-	let i = n(e).features?.[t];
-	return i && r.get(i);
+	i.set(e, t);
+	for (let t of s) if (l(t).includes(e)) {
+		T(t), t.requestUpdate();
+		for (let n of d(e)) t.requestUpdate(n, void 0);
+	}
 }
-function x(t, n, r) {
-	let i = b(t, n)?.render;
+function x(e, t) {
+	let n = r(e).features?.[t];
+	return n && i.get(n);
+}
+function S(t, n, r) {
+	let i = x(t, n)?.render;
 	return i ? i(t, ...r) : e;
 }
-function S(e) {
-	let t = c(e).flatMap((e) => i.get(e) ?? []);
+function C(e) {
+	let t = l(e).flatMap((e) => a.get(e) ?? []);
 	return t.length ? Promise.all(t) : void 0;
 }
-function C(e, t) {
-	t ? (o.add(e), w(e)) : o.delete(e);
+function w(e, t) {
+	t ? (s.add(e), T(e)) : s.delete(e);
 }
-function w(e) {
-	let t = n(e).elementStyles, i = e.renderRoot;
-	for (let [n, a] of s(e)) {
-		let e = r.get(a)?.styles;
+function T(e) {
+	let t = r(e).elementStyles, n = e.renderRoot;
+	for (let [r, a] of c(e)) {
+		let e = i.get(a)?.styles;
 		if (!e) continue;
 		t && !t.includes(e) && t.push(e);
 		let o = e.styleSheet;
-		if (typeof ShadowRoot < "u" && i instanceof ShadowRoot) {
-			if (o && i.adoptedStyleSheets.length) i.adoptedStyleSheets.includes(o) || (i.adoptedStyleSheets = [...i.adoptedStyleSheets, o]);
-			else if (!o && !i.querySelector(`style[data-feature=${n}]`)) {
+		if (typeof ShadowRoot < "u" && n instanceof ShadowRoot) {
+			if (o && n.adoptedStyleSheets.length) n.adoptedStyleSheets.includes(o) || (n.adoptedStyleSheets = [...n.adoptedStyleSheets, o]);
+			else if (!o && !n.querySelector(`style[data-feature=${r}]`)) {
 				let t = document.createElement("style");
-				t.dataset.feature = n, t.textContent = e.cssText, i.append(t);
+				t.dataset.feature = r, t.textContent = e.cssText, n.append(t);
 			}
 		}
 	}
 }
-export { f as a, x as c, _ as i, C as l, S as n, d as o, g as r, y as s, b as t };
+var E = {
+	featuresLoading: C,
+	featureModule: x,
+	flushFeatures: _,
+	noteFeature: p,
+	noteUnloadedFeatures: f,
+	renderFeature: S,
+	trackFeatureHost: w
+};
+n.run = E;
+function D(e) {
+	return n.run ??= E, e;
+}
+export { b as i, x as n, v as r, D as t };

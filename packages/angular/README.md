@@ -7,6 +7,23 @@ partial Ivy compilation. Use the built `dist/` directory for package
 inspection. The generated test fixture is compiled separately for tests
 and is outside the public entry point.
 
+## Optional features load on demand (2.0)
+
+A component is a small core; its optional features are separate files that the component loads itself the first time you use one (for example, setting `mask` on `war-text-box`). Nothing to import or configure. Import `@warlockcode/warui/components/<component>/full` to load all of a component's features at once, for server rendering, preloading and tests.
+
+Public methods of optional features are async. Await them:
+
+```js
+// 1.x
+const rsi = chart.getIndicator('rsi');
+// 2.0
+const rsi = await chart.getIndicator('rsi');
+```
+
+In Angular, call these methods on the element reference and await them. Inputs and outputs are unchanged.
+
+The full list of members that changed is in the "Upgrading to 2.0" section of the [root README](../../README.md#upgrading-to-20); the rules for contributors are in [CONTRIBUTING.md](../../CONTRIBUTING.md#component-weight-rules).
+
 ## Angular signals integration (GRID-A02-F10)
 
 `WarGridState` turns the headless grid state into read-only Angular signals.

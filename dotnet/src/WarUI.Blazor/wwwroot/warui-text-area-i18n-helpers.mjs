@@ -2,69 +2,17 @@ import { t as e } from "./warui-rolldown-runtime.mjs";
 import { i as t } from "./warui-formatters.mjs";
 import { t as n } from "./warui-digits.mjs";
 import { r } from "./warui-catalog.mjs";
+import { i, t as a } from "./warui-i18n-kit.mjs";
 // packages/components/dist/components/text-area/text-area-i18n-core.js
-var i = [
+var o = [
 	"isolate",
 	"plaintext",
 	"none"
-], a = ["metric", "imperial"], o = [
+], s = ["metric", "imperial"], c = [
 	"horizontal-tb",
 	"vertical-rl",
 	"vertical-lr"
-], s = new Set(i), c = new Set(a), l = new Set(o), u = {
-	a: "ȧ",
-	b: "ƀ",
-	c: "ƈ",
-	d: "ḓ",
-	e: "ḗ",
-	f: "ƒ",
-	g: "ɠ",
-	h: "ħ",
-	i: "ī",
-	j: "ĵ",
-	k: "ķ",
-	l: "ŀ",
-	m: "ḿ",
-	n: "ƞ",
-	o: "ǿ",
-	p: "ƥ",
-	q: "ɋ",
-	r: "ř",
-	s: "ş",
-	t: "ŧ",
-	u: "ŭ",
-	v: "ṽ",
-	w: "ẇ",
-	x: "ẋ",
-	y: "ẏ",
-	z: "ẑ",
-	A: "Ȧ",
-	B: "Ɓ",
-	C: "Ƈ",
-	D: "Ḓ",
-	E: "Ḗ",
-	F: "Ƒ",
-	G: "Ɠ",
-	H: "Ħ",
-	I: "Ī",
-	J: "Ĵ",
-	K: "Ķ",
-	L: "Ŀ",
-	M: "Ḿ",
-	N: "Ƞ",
-	O: "Ǿ",
-	P: "Ƥ",
-	Q: "Ɋ",
-	R: "Ř",
-	S: "Ş",
-	T: "Ŧ",
-	U: "Ŭ",
-	V: "Ṽ",
-	W: "Ẇ",
-	X: "Ẋ",
-	Y: "Ẏ",
-	Z: "Ẑ"
-}, d = {
+], l = new Set(o), u = new Set(s), d = new Set(c), f = {
 	kilometer: {
 		unit: "mile",
 		factor: .621371
@@ -97,23 +45,23 @@ var i = [
 		unit: "fahrenheit",
 		factor: 1
 	}
-}, f = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0900-\u0D7F\u0E00-\u0FFF\u1000-\u109F]/u;
-function p(e) {
+}, p = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0900-\u0D7F\u0E00-\u0FFF\u1000-\u109F]/u;
+function m(e) {
 	if (typeof e != "string") return "isolate";
 	let t = e.trim().toLowerCase();
-	return s.has(t) ? t : "isolate";
-}
-function m(e) {
-	if (typeof e != "string") return;
-	let t = e.trim().toLowerCase();
-	return c.has(t) ? t : void 0;
+	return l.has(t) ? t : "isolate";
 }
 function h(e) {
-	if (typeof e != "string") return "horizontal-tb";
+	if (typeof e != "string") return;
 	let t = e.trim().toLowerCase();
-	return l.has(t) ? t : "horizontal-tb";
+	return u.has(t) ? t : void 0;
 }
 function g(e) {
+	if (typeof e != "string") return "horizontal-tb";
+	let t = e.trim().toLowerCase();
+	return d.has(t) ? t : "horizontal-tb";
+}
+function _(e) {
 	if (typeof e != "string") return;
 	let t = e.trim();
 	if (t) try {
@@ -122,8 +70,8 @@ function g(e) {
 		return;
 	}
 }
-function _(e, t) {
-	let n = g(e) ?? "en", r = t?.trim().toLowerCase();
+function v(e, t) {
+	let n = _(e) ?? "en", r = t?.trim().toLowerCase();
 	if (!r || !/^[a-z0-9]{3,8}$/.test(r)) return n;
 	try {
 		let e = `${n.split("-u-")[0]}-u-nu-${r}`;
@@ -132,7 +80,7 @@ function _(e, t) {
 		return n;
 	}
 }
-function v(e) {
+function y(e) {
 	if (typeof e == "number") return Number.isFinite(e) ? e : void 0;
 	if (typeof e != "string") return;
 	let t = e.trim();
@@ -140,9 +88,9 @@ function v(e) {
 	let r = n(t), i = Number(r);
 	return Number.isFinite(i) ? i : void 0;
 }
-function y(e, n) {
+function b(e, n) {
 	if (!Number.isFinite(e)) return "";
-	let r = _(n.locale, n.numberingSystem), i = n.numberFormat;
+	let r = v(n.locale, n.numberingSystem), i = n.numberFormat;
 	if (i) try {
 		return t(e, r, i);
 	} catch {
@@ -158,9 +106,9 @@ function y(e, n) {
 		return String(e);
 	}
 }
-function b(e, t) {
+function x(e, t) {
 	if (!Number.isFinite(e)) return "";
-	let n = _(t.locale, t.numberingSystem), r = { ...t.numberFormat };
+	let n = v(t.locale, t.numberingSystem), r = { ...t.numberFormat };
 	delete r.style, delete r.currency, delete r.unit;
 	let i = t.currency?.trim().toUpperCase();
 	if (i) try {
@@ -174,10 +122,10 @@ function b(e, t) {
 	let a = t.unit?.trim().toLowerCase();
 	if (a) {
 		let i = a, o = e;
-		if (t.unitSystem === "imperial" && i in d) {
+		if (t.unitSystem === "imperial" && i in f) {
 			if (i === "celsius") o = e * 9 / 5 + 32, i = "fahrenheit";
 			else {
-				let t = d[i];
+				let t = f[i];
 				o = Math.round(e * t.factor * 10) / 10, i = t.unit;
 			}
 		}
@@ -190,16 +138,16 @@ function b(e, t) {
 			}).format(o);
 		} catch {}
 	}
-	return y(e, {
+	return b(e, {
 		locale: n,
 		numberFormat: t.numberFormat
 	});
 }
-function x(e, t) {
+function S(e, t) {
 	if (e === void 0 || e === "") return;
 	let n = e instanceof Date ? e : new Date(e);
 	if (Number.isNaN(n.getTime())) return;
-	let r = _(t.locale, t.numberingSystem), i = {
+	let r = v(t.locale, t.numberingSystem), i = {
 		dateStyle: t.dateFormat ? void 0 : "medium",
 		...t.dateFormat
 	};
@@ -214,8 +162,8 @@ function x(e, t) {
 		}
 	}
 }
-function S(e) {
-	let t = g(e) ?? "en";
+function C(e) {
+	let t = _(e) ?? "en";
 	try {
 		let e = new Intl.Locale(t), n = e.getWeekInfo?.() ?? e.weekInfo;
 		if (n?.firstDay && n.firstDay >= 1 && n.firstDay <= 7) return n.firstDay;
@@ -223,28 +171,28 @@ function S(e) {
 	let n = new Intl.Locale(t).maximize().region ?? "US";
 	return n === "SA" || n === "US" || n === "CA" || n === "JP" ? 7 : n === "AE" || n === "EG" || n === "IL" ? 6 : 1;
 }
-function C(e, t) {
+function w(e, t) {
 	return Object.hasOwn(e, t) ? e[t] : void 0;
 }
-function w(e, t, n = {}, i = {}) {
+function T(e, t, n = {}, i = {}) {
 	if (r(e).length > 0) return "";
-	let a = _(t, i.numberingSystem), o = (e, t) => {
+	let a = v(t, i.numberingSystem), o = (e, t) => {
 		if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, r) => {
 			if (r) {
-				let t = C(n, r);
-				return t === void 0 ? e : typeof t == "number" ? y(t, {
+				let t = w(n, r);
+				return t === void 0 ? e : typeof t == "number" ? b(t, {
 					locale: a,
 					numberFormat: i.numberFormat
 				}) : String(t);
 			}
-			return t === void 0 ? e : y(t, {
+			return t === void 0 ? e : b(t, {
 				locale: a,
 				numberFormat: i.numberFormat
 			});
 		});
-		let r = C(n, e.argument);
+		let r = w(n, e.argument);
 		if (e.type === "select") {
-			let n = C(e.variants, String(r)) ?? e.variants.other;
+			let n = w(e.variants, String(r)) ?? e.variants.other;
 			return o(n, t);
 		}
 		let s = typeof r == "number" && Number.isFinite(r) ? r : 0, c = "other";
@@ -253,12 +201,12 @@ function w(e, t, n = {}, i = {}) {
 		} catch {
 			c = new Intl.PluralRules("en").select(s);
 		}
-		let l = C(e.variants, `=${s}`) ?? C(e.variants, c) ?? e.variants.other;
+		let l = w(e.variants, `=${s}`) ?? w(e.variants, c) ?? e.variants.other;
 		return o(l, s);
 	};
 	return o(e);
 }
-function T(e, t = "en") {
+function E(e, t = "en") {
 	if (!e) return [];
 	if (typeof Intl < "u" && "Segmenter" in Intl) try {
 		return [...new Intl.Segmenter(t, { granularity: "grapheme" }).segment(e)].map((e) => e.segment);
@@ -267,22 +215,22 @@ function T(e, t = "en") {
 	}
 	return [...e];
 }
-function E(e, t, n = "en") {
+function D(e, t, n = "en") {
 	let r = Math.floor(t);
 	if (!e || !Number.isFinite(r) || r <= 0) return e;
-	let i = T(e, n);
+	let i = E(e, n);
 	if (i.length <= r) return e;
 	if (r === 1) return "…";
 	let a = Math.ceil((r - 1) / 2), o = Math.floor((r - 1) / 2);
 	return `${i.slice(0, a).join("")}…${o > 0 ? i.slice(-o).join("") : ""}`;
 }
-function D(e, t, n = "en") {
+function O(e, t, n = "en") {
 	let r = Math.floor(t);
 	if (!e || !Number.isFinite(r) || r <= 0) return e;
-	let i = T(e, n);
+	let i = E(e, n);
 	return i.length <= r ? e : r === 1 ? "…" : `${i.slice(0, r - 1).join("")}…`;
 }
-function O(e, t = "en", n) {
+function k(e, t = "en", n) {
 	let r;
 	try {
 		r = new Intl.Collator(t, {
@@ -298,52 +246,39 @@ function O(e, t = "en", n) {
 	}
 	return e.map((e) => typeof e == "string" ? e : "").sort((e, t) => e && t ? r.compare(e, t) : Number(!e) - Number(!t));
 }
-function k(e, t = !1) {
+function A(e, t = !1) {
 	if (!e) return e;
-	let n = [...e].map((e) => u[e] ?? e).join(""), r = Math.max(1, Math.ceil(e.length * .3));
+	let n = [...e].map((e) => a[e] ?? e).join(""), r = Math.max(1, Math.ceil(e.length * .3));
 	return `${t ? "[!UNTRANSLATED: " : "["}${n} ${"!".repeat(r)}]`;
 }
-function A(e) {
-	return !!(e && f.test(e));
+function j(e) {
+	return !!(e && p.test(e));
 }
 // packages/components/dist/components/text-area/text-area-i18n-more.js
-function j(e, t, n = "en", r) {
-	let i;
-	try {
-		i = new Intl.Collator(n, {
-			sensitivity: "base",
-			numeric: !0,
-			...r
-		});
-	} catch {
-		i = new Intl.Collator("en", {
-			sensitivity: "base",
-			numeric: !0
-		});
-	}
-	return [...e].sort((e, n) => i.compare(t(e), t(n)));
+function M(e, t, n = "en", r) {
+	return i(e, t, n, r);
 }
 // packages/components/dist/components/text-area/text-area-i18n-helpers.js
-var M = /* @__PURE__ */ e({
-	TEXT_AREA_BIDI_MODES: () => i,
-	TEXT_AREA_UNIT_SYSTEMS: () => a,
-	TEXT_AREA_WRITING_MODES: () => o,
-	abbreviateTextAreaLabel: () => D,
-	formatTextAreaDate: () => x,
-	formatTextAreaMessage: () => w,
-	formatTextAreaNumber: () => y,
-	formatTextAreaQuantity: () => b,
-	getLocaleWeekStart: () => S,
-	hasTallScript: () => A,
-	normalizeBidi: () => p,
-	normalizeUnitSystem: () => m,
-	normalizeWritingMode: () => h,
-	parseLocalizedNumber: () => v,
-	sortTextAreaItemsByLocale: () => j,
-	sortTextAreaLabels: () => O,
-	toPseudoLocaleText: () => k,
-	truncateBidiMiddle: () => E,
-	validBcp47Locale: () => g,
-	withNumberingSystem: () => _
+var N = /* @__PURE__ */ e({
+	TEXT_AREA_BIDI_MODES: () => o,
+	TEXT_AREA_UNIT_SYSTEMS: () => s,
+	TEXT_AREA_WRITING_MODES: () => c,
+	abbreviateTextAreaLabel: () => O,
+	formatTextAreaDate: () => S,
+	formatTextAreaMessage: () => T,
+	formatTextAreaNumber: () => b,
+	formatTextAreaQuantity: () => x,
+	getLocaleWeekStart: () => C,
+	hasTallScript: () => j,
+	normalizeBidi: () => m,
+	normalizeUnitSystem: () => h,
+	normalizeWritingMode: () => g,
+	parseLocalizedNumber: () => y,
+	sortTextAreaItemsByLocale: () => M,
+	sortTextAreaLabels: () => k,
+	toPseudoLocaleText: () => A,
+	truncateBidiMiddle: () => D,
+	validBcp47Locale: () => _,
+	withNumberingSystem: () => v
 });
-export { O as _, o as a, g as b, w as c, S as d, A as f, v as g, h, a as i, y as l, m, j as n, D as o, p, i as r, x as s, M as t, b as u, k as v, _ as x, E as y };
+export { k as _, c as a, _ as b, T as c, C as d, j as f, y as g, g as h, s as i, b as l, h as m, M as n, O as o, m as p, o as r, S as s, N as t, x as u, A as v, v as x, D as y };

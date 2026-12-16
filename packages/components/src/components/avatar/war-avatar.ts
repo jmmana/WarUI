@@ -10,6 +10,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -68,6 +69,7 @@ import {
 } from './avatar-theme.js';
 import { en as avatarEnglish } from '@warlockcode/warui-core/i18n/messages/avatar';
 import { registerMessages } from '../../base/messages.js';
+import { syncStateAttributes } from '../../base/states.js';
 
 registerMessages('avatar', 'en', avatarEnglish);
 
@@ -469,6 +471,11 @@ function parseCustomSize(value: unknown): number | undefined {
  */
 export class WarAvatar extends WarElement {
   static development = false;
+
+  /** Loaded on first use (`toImage()`); `avatar/full` loads it at once. */
+  static override features = defineFeatures({
+    image: { props: [], load: () => import('./features/to-image.js') },
+  });
 
   /** Registers an isolated custom-element name for microfrontends. */
   static registerAs(
@@ -1733,8 +1740,12 @@ export class WarAvatar extends WarElement {
   /** Exports a canvas rendering of the avatar at the requested pixel size. */
   async toImage(size = 96): Promise<Blob> {
     const dimension = clamp(Number(size), 16, 1024, 96);
-    const { renderImage } = await import('./features/to-image.js');
-    return renderImage(this, dimension);
+    const feature = await loadFeature<typeof import('./features/to-image.js')>(
+      this,
+      'image',
+    );
+    if (!feature) throw new Error('war-avatar: the image feature failed to load');
+    return feature.renderImage(this, dimension);
   }
 
   private snapshot(): Snapshot {
@@ -2235,19 +2246,7 @@ export class WarAvatar extends WarElement {
   }
 
   private syncStates(): void {
-    const active = this.states;
-    if (active.length) this.setAttribute('data-state', active.join(' '));
-    else this.removeAttribute('data-state');
-    const states = this.internals?.states;
-    if (!states) return;
-    for (const name of AVATAR_STATES) {
-      try {
-        if (active.includes(name)) states.add(name);
-        else states.delete(name);
-      } catch {
-        // Browsers without CustomStateSet still receive the stable data-state attribute.
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, AVATAR_STATES);
   }
 
   /** True when something else (such as a group) gave the host its own role. */

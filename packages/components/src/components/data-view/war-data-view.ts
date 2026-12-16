@@ -182,6 +182,7 @@ import type {
   WarDataViewTemplateResult,
   WarDataViewUpdateMode,
 } from './types.js';
+import { normalizeError } from './errors.js';
 
 interface RowCache {
   item: WarDataViewItem;
@@ -218,22 +219,6 @@ const snapshot = (item: WarDataViewItem): string => {
     return '';
   }
 };
-const normalize = (cause: unknown): WarDataViewError => {
-  const value =
-    cause && typeof cause === 'object'
-      ? (cause as Record<string, unknown>)
-      : {};
-  const status = typeof value.status === 'number' ? value.status : undefined;
-  return {
-    message: typeof value.message === 'string' ? value.message : String(cause),
-    ...(status === undefined ? {} : { status }),
-    ...(typeof value.code === 'string' ? { code: value.code } : {}),
-    cause,
-    retryable:
-      status === undefined || status === 408 || status === 429 || status >= 500,
-  };
-};
-
 /**
  * Keyed local, asynchronous and streaming data presentation.
  *
@@ -3058,7 +3043,7 @@ export class WarDataView extends WarElement {
       entry.state = 'loaded';
     } catch (cause) {
       entry.state = 'error';
-      entry.error = normalize(cause);
+      entry.error = normalizeError(cause);
     }
     this.requestUpdate();
   }

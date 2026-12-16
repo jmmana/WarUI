@@ -22,3 +22,23 @@ pnpm --filter docs dev   # live portal on localhost
 - Commit with your real name and GitHub email. Generic `noreply` addresses are rejected by CI.
 
 New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/good%20first%20issue).
+
+## Component weight rules
+Every component stays light: a small core, and each optional feature in its own file that loads only when used. These rules bind people and AIs alike, and CI enforces them.
+
+1. **Core vs feature.** The core holds what every use of the component needs. Anything optional (export, persistence, keyboard shortcuts, announcements, extra modes, testing hooks) lives in `<component>/features/<name>.ts` and is declared, never imported statically:
+   ```ts
+   static features = defineFeatures({
+     persist: { props: { storageKey: '', items: [] }, load: () => import('./features/persist.js') },
+   });
+   ```
+   A feature loads when one of its props differs from the declared default, or on demand through `loadFeature(host, 'persist')`. `<component>/full.ts` loads all of them at once; a subclass spreads `{ ...Parent.features }`. Every public method or getter that belongs to a feature is async (`async getRows(): Promise<Row[]>`): the feature may not be loaded yet.
+2. **Fresh defaults.** Write array and object defaults inline (`[]`, `{}`), so every instance gets its own. Never a shared constant, never `Object.freeze(...)`; the declared default must equal what the constructor sets.
+3. **No copies.** Before writing a helper, search `packages/components/src/base/`, `packages/components/src/features/shared/` and `packages/core`. Shared logic goes in a shared module and is imported; never paste it into a second component. No optional code outside the pattern: a `features/` file nothing loads is dead weight.
+4. **Checks (run them before you push).**
+   ```bash
+   node_modules/.bin/tsc -b packages/core packages/themes packages/components
+   node scripts/check-components.mjs                          # lazy leaks, undeclared features, orphan files, duplicates, defaults
+   node --test scripts/component-checks/component-checks.test.mjs   # tests of the checks themselves
+   ```
+   `pnpm run check:components` runs both. The same step runs in the CI `lint` job. `scripts/component-checks/duplicates-baseline.json` lists violations that already existed (duplicate function bodies of 70+ tokens in different files, orphan files, `features/` folders without `static features`). **The baseline may only shrink**: never add to it; fix the code. When you remove a duplicate, run `node scripts/check-components.mjs --shrink-baseline` and commit the smaller file; CI fails on a baseline entry that no longer applies.

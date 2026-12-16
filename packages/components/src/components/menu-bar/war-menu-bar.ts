@@ -30,6 +30,7 @@ import {
 import { en as menuBarEnglish } from '@warlockcode/warui-core/i18n/messages/menu-bar';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { logEvent } from '../../base/event-log.js';
 
 registerMessages('menu-bar', 'en', menuBarEnglish);
 
@@ -444,12 +445,7 @@ export class WarMenuBar extends WarElement {
   }
 
   private fire(name: string, detail: unknown, cancelable = false): boolean {
-    this.eventLog.push({
-      type: `war-${name}`,
-      detail,
-      at: this.clock ? this.clock() : Date.now(),
-    });
-    if (this.eventLog.length > 50) this.eventLog.shift();
+    logEvent(this.eventLog, name, detail, this.clock ? this.clock() : Date.now());
     return this.emit(name, detail, { cancelable });
   }
 

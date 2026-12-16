@@ -3,3 +3,5 @@ Follow AGENTS.md in the repository root. Read the relevant issue and existing PR
 
 
 Token and model policy: see the "Token and model policy" section of AGENTS.md.
+
+Component weight rules: optional code goes in `features/` files declared with `defineFeatures` (never in a component core), defaults are fresh inline `[]`/`{}`, no function is copied between components. See the "Component weight rules" section of CONTRIBUTING.md; run `node scripts/check-components.mjs` before pushing.

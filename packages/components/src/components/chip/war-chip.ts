@@ -71,6 +71,8 @@ import {
 import { en as chipEnglish } from '@warlockcode/warui-core/i18n/messages/chip';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { applyUpdateData, measureUpdate } from '../../base/reliability-kit.js';
+import { syncStateAttributes } from '../../base/states.js';
 
 registerMessages('chip', 'en', chipEnglish);
 
@@ -1504,20 +1506,7 @@ export class WarChip extends WarElement {
   }
 
   private syncStates(): void {
-    const states = this.states;
-    if (states.length) this.setAttribute('data-state', states.join(' '));
-    else this.removeAttribute('data-state');
-    const custom = (this.internals as unknown as { states?: Set<string> })
-      ?.states;
-    if (!custom) return;
-    for (const state of CHIP_STATES) {
-      try {
-        if (states.includes(state)) custom.add(state);
-        else custom.delete(state);
-      } catch {
-        /* older engines require a `--` prefix; ignore */
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, CHIP_STATES);
   }
 
   /** True when the chip toggles `selected` on activation. */
@@ -2699,18 +2688,13 @@ export class WarChip extends WarElement {
   }
 
   protected override update(changed: PropertyValues<this>): void {
-    const start = this.activeClock.now();
-    try {
-      super.update(changed);
-    } catch (error) {
-      this.recordFault('update', error);
-    }
-    const ms = Math.max(0, this.activeClock.now() - start);
-    this.stats.renders += 1;
-    this.stats.totalMs += ms;
-    this.stats.lastMs = ms;
-    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
-    if (ms > this.budget) this.stats.overBudget += 1;
+    measureUpdate(
+      this.activeClock,
+      this.stats,
+      this.budget,
+      () => super.update(changed),
+      (error) => this.recordFault('update', error),
+    );
   }
 
   /** Suspends rendering work; changes made while paused apply together on `resume()`. */
@@ -2728,12 +2712,12 @@ export class WarChip extends WarElement {
 
   /** Applies multiple property changes in one batched render; unknown keys are ignored. */
   updateData(changes: Readonly<Record<string, unknown>>): Promise<boolean> {
-    const known = WarChip.properties as Record<string, { state?: boolean }>;
-    for (const [name, value] of Object.entries(changes)) {
-      if (known[name] && !known[name].state)
-        (this as unknown as Record<string, unknown>)[name] = value;
-      else this.warn(`updateData ignored unknown property "${name}".`);
-    }
+    applyUpdateData(
+      this,
+      WarChip.properties as Record<string, { state?: boolean }>,
+      changes,
+      (message) => this.warn(message),
+    );
     return this.updateComplete;
   }
 

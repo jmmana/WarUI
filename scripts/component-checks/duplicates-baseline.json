@@ -1,0 +1,9 @@
+{
+  "orphans": [],
+  "undeclared": [
+    "chart-kit",
+    "line-chart"
+  ],
+  "duplicates": {},
+  "_rule": "Existing violations of the component weight rules. THIS FILE MAY ONLY SHRINK: never add an entry. New duplicate function bodies, orphan feature files or undeclared features/ folders fail CI; fix the code instead. When you remove one, run `node scripts/check-components.mjs --shrink-baseline` and commit the smaller file. See CONTRIBUTING.md, 'Component weight rules'."
+}

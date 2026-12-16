@@ -4,6 +4,12 @@
  * calls are made.
  */
 
+import {
+  createManualClock,
+  createSharedObservers,
+  seededSample,
+} from '../../base/reliability-kit.js';
+
 /** A clock the button reads time and schedules timers from; swap it to make tests deterministic. */
 export interface WarBackToTopClock {
   now(): number;
@@ -19,51 +25,12 @@ export const systemBackToTopClock: WarBackToTopClock = {
     globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-/**
- * A manual clock for deterministic tests and demos. Time only advances when
- * `tick(ms)` is called, so delay, tooltip timing and render timings produce
- * identical results on every machine.
- */
+/** A manual clock for deterministic tests and demos: time moves only when `tick(ms)` is called. */
 export function createBackToTopFakeClock(start = 0): WarBackToTopClock & {
   tick(ms: number): void;
   readonly pending: number;
 } {
-  let current = start;
-  let next = 1;
-  const queue = new Map<number, { at: number; callback: () => void }>();
-  return {
-    now: () => current,
-    setTimeout(callback, delay) {
-      const id = next;
-      next += 1;
-      queue.set(id, {
-        at: current + Math.max(0, Number(delay) || 0),
-        callback,
-      });
-      return id;
-    },
-    clearTimeout(handle) {
-      queue.delete(handle as number);
-    },
-    get pending() {
-      return queue.size;
-    },
-    tick(ms) {
-      const target = current + Math.max(0, ms);
-      for (;;) {
-        let due: [number, { at: number; callback: () => void }] | undefined;
-        for (const entry of queue) {
-          if (entry[1].at <= target && (!due || entry[1].at < due[1].at))
-            due = entry;
-        }
-        if (!due) break;
-        queue.delete(due[0]);
-        current = Math.max(current, due[1].at);
-        due[1].callback();
-      }
-      current = target;
-    },
-  };
+  return createManualClock(start);
 }
 
 /** Default frame budget in milliseconds: one 60 Hz frame. A ceiling, not a target. */
@@ -375,119 +342,16 @@ export class BackToTopRingLog<T> {
   }
 }
 
-type SizeListener = (size: { width: number; height: number }) => void;
+const sharedObservers = createSharedObservers();
 
-const sizeListeners = new WeakMap<Element, Set<SizeListener>>();
-let sharedResizeObserver: ResizeObserver | undefined;
-let resizeObservers = 0;
-let resizeTargets = 0;
+/** Observes container size through a single shared `ResizeObserver` across all `war-back-to-top` instances. */
+export const observeBackToTopSize = sharedObservers.observeSize;
 
-const visibilityListeners = new WeakMap<
-  Element,
-  Set<(visible: boolean) => void>
->();
-let sharedVisibilityObserver: IntersectionObserver | undefined;
-let visibilityObservers = 0;
-let visibilityTargets = 0;
-
-/**
- * Observes container size through a single shared `ResizeObserver` across all
- * `war-back-to-top` instances. Disconnects automatically when the last target leaves.
- */
-export function observeBackToTopSize(
-  element: Element,
-  listener: SizeListener,
-): () => void {
-  const Observer = globalThis.ResizeObserver;
-  if (!Observer) return () => undefined;
-  if (!sharedResizeObserver) {
-    resizeObservers += 1;
-    sharedResizeObserver = new Observer((entries) => {
-      for (const entry of entries) {
-        const box = entry.contentRect;
-        for (const each of sizeListeners.get(entry.target) ?? [])
-          each({ width: box.width, height: box.height });
-      }
-    });
-  }
-  let set = sizeListeners.get(element);
-  if (!set) {
-    set = new Set();
-    sizeListeners.set(element, set);
-    sharedResizeObserver.observe(element);
-    resizeTargets += 1;
-  }
-  set.add(listener);
-  return () => {
-    const current = sizeListeners.get(element);
-    if (!current?.delete(listener) || current.size > 0) return;
-    sizeListeners.delete(element);
-    sharedResizeObserver?.unobserve(element);
-    resizeTargets -= 1;
-    if (resizeTargets === 0) {
-      sharedResizeObserver?.disconnect();
-      sharedResizeObserver = undefined;
-    }
-  };
-}
-
-/**
- * Observes visibility through a single shared `IntersectionObserver` across
- * all `war-back-to-top` instances. Falls back to immediately visible when unavailable.
- */
-export function observeBackToTopVisibility(
-  element: Element,
-  listener: (visible: boolean) => void,
-): () => void {
-  const Observer = globalThis.IntersectionObserver;
-  if (!Observer) {
-    listener(true);
-    return () => undefined;
-  }
-  if (!sharedVisibilityObserver) {
-    visibilityObservers += 1;
-    sharedVisibilityObserver = new Observer((entries) => {
-      for (const entry of entries) {
-        for (const each of visibilityListeners.get(entry.target) ?? [])
-          each(entry.isIntersecting);
-      }
-    });
-  }
-  let set = visibilityListeners.get(element);
-  if (!set) {
-    set = new Set();
-    visibilityListeners.set(element, set);
-    sharedVisibilityObserver.observe(element);
-    visibilityTargets += 1;
-  }
-  set.add(listener);
-  return () => {
-    const current = visibilityListeners.get(element);
-    if (!current?.delete(listener) || current.size > 0) return;
-    visibilityListeners.delete(element);
-    sharedVisibilityObserver?.unobserve(element);
-    visibilityTargets -= 1;
-    if (visibilityTargets === 0) {
-      sharedVisibilityObserver?.disconnect();
-      sharedVisibilityObserver = undefined;
-    }
-  };
-}
+/** Observes visibility through a single shared `IntersectionObserver`; reports visible at once when unavailable. */
+export const observeBackToTopVisibility = sharedObservers.observeVisibility;
 
 /** Statistics for the shared resize and visibility observers. */
-export function sharedBackToTopObserverStats(): {
-  resizeObservers: number;
-  resizeTargets: number;
-  visibilityObservers: number;
-  visibilityTargets: number;
-} {
-  return {
-    resizeObservers,
-    resizeTargets,
-    visibilityObservers,
-    visibilityTargets,
-  };
-}
+export const sharedBackToTopObserverStats = sharedObservers.stats;
 
 /** Stable `data-testid` identifiers exposed on `war-back-to-top` parts when test hooks are enabled. */
 export const WAR_BACK_TO_TOP_TEST_IDS = {
@@ -617,26 +481,10 @@ export const WAR_BACK_TO_TOP_REFERENCE_STATES: readonly WarBackToTopReferenceSta
   },
 ];
 
-/**
- * Produces a deterministic permutation of `WAR_BACK_TO_TOP_REFERENCE_STATES`
- * from a numeric seed so failing visual/fuzz runs can be replayed identically.
- */
+/** A deterministic permutation of the reference states for a seed, so failing runs replay identically. */
 export function seededBackToTopReferenceStates(
   seed: number,
   size = WAR_BACK_TO_TOP_REFERENCE_STATES.length,
 ): WarBackToTopReferenceState[] {
-  let a = seed >>> 0;
-  const random = (): number => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const pool = [...WAR_BACK_TO_TOP_REFERENCE_STATES];
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-  }
-  return pool.slice(0, Math.max(0, Math.min(size, pool.length)));
+  return seededSample(WAR_BACK_TO_TOP_REFERENCE_STATES, seed, size);
 }

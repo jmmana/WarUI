@@ -13,6 +13,7 @@
     "size": "node scripts/size.mjs",
     "size:check": "node scripts/size.mjs --check",
     "check:lazy": "node scripts/check-lazy.mjs",
+    "check:components": "node scripts/check-components.mjs && node --test scripts/component-checks/component-checks.test.mjs",
     "size:tree-grid": "node tools/tree-size-report.mjs --check",
     "build": "pnpm -r run build",
     "format": "prettier --write .",

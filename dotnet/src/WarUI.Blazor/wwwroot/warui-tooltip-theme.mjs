@@ -1,36 +1,37 @@
 import { r as e } from "./warui-lit.mjs";
-import { t } from "./warui-features.mjs";
-import { t as n } from "./warui-war-ui-config.mjs";
-import { n as r } from "./warui-tokens.mjs";
-import { t as i } from "./warui-color.mjs";
-import { t as a } from "./warui-palette.mjs";
-import { t as o } from "./warui-brand.mjs";
-import { i as s, n as c, r as l } from "./warui-palettes.mjs";
+import { t } from "./warui-war-ui-config.mjs";
+import { n } from "./warui-tokens.mjs";
+import { t as r } from "./warui-color.mjs";
+import { t as i } from "./warui-palette.mjs";
+import { t as a } from "./warui-brand.mjs";
+import { i as o, n as s, r as c } from "./warui-palettes.mjs";
+import { n as l } from "./warui-features.mjs";
 import { o as u } from "./warui-variants.mjs";
-import { m as d, s as f, v as p } from "./warui-copy-theming.mjs";
+import { n as d } from "./warui-theme-input.mjs";
+import { m as f, s as p, v as m } from "./warui-copy-theming.mjs";
 // packages/components/dist/components/spinner/spinner-theme.js
-var m = [
+var h = [
 	"auto",
 	"light",
 	"dark"
 ];
-function h(e) {
+function g(e) {
 	let t = e;
 	return e.parentNode ?? t.host ?? null;
 }
-function g(e) {
+function _(e) {
 	let t = e?.trim().toLowerCase();
 	return t === "dark" || t === "light" ? t : void 0;
 }
-function _(e) {
-	for (let t = h(e); t; t = h(t)) {
+function v(e) {
+	for (let t = g(e); t; t = g(t)) {
 		if (t.nodeType !== 1) continue;
 		let e = t, n = e.getAttribute("data-war-theme");
 		if (n !== null) return {
-			scheme: g(n) ?? "light",
+			scheme: _(n) ?? "light",
 			source: "war"
 		};
-		let r = g(e.getAttribute("data-theme"));
+		let r = _(e.getAttribute("data-theme"));
 		if (r) return {
 			scheme: r,
 			source: "bridge"
@@ -45,11 +46,11 @@ function _(e) {
 		};
 	}
 }
-function v(e) {
-	return m.includes(e) ? e : "auto";
+function y(e) {
+	return h.includes(e) ? e : "auto";
 }
-function y(e, t, n) {
-	return t === "auto" ? _(e) || {
+function b(e, t, n) {
+	return t === "auto" ? v(e) || {
 		scheme: n ? "dark" : "light",
 		source: "system"
 	} : {
@@ -57,9 +58,9 @@ function y(e, t, n) {
 		source: "explicit"
 	};
 }
-var b = /* @__PURE__ */ new WeakMap();
-function x(e, t) {
-	let n = b.get(e);
+var x = /* @__PURE__ */ new WeakMap();
+function S(e, t) {
+	let n = x.get(e);
 	if (!n) {
 		let t = /* @__PURE__ */ new Set(), r = {
 			listeners: t,
@@ -77,74 +78,74 @@ function x(e, t) {
 				"data-war-theme"
 			],
 			subtree: !0
-		})), r.query = e.defaultView?.matchMedia?.("(prefers-color-scheme: dark)") ?? void 0, r.query?.addEventListener?.("change", r.notify), b.set(e, r), n = r;
+		})), r.query = e.defaultView?.matchMedia?.("(prefers-color-scheme: dark)") ?? void 0, r.query?.addEventListener?.("change", r.notify), x.set(e, r), n = r;
 	}
 	let r = n;
 	return r.listeners.add(t), () => {
-		r.listeners.delete(t), r.listeners.size > 0 || (r.observer?.disconnect(), r.query?.removeEventListener?.("change", r.notify), b.delete(e));
+		r.listeners.delete(t), r.listeners.size > 0 || (r.observer?.disconnect(), r.query?.removeEventListener?.("change", r.notify), x.delete(e));
 	};
 }
 // packages/components/dist/components/tooltip/tooltip-tokens.js
-var S = (e, t, n, r, i, a) => ({
+var C = (e, t, n, r, i, a) => ({
 	name: `--war-tooltip-${e}`,
 	category: t,
 	affects: n,
 	property: r,
 	default: i,
 	description: a
-}), C = [
-	S("background", "color", "paint", "background-color", "var(--war-color-on-surface)", "Bubble fill; follows the variant and theme."),
-	S("color", "color", "paint", "color", "var(--war-color-surface)", "Bubble text colour."),
-	S("accent", "color", "paint", "border-color", "transparent", "Accent from a palette; colours the border of default tooltips."),
-	S("trigger-accent", "color", "paint", "text-decoration-color", "currentColor", "Underline colour of the trigger while a palette is set."),
-	S("title-color", "color", "paint", "color", "inherit", "Colour of the title line."),
-	S("border-color", "border", "paint", "border-color", "transparent", "Border colour and arrow outline; severity types set it."),
-	S("arrow-border-color", "border", "paint", "background-color", "var(--war-tooltip-border-color)", "Arrow outline colour."),
-	S("border-width", "border", "layout", "border-width", "var(--war-border-width, 1px)", "Border width."),
-	S("radius", "radius", "paint", "border-radius", "var(--war-radius-sm)", "Corner radius; labels default to a pill."),
-	S("padding-block", "spacing", "layout", "padding-block", "var(--war-space-xs)", "Block padding; size and density change it."),
-	S("padding-inline", "spacing", "layout", "padding-inline", "var(--war-space-sm)", "Inline padding; size and density change it."),
-	S("gap", "spacing", "layout", "inset", "8px", "Distance between trigger and bubble."),
-	S("offset", "spacing", "layout", "inset", "0px", "Cross-axis offset from the trigger."),
-	S("max-width", "layout", "layout", "max-inline-size", "22rem", "Inline size limit."),
-	S("label-height", "layout", "layout", "min-block-size", "1.5rem", "Minimum height of a compact label."),
-	S("min-target-size", "layout", "layout", "min-block-size", "1.5rem", "Smallest size of a button inside the bubble, also in compact density."),
-	S("skeleton-inline-size", "layout", "layout", "min-inline-size", "9rem", "Reserved placeholder width."),
-	S("skeleton-block-size", "layout", "layout", "min-block-size", "2.25rem", "Reserved placeholder height."),
-	S("font-family", "typography", "layout", "font-family", "var(--war-font-family, inherit)", "Font family of the bubble."),
-	S("font-size", "typography", "layout", "font-size", "var(--war-font-size-sm)", "Font size; size changes it."),
-	S("font-weight", "typography", "layout", "font-weight", "inherit", "Font weight of the text."),
-	S("line-height", "typography", "layout", "line-height", "var(--war-line-height-normal, 1.5)", "Line height."),
-	S("title-weight", "typography", "layout", "font-weight", "var(--war-font-weight-semibold, 600)", "Font weight of the title line."),
-	S("numeric", "typography", "layout", "font-variant-numeric", "tabular-nums", "Numeric style of the text (tabular figures by default)."),
-	S("shadow", "elevation", "paint", "box-shadow", "none", "Elevation."),
-	S("opacity", "color", "paint", "opacity", "1", "Surface opacity between 0.92 and 1."),
-	S("blur", "elevation", "paint", "backdrop-filter", "0px", "Background blur radius."),
-	S("z-index", "layout", "paint", "z-index", "var(--war-z-tooltip, 1600)", "Layer for local and portaled tooltips."),
-	S("focus-ring-color", "focus", "paint", "outline-color", "var(--war-color-focus-ring, Highlight)", "Focus ring colour of controls inside the bubble."),
-	S("focus-ring-width", "focus", "paint", "outline-width", "2px", "Focus ring width of controls inside the bubble."),
-	S("hc-border-width", "high-contrast", "layout", "border-width", "2px", "Border width under theme=\"high-contrast\"."),
-	S("hc-border-color", "high-contrast", "paint", "border-color", "var(--war-color-on-surface, CanvasText)", "Border colour under theme=\"high-contrast\".")
-], w = C.map((e) => e.name);
+}), w = [
+	C("background", "color", "paint", "background-color", "var(--war-color-on-surface)", "Bubble fill; follows the variant and theme."),
+	C("color", "color", "paint", "color", "var(--war-color-surface)", "Bubble text colour."),
+	C("accent", "color", "paint", "border-color", "transparent", "Accent from a palette; colours the border of default tooltips."),
+	C("trigger-accent", "color", "paint", "text-decoration-color", "currentColor", "Underline colour of the trigger while a palette is set."),
+	C("title-color", "color", "paint", "color", "inherit", "Colour of the title line."),
+	C("border-color", "border", "paint", "border-color", "transparent", "Border colour and arrow outline; severity types set it."),
+	C("arrow-border-color", "border", "paint", "background-color", "var(--war-tooltip-border-color)", "Arrow outline colour."),
+	C("border-width", "border", "layout", "border-width", "var(--war-border-width, 1px)", "Border width."),
+	C("radius", "radius", "paint", "border-radius", "var(--war-radius-sm)", "Corner radius; labels default to a pill."),
+	C("padding-block", "spacing", "layout", "padding-block", "var(--war-space-xs)", "Block padding; size and density change it."),
+	C("padding-inline", "spacing", "layout", "padding-inline", "var(--war-space-sm)", "Inline padding; size and density change it."),
+	C("gap", "spacing", "layout", "inset", "8px", "Distance between trigger and bubble."),
+	C("offset", "spacing", "layout", "inset", "0px", "Cross-axis offset from the trigger."),
+	C("max-width", "layout", "layout", "max-inline-size", "22rem", "Inline size limit."),
+	C("label-height", "layout", "layout", "min-block-size", "1.5rem", "Minimum height of a compact label."),
+	C("min-target-size", "layout", "layout", "min-block-size", "1.5rem", "Smallest size of a button inside the bubble, also in compact density."),
+	C("skeleton-inline-size", "layout", "layout", "min-inline-size", "9rem", "Reserved placeholder width."),
+	C("skeleton-block-size", "layout", "layout", "min-block-size", "2.25rem", "Reserved placeholder height."),
+	C("font-family", "typography", "layout", "font-family", "var(--war-font-family, inherit)", "Font family of the bubble."),
+	C("font-size", "typography", "layout", "font-size", "var(--war-font-size-sm)", "Font size; size changes it."),
+	C("font-weight", "typography", "layout", "font-weight", "inherit", "Font weight of the text."),
+	C("line-height", "typography", "layout", "line-height", "var(--war-line-height-normal, 1.5)", "Line height."),
+	C("title-weight", "typography", "layout", "font-weight", "var(--war-font-weight-semibold, 600)", "Font weight of the title line."),
+	C("numeric", "typography", "layout", "font-variant-numeric", "tabular-nums", "Numeric style of the text (tabular figures by default)."),
+	C("shadow", "elevation", "paint", "box-shadow", "none", "Elevation."),
+	C("opacity", "color", "paint", "opacity", "1", "Surface opacity between 0.92 and 1."),
+	C("blur", "elevation", "paint", "backdrop-filter", "0px", "Background blur radius."),
+	C("z-index", "layout", "paint", "z-index", "var(--war-z-tooltip, 1600)", "Layer for local and portaled tooltips."),
+	C("focus-ring-color", "focus", "paint", "outline-color", "var(--war-color-focus-ring, Highlight)", "Focus ring colour of controls inside the bubble."),
+	C("focus-ring-width", "focus", "paint", "outline-width", "2px", "Focus ring width of controls inside the bubble."),
+	C("hc-border-width", "high-contrast", "layout", "border-width", "2px", "Border width under theme=\"high-contrast\"."),
+	C("hc-border-color", "high-contrast", "paint", "border-color", "var(--war-color-on-surface, CanvasText)", "Border colour under theme=\"high-contrast\".")
+], T = w.map((e) => e.name);
 // packages/components/dist/components/tooltip/tooltip-custom-theme.js
-function T(e) {
-	let t = o(e), n = { ...t.tokens }, r = n["--war-color-primary"], s = n["--war-color-on-primary"];
-	r && (n["--war-tooltip-background"] = r), s && (n["--war-tooltip-color"] = s), n["--war-radius-md"] && (n["--war-tooltip-radius"] = n["--war-radius-md"]), n["--war-font-family"] && (n["--war-tooltip-font-family"] = n["--war-font-family"]), r && (n["--war-tooltip-focus-ring-color"] = r);
-	let c = a[e.scheme ?? "light"].surface, l = [...t.contrast];
-	if (r && s) {
-		let e = Math.round((i(s, r) ?? 0) * 100) / 100;
+function E(e) {
+	let t = a(e), n = { ...t.tokens }, o = n["--war-color-primary"], s = n["--war-color-on-primary"];
+	o && (n["--war-tooltip-background"] = o), s && (n["--war-tooltip-color"] = s), n["--war-radius-md"] && (n["--war-tooltip-radius"] = n["--war-radius-md"]), n["--war-font-family"] && (n["--war-tooltip-font-family"] = n["--war-font-family"]), o && (n["--war-tooltip-focus-ring-color"] = o);
+	let c = i[e.scheme ?? "light"].surface, l = [...t.contrast];
+	if (o && s) {
+		let e = Math.round((r(s, o) ?? 0) * 100) / 100;
 		l.push({
 			name: "tooltip text on tooltip surface",
 			foreground: s,
-			background: r,
+			background: o,
 			ratio: e,
 			required: 4.5,
 			pass: e >= 4.5
 		});
-		let t = Math.round((i(r, c) ?? 0) * 100) / 100;
+		let t = Math.round((r(o, c) ?? 0) * 100) / 100;
 		l.push({
 			name: "tooltip surface on page",
-			foreground: r,
+			foreground: o,
 			background: c,
 			ratio: t,
 			required: 3,
@@ -161,79 +162,70 @@ function T(e) {
 		}
 	};
 }
-function E(e) {
-	if (!e) return;
-	if (typeof e == "object") return e;
-	let t = e.trim();
-	if (!t.startsWith("{")) return t ? { color: t } : void 0;
-	try {
-		let e = JSON.parse(t);
-		return typeof e.color == "string" ? e : void 0;
-	} catch {
-		return;
-	}
-}
 function D(e) {
+	return d(e);
+}
+function O(e) {
 	if (e) {
-		if (typeof e == "string") return s[e];
+		if (typeof e == "string") return o[e];
 		if (Array.isArray(e)) try {
-			return c("categorical", e);
+			return s("categorical", e);
 		} catch {
 			return;
 		}
 		return e;
 	}
 }
-function O(e, t) {
+function k(e, t) {
 	let n = {
 		color: e[0] ?? "",
 		ratio: 0
 	};
-	for (let r of e) {
-		let e = Math.round((i(r, t) ?? 0) * 100) / 100;
+	for (let i of e) {
+		let e = Math.round((r(i, t) ?? 0) * 100) / 100;
 		e > n.ratio && (n = {
-			color: r,
+			color: i,
 			ratio: e
 		});
 	}
 	return n;
 }
-function k(e, t = "light") {
-	let n = D(e);
+function A(e, t = "light") {
+	let n = O(e);
 	if (!n) return;
-	let r = a[t], i = O(n.colors, r["on-surface"]), o = O(n.colors, r.surface);
+	let r = i[t], a = k(n.colors, r["on-surface"]), o = k(n.colors, r.surface);
 	return {
 		kind: n.kind,
 		colorBlindSafe: n.colorBlindSafe,
-		accent: i.color,
-		accentRatio: i.ratio,
+		accent: a.color,
+		accentRatio: a.ratio,
 		triggerAccent: o.color,
 		triggerRatio: o.ratio,
-		pass: i.ratio >= 3 && o.ratio >= 3
+		pass: a.ratio >= 3 && o.ratio >= 3
 	};
 }
-function A(e, t = "light", n = 5) {
-	let r = D(e);
+function j(e, t = "light", n = 5) {
+	let r = O(e);
 	if (!r) throw RangeError("Unknown palette");
-	let i = k(r, t);
+	let i = A(r, t);
 	return {
-		...l(r, Math.max(1, Math.min(32, Math.floor(n)))),
+		...c(r, Math.max(1, Math.min(32, Math.floor(n)))),
 		"--war-tooltip-accent": i.accent,
 		"--war-tooltip-trigger-accent": i.triggerAccent
 	};
 }
 // packages/components/dist/components/tooltip/tooltip-theme.js
-var j = [
+var M = [
 	"auto",
 	"light",
 	"dark",
 	"high-contrast"
-], M = [
+], N = [
 	"normal",
 	"compact",
 	"comfortable",
 	"spacious"
-], N = [
+], P = [
 	"open",
 	"hovered",
 	"focused",
@@ -241,7 +233,7 @@ var j = [
 	"disabled",
 	"loading",
 	"empty"
-], P = [
+], F = [
 	"trigger",
 	"tooltip",
 	"bubble",
@@ -264,73 +256,73 @@ var j = [
 	"text-alternative",
 	"announcer",
 	"diagnostics"
-], F = [
+], I = [
 	"light",
 	"dark",
 	"high-contrast"
-], I = (e) => F.find((t) => t === e?.trim().toLowerCase());
-function L(e) {
-	return d(e, (e) => {
-		let t = I(e.getAttribute("data-war-theme"));
+], L = (e) => I.find((t) => t === e?.trim().toLowerCase());
+function R(e) {
+	return f(e, (e) => {
+		let t = L(e.getAttribute("data-war-theme"));
 		if (t) return {
 			scheme: t,
 			source: "war"
 		};
-		let n = I(e.getAttribute("data-theme")) ?? (e.classList.contains("dark") ? "dark" : e.classList.contains("light") ? "light" : void 0);
+		let n = L(e.getAttribute("data-theme")) ?? (e.classList.contains("dark") ? "dark" : e.classList.contains("light") ? "light" : void 0);
 		return n ? {
 			scheme: n,
 			source: "bridge"
 		} : void 0;
 	});
 }
-function R(e, t, n, r = !1) {
-	let i = u(t, j, "auto");
+function z(e, t, n, r = !1) {
+	let i = u(t, M, "auto");
 	if (i !== "auto") return {
 		scheme: i,
 		source: "explicit"
 	};
-	let a = r ? void 0 : I(e.getAttribute("data-war-theme"));
+	let a = r ? void 0 : L(e.getAttribute("data-war-theme"));
 	return a ? {
 		scheme: a,
 		source: "self"
-	} : L(e) ?? {
+	} : R(e) ?? {
 		scheme: n ? "dark" : "light",
 		source: "system"
 	};
 }
-var z = {
+var B = {
 	compact: "compact",
 	normal: "comfortable",
 	comfortable: "spacious",
 	spacious: "spacious"
 };
-function B(e) {
-	return d(e, (e) => {
+function V(e) {
+	return f(e, (e) => {
 		let t = e.getAttribute("data-war-density");
-		return t === null ? void 0 : z[t];
+		return t === null ? void 0 : B[t];
 	});
 }
-var V = /^--war-[a-z0-9-]+$/, H = /[;{}<>\\]|\/\*|url\(|image-set\(|@import|expression\(|javascript:/i;
-function U(e) {
+var H = /^--war-[a-z0-9-]+$/, U = /[;{}<>\\]|\/\*|url\(|image-set\(|@import|expression\(|javascript:/i;
+function W(e) {
 	if (typeof e != "string" && typeof e != "number") return;
 	let t = String(e).trim();
-	return t === "" || t.length > 300 || H.test(t) ? void 0 : t;
+	return t === "" || t.length > 300 || U.test(t) ? void 0 : t;
 }
-function W(e) {
+function G(e) {
 	let t = {};
 	for (let [n, r] of Object.entries(e ?? {})) {
-		let e = U(r);
-		V.test(n) && e !== void 0 && (t[n] = e);
+		let e = W(r);
+		H.test(n) && e !== void 0 && (t[n] = e);
 	}
 	return t;
 }
-function G(e = "light") {
-	let t = a[e], n = e === "high-contrast", r = n ? 7 : 4.5, o = n ? 4.5 : 3, s = [
+function K(e = "light") {
+	let t = i[e], n = e === "high-contrast", a = n ? 7 : 4.5, o = n ? 4.5 : 3, s = [
 		[
 			"bubble text on bubble",
 			t.surface,
 			t["on-surface"],
-			r
+			a
 		],
 		[
 			"bubble on page",
@@ -342,7 +334,7 @@ function G(e = "light") {
 			"brand bubble text on brand",
 			t["on-primary"],
 			t.primary,
-			r
+			a
 		],
 		[
 			"focus ring on page",
@@ -356,29 +348,29 @@ function G(e = "light") {
 		t["on-surface"],
 		t.surface,
 		7
-	]), s.map(([e, t, n, r]) => {
-		let a = Math.round((i(t, n) ?? 0) * 100) / 100;
+	]), s.map(([e, t, n, i]) => {
+		let a = Math.round((r(t, n) ?? 0) * 100) / 100;
 		return {
 			name: e,
 			foreground: t,
 			background: n,
 			ratio: a,
-			required: r,
-			pass: a >= r
+			required: i,
+			pass: a >= i
 		};
 	});
 }
-function K(e = "light", t = ":root", n = {}) {
-	let i = r(e, t).replace(/\n$/, ""), a = new Map(C.map((e) => [e.name, e.default]));
-	for (let [e, t] of Object.entries(W(n.overrides))) a.set(e, t);
+function q(e = "light", t = ":root", r = {}) {
+	let i = n(e, t).replace(/\n$/, ""), a = new Map(w.map((e) => [e.name, e.default]));
+	for (let [e, t] of Object.entries(G(r.overrides))) a.set(e, t);
 	let o = `${t} {\n${[...a].map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
-	return `${n.contrast ? `/* Tooltip contrast, ${e} theme\n${G(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`).join("\n")}\n */\n` : ""}${i}\n${o}`;
+	return `${r.contrast ? `/* Tooltip contrast, ${e} theme\n${K(e).map((e) => ` * ${e.name}: ${e.ratio.toFixed(2)}:1 (needs ${e.required}:1) ${e.pass ? "pass" : "FAIL"}`).join("\n")}\n */\n` : ""}${i}\n${o}`;
 }
-var q = {
+var J = {
 	compact: "compact",
 	comfortable: "normal",
 	spacious: "comfortable"
-}, J = class {
+}, Y = class {
 	target;
 	#e = /* @__PURE__ */ new Set();
 	#t = !1;
@@ -390,9 +382,9 @@ var q = {
 		return [...this.#e];
 	}
 	apply(e) {
-		let { target: t } = this, n = I(e.theme ?? null);
-		n ? (t.setAttribute("data-war-theme", n), this.#t = !0) : this.#t &&= (t.removeAttribute("data-war-theme"), !1), e.density && e.density in q ? (t.setAttribute("data-war-density", q[e.density]), this.#n = !0) : this.#n &&= (t.removeAttribute("data-war-density"), !1);
-		let r = W(e.tokens), i = t.parentElement ? t.ownerDocument.defaultView?.getComputedStyle(t.parentElement) : void 0;
+		let { target: t } = this, n = L(e.theme ?? null);
+		n ? (t.setAttribute("data-war-theme", n), this.#t = !0) : this.#t &&= (t.removeAttribute("data-war-theme"), !1), e.density && e.density in J ? (t.setAttribute("data-war-density", J[e.density]), this.#n = !0) : this.#n &&= (t.removeAttribute("data-war-density"), !1);
+		let r = G(e.tokens), i = t.parentElement ? t.ownerDocument.defaultView?.getComputedStyle(t.parentElement) : void 0;
 		for (let e of [...this.#e]) e in r || (t.style.removeProperty(e), this.#e.delete(e));
 		for (let [e, n] of Object.entries(r)) i?.getPropertyValue(e).trim() === n ? this.#e.delete(e) && t.style.removeProperty(e) : (t.style.setProperty(e, n), this.#e.add(e));
 		return this.writtenTokens;
@@ -400,7 +392,7 @@ var q = {
 	release() {
 		this.apply({});
 	}
-}, Y = e`
+}, X = e`
   [part~='tooltip'] {
     --_tip-outline: var(
       --war-tooltip-border-color,
@@ -507,7 +499,7 @@ var q = {
     text-decoration-color: var(--war-tooltip-trigger-accent, currentColor);
     text-underline-offset: 0.2em;
   }
-`, X = ":disabled, [aria-disabled=\"true\"]", Z = "[aria-selected=\"true\"], [aria-pressed=\"true\"], [aria-checked=\"true\"]", Q = class {
+`, Z = ":disabled, [aria-disabled=\"true\"]", Q = "[aria-selected=\"true\"], [aria-pressed=\"true\"], [aria-checked=\"true\"]", $ = class {
 	host;
 	#e = !1;
 	#t = "light";
@@ -533,10 +525,10 @@ var q = {
 		return this.#t;
 	}
 	get density() {
-		let e = u(this.host.density, M, "normal");
+		let e = u(this.host.density, N, "normal");
 		if (e !== "normal") return e;
-		let t = n.get().density;
-		return B(this.host) ?? u(t, [
+		let n = t.get().density;
+		return V(this.host) ?? u(n, [
 			"compact",
 			"comfortable",
 			"spacious"
@@ -557,15 +549,15 @@ var q = {
 	}
 	get paletteReport() {
 		let e = this.host.colorScale?.length ? this.host.colorScale : this.host.palette;
-		return e ? t(this.host, "theming")?.paletteReport(e, this.#t) : void 0;
+		return e ? l(this.host, "theming")?.paletteReport(e, this.#t) : void 0;
 	}
 	hostConnected() {
 		let { host: e } = this;
-		this.#i.push(x(e.ownerDocument, () => e.requestUpdate()), n.subscribe(() => e.requestUpdate()));
-		let t = (t, n) => {
+		this.#i.push(S(e.ownerDocument, () => e.requestUpdate()), t.subscribe(() => e.requestUpdate()));
+		let n = (t, n) => {
 			e.addEventListener(t, n), this.#i.push(() => e.removeEventListener(t, n));
 		};
-		if (t("pointerenter", () => this.#f("hovered", !0)), t("pointerleave", () => this.#f("hovered", !1)), t("focusin", () => this.#f("focused", !0)), t("focusout", () => this.#f("focused", !1)), t("war-show", () => this.#f("open", !0)), t("war-hide", () => this.#f("open", !1)), typeof MutationObserver == "function") {
+		if (n("pointerenter", () => this.#f("hovered", !0)), n("pointerleave", () => this.#f("hovered", !1)), n("focusin", () => this.#f("focused", !0)), n("focusout", () => this.#f("focused", !1)), n("war-show", () => this.#f("open", !0)), n("war-hide", () => this.#f("open", !1)), typeof MutationObserver == "function") {
 			let t = new MutationObserver(() => this.syncStates());
 			t.observe(e, {
 				attributes: !0,
@@ -596,20 +588,20 @@ var q = {
 		e === "hovered" ? this.#a = t : e === "focused" ? this.#o = t : this.#s = t, this.syncStates();
 	}
 	syncTheme() {
-		let { host: e } = this, t = e.ownerDocument.defaultView?.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? !1, n = R(e, e.theme, t, this.#e);
+		let { host: e } = this, t = e.ownerDocument.defaultView?.matchMedia?.("(prefers-color-scheme: dark)")?.matches ?? !1, n = z(e, e.theme, t, this.#e);
 		this.#t = n.scheme, n.source === "explicit" || n.source === "bridge" ? (e.getAttribute("data-war-theme") !== n.scheme && e.setAttribute("data-war-theme", n.scheme), this.#e = !0) : this.#e &&= (e.removeAttribute("data-war-theme"), !1);
 	}
 	syncSheet() {
-		let { host: e } = this, n = t(e, "theming")?.collect(e, this.#t), r = n?.tokens ?? { ...W(e.tokens) };
-		this.#u = n?.brand, this.#d = n?.error, this.#l = r;
-		let i = p(":host", r);
-		if (i === this.#n || !e.shadowRoot) return;
-		this.#n = i;
-		let a = e.nonce || e.getAttribute("nonce") || void 0;
+		let { host: e } = this, t = l(e, "theming")?.collect(e, this.#t), n = t?.tokens ?? { ...G(e.tokens) };
+		this.#u = t?.brand, this.#d = t?.error, this.#l = n;
+		let r = m(":host", n);
+		if (r === this.#n || !e.shadowRoot) return;
+		this.#n = r;
+		let i = e.nonce || e.getAttribute("nonce") || void 0;
 		try {
-			this.#r = f(e.shadowRoot, "war-tooltip-theme", i, a);
+			this.#r = p(e.shadowRoot, "war-tooltip-theme", r, i);
 		} catch {
-			this.#r = f(e.shadowRoot, "war-tooltip-theme", i, a, { forceStyleElement: !0 });
+			this.#r = p(e.shadowRoot, "war-tooltip-theme", r, i, { forceStyleElement: !0 });
 		}
 	}
 	syncPanel() {
@@ -636,15 +628,15 @@ var q = {
 	}
 	get states() {
 		let { host: e } = this, t = e.getState().target ?? e.firstElementChild, n = /* @__PURE__ */ new Set();
-		return (this.#s || e.getState().open) && n.add("open"), this.#a && n.add("hovered"), this.#o && n.add("focused"), t?.matches?.(Z) && n.add("selected"), t?.matches?.(X) && n.add("disabled"), e.loading && n.add("loading"), this.isEmpty() && n.add("empty"), N.filter((e) => n.has(e));
+		return (this.#s || e.getState().open) && n.add("open"), this.#a && n.add("hovered"), this.#o && n.add("focused"), t?.matches?.(Q) && n.add("selected"), t?.matches?.(Z) && n.add("disabled"), e.loading && n.add("loading"), this.isEmpty() && n.add("empty"), P.filter((e) => n.has(e));
 	}
 	syncStates() {
 		let { host: e } = this, t = this.states, n = t.join(" ");
 		n ? e.getAttribute("data-state") !== n && e.setAttribute("data-state", n) : e.removeAttribute("data-state");
 		let r = this.#c?.states;
 		if (r) try {
-			for (let e of N) t.includes(e) ? r.add(e) : r.delete(e);
+			for (let e of P) t.includes(e) ? r.add(e) : r.delete(e);
 		} catch {}
 	}
 };
-export { m as _, Q as a, y as b, W as c, T as d, E as f, w as g, C as h, j as i, G as l, A as m, P as n, J as o, k as p, N as r, K as s, M as t, Y as u, _ as v, x, v as y };
+export { h as _, $ as a, b, G as c, E as d, D as f, T as g, w as h, M as i, K as l, j as m, F as n, Y as o, A as p, P as r, q as s, N as t, X as u, v, S as x, y };

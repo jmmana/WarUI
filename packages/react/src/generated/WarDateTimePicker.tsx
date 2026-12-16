@@ -343,6 +343,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
   autocomplete?: string;
   announce?: boolean;
   announcementMessages?:
@@ -978,6 +979,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'errorMessage'
   | 'escapeReverts'
   | 'inputModeHint'
+  | 'enterKeyHint'
   | 'autocomplete'
   | 'announce'
   | 'announcementMessages'
@@ -1633,6 +1635,7 @@ export interface WarDateTimePickerProps extends Omit<
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
   autocomplete?: string;
   announce?: boolean;
   announcementMessages?:
@@ -2343,6 +2346,7 @@ export const WarDateTimePicker = forwardRef<
     errorMessage,
     escapeReverts,
     inputModeHint,
+    enterKeyHint,
     autocomplete,
     announce,
     announcementMessages,
@@ -2996,6 +3000,7 @@ export const WarDateTimePicker = forwardRef<
     if (errorMessage !== undefined) node.errorMessage = errorMessage;
     if (escapeReverts !== undefined) node.escapeReverts = escapeReverts;
     if (inputModeHint !== undefined) node.inputModeHint = inputModeHint;
+    if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
     if (autocomplete !== undefined) node.autocomplete = autocomplete;
     if (announce !== undefined) node.announce = announce;
     if (announcementMessages !== undefined)

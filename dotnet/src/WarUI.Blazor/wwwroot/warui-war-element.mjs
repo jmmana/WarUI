@@ -1,7 +1,7 @@
 import { r as e, t } from "./warui-lit.mjs";
-import { a as n, c as r, l as i, n as a, o, r as s, t as c } from "./warui-features.mjs";
+import { t as n } from "./warui-feature-hooks.mjs";
 // packages/components/dist/base/war-element.js
-var l = class extends t {
+var r = class extends t {
 	static styles = e`
     :host {
       box-sizing: border-box;
@@ -25,30 +25,35 @@ var l = class extends t {
 	static features;
 	disposables = /* @__PURE__ */ new Set();
 	requestUpdate(...e) {
-		super.requestUpdate(...e), this.constructor.features && (e[0] === void 0 ? o(this) : n(this, e[0], e[1]));
+		if (super.requestUpdate(...e), !this.constructor.features) return;
+		let t = n.run;
+		e[0] === void 0 ? t.noteUnloadedFeatures(this) : t.noteFeature(this, e[0], e[1]);
 	}
 	performUpdate() {
 		if (!this.constructor.features) return super.performUpdate();
-		s(this), super.performUpdate(), s(this);
+		let e = n.run;
+		e.flushFeatures(this), super.performUpdate(), e.flushFeatures(this);
 	}
 	getUpdateComplete() {
 		let e = super.getUpdateComplete();
-		return this.constructor.features ? (s(this), a(this) || !this.hasUpdated ? this.featuresSettled(e) : e) : e;
+		if (!this.constructor.features) return e;
+		let t = n.run;
+		return t.flushFeatures(this), t.featuresLoading(this) || !this.hasUpdated ? this.featuresSettled(e) : e;
 	}
 	async featuresSettled(e) {
-		let t = await e;
-		s(this);
-		for (let e; e = a(this);) await e, t = await super.getUpdateComplete();
-		return t;
+		let t = n.run, r = await e;
+		t.flushFeatures(this);
+		for (let e; e = t.featuresLoading(this);) await e, r = await super.getUpdateComplete();
+		return r;
 	}
 	feature(e) {
-		return c(this, e);
+		return n.run.featureModule(this, e);
 	}
 	renderFeature(e, ...t) {
-		return r(this, e, t);
+		return n.run.renderFeature(this, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.constructor.features && i(this, !0);
+		super.connectedCallback(), this.constructor.features && n.run.trackFeatureHost(this, !0);
 	}
 	get direction() {
 		return this.ownerDocument.defaultView?.getComputedStyle?.(this).direction === "rtl" ? "rtl" : "ltr";
@@ -62,7 +67,7 @@ var l = class extends t {
 		}));
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), i(this, !1);
+		super.disconnectedCallback(), n.run?.trackFeatureHost(this, !1);
 		let e = [...this.disposables];
 		this.disposables.clear();
 		let t = [];
@@ -74,4 +79,4 @@ var l = class extends t {
 		if (t.length) throw AggregateError(t, "WarUI cleanup failed");
 	}
 };
-export { l as t };
+export { r as t };

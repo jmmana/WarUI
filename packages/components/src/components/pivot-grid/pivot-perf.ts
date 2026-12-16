@@ -1,5 +1,7 @@
 /** Performance helpers: windows, height index, load queue, columnar data, guards, benchmarks. No DOM access. */
 
+import { mulberry32 } from '../../base/reliability-kit.js';
+
 export interface WarPivotGridWindow {
   first: number;
   last: number;
@@ -312,16 +314,9 @@ export async function sliced(
 
 // ---------------------------------------------------------------- benchmarks
 
-/** Deterministic generator (mulberry32). */
+/** Seeded random numbers: the same seed gives the same sequence. */
 export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(seed);
 }
 
 export function benchmarkDataset(

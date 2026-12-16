@@ -110,6 +110,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm run lint
+      - name: Component weight checks (lazy, orphan, duplicate, defaults)
+        run: |
+          node scripts/check-components.mjs
+          node --test scripts/component-checks/component-checks.test.mjs
       - name: README progress table (warning only)
         continue-on-error: true
         run: pnpm run progress:check

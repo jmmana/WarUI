@@ -1,61 +1,37 @@
 /** Performance, reliability and test helpers for WarDivider. Everything runs locally; nothing is ever sent anywhere. */
 
+import {
+  createManualClock,
+  createObserverHubs,
+  type DataReport,
+  type DataStateName,
+  type FeatureLoadState,
+  type FrameReport,
+  mulberry32,
+} from '../../base/reliability-kit.js';
 // ---------------------------------------------------------------- frame budget
 
-export interface WarDividerFrameReport {
-  samples: number;
-  last: number;
-  p95: number;
-  max: number;
-  budget: number;
-  overBudget: number;
-  withinBudget: boolean;
-}
+export {
+  classifyData,
+  FrameMeter,
+  LazyFeature,
+} from '../../base/reliability-kit.js';
 
-/** Records update durations against a frame budget (16 ms by default, one 60 Hz frame). */
-export class FrameMeter {
-  private readonly durations: number[] = [];
-  private over = 0;
-  budget: number;
+export type WarDividerFrameReport = FrameReport;
+export type WarDividerFeatureState = FeatureLoadState;
+export type WarDividerDataState = DataStateName;
+export type WarDividerDataReport = DataReport;
 
-  constructor(budget = 16) {
-    this.budget = FrameMeter.validBudget(budget);
-  }
+const hubs = createObserverHubs();
 
-  static validBudget(value: unknown): number {
-    return typeof value === 'number' && Number.isFinite(value) && value > 0
-      ? Math.min(value, 1000)
-      : 16;
-  }
+/** Count of observers created and still in use, for cost readouts. One per window, never one per element. */
+export const sharedObserverCount = hubs.sharedObserverCount;
 
-  record(duration: number): void {
-    if (!Number.isFinite(duration) || duration < 0) return;
-    this.durations.push(duration);
-    if (this.durations.length > 200) this.durations.shift();
-    if (duration > this.budget) this.over += 1;
-  }
+/** Observe the size of an element through one observer shared by the whole window. Reports only real size changes. */
+export const observeResize = hubs.observeResize;
 
-  reset(): void {
-    this.durations.length = 0;
-    this.over = 0;
-  }
-
-  report(): WarDividerFrameReport {
-    const sorted = [...this.durations].sort((a, b) => a - b);
-    const p95 =
-      sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ??
-      0;
-    return {
-      samples: this.durations.length,
-      last: this.durations.at(-1) ?? 0,
-      p95,
-      max: sorted.at(-1) ?? 0,
-      budget: this.budget,
-      overBudget: this.over,
-      withinBudget: p95 <= this.budget,
-    };
-  }
-}
+/** Calls back once the element first becomes visible, through one observer shared by the window. */
+export const observeVisible = hubs.observeVisible;
 
 // ----------------------------------------------------------------- large data
 
@@ -302,210 +278,9 @@ export class DividerFeed {
 
 // ------------------------------------------------------------ shared observers
 
-interface Hub<Observer> {
-  observer: Observer;
-  targets: Map<Element, Set<(entry: never) => void>>;
-}
-
-const resizeHubs = new WeakMap<object, Hub<ResizeObserver>>();
-const visibleHubs = new WeakMap<object, Hub<IntersectionObserver>>();
-let liveObservers = 0;
-
-/** Count of observers created and still in use, for cost readouts. One per window, never one per element. */
-export function sharedObserverCount(): number {
-  return liveObservers;
-}
-
-function subscribe<
-  Observer extends {
-    observe(target: Element): void;
-    unobserve(target: Element): void;
-    disconnect(): void;
-  },
-  Entry,
->(
-  hubs: WeakMap<object, Hub<Observer>>,
-  view: object,
-  target: Element,
-  callback: (entry: Entry) => void,
-  create: (
-    dispatch: (entries: { target: Element }[]) => void,
-  ) => Observer | undefined,
-): () => void {
-  let hub = hubs.get(view);
-  if (!hub) {
-    const targets = new Map<Element, Set<(entry: never) => void>>();
-    const observer = create((entries) => {
-      for (const entry of entries) {
-        for (const listener of targets.get(entry.target) ?? [])
-          listener(entry as never);
-      }
-    });
-    if (!observer) return () => undefined;
-    liveObservers += 1;
-    hub = { observer, targets };
-    hubs.set(view, hub);
-  }
-  const { observer, targets } = hub;
-  let listeners = targets.get(target);
-  if (!listeners) {
-    listeners = new Set();
-    targets.set(target, listeners);
-    observer.observe(target);
-  }
-  listeners.add(callback);
-  return () => {
-    listeners.delete(callback);
-    if (listeners.size) return;
-    targets.delete(target);
-    observer.unobserve(target);
-    if (!targets.size) {
-      observer.disconnect();
-      hubs.delete(view);
-      liveObservers -= 1;
-    }
-  };
-}
-
-/** Observe the size of an element through one observer shared by the whole window. Reports only real size changes. */
-export function observeResize(
-  target: Element,
-  callback: (size: { width: number; height: number }) => void,
-): () => void {
-  const view = target.ownerDocument.defaultView;
-  if (!view?.ResizeObserver) return () => undefined;
-  let last = '';
-  return subscribe(
-    resizeHubs,
-    view,
-    target,
-    (entry: ResizeObserverEntry) => {
-      const { width, height } = entry.contentRect;
-      const key = `${width}x${height}`;
-      if (key === last) return;
-      last = key;
-      callback({ width, height });
-    },
-    (dispatch) => new view.ResizeObserver((entries) => dispatch(entries)),
-  );
-}
-
-/** Calls back once the element first becomes visible, through one observer shared by the window. */
-export function observeVisible(
-  target: Element,
-  callback: () => void,
-): () => void {
-  const view = target.ownerDocument.defaultView;
-  if (!view?.IntersectionObserver) {
-    callback();
-    return () => undefined;
-  }
-  let stop: () => void = () => undefined;
-  let done = false;
-  stop = subscribe(
-    visibleHubs,
-    view,
-    target,
-    (entry: IntersectionObserverEntry) => {
-      if (!entry.isIntersecting || done) return;
-      done = true;
-      callback();
-      queueMicrotask(() => stop());
-    },
-    (dispatch) => new view.IntersectionObserver((entries) => dispatch(entries)),
-  );
-  return () => stop();
-}
-
 // -------------------------------------------------------------- lazy features
 
-export type WarDividerFeatureState = 'idle' | 'loading' | 'ready' | 'failed';
-
-/** Loads a rarely used feature once, on first use. Failures can be retried and never throw to the caller. */
-export class LazyFeature<T> {
-  state: WarDividerFeatureState = 'idle';
-  private pending?: Promise<T | undefined>;
-
-  constructor(
-    private readonly loader: () => Promise<T>,
-    private readonly onState?: (state: WarDividerFeatureState) => void,
-  ) {}
-
-  private set(state: WarDividerFeatureState): void {
-    this.state = state;
-    this.onState?.(state);
-  }
-
-  load(): Promise<T | undefined> {
-    this.pending ??= (async () => {
-      this.set('loading');
-      try {
-        const value = await this.loader();
-        this.set('ready');
-        return value;
-      } catch {
-        this.pending = undefined;
-        this.set('failed');
-        return undefined;
-      }
-    })();
-    return this.pending;
-  }
-}
-
 // ------------------------------------------------------------ data state
-
-export type WarDividerDataState =
-  'loading' | 'empty' | 'invalid' | 'partial' | 'ready';
-
-export interface WarDividerDataReport {
-  state: WarDividerDataState;
-  valid: number[];
-  invalid: number;
-  /** What the person can do next, in plain words. */
-  next: string;
-}
-
-/** Classifies a list of numbers without ever throwing. Missing, NaN, infinite and negative values are invalid. */
-export function classifyData(
-  values: unknown,
-  { loading = false }: { loading?: boolean } = {},
-): WarDividerDataReport {
-  if (loading)
-    return {
-      state: 'loading',
-      valid: [],
-      invalid: 0,
-      next: 'Wait for the data to load.',
-    };
-  if (!Array.isArray(values) || values.length === 0)
-    return {
-      state: 'empty',
-      valid: [],
-      invalid: 0,
-      next: 'Add data or change the filter.',
-    };
-  const valid = values.filter(
-    (value): value is number =>
-      typeof value === 'number' && Number.isFinite(value) && value >= 0,
-  );
-  const invalid = values.length - valid.length;
-  if (!valid.length)
-    return {
-      state: 'invalid',
-      valid,
-      invalid,
-      next: 'Correct the values and try again.',
-    };
-  if (invalid)
-    return {
-      state: 'partial',
-      valid,
-      invalid,
-      next: 'Review the values marked invalid.',
-    };
-  return { state: 'ready', valid, invalid: 0, next: 'Nothing to do.' };
-}
 
 // ---------------------------------------------------------------- fake time
 
@@ -528,33 +303,13 @@ export interface WarDividerFakeClock extends WarDividerClock {
 
 /** A clock that only moves when told to, for repeatable tests of delays. */
 export function createFakeClock(start = 0): WarDividerFakeClock {
-  let time = start;
-  let next = 1;
-  const timers = new Map<number, { at: number; callback: () => void }>();
+  const clock = createManualClock(start);
   return {
-    now: () => time,
-    setTimeout(callback, delay = 0) {
-      const id = next++;
-      timers.set(id, { at: time + Math.max(0, delay), callback });
-      return id;
-    },
-    clearTimeout(handle) {
-      if (handle !== undefined) timers.delete(handle);
-    },
-    tick(ms) {
-      const target = time + Math.max(0, ms);
-      for (;;) {
-        const due = [...timers.entries()]
-          .filter(([, timer]) => timer.at <= target)
-          .sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0];
-        if (!due) break;
-        timers.delete(due[0]);
-        time = due[1].at;
-        due[1].callback();
-      }
-      time = target;
-    },
-    pending: () => timers.size,
+    now: clock.now,
+    setTimeout: clock.setTimeout,
+    clearTimeout: clock.clearTimeout,
+    tick: clock.tick,
+    pending: () => clock.pending,
   };
 }
 
@@ -616,14 +371,7 @@ export const dividerReferenceStates: readonly WarDividerReferenceState[] =
 
 /** Small deterministic generator, so a failing seed replays the same sequence. */
 export function seededRandom(seed: number): () => number {
-  let state = seed >>> 0 || 1;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(seed, true);
 }
 
 /** Picks `count` reference states for a seed. The same seed always gives the same list. */

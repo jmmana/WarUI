@@ -13,6 +13,7 @@ import {
   type PaletteName,
 } from '@warlockcode/warui-themes';
 import type { WarTooltipScheme } from './tooltip-theme.js';
+import { parseBrandInput } from '../../base/theme-input.js';
 
 /** Builds a complete theme from a few brand values and checks the bubble contrast. */
 export function createTooltipTheme(brand: BrandInput): BrandTheme {
@@ -67,18 +68,7 @@ export function createTooltipTheme(brand: BrandInput): BrandTheme {
 export function parseTooltipBrand(
   input: string | BrandInput | null | undefined,
 ): BrandInput | undefined {
-  if (!input) return undefined;
-  if (typeof input === 'object') return input;
-  const text = input.trim();
-  if (!text.startsWith('{')) return text ? { color: text } : undefined;
-  try {
-    const parsed = JSON.parse(text) as Partial<BrandInput>;
-    return typeof parsed.color === 'string'
-      ? (parsed as BrandInput)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  return parseBrandInput(input);
 }
 
 export interface TooltipPaletteReport {

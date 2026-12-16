@@ -1,5 +1,7 @@
 /** Brand theming, scoped theme resolution and token export for WarCollapse. Pure helpers, no globals. */
 
+import { luminance } from '../../base/theme-input.js';
+
 export const collapseThemeNames = [
   'light',
   'dark',
@@ -81,14 +83,6 @@ const mix = (from: Rgb, to: Rgb, amount: number): Rgb =>
   from.map(
     (part, at) => part + ((to[at] ?? 0) - part) * amount,
   ) as unknown as Rgb;
-
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map((part) => {
-    const unit = part / 255;
-    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
 
 /** WCAG 2 contrast ratio between two colors. */
 export function contrastRatio(a: Rgb, b: Rgb): number {

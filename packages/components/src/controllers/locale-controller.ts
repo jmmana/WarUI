@@ -14,7 +14,11 @@ export class LocaleController implements ReactiveController {
   private currentLocale = 'en';
   private currentDirection: 'ltr' | 'rtl' = 'ltr';
 
-  constructor(private readonly host: ControllerHost) {
+  constructor(
+    private readonly host: ControllerHost,
+    private readonly loadTexts: (locale: string) => Promise<unknown> = () =>
+      Promise.resolve(),
+  ) {
     host.addController(this);
   }
 
@@ -71,10 +75,15 @@ export class LocaleController implements ReactiveController {
       // Draw once more after the current task, so texts registered after the
       // element connected (a locale module imported later) show up.
       const request = ++this.request;
-      void Promise.resolve().then(() => {
-        if (request === this.request && this.host.isConnected)
-          this.host.requestUpdate();
-      });
+      void this.loadTexts(locale).then(
+        () => {
+          if (request === this.request && this.host.isConnected)
+            this.host.requestUpdate();
+        },
+        () => {
+          // The English texts remain available if a locale pack cannot load.
+        },
+      );
     }
   };
 }

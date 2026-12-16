@@ -644,22 +644,4 @@ export function cascadingSelectFormatMessage(
 }
 
 /** Rows to render for a long column: first, last and padding heights. */
-export function cascadingSelectWindow(
-  count: number,
-  rowHeight: number,
-  overscan: number,
-  scrollTop: number,
-  viewport: number,
-): { start: number; end: number; before: number; after: number } {
-  const start = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
-  const end = Math.min(
-    count,
-    Math.ceil((scrollTop + viewport) / rowHeight) + overscan,
-  );
-  return {
-    start,
-    end,
-    before: start * rowHeight,
-    after: Math.max(0, count - end) * rowHeight,
-  };
-}
+export { fixedRowWindow as cascadingSelectWindow } from '../../base/row-window.js';

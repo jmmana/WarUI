@@ -35,11 +35,31 @@ const groupExamples = {
   }),
 };
 
+// Each feature page and component index maps every example (over 23,000) to a loader and runs one.
+// Vite writes each loader's list of chunks to preload into that map; with components split into
+// features the lists grew it to 16 MB, parsed on every page. An example chunk still loads its own
+// imports, so its loaders carry no list (CSS still preloads).
+const exampleChunk = /(^|\/)examples-[^/]*$/;
+const examplePreloads = {
+  name: 'example-preloads',
+  configEnvironment: (name) =>
+    name === 'client'
+      ? {
+          build: {
+            modulePreload: {
+              resolveDependencies: (file, deps) =>
+                exampleChunk.test(file) ? [] : deps,
+            },
+          },
+        }
+      : undefined,
+};
+
 // Local dev and tests serve from '/'. Production (Cloudflare Pages) builds with DOCS_BASE=/ and
 // DOCS_SITE=https://warui.warlockcode.com; see .github/workflows/pages.yml.
 export default defineConfig({
   output: 'static',
   site: process.env.DOCS_SITE ?? 'https://warui.warlockcode.com',
   base: process.env.DOCS_BASE ?? '/',
-  vite: { plugins: [groupExamples] },
+  vite: { plugins: [groupExamples, examplePreloads] },
 });

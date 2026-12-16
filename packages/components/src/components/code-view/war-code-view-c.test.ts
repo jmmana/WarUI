@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unnecessary-type-assertion -- import.meta.glob raw sources */
+/* eslint-disable @typescript-eslint/no-unnecessary-type-assertion -- import.meta.glob raw sources */
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { WarCodeView } from './war-code-view.js';
 import './war-code-view.js';

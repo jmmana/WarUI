@@ -4,6 +4,8 @@
  * calls are made.
  */
 
+import { createManualClock, seededSample } from '../../base/reliability-kit.js';
+
 /** A clock the button group reads time and schedules timers from; swap it to make tests deterministic. */
 export interface WarButtonGroupClock {
   now(): number;
@@ -19,51 +21,12 @@ export const systemButtonGroupClock: WarButtonGroupClock = {
     globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-/**
- * A manual clock for deterministic tests and demos. Time only advances when
- * `tick(ms)` is called, so tooltip delays, undo windows, repeat timers,
- * feedback timeouts and render timings produce identical results on every machine.
- */
+/** A manual clock for deterministic tests and demos: time moves only when `tick(ms)` is called. */
 export function createButtonGroupFakeClock(start = 0): WarButtonGroupClock & {
   tick(ms: number): void;
   readonly pending: number;
 } {
-  let current = start;
-  let next = 1;
-  const queue = new Map<number, { at: number; callback: () => void }>();
-  return {
-    now: () => current,
-    setTimeout(callback, delay) {
-      const id = next;
-      next += 1;
-      queue.set(id, {
-        at: current + Math.max(0, Number(delay) || 0),
-        callback,
-      });
-      return id;
-    },
-    clearTimeout(handle) {
-      queue.delete(handle as number);
-    },
-    get pending() {
-      return queue.size;
-    },
-    tick(ms) {
-      const target = current + Math.max(0, ms);
-      for (;;) {
-        let due: [number, { at: number; callback: () => void }] | undefined;
-        for (const entry of queue) {
-          if (entry[1].at <= target && (!due || entry[1].at < due[1].at))
-            due = entry;
-        }
-        if (!due) break;
-        queue.delete(due[0]);
-        current = Math.max(current, due[1].at);
-        due[1].callback();
-      }
-      current = target;
-    },
-  };
+  return createManualClock(start);
 }
 
 /** Default frame budget in milliseconds: one 60 Hz frame. A ceiling, not a target. */
@@ -679,26 +642,10 @@ export const WAR_BUTTON_GROUP_REFERENCE_STATES: readonly WarButtonGroupReference
     },
   ];
 
-/**
- * Produces a deterministic permutation of `WAR_BUTTON_GROUP_REFERENCE_STATES`
- * from a numeric seed so failing visual/fuzz runs can be replayed identically.
- */
+/** A deterministic permutation of the reference states for a seed. */
 export function seededButtonGroupReferenceStates(
   seed: number,
   size = WAR_BUTTON_GROUP_REFERENCE_STATES.length,
 ): WarButtonGroupReferenceState[] {
-  let a = seed >>> 0;
-  const random = (): number => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const pool = [...WAR_BUTTON_GROUP_REFERENCE_STATES];
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-  }
-  return pool.slice(0, Math.max(0, Math.min(size, pool.length)));
+  return seededSample(WAR_BUTTON_GROUP_REFERENCE_STATES, seed, size);
 }

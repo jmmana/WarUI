@@ -32,6 +32,7 @@ import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 import { en as switchEnglish } from '@warlockcode/warui-core/i18n/messages/war-switch';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { createWidthWatcher } from '../../base/size-watch.js';
 
 registerMessages('war-switch', 'en', switchEnglish);
 
@@ -44,24 +45,7 @@ export type {
 let bulk = false;
 
 /** One ResizeObserver shared by every switch that watches its width. */
-let sizeObserver: ResizeObserver | undefined;
-const sizeCallbacks = new WeakMap<Element, (width: number) => void>();
-function watchSize(
-  element: Element,
-  callback: (width: number) => void,
-): () => void {
-  if (typeof ResizeObserver !== 'function') return () => {};
-  sizeObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries)
-      sizeCallbacks.get(entry.target)?.(entry.contentRect.width);
-  });
-  sizeCallbacks.set(element, callback);
-  sizeObserver.observe(element);
-  return () => {
-    sizeCallbacks.delete(element);
-    sizeObserver?.unobserve(element);
-  };
-}
+const watchSize = createWidthWatcher();
 
 export type WarSwitchCause = 'pointer' | 'keyboard' | 'programmatic' | 'reset';
 export interface WarSwitchChangeDetail {

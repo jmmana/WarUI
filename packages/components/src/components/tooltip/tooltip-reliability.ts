@@ -1,3 +1,4 @@
+import { mulberry32 as mulberry } from '../../base/reliability-kit.js';
 import { css } from 'lit';
 import { Messages } from '@warlockcode/warui-core';
 import type { WarTooltipChartPoint } from './tooltip-integration.js';
@@ -1013,18 +1014,6 @@ export class TooltipReliability {
       summary && summary.hidden > 0 ? '' : null,
     );
   }
-}
-
-/** Seeded generator so a failing order of reference states can be replayed. */
-function mulberry(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export interface WarTooltipReferenceState {

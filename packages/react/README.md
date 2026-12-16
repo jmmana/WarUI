@@ -24,6 +24,23 @@ import { WarButton, WarSwitch } from '@warlockcode/warui-react';
 
 Named slots are filled with children: `<WarCard><h3 slot="header">Title</h3></WarCard>`.
 
+## Optional features load on demand (2.0)
+
+A component is a small core; its optional features are separate files that the component loads itself the first time you use one (for example, setting `mask` on `war-text-box`). Nothing to import or configure. Import `@warlockcode/warui/components/<component>/full` to load all of a component's features at once, for server rendering, preloading and tests.
+
+Public methods of optional features are async. Await them:
+
+```js
+// 1.x
+const rsi = chart.getIndicator('rsi');
+// 2.0
+const rsi = await chart.getIndicator('rsi');
+```
+
+In React, call these methods on the element ref and await them: `await ref.current.getIndicator('rsi')`. Props and events are unchanged: setting a prop that belongs to an optional feature loads it.
+
+The full list of members that changed is in the "Upgrading to 2.0" section of the [root README](../../README.md#upgrading-to-20); the rules for contributors are in [CONTRIBUTING.md](../../CONTRIBUTING.md#component-weight-rules).
+
 No React wrapper yet (use the `war-*` tag directly): `war-accordion`, `war-avatar-group`, `war-chip-group`, `war-chip-input`, `war-grid-group-panel`, `war-kanban`.
 
 ## Token bridge for Tailwind 4 and shadcn
