@@ -232,6 +232,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? ErrorMessage { get; set; }
     [Parameter] public bool? EscapeReverts { get; set; }
     [Parameter] public string? InputModeHint { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public bool? Announce { get; set; }
     [Parameter] public JsonElement? AnnouncementMessages { get; set; }
@@ -751,6 +752,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["error-message"] = ErrorMessage,
         ["escape-reverts"] = EscapeReverts,
         ["input-mode-hint"] = InputModeHint,
+        ["enterkeyhint"] = EnterKeyHint,
         ["autocomplete"] = Autocomplete,
         ["announce"] = Announce,
         ["live-region-politeness"] = LiveRegionPoliteness,
@@ -1101,6 +1103,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["errorMessage"] = ErrorMessage,
             ["escapeReverts"] = EscapeReverts,
             ["inputModeHint"] = InputModeHint,
+            ["enterKeyHint"] = EnterKeyHint,
             ["autocomplete"] = Autocomplete,
             ["announce"] = Announce,
             ["announcementMessages"] = AnnouncementMessages,
