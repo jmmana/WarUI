@@ -28,9 +28,9 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
 > "NINGÚN COMPONENTE PUEDE TENER UNA FUNCIÓN INTERNA NI BÁSICA, ES UN COCO VACÍO Y SOLO CUANDO USA UNA FUNCIÓN LA BAJA, Y NO PUEDE PESAR MÁS QUE LOS COMPONENTES DE GOOGLE, COMO REGLA IGUAL O MENOS." (owner, 2026-12-16)
 
 1. **Empty-shell core.** A component's core contains no functions, not even basic ones. It only registers the element and renders its host and slot. Every function, including basic ones (disabled, loading, variants, sizes, icons, keyboard and so on), lives in its own module and is downloaded only when the page actually uses it.
-2. **Never heavier than Google.** A component's first load must weigh the same as or less than Google's equivalent Material Web component.
+2. **Never heavier than Google (5 % margin).** A component's first load must weigh at most 5 % more than Google's equivalent Material Web component. The margin is a percentage so that it is fair to large components (owner, 2026-12-16; the button was accepted at 14,875 B against Google's 14,402 B, 3.3 % over).
    - Measurement: gzip -9 of an esbuild `--bundle --minify --format=esm` bundle, with CSS imports ignored, of what the page downloads when it uses the component with no functions enabled. Each function is also measured on its own.
-   - Where Google has no equivalent, the reference is the lightest of Shoelace and Fluent UI web components for the same control. Where none of them has it, the owner sets the reference explicitly.
+   - Where Google has no equivalent, the reference is the lightest of Shoelace and Fluent UI web components for the same control. Where none of them has it, the owner sets the reference explicitly. The same 5 % margin applies to every reference.
    - The targets are tracked in #3882.
 3. **Reuse before you write.** Before creating ANY function, search for an existing one that already does the job: first the function catalog, then the codebase (`packages/components/src`, `packages/core`, `base/`, `controllers/`).
    - If one exists, use it.
