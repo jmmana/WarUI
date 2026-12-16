@@ -9,7 +9,7 @@ const inner = (el: WarDateTimePicker) =>
 
 describe('enterKeyHint', () => {
   it('reaches the inner input when set after the first render', async () => {
-    const el = document.createElement('war-date-time-picker');
+    const el = document.createElement('war-date-time-picker') as WarDateTimePicker;
     document.body.append(el);
     await el.updateComplete;
     expect(inner(el).hasAttribute('enterkeyhint')).toBe(false);
@@ -19,7 +19,7 @@ describe('enterKeyHint', () => {
   });
 
   it('follows the enterkeyhint attribute', async () => {
-    const el = document.createElement('war-date-time-picker');
+    const el = document.createElement('war-date-time-picker') as WarDateTimePicker;
     document.body.append(el);
     await el.updateComplete;
     el.setAttribute('enterkeyhint', 'go');

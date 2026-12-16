@@ -352,7 +352,6 @@ export function bestMask(
 /** Removes control, zero-width and bidirectional override characters and markup. */
 export function sanitizeText(text: string): string {
   return text.replace(/<[^<>]*>/g, '').replace(
-    // eslint-disable-next-line no-control-regex
     /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g,
     '',
   );
