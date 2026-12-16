@@ -5,7 +5,9 @@ name: Docs portal
 # develop -> staging at https://develop.warui-docs.pages.dev
 # schedule (daily) -> rebuilds main and redeploys production so download counts refresh.
 # pull requests -> a preview deployment; its URL is posted as a PR comment.
-# The deploy step never fails the check, so a Cloudflare hiccup cannot block a merge.
+# A failed deploy fails the run on pushes and on the schedule, so a broken production or staging
+# site cannot hide behind a green check. Pull request previews never fail the check, so a
+# Cloudflare hiccup cannot block a merge.
 
 on:
   push:
@@ -72,7 +74,7 @@ jobs:
       - name: Deploy to Cloudflare Pages
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         env:
           BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.event_name == 'schedule' && 'main' || github.ref_name }}
         run: |
@@ -96,7 +98,8 @@ jobs:
   selfhost:
     name: publish for WarlockServer
     needs: docs
-    if: (github.event_name == 'push' && github.ref_name == 'main') || github.event_name == 'schedule'
+    # Runs even when only the Cloudflare deploy failed: the build was already uploaded.
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'main') || github.event_name == 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

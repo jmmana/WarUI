@@ -43,3 +43,12 @@ test('status color follows the instance theme', async ({ page }) => {
     'rgb(134, 239, 172)',
   );
 });
+
+test('RESU-A08-F09 lists the manifest attributes and events', async ({
+  page,
+}) => {
+  await page.goto(url('RESU-A08-F09'));
+  const log = page.getByRole('log').filter({ hasText: 'events:' });
+  await expect(log).toContainText('attributes: status, preset, heading');
+  await expect(log).toContainText('events: war-action, war-status-change');
+});

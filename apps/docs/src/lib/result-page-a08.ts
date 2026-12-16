@@ -1,4 +1,4 @@
-import manifestUrl from '@warlockcode/warui/custom-elements.json?url';
+import manifest from 'virtual:warui-element-manifest/war-result-page';
 import { WarUIConfig } from '@warlockcode/warui/components/result-page/war-result-page';
 import { check, choice, part, resultDemo } from './result-page-example.js';
 import { cleanupOnRemoval } from './empty-state-framework-example.js';
@@ -314,16 +314,7 @@ export const f09 = resultDemo({
   expected:
     'The shipped custom-elements.json lists the attributes and events of war-result-page.',
   props: { preset: 'empty' },
-  async setup({ log }) {
-    const manifest = (await (await fetch(manifestUrl)).json()) as {
-      modules: {
-        declarations?: {
-          tagName?: string;
-          attributes?: { name: string }[];
-          events?: { name: string }[];
-        }[];
-      }[];
-    };
+  setup({ log }) {
     const found = manifest.modules
       .flatMap((module) => module.declarations ?? [])
       .find((item) => item.tagName === 'war-result-page');

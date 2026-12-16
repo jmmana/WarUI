@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { elementManifestPlugin } from './apps/docs/scripts/element-manifest.mjs';
 
 const packages = ['components', 'themes', 'react', 'angular', 'vue'];
 
@@ -115,6 +116,8 @@ export default defineConfig({
   test: {
     projects: [
       {
+        // The docs build serves `virtual:warui-element-manifest/<tag>`; the examples import it.
+        plugins: [elementManifestPlugin],
         resolve: {
           alias: {
             '@warlockcode/warui-themes': themes,

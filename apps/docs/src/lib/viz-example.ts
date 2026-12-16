@@ -56,6 +56,18 @@ const json = (value: unknown) =>
     typeof item === 'function' ? String(item) : item,
   ) ?? String(value);
 
+// A long series is cut to its first items in the source shown on the page; the live example still
+// gets all of it. Inlined whole in every framework tab, the 60,000 candles of one example made its
+// page larger than the 25 MiB a Cloudflare Pages file may have, and the docs deploy failed.
+export const SOURCE_ITEMS = 20;
+const SOURCE_CHARS = 100_000;
+const shortened = (value: unknown) =>
+  Array.isArray(value) &&
+  value.length > SOURCE_ITEMS &&
+  json(value).length > SOURCE_CHARS
+    ? value.slice(0, SOURCE_ITEMS)
+    : value;
+
 export function vizSource(
   config: Pick<VizConfig, 'tag' | 'name' | 'blazorJson'>,
   frame: Framework,
@@ -71,12 +83,17 @@ export function vizSource(
     blazor: config.name,
   }[frame];
   const scripted: string[] = [];
-  const attributes = Object.entries(props).map(([name, value]) => {
+  const attributes = Object.entries(props).map(([name, full]) => {
+    const value = shortened(full);
     if (value === undefined) return '';
     const scalar = typeof value !== 'object' && typeof value !== 'function';
     const literal = json(value).replaceAll('"', "'");
     if (frame === 'html') {
       if (!scalar || value === false) {
+        if (value !== full)
+          scripted.push(
+            `// The first ${SOURCE_ITEMS} of the ${(full as unknown[]).length} items of the example.`,
+          );
         scripted.push(
           typeof value === 'function'
             ? `element.${name} = ${String(value)};`
