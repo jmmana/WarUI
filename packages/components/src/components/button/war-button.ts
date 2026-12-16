@@ -645,7 +645,10 @@ export class WarButton extends WarElement {
   static readonly formAssociated = true;
   static development = false;
 
-  /** Registers a named custom intent from a single base color; the colour parser loads on demand. */
+  /**
+   * Registers a named custom intent from a single base color; the colour parser loads on demand.
+   * @exception Core exception: public static API that must exist on the class from the first load; it is a one-line stub that imports the real work (`functions/theme/set-registered-intent`) on first call.
+   */
   static async registerIntent(name: string, color: string): Promise<boolean> {
     return (
       await import('../../functions/theme/set-registered-intent.js')
@@ -935,6 +938,10 @@ export class WarButton extends WarElement {
     }
   `;
 
+  /**
+   * True when the browser can vibrate.
+   * @exception Core exception: public synchronous static API; a lazy module could only answer asynchronously, which would break its contract.
+   */
   static isHapticSupported(): boolean {
     return typeof globalThis.navigator?.vibrate === 'function';
   }
@@ -1347,7 +1354,10 @@ export class WarButton extends WarElement {
     return this.feature<typeof Type>('type')?.getForm(this) ?? this.closest('form');
   }
 
-  /** Records that a disabled fieldset or form disables the button. */
+  /**
+   * Records that a disabled fieldset or form disables the button.
+   * @exception Core exception: the browser reads form-associated callbacks from the prototype when the element is defined and calls it synchronously, so it cannot be added by a lazy module.
+   */
   formDisabledCallback(disabled: boolean): void {
     this.isDisabledByForm = disabled;
   }
