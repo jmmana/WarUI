@@ -30,10 +30,18 @@ export function listEntries(only) {
 }
 
 export async function gzipSizeOf(name) {
-  const result = await build({
+  // Vite derives its resolve conditions (Lit dev vs prod) from process.env.NODE_ENV.
+  const previousEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  let result;
+  try {
+    result = await build({
     root,
     logLevel: 'silent',
     configFile: false,
+    // Always the production build (Lit's dev build adds ~4 KB that never ships), whatever NODE_ENV the caller has.
+    mode: 'production',
+    define: { 'process.env.NODE_ENV': '"production"' },
     resolve: {
       alias: {
         '@warlockcode/warui-themes': `${root}packages/themes/src/index.ts`,
@@ -52,9 +60,12 @@ export async function gzipSizeOf(name) {
         formats: ['es'],
         fileName: 'out',
       },
-      
     },
   });
+  } finally {
+    if (previousEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnv;
+  }
   const outputs = (Array.isArray(result) ? result : [result]).flatMap(
     (r) => r.output,
   );
