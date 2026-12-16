@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { elementManifestPlugin } from './scripts/element-manifest.mjs';
 
 // One chunk per component instead of one per example or area: Cloudflare Pages accepts at most
 // 20,000 files per deployment, and every feature page already takes one. Components whose examples
@@ -61,5 +62,5 @@ export default defineConfig({
   output: 'static',
   site: process.env.DOCS_SITE ?? 'https://warui.warlockcode.com',
   base: process.env.DOCS_BASE ?? '/',
-  vite: { plugins: [groupExamples, examplePreloads] },
+  vite: { plugins: [groupExamples, examplePreloads, elementManifestPlugin] },
 });
