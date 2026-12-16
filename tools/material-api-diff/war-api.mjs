@@ -131,13 +131,24 @@ export function readSlotsAndParts(text) {
   return { slots, parts };
 }
 
+/** Tells whether a node's JSDoc marks it @internal or @private. */
+export function isMarkedInternal(node) {
+  return ts
+    .getJSDocTags(node)
+    .some((tag) => ['internal', 'private'].includes(tag.tagName.text));
+}
+
 /** Returns the public properties (with attributes) and methods of the component class. */
 export function readClassApi(sourceFile) {
   const properties = new Map();
   const methods = new Set();
+  const hidden = new Set();
+  for (const member of listClassMembers(sourceFile))
+    if (member.isHidden || isMarkedInternal(member.node))
+      hidden.add(member.name);
   for (const member of listClassMembers(sourceFile)) {
     if (
-      member.isHidden ||
+      hidden.has(member.name) ||
       LIFECYCLE.has(member.name) ||
       member.name.startsWith('_')
     )
@@ -147,9 +158,12 @@ export function readClassApi(sourceFile) {
         member.name === 'properties' &&
         member.node.initializer &&
         ts.isObjectLiteralExpression(member.node.initializer)
-      )
+      ) {
+        for (const property of member.node.initializer.properties)
+          if (isMarkedInternal(property)) hidden.add(getMemberName(property));
         for (const key of readObjectKeys(member.node.initializer, sourceFile))
-          properties.set(key.name, key.attribute);
+          if (!hidden.has(key.name)) properties.set(key.name, key.attribute);
+      }
       continue;
     }
     if (member.kind === 'MethodDeclaration') methods.add(member.name);

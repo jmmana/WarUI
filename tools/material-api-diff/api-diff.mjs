@@ -44,9 +44,9 @@ export function compareNames(warNames, materialNames, lookup) {
 }
 
 /** Diffs one component against its Material reference. */
-export function diffComponent(component, manifest, tag) {
+export function diffComponent(component, manifest, tag, materialDir) {
   const war = extractWarApi(component);
-  const material = extractMaterialApi(manifest, tag);
+  const material = extractMaterialApi(manifest, tag, materialDir);
   if (!material) return undefined;
   const lookup = buildAliasLookup(map.aliases);
   const names = { ...war, properties: war.properties.map((p) => p.name) };
@@ -113,7 +113,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const diff = diffComponent(component, manifest, tag);
+  const diff = diffComponent(component, manifest, tag, materialDir);
   if (!diff) {
     console.error(`Tag ${tag} not found in the manifest.`);
     process.exitCode = 1;

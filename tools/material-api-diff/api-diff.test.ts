@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import * as tool from './api-diff.mjs';
 // @ts-expect-error plain .mjs tool without declarations
 import * as warApi from './war-api.mjs';
+// @ts-expect-error plain .mjs tool without declarations
+import * as materialApi from './material-api.mjs';
 
 describe('material api diff tool', () => {
   it('splits names into native, extra and missing with aliases', () => {
@@ -29,5 +31,25 @@ describe('material api diff tool', () => {
       'variant',
     );
     expect(api.slots).toContain('start');
+  });
+
+  it('lists mixin members of md-filled-button and hides declare private members', () => {
+    const dir =
+      '/private/tmp/claude-501/s/995372045920/scratchpad/size/node_modules/@material/web';
+    const manifest = materialApi.loadManifest(dir);
+    if (!manifest) return;
+    const material = materialApi.extractMaterialApi(
+      manifest,
+      'md-filled-button',
+      dir,
+    );
+    expect(material.properties).toEqual(
+      expect.arrayContaining(['disabled', 'type', 'name', 'form']),
+    );
+    const names = warApi
+      .extractWarApi('button')
+      .properties.map((p: { name: string }) => p.name);
+    expect(names).not.toContain('isPending');
+    expect(names).toContain('onActivate');
   });
 });

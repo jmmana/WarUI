@@ -1,5 +1,11 @@
 // Reads a Material Web element's public API from its custom-elements.json manifest.
 import { existsSync, readFileSync } from 'node:fs';
+import ts from 'typescript';
+import {
+  getMemberName,
+  isHiddenMember,
+  parseSource,
+} from '../weight-map/ts-members.mjs';
 
 const IGNORED = new Set([
   'styles',
@@ -38,6 +44,13 @@ export function findTag(modules, tagName) {
   return undefined;
 }
 
+/** Finds the module path that holds a declaration. */
+export function modulePathOf(modules, declaration) {
+  for (const [path, mod] of modules)
+    if (mod.declarations?.includes(declaration)) return path;
+  return '';
+}
+
 /** Collects the declaration and everything it inherits or mixes in inside Material. */
 export function collectChain(modules, declaration, chain = []) {
   chain.push(declaration);
@@ -50,8 +63,31 @@ export function collectChain(modules, declaration, chain = []) {
   return chain;
 }
 
+/** Reads public members of the interfaces in a mixin's .d.ts (the manifest lists none for mixins). */
+export function readMixinTypes(materialDir, modulePath) {
+  const file = `${materialDir}/${modulePath.replace(/\.js$/, '.d.ts')}`;
+  const result = { properties: [], methods: [] };
+  if (!existsSync(file)) return result;
+  const sourceFile = parseSource(readFileSync(file, 'utf8'), file);
+  for (const statement of sourceFile.statements) {
+    if (
+      !ts.isInterfaceDeclaration(statement) ||
+      /Constructor$/.test(statement.name.text)
+    )
+      continue;
+    for (const member of statement.members) {
+      const name = getMemberName(member);
+      if (!name || isHiddenMember(member)) continue;
+      (ts.isMethodSignature(member) ? result.methods : result.properties).push(
+        name,
+      );
+    }
+  }
+  return result;
+}
+
 /** Extracts the public API of a Material element by tag name. */
-export function extractMaterialApi(modules, tagName) {
+export function extractMaterialApi(modules, tagName, materialDir) {
   const tag = findTag(modules, tagName);
   if (!tag) return undefined;
   const api = {
@@ -72,6 +108,17 @@ export function extractMaterialApi(modules, tagName) {
       (member.kind === 'method' ? api.methods : api.properties).add(
         member.name,
       );
+    }
+    if (
+      declaration.kind === 'mixin' &&
+      declaration.name !== 'mixinDelegatesAria'
+    ) {
+      const mixin = readMixinTypes(
+        materialDir,
+        modulePathOf(modules, declaration),
+      );
+      mixin.properties.forEach((name) => api.properties.add(name));
+      mixin.methods.forEach((name) => api.methods.add(name));
     }
     for (const attribute of declaration.attributes ?? [])
       api.properties.add(attribute.fieldName ?? attribute.name);
