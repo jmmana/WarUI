@@ -52,6 +52,14 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Public API names never change because of this rule**: reactive properties, attributes, events, CSS parts and properties, and public methods. The rule applies to internal names.
    - **Enforcement.** CI (`scripts/component-checks/naming.mjs`) rejects new or changed code that breaks the rule. Existing code is renamed when it is extracted or touched, not in a big-bang change.
 
+5. **Cheap models for agents.** Owner, 2026-12-16: "Debemos crear una regla para que los agentes no usen Opus o Fable o cualquier modelo caro si no es necesario, porque gastaremos tokens valiosos en tareas que pueden hacer otros."
+   - **Haiku** (or the small model of any other tool): explore, search, run tests, lint and checks, mechanical edits (renames, moves, imports, JSDoc).
+   - **Sonnet** (or the default model): all implementation, including core work, component pilots and function extraction.
+   - **Opus** (or the strongest model): only a short plan, a final review before a core or public-API PR, or a step that Sonnet failed twice. Never for long-running work.
+   - **Fable** (top tier): never without the owner's explicit approval; reserved for security review.
+   - **Always pass the model explicitly** when launching a sub-agent. An agent launched without one, or as a fork, inherits the parent's model, which is usually the most expensive one.
+   - **Enforcement.** A local Claude Code `PreToolUse` hook on the Agent tool denies a launch without `model`, with `opus` or `fable`, or with `subagent_type: "fork"`, unless the prompt carries `EXCEPCIÓN-MODELO: <reason>`. The same policy applies to Codex, Gemini, Kiro and any other agent (see "Token and model policy" in AGENTS.md).
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
