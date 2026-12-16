@@ -225,16 +225,8 @@ export function parseLengthApproxPx(input: string | number | undefined): number 
   return undefined;
 }
 
-export function parseJsonAttr(raw: string | null): unknown {
-  if (!raw) return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return undefined;
-  try {
-    return JSON.parse(trimmed) as unknown;
-  } catch {
-    return undefined;
-  }
-}
+/** Parses a JSON object or array attribute; anything else is `undefined`. */
+export { parseJsonAttribute as parseJsonAttr } from '../../base/converters.js';
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -1,5 +1,5 @@
 /**
- * Forced-colors preview and unstyled reset.
+ * Forced-colors preview (`forced-colors`): Windows high-contrast emulation.
  */
 import { css } from 'lit';
 
@@ -40,18 +40,6 @@ export const styles = css`
     :host([forced-colors]) [part='base'][data-forced-state='focus'] {
       outline: 2px solid Highlight;
       outline-offset: 2px;
-    }
-
-    :host([unstyled]) [part] {
-      all: revert;
-    }
-
-    :host([unstyled]) [part='base']:focus-visible {
-      outline: var(--war-focus-ring-width, 2px) solid currentcolor;
-    }
-
-    :host([unstyled]:not([keep-focus-ring])) [part='base']:focus-visible {
-      outline: revert;
     }
   }
 `;
