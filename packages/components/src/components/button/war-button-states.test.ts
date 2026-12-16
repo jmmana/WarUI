@@ -36,6 +36,8 @@ afterEach(() => {
 test('A04-F01..F03 pressed styling and Enter/Space semantics', async () => {
   const button = await make();
   const spy = clicks(button);
+  // A war-click listener loads the activation feature on demand.
+  await button.updateComplete;
   key(button, 'keydown', 'Enter');
   key(button, 'keydown', 'Enter', true);
   expect(spy).toHaveBeenCalledTimes(1);
@@ -174,6 +176,8 @@ test('A04-F17..F21 read only, precedence, API and cancelable events', async () =
   api.addEventListener('war-state-change', (event) =>
     sources.push((event as CustomEvent<{ source: string }>).detail.source),
   );
+  // A war-state-change listener loads the state-change feature on demand.
+  await api.updateComplete;
   api.setState('success');
   await settle(api);
   expect(sources).toEqual(['api']);

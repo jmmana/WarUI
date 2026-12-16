@@ -10,6 +10,7 @@ import {
   loadFeature,
   type WarFeatureController,
 } from '../../../base/features.js';
+import { isRateLimited } from '../../../functions/events/is-rate-limited.js';
 import {
   bindBaseListeners,
   emitButtonEvent,
@@ -27,7 +28,6 @@ import type * as CooldownMs from './cooldown-ms.js';
 import type * as CopyText from './copy-text.js';
 import type * as DebounceMs from './debounce-ms.js';
 import type * as DeferAction from './defer-action.js';
-import type * as DoubleClickGuard from './double-click-guard.js';
 import type * as Haptic from './haptic.js';
 import type * as Href from './href.js';
 import type * as HoldToConfirmMs from './hold-to-confirm-ms.js';
@@ -40,7 +40,6 @@ import type * as PressEvents from './press-events.js';
 import type * as Pressed from './pressed.js';
 import type * as Ripple from './ripple.js';
 import type * as SubmitGuard from './submit-guard.js';
-import type * as ThrottleMs from './throttle-ms.js';
 import type * as Type from './type.js';
 import { announceState, applyFeedbackSoon } from './state.js';
 
@@ -137,13 +136,14 @@ export function gateClick(
     runtime.swallowClick = false;
     return 'rejected';
   }
-  if (
-    optional<typeof DoubleClickGuard>(host, 'doubleClickGuard')?.isRateLimited(
-      host,
-    ) ||
-    optional<typeof ThrottleMs>(host, 'throttleMs')?.isRateLimited(host)
-  )
+  if (isRateLimited(runtime.lastAccepted, host.doubleClickGuard)) {
+    emitIgnored(host, 'double-click');
     return 'rejected';
+  }
+  if (isRateLimited(runtime.lastAccepted, host.throttleMs)) {
+    emitIgnored(host, 'throttle');
+    return 'rejected';
+  }
   if (runtime.checking || runtime.asking) {
     emitIgnored(host, 'pending');
     return 'rejected';

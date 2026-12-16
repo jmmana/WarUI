@@ -162,11 +162,6 @@ export function createController(host: WarButton): WarFeatureController {
         changed.has('preserveWidth')
       )
         updateLockedWidth(host);
-      if (
-        host.labelWhileLoading === 'hide' ||
-        host.labelWhileLoading === 'replace'
-      )
-        void loadFeature(host, 'label');
     },
     updated() {
       const base = getButtonBase(host);

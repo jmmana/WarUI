@@ -45,7 +45,11 @@ export function createController(host: WarButton): WarFeatureController {
   let stopObserving: (() => void) | undefined;
   return {
     hostConnected() {
-      stopObserving = observeAncestors(host, ['dir'], () => host.requestUpdate());
+      stopObserving = observeAncestors(host, ['dir'], () => {
+        const runtime = getButtonRuntime(host);
+        if (resolveDirection(host) !== (runtime.resolvedDir ?? 'ltr'))
+          host.requestUpdate();
+      });
     },
     hostDisconnected() {
       stopObserving?.();

@@ -101,10 +101,16 @@ export function createController(host: WarButton): WarFeatureController {
   let stopObserving: (() => void) | undefined;
   return {
     hostConnected() {
+      let inherited = resolveAncestorInverse(host);
       stopObserving = observeAncestors(
         host,
         ['data-war-inverse', 'data-war-surface', 'inverse'],
-        () => host.requestUpdate(),
+        () => {
+          const next = resolveAncestorInverse(host);
+          if (next === inherited) return;
+          inherited = next;
+          host.requestUpdate();
+        },
       );
     },
     hostDisconnected() {

@@ -98,6 +98,32 @@ export function checkSize(host: WarButton): void {
   }
 }
 
+/** Converter options of the `size` property (Lit keeps them on the class). */
+interface SizeOptions {
+  converter?: unknown;
+}
+
+/**
+ * Mirrors the effective size on the host `size` attribute while the property
+ * stays unset, so a provider or group default can still apply later.
+ */
+export function syncSizeAttribute(host: WarButton): void {
+  const value = getButtonBase(host)?.getAttribute('data-size') ?? 'md';
+  if (host.size !== undefined || host.getAttribute('size') === value) return;
+  const ctor = host.constructor as unknown as {
+    getPropertyOptions(name: string): SizeOptions;
+  };
+  const options = ctor.getPropertyOptions('size');
+  const { converter } = options;
+  // The attribute write must not set the property: read it as "unset".
+  options.converter = { fromAttribute: () => undefined };
+  try {
+    host.setAttribute('size', value);
+  } finally {
+    options.converter = converter;
+  }
+}
+
 /** Checks a changed size and writes the size marks and custom variables. */
 export function createController(host: WarButton): WarFeatureController {
   return {
@@ -123,6 +149,7 @@ export function createController(host: WarButton): WarFeatureController {
         '--war-button-icon-size': length(custom?.iconSize),
         '--war-button-gap': length(custom?.gap),
       });
+      syncSizeAttribute(host);
     },
   };
 }

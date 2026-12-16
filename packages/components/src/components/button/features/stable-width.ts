@@ -4,9 +4,14 @@
  */
 import { css, html } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
-import { loadFeature, type WarFeatureController } from '../../../base/features.js';
+import {
+  featureModule,
+  loadFeature,
+  type WarFeatureController,
+} from '../../../base/features.js';
 import { getButtonBase, setBaseStyles } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
+import type * as FullWidth from './full-width.js';
 
 export const styles = css`
   @layer war.components {
@@ -36,10 +41,17 @@ export const styles = css`
 
 const LOCKED = new WeakMap<WarButton, number>();
 
+/** True when the button fills its container, so its width needs no keeping. */
+export function isFullWidthButton(host: WarButton): boolean {
+  return (
+    featureModule<typeof FullWidth>(host, 'fullWidth')?.isFullWidth(host) ??
+    false
+  );
+}
+
 /** The candidate labels whose width is reserved, unless the button fills its container. */
 export function getCandidates(host: WarButton): string[] {
-  const full = getButtonBase(host)?.hasAttribute('data-full-width');
-  return Array.isArray(host.stableWidth) && !full
+  return Array.isArray(host.stableWidth) && !isFullWidthButton(host)
     ? host.stableWidth.filter((candidate) => typeof candidate === 'string')
     : [];
 }
@@ -75,7 +87,7 @@ export function createController(host: WarButton): WarFeatureController {
     },
     updated() {
       const base = getButtonBase(host);
-      const full = Boolean(base?.hasAttribute('data-full-width'));
+      const full = isFullWidthButton(host);
       if (
         (host.stableWidth === true || host.stableWidth === 'lock') &&
         !full &&

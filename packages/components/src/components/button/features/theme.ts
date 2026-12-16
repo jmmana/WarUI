@@ -22,6 +22,7 @@ export const styles = css`
 
 interface ThemeState {
   query?: MediaQueryList;
+  prefersDark?: boolean;
   lastTheme?: string;
   ownsTheme?: boolean;
 }
@@ -41,7 +42,7 @@ export function resolveAncestorTheme(host: WarButton): 'light' | 'dark' | undefi
 
 /** True when the button renders on a dark scheme. */
 export function isDarkTheme(host: WarButton): boolean {
-  const prefersDark = Boolean(STATES.get(host)?.query?.matches);
+  const prefersDark = Boolean(STATES.get(host)?.prefersDark);
   const { theme, colorScheme } = host;
   if (theme === 'system') return prefersDark;
   if (theme === 'dark') return true;
@@ -57,7 +58,7 @@ export function syncTheme(host: WarButton): void {
   const state = STATES.get(host) ?? {};
   const mode = enumOr(host.theme, BUTTON_THEMES, 'auto');
   const theme =
-    mode === 'system' ? (state.query?.matches ? 'dark' : 'light') : mode;
+    mode === 'system' ? (state.prefersDark ? 'dark' : 'light') : mode;
   const scheme = enumOr(host.colorScheme, COLOR_SCHEMES, 'system');
   const explicit =
     theme !== 'auto' ? theme : scheme !== 'system' ? scheme : undefined;
@@ -79,10 +80,15 @@ export function syncTheme(host: WarButton): void {
 /** Follows the system scheme and ancestor themes while connected. */
 export function createController(host: WarButton): WarFeatureController {
   let stopObserving: (() => void) | undefined;
-  const handleChange = () => {
+  /** Follows a system scheme change; derived colours re-render. */
+  const handleSchemeChange = (event: MediaQueryListEvent) => {
+    const state = STATES.get(host);
+    if (state) state.prefersDark = event.matches;
     syncTheme(host);
     host.requestUpdate();
   };
+  /** Follows an ancestor theme change without re-rendering. */
+  const handleAncestorChange = () => syncTheme(host);
   return {
     hostConnected() {
       const state: ThemeState = STATES.get(host) ?? {};
@@ -90,16 +96,20 @@ export function createController(host: WarButton): WarFeatureController {
       state.query = host.ownerDocument.defaultView?.matchMedia?.(
         '(prefers-color-scheme: dark)',
       );
-      state.query?.addEventListener?.('change', handleChange);
+      state.prefersDark = Boolean(state.query?.matches);
+      state.query?.addEventListener?.('change', handleSchemeChange);
       stopObserving = observeAncestors(
         host,
         ['data-war-theme', 'data-theme', 'class'],
-        handleChange,
+        handleAncestorChange,
       );
       syncTheme(host);
     },
     hostDisconnected() {
-      STATES.get(host)?.query?.removeEventListener?.('change', handleChange);
+      STATES.get(host)?.query?.removeEventListener?.(
+        'change',
+        handleSchemeChange,
+      );
       stopObserving?.();
     },
     willUpdate(changed) {

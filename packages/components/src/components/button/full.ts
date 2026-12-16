@@ -45,8 +45,6 @@ import * as pressEvents from './features/press-events.js';
 import * as longPressMs from './features/long-press-ms.js';
 import * as holdToConfirmMs from './features/hold-to-confirm-ms.js';
 import * as confirmMode from './features/confirm-mode.js';
-import * as doubleClickGuard from './features/double-click-guard.js';
-import * as throttleMs from './features/throttle-ms.js';
 import * as debounceMs from './features/debounce-ms.js';
 import * as onBeforeActivate from './features/on-before-activate.js';
 import * as haptic from './features/haptic.js';
@@ -142,8 +140,6 @@ provideFeatures(WarButton, {
   longPressMs,
   holdToConfirmMs,
   confirmMode,
-  doubleClickGuard,
-  throttleMs,
   debounceMs,
   onBeforeActivate,
   haptic,

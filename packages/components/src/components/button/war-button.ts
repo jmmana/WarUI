@@ -421,7 +421,7 @@ export class WarButton extends WarElement {
       load: () => import('./features/focus-fallback.js'),
     },
     click: {
-      props: ['onActivate'],
+      props: { onActivate: undefined, doubleClickGuard: 0, throttleMs: 0 },
       events: ['war-click', 'war-activate'],
       load: () => import('./features/click.js'),
     },
@@ -459,14 +459,6 @@ export class WarButton extends WarElement {
     confirmMode: {
       props: ['confirmMode'],
       load: () => import('./features/confirm-mode.js'),
-    },
-    doubleClickGuard: {
-      props: { doubleClickGuard: 0 },
-      load: () => import('./features/double-click-guard.js'),
-    },
-    throttleMs: {
-      props: { throttleMs: 0 },
-      load: () => import('./features/throttle-ms.js'),
     },
     debounceMs: {
       props: { debounceMs: 0 },
@@ -514,6 +506,7 @@ export class WarButton extends WarElement {
     },
     type: {
       props: { type: 'button' },
+      context: '[form]',
       load: () => import('./features/type.js'),
     },
     submitGuard: {
@@ -594,7 +587,7 @@ export class WarButton extends WarElement {
       load: () => import('./features/new-tab-indicator.js'),
     },
     label: {
-      props: { label: '' },
+      props: { label: '', labelWhileLoading: undefined },
       context: '[aria-label],[aria-labelledby]',
       load: () => import('./features/label.js'),
     },
@@ -1248,10 +1241,6 @@ export class WarButton extends WarElement {
   declare private requestedState: 'idle' | 'loading' | 'success' | 'error' | undefined;
   /** The host `dir` attribute, observed so a direction set later loads the dir feature. */
   declare private hostDir: string | undefined;
-  private readonly internals =
-    typeof this.attachInternals === 'function'
-      ? this.attachInternals()
-      : undefined;
 
   constructor() {
     super();
@@ -1352,18 +1341,19 @@ export class WarButton extends WarElement {
     return this.feature<typeof Locale>('locale')?.resolveLocale(this);
   }
 
+  /** The form owner: the `form` attribute target or the closest form. */
   get form(): HTMLFormElement | null {
-    return this.internals
-      ? this.internals.form
-      : (this.feature<typeof Type>('type')?.getForm(this) ?? null);
+    return this.feature<typeof Type>('type')?.getForm(this) ?? this.closest('form');
   }
 
+  /** Records that a disabled fieldset or form disables the button. */
   formDisabledCallback(disabled: boolean): void {
     this.disabledByForm = disabled;
   }
 
+  /** Clicks the element that carries the button semantics. */
   override click(): void {
-    this.control?.click();
+    (this.feature<typeof AsChild>('asChild')?.getControl(this) ?? this.renderRoot?.querySelector<HTMLElement>('[part=base]'))?.click();
   }
 
   /** The element that carries the button semantics. */

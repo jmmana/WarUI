@@ -53,6 +53,8 @@ export function createController(host: WarButton): WarFeatureController {
       stopWatching = watchButtonConfig(host.ownerDocument, () =>
         host.requestUpdate(),
       );
+      // A moved button may now sit under other providers.
+      host.requestUpdate();
     },
     hostDisconnected() {
       stopWatching?.();

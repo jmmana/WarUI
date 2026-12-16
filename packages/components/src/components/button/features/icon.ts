@@ -8,6 +8,7 @@ import {
   featureModule,
   type WarFeatureController,
 } from '../../../base/features.js';
+import { hasSlottedChild } from '../../../functions/dom/has-slotted-child.js';
 import { renderButtonStartGraphic } from '../button-icons.js';
 import type { WarButton } from '../war-button.js';
 import type * as IconLoader from './icon-loader.js';
@@ -74,7 +75,11 @@ export function getIconName(
 
 /** Renders the start or end icon, with the intent icon as the start fallback. */
 export function render(host: WarButton, position: 'start' | 'end'): unknown {
-  if (position === 'start' && hasStartMedia(host)) return nothing;
+  if (
+    position === 'start' &&
+    (hasStartMedia(host) || hasSlottedChild(host, 'start'))
+  )
+    return nothing;
   const name = getIconName(host, position);
   const loader = featureModule<typeof IconLoader>(host, 'iconLoader');
   const pending = Boolean(name && loader?.isIconPending(host, name));
