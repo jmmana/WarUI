@@ -11,7 +11,7 @@ import {
   BUTTON_SIZES,
   isBreakpointMap,
   isCustomSizeObject,
-  normalizeCssLength,
+  parseCssLength,
 } from '../button-layout.js';
 import {
   emitBreakpointKeyWarnings,
@@ -73,7 +73,7 @@ export function applySizeFallback(host: WarButton): void {
     });
   } else if (isCustomSizeObject(size)) {
     for (const [key, value] of Object.entries(size))
-      if (value !== undefined && normalizeCssLength(value).isNegative)
+      if (value !== undefined && parseCssLength(value).isNegative)
         emitDevWarning(
           host,
           {
@@ -141,7 +141,7 @@ export function createController(host: WarButton): WarFeatureController {
       const custom = typeof size === 'string' ? undefined : size;
       setAttributeValue(base, 'data-size', custom ? 'md' : (size as string));
       setAttributeValue(base, 'data-custom-size', Boolean(custom));
-      const length = (value: unknown) => normalizeCssLength(value).value;
+      const length = (value: unknown) => parseCssLength(value).value;
       setBaseStyles(host, 'size', {
         '--war-button-height': length(custom?.height),
         '--war-button-padding-inline': length(custom?.paddingInline),

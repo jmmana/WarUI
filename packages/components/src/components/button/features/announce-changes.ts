@@ -6,7 +6,7 @@ import {
   featureModule,
   type WarFeatureController,
 } from '../../../base/features.js';
-import { buttonLiveRegion } from '../button-content.js';
+import { getButtonLiveRegion } from '../button-content.js';
 import type { WarButton } from '../war-button.js';
 import type * as Badge from './badge.js';
 
@@ -26,7 +26,7 @@ export function emitChangeAnnouncement(host: WarButton): void {
         .filter(Boolean)
         .join(', ');
       if (message)
-        buttonLiveRegion(host.ownerDocument, host.announcePoliteness).textContent =
+        getButtonLiveRegion(host.ownerDocument, host.announcePoliteness).textContent =
           message;
     }, host.announceThrottleMs),
   );

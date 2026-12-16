@@ -6,7 +6,7 @@
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import {
   resolveButtonProviderConfig,
-  watchButtonConfig,
+  syncButtonConfigWatcher,
 } from '../button-config.js';
 import { emitDevWarning, getButtonRuntime } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
@@ -50,7 +50,7 @@ export function createController(host: WarButton): WarFeatureController {
   let stopWatching: (() => void) | undefined;
   return {
     hostConnected() {
-      stopWatching = watchButtonConfig(host.ownerDocument, () =>
+      stopWatching = syncButtonConfigWatcher(host.ownerDocument, () =>
         host.requestUpdate(),
       );
       // A moved button may now sit under other providers.

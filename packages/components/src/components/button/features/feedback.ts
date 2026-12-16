@@ -6,7 +6,7 @@
  */
 import { css } from 'lit';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
-import { buttonLiveRegion } from '../button-content.js';
+import { getButtonLiveRegion } from '../button-content.js';
 import { getButtonRuntime, getButtonState } from '../button-host.js';
 import { getButtonString } from '../button-text.js';
 import type { WarButton } from '../war-button.js';
@@ -69,7 +69,7 @@ export function applyFeedback(
   runtime.feedbackText = text ?? '';
   if (text) {
     void loadFeature(host, 'label');
-    buttonLiveRegion(
+    getButtonLiveRegion(
       host.ownerDocument,
       state === 'error' ? 'assertive' : 'polite',
     ).textContent = text;

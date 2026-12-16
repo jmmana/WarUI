@@ -3,33 +3,6 @@ import { getCanonicalLocale } from './button-intl.js';
 import { resolveButtonString, type WarButtonStringKey } from './button-strings.js';
 import type { WarButton } from './war-button.js';
 
-/** The inherited `lang` of the button, canonicalised. */
-export function getContextLocale(host: WarButton): string | undefined {
-  return getCanonicalLocale(
-    host.parentElement?.closest('[lang]')?.getAttribute('lang') ??
-      (host.getAttribute('lang') || undefined),
-  );
-}
-
-/** `locale` when valid, otherwise the inherited `lang`. */
-export function resolveHostLocale(host: WarButton): string | undefined {
-  return getCanonicalLocale(host.locale) ?? getContextLocale(host);
-}
-
-/** One catalogue string for this button's locale, labels and provider. */
-export function getButtonString(
-  host: WarButton,
-  key: WarButtonStringKey,
-  params?: Record<string, string | number>,
-  noDefault?: boolean,
-): string | undefined {
-  return resolveButtonString({
-    key,
-    params,
-    noDefault,
-    locale: resolveHostLocale(host),
-    labels: host.labels,
-    provider: host.i18nProvider,
-    host,
-  });
-}
+export { getContextLocale } from '../../functions/intl/get-context-locale.js';
+export { resolveHostLocale } from '../../functions/intl/resolve-host-locale.js';
+export { getButtonString } from '../../functions/intl/get-button-string.js';

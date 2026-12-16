@@ -14,8 +14,8 @@ import {
   BUTTON_OVERFLOWS,
   BUTTON_RESPONSIVE_MODES,
   BUTTON_SHAPES,
-  buildResponsiveCss,
-  findContainerAncestor,
+  renderResponsiveCss,
+  getContainerAncestor,
   isBreakpointMap,
   resolveBreakpointSeries,
   type ResponsiveRuleInput,
@@ -40,7 +40,7 @@ const LAYOUT: [
 /** True when an ancestor container exists for `responsive="container"`; warns when not. */
 export function hasContainer(host: WarButton): boolean {
   if (host.responsive !== 'container') return false;
-  const found = Boolean(findContainerAncestor(host, host.containerName));
+  const found = Boolean(getContainerAncestor(host, host.containerName));
   if (!found && host.isConnected)
     emitDevWarning(
       host,
@@ -86,7 +86,7 @@ export function render(host: WarButton): unknown {
   }
   const provider = runtime.provider;
   return html`<style>
-    ${buildResponsiveCss(
+    ${renderResponsiveCss(
       rules,
       host.responsive,
       provider?.breakpoints ?? {},

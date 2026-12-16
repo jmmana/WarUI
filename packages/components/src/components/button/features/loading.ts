@@ -10,7 +10,7 @@ import {
   loadFeature,
   type WarFeatureController,
 } from '../../../base/features.js';
-import { buttonLiveRegion } from '../button-content.js';
+import { getButtonLiveRegion } from '../button-content.js';
 import {
   getButtonBase,
   getButtonRuntime,
@@ -104,7 +104,7 @@ export function syncSpinner(host: WarButton): void {
   const show = () => {
     runtime.spinnerShown = true;
     SPINNER_SINCE.set(host, Date.now());
-    const region = buttonLiveRegion(host.ownerDocument, 'polite');
+    const region = getButtonLiveRegion(host.ownerDocument, 'polite');
     region.lang = resolveHostLocale(host) ?? '';
     region.textContent =
       host.loadingText || getButtonString(host, 'loading') || '';
