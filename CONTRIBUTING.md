@@ -32,6 +32,16 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - Measurement: gzip -9 of an esbuild `--bundle --minify --format=esm` bundle, with CSS imports ignored, of what the page downloads when it uses the component with no functions enabled. Each function is also measured on its own.
    - Where Google has no equivalent, the reference is the lightest of Shoelace and Fluent UI web components for the same control. Where none of them has it, the owner sets the reference explicitly.
    - The targets are tracked in #3882.
+3. **Reuse before you write.** Before creating ANY function, search for an existing one that already does the job: first the function catalog, then the codebase (`packages/components/src`, `packages/core`, `base/`, `controllers/`).
+   - If one exists, use it.
+   - If one almost fits, extend it, without breaking its other users.
+   - Only if nothing does the job, create a new one. Put it in the shared location when it is not specific to one component, and add it to the catalog with a one-line description, the components that use it, and its weight.
+   - Functions are shared between components. A "name" function used by almost every form control, or a "success icon" used by many components, lives once, in one place, and is documented: what it does, who uses it, and its weight.
+   - A PR that adds a function duplicating the job of an existing one is rejected, even if the code is written differently.
+   - Every PR that adds functions must state in its description what was searched and why nothing existing fit.
+   - Until the generated catalog exists, the search is done by hand. The `scripts/component-checks/duplicates.mjs` guard already rejects exact copies (70 tokens or more); the catalog check will extend this to same-purpose functions.
+   - The plan is tracked in epic #3887 (WarBrain).
+   - Owner, 2026-12-16: "QUE SEA REGLA QUE ANTES DE CREAR UNA FUNCIÓN DEBEMOS MIRAR QUE NO EXISTA, PORQUE SI NO, JODIDOS."
 
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
