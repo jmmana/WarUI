@@ -12,22 +12,22 @@ import {
   createAncestorObserver,
 } from '../button-host.js';
 import {
-  canonicalLocale,
-  firstStrongDirection,
-  localeDirection,
+  getCanonicalLocale,
+  getFirstStrongDirection,
+  getLocaleDirection,
 } from '../button-intl.js';
 import type { WarButton } from '../war-button.js';
 
 /** Resolves the direction from the own `dir`, the locale or the ancestors. */
 export function resolveDirection(host: WarButton): 'ltr' | 'rtl' {
   const own = host.getAttribute('dir')?.trim().toLowerCase();
-  const locale = canonicalLocale(host.locale);
+  const locale = getCanonicalLocale(host.locale);
   if (own === 'rtl' || own === 'ltr') return own;
   if (own === 'auto')
-    return firstStrongDirection(
+    return getFirstStrongDirection(
       host.label.trim() || host.textContent?.trim() || '',
     );
-  if (host.autoDirFromLocale && locale) return localeDirection(locale);
+  if (host.autoDirFromLocale && locale) return getLocaleDirection(locale);
   return inheritedDirection(host) ?? 'ltr';
 }
 
@@ -65,7 +65,7 @@ export function createController(host: WarButton): WarFeatureController {
         base,
         'dir',
         host.getAttribute('dir') ||
-          (host.autoDirFromLocale && canonicalLocale(host.locale))
+          (host.autoDirFromLocale && getCanonicalLocale(host.locale))
           ? dir
           : undefined,
       );

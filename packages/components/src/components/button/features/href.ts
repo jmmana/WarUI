@@ -11,7 +11,7 @@ import {
   type WarFeatureController,
 } from '../../../base/features.js';
 import { isHardDisabled, isSoftDisabled } from '../button-host.js';
-import { buttonRel, isButtonRouteActive } from '../button-link.js';
+import { resolveButtonRel, isButtonRouteActive } from '../button-link.js';
 import type { WarButton } from '../war-button.js';
 
 /** Renders the button as a link; disabled links lose their `href`. */
@@ -46,7 +46,7 @@ export function renderLink(
       ?data-active=${active}
       target=${ifDefined(host.target)}
       rel=${ifDefined(
-        buttonRel(
+        resolveButtonRel(
           host.rel,
           host.target,
           host.href,

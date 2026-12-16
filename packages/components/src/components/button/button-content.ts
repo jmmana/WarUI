@@ -1,4 +1,4 @@
-import { buttonNumberFormat } from './button-intl.js';
+import { getButtonNumberFormat } from './button-intl.js';
 import { css, html, nothing, type TemplateResult } from 'lit';
 
 export interface WarButtonShortcut {
@@ -62,7 +62,7 @@ export function formatButtonBadge(
   numberingSystem?: string,
 ): WarButtonBadgeText {
   const format = (value: number, options?: Intl.NumberFormatOptions) =>
-    buttonNumberFormat(locale, {
+    getButtonNumberFormat(locale, {
       ...options,
       ...(numberingSystem ? { numberingSystem } : {}),
     }).format(value);

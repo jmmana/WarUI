@@ -5,7 +5,7 @@
 import { css, html, nothing } from 'lit';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import { formatButtonBadge } from '../button-content.js';
-import { canonicalLocale } from '../button-intl.js';
+import { getCanonicalLocale } from '../button-intl.js';
 import { getExplicitName } from '../button-name.js';
 import { getButtonString } from '../button-text.js';
 import type { WarButton } from '../war-button.js';
@@ -55,7 +55,7 @@ export function getBadgeText(
     badge,
     host.badgeMax,
     host.badgeFormat === 'compact',
-    canonicalLocale(host.locale),
+    getCanonicalLocale(host.locale),
     host.numberingSystem,
   );
   const plural = getButtonString(host, 'badgeCount', { count: badge }, true);

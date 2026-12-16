@@ -1,11 +1,11 @@
 /** Locale and catalogue strings of one button, shared by its features. */
-import { canonicalLocale } from './button-intl.js';
+import { getCanonicalLocale } from './button-intl.js';
 import { resolveButtonString, type WarButtonStringKey } from './button-strings.js';
 import type { WarButton } from './war-button.js';
 
 /** The inherited `lang` of the button, canonicalised. */
 export function getContextLocale(host: WarButton): string | undefined {
-  return canonicalLocale(
+  return getCanonicalLocale(
     host.parentElement?.closest('[lang]')?.getAttribute('lang') ??
       (host.getAttribute('lang') || undefined),
   );
@@ -13,7 +13,7 @@ export function getContextLocale(host: WarButton): string | undefined {
 
 /** `locale` when valid, otherwise the inherited `lang`. */
 export function resolveHostLocale(host: WarButton): string | undefined {
-  return canonicalLocale(host.locale) ?? getContextLocale(host);
+  return getCanonicalLocale(host.locale) ?? getContextLocale(host);
 }
 
 /** One catalogue string for this button's locale, labels and provider. */
