@@ -1,0 +1,176 @@
+import { resolvePrecision, snapAndClamp } from './slider-model.js';
+import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes reconcileModel for the slider. */
+export function syncReconcileModel(host: SliderHost, emitClamp: boolean): void {
+  const raw = host.hasExplicitValue
+    ? host.internalRaw
+    : host.resolveDefaultRaw();
+  host.reconcileFromRaw(raw, emitClamp);
+}
+
+/** Executes reconcileFromRaw for the slider. */
+export function syncReconcileFromRaw(host: SliderHost, raw: number, emitClamp: boolean): void {
+  const { min, max } = host.bounds;
+  const step = host.effectiveStep;
+  const precision = host.effectivePrecision;
+  const snapped = snapAndClamp(raw, min, max, step, precision);
+  host.internalRaw = snapped.value;
+  if (emitClamp && snapped.clamped && snapped.bound) {
+    host.dispatchClamp(raw, snapped.value, min, max, snapped.bound);
+  }
+}
+
+/** Executes applyRawChange for the slider. */
+export function applyRawChange(host: SliderHost, candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean {
+  if (!Number.isFinite(candidateRaw)) return false;
+  const { min, max } = host.bounds;
+  const step = options.stepOverride ?? host.effectiveStep;
+  const precision =
+    options.stepOverride !== undefined
+      ? resolvePrecision(
+          host.precision,
+          step,
+          min,
+          host.effectiveType,
+        )
+      : host.effectivePrecision;
+  const prevRaw = host.internalRaw;
+  const prevExternal = host.getValue();
+  const prevDirty = host.isDirty;
+  const prevHasExplicit = host.hasExplicitValue;
+
+  const snapped = options.skipSnap
+    ? {
+        value: Number(
+          Math.min(max, Math.max(min, candidateRaw)).toFixed(
+            Math.max(precision, 4),
+          ),
+        ),
+        clamped: candidateRaw < min || candidateRaw > max,
+        bound:
+          candidateRaw < min
+            ? ('min' as const)
+            : candidateRaw > max
+              ? ('max' as const)
+              : null,
+      }
+    : snapAndClamp(candidateRaw, min, max, step, precision);
+
+  if (snapped.clamped && snapped.bound) {
+    host.dispatchClamp(candidateRaw, snapped.value, min, max, snapped.bound);
+  }
+
+  let finalRaw = snapped.value;
+  let linkedPeersToSync: Array<{ peer: SliderHost; value: number }> | null =
+    null;
+  if (
+    !host.rebalancing &&
+    host.link.trim() &&
+    host.total !== null &&
+    Number.isFinite(host.total)
+  ) {
+    const rebalanced = host.computeLinkedRebalance(finalRaw);
+    if (rebalanced) {
+      finalRaw = rebalanced.activeValue;
+      linkedPeersToSync = rebalanced.peerUpdates;
+      host.linkMessage = rebalanced.constrained
+        ? host.message('sliderLinkLocked')
+        : '';
+    }
+  }
+
+  if (finalRaw === prevRaw) return false;
+
+  const nextExternal = host.toExternalValue(finalRaw);
+  const detail: WarSliderEventDetail = {
+    value: nextExternal,
+    rawValue: finalRaw,
+    previousValue: prevExternal,
+    programmatic: options.programmatic,
+    source: options.source,
+    cause: options.cause,
+  };
+
+  if (host.controlled) {
+    if (options.emitInput) {
+      host.dispatchSliderEvent('war-slider-input', detail);
+    }
+    if (options.emitChange || (host.effectiveCommitOn === 'immediate' && options.source === 'user')) {
+      host.scheduleOrDispatchChange(detail);
+    }
+    return true;
+  }
+
+  if (options.emitInput) {
+    const allowed = host.dispatchSliderEvent('war-slider-input', detail);
+    if (!allowed) return false;
+  }
+
+  host.internalRaw = finalRaw;
+  host.hasExplicitValue = true;
+  host.isDirty = true;
+  host.warningConfirmed = false;
+  host.value = nextExternal;
+  if (host.speed && finalRaw > 0 && host.speedPaused) {
+    host.speedPaused = false;
+  }
+  if (!host.changeInitialized) {
+    host.changeBaselineRaw = prevRaw;
+    host.changeInitialized = true;
+  }
+  host.changeUpdateCount += 1;
+  if (finalRaw > min && host.muted && !host.seek && (host.muteButton || host.media)) {
+    host.setMuted(false, false);
+  }
+  host.syncToMediaVolume();
+  host.syncPreviewEffectTarget();
+  host.syncFormValue();
+  host.syncValidity();
+  host.syncHostAttrs();
+  host.syncToLinked();
+  host.requestUpdate();
+
+  if (linkedPeersToSync) {
+    host.applyLinkedPeerUpdates(linkedPeersToSync);
+  }
+
+  if (options.feedback && !options.programmatic) {
+    host.maybeTriggerFeedback(finalRaw, min, max);
+  }
+
+  host.checkZoneTransition(finalRaw, nextExternal, !options.programmatic);
+  host.checkWarnTransition();
+
+  if (
+    host.effectiveValidateOn === 'input' ||
+    host.effectiveValidateOn === 'always'
+  ) {
+    void host.validate({ show: true, silent: true });
+  }
+
+  const shouldEmitChange =
+    options.emitChange ||
+    (host.effectiveCommitOn === 'immediate' && options.source === 'user');
+
+  if (shouldEmitChange) {
+    const committed = host.scheduleOrDispatchChange(detail);
+    if (!committed) {
+      host.internalRaw = prevRaw;
+      host.hasExplicitValue = prevHasExplicit;
+      host.isDirty = prevDirty;
+      host.value = prevExternal;
+      host.syncFormValue();
+      host.syncValidity();
+      host.syncHostAttrs();
+      host.syncToLinked();
+      host.requestUpdate();
+      return false;
+    }
+    if (host.isConnected && host.effectiveDebounce === 0) {
+      host.announceValueChangeIfEnabled();
+    }
+  }
+  return true;
+}

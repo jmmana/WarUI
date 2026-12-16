@@ -1,0 +1,139 @@
+import { html, nothing, render } from 'lit';
+import { findActiveChapter, formatMediaTime, scaledValueToPercent, type WarSliderCompareConfig } from './slider-model.js';
+import type { SliderHost } from './slider-host.js';
+
+import type { CoreRenderContext } from './slider-render-context.js';
+import type { DataAndAriaContext } from './slider-render-data.js';
+
+/** Renders the interactive slider thumb and computes track overlay metadata. */
+export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
+  const {
+    min, max, scale, pct, orientation, reversed, spoken, tooltipText,
+    accessibleName, showBubble, keyShortcuts, thumbPosinset, thumbSetsize,
+    bubbleEdge, thumbShape, thumbInner, thumbHasContent, thumbLabelledBy,
+  } = core;
+  const { isBusyState, isInvalidState, describedBy } = data;
+  const bufferedRanges = host.normalizedBuffered;
+  const chapters = host.normalizedChapters;
+  const scrubRaw =
+    host.seek && host.scrubHoverRaw !== null && !host.dragging
+      ? host.scrubHoverRaw
+      : host.internalRaw;
+  const activeChapter = host.seek
+    ? findActiveChapter(scrubRaw, chapters)
+    : null;
+  const bubbleDisplay =
+    host.seek && (host.hovering || host.dragging)
+      ? html`${activeChapter?.thumbnail
+            ? html`<img
+                class="scrub-thumb"
+                src=${activeChapter.thumbnail}
+                alt=""
+              />`
+            : nothing}${formatMediaTime(scrubRaw)}${activeChapter?.label
+            ? html` · ${activeChapter.label}`
+            : nothing}`
+      : host.renderBidi(
+          tooltipText,
+          host.formatVisualText(tooltipText, { translated: true }),
+        );
+
+  const showPendingMarker =
+    host.isPendingState &&
+    host.confirmedRaw !== null &&
+    Math.abs(host.confirmedRaw - host.internalRaw) > 1e-6;
+  const confirmedMarkerPct = showPendingMarker
+    ? scaledValueToPercent(
+        host.confirmedRaw!,
+        min,
+        max,
+        scale,
+        host.scaleExponent,
+        host.scaleFn,
+      )
+    : 0;
+  const pendingMarkerLeft = showPendingMarker
+    ? `${reversed ? 100 - confirmedMarkerPct : confirmedMarkerPct}%`
+    : '';
+
+  const isCompare = Boolean(host.compareImages);
+  const compareCfg: WarSliderCompareConfig =
+    typeof host.compareImages === 'object' && host.compareImages !== null
+      ? host.compareImages
+      : {};
+  const compareDividerPos = reversed ? 100 - pct : pct;
+  const compareAfterClip = reversed
+    ? `inset(0 ${100 - compareDividerPos}% 0 0)`
+    : `inset(0 0 0 ${compareDividerPos}%)`;
+  const compareBeforeAlt =
+    compareCfg.beforeAlt ||
+    compareCfg.beforeLabel ||
+    host.message('sliderCompareBefore');
+  const compareAfterAlt =
+    compareCfg.afterAlt ||
+    compareCfg.afterLabel ||
+    host.message('sliderCompareAfter');
+  const compareBeforeLabel =
+    compareCfg.beforeLabel ?? host.message('sliderCompareBefore');
+  const compareAfterLabel =
+    compareCfg.afterLabel ?? host.message('sliderCompareAfter');
+
+  const thumbElementNode = html`<div
+    class="thumb"
+    part="thumb"
+    data-testid=${host.tid('thumb')}
+    role="slider"
+    data-shape=${thumbShape}
+    ?data-has-content=${thumbHasContent}
+    tabindex=${host.disabled || host.print ? -1 : 0}
+    aria-label=${host.ariaLabelledby ? nothing : accessibleName}
+    aria-labelledby=${thumbLabelledBy}
+    aria-describedby=${describedBy}
+    aria-valuemin=${min}
+    aria-valuemax=${max}
+    aria-valuenow=${host.internalRaw}
+    aria-valuetext=${spoken}
+    aria-orientation=${orientation}
+    aria-disabled=${host.disabled ? 'true' : nothing}
+    aria-readonly=${host.readOnly ? 'true' : nothing}
+    aria-required=${host.required ? 'true' : nothing}
+    aria-invalid=${isInvalidState ? 'true' : nothing}
+    aria-busy=${isBusyState ? 'true' : nothing}
+    aria-posinset=${thumbPosinset}
+    aria-setsize=${thumbSetsize}
+    aria-keyshortcuts=${keyShortcuts || nothing}
+    @focus=${() => host.onThumbFocus()}
+    @blur=${() => host.onThumbBlur()}
+    @keydown=${(e: KeyboardEvent) => host.onThumbKeyDown(e)}
+    @keyup=${(e: KeyboardEvent) => host.onThumbKeyUp(e)}
+  >
+    ${thumbInner.node}
+    ${showBubble
+      ? html`<span
+          class="bubble"
+          part="bubble tooltip"
+          data-testid=${host.tid('tooltip')}
+          id=${host.tooltipId}
+          role="tooltip"
+          data-edge=${bubbleEdge || nothing}
+          @pointerenter=${() => {
+            host.hoveringTooltip = true;
+          }}
+          @pointerleave=${() => {
+            host.hoveringTooltip = false;
+          }}
+          ><slot name="tooltip" @slotchange=${(e: Event) => host.onSlotChange(e)}
+            >${bubbleDisplay}</slot
+          ></span
+        >`
+      : nothing}
+  </div>`;
+  return {
+    bufferedRanges, chapters, showPendingMarker, pendingMarkerLeft,
+    isCompare, compareCfg, compareDividerPos, compareAfterClip,
+    compareBeforeAlt, compareAfterAlt, compareBeforeLabel, compareAfterLabel,
+    thumbElementNode,
+  };
+}
+
+export type ThumbAndOverlaysResult = ReturnType<typeof renderThumbAndOverlays>;

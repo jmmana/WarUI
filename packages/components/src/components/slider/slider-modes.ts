@@ -1,0 +1,242 @@
+import { formatSpeedValue, snapAndClamp } from './slider-model.js';
+import type { WarSliderSpeedDetail } from './slider-feature-event-types.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes getRatingValue for the slider. */
+export function getRatingValue(host: SliderHost): number | null {
+  if (host.isNeutralUntouched) return null;
+  return host.internalRaw;
+}
+
+/** Executes clearRating for the slider. */
+export function handleClearRating(host: SliderHost): void {
+  const { min, max } = host.bounds;
+  const mid = snapAndClamp(
+    (min + max) / 2,
+    min,
+    max,
+    host.effectiveStep,
+    host.effectivePrecision,
+  ).value;
+  host.hasExplicitValue = false;
+  host.isDirty = false;
+  host.internalRaw = mid;
+  if (!host.controlled) {
+    host.value = null;
+  }
+  host.syncFormValue();
+  host.syncValidity();
+  host.syncHostAttrs();
+  host.requestUpdate();
+}
+
+/** Executes selectRatingStop for the slider. */
+export function handleSelectRatingStop(host: SliderHost, val: number): void {
+  if (host.isInteractionLocked) return;
+  host.isTouched = true;
+  host.applyRawChange(val, {
+    programmatic: false,
+    source: 'user',
+    cause: 'preset',
+    emitInput: true,
+    emitChange: true,
+    feedback: true,
+  });
+}
+
+/** Computes the effectiveReducedMotion value for the slider. */
+export function getEffectiveReducedMotion(host: SliderHost): boolean {
+  if (host.motion === 'reduce') return true;
+  if (host.motion === 'full') return false;
+  return host.reducedMotion;
+}
+
+/** Computes the effectiveForcedColors value for the slider. */
+export function getEffectiveForcedColors(host: SliderHost): boolean {
+  if (host.forcedColors === 'active') return true;
+  if (host.forcedColors === 'none') return false;
+  return host.forcedColorsMedia;
+}
+
+/** Computes the isTooltipVisible value for the slider. */
+export function isTooltipVisibleState(host: SliderHost): boolean {
+  const tooltipMode = host.effectiveTooltipMode;
+  return (
+    !host.disabled &&
+    !host.print &&
+    !host.tooltipDismissed &&
+    tooltipMode !== 'never' &&
+    (tooltipMode === 'always' ||
+      host.hovering ||
+      host.hoveringTooltip ||
+      host.pressed ||
+      (host.focused && host.showOnFocus) ||
+      host.tooltipPinnedByKey ||
+      host.dragging ||
+      host.holding)
+  );
+}
+
+/** Executes dismissTooltip for the slider. */
+export function closeTooltip(host: SliderHost, announce = false): void {
+  if (!host.isTooltipVisible) return;
+  host.tooltipDismissed = true;
+  host.tooltipPinnedByKey = false;
+  host.hoveringTooltip = false;
+  if (announce && host.isConnected) {
+    host.enqueueAnnouncement('status', host.message('sliderTooltipDismissed'));
+  }
+}
+
+/** Executes toggleTooltipByKey for the slider. */
+export function toggleTooltipByKey(host: SliderHost): void {
+  if (host.effectiveTooltipMode === 'never') return;
+  if (host.isTooltipVisible) {
+    host.dismissTooltip(true);
+  } else {
+    host.tooltipDismissed = false;
+    host.tooltipPinnedByKey = true;
+  }
+}
+
+/** Executes syncReducedMotionPreference for the slider. */
+export function syncReducedMotionPreference(host: SliderHost): void {
+  try {
+    const mq = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    host.reducedMotion = Boolean(mq?.matches);
+    if (mq && mq !== host.reducedMotionMq) {
+      host.reducedMotionMq?.removeEventListener?.(
+        'change',
+        host.onReducedMotionChange,
+      );
+      host.reducedMotionMq = mq;
+      mq.addEventListener?.('change', host.onReducedMotionChange);
+    }
+  } catch {
+    host.reducedMotion = false;
+  }
+}
+
+/** Executes syncForcedColorsPreference for the slider. */
+export function syncForcedColorsPreference(host: SliderHost): void {
+  try {
+    const mq = globalThis.matchMedia?.('(forced-colors: active)');
+    host.forcedColorsMedia = Boolean(mq?.matches);
+    if (mq && mq !== host.forcedColorsMq) {
+      host.forcedColorsMq?.removeEventListener?.(
+        'change',
+        host.onForcedColorsChange,
+      );
+      host.forcedColorsMq = mq;
+      mq.addEventListener?.('change', host.onForcedColorsChange);
+    }
+  } catch {
+    host.forcedColorsMedia = false;
+  }
+}
+
+/** Executes teardownMediaQueryListeners for the slider. */
+export function closeMediaQueryListeners(host: SliderHost): void {
+  host.reducedMotionMq?.removeEventListener?.(
+    'change',
+    host.onReducedMotionChange,
+  );
+  host.reducedMotionMq = null;
+  host.forcedColorsMq?.removeEventListener?.(
+    'change',
+    host.onForcedColorsChange,
+  );
+  host.forcedColorsMq = null;
+}
+
+/** Executes togglePause for the slider. */
+export function togglePause(host: SliderHost): boolean {
+  if (host.isInteractionLocked) return host.speedPaused;
+  if (host.speedPaused) {
+    host.speedPaused = false;
+    const target = host.lastNonZeroSpeed > 0 ? host.lastNonZeroSpeed : 1;
+    if (host.internalRaw <= 0) {
+      host.applyRawChange(target, {
+        programmatic: false,
+        source: 'user',
+        cause: 'button',
+        emitInput: true,
+        emitChange: true,
+      });
+    } else {
+      host.dispatchSpeedChange();
+    }
+  } else {
+    if (host.internalRaw > 0) {
+      host.lastNonZeroSpeed = host.internalRaw;
+    }
+    host.speedPaused = true;
+    if (host.effectiveSpeedConfig.allowPause && host.bounds.min <= 0) {
+      host.applyRawChange(0, {
+        programmatic: false,
+        source: 'user',
+        cause: 'button',
+        emitInput: true,
+        emitChange: true,
+      });
+    } else {
+      host.dispatchSpeedChange();
+    }
+  }
+  return host.speedPaused;
+}
+
+/** Executes resetSpeed for the slider. */
+export function applyResetSpeed(host: SliderHost): boolean {
+  host.speedPaused = false;
+  const def = host.effectiveSpeedConfig.defaultSpeed;
+  const moved = host.applyRawChange(def, {
+    programmatic: false,
+    source: 'reset',
+    cause: 'reset',
+    emitInput: true,
+    emitChange: true,
+  });
+  if (!moved) {
+    host.dispatchSpeedChange();
+  }
+  return moved;
+}
+
+/** Executes dispatchSpeedChange for the slider. */
+export function emitSpeedChange(host: SliderHost): void {
+  const cfg = host.effectiveSpeedConfig;
+  const currentSpeed = host.speedPaused ? 0 : host.internalRaw;
+  const preset = cfg.presets.find(
+    (p) => Math.abs(p.value - currentSpeed) < 1e-6,
+  );
+  const label =
+    preset?.label ??
+    formatSpeedValue(currentSpeed, host.message('sliderSpeedPaused'));
+  host.dispatchEvent(
+    new CustomEvent<WarSliderSpeedDetail>('war-slider-speed-change', {
+      detail: {
+        speed: currentSpeed,
+        paused: host.speedPaused || currentSpeed <= 0,
+        label,
+        reducedMotion:
+          host.motion === 'reduce' ||
+          (host.motion !== 'full' &&
+            cfg.respectReducedMotion &&
+            host.reducedMotion),
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Handles onReducedMotionChange event on the slider host. */
+export function handleReducedMotionChange(host: SliderHost, e: MediaQueryListEvent): void {
+  host.reducedMotion = e.matches;
+}
+
+/** Handles onForcedColorsChange event on the slider host. */
+export function handleForcedColorsChange(host: SliderHost, e: MediaQueryListEvent): void {
+  host.forcedColorsMedia = e.matches;
+}

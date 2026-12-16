@@ -1,0 +1,177 @@
+import { buildSliderTextAlternative, groupAnnouncementMessages, type WarSliderAnnounceLevel, type WarSliderAnnouncementCategory } from './slider-model.js';
+import type { WarSliderAnnounceDetail } from './slider-feature-event-types.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Computes the effectiveAnnounceLevel value for the slider. */
+export function getEffectiveAnnounceLevel(host: SliderHost): WarSliderAnnounceLevel {
+  if (
+    host.announceLevel === 'off' ||
+    host.announceLevel === 'minimal' ||
+    host.announceLevel === 'normal' ||
+    host.announceLevel === 'verbose'
+  ) {
+    return host.announceLevel;
+  }
+  return 'normal';
+}
+
+/** Executes clearAnnouncementTimers for the slider. */
+export function handleClearAnnouncementTimers(host: SliderHost): void {
+  if (host.announceBurstTimer !== null) {
+    host.clearScheduledTimeout(host.announceBurstTimer);
+    host.announceBurstTimer = null;
+  }
+  host.announceQueue = [];
+}
+
+/** Executes announceValueChangeIfEnabled for the slider. */
+export function emitValueChangeAnnouncement(host: SliderHost): void {
+  const level = host.effectiveAnnounceLevel;
+  if (level === 'off') return;
+  if (level === 'verbose') {
+    host.enqueueAnnouncement('value', host.describe());
+    return;
+  }
+  if (host.announceChange) {
+    host.enqueueAnnouncement('value', host.getFormattedValue(true));
+  }
+}
+
+/** Executes enqueueAnnouncement for the slider. */
+export function handleEnqueueAnnouncement(host: SliderHost, category: WarSliderAnnouncementCategory, text: string,): void {
+  const clean = text.trim();
+  if (!clean) return;
+  const level = host.effectiveAnnounceLevel;
+  if (level === 'off') return;
+  if (level === 'minimal' && category === 'status') return;
+  if (level === 'minimal' && category === 'value' && !host.announceChange) {
+    return;
+  }
+  if (!host.isConnected) return;
+
+  host.announceQueue.push({ category, text: clean });
+  if (host.announceBurstTimer !== null) {
+    host.clearScheduledTimeout(host.announceBurstTimer);
+  }
+  host.announceBurstTimer = host.scheduleTimeout(() => {
+    host.flushAnnouncementBurst();
+  }, 100);
+}
+
+/** Executes flushAnnouncementBurst for the slider. */
+export function emitAnnouncementBurst(host: SliderHost): void {
+  host.announceBurstTimer = null;
+  const queue = host.announceQueue;
+  host.announceQueue = [];
+  if (queue.length === 0) return;
+
+  const grouped = groupAnnouncementMessages(queue);
+  if (!grouped) return;
+
+  host.live.announce(grouped);
+  host.dispatchEvent(
+    new CustomEvent<WarSliderAnnounceDetail>('war-slider-announce', {
+      detail: {
+        message: grouped,
+        level: host.effectiveAnnounceLevel,
+        grouped: queue.length > 1,
+        count: queue.length,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Executes announce for the slider. */
+export function emitAnnouncement(host: SliderHost, message?: string): string {
+  if (host.effectiveAnnounceLevel === 'off') return '';
+  const text =
+    typeof message === 'string' && message.trim().length > 0
+      ? message.trim()
+      : host.effectiveAnnounceLevel === 'verbose'
+        ? host.describe()
+        : host.getFormattedValue(true);
+  if (!text) return '';
+  host.enqueueAnnouncement('custom', text);
+  return text;
+}
+
+/** Executes resolveExternalAriaText for the slider. */
+export function resolveExternalAriaText(host: SliderHost, ids: string | null | undefined): string {
+  if (!ids) return '';
+  const root = host.getRootNode();
+  const scope: Document | ShadowRoot | null =
+    root instanceof ShadowRoot || root instanceof Document
+      ? root
+      : host.ownerDocument;
+  if (!scope) return '';
+  const parts: string[] = [];
+  for (const rawId of ids.trim().split(/\s+/)) {
+    if (!rawId) continue;
+    const el = scope.getElementById(rawId);
+    const txt = el?.textContent?.trim();
+    if (txt) parts.push(txt);
+  }
+  return parts.join(' ');
+}
+
+/** Executes getAccessibleName for the slider. */
+export function getAccessibleName(host: SliderHost): string {
+  if (host.ariaLabel?.trim()) return host.ariaLabel.trim();
+  const externalLabel = host.resolveExternalAriaText(host.ariaLabelledby);
+  if (externalLabel) return externalLabel;
+  if (host.slottedLabelText) return host.slottedLabelText;
+  if (host.label?.trim()) return host.label.trim();
+  if (host.slottedHeaderText) return host.slottedHeaderText;
+  const titleAttr = host.getAttribute('title')?.trim();
+  if (titleAttr) return titleAttr;
+  return host.message('sliderField');
+}
+
+/** Executes describe for the slider. */
+export function formatDescription(host: SliderHost): string {
+  const { min, max } = host.bounds;
+  const name = host.getAccessibleName();
+  const valueText = host.isNeutralUntouched
+    ? host.message('sliderRatingUnselected')
+    : host.getFormattedValue(true);
+  const minText = host.formatRawValue(min, true);
+  const maxText = host.formatRawValue(max, true);
+  const summary = host.message('sliderDescriptionSummary', {
+    name,
+    value: valueText,
+    min: minText,
+    max: maxText,
+  });
+  const tooltipText =
+    host.effectiveTooltipMode !== 'never' ? host.getTooltipText() : '';
+  const extraNotes: string[] = [];
+  if (host.activeZone?.label) {
+    extraNotes.push(
+      host.message('sliderZoneEntered', { zone: host.activeZone.label }),
+    );
+  }
+  const externalDesc = host.resolveExternalAriaText(host.ariaDescribedby);
+  if (externalDesc) extraNotes.push(externalDesc);
+
+  return buildSliderTextAlternative({
+    summary,
+    marks: host.normalizedMarks,
+    formatMarkValue: (raw) => host.formatRawValue(raw, false),
+    marksTemplate: (marks) =>
+      host.message('sliderDescriptionMarks', { marks }),
+    moreMarksTemplate: (marks, count) =>
+      host.message('sliderDescriptionMoreMarks', { marks, count }),
+    noMarksLabel: host.message('sliderDescriptionNoMarks'),
+    tooltipText,
+    tooltipTemplate: (tooltip) =>
+      host.message('sliderDescriptionTooltip', { tooltip }),
+    extraNotes,
+  });
+}
+
+/** Executes getAccessibleDescription for the slider. */
+export function getAccessibleDescription(host: SliderHost): string {
+  return host.describe();
+}

@@ -1,0 +1,75 @@
+import { html, nothing, render } from 'lit';
+import type { SliderHost } from './slider-host.js';
+
+import type { ThumbAndOverlaysResult } from './slider-render-thumb.js';
+
+/** Renders the before/after image comparison stage for compareImages mode. */
+export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysResult) {
+  const {
+    compareCfg, compareBeforeAlt, compareAfterAlt,
+    compareBeforeLabel, compareAfterLabel, thumbElementNode,
+  } = overlays;
+  return html`<div class="track-column">
+        <div
+          class="compare-stage"
+          part="compare"
+          @pointerenter=${() => {
+            host.hovering = true;
+          }}
+          @pointerleave=${() => {
+            host.hovering = false;
+          }}
+          @pointerdown=${(e: PointerEvent) => host.onTrackPointerDown(e)}
+          @pointermove=${(e: PointerEvent) => host.onTrackPointerMove(e)}
+          @pointerup=${(e: PointerEvent) => host.onTrackPointerUp(e)}
+          @lostpointercapture=${(e: PointerEvent) =>
+            host.onTrackLostPointerCapture(e)}
+          @pointercancel=${() => {
+            host.cancelDrag();
+            host.cancelHold(true);
+          }}
+        >
+          <div class="compare-layer" part="compare-before">
+            <slot name="before">
+              ${compareCfg.beforeSrc
+                ? html`<img
+                    src=${compareCfg.beforeSrc}
+                    alt=${compareBeforeAlt}
+                  />`
+                : nothing}
+            </slot>
+          </div>
+          <div
+            class="compare-layer"
+            part="compare-after"
+          >
+            <slot name="after">
+              ${compareCfg.afterSrc
+                ? html`<img
+                    src=${compareCfg.afterSrc}
+                    alt=${compareAfterAlt}
+                  />`
+                : nothing}
+            </slot>
+          </div>
+          <span
+            class="compare-label"
+            part="compare-before-label"
+            data-side="before"
+            >${compareBeforeLabel}</span
+          >
+          <span
+            class="compare-label"
+            part="compare-after-label"
+            data-side="after"
+            >${compareAfterLabel}</span
+          >
+          <div
+            class="compare-divider"
+            part="compare-divider"
+          >
+            ${thumbElementNode}
+          </div>
+        </div>
+      </div>`;
+}

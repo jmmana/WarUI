@@ -1,0 +1,155 @@
+import type { WarSliderPopoverDetail, WarSliderFocusDetail } from './slider-event-types.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes openPopover for the slider. */
+export function openPopover(host: SliderHost): void {
+  if (!host.floating || host.disabled || host.popoverOpen) return;
+  host.popoverOpen = true;
+  host.dispatchEvent(
+    new CustomEvent<WarSliderPopoverDetail>('war-slider-popover-open', {
+      detail: {
+        open: true,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  void host.updateComplete.then(() => {
+    const thumb = host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+    thumb?.focus();
+  });
+}
+
+/** Executes closePopover for the slider. */
+export function closePopover(host: SliderHost, restoreFocus = true): void {
+  if (!host.popoverOpen) return;
+  host.popoverOpen = false;
+  host.dispatchEvent(
+    new CustomEvent<WarSliderPopoverDetail>('war-slider-popover-close', {
+      detail: {
+        open: false,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  if (restoreFocus) {
+    void host.updateComplete.then(() => {
+      const trigger =
+        host.shadowRoot?.querySelector<HTMLButtonElement>('.popover-trigger');
+      trigger?.focus();
+    });
+  }
+}
+
+/** Executes togglePopoverPanel for the slider. */
+export function togglePopoverPanel(host: SliderHost): void {
+  if (host.popoverOpen) {
+    host.closePopover(true);
+  } else {
+    host.openPopover();
+  }
+}
+
+/** Executes onPopoverApply for the slider. */
+export function handlePopoverApply(host: SliderHost): void {
+  host.dispatchEvent(
+    new CustomEvent<WarSliderPopoverDetail>('war-slider-popover-apply', {
+      detail: {
+        open: false,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  host.closePopover(true);
+}
+
+/** Executes onPopoverKeyDown for the slider. */
+export function handlePopoverKeyDown(host: SliderHost, event: KeyboardEvent): void {
+  if (event.key === 'Escape' && host.popoverOpen) {
+    event.preventDefault();
+    event.stopPropagation();
+    host.closePopover(true);
+  }
+}
+
+/** Handles onDocumentPointerDown event on the slider host. */
+export function handleDocumentPointerDown(host: SliderHost, event: PointerEvent): void {
+  if (!host.popoverOpen) return;
+  const path = event.composedPath();
+  if (
+    !path.includes(host) &&
+    (!host.portalHostEl || !path.includes(host.portalHostEl))
+  ) {
+    host.closePopover(false);
+  }
+}
+
+/** Executes bindPopoverOutside for the slider. */
+export function syncBindPopoverOutside(host: SliderHost): void {
+  if (host.popoverOutsideBound) return;
+  const doc = host.ownerDocument;
+  if (!doc) return;
+  doc.addEventListener('pointerdown', host.onDocumentPointerDown, true);
+  host.popoverOutsideBound = true;
+}
+
+/** Executes unbindPopoverOutside for the slider. */
+export function closePopoverOutside(host: SliderHost): void {
+  if (!host.popoverOutsideBound) return;
+  const doc = host.ownerDocument;
+  doc?.removeEventListener('pointerdown', host.onDocumentPointerDown, true);
+  host.popoverOutsideBound = false;
+}
+
+/** Executes onThumbFocus for the slider. */
+export function handleThumbFocus(host: SliderHost): void {
+  host.focused = true;
+  host.tooltipDismissed = false;
+  const thumb = host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+  let fv = false;
+  try {
+    fv = Boolean(thumb?.matches(':focus-visible'));
+  } catch {
+    fv = true;
+  }
+  host.focusVisible = fv;
+  host.syncHostAttrs();
+  host.dispatchEvent(
+    new CustomEvent<WarSliderFocusDetail>('war-slider-focus', {
+      detail: { value: host.getValue(), rawValue: host.internalRaw },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Executes onThumbBlur for the slider. */
+export function handleThumbBlur(host: SliderHost): void {
+  host.focused = false;
+  host.focusVisible = false;
+  host.tooltipDismissed = false;
+  host.tooltipPinnedByKey = false;
+  host.activeStepMode = 'normal';
+  host.flushPendingKeyRelease();
+  host.finishKeyRepeat();
+  if (host.holding && host.holdSource === 'keyboard') {
+    host.cancelHold(true);
+  }
+  host.markTouched();
+  host.syncHostAttrs();
+  host.dispatchEvent(
+    new CustomEvent<WarSliderFocusDetail>('war-slider-blur', {
+      detail: { value: host.getValue(), rawValue: host.internalRaw },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}

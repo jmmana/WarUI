@@ -1,0 +1,243 @@
+import { formatRemainingDuration, type WarSliderScheduleRule, type WarSliderScheduleState } from './slider-model.js';
+import type { WarSliderScheduleDetail } from './slider-feature-event-types.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes resolveScheduleRule for the slider. */
+export function resolveScheduleRule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number,): WarSliderScheduleRule | null {
+  if (ruleOrIndex && typeof ruleOrIndex === 'object') {
+    return ruleOrIndex;
+  }
+  if (Array.isArray(host.schedule)) {
+    const idx = typeof ruleOrIndex === 'number' ? ruleOrIndex : 0;
+    return (host.schedule[idx] as WarSliderScheduleRule | undefined) ?? null;
+  }
+  if (host.schedule && typeof host.schedule === 'object') {
+    return host.schedule as WarSliderScheduleRule;
+  }
+  return null;
+}
+
+/** Executes maybeAutoStartSchedule for the slider. */
+export function handleAutoStartSchedule(host: SliderHost): void {
+  if (host.scheduleAutoStarted || !host.schedule) return;
+  if (
+    !Array.isArray(host.schedule) &&
+    typeof host.schedule === 'object' &&
+    (host.schedule as WarSliderScheduleRule).autoStart
+  ) {
+    host.scheduleAutoStarted = true;
+    host.startSchedule(host.schedule as WarSliderScheduleRule);
+  }
+}
+
+/** Executes startSchedule for the slider. */
+export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number): boolean {
+  const rule = host.resolveScheduleRule(ruleOrIndex);
+  if (!rule) return false;
+  let durationMs =
+    typeof rule.durationMs === 'number' && Number.isFinite(rule.durationMs)
+      ? Math.max(0, rule.durationMs)
+      : 0;
+  if (durationMs <= 0 && rule.endAt !== undefined) {
+    const endMs =
+      rule.endAt instanceof Date
+        ? rule.endAt.getTime()
+        : typeof rule.endAt === 'number'
+          ? rule.endAt
+          : Date.parse(String(rule.endAt));
+    const startMs =
+      rule.startAt !== undefined
+        ? rule.startAt instanceof Date
+          ? rule.startAt.getTime()
+          : typeof rule.startAt === 'number'
+            ? rule.startAt
+            : Date.parse(String(rule.startAt))
+        : host.now();
+    if (Number.isFinite(endMs) && Number.isFinite(startMs)) {
+      durationMs = Math.max(0, endMs - startMs);
+    }
+  }
+  if (durationMs <= 0) return false;
+
+  host.clearScheduleTimers();
+  host.activeScheduleRule = rule;
+  host.scheduleReturnExternal =
+    rule.returnTo !== undefined ? rule.returnTo : host.getValue();
+  host.scheduleLabel = rule.label ?? '';
+  host.scheduleTotalMs = durationMs;
+  host.scheduleRemainingMs = durationMs;
+  host.scheduleEndsAt = host.now() + durationMs;
+  host.scheduleActive = true;
+
+  if (rule.value !== undefined) {
+    const parsed = host.parseExternalInput(rule.value);
+    if (parsed !== null) {
+      host.applyRawChange(parsed.raw, {
+        programmatic: true,
+        source: 'programmatic',
+        cause: 'programmatic',
+        emitInput: true,
+        emitChange: true,
+      });
+    }
+  }
+
+  host.scheduleInterval = host.scheduleIntervalTimer(() => {
+    const rem = Math.max(0, host.scheduleEndsAt - host.now());
+    host.scheduleRemainingMs = rem;
+    if (rem <= 0) {
+      host.completeSchedule();
+    }
+  }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
+
+  host.scheduleTimer = host.scheduleTimeout(() => {
+    host.completeSchedule();
+  }, durationMs);
+
+  host.dispatchEvent(
+    new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-start', {
+      detail: {
+        active: true,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+        returnTo: host.scheduleReturnExternal,
+        remainingMs: host.scheduleRemainingMs,
+        label: host.scheduleLabel,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  if (host.isConnected) {
+    host.enqueueAnnouncement(
+      'status',
+      host.message('sliderScheduleActive', {
+        remaining: formatRemainingDuration(host.scheduleRemainingMs),
+      }),
+    );
+  }
+  return true;
+}
+
+/** Executes completeSchedule for the slider. */
+export function handleCompleteSchedule(host: SliderHost): void {
+  if (!host.scheduleActive) return;
+  host.clearScheduleTimers();
+  const returnVal = host.scheduleReturnExternal;
+  const label = host.scheduleLabel;
+  host.scheduleActive = false;
+  host.scheduleRemainingMs = 0;
+
+  if (returnVal !== null && returnVal !== undefined) {
+    const parsed = host.parseExternalInput(returnVal);
+    if (parsed !== null) {
+      host.applyRawChange(parsed.raw, {
+        programmatic: true,
+        source: 'programmatic',
+        cause: 'programmatic',
+        emitInput: true,
+        emitChange: true,
+      });
+    }
+  }
+  host.dispatchEvent(
+    new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-end', {
+      detail: {
+        active: false,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+        returnTo: returnVal,
+        remainingMs: 0,
+        label,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  if (host.isConnected) {
+    host.enqueueAnnouncement(
+      'status',
+      host.message('sliderScheduleEnded', {
+        value: host.getFormattedValue(true),
+      }),
+    );
+  }
+}
+
+/** Executes cancelSchedule for the slider. */
+export function handleCancelSchedule(host: SliderHost, revert = true): boolean {
+  if (!host.scheduleActive) return false;
+  host.clearScheduleTimers();
+  const returnVal = host.scheduleReturnExternal;
+  const label = host.scheduleLabel;
+  host.scheduleActive = false;
+  host.scheduleRemainingMs = 0;
+  if (revert && returnVal !== null && returnVal !== undefined) {
+    const parsed = host.parseExternalInput(returnVal);
+    if (parsed !== null) {
+      host.applyRawChange(parsed.raw, {
+        programmatic: true,
+        source: 'programmatic',
+        cause: 'programmatic',
+        emitInput: true,
+        emitChange: true,
+      });
+    }
+  }
+  host.dispatchEvent(
+    new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-cancel', {
+      detail: {
+        active: false,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+        returnTo: returnVal,
+        remainingMs: 0,
+        label,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  return true;
+}
+
+/** Executes restartSchedule for the slider. */
+export function handleRestartSchedule(host: SliderHost): boolean {
+  const rule = host.activeScheduleRule ?? host.resolveScheduleRule(0);
+  if (!rule) return false;
+  const prevReturn = host.scheduleActive
+    ? host.scheduleReturnExternal
+    : rule.returnTo;
+  const nextRule: WarSliderScheduleRule = {
+    ...rule,
+    returnTo: prevReturn ?? undefined,
+  };
+  return host.startSchedule(nextRule);
+}
+
+/** Executes getScheduleState for the slider. */
+export function getScheduleState(host: SliderHost): WarSliderScheduleState {
+  const remaining = host.scheduleActive
+    ? Math.max(0, host.scheduleEndsAt - host.now())
+    : 0;
+  return {
+    active: host.scheduleActive,
+    remainingMs: remaining,
+    totalMs: host.scheduleTotalMs,
+    returnTo: host.scheduleReturnExternal,
+    label: host.scheduleLabel,
+    timeZone: host.activeScheduleRule?.timeZone ?? host.timeZone ?? '',
+  };
+}
+
+/** Executes clearScheduleTimers for the slider. */
+export function handleClearScheduleTimers(host: SliderHost): void {
+  if (host.scheduleTimer !== null) {
+    host.clearScheduledTimeout(host.scheduleTimer);
+    host.scheduleTimer = null;
+  }
+  if (host.scheduleInterval !== null) {
+    host.clearScheduledInterval(host.scheduleInterval);
+    host.scheduleInterval = null;
+  }
+}

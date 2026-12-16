@@ -1,0 +1,192 @@
+import { parseTypedValue, snapAndClamp } from './slider-model.js';
+import { type ValueKind, formatTimeString } from './slider-constants.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes parseExternalInput for the slider. */
+export function parseExternalInput(host: SliderHost, input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null {
+  const stops = host.normalizedStops;
+  if (stops.length > 0) {
+    if (input === null || input === undefined || input === '') return null;
+    const byKey = stops.findIndex(
+      (s) => s.key === input || String(s.key) === String(input),
+    );
+    if (byKey !== -1) return { raw: byKey, kind: 'stop' };
+    const byLabel = stops.findIndex((s) => s.label === String(input));
+    if (byLabel !== -1) return { raw: byLabel, kind: 'stop' };
+    const asNum = Number(input);
+    if (Number.isFinite(asNum)) return { raw: asNum, kind: 'stop' };
+    return null;
+  }
+
+  const parsed = parseTypedValue(input, host.effectiveType);
+  if (parsed === null) return null;
+
+  let kind: ValueKind = 'number';
+  if (host.effectiveType === 'date') {
+    if (input instanceof Date) kind = 'date-object';
+    else if (typeof input === 'string' && !/^-?\d+(\.\d+)?$/.test(input.trim()))
+      kind = 'date-iso';
+  } else if (host.effectiveType === 'time') {
+    if (typeof input === 'string' && input.includes(':'))
+      kind = 'time-string';
+  }
+  return { raw: parsed, kind };
+}
+
+/** Executes toExternalValue for the slider. */
+export function formatExternalValue(host: SliderHost, raw: number): number | string | Date {
+  const stops = host.normalizedStops;
+  if (stops.length > 0) {
+    const idx = Math.min(stops.length - 1, Math.max(0, Math.round(raw)));
+    return stops[idx]?.key ?? idx;
+  }
+  if (host.effectiveType === 'date') {
+    if (host.valueKind === 'date-object') return new Date(raw);
+    if (host.valueKind === 'date-iso') {
+      return new Date(raw).toISOString().slice(0, 10);
+    }
+  }
+  if (host.effectiveType === 'time' && host.valueKind === 'time-string') {
+    return formatTimeString(raw);
+  }
+  return raw;
+}
+
+/** Executes resolveDefaultRaw for the slider. */
+export function resolveDefaultRaw(host: SliderHost): number {
+  const { min, max } = host.bounds;
+  const step = host.effectiveStep;
+  const precision = host.effectivePrecision;
+  const parsed = host.parseExternalInput(host.defaultValue);
+  if (parsed !== null) {
+    return snapAndClamp(parsed.raw, min, max, step, precision).value;
+  }
+  if (host.zoom) {
+    const z = min <= 100 && max >= 100 ? 100 : min;
+    return snapAndClamp(z, min, max, step, precision).value;
+  }
+  if (host.speed) {
+    const def = host.effectiveSpeedConfig.defaultSpeed;
+    return snapAndClamp(def, min, max, step, precision).value;
+  }
+  if (host.neutralStart) {
+    return snapAndClamp((min + max) / 2, min, max, step, precision).value;
+  }
+  return snapAndClamp(min, min, max, step, precision).value;
+}
+
+/** Executes getValue for the slider. */
+export function getValue(host: SliderHost): number | string | Date {
+  return host.toExternalValue(host.internalRaw);
+}
+
+/** Executes getRawValue for the slider. */
+export function getRawValue(host: SliderHost): number {
+  return host.internalRaw;
+}
+
+/** Executes getDefaultValue for the slider. */
+export function getDefaultValue(host: SliderHost): number | string | Date {
+  return host.toExternalValue(host.resolveDefaultRaw());
+}
+
+/** Executes setValue for the slider. */
+export function setValue(host: SliderHost, next: number | string | Date, options?: { silent?: boolean },): boolean {
+  const parsed = host.parseExternalInput(next);
+  if (parsed === null) return false;
+  host.valueKind = parsed.kind;
+  return host.applyRawChange(parsed.raw, {
+    programmatic: true,
+    source: 'programmatic',
+    cause: 'programmatic',
+    emitInput: !options?.silent,
+    emitChange: !options?.silent,
+  });
+}
+
+/** Executes stepUp for the slider. */
+export function applyStepUp(host: SliderHost, steps = 1): boolean {
+  if (!Number.isFinite(steps) || steps === 0) return false;
+  return host.applyRawChange(
+    host.internalRaw + steps * host.effectiveStep,
+    {
+      programmatic: true,
+      source: 'programmatic',
+      cause: 'programmatic',
+      emitInput: true,
+      emitChange: true,
+    },
+  );
+}
+
+/** Executes stepDown for the slider. */
+export function applyStepDown(host: SliderHost, steps = 1): boolean {
+  if (!Number.isFinite(steps) || steps === 0) return false;
+  return host.applyRawChange(
+    host.internalRaw - steps * host.effectiveStep,
+    {
+      programmatic: true,
+      source: 'programmatic',
+      cause: 'programmatic',
+      emitInput: true,
+      emitChange: true,
+    },
+  );
+}
+
+/** Executes reset for the slider. */
+export function applyReset(host: SliderHost): boolean {
+  const defaultRaw = host.resolveDefaultRaw();
+  const prevExternal = host.getValue();
+  const prevRaw = host.internalRaw;
+  const changed = defaultRaw !== host.internalRaw;
+  host.cancelDebounce();
+  host.isDirty = false;
+  host.isTouched = false;
+  host.hasExplicitValue = false;
+  host.validationShown = false;
+  host.validationErrorList = [];
+  host.validationWarningList = [];
+  host.warningConfirmed = false;
+  host.submitStatus = 'idle';
+  host.submitMessage = '';
+  host.linkMessage = '';
+  host.clearPersistedValue();
+
+  if (!host.controlled) {
+    host.internalRaw = defaultRaw;
+    host.value =
+      host.defaultValue !== null &&
+      host.defaultValue !== undefined &&
+      host.defaultValue !== ''
+        ? host.toExternalValue(defaultRaw)
+        : null;
+    host.syncFormValue();
+    host.syncValidity();
+    host.syncHostAttrs();
+    host.syncToLinked();
+    host.requestUpdate();
+  }
+
+  if (changed) {
+    const nextExternal = host.toExternalValue(defaultRaw);
+    host.recordInteraction('reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
+    host.dispatchSliderEvent('war-slider-change', {
+      value: nextExternal,
+      rawValue: defaultRaw,
+      previousValue: prevExternal,
+      programmatic: true,
+      source: 'reset',
+      cause: 'reset',
+    });
+    if (host.isConnected) {
+      host.enqueueAnnouncement(
+        'status',
+        host.message('sliderReset', { value: host.getFormattedValue(true) }),
+      );
+    }
+  } else {
+    host.syncHostAttrs();
+  }
+  return changed;
+}

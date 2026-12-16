@@ -1,0 +1,264 @@
+import { html, nothing, render } from 'lit';
+import { scaledValueToPercent } from './slider-model.js';
+import type { SliderHost } from './slider-host.js';
+
+import type { CoreRenderContext } from './slider-render-context.js';
+import type { AdornmentsResult } from './slider-render-adornments.js';
+import type { ThumbAndOverlaysResult } from './slider-render-thumb.js';
+import { renderCompareStage } from './slider-render-compare.js';
+
+/** Renders the linear track, rail, fill, buffered ranges, zones, chapters, marks, and markers. */
+export function renderTrackSection(
+  host: SliderHost,
+  core: CoreRenderContext,
+  adornments: AdornmentsResult,
+  overlays: ThumbAndOverlaysResult,
+) {
+  const {
+    min, max, scale, orientation, reversed, marks, zones, markers,
+    fillMode, gradientAttr, trackMedia, showCheckerboard,
+  } = core;
+  const { histogramNode, previewNode, ticksNode, zoneLabelsNode, endLabelsNode } = adornments;
+  const { bufferedRanges, chapters, showPendingMarker, isCompare, thumbElementNode } = overlays;
+  const bufferedStyles: Record<string, string>[] = [];
+  const zoneStyles: Record<string, string>[] = [];
+  const chapterLefts: string[] = [];
+  const markStyles: Record<string, string>[] = [];
+  const markerStyles: Record<string, string>[] = [];
+  const railMediaImage =
+    trackMedia.kind === 'url' ? `url("${trackMedia.url}")` : '';
+  const trackNode = isCompare ? renderCompareStage(host, overlays) : html`
+    <div class="track-column">
+      ${histogramNode}
+      ${previewNode}
+      ${host.tickPosition === 'above' ? ticksNode : nothing}
+      <div
+        class="track"
+        part="track"
+        data-testid=${host.tid('track')}
+        @pointerenter=${() => {
+          host.hovering = true;
+        }}
+        @pointerleave=${() => {
+          host.hovering = false;
+          host.scrubHoverRaw = null;
+        }}
+        @pointerdown=${(e: PointerEvent) => host.onTrackPointerDown(e)}
+        @pointermove=${(e: PointerEvent) => host.onTrackPointerMove(e)}
+        @pointerup=${(e: PointerEvent) => host.onTrackPointerUp(e)}
+        @lostpointercapture=${(e: PointerEvent) =>
+          host.onTrackLostPointerCapture(e)}
+        @pointercancel=${() => {
+          host.cancelDrag();
+          host.cancelHold(true);
+        }}
+      >
+        <div
+          class="rail"
+          part="rail"
+          ?data-checkerboard=${showCheckerboard}
+        >
+          ${trackMedia.kind !== 'none' && trackMedia.kind !== 'checkerboard'
+            ? html`<div
+                class="rail-media"
+                data-kind=${trackMedia.kind}
+                aria-hidden="true"
+              ></div>`
+            : nothing}
+          ${bufferedRanges.length > 0
+            ? html`<div class="buffered-ranges" part="buffered" aria-hidden="true">
+                ${bufferedRanges.map((b) => {
+                  const startPct = scaledValueToPercent(
+                    b.start,
+                    min,
+                    max,
+                    scale,
+                    host.scaleExponent,
+                    host.scaleFn,
+                  );
+                  const endPct = scaledValueToPercent(
+                    b.end,
+                    min,
+                    max,
+                    scale,
+                    host.scaleExponent,
+                    host.scaleFn,
+                  );
+                  const spanPct = Math.max(0, endPct - startPct);
+                  const bStyleMap: Record<string, string> =
+                    orientation === 'vertical'
+                      ? reversed
+                        ? { top: `${startPct}%`, height: `${spanPct}%` }
+                        : { bottom: `${startPct}%`, height: `${spanPct}%` }
+                      : reversed
+                        ? { right: `${startPct}%`, width: `${spanPct}%` }
+                        : { left: `${startPct}%`, width: `${spanPct}%` };
+                  bufferedStyles.push(bStyleMap);
+                  return html`<span
+                    class="buffered-range"
+                    part="buffered-range"
+                  ></span>`;
+                })}
+              </div>`
+            : nothing}
+          ${zones.length > 0
+            ? html`<div class="zones" part="zones" aria-hidden="true">
+                ${zones.map((z) => {
+                  const fromPct = scaledValueToPercent(
+                    z.from,
+                    min,
+                    max,
+                    scale,
+                    host.scaleExponent,
+                    host.scaleFn,
+                  );
+                  const toPct = scaledValueToPercent(
+                    z.to,
+                    min,
+                    max,
+                    scale,
+                    host.scaleExponent,
+                    host.scaleFn,
+                  );
+                  const spanPct = Math.max(0, toPct - fromPct);
+                  const zStyleMap: Record<string, string> =
+                    orientation === 'vertical'
+                      ? reversed
+                        ? { top: `${fromPct}%`, height: `${spanPct}%` }
+                        : { bottom: `${fromPct}%`, height: `${spanPct}%` }
+                      : reversed
+                        ? { right: `${fromPct}%`, width: `${spanPct}%` }
+                        : { left: `${fromPct}%`, width: `${spanPct}%` };
+                  zoneStyles.push(zStyleMap);
+                  return html`<span
+                    class="zone"
+                    part="zone"
+                    data-tone=${z.tone}
+                    title=${z.label}
+                  ></span>`;
+                })}
+              </div>`
+            : nothing}
+          ${fillMode !== 'none'
+            ? html`<div
+                class="fill"
+                part="fill"
+                data-testid=${host.tid('fill')}
+                data-gradient=${gradientAttr}
+              ></div>`
+            : nothing}
+        </div>
+        ${chapters.length > 0
+          ? html`<div class="chapters" part="chapters" aria-hidden="true">
+              ${chapters.map((ch) => {
+                const cPct = scaledValueToPercent(
+                  ch.time,
+                  min,
+                  max,
+                  scale,
+                  host.scaleExponent,
+                  host.scaleFn,
+                );
+                const pos = reversed ? 100 - cPct : cPct;
+                chapterLefts.push(`${pos}%`);
+                return html`<span
+                  class="chapter"
+                  part="chapter"
+                  title=${ch.label}
+                ></span>`;
+              })}
+            </div>`
+          : nothing}
+        ${marks.length > 0
+          ? html`<div class="marks" part="marks" aria-hidden="true">
+              ${marks.map((mark) => {
+                const mPct = scaledValueToPercent(
+                  mark.rawValue,
+                  min,
+                  max,
+                  scale,
+                  host.scaleExponent,
+                  host.scaleFn,
+                );
+                const markStyleMap: Record<string, string> =
+                  orientation === 'vertical'
+                    ? reversed
+                      ? { top: `${mPct}%`, transform: 'translate(-50%, -50%)' }
+                      : { bottom: `${mPct}%` }
+                    : reversed
+                      ? { left: `${100 - mPct}%` }
+                      : { left: `${mPct}%` };
+                markStyles.push(markStyleMap);
+                return html`<span
+                  class="mark"
+                  part="mark"
+                  title=${mark.label || host.formatRawValue(mark.rawValue, false)}
+                ></span>`;
+              })}
+            </div>`
+          : nothing}
+        ${markers.length > 0
+          ? html`<div class="markers" part="markers" aria-hidden="true">
+              ${markers.map((marker) => {
+                const mPct = scaledValueToPercent(
+                  marker.rawValue,
+                  min,
+                  max,
+                  scale,
+                  host.scaleExponent,
+                  host.scaleFn,
+                );
+                const markerStyleMap: Record<string, string> =
+                  orientation === 'vertical'
+                    ? reversed
+                      ? { top: `${mPct}%`, transform: 'translate(-50%, -50%)' }
+                      : { bottom: `${mPct}%` }
+                    : reversed
+                      ? { left: `${100 - mPct}%` }
+                      : { left: `${mPct}%` };
+                markerStyles.push(markerStyleMap);
+                return html`<span
+                  class="marker"
+                  part="marker"
+                  data-kind=${marker.kind}
+                  title=${marker.label || String(marker.rawValue)}
+                >
+                  <span class="marker-pin"></span>
+                  ${marker.label
+                    ? html`<span
+                        class="marker-label"
+                        part="marker-label"
+                        title=${marker.label}
+                        >${host.renderBidi(
+                          marker.label,
+                          host.formatVisualText(marker.label, {
+                            abbreviate: true,
+                          }),
+                        )}</span
+                      >`
+                    : nothing}
+                </span>`;
+              })}
+            </div>`
+          : nothing}
+        ${showPendingMarker
+          ? html`<span
+              class="pending-marker"
+              part="pending-marker"
+              aria-hidden="true"
+            ></span>`
+          : nothing}
+        ${thumbElementNode}
+      </div>
+      ${host.tickPosition !== 'above' ? ticksNode : nothing}
+      ${zoneLabelsNode}
+      ${endLabelsNode}
+    </div>
+  `;
+  return {
+    trackNode, bufferedStyles, zoneStyles, chapterLefts,
+    markStyles, markerStyles, railMediaImage,
+  };
+}
+
+export type TrackSectionResult = ReturnType<typeof renderTrackSection>;

@@ -1,0 +1,267 @@
+import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
+import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes setCustomValidity for the slider. */
+export function setCustomValidity(host: SliderHost, message: string): void {
+  host.customValidityMessage = message || '';
+  host.syncValidity();
+  host.syncHostAttrs();
+  host.requestUpdate();
+}
+
+/** Executes syncValidity for the slider. */
+export function syncValidity(host: SliderHost): void {
+  if (!host.internals) return;
+  if (host.disabled || host.readOnly) {
+    host.internals.setValidity({});
+    return;
+  }
+  const anchor = host.shadowRoot?.querySelector<HTMLElement>('.thumb') ?? undefined;
+  if (host.isValueMissing) {
+    host.internals.setValidity(
+      { valueMissing: true },
+      host.error.trim() || host.message('sliderRequired'),
+      anchor,
+    );
+    return;
+  }
+  const customMsg =
+    host.error.trim() ||
+    host.customValidityMessage.trim() ||
+    host.validationErrorList[0] ||
+    (host.invalid ? host.message('sliderInvalidInput') : '');
+  if (customMsg) {
+    host.internals.setValidity({ customError: true }, customMsg, anchor);
+    return;
+  }
+  host.internals.setValidity({});
+}
+
+/** Executes checkValidity for the slider. */
+export function isValidityValid(host: SliderHost): boolean {
+  host.syncValidity();
+  const valid =
+    !host.invalid &&
+    host.activeErrorMessages.length === 0 &&
+    (host.internals ? host.internals.checkValidity() : true);
+  if (!valid) {
+    host.dispatchInvalidEvent();
+  }
+  return valid;
+}
+
+/** Executes reportValidity for the slider. */
+export function handleReportValidity(host: SliderHost): boolean {
+  host.validationShown = true;
+  host.syncValidity();
+  host.syncHostAttrs();
+  host.requestUpdate();
+  const valid = host.checkValidity();
+  if (!valid && host.isConnected) {
+    const msg = host.activeErrorMessages[0] || host.message('sliderInvalidInput');
+    host.enqueueAnnouncement('error', msg);
+    host.internals?.reportValidity?.();
+  }
+  return valid;
+}
+
+/** Executes validate for the slider. */
+export async function computeValidation(host: SliderHost, options?: { show?: boolean; silent?: boolean }): Promise<boolean> {
+  const token = ++host.validationToken;
+  const show = options?.show ?? true;
+  const silent = options?.silent ?? false;
+  if (show) {
+    host.validationShown = true;
+  }
+
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const validators = host.validators ?? [];
+
+  if (validators.length > 0) {
+    host.validating = true;
+    host.requestUpdate();
+  }
+
+  const currentExternal = host.getValue();
+  const currentRaw = host.internalRaw;
+
+  try {
+    const results = await Promise.all(
+      validators.map(async (fn) => {
+        try {
+          return await fn(currentExternal, currentRaw, host);
+        } catch (err) {
+          const msg =
+            err instanceof Error && err.message
+              ? err.message
+              : host.message('sliderInvalidInput');
+          return { valid: false, message: msg, severity: 'error' as const };
+        }
+      }),
+    );
+
+    // Discard stale async validation results if a newer run started.
+    if (token !== host.validationToken) {
+      return host.activeErrorMessages.length === 0 && !host.invalid;
+    }
+
+    for (const res of results) {
+      if (res === true || res === null || res === undefined || res === '') {
+        continue;
+      }
+      if (res === false) {
+        errors.push(host.message('sliderInvalidInput'));
+      } else if (typeof res === 'string') {
+        errors.push(res);
+      } else if (typeof res === 'object') {
+        const obj = res as Partial<WarSliderValidationResult>;
+        if (obj.valid === false) {
+          const msg = obj.message || host.message('sliderInvalidInput');
+          if (obj.severity === 'warning') {
+            warnings.push(msg);
+          } else {
+            errors.push(msg);
+          }
+        }
+      }
+    }
+  } finally {
+    if (token === host.validationToken) {
+      host.validating = false;
+    }
+  }
+
+  if (token !== host.validationToken) {
+    return host.activeErrorMessages.length === 0 && !host.invalid;
+  }
+
+  host.validationErrorList = errors;
+  host.validationWarningList = warnings;
+  host.syncValidity();
+  host.syncHostAttrs();
+  host.requestUpdate();
+
+  const allErrors = host.activeErrorMessages;
+  const valid = !host.invalid && allErrors.length === 0;
+  if (!valid) {
+    host.dispatchInvalidEvent();
+    if (!silent && host.isConnected && allErrors[0]) {
+      host.enqueueAnnouncement('error', allErrors[0]);
+    }
+  }
+  return valid;
+}
+
+/** Executes dispatchInvalidEvent for the slider. */
+export function emitInvalidEvent(host: SliderHost): void {
+  const errors = host.activeErrorMessages;
+  host.dispatchEvent(
+    new CustomEvent<WarSliderInvalidDetail>('war-slider-invalid', {
+      detail: {
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+        errors,
+        message: errors[0] || host.message('sliderInvalidInput'),
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+/** Executes applyPreset for the slider. */
+export function applyPreset(host: SliderHost, target: number | string | WarSliderPreset): boolean {
+  if (host.isInteractionLocked) return false;
+  const list = host.effectivePresets;
+  let preset: WarSliderPreset | undefined;
+  let index = -1;
+
+  if (typeof target === 'number') {
+    preset = list[target];
+    index = target;
+  } else if (typeof target === 'string') {
+    index = list.findIndex((p) => p.label === target);
+    preset = index >= 0 ? list[index] : undefined;
+  } else if (target && typeof target === 'object') {
+    preset = target;
+    index = list.indexOf(target);
+  }
+
+  if (!preset || preset.disabled) return false;
+  const parsed = host.parseExternalInput(preset.value);
+  if (!parsed) return false;
+
+  host.isTouched = true;
+  const prevExternal = host.getValue();
+  const prevRaw = host.internalRaw;
+  const moved = host.applyRawChange(parsed.raw, {
+    programmatic: false,
+    source: 'user',
+    cause: 'preset',
+    emitInput: true,
+    emitChange: true,
+    feedback: true,
+  });
+
+  if (!moved && Math.abs(parsed.raw - prevRaw) < 1e-6) {
+    host.recordInteraction(
+      'preset',
+      host.getValue(),
+      host.internalRaw,
+      prevExternal,
+      0,
+    );
+  }
+
+  host.dispatchEvent(
+    new CustomEvent<WarSliderPresetDetail>('war-slider-preset-select', {
+      detail: {
+        preset,
+        index,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  return true;
+}
+
+/** Executes confirmWarning for the slider. */
+export function handleConfirmWarning(host: SliderHost): void {
+  const warnings = host.activeWarningMessages;
+  if (warnings.length === 0) return;
+  host.warningConfirmed = true;
+  host.syncHostAttrs();
+  host.requestUpdate();
+  host.dispatchEvent(
+    new CustomEvent<WarSliderWarningConfirmDetail>(
+      'war-slider-warning-confirm',
+      {
+        detail: {
+          value: host.getValue(),
+          rawValue: host.internalRaw,
+          message: warnings[0]!,
+        },
+        bubbles: true,
+        composed: true,
+      },
+    ),
+  );
+  if (host.isConnected) {
+    host.enqueueAnnouncement('status', host.message('sliderWarningConfirmed'));
+  }
+}
+
+/** Executes checkWarnTransition for the slider. */
+export function handleWarnTransition(host: SliderHost): void {
+  const warnings = host.activeWarningMessages;
+  const active = warnings.length > 0 && !host.warningConfirmed;
+  if (active && !host.lastWarnActive && host.isConnected && warnings[0]) {
+    host.enqueueAnnouncement('error', warnings[0]);
+  }
+  host.lastWarnActive = active;
+}

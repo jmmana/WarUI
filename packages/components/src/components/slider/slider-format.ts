@@ -1,0 +1,245 @@
+import { formatSliderMessage } from './slider-i18n.js';
+import { applyValueTemplate, findActiveChapter, formatMediaTime, formatRemainingDuration, formatSliderValue, formatSpeedValue, scaledValueToPercent } from './slider-model.js';
+import type { SliderHost } from './slider-host.js';
+
+/** Executes formatRawValue for the slider. */
+export function formatRawValue(host: SliderHost, rawValue: number, spoken = false): string {
+  if (
+    host.seek &&
+    !host.format &&
+    host.effectiveType === 'number' &&
+    host.normalizedStops.length === 0
+  ) {
+    const { max } = host.bounds;
+    if (host.liveStream && Math.abs(rawValue - max) < 1e-6) {
+      return host.message('sliderLive');
+    }
+    return formatMediaTime(rawValue);
+  }
+  if (
+    host.speed &&
+    !host.format &&
+    host.effectiveType === 'number' &&
+    host.normalizedStops.length === 0
+  ) {
+    return formatSpeedValue(
+      host.speedPaused ? 0 : rawValue,
+      host.message('sliderSpeedPaused'),
+    );
+  }
+  if (
+    host.rating &&
+    !host.format &&
+    host.effectiveType === 'number' &&
+    host.normalizedStops.length === 0
+  ) {
+    if (host.isNeutralUntouched) {
+      return host.message('sliderRatingUnselected');
+    }
+    const stop = host.normalizedRatingStops.find(
+      (s) => Math.abs(s.value - rawValue) < 1e-6,
+    );
+    if (stop) {
+      return spoken ? `${stop.value}, ${stop.label}` : stop.label;
+    }
+  }
+  const { min, max } = host.bounds;
+  const base =
+    host.relativeBase !== null && Number.isFinite(host.relativeBase)
+      ? host.relativeBase
+      : host.defaultValue !== null
+        ? host.resolveDefaultRaw()
+        : 0;
+  if (typeof host.format === 'function') {
+    try {
+      const arg = host.effectiveType === 'date' ? new Date(rawValue) : rawValue;
+      const customRes = host.format(arg, host.resolvedLocale);
+      if (typeof customRes === 'string' && customRes.length > 0) {
+        host.lastGoodFormatted = customRes;
+        return customRes;
+      }
+    } catch (err) {
+      host.captureBoundaryError('formatter', err);
+      if (host.lastGoodFormatted) {
+        return host.lastGoodFormatted;
+      }
+    }
+  }
+  const out = formatSliderValue({
+    rawValue,
+    min,
+    max,
+    type: host.effectiveType,
+    displayAs: host.effectiveDisplayAs,
+    relativeBase: base,
+    precision: host.effectivePrecision,
+    precisionExplicit: host.precision !== null,
+    locale: host.resolvedLocale,
+    timeZone: host.timeZone,
+    format: typeof host.format === 'function' ? null : host.format,
+    numberFormat: host.numberFormat,
+    dateFormat: host.dateFormat,
+    calendar: host.calendar,
+    numberingSystem: host.numberingSystem,
+    unit: host.unit,
+    unitSystem: host.unitSystem,
+    abbreviate: host.abbreviate,
+    currency: host.currency,
+    notation: host.effectiveNotation,
+    axis: host.effectiveAxis,
+    stops: host.normalizedStops,
+    spoken,
+    nowMs: host.now(),
+    durationUnit: (unit, count) => {
+      const key =
+        unit === 'hour'
+          ? count === 1
+            ? 'sliderHour'
+            : 'sliderHours'
+          : unit === 'minute'
+            ? count === 1
+              ? 'sliderMinute'
+              : 'sliderMinutes'
+            : count === 1
+              ? 'sliderSecond'
+              : 'sliderSeconds';
+      return host.message(key, { count });
+    },
+  });
+  if (!spoken) {
+    host.lastGoodFormatted = out;
+  }
+  if (
+    host.zoom &&
+    !host.unit &&
+    !host.format &&
+    host.effectiveDisplayAs === 'value' &&
+    host.effectiveType === 'number' &&
+    host.normalizedStops.length === 0 &&
+    !out.endsWith('%')
+  ) {
+    return `${out}%`;
+  }
+  return out;
+}
+
+/** Executes formatTemplateVars for the slider. */
+export function formatTemplateVars(host: SliderHost, spoken = false) {
+  const { min, max } = host.bounds;
+  const pct = Math.round(
+    scaledValueToPercent(
+      host.internalRaw,
+      min,
+      max,
+      host.effectiveScale,
+      host.scaleExponent,
+      host.scaleFn,
+    ),
+  );
+  const zone = host.activeZone;
+  const pctFormatted = (() => {
+    try {
+      return new Intl.NumberFormat(host.resolvedLocale, {
+        style: 'percent',
+        maximumFractionDigits: 0,
+        ...(host.numberingSystem ? { numberingSystem: host.numberingSystem } : {}),
+      }).format(pct / 100);
+    } catch {
+      return `${pct}%`;
+    }
+  })();
+  return {
+    value: host.formatRawValue(host.internalRaw, spoken),
+    raw: host.internalRaw,
+    percent: pctFormatted,
+    min: host.formatRawValue(min, false),
+    max: host.formatRawValue(max, false),
+    zone: zone?.label ?? '',
+  };
+}
+
+/** Executes getFormattedValue for the slider. */
+export function getFormattedValue(host: SliderHost, spoken = false): string {
+  let formatted = host.formatRawValue(host.internalRaw, spoken);
+  if (host.messageFormat) {
+    const msgVars = host.formatTemplateVars(spoken);
+    const formattedMsg = formatSliderMessage(
+      host.messageFormat,
+      host.resolvedLocale,
+      { ...msgVars, count: host.internalRaw },
+      host.pluralRules,
+      host.numberingSystem,
+    );
+    if (formattedMsg) {
+      formatted = formattedMsg;
+    }
+  } else if (host.readoutTemplate) {
+    formatted = applyValueTemplate(
+      host.readoutTemplate,
+      host.formatTemplateVars(spoken),
+    );
+  }
+  if (spoken) {
+    const extras: string[] = [];
+    const matchingMark = host.normalizedMarks.find(
+      (m) => m.label && Math.abs(m.rawValue - host.internalRaw) < 1e-6,
+    );
+    if (matchingMark) extras.push(matchingMark.label);
+    const matchingMarker = host.normalizedMarkers.find(
+      (m) => m.label && Math.abs(m.rawValue - host.internalRaw) < 1e-6,
+    );
+    if (matchingMarker && matchingMarker.label !== matchingMark?.label) {
+      extras.push(matchingMarker.label);
+    }
+    const zone = host.activeZone;
+    if (zone?.label && !formatted.includes(zone.label)) {
+      extras.push(zone.label);
+    }
+    if (host.muted) {
+      extras.push(host.message('sliderMuted'));
+    }
+    if (host.seek && host.normalizedChapters.length > 0) {
+      const ch = findActiveChapter(host.internalRaw, host.normalizedChapters);
+      if (ch?.label) {
+        extras.push(host.message('sliderChapter', { label: ch.label }));
+      }
+    }
+    if (host.isPendingState) {
+      extras.push(host.message('sliderPending'));
+    }
+    if (host.scheduleActive && host.scheduleRemainingMs > 0) {
+      extras.push(
+        host.message('sliderScheduleActive', {
+          remaining: formatRemainingDuration(host.scheduleRemainingMs),
+        }),
+      );
+    }
+    if (extras.length > 0) {
+      return `${formatted}, ${extras.join(', ')}`;
+    }
+  }
+  return formatted;
+}
+
+/** Executes getTooltipText for the slider. */
+export function getTooltipText(host: SliderHost): string {
+  if (typeof host.tooltipFormat === 'function') {
+    try {
+      const arg =
+        host.effectiveType === 'date'
+          ? new Date(host.internalRaw)
+          : host.internalRaw;
+      const result = host.tooltipFormat(arg, host.resolvedLocale);
+      if (typeof result === 'string' && result.length > 0) return result;
+    } catch (err) {
+      host.captureBoundaryError('formatter', err);
+    }
+  }
+  if (typeof host.tooltipFormat === 'string' && host.tooltipFormat) {
+    return applyValueTemplate(
+      host.tooltipFormat,
+      host.formatTemplateVars(false),
+    );
+  }
+  return host.getFormattedValue(false);
+}

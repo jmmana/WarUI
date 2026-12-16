@@ -1,0 +1,171 @@
+import { html, nothing, render } from 'lit';
+import type { SliderHost } from './slider-host.js';
+
+import type { CoreRenderContext } from './slider-render-context.js';
+import type { DataAndAriaContext } from './slider-render-data.js';
+
+/** Renders text alternatives, print summary, debug/diagnostics panels, empty state, and reason note. */
+export function renderFooterPanels(
+  host: SliderHost,
+  core: CoreRenderContext,
+  data: DataAndAriaContext,
+  printSummaryText: string,
+) {
+  const { activeReason, textAlternativeMode, textAlternativeContent, hasEmptyVisible } = core;
+  const { dataSummaryText, resolvedPreviewSummary, showEndLabels, resolvedMinLabel, resolvedMaxLabel } = data;
+  return html`
+      ${textAlternativeContent
+        ? html`<p
+            class=${textAlternativeMode === 'visible'
+              ? 'text-alternative'
+              : 'sr-only'}
+            part="text-alternative"
+            id=${host.textAlternativeId}
+          >
+            ${textAlternativeContent}
+          </p>`
+        : nothing}
+
+      <p class="print-summary" part="print-summary">${printSummaryText}</p>
+
+      ${resolvedPreviewSummary
+        ? html`<span class="sr-only" id=${host.previewSummaryId}
+            >${resolvedPreviewSummary}</span
+          >`
+        : nothing}
+
+      ${showEndLabels
+        ? html`<span class="sr-only" id=${host.endLabelsId}
+            >${host.message('sliderRangeSummary', {
+              min: resolvedMinLabel,
+              max: resolvedMaxLabel,
+            })}</span
+          >`
+        : nothing}
+
+      ${host.debug
+        ? html`<pre
+            class="debug-panel"
+            part="debug"
+            aria-label=${host.message('sliderDebugTitle')}
+          >${JSON.stringify(host.getState(), null, 2)}</pre>`
+        : nothing}
+
+      ${dataSummaryText
+        ? html`<p
+            class="data-summary"
+            part="data-summary"
+            id=${host.dataSummaryId}
+            role="status"
+            aria-live="polite"
+          >
+            ${dataSummaryText}
+          </p>`
+        : nothing}
+
+      ${host.partialDataNotice
+        ? html`<p
+            class="partial-status"
+            part="partial-status"
+            role="status"
+            aria-live="polite"
+          >
+            ${host.partialDataNotice}
+          </p>`
+        : nothing}
+
+      ${host.lazyFeatureLoading
+        ? html`<p
+            class="lazy-placeholder"
+            part="lazy-placeholder"
+            role="status"
+            aria-live="polite"
+          >
+            ${host.message('sliderLazyLoading', {
+              feature: host.lazyFeatureLoading,
+            })}
+          </p>`
+        : nothing}
+
+      ${host.diagnosticsPanel
+        ? (() => {
+            const report = host.diagnostics();
+            return html`<section
+              class="diagnostics-panel"
+              part="diagnostics"
+              data-testid=${host.tid('diagnostics')}
+              id=${host.diagnosticsId}
+              tabindex="0"
+              role="region"
+              aria-label=${host.message('sliderDiagnosticsTitle')}
+            >
+              <div class="diagnostics-header">
+                <strong>${host.message('sliderDiagnosticsTitle')}</strong>
+                <div class="diagnostics-actions">
+                  <button
+                    type="button"
+                    class="action-btn"
+                    @click=${() => host.replaySeed(host.lastDiagnosticsSeed)}
+                  >
+                    ${host.message('sliderDiagnosticsReplay')}
+                  </button>
+                  <button
+                    type="button"
+                    class="action-btn"
+                    @click=${() => host.clearEventLog()}
+                  >
+                    ${host.message('sliderDiagnosticsClear')}
+                  </button>
+                </div>
+              </div>
+              <pre class="diagnostics-pre">${JSON.stringify(
+                {
+                  localOnly: report.localOnly,
+                  productionOff: report.productionOff,
+                  seed: report.seed,
+                  replay: host.lastSeedReplay,
+                  timings: report.timings,
+                  warnings: report.warnings,
+                  recentEvents: report.recentEvents.slice(-5),
+                  resources: report.resources,
+                },
+                null,
+                2,
+              )}</pre>
+            </section>`;
+          })()
+        : nothing}
+
+      <div
+        class="empty-state"
+        part="empty"
+        data-testid=${host.tid('empty')}
+        id=${host.emptyId}
+        ?hidden=${!hasEmptyVisible}
+      >
+        <slot name="empty" @slotchange=${(e: Event) => host.onSlotChange(e)}>
+          ${host.emptyMessage || host.emptyText
+            ? html`<span>${host.renderBidi(
+                host.emptyMessage || host.emptyText,
+                host.formatVisualText(host.emptyMessage || host.emptyText),
+              )}</span>`
+            : html`<span>${host.renderBidi(
+                host.message('sliderEmpty'),
+                host.visualMessage('sliderEmpty'),
+              )}</span>`}
+        </slot>
+      </div>
+      ${hasEmptyVisible && !host.slottedEmpty
+        ? html`<p class="empty-hint" part="empty-hint">
+            ${host.message('sliderEmptyAction')}
+          </p>`
+        : nothing}
+
+      ${activeReason
+        ? html`<p class="reason" part="reason" id=${host.reasonId}>
+            ${activeReason}
+          </p>`
+        : nothing}
+    </div>
+  `;
+}

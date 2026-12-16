@@ -1,0 +1,128 @@
+import { html, nothing, render } from 'lit';
+import { describeArcPath, polarToCartesian, resolveArcAngles } from './slider-model.js';
+import type { SliderHost } from './slider-host.js';
+
+import type { CoreRenderContext } from './slider-render-context.js';
+import type { DataAndAriaContext } from './slider-render-data.js';
+
+/** Renders the circular/arc SVG slider mode when shape is arc or circle. */
+export function renderArcSection(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
+  const {
+    min, max, pct, reversed, formatted, spoken, accessibleName, keyShortcuts,
+    thumbPosinset, thumbSetsize, fillMode, size, thumbShape, shape, isArc,
+    thumbInner, thumbHasContent, thumbLabelledBy,
+  } = core;
+  const { isBusyState, isInvalidState, describedBy } = data;
+  let arcNode: unknown = nothing;
+  let arcSizePx = 160;
+  let arcThumbStyleMap: Record<string, string> = {};
+  if (isArc) {
+    const angles = resolveArcAngles(shape, host.startAngle, host.endAngle);
+    const ratio = pct / 100;
+    const visualRatio = reversed ? 1 - ratio : ratio;
+    const cx = 50;
+    const cy = 50;
+    const radius = 40;
+    const railPath = describeArcPath(
+      cx,
+      cy,
+      radius,
+      angles.startDeg,
+      angles.endDeg,
+    );
+    const activeDeg = angles.startDeg + visualRatio * angles.sweepDeg;
+    const fillStartDeg = reversed ? activeDeg : angles.startDeg;
+    const fillEndDeg = reversed ? angles.endDeg : activeDeg;
+    const fillPath =
+      fillMode !== 'none'
+        ? describeArcPath(cx, cy, radius, fillStartDeg, fillEndDeg)
+        : '';
+    const thumbPt = polarToCartesian(cx, cy, radius, activeDeg);
+    arcSizePx =
+      Number.isFinite(host.arcSize) && host.arcSize > 0 ? host.arcSize : 160;
+    const strokeW = size === 'sm' ? 5 : size === 'lg' ? 10 : 7;
+    arcThumbStyleMap = { left: `${thumbPt.x}%`, top: `${thumbPt.y}%` };
+
+    arcNode = html`
+      <div
+        class="arc-wrap"
+        part="arc"
+        @pointerenter=${() => {
+          host.hovering = true;
+        }}
+        @pointerleave=${() => {
+          host.hovering = false;
+        }}
+        @pointerdown=${(e: PointerEvent) => host.onTrackPointerDown(e)}
+        @pointermove=${(e: PointerEvent) => host.onTrackPointerMove(e)}
+        @pointerup=${(e: PointerEvent) => host.onTrackPointerUp(e)}
+        @lostpointercapture=${(e: PointerEvent) =>
+          host.onTrackLostPointerCapture(e)}
+        @pointercancel=${() => {
+          host.cancelDrag();
+          host.cancelHold(true);
+        }}
+      >
+        <svg
+          class="arc-svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
+          <path
+            class="arc-rail"
+            part="arc-rail"
+            d=${railPath}
+            stroke-width=${strokeW}
+          ></path>
+          ${fillPath
+            ? html`<path
+                class="arc-fill"
+                part="arc-fill"
+                d=${fillPath}
+                stroke-width=${strokeW}
+              ></path>`
+            : nothing}
+        </svg>
+        <div class="arc-readout" part="arc-readout" aria-hidden="true">
+          <span class="arc-value">${formatted}</span>
+          ${host.label
+            ? html`<span class="arc-label">${host.label}</span>`
+            : nothing}
+        </div>
+        <div
+          class="thumb"
+          part="thumb"
+          data-testid=${host.tid('thumb')}
+          role="slider"
+          data-shape=${thumbShape}
+          ?data-has-content=${thumbHasContent}
+          tabindex=${host.disabled || host.print ? -1 : 0}
+          aria-label=${host.ariaLabelledby ? nothing : accessibleName}
+          aria-labelledby=${thumbLabelledBy}
+          aria-describedby=${describedBy}
+          aria-valuemin=${min}
+          aria-valuemax=${max}
+          aria-valuenow=${host.internalRaw}
+          aria-valuetext=${spoken}
+          aria-disabled=${host.disabled ? 'true' : nothing}
+          aria-readonly=${host.readOnly ? 'true' : nothing}
+          aria-required=${host.required ? 'true' : nothing}
+          aria-invalid=${isInvalidState ? 'true' : nothing}
+          aria-busy=${isBusyState ? 'true' : nothing}
+          aria-posinset=${thumbPosinset}
+          aria-setsize=${thumbSetsize}
+          aria-keyshortcuts=${keyShortcuts || nothing}
+          @focus=${() => host.onThumbFocus()}
+          @blur=${() => host.onThumbBlur()}
+          @keydown=${(e: KeyboardEvent) => host.onThumbKeyDown(e)}
+          @keyup=${(e: KeyboardEvent) => host.onThumbKeyUp(e)}
+        >
+          ${thumbInner.node}
+        </div>
+      </div>
+    `;
+  }
+  return { arcNode, arcSizePx, arcThumbStyleMap };
+}
+
+export type ArcSectionResult = ReturnType<typeof renderArcSection>;
