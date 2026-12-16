@@ -1,14 +1,44 @@
-import "./warui-lit.mjs";
-import { a as e, t } from "./warui-lit-html.mjs";
-// packages/components/dist/components/checkbox/features/feedback.js
-function n(n) {
-	let r = n;
-	return r.showValid && r.validationAttempted && r.computeValidity().valid && r.validMessage ? e`<span part="valid">${r.validMessage}</span>` : t;
+import { r as e } from "./warui-lit.mjs";
+import { i as t } from "./warui-features.mjs";
+import { t as n } from "./warui-get-button-live-region.mjs";
+import { t as r } from "./warui-get-button-runtime.mjs";
+import { t as i } from "./warui-get-button-state.mjs";
+import { t as a } from "./warui-get-button-string.mjs";
+import { emitStateChange as o } from "./warui-state.mjs";
+// packages/components/dist/components/button/features/feedback.js
+var s = e`
+  @layer war.components {
+    [part='base'][data-state='success'] {
+      outline: 2px solid var(--war-color-success);
+    }
+
+    [part='base'][data-state='error'] {
+      outline: 2px dashed var(--war-color-danger);
+    }
+  }
+`, c = /* @__PURE__ */ new WeakMap();
+function l(e) {
+	clearTimeout(c.get(e));
+	let t = r(e);
+	t.feedback = void 0, t.feedbackText = "", e.requestUpdate();
 }
-function r(e) {
-	let t = e, n = t.validationSummary;
-	if (!n) return;
-	let r = t.displayedErrorMessage();
-	!t.invalid && !r ? n.dataset.warCheckboxSummary === t.labelId && (n.textContent = "", delete n.dataset.warCheckboxSummary, n.removeAttribute("aria-live")) : (n.dataset.warCheckboxSummary = t.labelId, n.setAttribute("aria-live", "polite"), n.tabIndex = 0, n.textContent = `${t.label || t.localize.message("checkboxLabel")}: ${r}`, n.onclick = () => t.focus());
+function u(e, t, n) {
+	let r = e.copyText !== void 0;
+	return t === "success" ? e.successText ?? (r ? a(e, "copied") : void 0) : typeof e.errorText == "function" ? e.errorText(n) : e.errorText ?? (r ? a(e, "copyFailed") : void 0);
 }
-export { n as render, r as summary };
+function d(e, a, s, d) {
+	if (!o(e, a, s)) return !1;
+	clearTimeout(c.get(e));
+	let f = r(e);
+	i(e).isPending = !1, e.loading = !1, f.feedback = a;
+	let p = u(e, a, d);
+	return f.feedbackText = p ?? "", p && (t(e, "label"), n(e.ownerDocument, a === "error" ? "assertive" : "polite").textContent = p), e.feedbackDuration > 0 && c.set(e, setTimeout(() => {
+		o(e, "idle", "timer") && l(e);
+	}, e.feedbackDuration)), e.requestUpdate(), !0;
+}
+function f(e) {
+	return t(e, "state"), { hostDisconnected() {
+		clearTimeout(c.get(e));
+	} };
+}
+export { d as applyFeedback, l as closeFeedback, f as createController, u as getFeedbackText, s as styles };

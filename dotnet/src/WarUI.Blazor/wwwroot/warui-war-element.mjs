@@ -23,6 +23,8 @@ var r = class extends t {
     }
   `;
 	static features;
+	static featureIndex;
+	static featureTriggers;
 	disposables = /* @__PURE__ */ new Set();
 	requestUpdate(...e) {
 		if (super.requestUpdate(...e), !this.constructor.features) return;
@@ -32,19 +34,25 @@ var r = class extends t {
 	performUpdate() {
 		if (!this.constructor.features) return super.performUpdate();
 		let e = n.run;
-		e.flushFeatures(this), super.performUpdate(), e.flushFeatures(this);
+		e.loadChangedFeatures(this), super.performUpdate(), e.loadChangedFeatures(this);
 	}
 	getUpdateComplete() {
 		let e = super.getUpdateComplete();
 		if (!this.constructor.features) return e;
 		let t = n.run;
-		return t.flushFeatures(this), t.featuresLoading(this) || !this.hasUpdated ? this.featuresSettled(e) : e;
+		return t.loadChangedFeatures(this), t.featuresLoading(this) || !this.hasUpdated ? this.getFeaturesSettled(e) : e;
 	}
-	async featuresSettled(e) {
+	async getFeaturesSettled(e) {
 		let t = n.run, r = await e;
-		t.flushFeatures(this);
+		t.loadChangedFeatures(this);
 		for (let e; e = t.featuresLoading(this);) await e, r = await super.getUpdateComplete();
 		return r;
+	}
+	willUpdate(e) {
+		this.constructor.features && n.run.updateFeatureControllers(this, e, !1);
+	}
+	updated(e) {
+		this.constructor.features && n.run.updateFeatureControllers(this, e, !0);
 	}
 	feature(e) {
 		return n.run.featureModule(this, e);
@@ -53,7 +61,10 @@ var r = class extends t {
 		return n.run.renderFeature(this, e, t);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.constructor.features && n.run.trackFeatureHost(this, !0);
+		super.connectedCallback(), this.constructor.features && n.run.syncFeatureHost(this, !0);
+	}
+	addEventListener(e, t, r) {
+		super.addEventListener(e, t, r), this.constructor.features && n.run.loadListenerFeatures(this, e);
 	}
 	get direction() {
 		return this.ownerDocument.defaultView?.getComputedStyle?.(this).direction === "rtl" ? "rtl" : "ltr";
@@ -67,7 +78,7 @@ var r = class extends t {
 		}));
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), n.run?.trackFeatureHost(this, !1);
+		super.disconnectedCallback(), n.run?.syncFeatureHost(this, !1);
 		let e = [...this.disposables];
 		this.disposables.clear();
 		let t = [];

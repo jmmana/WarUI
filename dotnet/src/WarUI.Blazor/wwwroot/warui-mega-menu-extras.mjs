@@ -4,7 +4,7 @@ import { r } from "./warui-lit.mjs";
 import { Cn as i, On as a, Sn as o, ht as s, rt as c } from "./warui-window.mjs";
 import { t as l } from "./warui-live-region.mjs";
 import { t as u } from "./warui-locale-controller.mjs";
-import { t as d } from "./warui-converters.mjs";
+import { n as d } from "./warui-converters.mjs";
 import { n as f } from "./warui-dev-warn.mjs";
 import { i as p } from "./warui-formatters.mjs";
 import { t as m } from "./warui-pseudo-localize.mjs";

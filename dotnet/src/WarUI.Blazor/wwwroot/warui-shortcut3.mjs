@@ -1,18 +1,14 @@
-import { r as e } from "./warui-lit.mjs";
-import { a as t, t as n } from "./warui-lit-html.mjs";
-// packages/components/dist/components/toggle-button/features/shortcut.js
-var r = e`
-  [part='shortcut'] {
-    flex: none;
-    opacity: 0.7;
-    font-size: 0.8em;
-    font-family: var(--war-font-family-mono, monospace);
-    display: inline-flex;
-    align-items: center;
-    align-self: center;
-  }
-`;
-function i(e) {
-	return e.shortcut ? t`<span part="shortcut" aria-hidden="true">${e.shortcut}</span>` : n;
+import "./warui-lit.mjs";
+import { a as e, t } from "./warui-lit-html.mjs";
+import { i as n, n as r } from "./warui-dropdown-model.mjs";
+// packages/components/dist/components/split-button/features/shortcut.js
+var i = (e) => e.platformOverride ? e.platformOverride === "mac" : /Mac|iPhone|iPad/.test(navigator.platform);
+function a(e, t) {
+	return !!e.primaryShortcut && r(t, e.primaryShortcut, i(e));
 }
-export { i as render, r as styles };
+function o(r) {
+	return r.showShortcut && r.primaryShortcut ? e`<kbd part="shortcut"
+        >${n(r.primaryShortcut, i(r), r.keyNames)}</kbd
+      >` : t;
+}
+export { a as matches, o as render };
