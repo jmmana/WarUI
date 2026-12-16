@@ -1,23 +1,18 @@
 /** Copy to clipboard (`copy-text`, `war-copy`, `war-copyerror`) as the activation. */
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
+import { setClipboardText } from '../../../functions/data/set-clipboard-text.js';
 import { emitButtonEvent } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 
 /** Writes the text to the clipboard and reports the outcome. */
-export function setClipboardText(host: WarButton, text: string): Promise<void> {
-  const write =
-    host.ownerDocument.defaultView?.navigator.clipboard?.writeText(text);
-  return (write ?? Promise.reject(new Error('unavailable'))).then(
-    () => {
-      emitButtonEvent(host, 'copy', { text });
-    },
-    (error: unknown) => {
-      emitButtonEvent(host, 'copyerror', {
-        reason: error instanceof Error ? error.message : 'denied',
-      });
-      throw error;
-    },
-  );
+export async function handleCopy(host: WarButton, text: string): Promise<void> {
+  const copied = await setClipboardText(text, { document: host.ownerDocument });
+  if (copied) {
+    emitButtonEvent(host, 'copy', { text });
+    return;
+  }
+  emitButtonEvent(host, 'copyerror', { reason: 'denied' });
+  throw new Error('denied');
 }
 
 /** Loads the activation feature that runs the copy. */

@@ -185,7 +185,7 @@ export function handleActivation(host: WarButton, native: Event | undefined): vo
   const copy = featureModule<typeof CopyText>(host, 'copyText');
   const result =
     host.copyText !== undefined && copy
-      ? copy.setClipboardText(host, host.copyText)
+      ? copy.handleCopy(host, host.copyText)
       : host.onActivate?.({
           pointerType,
           signal: controller.signal,
