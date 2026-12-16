@@ -29,7 +29,8 @@ export function listEntries(only) {
     .sort();
 }
 
-export async function gzipSizeOf(name) {
+/** Builds one component and returns the chunks of its first load (entry plus static imports). */
+export async function buildFirstLoad(name) {
   // Vite derives its resolve conditions (Lit dev vs prod) from process.env.NODE_ENV.
   const previousEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
@@ -81,8 +82,18 @@ export async function gzipSizeOf(name) {
     seen.add(file);
     pending.push(...chunks.get(file).imports);
   }
-  const code = [...seen].map((file) => chunks.get(file).code).join('');
-  return gzipSync(code, { level: 9 }).length;
+  return [...seen].map((file) => chunks.get(file));
+}
+
+/** Gzips -9 the concatenated code of the given chunks. */
+export function gzipChunks(chunks) {
+  return gzipSync(chunks.map((chunk) => chunk.code).join(''), { level: 9 })
+    .length;
+}
+
+/** First-load gzip size of one component. */
+export async function gzipSizeOf(name) {
+  return gzipChunks(await buildFirstLoad(name));
 }
 
 export function checkBudgets(sizes, budgets) {
