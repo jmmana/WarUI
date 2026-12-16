@@ -56,68 +56,6 @@ export const CONFIG_ATTRS = [
 
 export const listeners = new Set<() => void>();
 
-const Base = globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
-
-/**
- * Cascading configuration provider (`<war-config-provider>`) and global defaults registry (`WarConfigProvider.button`).
- */
-export class WarConfigProvider extends Base {
-  static readonly observedAttributes = [...CONFIG_ATTRS];
-
-  private static globalButton: WarButtonConfigDefaults = {};
-
-  static get button(): WarButtonConfigDefaults {
-    return this.globalButton;
-  }
-
-  static set button(value: WarButtonConfigDefaults | undefined) {
-    this.globalButton = value ? { ...value } : {};
-    emitConfigChange();
-  }
-
-  static setButton(defaults: WarButtonConfigDefaults): void {
-    this.globalButton = { ...this.globalButton, ...defaults };
-    emitConfigChange();
-  }
-
-  static reset(): void {
-    this.globalButton = {};
-    emitConfigChange();
-  }
-
-  private buttonConfig: WarButtonConfigDefaults | undefined;
-
-  get button(): WarButtonConfigDefaults {
-    if (this.buttonConfig) return this.buttonConfig;
-    const parsed = parseJsonAttr(this.getAttribute('button'));
-    return isPlainObject(parsed) ? parsed : {};
-  }
-
-  set button(value: WarButtonConfigDefaults | null | undefined) {
-    this.buttonConfig = value ? { ...value } : undefined;
-    emitConfigChange();
-  }
-
-  attributeChangedCallback(): void {
-    emitConfigChange();
-  }
-
-  connectedCallback(): void {
-    emitConfigChange();
-  }
-
-  disconnectedCallback(): void {
-    emitConfigChange();
-  }
-}
-
-if (
-  globalThis.customElements &&
-  !globalThis.customElements.get('war-config-provider')
-) {
-  globalThis.customElements.define('war-config-provider', WarConfigProvider);
-}
-
 interface ConfigWatcher {
   listeners: Set<() => void>;
   observer: MutationObserver | undefined;

@@ -1,6 +1,7 @@
 import type { ResolvedButtonProviderConfig, WarButtonConfigDefaults } from '../../components/button/button-config.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { PROVIDER_TAGS, WarConfigProvider } from '../../components/button/button-config.js';
+import { PROVIDER_TAGS } from '../../components/button/button-config.js';
+import { WarConfigProvider } from '../../components/button/features/config-provider.js';
 import { syncProviderObserver } from './sync-provider-observer.js';
 import { resolveProviderElementConfig } from './resolve-provider-element-config.js';
 import type { WarButtonDensity } from '../../components/button/button-layout.js';

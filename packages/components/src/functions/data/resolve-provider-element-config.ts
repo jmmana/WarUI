@@ -1,5 +1,5 @@
 import type { WarButtonConfigDefaults } from '../../components/button/button-config.js';
-import { WarConfigProvider } from '../../components/button/button-config.js';
+import { WarConfigProvider } from '../../components/button/features/config-provider.js';
 import { isPlainObject, parseJsonAttr } from '../../components/button/button-layout.js';
 import { getAttributeJson } from './get-attribute-json.js';
 import type { WarButtonBreakpointMap, WarButtonBreakpoints, WarButtonDensity, WarButtonHitArea, WarButtonHitAreaPointer, WarButtonSize } from '../../components/button/button-layout.js';

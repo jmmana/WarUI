@@ -59,8 +59,8 @@ export {
   type WarButtonDensityDelta,
   type WarButtonSizeTokenEntry,
 } from './button-layout.js';
+export { WarConfigProvider } from './features/config-provider.js';
 export {
-  WarConfigProvider,
   type ResolvedButtonProviderConfig,
   type WarButtonConfigDefaults,
 } from './button-config.js';
