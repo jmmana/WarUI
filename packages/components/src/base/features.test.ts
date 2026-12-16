@@ -263,8 +263,12 @@ test('the component constructor runs exactly once per element', async () => {
 test('a full entry exposes feature CSS in styles and elementStyles', () => {
   const { Class } = define(vi.fn(() => Promise.resolve(featureModule())));
   provideFeatures(Class, { extra: featureModule() });
-  const flat = [Class.styles].flat(Infinity);
-  expect(flat).toContain(extraStyles);
+  // A class with a single styles result gets the feature CSS joined into one
+  // result (button-shell keeps one stylesheet), so compare by CSS text.
+  const flat = [Class.styles].flat(Infinity) as { cssText: string }[];
+  expect(flat.map((s) => s.cssText).join('\n')).toContain(
+    extraStyles.cssText,
+  );
   expect(
     (Class as unknown as { elementStyles: unknown[] }).elementStyles,
   ).toContain(extraStyles);
