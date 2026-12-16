@@ -213,7 +213,6 @@ export const entryDemos: Record<string, Feature> = {
     props: typed({ inputModeHint: 'numeric' }),
     setup: (h) => {
       h.el.enterKeyHint = 'done';
-      h.el.requestUpdate();
       log(h, 'input-change');
     },
   },
