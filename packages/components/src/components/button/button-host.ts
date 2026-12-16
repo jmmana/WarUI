@@ -42,6 +42,7 @@ export interface ButtonRuntime {
   lastAccepted?: number;
   lastOutcome?: boolean;
   approved?: () => void;
+  submitting?: boolean;
   activation?: AbortController;
   isLabelTruncated?: boolean;
   isMultiline?: boolean;

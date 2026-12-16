@@ -622,7 +622,7 @@ export class WarButton extends WarElement {
     },
     locale: { props: ['locale'], load: () => import('./features/locale.js') },
     dir: {
-      props: ['autoDirFromLocale'],
+      props: ['autoDirFromLocale', 'hostDir'],
       context: '[dir]',
       load: () => import('./features/dir.js'),
     },
@@ -930,6 +930,7 @@ export class WarButton extends WarElement {
     onThemeChange: { attribute: false },
     disabledByForm: { state: true },
     requestedState: { state: true },
+    hostDir: { attribute: 'dir' },
   };
 
   static override styles: CSSResultGroup = css`
@@ -1245,6 +1246,8 @@ export class WarButton extends WarElement {
   declare private pending: boolean;
   declare private disabledByForm: boolean;
   declare private requestedState: 'idle' | 'loading' | 'success' | 'error' | undefined;
+  /** The host `dir` attribute, observed so a direction set later loads the dir feature. */
+  declare private hostDir: string | undefined;
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
@@ -1350,7 +1353,9 @@ export class WarButton extends WarElement {
   }
 
   get form(): HTMLFormElement | null {
-    return this.feature<typeof Type>('type')?.getForm(this, this.internals) ?? this.internals?.form ?? null;
+    return this.internals
+      ? this.internals.form
+      : (this.feature<typeof Type>('type')?.getForm(this) ?? null);
   }
 
   formDisabledCallback(disabled: boolean): void {
@@ -1363,7 +1368,11 @@ export class WarButton extends WarElement {
 
   /** The element that carries the button semantics. */
   get control(): HTMLElement | null {
-    return this.feature<typeof AsChild>('asChild')?.getControl(this) ?? this.renderRoot?.querySelector<HTMLElement>('[part=base]') ?? null;
+    return (
+      this.feature<typeof AsChild>('asChild')?.getControl(this) ??
+      this.renderRoot?.querySelector<HTMLElement>('[part=base]') ??
+      null
+    );
   }
 
   /** Serialisable snapshot of the current interaction state. */

@@ -1,3 +1,4 @@
+import { preloadFeature, type WarFeatures } from '../../base/features.js';
 const TOKENS = [
   'fill',
   'foreground',
@@ -49,6 +50,10 @@ export function delegateWarButtons(
       button.dataset.warAction ?? button.id,
     );
   };
+  // Delegated listeners sit on an ancestor, so the buttons' activation
+  // feature (which emits `war-click`) is loaded here.
+  const ctor = globalThis.customElements?.get('war-button');
+  if (ctor) void preloadFeature(ctor as { features?: WarFeatures }, 'click');
   root.addEventListener('war-click', listener);
   return () => root.removeEventListener('war-click', listener);
 }
