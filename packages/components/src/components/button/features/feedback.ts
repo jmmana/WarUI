@@ -7,7 +7,7 @@
 import { css } from 'lit';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import { buttonLiveRegion } from '../button-content.js';
-import { getButtonRuntime, type ButtonHost } from '../button-host.js';
+import { getButtonRuntime, getButtonState } from '../button-host.js';
 import { getButtonString } from '../button-text.js';
 import type { WarButton } from '../war-button.js';
 import { announceState } from './state.js';
@@ -62,7 +62,7 @@ export function applyFeedback(
   if (!announceState(host, state, source)) return false;
   clearTimeout(FEEDBACK_TIMERS.get(host));
   const runtime = getButtonRuntime(host);
-  (host as ButtonHost).pending = false;
+  getButtonState(host).pending = false;
   host.loading = false;
   runtime.feedback = state;
   const text = getFeedbackText(host, state, error);

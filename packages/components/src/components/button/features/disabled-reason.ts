@@ -5,6 +5,7 @@
 import { html, nothing } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import {
+  getButtonId,
   getButtonRuntime,
   isSoftDisabled,
   syncDescribedBy,
@@ -20,7 +21,7 @@ export function render(host: WarButton): unknown {
   if (!isSoftDisabled(host) || !host.disabledReason) return nothing;
   return html`<span
     part="tooltip"
-    id=${`${runtime.tooltipId}-reason`}
+    id=${`${getButtonId(host)}-reason`}
     role="tooltip"
     data-describes="3"
     ?hidden=${!runtime.tooltipOpen}

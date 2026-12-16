@@ -5,6 +5,7 @@
 import { html, nothing } from 'lit';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import {
+  getButtonId,
   getButtonRuntime,
   getSlottedLabelText,
   syncDescribedBy,
@@ -22,7 +23,7 @@ export function render(host: WarButton): unknown {
     return nothing;
   return html`<span
     part="tooltip"
-    id=${runtime.tooltipId}
+    id=${getButtonId(host)}
     role="tooltip"
     data-describes="1"
     ?hidden=${!runtime.tooltipOpen}

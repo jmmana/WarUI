@@ -1,85 +1,71 @@
 /**
- * What the button's features share: the host type with its private state, the
- * per-host runtime record, dev warnings and the blocked/busy rules. Imported
- * only by features, so it never loads with the core.
+ * Plumbing the button's features share: the host type with its private state,
+ * the per-host runtime record, events, listeners, inline styles, development
+ * warnings and the blocked/busy rules. Imported only by features, so it never
+ * loads with the core.
  */
-import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { isDevMode } from '../../base/dev-warn.js';
+import { enumOr } from '../../base/variants.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import type { WarButton, WarButtonDevWarning } from './war-button.js';
 import type { WarButtonActivateEvent } from './button-state.js';
+import type { ResolvedButtonProviderConfig } from './button-config.js';
+import type * as Development from './features/development.js';
 
-/** The button as its features see it, private state included. */
-export type ButtonHost = WarButton & {
+/** The private reactive state the core declares for its features. */
+export interface ButtonState {
   pending: boolean;
   disabledByForm: boolean;
   requestedState: 'idle' | 'loading' | 'success' | 'error' | undefined;
-};
+}
 
-/** Per-host state shared by several features. */
+/** Returns the private reactive state of a button. */
+export function getButtonState(host: WarButton): ButtonState {
+  return host as unknown as ButtonState;
+}
+
+/** Per-host state shared by several features; every field starts unset. */
 export interface ButtonRuntime {
-  cooling: boolean;
-  feedback: 'success' | 'error' | undefined;
-  feedbackText: string;
-  spinnerShown: boolean;
-  lockedWidth: number | undefined;
-  pressing: boolean;
-  armed: boolean;
-  asking: boolean;
-  checking: boolean;
-  holdProgress: number;
-  pointerType: WarButtonActivateEvent['pointerType'];
-  swallowClick: boolean;
-  lastAccepted: number;
-  lastOutcome: boolean;
-  approved: (() => void) | undefined;
-  activation: AbortController | undefined;
-  isLabelTruncated: boolean;
-  isMultiline: boolean;
-  tooltipOpen: boolean;
-  tooltipDismissed: boolean;
-  hasStartSlot: boolean;
-  hasEndSlot: boolean;
-  resolvedDir: 'ltr' | 'rtl';
-  readonly tooltipId: string;
-  readonly warnings: Set<string>;
+  id?: string;
+  cooling?: boolean;
+  feedback?: 'success' | 'error';
+  feedbackText?: string;
+  spinnerShown?: boolean;
+  lockedWidth?: number;
+  pressing?: boolean;
+  outside?: boolean;
+  armed?: boolean;
+  asking?: boolean;
+  checking?: boolean;
+  pointerType?: WarButtonActivateEvent['pointerType'];
+  swallowClick?: boolean;
+  lastAccepted?: number;
+  lastOutcome?: boolean;
+  approved?: () => void;
+  activation?: AbortController;
+  isLabelTruncated?: boolean;
+  isMultiline?: boolean;
+  tooltipOpen?: boolean;
+  tooltipDismissed?: boolean;
+  hasStartSlot?: boolean;
+  hasEndSlot?: boolean;
+  resolvedDir?: 'ltr' | 'rtl';
+  provider?: ResolvedButtonProviderConfig;
 }
 
 const RUNTIMES = new WeakMap<Element, ButtonRuntime>();
-let nextTooltipId = 0;
+let nextId = 0;
 
 /** Returns the shared runtime record of a button, creating it on first use. */
 export function getButtonRuntime(host: Element): ButtonRuntime {
   let runtime = RUNTIMES.get(host);
-  if (!runtime) {
-    runtime = {
-      cooling: false,
-      feedback: undefined,
-      feedbackText: '',
-      spinnerShown: false,
-      lockedWidth: undefined,
-      pressing: false,
-      armed: false,
-      asking: false,
-      checking: false,
-      holdProgress: 0,
-      pointerType: 'virtual',
-      swallowClick: false,
-      lastAccepted: -Infinity,
-      lastOutcome: false,
-      approved: undefined,
-      activation: undefined,
-      isLabelTruncated: false,
-      isMultiline: false,
-      tooltipOpen: false,
-      tooltipDismissed: false,
-      hasStartSlot: false,
-      hasEndSlot: false,
-      resolvedDir: 'ltr',
-      tooltipId: `war-btn-tip-${++nextTooltipId}`,
-      warnings: new Set(),
-    };
-    RUNTIMES.set(host, runtime);
-  }
+  if (!runtime) RUNTIMES.set(host, (runtime = {}));
   return runtime;
+}
+
+/** Returns the id prefix of a button's internal parts (tooltips, description). */
+export function getButtonId(host: Element): string {
+  return (getButtonRuntime(host).id ??= `war-btn-tip-${++nextId}`);
 }
 
 /** Returns the element that carries the button semantics inside the shadow root. */
@@ -106,33 +92,26 @@ export function isButtonDevelopment(host: WarButton): boolean {
   return (host.constructor as typeof WarButton).development || isDevMode();
 }
 
-/** Logs a development warning and reports it through the callback and event. */
-export function emitButtonDevWarning(
+/**
+ * Emits a development warning through the development feature, loading it
+ * first when needed; `signature` emits it once per host. Nothing in production.
+ */
+export function emitDevWarning(
   host: WarButton,
   warning: WarButtonDevWarning,
+  signature?: string,
 ): void {
   if (!isButtonDevelopment(host)) return;
-  devWarn('war-button', warning.message, true);
-  host.onDevWarning?.(warning);
-  emitButtonEvent(host, 'button-dev-warning', warning);
-}
-
-/** Emits a development warning once per host and signature. */
-export function emitButtonDevWarningOnce(
-  host: WarButton,
-  signature: string,
-  warning: WarButtonDevWarning,
-): void {
-  if (!isButtonDevelopment(host)) return;
-  const { warnings } = getButtonRuntime(host);
-  if (warnings.has(signature)) return;
-  warnings.add(signature);
-  emitButtonDevWarning(host, warning);
+  const emit = (module: typeof Development | undefined) =>
+    module?.emitWarning(host, warning, signature);
+  const loaded = featureModule<typeof Development>(host, 'development');
+  if (loaded) emit(loaded);
+  else void loadFeature<typeof Development>(host, 'development').then(emit);
 }
 
 /** True when the button is disabled natively or by its form. */
 export function isHardDisabled(host: WarButton): boolean {
-  return host.disabled || (host as ButtonHost).disabledByForm;
+  return host.disabled || getButtonState(host).disabledByForm;
 }
 
 /** True when the button stays focusable but blocks activation. */
@@ -142,58 +121,38 @@ export function isSoftDisabled(host: WarButton): boolean {
 
 /** True while the button is loading or an activation is pending. */
 export function isButtonBusy(host: WarButton): boolean {
-  return host.loading || (host as ButtonHost).pending;
+  return host.loading || getButtonState(host).pending;
 }
 
 /** True when activation is blocked by a disabled, loading or cooling state. */
 export function isButtonBlocked(host: WarButton): boolean {
-  const { pending } = host as ButtonHost;
+  const { pending } = getButtonState(host);
   return (
     isHardDisabled(host) ||
     isSoftDisabled(host) ||
     host.loading ||
-    getButtonRuntime(host).cooling ||
+    Boolean(getButtonRuntime(host).cooling) ||
     (pending && host.pendingPolicy === 'ignore') ||
     host.forcedState === 'disabled'
   );
 }
 
-/** True when a slot holds an element or non-blank text. */
-export function hasSlotContent(slot: HTMLSlotElement | null): boolean {
-  return Boolean(
-    slot
-      ?.assignedNodes({ flatten: false })
-      .some(
-        (node) =>
-          node.nodeType === Node.ELEMENT_NODE ||
-          (node.nodeType === Node.TEXT_NODE &&
-            (node.textContent?.trim() ?? '') !== ''),
-      ),
-  );
-}
+const BOUND = new WeakMap<EventTarget, Set<string>>();
 
-/** The trimmed text slotted into the default slot, or the host text before first render. */
-export function getSlottedLabelText(host: WarButton): string {
-  const slot = host.renderRoot?.querySelector<HTMLSlotElement>(
-    'slot:not([name])',
-  );
-  const text = slot
-    ?.assignedNodes({ flatten: true })
-    .map((node) => node.textContent ?? '')
-    .join('')
-    .trim();
-  return text || host.textContent?.trim() || '';
+/** Adds listeners to an element once per element and key. */
+export function bindListeners(
+  target: EventTarget | null | undefined,
+  key: string,
+  listeners: Record<string, (event: Event) => void>,
+): void {
+  if (!target) return;
+  let keys = BOUND.get(target);
+  if (!keys) BOUND.set(target, (keys = new Set()));
+  if (keys.has(key)) return;
+  keys.add(key);
+  for (const [type, listener] of Object.entries(listeners))
+    target.addEventListener(type, listener);
 }
-
-/** True when the visible label is hidden: `label-while-loading="hide"` while busy, or a circle. */
-export function isLabelHidden(host: WarButton): boolean {
-  return (
-    (isButtonBusy(host) && host.labelWhileLoading === 'hide') ||
-    getButtonBase(host)?.dataset['shape'] === 'circle'
-  );
-}
-
-const BOUND = new WeakMap<Element, Set<string>>();
 
 /** Adds listeners to the current base element, once per base element and key. */
 export function bindBaseListeners(
@@ -201,28 +160,123 @@ export function bindBaseListeners(
   key: string,
   listeners: Record<string, (event: Event) => void>,
 ): void {
-  const base = getButtonBase(host);
-  if (!base) return;
-  let keys = BOUND.get(base);
-  if (!keys) BOUND.set(base, (keys = new Set()));
-  if (keys.has(key)) return;
-  keys.add(key);
-  for (const [type, listener] of Object.entries(listeners))
-    base.addEventListener(type, listener);
+  bindListeners(getButtonBase(host), key, listeners);
 }
 
+const BASE_STYLES = new WeakMap<
+  Element,
+  Map<string, Record<string, string | undefined>>
+>();
+
 /**
- * Points `aria-describedby` of the base element at every rendered
- * `[data-describes]` node, ordered by that attribute's value.
+ * Sets the inline custom properties one feature owns on the base element and
+ * keeps the other features' ones; a later declared feature wins a shared name.
  */
+export function setBaseStyles(
+  host: WarButton,
+  owner: string,
+  styles: Record<string, string | undefined>,
+): void {
+  let owners = BASE_STYLES.get(host);
+  if (!owners) BASE_STYLES.set(host, (owners = new Map()));
+  owners.set(owner, styles);
+  const order = Object.keys((host.constructor as typeof WarButton).features);
+  const merged: Record<string, string> = {};
+  for (const name of [...owners.keys()].sort(
+    (a, b) => order.indexOf(a) - order.indexOf(b),
+  ))
+    for (const [property, value] of Object.entries(owners.get(name) ?? {}))
+      if (value) merged[property] = value;
+  const text = Object.entries(merged)
+    .map(([property, value]) => `${property}:${value};`)
+    .join('');
+  const base = getButtonBase(host);
+  if (!base) return;
+  if (!text) base.removeAttribute('style');
+  else if (base.getAttribute('style') !== text) base.setAttribute('style', text);
+}
+
+/** The text of the light DOM nodes in the default slot. */
+export function getSlottedLabelText(host: WarButton): string {
+  let text = '';
+  for (const node of host.childNodes)
+    if (!(node instanceof Element && node.slot)) text += node.textContent ?? '';
+  return text.trim();
+}
+
+/** True when the visible label is hidden (`label-while-loading="hide"` or a circle). */
+export function isLabelHidden(host: WarButton): boolean {
+  return (
+    (isButtonBusy(host) && host.labelWhileLoading === 'hide') ||
+    getButtonBase(host)?.dataset['shape'] === 'circle'
+  );
+}
+
+/** Points `aria-describedby` at every rendered part marked `data-describes`, in order. */
 export function syncDescribedBy(host: WarButton): void {
   const ids = [
     ...(host.renderRoot?.querySelectorAll<HTMLElement>('[data-describes]') ??
       []),
   ]
-    .sort((a, b) => Number(a.dataset['describes']) - Number(b.dataset['describes']))
-    .map((node) => node.id);
+    .sort((a, b) => +a.dataset['describes']! - +b.dataset['describes']!)
+    .map((part) => part.id)
+    .join(' ');
   const base = getButtonBase(host);
-  if (ids.length) base?.setAttribute('aria-describedby', ids.join(' '));
-  else base?.removeAttribute('aria-describedby');
+  if (!base) return;
+  if (ids) base.setAttribute('aria-describedby', ids);
+  else base.removeAttribute('aria-describedby');
+}
+
+/** Replaces a changed property value that is not one of `options` with `fallback`. */
+export function repairEnum(
+  host: WarButton,
+  changed: Map<PropertyKey, unknown>,
+  prop: keyof WarButton & string,
+  options: readonly string[],
+  fallback: string | undefined,
+): void {
+  const values = host as unknown as Record<string, unknown>;
+  if (changed.has(prop)) values[prop] = enumOr(values[prop], options, fallback);
+}
+
+/**
+ * Calls `callback` when one of `attributes` changes on the host or an
+ * ancestor; returns the function that stops watching.
+ */
+export function observeAncestors(
+  host: WarButton,
+  attributes: string[],
+  callback: () => void,
+): () => void {
+  if (typeof MutationObserver === 'undefined') return () => undefined;
+  const observer = new MutationObserver(callback);
+  for (
+    let node: Element | null = host;
+    node;
+    node = node.parentElement
+  )
+    observer.observe(node, { attributes: true, attributeFilter: attributes });
+  return () => observer.disconnect();
+}
+
+/** Warns when a modifier (`dashed`, `cta`) is set on the variant it cannot style. */
+export function checkModifierVariant(
+  host: WarButton,
+  changed: Map<PropertyKey, unknown>,
+  prop: 'dashed' | 'cta',
+  bad: string,
+  hint: string,
+): void {
+  if (
+    (changed.has(prop) || changed.has('variant') || changed.has('appearance')) &&
+    host[prop] &&
+    host.resolvedVariant === bad
+  )
+    emitDevWarning(host, {
+      code: `${prop}-with-${bad}`,
+      prop,
+      value: bad,
+      suggestion: hint.split('"')[0] ?? '',
+      message: `${prop} cannot be combined with variant="${bad}" and will be ignored; use variant="${hint}".`,
+    });
 }

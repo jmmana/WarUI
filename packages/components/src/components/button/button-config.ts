@@ -1,3 +1,4 @@
+import { preloadFeature, type WarFeatures } from '../../base/features.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
   isPlainObject,
@@ -51,7 +52,14 @@ const CONFIG_ATTRS = [
 
 const listeners = new Set<() => void>();
 
+/** Loads the button's provider feature, which reads these defaults, once a provider is used. */
+function preloadButtonProvider(): void {
+  const ctor = globalThis.customElements?.get('war-button');
+  if (ctor) void preloadFeature(ctor as { features?: WarFeatures }, 'configProvider');
+}
+
 function notify(): void {
+  preloadButtonProvider();
   for (const listener of [...listeners]) listener();
 }
 

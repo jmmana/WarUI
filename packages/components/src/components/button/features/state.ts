@@ -16,7 +16,7 @@ import {
   isButtonBusy,
   isHardDisabled,
   isSoftDisabled,
-  type ButtonHost,
+  getButtonState,
 } from '../button-host.js';
 import {
   resolveButtonState,
@@ -37,7 +37,7 @@ export function getState(host: WarButton): WarButtonStateSnapshot {
     disabled: isHardDisabled(host),
     softDisabled: isSoftDisabled(host),
     loading: isButtonBusy(host),
-    cooldown: runtime.cooling,
+    cooldown: Boolean(runtime.cooling),
     feedback: runtime.feedback,
     readOnly: host.readOnly,
     selected: host.pressed === true,
@@ -45,7 +45,7 @@ export function getState(host: WarButton): WarButtonStateSnapshot {
   return {
     ...flags,
     state: resolveButtonState(flags),
-    spinnerVisible: runtime.spinnerShown,
+    spinnerVisible: Boolean(runtime.spinnerShown),
   };
 }
 
@@ -85,7 +85,7 @@ export function setState(host: WarButton, state: RequestedState): boolean {
     return applyFeedbackSoon(host, state, 'api', undefined);
   if (!announceState(host, state, 'api')) return false;
   featureModule<typeof Feedback>(host, 'feedback')?.resetFeedback(host);
-  (host as ButtonHost).pending = state === 'loading';
+  getButtonState(host).pending = state === 'loading';
   if (state === 'idle') host.loading = false;
   return true;
 }
@@ -97,7 +97,7 @@ export function reset(host: WarButton): void {
   runtime.activation = undefined;
   featureModule<typeof SubmitGuard>(host, 'submitGuard')?.resetSubmitted(host);
   featureModule<typeof Loading>(host, 'loading')?.resetSpinner(host);
-  (host as ButtonHost).pending = false;
+  getButtonState(host).pending = false;
   host.loading = false;
   runtime.spinnerShown = false;
   featureModule<typeof Feedback>(host, 'feedback')?.resetFeedback(host);
@@ -115,12 +115,12 @@ export function syncStateAttributes(host: WarButton): void {
 }
 
 /** Applies a state requested before this feature loaded, then keeps the attributes in sync. */
-export function createController(host: ButtonHost): WarFeatureController {
+export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate() {
-      const requested = host.requestedState;
+      const requested = getButtonState(host).requestedState;
       if (requested === undefined) return;
-      host.requestedState = undefined;
+      getButtonState(host).requestedState = undefined;
       setState(host, requested);
     },
     updated() {

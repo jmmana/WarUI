@@ -1,4 +1,9 @@
-import { nothing, type CSSResult, type ReactiveController } from 'lit';
+import {
+  nothing,
+  unsafeCSS,
+  type CSSResult,
+  type ReactiveController,
+} from 'lit';
 import { devWarn, isDevMode } from './dev-warn.js';
 import { featureHooks } from './feature-hooks.js';
 
@@ -166,7 +171,7 @@ export function flushFeatures(host: Host): void {
     for (const [name, moved] of names)
       if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
-    void start(host, feature);
+    void start(feature, host.localName);
   }
   names.clear();
 }
@@ -183,18 +188,31 @@ export async function loadFeature<T>(
   const feature = statics(host).features?.[name];
   if (!feature) return undefined;
   if (!modules.has(feature))
-    await (loading.get(feature) ?? start(host, feature));
+    await (loading.get(feature) ?? start(feature, host.localName));
   return modules.get(feature) as T | undefined;
 }
 
-/** Starts loading a feature. */
-function start(host: Host, feature: WarFeature): Promise<unknown> {
+/**
+ * Starts loading a feature of a class before any of its hosts needs it, for
+ * helpers outside the component (such as a delegated listener) that rely on it.
+ */
+export function preloadFeature(
+  ctor: { features?: WarFeatures },
+  name: string,
+): Promise<unknown> | undefined {
+  const feature = ctor.features?.[name];
+  if (!feature || modules.has(feature)) return undefined;
+  return loading.get(feature) ?? start(feature, name);
+}
+
+/** Starts loading a feature; `tag` names it in the warning when the load fails. */
+function start(feature: WarFeature, tag: string): Promise<unknown> {
   const run = feature
     .load()
     .then(
       (module) => provideFeature(feature, module),
       (error: unknown) =>
-        devWarn(host.localName, `a feature failed to load: ${String(error)}`),
+        devWarn(tag, `a feature failed to load: ${String(error)}`),
     )
     .finally(() => loading.delete(feature));
   loading.set(feature, run);
@@ -217,17 +235,27 @@ export function provideFeature(feature: WarFeature, module: object): void {
     }
 }
 
-/** Adds a feature's styles to the class styles: code reading `Class.styles` sees them. */
+/** The feature styles already joined into a class's single `styles` result. */
+const joined = new WeakMap<FeatureClass, Set<CSSResult>>();
+
+/**
+ * Adds a feature's styles to the class styles: code reading `Class.styles`
+ * sees them. A list grows; a single result stays one result, joined with them.
+ */
 function addClassStyles(cls: FeatureClass, module: object): void {
   const styles = (module as WarFeatureModule).styles;
+  const current = cls.styles as CSSResult | unknown[] | undefined;
   if (!styles) return;
-  const current = cls.styles;
-  const list = Array.isArray(current)
-    ? (current as unknown[])
-    : current
-      ? [current]
-      : [];
-  if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
+  if (Array.isArray(current) || !current) {
+    const list = current ?? [];
+    if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
+    return;
+  }
+  let done = joined.get(cls);
+  if (!done) joined.set(cls, (done = new Set()));
+  if (done.has(styles)) return;
+  done.add(styles);
+  cls.styles = unsafeCSS(`${current.cssText}\n${styles.cssText}`);
 }
 
 /** Adds, once per host, the controller of every loaded feature that has one. */
@@ -277,7 +305,7 @@ export function noteFeatureListener(host: Host, type: string): void {
       !modules.has(feature) &&
       !loading.has(feature)
     )
-      void start(host, feature);
+      void start(feature, host.localName);
 }
 
 /** Loads the features whose context or development switch applies to a connected host. */
@@ -289,7 +317,7 @@ function startContextFeatures(host: Host): void {
       (feature.development && development) ||
       (feature.context && host.closest(feature.context))
     )
-      void start(host, feature);
+      void start(feature, host.localName);
   }
 }
 

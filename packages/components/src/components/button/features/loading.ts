@@ -16,7 +16,7 @@ import {
   getButtonRuntime,
   isButtonBusy,
   isLabelHidden,
-  type ButtonHost,
+  setBaseStyles,
 } from '../button-host.js';
 import { getButtonString, resolveHostLocale } from '../button-text.js';
 import type { WarButton } from '../war-button.js';
@@ -140,7 +140,7 @@ export function updateLockedWidth(host: WarButton): void {
 }
 
 /** Runs the loading state machine on property changes and writes its attributes. */
-export function createController(host: ButtonHost): WarFeatureController {
+export function createController(host: WarButton): WarFeatureController {
   void loadFeature(host, 'state');
   return {
     willUpdate(changed) {
@@ -180,8 +180,9 @@ export function createController(host: ButtonHost): WarFeatureController {
         host.spinnerPlacement ?? 'start',
       );
       setAttributeValue(base, 'data-locked', locked !== undefined);
-      if (locked !== undefined) base?.style.setProperty('inline-size', `${locked}px`);
-      else base?.style.removeProperty('inline-size');
+      setBaseStyles(host, 'loading', {
+        'inline-size': locked === undefined ? undefined : `${locked}px`,
+      });
       setAttributeValue(
         base?.querySelector('[part=label]'),
         'data-hidden',

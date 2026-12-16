@@ -4,6 +4,26 @@
  * Roadmap IDs: none in source (customColor, labelColor, contrastMode,
  * gradientFrom, gradientTo, gradientAngle, registered intents).
  */
+import { css } from 'lit';
+import { setAttributeValue } from '../../../base/attributes.js';
+import { devWarn } from '../../../base/dev-warn.js';
+import {
+  featureModule,
+  type WarFeatureController,
+} from '../../../base/features.js';
+import { clamp } from '../../../base/variants.js';
+import { CONTRAST_MODES } from '../button-options.js';
+import {
+  emitButtonEvent,
+  emitDevWarning,
+  getButtonBase,
+  repairEnum,
+  isButtonDevelopment,
+  setBaseStyles,
+} from '../button-host.js';
+import type { WarButton } from '../war-button.js';
+import type * as Inverse from './inverse.js';
+import type * as Theme from './theme.js';
 import {
   getRegisteredIntent,
   parseButtonColor,
@@ -11,6 +31,21 @@ import {
   type WarButtonContrastWarning,
 } from '../button-colors-base.js';
 import { deriveIntentPalette, evaluateGradientContrast } from './contrast.js';
+
+export const styles = css`
+  @layer war.components {
+    [part='base'][data-custom-intent] {
+      --_btn-color: var(--_custom-base, var(--war-color-neutral));
+      --_btn-on: var(--_custom-on, var(--war-color-on-neutral));
+      --_btn-soft-bg: var(--_custom-soft-bg, var(--war-color-neutral-container));
+      --_btn-soft-fg: var(
+        --_custom-soft-fg,
+        var(--war-color-on-neutral-container)
+      );
+      --_btn-custom-border: var(--_custom-border, var(--_btn-color));
+    }
+  }
+`;
 
 export interface ColorContext {
   dark: boolean;
@@ -115,4 +150,85 @@ export function derive(
   }
 
   return { isCustomIntent, isGradientFlat };
+}
+
+const SIGNATURES = new WeakMap<WarButton, string>();
+
+/**
+ * Reports a label contrast below 4.5:1 once per change: always unless
+ * `contrast-mode="off"`, which reports only in development.
+ */
+export function emitContrastWarning(
+  host: WarButton,
+  warning: WarButtonContrastWarning,
+  mode: ButtonContrastMode,
+): void {
+  const signature = `${warning.variant}:${warning.intent}:${warning.foreground}:${warning.background}:${warning.ratio}:${mode}`;
+  if (signature === SIGNATURES.get(host)) return;
+  SIGNATURES.set(host, signature);
+  const development = isButtonDevelopment(host);
+  if (mode === 'off' && !development) return;
+  devWarn(
+    'war-button',
+    `contrast ratio ${warning.ratio}:1 is below ${warning.required}:1 for ${warning.tokens.join(', ')}.`,
+    mode === 'off' || development,
+  );
+  host.onContrastWarning?.(warning);
+  emitButtonEvent(host, 'button-contrast-warning', warning);
+}
+
+/** Repairs the colour props, then derives the colours of every update. */
+export function createController(host: WarButton): WarFeatureController {
+  return {
+    willUpdate(changed) {
+      repairEnum(host, changed, 'contrastMode', CONTRAST_MODES, 'auto');
+      if (changed.has('gradientAngle'))
+        host.gradientAngle = clamp(host.gradientAngle, -360, 360, 135);
+      for (const [prop, name] of [
+        ['gradientFrom', 'gradient-from'],
+        ['gradientTo', 'gradient-to'],
+      ] as const) {
+        const color = host[prop];
+        if (changed.has(prop) && color && !parseButtonColor(color))
+          emitDevWarning(host, {
+            code: `invalid-${name}`,
+            prop,
+            value: color,
+            suggestion: '',
+            message: `invalid ${name} color "${color}", falling back to the intent default.`,
+          });
+      }
+    },
+    updated() {
+      const styles: Record<string, string | undefined> = {};
+      const dark =
+        featureModule<typeof Theme>(host, 'theme')?.isDarkTheme(host) ??
+        Boolean(
+          host.ownerDocument.defaultView?.matchMedia?.(
+            '(prefers-color-scheme: dark)',
+          )?.matches,
+        );
+      const marks = derive(
+        {
+          dark,
+          customColor: host.customColor,
+          labelColor: host.labelColor,
+          contrastMode: host.contrastMode,
+          gradientFrom: host.gradientFrom,
+          gradientTo: host.gradientTo,
+          gradientAngle: host.gradientAngle,
+          warn: (warning, mode) => emitContrastWarning(host, warning, mode),
+        },
+        host.resolvedIntent,
+        host.resolvedVariant,
+        featureModule<typeof Inverse>(host, 'inverse')?.isInverse(host) ??
+          false,
+        styles,
+      );
+      const base = getButtonBase(host);
+      setAttributeValue(base, 'data-custom-intent', marks.isCustomIntent);
+      setAttributeValue(base, 'data-gradient-flat', marks.isGradientFlat);
+      setBaseStyles(host, 'color', styles);
+    },
+  };
 }
