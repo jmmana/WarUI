@@ -61,4 +61,54 @@ describe('file-size rule 7', () => {
     const next = baselineTool.shrinkBaseline(measured, { files: { a: 450, b: 350, z: 320 }, functions: {} });
     expect(next.files).toEqual({ a: 400 });
   });
+
+  describe('moved functions', () => {
+    const body = (lines: number, call = 'this') => `${`  ${call}.value();\n`.repeat(lines)}`;
+    const method = (name: string, lines: number, call = 'this') =>
+      `class A {\n  ${name}() {\n${body(lines, call)}  }\n}\n`;
+    const baselineOf = (file: string, name: string, text: string) => {
+      const entry = lib.scanFunctions(file, text)[`${file} :: A.${name}`];
+      return { files: {}, functions: { [`${file} :: A.${name}`]: entry } };
+    };
+
+    it('passes a moved function of the same size', () => {
+      const baseline = baselineOf('scripts/old.ts', 'run', method('run', 70));
+      const root = makeRoot({ 'scripts/new.ts': method('run', 70) });
+      expect(run.runFileSizeCheck(root, baseline).violations).toHaveLength(0);
+    });
+
+    it('fails a moved function that grew', () => {
+      const baseline = baselineOf('scripts/old.ts', 'run', method('run', 70));
+      const root = makeRoot({ 'scripts/new.ts': method('run', 75) });
+      const { violations } = run.runFileSizeCheck(root, baseline);
+      expect(violations[0].reason).toContain('and grew');
+    });
+
+    it('matches a renamed function through the body hash', () => {
+      const baseline = baselineOf('scripts/old.ts', 'onKeyDown', method('onKeyDown', 70, 'this'));
+      const root = makeRoot({ 'tools/x/new.ts': method('handleKeyDown', 70, 'host') });
+      expect(run.runFileSizeCheck(root, baseline).violations).toHaveLength(0);
+    });
+
+    it('lets a new file hold one moved 400-line function', () => {
+      const baseline = baselineOf('scripts/old.ts', 'run', method('run', 400));
+      const root = makeRoot({ 'scripts/new.ts': method('run', 400) });
+      expect(run.runFileSizeCheck(root, baseline).violations).toHaveLength(0);
+    });
+
+    it('fails a new file over 300 lines with no moved function', () => {
+      const root = makeRoot({ 'scripts/new.ts': lines(320) });
+      const { violations } = run.runFileSizeCheck(root, { files: {}, functions: {} });
+      expect(violations.map((v: { kind: string }) => v.kind)).toEqual(['file']);
+    });
+
+    it('re-keys moved entries when the baseline shrinks', () => {
+      const baseline = baselineOf('scripts/old.ts', 'run', method('run', 70));
+      const root = makeRoot({ 'scripts/new.ts': method('run', 65) });
+      const measured = lib.measureTree(root);
+      const shrunk = baselineTool.shrinkBaseline(measured, baseline);
+      expect(Object.keys(shrunk.functions)).toEqual(['scripts/new.ts :: A.run']);
+      expect(shrunk.functions['scripts/new.ts :: A.run'].lines).toBe(67);
+    });
+  });
 });

@@ -1,4 +1,5 @@
 // Rule 7 (small files): measures source files and functions. Exemptions live in EXEMPT, limits in LIMITS.
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
@@ -78,8 +79,17 @@ function resolveClassName(node) {
   return '';
 }
 
-/** Measures every named function of a file, keyed `file :: Class.member` or `file :: name`. */
-export function measureFunctions(file, text) {
+/** Hashes a function body: no declaration line, comments or whitespace; `host` equals `this`. */
+export function hashBody(nodeText) {
+  const body = nodeText.split('\n').slice(1).join('\n')
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    .replace(/\s+/g, '')
+    .replace(/\bhost\b/g, 'this');
+  return createHash('sha1').update(body).digest('hex').slice(0, 12);
+}
+
+/** Scans the named functions of a file: `{ key: { lines, hash } }`, keyed `file :: Class.member` or `file :: name`. */
+export function scanFunctions(file, text) {
   const kind = file.endsWith('.ts') ? ts.ScriptKind.TS : ts.ScriptKind.JS;
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
   const sizes = {};
@@ -91,7 +101,7 @@ export function measureFunctions(file, text) {
       for (let count = 2; key in sizes; count++) key = `${base}#${count}`;
       const start = source.getLineAndCharacterOfPosition(node.getStart(source)).line;
       const end = source.getLineAndCharacterOfPosition(node.getEnd()).line;
-      sizes[key] = end - start + 1;
+      sizes[key] = { lines: end - start + 1, hash: hashBody(node.getText(source)) };
     }
     ts.forEachChild(node, visit);
   };
@@ -99,17 +109,26 @@ export function measureFunctions(file, text) {
   return sizes;
 }
 
+/** Measures every named function of a file: `{ key: lines }`. */
+export function measureFunctions(file, text) {
+  return Object.fromEntries(Object.entries(scanFunctions(file, text)).map(([key, entry]) => [key, entry.lines]));
+}
+
 /** Measures every in-scope file: line counts and function sizes, generated files excluded. */
 export function measureTree(root) {
   const files = {};
   const functions = {};
+  const hashes = {};
   for (const file of listSourceFiles(root)) {
     const text = readFileSync(join(root, file), 'utf8');
     if (isGenerated(text)) continue;
     files[file] = countLines(text);
-    Object.assign(functions, measureFunctions(file, text));
+    for (const [key, entry] of Object.entries(scanFunctions(file, text))) {
+      functions[key] = entry.lines;
+      hashes[key] = entry.hash;
+    }
   }
-  return { files, functions };
+  return { files, functions, hashes };
 }
 
 /** Keeps only the entries over a limit. */

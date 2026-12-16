@@ -1,37 +1,63 @@
 // Rule 7 baseline: compares a measurement with tools/file-size/baseline.json. The baseline only shrinks.
 import { LIMITS, pickOver } from './lib.mjs';
+import { readLines, resolveMoved, sumMovedLines } from './moved.mjs';
 
-/** Finds the violations of one kind: new items over the limit and baselined items that grew. */
-function compareKind(sizes, known, limit, kind) {
+/** Compares file line counts: new files and grown baselined files fail; moved function lines do not count. */
+function compareFiles(measured, known, movedLines) {
   const violations = [];
-  for (const [name, size] of Object.entries(pickOver(sizes, limit))) {
-    if (!(name in known)) violations.push({ kind, name, size, limit, reason: 'new' });
-    else if (size > known[name]) violations.push({ kind, name, size, limit, reason: `grew from ${known[name]}` });
+  for (const [name, size] of Object.entries(pickOver(measured.files, LIMITS.file))) {
+    const effective = name in known ? size : size - (movedLines[name] ?? 0);
+    if (!(name in known) && effective > LIMITS.file) violations.push({ kind: 'file', name, size, limit: LIMITS.file, reason: 'new' });
+    else if (name in known && size > known[name]) violations.push({ kind: 'file', name, size, limit: LIMITS.file, reason: `grew from ${known[name]}` });
+  }
+  return violations;
+}
+
+/** Compares functions: baselined ones may not grow; moved ones pass when they did not grow; the rest are new. */
+function compareFunctions(measured, known, resolved) {
+  const violations = [];
+  const limit = LIMITS.function;
+  for (const [name, size] of Object.entries(pickOver(measured.functions, limit))) {
+    if (name in resolved.moved) continue;
+    const origin = resolved.grown[name];
+    if (origin) violations.push({ kind: 'function', name, size, limit, reason: `moved from ${origin} (${readLines(known[origin])} lines) and grew` });
+    else if (!(name in known)) violations.push({ kind: 'function', name, size, limit, reason: 'new' });
+    else if (size > readLines(known[name])) violations.push({ kind: 'function', name, size, limit, reason: `grew from ${readLines(known[name])}` });
   }
   return violations;
 }
 
 /** Compares a measurement with the baseline and returns every violation. */
 export function compareBaseline(measured, baseline) {
+  const resolved = resolveMoved(measured, baseline);
+  const movedLines = sumMovedLines(resolved.moved, measured);
   return [
-    ...compareKind(measured.files, baseline.files ?? {}, LIMITS.file, 'file'),
-    ...compareKind(measured.functions, baseline.functions ?? {}, LIMITS.function, 'function'),
+    ...compareFiles(measured, baseline.files ?? {}, movedLines),
+    ...compareFunctions(measured, baseline.functions ?? {}, resolved),
   ];
 }
 
-/** Builds the baseline from a measurement: everything over a limit, with its size. */
+/** Builds the baseline from a measurement: everything over a limit, functions with their body hash. */
 export function createBaseline(measured) {
-  return { files: pickOver(measured.files, LIMITS.file), functions: pickOver(measured.functions, LIMITS.function) };
+  const functions = {};
+  for (const [name, lines] of Object.entries(pickOver(measured.functions, LIMITS.function))) functions[name] = { lines, hash: measured.hashes[name] };
+  return { files: pickOver(measured.files, LIMITS.file), functions };
 }
 
-/** Lowers or removes baseline entries to match a measurement; never raises or adds. */
+/** Lowers or removes baseline entries and re-keys moved ones; never raises or adds. */
 export function shrinkBaseline(measured, baseline) {
   const next = { files: {}, functions: {} };
-  for (const [kind, limit] of [['files', LIMITS.file], ['functions', LIMITS.function]]) {
-    for (const [name, size] of Object.entries(baseline[kind] ?? {})) {
-      const now = measured[kind][name];
-      if (now !== undefined && now > limit) next[kind][name] = Math.min(size, now);
-    }
+  for (const [name, size] of Object.entries(baseline.files ?? {})) {
+    const now = measured.files[name];
+    if (now !== undefined && now > LIMITS.file) next.files[name] = Math.min(size, now);
+  }
+  const { moved } = resolveMoved(measured, baseline);
+  const origins = Object.fromEntries(Object.entries(moved).map(([name, origin]) => [origin, name]));
+  for (const [key, entry] of Object.entries(baseline.functions ?? {})) {
+    const target = (measured.functions[key] ?? 0) > LIMITS.function ? key : origins[key];
+    const now = target === undefined ? undefined : measured.functions[target];
+    if (now === undefined || now <= LIMITS.function) continue;
+    next.functions[target] = { lines: Math.min(readLines(entry), now), hash: measured.hashes[target] };
   }
   return next;
 }
