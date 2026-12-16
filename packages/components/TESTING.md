@@ -36,10 +36,12 @@ Lit server shim lacks. Examples: `src/test-support/ssr-test.test.ts`.
 ## 2. Bundle-size budget
 
 `pnpm bundle-budget` builds every `src/components/<name>/war-<name>.ts` with
-Vite (rolldown), minifies it, gzips it and prints a table. It exits non-zero
+Vite (rolldown) with code splitting, minifies it and prints a table with its
+first-load gzip size (entry chunk plus its static imports; lazy `import()`
+chunks are not counted and the full component has no limit). It exits non-zero
 when a component is over its budget in `tools/bundle-budget/budgets.json` or
 has none. Options: `--only=button,tabs`, and `--seed` to (re)write budgets as
-current gzip size + 15 %. A new component needs a `--seed --only=<name>` run;
+current first-load gzip size + 5 %. A new component needs a `--seed --only=<name>` run;
 raising an existing budget needs a reviewed edit of the JSON.
 Tests: `tools/bundle-budget/measure.test.ts` (`vitest --project tools`).
 
