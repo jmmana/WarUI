@@ -7,38 +7,39 @@ import { t as s } from "./warui-localize-controller.mjs";
 import { i as c, l, o as u, u as d } from "./warui-toggle-button-intl.mjs";
 import { t as f } from "./warui-war-element.mjs";
 import { i as p, n as m, o as h, r as g, s as _, t as v } from "./warui-variants.mjs";
+import { t as y } from "./warui-features.mjs";
 // packages/components/dist/components/toggle-button/toggle-button-a11y.js
-function y(e, t) {
+function b(e, t) {
 	if (!t?.trim()) return "";
 	let n = e.getRootNode();
 	return t.split(/\s+/).filter(Boolean).map((e) => (n.getElementById?.(e)?.textContent ?? "").trim()).filter(Boolean).join(" ");
 }
 // packages/components/dist/components/toggle-button/toggle-button-visual.js
-var b = [
+var x = [
 	"outlined",
 	"filled",
 	"ghost",
 	"soft"
-], x = [
+], S = [
 	"default",
 	"primary",
 	"success",
 	"warning",
 	"danger"
-], S = [
+], C = [
 	"auto",
 	"light",
 	"dark",
 	"high-contrast"
-], C = [
+], w = [
 	"center",
 	"start",
 	"space-between"
 ];
-function w(e, t, n) {
+function T(e, t, n) {
 	return typeof e == "string" && t.includes(e) ? e : n;
 }
-function T(e, t) {
+function E(e, t) {
 	let n = e;
 	for (; n;) {
 		if (n instanceof Element && n.matches(t)) return n;
@@ -46,47 +47,47 @@ function T(e, t) {
 	}
 	return null;
 }
-function E(e) {
-	let t = T(e, "[data-theme]")?.getAttribute("data-theme");
-	return t === "dark" || t === "light" || t === "high-contrast" ? t : T(e, ".dark") || e.ownerDocument.defaultView?.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
 function D(e) {
-	let t = (e.parentNode ? T(e.parentElement ?? e, "[density]") : null)?.getAttribute("density");
+	let t = E(e, "[data-theme]")?.getAttribute("data-theme");
+	return t === "dark" || t === "light" || t === "high-contrast" ? t : E(e, ".dark") || e.ownerDocument.defaultView?.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function O(e) {
+	let t = (e.parentNode ? E(e.parentElement ?? e, "[density]") : null)?.getAttribute("density");
 	return t === "compact" || t === "spacious" ? t : void 0;
 }
-var O = {
+var k = {
 	default: "neutral",
 	primary: "primary",
 	success: "success",
 	warning: "warning",
 	danger: "danger"
 };
-function k(e, t) {
+function A(e, t) {
 	let n = (e) => `var(--war-color-${e})`, r = (e, t, n) => `--war-toggle-button-fill: ${e}; --war-toggle-button-text: ${t}; --war-toggle-button-stroke: ${n};`;
 	return t === "outlined" ? r(n("surface"), n(e), n(e)) : t === "filled" ? r(n(e), n(`on-${e}`), n(e)) : r(n(`${e}-container`), n(`on-${e}-container`), n(e));
 }
-function A() {
+function j() {
 	let t = [];
-	for (let e of b) t.push(`:host([variant='${e}']) { ${k("primary", e)} }`);
-	for (let e of x) t.push(`:host([color='${e}']) { ${k(O[e] ?? "neutral", "filled")} }`);
-	for (let e of x) for (let n of b) t.push(`:host([color='${e}'][variant='${n}']) { ${k(O[e] ?? "neutral", n)} }`);
+	for (let e of x) t.push(`:host([variant='${e}']) { ${A("primary", e)} }`);
+	for (let e of S) t.push(`:host([color='${e}']) { ${A(k[e] ?? "neutral", "filled")} }`);
+	for (let e of S) for (let n of x) t.push(`:host([color='${e}'][variant='${n}']) { ${A(k[e] ?? "neutral", n)} }`);
 	return t.push("\n:host([variant='ghost']) [part~='base'] {\n  border-color: var(--war-togg-border-color, transparent);\n}\n:host([variant='ghost']) [part~='base']:not([aria-pressed='true']) {\n  background: var(--war-togg-bg, transparent);\n}\n:host([theme='light']) { color-scheme: light; }\n:host([theme='dark']) { color-scheme: dark; }\n:host([theme='high-contrast']) [part~='base'] {\n  border: 2px solid CanvasText;\n  background: Canvas;\n  color: CanvasText;\n}\n:host([theme='high-contrast']) [part~='base'][aria-pressed='true'] {\n  background: Highlight;\n  color: HighlightText;\n  border-color: Highlight;\n}\n:host([full-width]) { display: block; }\n:host([full-width]) [part~='base'] { inline-size: 100%; }\n:host([align='start']) [part~='base'] { justify-content: flex-start; }\n:host([align='center']) [part~='base'] { justify-content: center; }\n:host([align='space-between']) [part~='base'] { justify-content: space-between; }\n:host([size='xs']) [part~='base'] { min-block-size: var(--war-togg-height, 1.5rem); padding-inline: var(--war-space-xs); }\n:host([size='sm']) [part~='base'] { min-block-size: var(--war-togg-height, 2rem); }\n:host([size='md']) [part~='base'] { min-block-size: var(--war-togg-height, var(--war-control-block-size)); }\n:host([size='lg']) [part~='base'] { min-block-size: var(--war-togg-height, 3rem); }\n:host([data-density='compact']) [part~='base'] {\n  padding-inline: var(--war-space-sm);\n}\n:host([data-density='spacious']) [part~='base'] {\n  padding-inline: calc(var(--war-control-padding-inline) + var(--war-space-sm));\n}\n[part~='slotted-icon'] { display: contents; }\n:host([disabled]) [part~='base'] { cursor: not-allowed; }\n:host([variant='ghost'][disabled]) [part~='base'] {\n  background: transparent;\n  border-color: transparent;\n}\n:host([read-only]) [part~='base']:hover,\n:host([read-only]) [part~='base']:active {\n  box-shadow: none;\n}\n@media print {\n  [part~='base'] {\n    print-color-adjust: exact;\n    -webkit-print-color-adjust: exact;\n    border: 1px solid CanvasText;\n    background: Canvas;\n    color: CanvasText;\n  }\n  [part~='base'][aria-pressed='true'] {\n    border: 3px double CanvasText;\n    font-weight: bold;\n    text-decoration: underline;\n  }\n}\n"), e(t.join("\n"));
 }
 // packages/components/dist/components/toggle-button/war-toggle-button.js
-var j = 100, M = {
+var M = 100, N = {
 	fromAttribute: (e) => e !== null && e !== "false",
 	toAttribute: (e) => e ? "" : null
-}, N = class extends f {
+}, P = class extends f {
 	static formAssociated = !0;
 	static properties = {
 		pressed: {
-			converter: M,
+			converter: N,
 			reflect: !0,
 			noAccessor: !0
 		},
 		defaultPressed: {
 			attribute: "default-pressed",
-			converter: M
+			converter: N
 		},
 		pressedValue: { attribute: "pressed-value" },
 		unpressedValue: { attribute: "unpressed-value" },
@@ -184,7 +185,7 @@ var j = 100, M = {
 		slotText: { state: !0 },
 		disabledByForm: { state: !0 }
 	};
-	static features = {
+	static features = y({
 		badge: {
 			props: {
 				badge: void 0,
@@ -204,7 +205,7 @@ var j = 100, M = {
 			props: { trackHistory: !1 },
 			load: () => import("./warui-history.mjs")
 		}
-	};
+	});
 	static styles = [f.styles, t`
       :host {
         display: inline-block;
@@ -433,7 +434,7 @@ var j = 100, M = {
         content: '\\2713';
       }
       ${_("toggle-button")}
-      ${A()}
+      ${j()}
     `];
 	localizer = new s(this);
 	announced;
@@ -568,8 +569,8 @@ var j = 100, M = {
 		} catch {
 			this.refocus = !1;
 		}
-		this.initialized ? e.has("defaultPressed") && !this.controlled && !this.interacted && this.write(this.defaultPressed) : (this.initialized = !0, this.controlled || this.write(this.defaultPressed)), e.has("size") && (this.size = h(this.size, g, "md")), e.has("tone") && this.tone !== void 0 && (this.tone = h(this.tone, p, void 0)), e.has("appearance") && this.appearance !== void 0 && (this.appearance = h(this.appearance, v, void 0)), e.has("theme") && this.theme !== void 0 && (this.theme = w(this.theme, S, void 0)), e.has("variant") && this.variant !== void 0 && (this.variant = w(this.variant, b, void 0)), e.has("color") && this.color !== void 0 && (this.color = w(this.color, x, void 0)), e.has("align") && this.align !== void 0 && (this.align = w(this.align, C, void 0));
-		let n = this.density ?? D(this);
+		this.initialized ? e.has("defaultPressed") && !this.controlled && !this.interacted && this.write(this.defaultPressed) : (this.initialized = !0, this.controlled || this.write(this.defaultPressed)), e.has("size") && (this.size = h(this.size, g, "md")), e.has("tone") && this.tone !== void 0 && (this.tone = h(this.tone, p, void 0)), e.has("appearance") && this.appearance !== void 0 && (this.appearance = h(this.appearance, v, void 0)), e.has("theme") && this.theme !== void 0 && (this.theme = T(this.theme, C, void 0)), e.has("variant") && this.variant !== void 0 && (this.variant = T(this.variant, x, void 0)), e.has("color") && this.color !== void 0 && (this.color = T(this.color, S, void 0)), e.has("align") && this.align !== void 0 && (this.align = T(this.align, w, void 0));
+		let n = this.density ?? O(this);
 		n ? this.setAttribute("data-density", n) : this.removeAttribute("data-density"), e.has("shape") && this.shape !== void 0 && (this.shape = h(this.shape, m, void 0));
 	}
 	updated() {
@@ -621,7 +622,7 @@ var j = 100, M = {
 		this.slotText = t.assignedNodes({ flatten: !0 }).map((e) => e.textContent ?? "").join("").trim();
 	};
 	render() {
-		let e = this.pressedState, t = (e ? this.pressedLabel : this.unpressedLabel) || this.label.trim() || this.slotText || "", a = (e ? this.pressedIcon : this.unpressedIcon) || this.icon, o = this.indicator === "check" || this.indicator === "dot" ? this.indicator : void 0, s = y(this, this.describedBy), l = !!(this.pressedLabel || this.unpressedLabel);
+		let e = this.pressedState, t = (e ? this.pressedLabel : this.unpressedLabel) || this.label.trim() || this.slotText || "", a = (e ? this.pressedIcon : this.unpressedIcon) || this.icon, o = this.indicator === "check" || this.indicator === "dot" ? this.indicator : void 0, s = b(this, this.describedBy), l = !!(this.pressedLabel || this.unpressedLabel);
 		return n`<button
         part="base button"
         type="button"
@@ -630,7 +631,7 @@ var j = 100, M = {
         aria-busy=${i(this.loading ? "true" : void 0)}
         aria-disabled=${i(this.hardDisabled ? "true" : void 0)}
         aria-readonly=${i(this.readOnly ? "true" : void 0)}
-        aria-label=${i(y(this, this.labelledBy) || this.getAttribute("aria-label") || (l ? t : this.label.trim() || t) || void 0)}
+        aria-label=${i(b(this, this.labelledBy) || this.getAttribute("aria-label") || (l ? t : this.label.trim() || t) || void 0)}
         aria-describedby=${i(s ? "desc" : void 0)}
         aria-keyshortcuts=${i(this.shortcut || void 0)}
         title=${i(this.tooltip || (this.shortcut ? `${t} (${this.shortcut})` : void 0))}
@@ -671,8 +672,8 @@ var j = 100, M = {
       >`;
 	}
 };
-o("toggle-button", N);
-function P(e) {
-	typeof customElements > "u" || customElements.get(e) || customElements.define(e, class extends N {});
+o("toggle-button", P);
+function F(e) {
+	typeof customElements > "u" || customElements.get(e) || customElements.define(e, class extends P {});
 }
-export { E as i, N as n, P as r, j as t };
+export { D as i, P as n, F as r, M as t };

@@ -1,8 +1,9 @@
 import { t as e } from "./warui-color.mjs";
 import { t } from "./warui-brand.mjs";
 import { t as n } from "./warui-palette.mjs";
+import { n as r } from "./warui-theme-input.mjs";
 // packages/components/dist/components/dropdown/dropdown-theme.js
-function r(r) {
+function i(r) {
 	let i = t(r), a = { ...i.tokens }, o = a["--war-color-primary"], s = a["--war-color-primary-container"], c = a["--war-color-on-primary-container"];
 	a["--war-dropdown-border-color"] = o, a["--war-dropdown-highlight"] = s, a["--war-radius-md"] && (a["--war-dropdown-radius"] = a["--war-radius-md"]), a["--war-font-family"] && (a["--war-popover-font-family"] = a["--war-font-family"]);
 	let l = n[r.scheme ?? "light"].surface, u = (t, n) => Math.round((e(t, n) ?? 0) * 100) / 100, d = [
@@ -34,16 +35,7 @@ function r(r) {
 		}
 	};
 }
-function i(e) {
-	if (!e) return;
-	if (typeof e == "object") return e;
-	let t = e.trim();
-	if (!t.startsWith("{")) return t ? { color: t } : void 0;
-	try {
-		let e = JSON.parse(t);
-		return typeof e.color == "string" ? e : void 0;
-	} catch {
-		return;
-	}
+function a(e) {
+	return r(e);
 }
-export { i as n, r as t };
+export { a as n, i as t };

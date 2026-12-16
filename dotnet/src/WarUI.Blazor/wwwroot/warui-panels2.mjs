@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { i as n } from "./warui-image-tools.mjs";
+import { a as n } from "./warui-image-tools.mjs";
 // packages/components/dist/components/image-comparer/features/panels.js
 var r = (e) => e;
 function i(i, a) {

@@ -1,86 +1,43 @@
 import { t as e } from "./warui-registration.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 import { r } from "./warui-lit.mjs";
-import { Cn as i, Dn as a, On as o, Sn as s, ht as c, rt as l } from "./warui-window.mjs";
-import { t as u } from "./warui-live-region.mjs";
+import { Cn as i, On as a, Sn as o, ht as s, rt as c } from "./warui-window.mjs";
+import { t as l } from "./warui-live-region.mjs";
+import { t as u } from "./warui-locale-controller.mjs";
 import { t as d } from "./warui-converters.mjs";
 import { n as f } from "./warui-dev-warn.mjs";
 import { i as p } from "./warui-formatters.mjs";
 import { t as m } from "./warui-pseudo-localize.mjs";
 import { r as h, t as g } from "./warui-theme-scope.mjs";
 import { t as _ } from "./warui-war-element.mjs";
+import { t as v } from "./warui-features.mjs";
 // packages/components/dist/base/messages.js
-var v = /* @__PURE__ */ new Map();
-function y(e, t) {
+var y = /* @__PURE__ */ new Map();
+function b(e, t) {
 	return Object.hasOwn(e, t) ? e[t] : void 0;
 }
-function b(e, t) {
-	let n = v.get(e);
-	return n || v.set(e, n = new Intl.PluralRules(e)), n.select(t);
+function x(e, t) {
+	let n = y.get(e);
+	return n || y.set(e, n = new Intl.PluralRules(e)), n.select(t);
 }
-function x(e, t, n, r) {
-	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, i) => i ? String(y(t, i) ?? e) : r === void 0 ? e : p(r, n));
-	let i = y(t, e.argument);
-	if (e.type === "select") return x(y(e.variants, String(i)) ?? e.variants.other, t, n, r);
+function S(e, t, n, r) {
+	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, i) => i ? String(b(t, i) ?? e) : r === void 0 ? e : p(r, n));
+	let i = b(t, e.argument);
+	if (e.type === "select") return S(b(e.variants, String(i)) ?? e.variants.other, t, n, r);
 	let a = typeof i == "number" ? i : 0;
-	return x(y(e.variants, `=${a}`) ?? y(e.variants, b(n, a)) ?? e.variants.other, t, n, a);
+	return S(b(e.variants, `=${a}`) ?? b(e.variants, x(n, a)) ?? e.variants.other, t, n, a);
 }
-function S(e, t, n = {}) {
-	let r = o(t), a = i(e, r);
-	if (a !== void 0) return x(a, n, r);
+function C(e, t, n = {}) {
+	let r = a(t), o = i(e, r);
+	if (o !== void 0) return S(o, n, r);
 	let s = i(e, "en");
-	return s === void 0 ? e : x(s, n, "en");
+	return s === void 0 ? e : S(s, n, "en");
 }
-// packages/components/dist/controllers/locale-controller.js
-var C = class {
-	host;
-	observer;
-	request = 0;
-	requestedLocale;
-	currentLocale = "en";
-	currentDirection = "ltr";
-	constructor(e) {
-		this.host = e, e.addController(this);
-	}
-	get locale() {
-		return this.currentLocale;
-	}
-	get direction() {
-		return this.currentDirection;
-	}
-	hostConnected() {
-		let e = this.host.ownerDocument.defaultView;
-		if (e) {
-			this.observer = new e.MutationObserver(() => {
-				this.refresh(), this.host.requestUpdate();
-			});
-			let t = {
-				attributes: !0,
-				attributeFilter: ["lang", "dir"]
-			};
-			this.observer.observe(this.host, t), this.observer.observe(this.host.ownerDocument.documentElement, t);
-		}
-		this.refresh();
-	}
-	hostDisconnected() {
-		this.observer?.disconnect(), this.observer = void 0, this.requestedLocale = void 0, this.request++;
-	}
-	refresh = () => {
-		let e = this.host.ownerDocument, t = e.documentElement, n = o(this.host.getAttribute("lang"), t.lang, e.defaultView?.navigator.languages), r = a(n, this.host.getAttribute("dir"), t.dir);
-		if ((n !== this.currentLocale || r !== this.currentDirection) && (this.currentLocale = n, this.currentDirection = r, this.host.requestUpdate()), n !== this.requestedLocale) {
-			this.requestedLocale = n;
-			let e = ++this.request;
-			Promise.resolve().then(() => {
-				e === this.request && this.host.isConnected && this.host.requestUpdate();
-			});
-		}
-	};
-};
 function w(e) {
 	throw Error(`WarUI: ${e} builds themes at runtime. Import '@warlockcode/warui/features/runtime-theme' once in the host application.`);
 }
 // packages/components/dist/base/war-kit-element.js
-s("kit", "en", c);
+o("kit", "en", s);
 var T = /* @__PURE__ */ new Map(), E, D = r`
   :host {
     --_surface: var(--war-color-surface, var(--_theme-surface));
@@ -230,8 +187,8 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 		testid: { attribute: "data-testid" },
 		clock: { attribute: !1 }
 	};
-	localize = new C(this);
-	live = new u(this);
+	localize = new u(this);
+	live = new l(this);
 	timers = /* @__PURE__ */ new Map();
 	log = [];
 	stats = {};
@@ -293,7 +250,7 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 	text(e, t = {}) {
 		let n = this.messages?.[e], r;
-		if (n === void 0) r = S(e, this.language, t);
+		if (n === void 0) r = C(e, this.language, t);
 		else {
 			r = n;
 			for (let [e, n] of Object.entries(t)) r = r.split(`{${e}}`).join(String(n));
@@ -998,9 +955,9 @@ var z = r`
   }
 `;
 // packages/components/dist/components/mega-menu/war-mega-menu.js
-s("mega-menu", "en", l);
+o("mega-menu", "en", c);
 var B = /* @__PURE__ */ new Set(), V = class extends O {
-	static features = {
+	static features = v({
 		bottom: {
 			props: { mobileMode: "accordion" },
 			load: () => import("./warui-bottom.mjs")
@@ -1009,7 +966,7 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 			props: { mobileMode: "accordion" },
 			load: () => import("./warui-mobile.mjs")
 		}
-	};
+	});
 	static suffix = "mega-menu";
 	static styles = [O.styles, z];
 	static properties = {

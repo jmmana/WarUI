@@ -8,8 +8,9 @@ import { o as s } from "./warui-text-box-logic.mjs";
 import { a as c, i as l } from "./warui-text-box-multiline.mjs";
 import { t as u } from "./warui-localize-controller.mjs";
 import { Sn as d, x as f } from "./warui-window.mjs";
+import { t as p } from "./warui-features.mjs";
 // packages/components/dist/components/text-box/text-box-styles.js
-var p = t`
+var m = t`
   :host {
     display: inline-block;
     min-inline-size: 0;
@@ -381,14 +382,14 @@ var p = t`
     margin: 0;
     padding-inline-start: 1.2em;
   }
-`, m = /* @__PURE__ */ new Map();
-function h(e, t) {
-	m.set(e, { ...t });
-}
-function g(e) {
-	return m.get(e) ?? {};
+`, h = /* @__PURE__ */ new Map();
+function g(e, t) {
+	h.set(e, { ...t });
 }
 function _(e) {
+	return h.get(e) ?? {};
+}
+function v(e) {
 	let [t = 0, n = 0, r = 0] = [
 		1,
 		3,
@@ -399,12 +400,12 @@ function _(e) {
 	});
 	return .2126 * t + .7152 * n + .0722 * r;
 }
-function v(e, t) {
-	let [n, r] = [_(e), _(t)].sort((e, t) => t - e);
+function y(e, t) {
+	let [n, r] = [v(e), v(t)].sort((e, t) => t - e);
 	return (n + .05) / (r + .05);
 }
 // packages/components/dist/components/text-box/text-box-layout.js
-var y = [
+var b = [
 	[
 		"label-placement",
 		"data-war-label-placement",
@@ -436,50 +437,50 @@ var y = [
 		""
 	]
 ];
-function b(e) {
+function x(e) {
 	let t = e;
-	for (let [n, r, i, a] of y) {
+	for (let [n, r, i, a] of b) {
 		if (e.hasAttribute(n) || t[i] !== a) continue;
 		let o = e.closest(`[${r}]`)?.getAttribute(r);
 		o && e.setAttribute(n, o);
 	}
 }
-function x(e, t) {
+function S(e, t) {
 	return t && (e === "left" || e === "inline") ? "top" : e;
 }
-function S(e) {
+function C(e) {
 	let t = e.closest("[data-war-align-labels]");
 	if (!t) return;
 	let n = [...t.querySelectorAll("war-text-box")], r = Math.max(0, ...n.map((e) => e.shadowRoot?.querySelector("label")?.scrollWidth ?? 0));
 	if (r) for (let e of n) e.shadowRoot?.querySelector(".root")?.style.setProperty("--war-textbox-label-width", `${r}px`);
 }
 // packages/components/dist/components/text-box/text-box-assist.js
-var C = {
+var w = {
 	autocapitalize: "none",
 	spellcheck: "false"
-}, w = {
+}, T = {
 	email: {
 		autocomplete: "email",
 		inputmode: "email",
-		...C
+		...w
 	},
 	username: {
 		autocomplete: "username",
-		...C
+		...w
 	},
 	"current-password": {
 		autocomplete: "current-password",
-		...C
+		...w
 	},
 	"new-password": {
 		autocomplete: "new-password",
-		...C
+		...w
 	},
 	"one-time-code": {
 		autocomplete: "one-time-code",
 		inputmode: "numeric",
 		enterkeyhint: "done",
-		...C
+		...w
 	},
 	name: {
 		autocomplete: "name",
@@ -492,7 +493,7 @@ var C = {
 	url: {
 		autocomplete: "url",
 		inputmode: "url",
-		...C
+		...w
 	},
 	search: {
 		autocomplete: "off",
@@ -500,7 +501,7 @@ var C = {
 		inputmode: "search"
 	}
 };
-function T(e) {
+function E(e) {
 	return [
 		e.section && `section-${e.section}`,
 		e.address,
@@ -509,36 +510,36 @@ function T(e) {
 		e.webauthn && "webauthn"
 	].filter(Boolean).join(" ");
 }
-function E(e) {
+function D(e) {
 	let t = [], n = e.autocomplete;
 	return e.type === "password" && !n.includes("password") && t.push("Password fields need autocomplete=\"current-password\" or \"new-password\"."), n && n !== "off" && !e.name && t.push("Autofill needs a name attribute."), e.suggestions && n && n !== "off" && t.push("Suggestions and browser autofill will compete; use \"off\"."), t;
 }
 // packages/components/dist/components/text-box/war-text-box.js
-var D = /* @__PURE__ */ e({ WarTextBox: () => I });
+var O = /* @__PURE__ */ e({ WarTextBox: () => L });
 d("text-box", "en", f);
-var O = {}, k = { setGlobalMessages(e) {
-	O = { ...e };
-} }, A = [
+var k = {}, A = { setGlobalMessages(e) {
+	k = { ...e };
+} }, j = [
 	"text",
 	"password",
 	"email",
 	"url",
 	"tel",
 	"search"
-], j = {
+], M = {
 	valueMissing: "textBoxValueMissing",
 	typeMismatch: "textBoxTypeMismatch",
 	patternMismatch: "textBoxPatternMismatch",
 	tooShort: "textBoxTooShort",
 	tooLong: "textBoxTooLong"
-}, M = 0, N = /* @__PURE__ */ new Set();
-function P(e) {
+}, N = 0, P = /* @__PURE__ */ new Set();
+function F(e) {
 	globalThis.process?.env?.NODE_ENV !== "production" && console.warn(`WarTextBox: ${e}`);
 }
-function F(e) {
+function I(e) {
 	return Array.from(new Intl.Segmenter().segment(e), (e) => e.segment);
 }
-var I = class extends o {
+var L = class extends o {
 	static formAssociated = !0;
 	static properties = {
 		value: {
@@ -792,8 +793,8 @@ var I = class extends o {
 		showErrors: { state: !0 },
 		formDisabled: { state: !0 }
 	};
-	static styles = [o.styles, p];
-	static features = {
+	static styles = [o.styles, m];
+	static features = p({
 		mask: {
 			props: {
 				mask: "",
@@ -904,7 +905,7 @@ var I = class extends o {
 			},
 			load: () => import("./warui-testing.mjs")
 		}
-	};
+	});
 	adopted;
 	lastCount = -1;
 	observer;
@@ -924,7 +925,7 @@ var I = class extends o {
 	listening;
 	localize = new u(this);
 	internals = typeof this.attachInternals == "function" ? this.attachInternals() : void 0;
-	uid = `war-text-box-${++M}`;
+	uid = `war-text-box-${++N}`;
 	text = "";
 	hostValue = "";
 	controlled;
@@ -946,7 +947,7 @@ var I = class extends o {
 		});
 	}
 	connectedCallback() {
-		super.connectedCallback(), b(this), this.listening = this.getRootNode(), this.listening.addEventListener("war-input", this.dependency), typeof ResizeObserver == "function" && (this.observer = new ResizeObserver(([e]) => {
+		super.connectedCallback(), x(this), this.listening = this.getRootNode(), this.listening.addEventListener("war-input", this.dependency), typeof ResizeObserver == "function" && (this.observer = new ResizeObserver(([e]) => {
 			let t = e?.contentRect.width ?? 0;
 			this.narrow = t > 0 && t < this.placementBreakpoint;
 		}), this.observer.observe(this));
@@ -976,14 +977,14 @@ var I = class extends o {
 	}
 	applyTheme() {
 		for (let e of this.themed) this.style.removeProperty(e);
-		let e = g(this.theme);
+		let e = _(this.theme);
 		this.themed = Object.keys(e);
 		for (let [t, n] of Object.entries(e)) this.style.setProperty(t, n);
 	}
 	applyAssist() {
 		let e = this.inputElement;
 		if (!e) return;
-		let t = w[this.purpose], n = (t, n, r) => {
+		let t = T[this.purpose], n = (t, n, r) => {
 			!n && r && e.setAttribute(t, r);
 		};
 		t && (n("autocomplete", this.autocomplete, t.autocomplete), n("inputmode", this.inputMode, t.inputmode), n("enterkeyhint", this.enterKeyHint, t.enterkeyhint), n("autocapitalize", this.autocapitalize, t.autocapitalize), n("spellcheck", this.spellCheck, t.spellcheck));
@@ -1000,7 +1001,7 @@ var I = class extends o {
 		return this.text;
 	}
 	set value(e) {
-		this.controlled === void 0 ? this.assigned = e !== void 0 : (this.controlled ? e === void 0 : e !== void 0) && !this.warnedSwitch && (this.warnedSwitch = !0, P("switched between controlled and uncontrolled mode. Pass value from the first render, or never.")), e !== void 0 && (this.hostValue = String(e ?? ""), this.multiline && (this.hostValue = s(this.hostValue)), this.hostSet = !0, this.committed = this.hostValue, !this.coalesce || !this.inputElement ? this.write(this.hostValue) : (this.text = this.hostValue, this.writeFrame ||= requestAnimationFrame(() => {
+		this.controlled === void 0 ? this.assigned = e !== void 0 : (this.controlled ? e === void 0 : e !== void 0) && !this.warnedSwitch && (this.warnedSwitch = !0, F("switched between controlled and uncontrolled mode. Pass value from the first render, or never.")), e !== void 0 && (this.hostValue = String(e ?? ""), this.multiline && (this.hostValue = s(this.hostValue)), this.hostSet = !0, this.committed = this.hostValue, !this.coalesce || !this.inputElement ? this.write(this.hostValue) : (this.text = this.hostValue, this.writeFrame ||= requestAnimationFrame(() => {
 			this.writeFrame = 0, this.write(this.text);
 		})));
 	}
@@ -1017,7 +1018,7 @@ var I = class extends o {
 		return this.internals?.form ?? null;
 	}
 	get validity() {
-		let e = this.inputElement?.validity, t = this.minLength === void 0 && this.maxLength === void 0 ? this.text.length : F(this.text).length, n = this.maxWords !== void 0 && (this.feature("counter")?.words(this.text) ?? 0) > this.maxWords, r = {
+		let e = this.inputElement?.validity, t = this.minLength === void 0 && this.maxLength === void 0 ? this.text.length : I(this.text).length, n = this.maxWords !== void 0 && (this.feature("counter")?.words(this.text) ?? 0) > this.maxWords, r = {
 			valueMissing: this.required && !this.text,
 			typeMismatch: !!e?.typeMismatch,
 			patternMismatch: !!e?.patternMismatch || t > 0 && !this.maskComplete,
@@ -1059,9 +1060,9 @@ var I = class extends o {
 			label: this.label || this.hostLabel || "",
 			min: this.minLength ?? 0,
 			max: this.maxLength ?? 0,
-			length: F(this.text).length
-		}, r = this.messageFormatter?.(t, n) ?? this.messages?.[t] ?? O[t];
-		return r === void 0 ? t === "customError" ? this.customMessage : this.localize.message(j[t], n) : r.replace(/\{(label|min|max|length)\}/g, (e, t) => String(n[t]));
+			length: I(this.text).length
+		}, r = this.messageFormatter?.(t, n) ?? this.messages?.[t] ?? k[t];
+		return r === void 0 ? t === "customError" ? this.customMessage : this.localize.message(M[t], n) : r.replace(/\{(label|min|max|length)\}/g, (e, t) => String(n[t]));
 	}
 	checkValidity() {
 		return this.sync(), this.internals?.checkValidity() ?? this.validity.valid;
@@ -1091,7 +1092,7 @@ var I = class extends o {
 	setRangeText(e, t, n, r = "preserve") {
 		let i = this.inputElement;
 		if (this.readonly || this.blocked) {
-			P("setRangeText does nothing on a readonly or disabled field.");
+			F("setRangeText does nothing on a readonly or disabled field.");
 			return;
 		}
 		if (!i || !this.selectable()) return;
@@ -1102,7 +1103,7 @@ var I = class extends o {
 		return this.text;
 	}
 	setValue(e, t = {}) {
-		this.controlled && !t.emit ? P("setValue is ignored on a controlled field; update value instead.") : (this.write(e), t.emit ? (this.emit("input", { value: e }), this.emit("value-change", { value: e }), this.revertUnlessAccepted()) : this.committed = e);
+		this.controlled && !t.emit ? F("setValue is ignored on a controlled field; update value instead.") : (this.write(e), t.emit ? (this.emit("input", { value: e }), this.emit("value-change", { value: e }), this.revertUnlessAccepted()) : this.committed = e);
 	}
 	clear() {
 		!this.readonly && !this.blocked && this.setValue("", { emit: !0 });
@@ -1119,10 +1120,10 @@ var I = class extends o {
 		return this.disabled || this.formDisabled;
 	}
 	get inputType() {
-		return this.revealed && this.type === "password" ? "text" : A.includes(this.type) ? this.type : "text";
+		return this.revealed && this.type === "password" ? "text" : j.includes(this.type) ? this.type : "text";
 	}
 	selectable() {
-		return this.inputType !== "email" || (P("selection is not supported by type=\"email\"."), !1);
+		return this.inputType !== "email" || (F("selection is not supported by type=\"email\"."), !1);
 	}
 	write(e) {
 		this.text = e;
@@ -1154,7 +1155,7 @@ var I = class extends o {
 	edit(e) {
 		let t = this.maxLength;
 		if (!this.composing && this.maxLengthMode === "block" && t !== void 0) {
-			let n = F(e.value);
+			let n = I(e.value);
 			n.length > t && (e.value = n.slice(0, t).join(""));
 		}
 		let n = this.shape(e), r = n !== this.text;
@@ -1246,14 +1247,14 @@ var I = class extends o {
 		return this.feature("mask")?.raw(this, this.localize.locale) ?? this.text;
 	}
 	get length() {
-		return this.feature("counter")?.length(this) ?? F(this.text).length;
+		return this.feature("counter")?.length(this) ?? I(this.text).length;
 	}
 	get remaining() {
 		let e = this.countMode === "word" ? this.maxWords : this.maxLength;
 		return e === void 0 ? void 0 : e - this.length;
 	}
 	truncate(e = this.maxLength ?? 1e400) {
-		let t = F(this.text);
+		let t = I(this.text);
 		t.length > e && this.setValue(t.slice(0, e).join(""), { emit: !0 });
 	}
 	get maskComplete() {
@@ -1325,9 +1326,9 @@ var I = class extends o {
 		e !== void 0 && this.write(e), this.commit(), this.validationTrigger === "blur" && (this.showErrors = !0);
 	};
 	willUpdate(e) {
-		this.controlled === void 0 && (this.controlled = this.assigned, this.assigned && this.defaultValue !== void 0 && P("received both value and defaultValue; value wins."), this.assigned || (this.text ||= this.defaultValue ?? ""), this.committed = this.text, this.adoptServerText()), e.has("type") && !A.includes(this.type) && P(`unsupported type "${this.type}", using "text".`), e.has("theme") && this.applyTheme(), e.has("theme") && this.theme !== "auto" ? this.setAttribute("data-war-theme", this.theme) : e.get("theme") && this.theme === "auto" && this.removeAttribute("data-war-theme");
+		this.controlled === void 0 && (this.controlled = this.assigned, this.assigned && this.defaultValue !== void 0 && F("received both value and defaultValue; value wins."), this.assigned || (this.text ||= this.defaultValue ?? ""), this.committed = this.text, this.adoptServerText()), e.has("type") && !j.includes(this.type) && F(`unsupported type "${this.type}", using "text".`), e.has("theme") && this.applyTheme(), e.has("theme") && this.theme !== "auto" ? this.setAttribute("data-war-theme", this.theme) : e.get("theme") && this.theme === "auto" && this.removeAttribute("data-war-theme");
 		let t = this.localize.locale.split("-")[0] ?? "en";
-		!["en", "es"].includes(t) && !N.has(t) && (N.add(t), P(`no messages for locale "${t}", using "en".`));
+		!["en", "es"].includes(t) && !P.has(t) && (P.add(t), F(`no messages for locale "${t}", using "en".`));
 	}
 	adoptServerText() {
 		let e = this.inputElement;
@@ -1337,7 +1338,7 @@ var I = class extends o {
 		let t = this.getRootNode();
 		return (e ?? "").split(/\s+/).filter(Boolean).map((e) => {
 			let n = t.getElementById(e);
-			return n || P(`no element with id "${e}".`), n?.textContent?.trim() ?? "";
+			return n || F(`no element with id "${e}".`), n?.textContent?.trim() ?? "";
 		}).filter(Boolean).join(" ");
 	}
 	get showsInvalid() {
@@ -1348,7 +1349,7 @@ var I = class extends o {
 			count: this.length,
 			max: this.countMode === "word" ? this.maxWords : this.maxLength,
 			mode: this.countMode
-		})), this.feature("validation")?.update(this, !this.errorText && !this.validate?.(this.text)), this.reflectStates(this.showsInvalid), this.announceLength(), this.applyPartClasses(), e.has("unstyled") && this.shadowRoot && (this.shadowRoot.adoptedStyleSheets = this.unstyled ? [] : this.constructor.elementStyles.map((e) => e.styleSheet)), S(this), this.applyAssist(), this.multiline && (e.has("autoGrow") || e.has("maxRows") ? this.measure() : this.scheduleMeasure()), this.focusLater && this.inputElement && (this.focusLater = !1, this.inputElement.focus());
+		})), this.feature("validation")?.update(this, !this.errorText && !this.validate?.(this.text)), this.reflectStates(this.showsInvalid), this.announceLength(), this.applyPartClasses(), e.has("unstyled") && this.shadowRoot && (this.shadowRoot.adoptedStyleSheets = this.unstyled ? [] : this.constructor.elementStyles.map((e) => e.styleSheet)), C(this), this.applyAssist(), this.multiline && (e.has("autoGrow") || e.has("maxRows") ? this.measure() : this.scheduleMeasure()), this.focusLater && this.inputElement && (this.focusLater = !1, this.inputElement.focus());
 		let t = this.showsInvalid;
 		t !== this.reportedInvalid && (this.reportedInvalid = t, this.emit("validation-change", {
 			invalid: t,
@@ -1412,12 +1413,12 @@ var I = class extends o {
 	}
 	render() {
 		let e = this.inputId || this.uid, t = this.referencedText(this.hostLabelledBy) || this.hostLabel, a = this.referencedText(this.hostDescribedBy);
-		t || this.label || this.warnedName || (this.warnedName = !0, P("needs a label or aria-label; a placeholder is not a name."));
+		t || this.label || this.warnedName || (this.warnedName = !0, F("needs a label or aria-label; a placeholder is not a name."));
 		let o = this.showsInvalid, s = o ? this.validationMessage : "", c = [
 			s && `${e}-error`,
 			this.helperText && `${e}-helper`,
 			a && `${e}-external`
-		].filter(Boolean).join(" "), l = this.labelPlacement === "hidden" || this.visuallyHiddenLabel, u = x(this.labelPlacement, this.narrow), d = u === "floating" && (this.focused || !!this.text);
+		].filter(Boolean).join(" "), l = this.labelPlacement === "hidden" || this.visuallyHiddenLabel, u = S(this.labelPlacement, this.narrow), d = u === "floating" && (this.focused || !!this.text);
 		return n`<div
       class="root"
       data-placement=${u}
@@ -1492,5 +1493,5 @@ var I = class extends o {
     </div>`;
 	}
 };
-a("text-box", I);
-export { E as a, v as c, T as i, k as n, w as o, D as r, h as s, I as t };
+a("text-box", L);
+export { D as a, y as c, E as i, A as n, T as o, O as r, g as s, L as t };

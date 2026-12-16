@@ -1,5 +1,5 @@
 import "./warui-lit.mjs";
-import { Y$ as e } from "./warui-dist.mjs";
+import { q$ as e } from "./warui-dist.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 // packages/components/dist/components/audio-player/features/panels.js
 function r(r) {
