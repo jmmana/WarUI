@@ -26,13 +26,9 @@ interface Hold {
   timer?: ReturnType<typeof setInterval>;
 }
 
-const HOLDS = new WeakMap<WarButton, Hold>();
-
 /** Returns the hold record of a button. */
 function getHold(host: WarButton): Hold {
-  let hold = HOLDS.get(host);
-  if (!hold) HOLDS.set(host, (hold = { progress: 0 }));
-  return hold;
+  return (getButtonRuntime(host).hold ??= { progress: 0 });
 }
 
 /** Starts filling the hold progress; a full hold runs the approved activation. */
@@ -74,7 +70,7 @@ export function setHoldApproval(host: WarButton, run: () => void): void {
 
 /** Renders the hold progress bar while holding. */
 export function render(host: WarButton): unknown {
-  const progress = HOLDS.get(host)?.progress;
+  const progress = getButtonRuntime(host).hold?.progress;
   if (!progress) return nothing;
   return html`<span
     part="hold"
@@ -92,11 +88,11 @@ export function createController(host: WarButton): WarFeatureController {
     updated() {
       host.renderRoot
         ?.querySelector<HTMLElement>('[part=hold]')
-        ?.style.setProperty('--_btn-hold', String(HOLDS.get(host)?.progress));
+        ?.style.setProperty('--_btn-hold', String(getButtonRuntime(host).hold?.progress));
     },
     hostDisconnected() {
-      clearInterval(HOLDS.get(host)?.timer);
-      HOLDS.delete(host);
+      clearInterval(getButtonRuntime(host).hold?.timer);
+      delete getButtonRuntime(host).hold;
     },
   };
 }

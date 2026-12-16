@@ -4,7 +4,7 @@
  */
 import { css } from 'lit';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
-import { getButtonBase } from '../button-host.js';
+import { getButtonBase, getButtonRuntime } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 
 export const styles = css`
@@ -39,13 +39,9 @@ interface Ripples {
   pool: HTMLElement[];
 }
 
-const RIPPLES = new WeakMap<WarButton, Ripples>();
-
 /** Returns the ripples in flight and the spare elements of a button. */
 export function getRipples(host: WarButton): Ripples {
-  let ripples = RIPPLES.get(host);
-  if (!ripples) RIPPLES.set(host, (ripples = { live: [], pool: [] }));
-  return ripples;
+  return (getButtonRuntime(host).ripples ??= { live: [], pool: [] });
 }
 
 /** Removes a ripple and keeps its element for reuse. */

@@ -248,6 +248,7 @@ export function createController(host: WarButton): WarFeatureController {
   };
 }
 
+/** The surface colour of the active theme as [r, g, b], with a light or dark fallback. */
 function getThemeSurfaceRgb(
   dark: boolean,
   inverse: boolean,

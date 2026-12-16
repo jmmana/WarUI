@@ -27,6 +27,8 @@ export function getButtonState(host: WarButton): ButtonState {
 /** Per-host state shared by several features; every field starts unset. */
 export interface ButtonRuntime {
   id?: string;
+  ripples?: { live: HTMLElement[]; pool: HTMLElement[] };
+  hold?: { progress: number; timer?: ReturnType<typeof setInterval> };
   cooling?: boolean;
   feedback?: 'success' | 'error';
   feedbackText?: string;
