@@ -43,6 +43,15 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - The plan is tracked in epic #3887 (WarBrain).
    - Owner, 2026-12-16: "QUE SEA REGLA QUE ANTES DE CREAR UNA FUNCIÓN DEBEMOS MIRAR QUE NO EXISTA, PORQUE SI NO, JODIDOS."
 
+4. **Naming standard: every function has one shape.** Owner, 2026-12-16: "Si es la regla 4, aprobado".
+   - **One function per file, by area, for shared functions.** Path: `packages/components/src/functions/<area>/<kebab-name>.ts` (the final location of `functions/` is decided by the function-catalog work, epic #3887). The file name is the function name in kebab-case: `functions/icon/render-status-icon.ts` exports `renderStatusIcon`. Areas: `form`, `icon`, `keyboard`, `popup`, `intl`, `theme`, `layout`, `data`, `a11y`, `events`, `dom`, `misc`.
+   - **Function names are an approved verb plus an object, in camelCase.** Approved verbs: `render`, `get`, `set`, `handle`, `format`, `parse`, `load`, `create`, `update`, `apply`, `resolve`, `sync`, `emit`, `measure`, `toggle`, `open`, `close`, `focus`, `compute`, plus `is`/`has`/`can` for booleans. Event handlers are `handle<Event>`. Lit and custom-element lifecycle and platform callbacks are exempt (`connectedCallback`, `disconnectedCallback`, `attributeChangedCallback`, `formResetCallback`, `formDisabledCallback`, `formStateRestoreCallback`, `formAssociatedCallback`, `willUpdate`, `update`, `updated`, `firstUpdated`, `render`, `shouldUpdate`, `getUpdateComplete`, `scheduleUpdate`, `performUpdate`, `createRenderRoot`, `constructor`, `toString`, `toJSON`, `handleEvent`).
+   - **Variables use full words, no abbreviations.** Booleans start with `is`, `has` or `can`. Module-level constants are `UPPER_SNAKE`. Private members use `#`.
+   - **Component feature files are named after the prop or attribute that triggers them**, in kebab-case: `<war-button loading>` maps to `components/button/features/loading.ts`. The bundler plugin WarBrain (#3887) relies on this.
+   - **Every function has a one-line JSDoc** saying what it does. The function catalog is generated from it.
+   - **Public API names never change because of this rule**: reactive properties, attributes, events, CSS parts and properties, and public methods. The rule applies to internal names.
+   - **Enforcement.** CI (`scripts/component-checks/naming.mjs`) rejects new or changed code that breaks the rule. Existing code is renamed when it is extracted or touched, not in a big-bang change.
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
