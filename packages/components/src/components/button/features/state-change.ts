@@ -8,7 +8,7 @@ import type { WarButton } from '../war-button.js';
 import { getState } from './state.js';
 
 /** Emits the state-change events; false when the transition was vetoed. */
-export function announceState(
+export function emitStateChange(
   host: WarButton,
   to: string,
   source: 'user' | 'promise' | 'timer' | 'api' | 'prop',

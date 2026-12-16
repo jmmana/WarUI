@@ -3,7 +3,7 @@ import { loadFeature, type WarFeatureController } from '../../../base/features.j
 import type { WarButton } from '../war-button.js';
 
 /** Runs the activation after the next frame, or now when deferral is off. */
-export function deferActivation(host: WarButton, run: () => void): void {
+export function handleDeferredActivation(host: WarButton, run: () => void): void {
   const view = host.ownerDocument.defaultView;
   if (!host.deferAction || !view) run();
   else view.requestAnimationFrame(() => view.setTimeout(run));

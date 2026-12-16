@@ -3,7 +3,7 @@ import type { WarFeatureController } from '../../../base/features.js';
 import type { WarButton } from '../war-button.js';
 
 /** Marks an activation. */
-export function markActivation(host: WarButton): void {
+export function emitActivationMark(host: WarButton): void {
   if (host.perfMarks) performance.mark('war-btn:activate');
 }
 

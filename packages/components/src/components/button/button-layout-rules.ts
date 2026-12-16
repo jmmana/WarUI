@@ -51,7 +51,7 @@ export function getBaseLayoutValue<T>(
 }
 
 /** A named size or a custom size object, else undefined. */
-export function normalizeButtonSize(
+export function parseButtonSize(
   value: unknown,
 ): WarButtonNamedSize | WarButtonCustomSize | undefined {
   if (typeof value === 'string')
@@ -60,7 +60,7 @@ export function normalizeButtonSize(
 }
 
 /** Warns once about each unknown breakpoint key of a map. */
-export function checkBreakpointKeys(
+export function emitBreakpointKeyWarnings(
   host: WarButton,
   prop: string,
   value: unknown,
@@ -83,7 +83,7 @@ export function checkBreakpointKeys(
 }
 
 /** Warns about and repairs an unknown keyword or breakpoint key of a changed prop. */
-export function checkLayoutEnum(
+export function applyLayoutFallback(
   host: WarButton,
   changed: Map<PropertyKey, unknown>,
   prop: 'density' | 'shape' | 'contentAlign' | 'overflow',
@@ -94,7 +94,7 @@ export function checkLayoutEnum(
   const value: unknown = host[prop];
   if (!changed.has(prop) || value === undefined) return;
   if (typeof value !== 'string') {
-    if (isBreakpointMap(value)) checkBreakpointKeys(host, prop, value);
+    if (isBreakpointMap(value)) emitBreakpointKeyWarnings(host, prop, value);
     return;
   }
   if (options.includes(value)) return;

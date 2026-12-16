@@ -51,29 +51,29 @@ export abstract class WarElement extends LitElement {
     if (!(this.constructor as typeof WarElement).features)
       return super.performUpdate();
     const run = featureHooks.run!;
-    run.flushFeatures(this);
+    run.loadChangedFeatures(this);
     super.performUpdate();
     // Properties set before the element was defined are restored in the update.
-    run.flushFeatures(this);
+    run.loadChangedFeatures(this);
   }
 
   protected override getUpdateComplete(): Promise<boolean> {
     const done = super.getUpdateComplete();
     if (!(this.constructor as typeof WarElement).features) return done;
     const run = featureHooks.run!;
-    run.flushFeatures(this);
+    run.loadChangedFeatures(this);
     // Nothing loading: no extra awaits, so timing matches a plain element.
     // Before the first update, props set pre-upgrade may start loads mid-update.
     return run.featuresLoading(this) || !this.hasUpdated
-      ? this.featuresSettled(done)
+      ? this.getFeaturesSettled(done)
       : done;
   }
 
   /** Waits for the update, then for feature loads and the updates they cause. */
-  private async featuresSettled(update: Promise<boolean>): Promise<boolean> {
+  private async getFeaturesSettled(update: Promise<boolean>): Promise<boolean> {
     const hooks = featureHooks.run!;
     let done = await update;
-    hooks.flushFeatures(this);
+    hooks.loadChangedFeatures(this);
     for (let run; (run = hooks.featuresLoading(this));) {
       await run;
       done = await super.getUpdateComplete();
@@ -106,7 +106,7 @@ export abstract class WarElement extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if ((this.constructor as typeof WarElement).features)
-      featureHooks.run!.trackFeatureHost(this, true);
+      featureHooks.run!.syncFeatureHost(this, true);
   }
 
   /** Adds a listener; listening for a feature's event (`events`) loads that feature. */
@@ -127,7 +127,7 @@ export abstract class WarElement extends LitElement {
   ): void {
     super.addEventListener(type, listener, options);
     if ((this.constructor as typeof WarElement).features)
-      featureHooks.run!.noteFeatureListener(this, type);
+      featureHooks.run!.loadListenerFeatures(this, type);
   }
 
   /** Returns the current CSS direction, including the inherited direction. */
@@ -158,7 +158,7 @@ export abstract class WarElement extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    featureHooks.run?.trackFeatureHost(this, false);
+    featureHooks.run?.syncFeatureHost(this, false);
     const cleanups = [...this.disposables];
     this.disposables.clear();
     const failures: unknown[] = [];

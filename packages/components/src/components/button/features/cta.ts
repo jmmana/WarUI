@@ -6,7 +6,7 @@ import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import {
-  checkModifierVariant,
+  emitModifierVariantWarning,
   emitDevWarning,
   getButtonBase,
   isHardDisabled,
@@ -53,7 +53,7 @@ export const styles = css`
 `;
 
 /** Warns when several active call-to-actions share a page. */
-export function checkSingleCta(host: WarButton): void {
+export function emitMultipleCtaWarning(host: WarButton): void {
   const active = [
     ...host.ownerDocument.querySelectorAll('war-button[cta]'),
   ].filter((button) => !button.hasAttribute('disabled'));
@@ -73,7 +73,7 @@ export function createController(host: WarButton): WarFeatureController {
   void loadFeature(host, 'motion');
   return {
     willUpdate(changed) {
-      checkModifierVariant(host, changed, 'cta', 'link', 'solid" or "gradient');
+      emitModifierVariantWarning(host, changed, 'cta', 'link', 'solid" or "gradient');
     },
     updated(changed) {
       const isCta = host.cta && host.resolvedVariant !== 'link';
@@ -86,7 +86,7 @@ export function createController(host: WarButton): WarFeatureController {
         !isHardDisabled(host) &&
         (changed.has('cta') || changed.has('variant') || changed.has('disabled'))
       )
-        checkSingleCta(host);
+        emitMultipleCtaWarning(host);
     },
   };
 }

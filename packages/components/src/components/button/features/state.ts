@@ -50,13 +50,13 @@ export function getState(host: WarButton): WarButtonStateSnapshot {
 }
 
 /** Announces a state change; false when a `war-before-state-change` listener vetoed it. */
-export function announceState(
+export function emitStateChange(
   host: WarButton,
   to: string,
   source: 'user' | 'promise' | 'timer' | 'api' | 'prop',
 ): boolean {
   return (
-    featureModule<typeof StateChange>(host, 'stateChange')?.announceState(
+    featureModule<typeof StateChange>(host, 'stateChange')?.emitStateChange(
       host,
       to,
       source,
@@ -83,24 +83,24 @@ export function applyFeedbackSoon(
 export function setState(host: WarButton, state: RequestedState): boolean {
   if (state === 'success' || state === 'error')
     return applyFeedbackSoon(host, state, 'api', undefined);
-  if (!announceState(host, state, 'api')) return false;
-  featureModule<typeof Feedback>(host, 'feedback')?.resetFeedback(host);
-  getButtonState(host).pending = state === 'loading';
+  if (!emitStateChange(host, state, 'api')) return false;
+  featureModule<typeof Feedback>(host, 'feedback')?.closeFeedback(host);
+  getButtonState(host).isPending = state === 'loading';
   if (state === 'idle') host.loading = false;
   return true;
 }
 
 /** Cancels timers and pending work and returns to idle. */
-export function reset(host: WarButton): void {
+export function applyReset(host: WarButton): void {
   const runtime = getButtonRuntime(host);
   runtime.activation?.abort();
   runtime.activation = undefined;
-  featureModule<typeof SubmitGuard>(host, 'submitGuard')?.resetSubmitted(host);
-  featureModule<typeof Loading>(host, 'loading')?.resetSpinner(host);
-  getButtonState(host).pending = false;
+  featureModule<typeof SubmitGuard>(host, 'submitGuard')?.setSubmitted(host, false);
+  featureModule<typeof Loading>(host, 'loading')?.closeSpinnerTimer(host);
+  getButtonState(host).isPending = false;
   host.loading = false;
   runtime.spinnerShown = false;
-  featureModule<typeof Feedback>(host, 'feedback')?.resetFeedback(host);
+  featureModule<typeof Feedback>(host, 'feedback')?.closeFeedback(host);
   host.requestUpdate();
 }
 

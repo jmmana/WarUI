@@ -14,7 +14,7 @@ import {
   intentRegistryChanges,
   parseButtonColor,
 } from '../button-colors-base.js';
-import { emitDevWarning, getButtonBase, repairEnum } from '../button-host.js';
+import { emitDevWarning, getButtonBase, applyEnumFallback } from '../button-host.js';
 import { buttonToneStyles } from '../button-tone-styles.js';
 import type { WarButton } from '../war-button.js';
 
@@ -105,7 +105,7 @@ export function createController(host: WarButton): WarFeatureController {
       intentRegistryChanges.removeEventListener('change', handleRegistryChange);
     },
     willUpdate(changed) {
-      repairEnum(host, changed, 'tone', WAR_TONES, undefined);
+      applyEnumFallback(host, changed, 'tone', WAR_TONES, undefined);
       const raw = host.intent;
       if (changed.has('intent') && raw !== undefined) {
         if (

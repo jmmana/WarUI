@@ -4,7 +4,7 @@
  */
 import { css } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
-import { repairEnum } from '../button-host.js';
+import { applyEnumFallback } from '../button-host.js';
 import { LINK_UNDERLINES } from '../button-options.js';
 import type { WarButton } from '../war-button.js';
 
@@ -43,7 +43,7 @@ export const styles = css`
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'underline', LINK_UNDERLINES, 'always');
+      applyEnumFallback(host, changed, 'underline', LINK_UNDERLINES, 'always');
     },
   };
 }

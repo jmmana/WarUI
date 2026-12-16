@@ -6,7 +6,7 @@
 import { html, nothing } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import { enumOr } from '../../../base/variants.js';
-import { emitDevWarning, getButtonRuntime, repairEnum } from '../button-host.js';
+import { emitDevWarning, getButtonRuntime, applyEnumFallback } from '../button-host.js';
 import {
   BUTTON_BREAKPOINT_KEYS,
   BUTTON_CONTENT_ALIGNS,
@@ -21,7 +21,7 @@ import {
   type ResponsiveRuleInput,
   type WarButtonBreakpointKey,
 } from '../button-layout.js';
-import { getLayoutValue, normalizeButtonSize } from '../button-layout-rules.js';
+import { getLayoutValue, parseButtonSize } from '../button-layout-rules.js';
 import type { WarButton } from '../war-button.js';
 
 const LAYOUT: [
@@ -29,7 +29,7 @@ const LAYOUT: [
   unknown,
   (value: unknown) => unknown,
 ][] = [
-  ['size', 'md', normalizeButtonSize],
+  ['size', 'md', parseButtonSize],
   ['density', 'comfortable', (value) => enumOr(value, BUTTON_DENSITIES, undefined)],
   ['shape', 'default', (value) => enumOr(value, BUTTON_SHAPES, undefined)],
   ['fullWidth', false, (value) => (typeof value === 'boolean' ? value : undefined)],
@@ -101,7 +101,7 @@ export function render(host: WarButton): unknown {
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'responsive', BUTTON_RESPONSIVE_MODES, 'viewport');
+      applyEnumFallback(host, changed, 'responsive', BUTTON_RESPONSIVE_MODES, 'viewport');
     },
   };
 }

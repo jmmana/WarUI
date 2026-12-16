@@ -26,7 +26,7 @@ export const styles = css`
 const ARM_TIMERS = new WeakMap<WarButton, ReturnType<typeof setTimeout>>();
 
 /** Disarms a two-step confirmation and reports why. */
-export function disarm(
+export function closeArmedConfirm(
   host: WarButton,
   reason: 'timeout' | 'escape' | 'blur',
 ): void {
@@ -39,14 +39,14 @@ export function disarm(
 }
 
 /** Arms on the first click of `two-step`; true when the click only armed it. */
-export function armTwoStep(host: WarButton): boolean {
+export function handleTwoStepClick(host: WarButton): boolean {
   const runtime = getButtonRuntime(host);
   if (host.confirmMode === 'two-step' && !runtime.armed) {
     runtime.armed = true;
     if (host.confirmTimeout > 0)
       ARM_TIMERS.set(
         host,
-        setTimeout(() => disarm(host, 'timeout'), host.confirmTimeout),
+        setTimeout(() => closeArmedConfirm(host, 'timeout'), host.confirmTimeout),
       );
     host.requestUpdate();
     return true;
@@ -57,7 +57,7 @@ export function armTwoStep(host: WarButton): boolean {
 }
 
 /** Opens the popover question in `popover` mode; true when it now waits for an answer. */
-export function askConfirm(host: WarButton, run: () => void): boolean {
+export function openConfirm(host: WarButton, run: () => void): boolean {
   if (host.confirmMode !== 'popover') return false;
   const runtime = getButtonRuntime(host);
   runtime.asking = true;

@@ -14,10 +14,10 @@ import {
   normalizeCssLength,
 } from '../button-layout.js';
 import {
-  checkBreakpointKeys,
+  emitBreakpointKeyWarnings,
   getBaseLayoutValue,
   getLayoutValue,
-  normalizeButtonSize,
+  parseButtonSize,
 } from '../button-layout-rules.js';
 import type { WarButton } from '../war-button.js';
 
@@ -58,7 +58,7 @@ export const styles = css`
 `;
 
 /** Warns about and repairs an unknown size, a negative custom length or breakpoint key. */
-export function checkSize(host: WarButton): void {
+export function applySizeFallback(host: WarButton): void {
   const size: unknown = host.size;
   if (typeof size === 'string') {
     if ((BUTTON_SIZES as readonly string[]).includes(size)) return;
@@ -85,7 +85,7 @@ export function checkSize(host: WarButton): void {
           },
           `neg-size:${key}:${String(value)}`,
         );
-  } else if (isBreakpointMap(size)) checkBreakpointKeys(host, 'size', size);
+  } else if (isBreakpointMap(size)) emitBreakpointKeyWarnings(host, 'size', size);
   else if (size !== undefined) {
     host.size = 'md';
     emitDevWarning(host, {
@@ -128,14 +128,14 @@ export function syncSizeAttribute(host: WarButton): void {
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      if (changed.has('size')) checkSize(host);
+      if (changed.has('size')) applySizeFallback(host);
     },
     updated() {
       const size = getBaseLayoutValue(
         host,
         getLayoutValue(host, 'size'),
         'md',
-        normalizeButtonSize,
+        parseButtonSize,
       );
       const base = getButtonBase(host);
       const custom = typeof size === 'string' ? undefined : size;

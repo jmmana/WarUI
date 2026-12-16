@@ -1,4 +1,4 @@
-import { preloadFeature, type WarFeatures } from '../../base/features.js';
+import { loadClassFeature, type WarFeatures } from '../../base/features.js';
 const TOKENS = [
   'fill',
   'foreground',
@@ -32,7 +32,7 @@ export const warTokens = {
  * Handles every `war-button` under `root` with one listener. The value is
  * `data-value` or `value`; the id is `data-war-action` or `id`.
  */
-export function delegateWarButtons(
+export function createWarButtonDelegation(
   root: EventTarget,
   onButtonClick: (event: Event, value: string, id: string) => void,
 ): () => void {
@@ -53,7 +53,7 @@ export function delegateWarButtons(
   // Delegated listeners sit on an ancestor, so the buttons' activation
   // feature (which emits `war-click`) is loaded here.
   const ctor = globalThis.customElements?.get('war-button');
-  if (ctor) void preloadFeature(ctor as { features?: WarFeatures }, 'click');
+  if (ctor) void loadClassFeature(ctor as { features?: WarFeatures }, 'click');
   root.addEventListener('war-click', listener);
   return () => root.removeEventListener('war-click', listener);
 }
@@ -162,3 +162,6 @@ export function warTailwindPreset(
     ],
   };
 }
+
+/** Public name of `createWarButtonDelegation`. */
+export const delegateWarButtons = createWarButtonDelegation;

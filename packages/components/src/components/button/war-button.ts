@@ -395,7 +395,7 @@ export class WarButton extends WarElement {
         spinnerPlacement: undefined,
         spinnerDelay: 0,
         spinnerMinDuration: 0,
-        pending: false,
+        isPending: false,
       },
       load: () => import('./features/loading.js'),
     },
@@ -404,7 +404,7 @@ export class WarButton extends WarElement {
         disabled: false,
         softDisabled: false,
         focusableWhenDisabled: false,
-        disabledByForm: false,
+        isDisabledByForm: false,
       },
       load: () => import('./features/disabled.js'),
     },
@@ -846,7 +846,7 @@ export class WarButton extends WarElement {
     errorText: { attribute: 'error-text' },
     feedbackDuration: { type: Number, attribute: 'feedback-duration' },
     onActivate: { attribute: false },
-    pending: { state: true },
+    isPending: { state: true },
     doubleClickGuard: { type: Number, attribute: 'double-click-guard' },
     throttleMs: { type: Number, attribute: 'throttle-ms' },
     debounceMs: { type: Number, attribute: 'debounce-ms' },
@@ -921,7 +921,7 @@ export class WarButton extends WarElement {
     },
     popupId: { attribute: 'controls' },
     onThemeChange: { attribute: false },
-    disabledByForm: { state: true },
+    isDisabledByForm: { state: true },
     requestedState: { state: true },
     hostDir: { attribute: 'dir' },
   };
@@ -1236,8 +1236,8 @@ export class WarButton extends WarElement {
   onOverflowChange?: (truncated: boolean) => void;
   onContrastWarning?: (warning: WarButtonContrastWarning) => void;
   onDevWarning?: (warning: WarButtonDevWarning) => void;
-  declare private pending: boolean;
-  declare private disabledByForm: boolean;
+  declare private isPending: boolean;
+  declare private isDisabledByForm: boolean;
   declare private requestedState: 'idle' | 'loading' | 'success' | 'error' | undefined;
   /** The host `dir` attribute, observed so a direction set later loads the dir feature. */
   declare private hostDir: string | undefined;
@@ -1285,7 +1285,7 @@ export class WarButton extends WarElement {
     this.autoLoading = true;
     this.pendingPolicy = 'ignore';
     this.feedbackDuration = 2000;
-    this.pending = false;
+    this.isPending = false;
     this.doubleClickGuard = 0;
     this.throttleMs = 0;
     this.debounceMs = 0;
@@ -1316,7 +1316,7 @@ export class WarButton extends WarElement {
     this.formNoValidate = false;
     this.pendingOnSubmit = false;
     this.a11yWarnings = true;
-    this.disabledByForm = false;
+    this.isDisabledByForm = false;
     this.autoDirFromLocale = false;
     this.isolateLabel = true;
     this.sanitizeBidi = 'off';
@@ -1348,7 +1348,7 @@ export class WarButton extends WarElement {
 
   /** Records that a disabled fieldset or form disables the button. */
   formDisabledCallback(disabled: boolean): void {
-    this.disabledByForm = disabled;
+    this.isDisabledByForm = disabled;
   }
 
   /** Clicks the element that carries the button semantics. */
@@ -1380,17 +1380,17 @@ export class WarButton extends WarElement {
 
   /** Cancels timers and pending work and returns to idle. */
   reset(): void {
-    this.feature<typeof State>('state')?.reset(this);
+    this.feature<typeof State>('state')?.applyReset(this);
   }
 
   /** Activates through every guard; resolves whether the action ran at once. */
   async activate(): Promise<boolean> {
-    return (await loadFeature<typeof Click>(this, 'click'))?.activate(this) ?? false;
+    return (await loadFeature<typeof Click>(this, 'click'))?.handleActivateRequest(this) ?? false;
   }
 
   /** Reproduces the full press lifecycle, then activates. */
   async press(): Promise<boolean> {
-    return (await loadFeature<typeof Click>(this, 'click'))?.press(this) ?? false;
+    return (await loadFeature<typeof Click>(this, 'click'))?.handlePressRequest(this) ?? false;
   }
 
   override render() {

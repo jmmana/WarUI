@@ -1,4 +1,4 @@
-import { preloadFeature, type WarFeatures } from '../../base/features.js';
+import { loadClassFeature, type WarFeatures } from '../../base/features.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
   isPlainObject,
@@ -53,13 +53,13 @@ const CONFIG_ATTRS = [
 const listeners = new Set<() => void>();
 
 /** Loads the button's provider feature, which reads these defaults, once a provider is used. */
-function preloadButtonProvider(): void {
+function loadButtonProvider(): void {
   const ctor = globalThis.customElements?.get('war-button');
-  if (ctor) void preloadFeature(ctor as { features?: WarFeatures }, 'configProvider');
+  if (ctor) void loadClassFeature(ctor as { features?: WarFeatures }, 'configProvider');
 }
 
-function notify(): void {
-  preloadButtonProvider();
+function emitConfigChange(): void {
+  loadButtonProvider();
   for (const listener of [...listeners]) listener();
 }
 
@@ -79,17 +79,17 @@ export class WarConfigProvider extends Base {
 
   static set button(value: WarButtonConfigDefaults | undefined) {
     this.globalButton = value ? { ...value } : {};
-    notify();
+    emitConfigChange();
   }
 
   static setButton(defaults: WarButtonConfigDefaults): void {
     this.globalButton = { ...this.globalButton, ...defaults };
-    notify();
+    emitConfigChange();
   }
 
   static reset(): void {
     this.globalButton = {};
-    notify();
+    emitConfigChange();
   }
 
   private buttonConfig: WarButtonConfigDefaults | undefined;
@@ -102,19 +102,19 @@ export class WarConfigProvider extends Base {
 
   set button(value: WarButtonConfigDefaults | null | undefined) {
     this.buttonConfig = value ? { ...value } : undefined;
-    notify();
+    emitConfigChange();
   }
 
   attributeChangedCallback(): void {
-    notify();
+    emitConfigChange();
   }
 
   connectedCallback(): void {
-    notify();
+    emitConfigChange();
   }
 
   disconnectedCallback(): void {
-    notify();
+    emitConfigChange();
   }
 }
 

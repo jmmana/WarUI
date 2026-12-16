@@ -4,7 +4,7 @@ import { emitButtonEvent } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 
 /** Writes the text to the clipboard and reports the outcome. */
-export function copyToClipboard(host: WarButton, text: string): Promise<void> {
+export function setClipboardText(host: WarButton, text: string): Promise<void> {
   const write =
     host.ownerDocument.defaultView?.navigator.clipboard?.writeText(text);
   return (write ?? Promise.reject(new Error('unavailable'))).then(

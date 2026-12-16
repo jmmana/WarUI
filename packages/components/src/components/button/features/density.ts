@@ -8,7 +8,7 @@ import { enumOr } from '../../../base/variants.js';
 import { getButtonBase } from '../button-host.js';
 import { BUTTON_DENSITIES } from '../button-layout.js';
 import {
-  checkLayoutEnum,
+  applyLayoutFallback,
   getBaseLayoutValue,
   getLayoutValue,
 } from '../button-layout-rules.js';
@@ -36,7 +36,7 @@ export const styles = css`
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      checkLayoutEnum(host, changed, 'density', BUTTON_DENSITIES, 'comfortable', true);
+      applyLayoutFallback(host, changed, 'density', BUTTON_DENSITIES, 'comfortable', true);
     },
     updated() {
       setAttributeValue(

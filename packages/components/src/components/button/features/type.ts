@@ -14,7 +14,7 @@ export function getForm(host: WarButton): HTMLFormElement | null {
 }
 
 /** Resets the form, or submits it through a temporary native submitter. */
-export function submitForm(host: WarButton): void {
+export function handleFormAction(host: WarButton): void {
   const form = host.form;
   if (!form) return;
   if (host.type === 'reset') form.reset();
@@ -49,7 +49,7 @@ const WATCHED = new WeakMap<
 >();
 
 /** Listens to the `submit` and `reset` of the form a submit button belongs to. */
-export function watchForm(
+export function syncFormListeners(
   host: WarButton,
   key: string,
   listeners: { submit: () => void; reset: () => void },

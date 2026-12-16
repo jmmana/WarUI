@@ -38,7 +38,7 @@ function emitRuleWarning(
 }
 
 /** Checks the accessible name and slot content rules. */
-export function checkContentRules(host: WarButton): void {
+export function emitContentWarnings(host: WarButton): void {
   const named = Boolean(
     host.label.trim() ||
       host.getAttribute('aria-label')?.trim() ||
@@ -100,7 +100,7 @@ export function checkContentRules(host: WarButton): void {
 }
 
 /** Checks props that have no effect in the current combination. */
-export function checkMisuse(host: WarButton): void {
+export function emitMisuseWarnings(host: WarButton): void {
   const rules: [boolean, string, string, string][] = [
     [
       host.download !== undefined && !host.href,
@@ -148,8 +148,8 @@ export function createController(host: WarButton): WarFeatureController {
   return {
     updated() {
       if (!isButtonDevelopment(host)) return;
-      checkContentRules(host);
-      checkMisuse(host);
+      emitContentWarnings(host);
+      emitMisuseWarnings(host);
     },
   };
 }

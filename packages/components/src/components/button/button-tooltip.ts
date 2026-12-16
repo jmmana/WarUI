@@ -4,7 +4,7 @@
  */
 import { css } from 'lit';
 import {
-  bindBaseListeners,
+  applyBaseListeners,
   getButtonRuntime,
   isSoftDisabled,
 } from './button-host.js';
@@ -69,10 +69,10 @@ export function handleTooltipKeydown(host: WarButton, event: Event): void {
 }
 
 /** Opens and closes the tooltip from hover, focus and Escape on the base element. */
-export function bindTooltipListeners(host: WarButton): void {
+export function applyTooltipListeners(host: WarButton): void {
   const open = () => handleTooltipOpen(host);
   const close = () => handleTooltipClose(host);
-  bindBaseListeners(host, 'tooltip', {
+  applyBaseListeners(host, 'tooltip', {
     mouseenter: open,
     mouseleave: close,
     focusin: open,

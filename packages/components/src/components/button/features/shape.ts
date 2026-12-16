@@ -14,7 +14,7 @@ import {
 } from '../button-host.js';
 import { BUTTON_SHAPES } from '../button-layout.js';
 import {
-  checkLayoutEnum,
+  applyLayoutFallback,
   getBaseLayoutValue,
   getLayoutValue,
 } from '../button-layout-rules.js';
@@ -100,7 +100,7 @@ export function hasAccessibleName(host: WarButton): boolean {
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      checkLayoutEnum(host, changed, 'shape', BUTTON_SHAPES, 'default', true);
+      applyLayoutFallback(host, changed, 'shape', BUTTON_SHAPES, 'default', true);
     },
     updated() {
       const shape = getBaseLayoutValue(

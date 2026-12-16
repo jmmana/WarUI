@@ -49,7 +49,7 @@ export function getRipples(host: WarButton): Ripples {
 }
 
 /** Removes a ripple and keeps its element for reuse. */
-function recycleRipple(host: WarButton, ripple: HTMLElement | undefined): void {
+function closeRipple(host: WarButton, ripple: HTMLElement | undefined): void {
   const { live, pool } = getRipples(host);
   const index = ripple ? live.indexOf(ripple) : -1;
   if (!ripple || index < 0) return;
@@ -59,13 +59,13 @@ function recycleRipple(host: WarButton, ripple: HTMLElement | undefined): void {
 }
 
 /** Starts a ripple at the pointer, or the centre for keyboard presses. */
-export function addRipple(host: WarButton, event: PointerEvent | undefined): void {
+export function createRipple(host: WarButton, event: PointerEvent | undefined): void {
   const base = getButtonBase(host);
   if (!host.ripple || !base) return;
   const { live, pool } = getRipples(host);
   const rect = base.getBoundingClientRect();
   while (live.length >= Math.max(1, host.rippleMaxConcurrent ?? 4))
-    recycleRipple(host, live[0]);
+    closeRipple(host, live[0]);
   const ripple = pool.pop() ?? host.ownerDocument.createElement('span');
   ripple.setAttribute('part', 'ripple');
   ripple.setAttribute('aria-hidden', 'true');
@@ -73,7 +73,7 @@ export function addRipple(host: WarButton, event: PointerEvent | undefined): voi
   ripple.style.top = `${event ? event.clientY - rect.top : rect.height / 2}px`;
   base.append(ripple);
   live.push(ripple);
-  setTimeout(() => recycleRipple(host, ripple), 500);
+  setTimeout(() => closeRipple(host, ripple), 500);
 }
 
 /** Loads the activation feature that starts ripples. */

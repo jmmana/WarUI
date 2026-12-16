@@ -17,7 +17,7 @@ import {
   emitButtonEvent,
   emitDevWarning,
   getButtonBase,
-  repairEnum,
+  applyEnumFallback,
   isButtonDevelopment,
   setBaseStyles,
 } from '../button-host.js';
@@ -181,7 +181,7 @@ export function emitContrastWarning(
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'contrastMode', CONTRAST_MODES, 'auto');
+      applyEnumFallback(host, changed, 'contrastMode', CONTRAST_MODES, 'auto');
       if (changed.has('gradientAngle'))
         host.gradientAngle = clamp(host.gradientAngle, -360, 360, 135);
       for (const [prop, name] of [

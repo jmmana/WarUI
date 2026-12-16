@@ -7,7 +7,7 @@ import { setAttributeValue } from '../../../base/attributes.js';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import { WAR_APPEARANCES } from '../../../base/variants.js';
 import { closestOption } from '../button-colors-base.js';
-import { emitDevWarning, getButtonBase, repairEnum } from '../button-host.js';
+import { emitDevWarning, getButtonBase, applyEnumFallback } from '../button-host.js';
 import { ALL_VARIANTS, VISUAL_VARIANTS } from '../button-options.js';
 import { buttonToneStyles } from '../button-tone-styles.js';
 import type { WarButton, WarButtonVisualVariant } from '../war-button.js';
@@ -254,7 +254,7 @@ export function resolveVariant(host: WarButton): WarButtonVisualVariant {
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'appearance', WAR_APPEARANCES, undefined);
+      applyEnumFallback(host, changed, 'appearance', WAR_APPEARANCES, undefined);
       const raw = host.variant;
       if (
         !changed.has('variant') ||

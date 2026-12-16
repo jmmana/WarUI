@@ -4,7 +4,7 @@
 import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
-import { checkModifierVariant, getButtonBase } from '../button-host.js';
+import { emitModifierVariantWarning, getButtonBase } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 
 export const styles = css`
@@ -47,7 +47,7 @@ export const styles = css`
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      checkModifierVariant(host, changed, 'dashed', 'solid', 'outlined" or "ghost');
+      emitModifierVariantWarning(host, changed, 'dashed', 'solid', 'outlined" or "ghost');
     },
     updated() {
       const variant = host.resolvedVariant;

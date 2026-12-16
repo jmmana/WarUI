@@ -10,7 +10,7 @@ interface Debounce {
 const DEBOUNCES = new WeakMap<WarButton, Debounce>();
 
 /** Runs or delays the activation according to the debounce policy. */
-export function scheduleActivation(host: WarButton, run: () => void): void {
+export function handleDebouncedActivation(host: WarButton, run: () => void): void {
   const { debounceMs, debounceMode } = host;
   if (!(debounceMs > 0)) {
     run();

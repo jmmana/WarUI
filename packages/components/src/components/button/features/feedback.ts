@@ -10,7 +10,7 @@ import { buttonLiveRegion } from '../button-content.js';
 import { getButtonRuntime, getButtonState } from '../button-host.js';
 import { getButtonString } from '../button-text.js';
 import type { WarButton } from '../war-button.js';
-import { announceState } from './state.js';
+import { emitStateChange } from './state.js';
 
 export const styles = css`
   @layer war.components {
@@ -27,7 +27,7 @@ export const styles = css`
 const FEEDBACK_TIMERS = new WeakMap<WarButton, ReturnType<typeof setTimeout>>();
 
 /** Clears the feedback state and its text. */
-export function resetFeedback(host: WarButton): void {
+export function closeFeedback(host: WarButton): void {
   clearTimeout(FEEDBACK_TIMERS.get(host));
   const runtime = getButtonRuntime(host);
   runtime.feedback = undefined;
@@ -59,10 +59,10 @@ export function applyFeedback(
   source: 'promise' | 'api',
   error: unknown,
 ): boolean {
-  if (!announceState(host, state, source)) return false;
+  if (!emitStateChange(host, state, source)) return false;
   clearTimeout(FEEDBACK_TIMERS.get(host));
   const runtime = getButtonRuntime(host);
-  getButtonState(host).pending = false;
+  getButtonState(host).isPending = false;
   host.loading = false;
   runtime.feedback = state;
   const text = getFeedbackText(host, state, error);
@@ -78,7 +78,7 @@ export function applyFeedback(
     FEEDBACK_TIMERS.set(
       host,
       setTimeout(() => {
-        if (announceState(host, 'idle', 'timer')) resetFeedback(host);
+        if (emitStateChange(host, 'idle', 'timer')) closeFeedback(host);
       }, host.feedbackDuration),
     );
   host.requestUpdate();

@@ -6,7 +6,7 @@ import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import { enumOr } from '../../../base/variants.js';
-import { emitButtonEvent, observeAncestors } from '../button-host.js';
+import { emitButtonEvent, createAncestorObserver } from '../button-host.js';
 import { BUTTON_THEMES, COLOR_SCHEMES } from '../button-options.js';
 import type { WarButton } from '../war-button.js';
 
@@ -98,7 +98,7 @@ export function createController(host: WarButton): WarFeatureController {
       );
       state.prefersDark = Boolean(state.query?.matches);
       state.query?.addEventListener?.('change', handleSchemeChange);
-      stopObserving = observeAncestors(
+      stopObserving = createAncestorObserver(
         host,
         ['data-war-theme', 'data-theme', 'class'],
         handleAncestorChange,

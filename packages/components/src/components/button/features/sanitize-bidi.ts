@@ -1,6 +1,6 @@
 /** Bidi control sanitising (`sanitize-bidi`: `strip`, `balance`) of the slotted label text. */
 import type { WarFeatureController } from '../../../base/features.js';
-import { bindListeners, emitButtonEvent } from '../button-host.js';
+import { applyListeners, emitButtonEvent } from '../button-host.js';
 import { sanitizeBidi } from '../button-strings.js';
 import type { WarButton } from '../war-button.js';
 
@@ -30,7 +30,7 @@ export function createController(host: WarButton): WarFeatureController {
         '[part=label] slot:not([name])',
       );
       if (!slot) return;
-      bindListeners(slot, 'sanitizeBidi', {
+      applyListeners(slot, 'sanitizeBidi', {
         slotchange: () => applyBidiSanitizing(host, slot),
       });
       if (changed.has('sanitizeBidi')) applyBidiSanitizing(host, slot);

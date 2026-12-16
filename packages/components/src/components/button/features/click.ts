@@ -12,7 +12,7 @@ import {
 } from '../../../base/features.js';
 import { isRateLimited } from '../../../functions/events/is-rate-limited.js';
 import {
-  bindBaseListeners,
+  applyBaseListeners,
   emitButtonEvent,
   getButtonBase,
   getButtonRuntime,
@@ -41,15 +41,11 @@ import type * as Pressed from './pressed.js';
 import type * as Ripple from './ripple.js';
 import type * as SubmitGuard from './submit-guard.js';
 import type * as Type from './type.js';
-import { announceState, applyFeedbackSoon } from './state.js';
+import { emitStateChange, applyFeedbackSoon } from './state.js';
 
 type PointerKind = WarButtonActivateEvent['pointerType'];
 
 const ORIGINS = new WeakMap<WarButton, { x: number; y: number }>();
-
-/** The loaded module of an optional activation feature. */
-const optional = <T>(host: WarButton, name: string) =>
-  featureModule<T>(host, name);
 
 /** Marks the press state and reports it through `onPressChange`. */
 export function setPressing(host: WarButton, pressing: boolean): void {
@@ -59,7 +55,7 @@ export function setPressing(host: WarButton, pressing: boolean): void {
 }
 
 /** Starts a press; false when an `onPressStart` handler prevented it. */
-export function startPress(
+export function handlePressStart(
   host: WarButton,
   type: PointerKind,
   native?: Event,
@@ -69,7 +65,7 @@ export function startPress(
   runtime.pointerType = type;
   runtime.swallowClick = runtime.outside = false;
   const event = createPressEvent(type, native);
-  optional<typeof PressEvents>(host, 'pressEvents')?.emitPressEvent(
+  featureModule<typeof PressEvents>(host, 'pressEvents')?.emitPressEvent(
     host,
     'start',
     event,
@@ -81,32 +77,32 @@ export function startPress(
   const pointer = native as PointerEvent | undefined;
   ORIGINS.set(host, { x: pointer?.clientX ?? 0, y: pointer?.clientY ?? 0 });
   setPressing(host, true);
-  optional<typeof Ripple>(host, 'ripple')?.addRipple(
+  featureModule<typeof Ripple>(host, 'ripple')?.createRipple(
     host,
     type === 'keyboard' ? undefined : pointer,
   );
-  optional<typeof LongPressMs>(host, 'longPressMs')?.startLongPress(
+  featureModule<typeof LongPressMs>(host, 'longPressMs')?.handleLongPressStart(
     host,
     native,
   );
-  optional<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.startHold(host);
+  featureModule<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.handleHoldStart(host);
   return true;
 }
 
 /** Ends the press; `released` means the release happened over the button. */
-export function endPress(
+export function handlePressEnd(
   host: WarButton,
   released: boolean,
   native?: Event,
 ): void {
   const runtime = getButtonRuntime(host);
   if (!runtime.pressing) return;
-  optional<typeof LongPressMs>(host, 'longPressMs')?.stopLongPress(host);
+  featureModule<typeof LongPressMs>(host, 'longPressMs')?.handleLongPressEnd(host);
   if (!released) runtime.swallowClick = true;
-  const events = optional<typeof PressEvents>(host, 'pressEvents');
+  const events = featureModule<typeof PressEvents>(host, 'pressEvents');
   const event = createPressEvent(runtime.pointerType ?? 'virtual', native);
   events?.emitPressEvent(host, released ? 'up' : 'cancel', event);
-  optional<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.stopHold(host);
+  featureModule<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.handleHoldEnd(host);
   events?.emitPressEvent(host, 'end', event);
   setPressing(host, false);
 }
@@ -119,14 +115,14 @@ export function handlePointerMove(host: WarButton, event: PointerEvent): void {
     event.clientX - (origin?.x ?? 0),
     event.clientY - (origin?.y ?? 0),
   );
-  if (distance > host.touchSlop) endPress(host, false, event);
+  if (distance > host.touchSlop) handlePressEnd(host, false, event);
 }
 
 /**
  * Decides what a click does: `now` runs it synchronously, `deferred` runs
  * `perform` later, `rejected` drops it.
  */
-export function gateClick(
+export function resolveClickVerdict(
   host: WarButton,
   native: Event,
   perform: () => void,
@@ -150,73 +146,73 @@ export function gateClick(
   }
   const accept = () => {
     runtime.lastAccepted = Date.now();
-    optional<typeof Haptic>(host, 'haptic')?.vibrate(host);
+    featureModule<typeof Haptic>(host, 'haptic')?.applyHaptic(host);
   };
   const run = () => {
     accept();
     perform();
   };
   if (host.holdToConfirmMs > 0) {
-    optional<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.deferUntilHeld(
+    featureModule<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.setHoldApproval(
       host,
       run,
     );
     return 'rejected';
   }
-  const confirm = optional<typeof ConfirmMode>(host, 'confirmMode');
-  if (confirm?.armTwoStep(host)) return 'rejected';
+  const confirm = featureModule<typeof ConfirmMode>(host, 'confirmMode');
+  if (confirm?.handleTwoStepClick(host)) return 'rejected';
   const proceed = () => {
-    if (!confirm?.askConfirm(host, run)) run();
+    if (!confirm?.openConfirm(host, run)) run();
   };
-  const verdict = optional<typeof OnBeforeActivate>(
+  const verdict = featureModule<typeof OnBeforeActivate>(
     host,
     'onBeforeActivate',
-  )?.checkBeforeActivate(host, native, proceed);
+  )?.resolveBeforeActivate(host, native, proceed);
   if (verdict) return verdict;
-  if (confirm?.askConfirm(host, run)) return 'deferred';
+  if (confirm?.openConfirm(host, run)) return 'deferred';
   accept();
   return 'now';
 }
 
 /** Runs the activation handler, or the copy, and follows a returned promise. */
-export function runActivation(host: WarButton, native: Event | undefined): void {
+export function handleActivation(host: WarButton, native: Event | undefined): void {
   const runtime = getButtonRuntime(host);
   const state = getButtonState(host);
   if (host.pendingPolicy === 'restart') runtime.activation?.abort();
   const controller = new AbortController();
   runtime.activation = controller;
   const pointerType = runtime.pointerType ?? 'virtual';
-  const copy = optional<typeof CopyText>(host, 'copyText');
+  const copy = featureModule<typeof CopyText>(host, 'copyText');
   const result =
     host.copyText !== undefined && copy
-      ? copy.copyToClipboard(host, host.copyText)
+      ? copy.setClipboardText(host, host.copyText)
       : host.onActivate?.({
           pointerType,
           signal: controller.signal,
           nativeEvent: native,
           value: host.value,
         });
-  optional<typeof PerfMarks>(host, 'perfMarks')?.markActivation(host);
+  featureModule<typeof PerfMarks>(host, 'perfMarks')?.emitActivationMark(host);
   emitButtonEvent(host, 'activate', { pointerType, value: host.value });
   runtime.pointerType = 'virtual';
   const cooldown = () =>
-    optional<typeof CooldownMs>(host, 'cooldownMs')?.applyCooldown(host);
+    featureModule<typeof CooldownMs>(host, 'cooldownMs')?.applyCooldown(host);
   if (!isThenable(result) || !host.autoLoading) {
     cooldown();
     return;
   }
-  if (!announceState(host, 'loading', 'promise')) return;
-  state.pending = true;
+  if (!emitStateChange(host, 'loading', 'promise')) return;
+  state.isPending = true;
   const settle = (error: unknown, failed: boolean) => {
     if (controller.signal.aborted || runtime.activation !== controller) return;
     host.onSettled?.(...(failed ? [error] : []));
     if (failed) emitButtonEvent(host, 'settled', { error });
     if (host.loading) {
-      state.pending = false;
+      state.isPending = false;
       return;
     }
     if (!failed)
-      optional<typeof AnnounceLoaded>(
+      featureModule<typeof AnnounceLoaded>(
         host,
         'announceLoaded',
       )?.emitLoadedAnnouncement(host);
@@ -230,35 +226,35 @@ export function runActivation(host: WarButton, native: Event | undefined): void 
 }
 
 /** Runs the activation after the press paints when `defer-action` asks for it. */
-export function activateAfterPaint(host: WarButton, native: Event): void {
+export function handleActivationAfterPaint(host: WarButton, native: Event): void {
   const runtime = getButtonRuntime(host);
   const pointerType = runtime.pointerType;
   const run = () => {
     runtime.pointerType = pointerType;
-    runActivation(host, native);
+    handleActivation(host, native);
   };
-  const defer = optional<typeof DeferAction>(host, 'deferAction');
-  if (defer) defer.deferActivation(host, run);
+  const defer = featureModule<typeof DeferAction>(host, 'deferAction');
+  if (defer) defer.handleDeferredActivation(host, run);
   else run();
 }
 
 /** Emits `war-click`, toggles, activates, routes links and submits forms. */
-export function performClick(host: WarButton, event: MouseEvent): void {
+export function handleAcceptedClick(host: WarButton, event: MouseEvent): void {
   getButtonRuntime(host).lastOutcome = true;
   if (!emitButtonEvent(host, 'click', { type: host.type }, { cancelable: true })) {
     event.preventDefault();
     return;
   }
-  optional<typeof Pressed>(host, 'pressed')?.togglePressed(host, event);
-  const run = () => activateAfterPaint(host, event);
-  const debounce = optional<typeof DebounceMs>(host, 'debounceMs');
-  if (debounce) debounce.scheduleActivation(host, run);
+  featureModule<typeof Pressed>(host, 'pressed')?.togglePressed(host, event);
+  const run = () => handleActivationAfterPaint(host, event);
+  const debounce = featureModule<typeof DebounceMs>(host, 'debounceMs');
+  if (debounce) debounce.handleDebouncedActivation(host, run);
   else run();
   if (host.href || host.as === 'a') {
-    optional<typeof Navigate>(host, 'navigate')?.routeLink(host, event);
+    featureModule<typeof Navigate>(host, 'navigate')?.handleLinkRouting(host, event);
     return;
   }
-  optional<typeof Type>(host, 'type')?.submitForm(host);
+  featureModule<typeof Type>(host, 'type')?.handleFormAction(host);
 }
 
 /** The click listener of the base element: blocks, guards, then performs. */
@@ -268,28 +264,28 @@ export function handleClick(host: WarButton, event: MouseEvent): void {
     event.stopImmediatePropagation();
   };
   if (isButtonBlocked(host) || host.readOnly) {
-    if (getButtonState(host).pending) emitIgnored(host, 'pending');
+    if (getButtonState(host).isPending) emitIgnored(host, 'pending');
     drop();
     return;
   }
   if (
-    optional<typeof SubmitGuard>(host, 'submitGuard')?.isSubmitBlocked(host)
+    featureModule<typeof SubmitGuard>(host, 'submitGuard')?.isSubmitBlocked(host)
   ) {
     drop();
     return;
   }
-  const verdict = gateClick(host, event, () => {
+  const verdict = resolveClickVerdict(host, event, () => {
     if (isButtonBlocked(host)) return;
-    performClick(host, event);
-    optional<typeof Href>(host, 'href')?.openDeferredLink(host);
+    handleAcceptedClick(host, event);
+    featureModule<typeof Href>(host, 'href')?.openDeferredLink(host);
   });
-  if (verdict === 'now') performClick(host, event);
+  if (verdict === 'now') handleAcceptedClick(host, event);
   else drop();
 }
 
 /** Opens the popup on keyboard activation, else clicks. */
-function activateFromKeyboard(host: WarButton): void {
-  const popup = optional<typeof PopupId>(host, 'popupId');
+function handleKeyboardActivation(host: WarButton): void {
+  const popup = featureModule<typeof PopupId>(host, 'popupId');
   if (popup && host.popupId && !host.expanded)
     void popup.openPopup(host, 'first');
   else host.click();
@@ -300,11 +296,11 @@ export function handleKeydown(host: WarButton, event: KeyboardEvent): void {
   const runtime = getButtonRuntime(host);
   const blocked = isButtonBlocked(host);
   if (event.key === 'Escape') {
-    endPress(host, false, event);
-    optional<typeof ConfirmMode>(host, 'confirmMode')?.disarm(host, 'escape');
+    handlePressEnd(host, false, event);
+    featureModule<typeof ConfirmMode>(host, 'confirmMode')?.closeArmedConfirm(host, 'escape');
     return;
   }
-  const popup = optional<typeof PopupId>(host, 'popupId');
+  const popup = featureModule<typeof PopupId>(host, 'popupId');
   if (
     popup &&
     host.popupId &&
@@ -323,10 +319,10 @@ export function handleKeydown(host: WarButton, event: KeyboardEvent): void {
   event.preventDefault();
   if (blocked || event.isComposing) return;
   if (event.repeat && !(host.allowKeyRepeat && event.key === 'Enter')) return;
-  if (!startPress(host, 'keyboard', event)) return;
+  if (!handlePressStart(host, 'keyboard', event)) return;
   if (event.key !== 'Enter' || host.holdToConfirmMs > 0) return;
-  endPress(host, true, event);
-  activateFromKeyboard(host);
+  handlePressEnd(host, true, event);
+  handleKeyboardActivation(host);
 }
 
 /** Space and Enter release the keyboard press and activate. */
@@ -334,8 +330,8 @@ export function handleKeyup(host: WarButton, event: KeyboardEvent): void {
   if (event.key !== ' ' && event.key !== 'Enter') return;
   event.preventDefault();
   if (!getButtonRuntime(host).pressing) return;
-  endPress(host, true, event);
-  activateFromKeyboard(host);
+  handlePressEnd(host, true, event);
+  handleKeyboardActivation(host);
 }
 
 /** Starts a pointer press with the primary button unless blocked. */
@@ -346,11 +342,11 @@ export function handlePointerDown(host: WarButton, event: PointerEvent): void {
   }
   if (event.button > 0) return;
   const type = event.pointerType;
-  startPress(host, type === 'touch' || type === 'pen' ? type : 'mouse', event);
+  handlePressStart(host, type === 'touch' || type === 'pen' ? type : 'mouse', event);
 }
 
 /** Activates through every guard; resolves whether the action ran at once. */
-export async function activate(host: WarButton): Promise<boolean> {
+export async function handleActivateRequest(host: WarButton): Promise<boolean> {
   await host.updateComplete;
   const runtime = getButtonRuntime(host);
   runtime.lastOutcome = false;
@@ -359,11 +355,11 @@ export async function activate(host: WarButton): Promise<boolean> {
 }
 
 /** Reproduces the full press lifecycle, then activates. */
-export async function press(host: WarButton): Promise<boolean> {
+export async function handlePressRequest(host: WarButton): Promise<boolean> {
   await host.updateComplete;
-  if (isButtonBlocked(host) || !startPress(host, 'virtual')) return false;
-  endPress(host, true);
-  return activate(host);
+  if (isButtonBlocked(host) || !handlePressStart(host, 'virtual')) return false;
+  handlePressEnd(host, true);
+  return handleActivateRequest(host);
 }
 
 /** Binds the press and click listeners to the base element on every render. */
@@ -375,28 +371,28 @@ export function createController(host: WarButton): WarFeatureController {
       runtime.activation?.abort();
       runtime.activation = undefined;
       runtime.pressing = runtime.swallowClick = false;
-      getButtonState(host).pending = false;
+      getButtonState(host).isPending = false;
     },
     updated() {
       const base = getButtonBase(host);
       if (!base) return;
-      bindBaseListeners(host, 'click', {
+      applyBaseListeners(host, 'click', {
         click: (event) => handleClick(host, event as MouseEvent),
         keydown: (event) => handleKeydown(host, event as KeyboardEvent),
         keyup: (event) => handleKeyup(host, event as KeyboardEvent),
         pointerdown: (event) => handlePointerDown(host, event as PointerEvent),
-        pointerup: (event) => endPress(host, true, event),
-        pointercancel: (event) => endPress(host, false, event),
+        pointerup: (event) => handlePressEnd(host, true, event),
+        pointercancel: (event) => handlePressEnd(host, false, event),
         pointerleave: (event) => {
           if (!getButtonRuntime(host).pressing) return;
           getButtonRuntime(host).outside = true;
-          endPress(host, false, event);
+          handlePressEnd(host, false, event);
         },
         pointermove: (event) => handlePointerMove(host, event as PointerEvent),
         blur: (event) => {
-          endPress(host, false, event);
+          handlePressEnd(host, false, event);
           if (host.disarmOnBlur)
-            optional<typeof ConfirmMode>(host, 'confirmMode')?.disarm(
+            featureModule<typeof ConfirmMode>(host, 'confirmMode')?.closeArmedConfirm(
               host,
               'blur',
             );

@@ -7,7 +7,7 @@ import type { WarButton } from '../war-button.js';
 const TIMERS = new WeakMap<WarButton, ReturnType<typeof setTimeout>>();
 
 /** Arms the long-press timer of a press. */
-export function startLongPress(host: WarButton, native: Event | undefined): void {
+export function handleLongPressStart(host: WarButton, native: Event | undefined): void {
   if (!(host.longPressMs > 0)) return;
   TIMERS.set(
     host,
@@ -22,12 +22,12 @@ export function startLongPress(host: WarButton, native: Event | undefined): void
 }
 
 /** Disarms the long-press timer. */
-export function stopLongPress(host: WarButton): void {
+export function handleLongPressEnd(host: WarButton): void {
   clearTimeout(TIMERS.get(host));
 }
 
 /** Loads activation and clears the timer on disconnect. */
 export function createController(host: WarButton): WarFeatureController {
   void loadFeature(host, 'click');
-  return { hostDisconnected: () => stopLongPress(host) };
+  return { hostDisconnected: () => handleLongPressEnd(host) };
 }

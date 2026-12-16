@@ -21,7 +21,7 @@ import {
 import { getButtonString, resolveHostLocale } from '../button-text.js';
 import type { WarButton } from '../war-button.js';
 import type * as Feedback from './feedback.js';
-import { announceState } from './state.js';
+import { emitStateChange } from './state.js';
 
 export const styles = css`
   @layer war.components {
@@ -92,14 +92,14 @@ export function render(host: WarButton): unknown {
 }
 
 /** Cancels a pending spinner show or hide. */
-export function resetSpinner(host: WarButton): void {
+export function closeSpinnerTimer(host: WarButton): void {
   clearTimeout(SPINNER_TIMERS.get(host));
   SPINNER_TIMERS.delete(host);
 }
 
 /** Shows the spinner after `spinner-delay` and keeps it for `spinner-min-duration`. */
 export function syncSpinner(host: WarButton): void {
-  resetSpinner(host);
+  closeSpinnerTimer(host);
   const runtime = getButtonRuntime(host);
   const show = () => {
     runtime.spinnerShown = true;
@@ -148,17 +148,17 @@ export function createController(host: WarButton): WarFeatureController {
         changed.has('loading') &&
         (changed.get('loading') !== undefined || host.loading)
       ) {
-        if (!announceState(host, host.loading ? 'loading' : 'idle', 'prop'))
+        if (!emitStateChange(host, host.loading ? 'loading' : 'idle', 'prop'))
           host.loading = Boolean(changed.get('loading'));
         else if (host.loading)
-          featureModule<typeof Feedback>(host, 'feedback')?.resetFeedback(
+          featureModule<typeof Feedback>(host, 'feedback')?.closeFeedback(
             host,
           );
       }
-      if (changed.has('loading') || changed.has('pending')) syncSpinner(host);
+      if (changed.has('loading') || changed.has('isPending')) syncSpinner(host);
       if (
         changed.has('loading') ||
-        changed.has('pending') ||
+        changed.has('isPending') ||
         changed.has('preserveWidth')
       )
         updateLockedWidth(host);
@@ -185,7 +185,7 @@ export function createController(host: WarButton): WarFeatureController {
       );
     },
     hostDisconnected() {
-      resetSpinner(host);
+      closeSpinnerTimer(host);
     },
   };
 }

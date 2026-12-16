@@ -5,7 +5,7 @@
 import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
-import { getButtonBase, observeAncestors } from '../button-host.js';
+import { getButtonBase, createAncestorObserver } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 
 export const styles = css`
@@ -102,7 +102,7 @@ export function createController(host: WarButton): WarFeatureController {
   return {
     hostConnected() {
       let inherited = resolveAncestorInverse(host);
-      stopObserving = observeAncestors(
+      stopObserving = createAncestorObserver(
         host,
         ['data-war-inverse', 'data-war-surface', 'inverse'],
         () => {

@@ -2,7 +2,7 @@
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import { getButtonRuntime } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
-import { watchForm } from './type.js';
+import { syncFormListeners } from './type.js';
 
 /** Moves to loading on a submission through this button and to idle on reset. */
 export function createController(host: WarButton): WarFeatureController {
@@ -18,10 +18,10 @@ export function createController(host: WarButton): WarFeatureController {
   };
   return {
     updated() {
-      if (host.pendingOnSubmit) watchForm(host, 'pendingOnSubmit', listeners);
+      if (host.pendingOnSubmit) syncFormListeners(host, 'pendingOnSubmit', listeners);
     },
     hostDisconnected() {
-      watchForm(host, 'pendingOnSubmit', listeners);
+      syncFormListeners(host, 'pendingOnSubmit', listeners);
     },
   };
 }

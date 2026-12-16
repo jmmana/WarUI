@@ -8,7 +8,7 @@ import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import { enumOr } from '../../../base/variants.js';
 import {
-  bindListeners,
+  applyListeners,
   emitButtonEvent,
   getButtonBase,
   getButtonRuntime,
@@ -16,7 +16,7 @@ import {
 } from '../button-host.js';
 import { BUTTON_OVERFLOWS } from '../button-layout.js';
 import {
-  checkLayoutEnum,
+  applyLayoutFallback,
   getBaseLayoutValue,
   getLayoutValue,
 } from '../button-layout-rules.js';
@@ -78,27 +78,27 @@ export function measureLabelOverflow(host: WarButton): void {
       ? label.scrollWidth > label.clientWidth + 0.5 ||
         (isClamped && label.scrollHeight > label.clientHeight + 0.5)
       : false;
-  let changed = false;
+  let isChanged = false;
   if (truncated !== Boolean(runtime.isLabelTruncated)) {
-    changed = true;
+    isChanged = true;
     runtime.isLabelTruncated = truncated;
     if (!truncated) runtime.tooltipOpen = runtime.tooltipDismissed = false;
     host.onOverflowChange?.(truncated);
     emitButtonEvent(host, 'button-overflow-change', { truncated });
   }
-  let multiline = false;
+  let isMultiline = false;
   if (overflow === 'wrap' && !isClamped) {
     const lineHeight = Number.parseFloat(
       host.ownerDocument.defaultView?.getComputedStyle(label).lineHeight ?? '',
     );
-    multiline =
+    isMultiline =
       lineHeight > 0 && label.getBoundingClientRect().height > lineHeight * 1.5;
   }
-  if (multiline !== Boolean(runtime.isMultiline)) {
-    changed = true;
-    runtime.isMultiline = multiline;
+  if (isMultiline !== Boolean(runtime.isMultiline)) {
+    isChanged = true;
+    runtime.isMultiline = isMultiline;
   }
-  if (changed) host.requestUpdate();
+  if (isChanged) host.requestUpdate();
 }
 
 /** Repairs the mode, writes the overflow marks and re-measures on resize, fonts and slot changes. */
@@ -120,7 +120,7 @@ export function createController(host: WarButton): WarFeatureController {
       observer = undefined;
     },
     willUpdate(changed) {
-      checkLayoutEnum(host, changed, 'overflow', BUTTON_OVERFLOWS, 'visible');
+      applyLayoutFallback(host, changed, 'overflow', BUTTON_OVERFLOWS, 'visible');
     },
     updated() {
       const base = getButtonBase(host);
@@ -151,7 +151,7 @@ export function createController(host: WarButton): WarFeatureController {
         Boolean(getButtonRuntime(host).isMultiline),
       );
       setBaseStyles(host, 'overflow', { '--_btn-max-lines': clamped });
-      bindListeners(
+      applyListeners(
         host.renderRoot?.querySelector('[part=label] slot:not([name])'),
         'overflow',
         { slotchange: () => queueMicrotask(measure) },

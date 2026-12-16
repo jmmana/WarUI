@@ -27,15 +27,15 @@ export function createPressEvent(
   pointerType: WarButtonPressEvent['pointerType'],
   nativeEvent: Event | undefined,
 ): WarButtonPressEvent {
-  let prevented = false;
+  let isPrevented = false;
   return {
     pointerType,
     nativeEvent,
     get defaultPrevented() {
-      return prevented;
+      return isPrevented;
     },
     preventDefault() {
-      prevented = true;
+      isPrevented = true;
     },
   };
 }

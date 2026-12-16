@@ -3,7 +3,7 @@ import { loadFeature, type WarFeatureController } from '../../../base/features.j
 import type { WarButton } from '../war-button.js';
 
 /** Vibrates briefly where the device supports it. */
-export function vibrate(host: WarButton): void {
+export function applyHaptic(host: WarButton): void {
   if (host.haptic) host.ownerDocument.defaultView?.navigator.vibrate?.(10);
 }
 

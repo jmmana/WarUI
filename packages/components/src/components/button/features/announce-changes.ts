@@ -13,7 +13,7 @@ import type * as Badge from './badge.js';
 const TIMERS = new WeakMap<WarButton, ReturnType<typeof setTimeout>>();
 
 /** Announces the badge and dot after the throttle interval, once per burst. */
-export function scheduleAnnouncement(host: WarButton): void {
+export function emitChangeAnnouncement(host: WarButton): void {
   if (TIMERS.has(host)) return;
   TIMERS.set(
     host,
@@ -41,7 +41,7 @@ export function createController(host: WarButton): WarFeatureController {
         host.announceChanges &&
         (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))
       )
-        scheduleAnnouncement(host);
+        emitChangeAnnouncement(host);
     },
     hostDisconnected() {
       clearTimeout(TIMERS.get(host));

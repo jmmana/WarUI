@@ -67,7 +67,7 @@ export function renderCandidates(host: WarButton, body: unknown): unknown {
 }
 
 /** Forgets the locked width so the next update measures again. */
-export function resetLockedWidth(host: WarButton): void {
+export function updateStableWidth(host: WarButton): void {
   LOCKED.delete(host);
   host.requestUpdate();
 }
@@ -78,7 +78,7 @@ export function createController(host: WarButton): WarFeatureController {
   return {
     hostConnected() {
       void host.ownerDocument.fonts?.ready?.then(() => {
-        if (host.isConnected) resetLockedWidth(host);
+        if (host.isConnected) updateStableWidth(host);
       });
     },
     willUpdate(changed) {

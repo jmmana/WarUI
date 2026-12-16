@@ -12,7 +12,7 @@ import type { WarButton } from '../war-button.js';
  * Asks `onBeforeActivate`: `rejected` when it refuses, `deferred` while its
  * promise runs (then `proceed` or a veto), undefined to continue now.
  */
-export function checkBeforeActivate(
+export function resolveBeforeActivate(
   host: WarButton,
   native: Event,
   proceed: () => void,

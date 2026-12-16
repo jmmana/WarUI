@@ -10,7 +10,7 @@ import {
   isSoftDisabled,
   syncDescribedBy,
 } from '../button-host.js';
-import { bindTooltipListeners, buttonTooltipStyles } from '../button-tooltip.js';
+import { applyTooltipListeners, buttonTooltipStyles } from '../button-tooltip.js';
 import type { WarButton } from '../war-button.js';
 
 export const styles = buttonTooltipStyles;
@@ -33,7 +33,7 @@ export function render(host: WarButton): unknown {
 export function createController(host: WarButton): WarFeatureController {
   return {
     updated() {
-      bindTooltipListeners(host);
+      applyTooltipListeners(host);
       syncDescribedBy(host);
     },
   };

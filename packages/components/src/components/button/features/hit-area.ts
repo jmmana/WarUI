@@ -9,7 +9,7 @@ import {
   emitDevWarning,
   getButtonBase,
   isButtonDevelopment,
-  repairEnum,
+  applyEnumFallback,
   setBaseStyles,
 } from '../button-host.js';
 import {
@@ -66,7 +66,7 @@ export const styles = css`
 `;
 
 /** Warns when the extended target overlaps an adjacent war-button. */
-export function checkHitAreaOverlap(host: WarButton, size: number): void {
+export function emitHitAreaOverlapWarning(host: WarButton, size: number): void {
   const parent = host.parentElement;
   if (!isButtonDevelopment(host) || !host.isConnected || !parent) return;
   const box = (element: Element, extra: number) => {
@@ -116,7 +116,7 @@ export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
       if (host.hitAreaPointer !== undefined)
-        repairEnum(host, changed, 'hitAreaPointer', BUTTON_HIT_AREA_POINTERS, 'always');
+        applyEnumFallback(host, changed, 'hitAreaPointer', BUTTON_HIT_AREA_POINTERS, 'always');
     },
     updated() {
       const length = resolveHitAreaLength(getLayoutValue(host, 'hitArea'));
@@ -129,7 +129,7 @@ export function createController(host: WarButton): WarFeatureController {
       );
       setBaseStyles(host, 'hitArea', { '--_btn-hit-area': length });
       const size = parseLengthApproxPx(length);
-      if (size && size > 0) checkHitAreaOverlap(host, size);
+      if (size && size > 0) emitHitAreaOverlapWarning(host, size);
     },
   };
 }

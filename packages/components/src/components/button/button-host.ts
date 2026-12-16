@@ -14,8 +14,8 @@ import type * as Development from './features/development.js';
 
 /** The private reactive state the core declares for its features. */
 export interface ButtonState {
-  pending: boolean;
-  disabledByForm: boolean;
+  isPending: boolean;
+  isDisabledByForm: boolean;
   requestedState: 'idle' | 'loading' | 'success' | 'error' | undefined;
 }
 
@@ -112,7 +112,7 @@ export function emitDevWarning(
 
 /** True when the button is disabled natively or by its form. */
 export function isHardDisabled(host: WarButton): boolean {
-  return host.disabled || getButtonState(host).disabledByForm;
+  return host.disabled || getButtonState(host).isDisabledByForm;
 }
 
 /** True when the button stays focusable but blocks activation. */
@@ -122,18 +122,18 @@ export function isSoftDisabled(host: WarButton): boolean {
 
 /** True while the button is loading or an activation is pending. */
 export function isButtonBusy(host: WarButton): boolean {
-  return host.loading || getButtonState(host).pending;
+  return host.loading || getButtonState(host).isPending;
 }
 
 /** True when activation is blocked by a disabled, loading or cooling state. */
 export function isButtonBlocked(host: WarButton): boolean {
-  const { pending } = getButtonState(host);
+  const { isPending } = getButtonState(host);
   return (
     isHardDisabled(host) ||
     isSoftDisabled(host) ||
     host.loading ||
     Boolean(getButtonRuntime(host).cooling) ||
-    (pending && host.pendingPolicy === 'ignore') ||
+    (isPending && host.pendingPolicy === 'ignore') ||
     host.forcedState === 'disabled'
   );
 }
@@ -141,7 +141,7 @@ export function isButtonBlocked(host: WarButton): boolean {
 const BOUND = new WeakMap<EventTarget, Set<string>>();
 
 /** Adds listeners to an element once per element and key. */
-export function bindListeners(
+export function applyListeners(
   target: EventTarget | null | undefined,
   key: string,
   listeners: Record<string, (event: Event) => void>,
@@ -156,12 +156,12 @@ export function bindListeners(
 }
 
 /** Adds listeners to the current base element, once per base element and key. */
-export function bindBaseListeners(
+export function applyBaseListeners(
   host: WarButton,
   key: string,
   listeners: Record<string, (event: Event) => void>,
 ): void {
-  bindListeners(getButtonBase(host), key, listeners);
+  applyListeners(getButtonBase(host), key, listeners);
 }
 
 const BASE_STYLES = new WeakMap<
@@ -229,7 +229,7 @@ export function syncDescribedBy(host: WarButton): void {
 }
 
 /** Replaces a changed property value that is not one of `options` with `fallback`. */
-export function repairEnum(
+export function applyEnumFallback(
   host: WarButton,
   changed: Map<PropertyKey, unknown>,
   prop: keyof WarButton & string,
@@ -244,7 +244,7 @@ export function repairEnum(
  * Calls `callback` when one of `attributes` changes on the host or an
  * ancestor; returns the function that stops watching.
  */
-export function observeAncestors(
+export function createAncestorObserver(
   host: WarButton,
   attributes: string[],
   callback: () => void,
@@ -261,7 +261,7 @@ export function observeAncestors(
 }
 
 /** Warns when a modifier (`dashed`, `cta`) is set on the variant it cannot style. */
-export function checkModifierVariant(
+export function emitModifierVariantWarning(
   host: WarButton,
   changed: Map<PropertyKey, unknown>,
   prop: 'dashed' | 'cta',

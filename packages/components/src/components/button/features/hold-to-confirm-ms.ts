@@ -36,7 +36,7 @@ function getHold(host: WarButton): Hold {
 }
 
 /** Starts filling the hold progress; a full hold runs the approved activation. */
-export function startHold(host: WarButton): void {
+export function handleHoldStart(host: WarButton): void {
   const duration = host.holdToConfirmMs;
   if (!(duration > 0)) return;
   const hold = getHold(host);
@@ -57,7 +57,7 @@ export function startHold(host: WarButton): void {
 }
 
 /** Stops an unfinished hold and reports how far it got. */
-export function stopHold(host: WarButton): void {
+export function handleHoldEnd(host: WarButton): void {
   const hold = getHold(host);
   if (hold.timer === undefined) return;
   clearInterval(hold.timer);
@@ -67,7 +67,7 @@ export function stopHold(host: WarButton): void {
 }
 
 /** Keeps the activation until the hold completes; the click itself is ignored. */
-export function deferUntilHeld(host: WarButton, run: () => void): void {
+export function setHoldApproval(host: WarButton, run: () => void): void {
   getButtonRuntime(host).approved = run;
   emitIgnored(host, 'hold');
 }

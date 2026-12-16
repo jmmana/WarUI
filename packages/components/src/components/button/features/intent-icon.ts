@@ -5,7 +5,7 @@ import {
   type WarFeatureController,
 } from '../../../base/features.js';
 import { hasSlottedChild } from '../../../functions/dom/has-slotted-child.js';
-import { bindListeners } from '../button-host.js';
+import { applyListeners } from '../button-host.js';
 import { renderButtonStartGraphic } from '../button-icons.js';
 import type { WarButton } from '../war-button.js';
 
@@ -54,7 +54,7 @@ export function createController(host: WarButton): WarFeatureController {
     updated() {
       const slot = host.renderRoot.querySelector('slot[name=start]');
       if (slot)
-        bindListeners(slot, 'intent-icon', {
+        applyListeners(slot, 'intent-icon', {
           slotchange: () => host.requestUpdate(),
         });
     },

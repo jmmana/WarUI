@@ -2,7 +2,7 @@
 import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
-import { getButtonBase, repairEnum } from '../button-host.js';
+import { getButtonBase, applyEnumFallback } from '../button-host.js';
 import { BUTTON_ICON_ALIGNS } from '../button-layout.js';
 import type { WarButton } from '../war-button.js';
 
@@ -18,7 +18,7 @@ export const styles = css`
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'iconAlign', BUTTON_ICON_ALIGNS, 'center');
+      applyEnumFallback(host, changed, 'iconAlign', BUTTON_ICON_ALIGNS, 'center');
     },
     updated() {
       setAttributeValue(

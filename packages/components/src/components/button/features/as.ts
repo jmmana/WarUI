@@ -5,7 +5,7 @@ import {
   renderFeature,
   type WarFeatureController,
 } from '../../../base/features.js';
-import { isHardDisabled, repairEnum } from '../button-host.js';
+import { isHardDisabled, applyEnumFallback } from '../button-host.js';
 import { ELEMENT_TAGS } from '../button-options.js';
 import type { WarButton } from '../war-button.js';
 import { renderLink } from './href.js';
@@ -31,7 +31,7 @@ export function render(
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'as', ELEMENT_TAGS, undefined);
+      applyEnumFallback(host, changed, 'as', ELEMENT_TAGS, undefined);
       if (host.as === 'div' || host.as === 'span' || host.as === 'a')
         void loadFeature(host, 'click');
     },

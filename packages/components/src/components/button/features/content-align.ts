@@ -7,13 +7,13 @@ import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import { enumOr } from '../../../base/variants.js';
 import {
-  bindListeners,
+  applyListeners,
   getButtonBase,
   getButtonRuntime,
 } from '../button-host.js';
 import { BUTTON_CONTENT_ALIGNS } from '../button-layout.js';
 import {
-  checkLayoutEnum,
+  applyLayoutFallback,
   getBaseLayoutValue,
   getLayoutValue,
 } from '../button-layout-rules.js';
@@ -65,14 +65,14 @@ export function createController(host: WarButton): WarFeatureController {
   const runtime = getButtonRuntime(host);
   return {
     willUpdate(changed) {
-      checkLayoutEnum(host, changed, 'contentAlign', BUTTON_CONTENT_ALIGNS, 'center');
+      applyLayoutFallback(host, changed, 'contentAlign', BUTTON_CONTENT_ALIGNS, 'center');
     },
     updated() {
       const base = getButtonBase(host);
       const slot = host.renderRoot?.querySelector<HTMLSlotElement>(
         'slot[name=end]',
       );
-      bindListeners(slot, 'end', { slotchange: () => host.requestUpdate() });
+      applyListeners(slot, 'end', { slotchange: () => host.requestUpdate() });
       runtime.hasEndSlot = Boolean(slot && hasSlotContent(slot));
       setAttributeValue(
         base,

@@ -161,7 +161,7 @@ function uses(
 }
 
 /** Starts loading every feature whose properties differ from their defaults. */
-export function flushFeatures(host: Host): void {
+export function loadChangedFeatures(host: Host): void {
   const names = touched.get(host);
   if (!names?.size) return;
   const values = host as unknown as Record<string, unknown>;
@@ -171,7 +171,7 @@ export function flushFeatures(host: Host): void {
     for (const [name, moved] of names)
       if ((used = uses(feature, name, values[name], moved))) break;
     if (!used) continue;
-    void start(feature, host.localName);
+    void loadFeatureModule(feature, host.localName);
   }
   names.clear();
 }
@@ -188,7 +188,7 @@ export async function loadFeature<T>(
   const feature = statics(host).features?.[name];
   if (!feature) return undefined;
   if (!modules.has(feature))
-    await (loading.get(feature) ?? start(feature, host.localName));
+    await (loading.get(feature) ?? loadFeatureModule(feature, host.localName));
   return modules.get(feature) as T | undefined;
 }
 
@@ -196,21 +196,21 @@ export async function loadFeature<T>(
  * Starts loading a feature of a class before any of its hosts needs it, for
  * helpers outside the component (such as a delegated listener) that rely on it.
  */
-export function preloadFeature(
+export function loadClassFeature(
   ctor: { features?: WarFeatures },
   name: string,
 ): Promise<unknown> | undefined {
   const feature = ctor.features?.[name];
   if (!feature || modules.has(feature)) return undefined;
-  return loading.get(feature) ?? start(feature, name);
+  return loading.get(feature) ?? loadFeatureModule(feature, name);
 }
 
 /** Starts loading a feature; `tag` names it in the warning when the load fails. */
-function start(feature: WarFeature, tag: string): Promise<unknown> {
+function loadFeatureModule(feature: WarFeature, tag: string): Promise<unknown> {
   const run = feature
     .load()
     .then(
-      (module) => provideFeature(feature, module),
+      (module) => applyFeatureModule(feature, module),
       (error: unknown) =>
         devWarn(tag, `a feature failed to load: ${String(error)}`),
     )
@@ -223,11 +223,11 @@ function start(feature: WarFeature, tag: string): Promise<unknown> {
  * Registers a loaded feature module. Every live instance updates as if the
  * feature's properties had just been set, so the feature sees them as changed.
  */
-export function provideFeature(feature: WarFeature, module: object): void {
+export function applyFeatureModule(feature: WarFeature, module: object): void {
   modules.set(feature, module);
   for (const host of live)
     if (declared(host).includes(feature)) {
-      addClassStyles(statics(host), module);
+      applyClassStyles(statics(host), module);
       adoptFeatureStyles(host);
       applyFeatureControllers(host);
       host.requestUpdate();
@@ -242,7 +242,7 @@ const joined = new WeakMap<FeatureClass, Set<CSSResult>>();
  * Adds a feature's styles to the class styles: code reading `Class.styles`
  * sees them. A list grows; a single result stays one result, joined with them.
  */
-function addClassStyles(cls: FeatureClass, module: object): void {
+function applyClassStyles(cls: FeatureClass, module: object): void {
   const styles = (module as WarFeatureModule).styles;
   const current = cls.styles as CSSResult | unknown[] | undefined;
   if (!styles) return;
@@ -275,7 +275,7 @@ function applyFeatureControllers(host: Host): void {
 }
 
 /** The controller a loaded feature created for this host, if any. */
-export function featureController<T>(host: Host, name: string): T | undefined {
+export function getFeatureController<T>(host: Host, name: string): T | undefined {
   const feature = statics(host).features?.[name];
   const module = feature && modules.get(feature);
   return (module && controllers.get(host)?.get(module)) as T | undefined;
@@ -298,18 +298,18 @@ export function updateFeatureControllers(
 }
 
 /** Loads the features that listen for `type` (a listener was added on the host). */
-export function noteFeatureListener(host: Host, type: string): void {
+export function loadListenerFeatures(host: Host, type: string): void {
   for (const feature of declared(host))
     if (
       feature.events?.includes(type) &&
       !modules.has(feature) &&
       !loading.has(feature)
     )
-      void start(feature, host.localName);
+      void loadFeatureModule(feature, host.localName);
 }
 
 /** Loads the features whose context or development switch applies to a connected host. */
-function startContextFeatures(host: Host): void {
+function loadContextFeatures(host: Host): void {
   const development = statics(host).development || isDevMode();
   for (const feature of declared(host)) {
     if (modules.has(feature) || loading.has(feature)) continue;
@@ -317,27 +317,33 @@ function startContextFeatures(host: Host): void {
       (feature.development && development) ||
       (feature.context && host.closest(feature.context))
     )
-      void start(feature, host.localName);
+      void loadFeatureModule(feature, host.localName);
   }
 }
 
+/** Alias of `applyFeatureModule`, kept for the existing `provideFeature` callers. */
+export const provideFeature = applyFeatureModule;
+
 /** Marks the named features of a class as loaded, synchronously (`full` entries). */
-export function provideFeatures(
+export function applyFeatureModules(
   ctor: { features?: WarFeatures },
   loaded: Record<string, object>,
 ): void {
   for (const [name, module] of Object.entries(loaded)) {
     const feature = ctor.features?.[name];
     if (!feature) continue;
-    provideFeature(feature, module);
+    applyFeatureModule(feature, module);
     // Server rendering reads the class styles.
     const styles = (module as WarFeatureModule).styles;
     const own = (ctor as FeatureClass).elementStyles;
     if (styles && own && !own.includes(styles)) own.push(styles);
     // Code reading `Class.styles` sees the full component too.
-    addClassStyles(ctor, module);
+    applyClassStyles(ctor, module);
   }
 }
+
+/** Alias of `applyFeatureModules`, kept for the `full` entries that call `provideFeatures`. */
+export const provideFeatures = applyFeatureModules;
 
 /** The loaded module of a feature, or undefined until it has loaded. */
 export function featureModule<T>(host: Host, name: string): T | undefined {
@@ -363,7 +369,7 @@ export function featuresLoading(host: Host): Promise<unknown> | undefined {
 }
 
 /** Tracks a connected host so loaded features reach it. */
-export function trackFeatureHost(host: Host, connected: boolean): void {
+export function syncFeatureHost(host: Host, connected: boolean): void {
   if (!connected) {
     live.delete(host);
     return;
@@ -371,7 +377,7 @@ export function trackFeatureHost(host: Host, connected: boolean): void {
   live.add(host);
   adoptFeatureStyles(host);
   applyFeatureControllers(host);
-  startContextFeatures(host);
+  loadContextFeatures(host);
 }
 
 /**
@@ -404,12 +410,12 @@ export function adoptFeatureStyles(host: Host): void {
 const runtime = {
   featuresLoading,
   featureModule,
-  flushFeatures,
+  loadChangedFeatures,
   noteFeature,
-  noteFeatureListener,
+  loadListenerFeatures,
   noteUnloadedFeatures,
   renderFeature,
-  trackFeatureHost,
+  syncFeatureHost,
   updateFeatureControllers,
 };
 featureHooks.run = runtime;

@@ -4,7 +4,7 @@ import {
   loadFeature,
   type WarFeatureController,
 } from '../../../base/features.js';
-import { bindBaseListeners, getButtonRuntime } from '../button-host.js';
+import { applyBaseListeners, getButtonRuntime } from '../button-host.js';
 import type { WarButton } from '../war-button.js';
 import type * as Click from './click.js';
 
@@ -12,7 +12,7 @@ import type * as Click from './click.js';
 export function handlePointerEnter(host: WarButton, event: PointerEvent): void {
   const runtime = getButtonRuntime(host);
   if (!runtime.outside || !host.rearmOnReenter || event.buttons !== 1) return;
-  featureModule<typeof Click>(host, 'click')?.startPress(
+  featureModule<typeof Click>(host, 'click')?.handlePressStart(
     host,
     runtime.pointerType ?? 'virtual',
     event,
@@ -24,7 +24,7 @@ export function createController(host: WarButton): WarFeatureController {
   void loadFeature(host, 'click');
   return {
     updated() {
-      bindBaseListeners(host, 'rearm', {
+      applyBaseListeners(host, 'rearm', {
         pointerenter: (event) => handlePointerEnter(host, event as PointerEvent),
       });
     },

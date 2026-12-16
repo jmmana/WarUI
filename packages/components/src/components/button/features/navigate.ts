@@ -4,7 +4,7 @@ import { shouldRouteButtonClick } from '../button-link.js';
 import type { WarButton } from '../war-button.js';
 
 /** Hands a plain primary link click to `navigate` instead of the browser. */
-export function routeLink(host: WarButton, event: MouseEvent): void {
+export function handleLinkRouting(host: WarButton, event: MouseEvent): void {
   const { href, target, download, navigate } = host;
   if (!href || !navigate || !shouldRouteButtonClick(event, target, download))
     return;

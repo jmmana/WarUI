@@ -2,7 +2,7 @@
 import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
-import { repairEnum } from '../button-host.js';
+import { applyEnumFallback } from '../button-host.js';
 import { BUTTON_SELF_ALIGNS } from '../button-layout.js';
 import type { WarButton } from '../war-button.js';
 
@@ -30,7 +30,7 @@ export const styles = css`
 export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
-      repairEnum(host, changed, 'selfAlign', BUTTON_SELF_ALIGNS, undefined);
+      applyEnumFallback(host, changed, 'selfAlign', BUTTON_SELF_ALIGNS, undefined);
     },
     updated() {
       setAttributeValue(host, 'data-self-align', host.selfAlign);
