@@ -1,0 +1,37 @@
+{
+  "_note": "components: WarUI component -> Material Web tag. aliases: groups of names treated as the same member (case-insensitive, dashes ignored). Do not add guesses.",
+  "components": {
+    "alert-dialog": "md-dialog",
+    "badge": "md-badge",
+    "button": "md-filled-button",
+    "card": "md-elevated-card",
+    "checkbox": "md-checkbox",
+    "chip": "md-assist-chip",
+    "context-menu": "md-menu",
+    "divider": "md-divider",
+    "drawer": "md-navigation-drawer-modal",
+    "dropdown": "md-filled-select",
+    "fab": "md-fab",
+    "icon-button": "md-icon-button",
+    "list-box": "md-list",
+    "modal": "md-dialog",
+    "password-input": "md-outlined-text-field",
+    "progress-bar": "md-linear-progress",
+    "range-slider": "md-slider",
+    "select": "md-filled-select",
+    "sidebar": "md-navigation-drawer",
+    "slider": "md-slider",
+    "spinner": "md-circular-progress",
+    "switch": "md-switch",
+    "tabs": "md-tabs",
+    "text-area": "md-outlined-text-field",
+    "text-box": "md-outlined-text-field",
+    "toggle-button": "md-icon-button",
+    "tri-state-checkbox": "md-checkbox"
+  },
+  "aliases": [
+    ["error", "invalid"],
+    ["supportingText", "helperText"],
+    ["errorText", "errorMessage"]
+  ]
+}
