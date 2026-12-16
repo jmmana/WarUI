@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
-import {
-  COPY_BUTTON_KEYMAP,
-  WarCopyButton,
-} from './exports.js';
+import { COPY_BUTTON_KEYMAP, WarCopyButton } from './exports.js';
 
 let clipboard: { writeText: Mock<(text: string) => Promise<void>> };
 
@@ -335,9 +332,9 @@ test('COPY-A05-F07: keyboardAlternatives lists every pointer action and all acti
     'leave',
     'select',
   ]);
-  expect(alts.every((item) => item.keys.length > 0 && item.label.length > 0)).toBe(
-    true,
-  );
+  expect(
+    alts.every((item) => item.keys.length > 0 && item.label.length > 0),
+  ).toBe(true);
 
   press(el, 'Enter');
   await vi.waitFor(() => expect(el.state).toBe('success'));

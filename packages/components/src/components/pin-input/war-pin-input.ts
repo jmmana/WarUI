@@ -10,11 +10,8 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr } from '../../base/variants.js';
-import {
-  normalizeDigits,
-  type Message,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
+import { type Message, type MessageValues } from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   PIN_AUTOCOMPLETE,
@@ -36,7 +33,7 @@ import {
   summarizePinInputChanges,
   type PinInputKey,
 } from './pin-input-a11y.js';
-import { PIN_INPUT_STATES } from './pin-input-theme.js';
+import { PIN_INPUT_STATES } from './pin-input-states.js';
 import {
   formatPinInputNumber,
   formatPinInputTime,
@@ -51,6 +48,11 @@ import {
 } from './pin-input-runtime.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { en as pinInputEnglish } from '@warlockcode/warui-core/i18n/messages/pin-input';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('pin-input', 'en', pinInputEnglish);
 
 export type WarPinInputType = 'numeric' | 'alphanumeric' | 'custom';
 export type WarPinInputCase = 'preserve' | 'upper' | 'lower';
@@ -188,6 +190,22 @@ const MAX_LENGTH = 32;
  * @cssprop --war-pin-input-gap - Space between boxes.
  */
 export class WarPinInput extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    resend: {
+      props: { resendIn: 0 },
+      load: () => import('./features/resend.js'),
+    },
+    alternative: {
+      props: { alternative: '' },
+      load: () => import('./features/alternative.js'),
+    },
+    amount: {
+      props: { amount: undefined, currency: '', unit: '' },
+      load: () => import('./features/amount.js'),
+    },
+  });
+
   static readonly formAssociated = true;
   static override properties = {
     length: { type: Number, reflect: true },
@@ -1536,19 +1554,6 @@ export class WarPinInput extends WarElement {
     return this.t('pinExpiresIn', { s: this.expiresLeft });
   }
 
-  private renderAmount() {
-    if (this.amount === undefined || !Number.isFinite(this.amount))
-      return nothing;
-    const options: Intl.NumberFormatOptions = this.currency
-      ? { style: 'currency', currency: this.currency }
-      : this.unit
-        ? { style: 'unit', unit: this.unit }
-        : {};
-    return html`<bdi part="amount"
-      >${formatPinInputNumber(this.amount, this.localize.locale, options)}</bdi
-    >`;
-  }
-
   /** Content-free event log, filled while `log-events` is on. */
   get eventLog(): readonly string[] {
     return [...this.log];
@@ -1737,38 +1742,6 @@ export class WarPinInput extends WarElement {
       : nothing;
   }
 
-  private renderAlternative() {
-    if (!this.alternative) return nothing;
-    return html`<button
-      part="alternative"
-      type="button"
-      ?disabled=${this.disabled || this.disabledByForm}
-      @click=${() =>
-        this.emit<WarPinInputValueDetail>('alternative', { value: this.value })}
-    >
-      ${this.alternative}
-    </button>`;
-  }
-
-  private renderResend() {
-    if (!(this.resendIn > 0)) return nothing;
-    return html`<button
-      part="resend"
-      type="button"
-      ?disabled=${this.resendLeft > 0 || this.lockedOut || this.disabled}
-      @click=${() => {
-        this.emit<WarPinInputValueDetail>('resend', { value: this.value });
-        this.restartResend();
-      }}
-    >
-      ${
-        this.resendLeft > 0
-          ? this.t('pinResendIn', { s: this.resendLeft })
-          : this.t('pinResend')
-      }
-    </button>`;
-  }
-
   override render() {
     const toggle =
       this.glyph !== undefined && this.revealable
@@ -1820,7 +1793,7 @@ export class WarPinInput extends WarElement {
           : nothing
       }
       <slot name="hint"></slot>
-      ${this.renderAmount()}${this.renderAssist()}${this.renderMessage()}${this.renderResend()}${this.renderAlternative()}`;
+      ${this.renderFeature('amount')}${this.renderAssist()}${this.renderMessage()}${this.renderFeature('resend')}${this.renderFeature('alternative')}`;
   }
 }
 

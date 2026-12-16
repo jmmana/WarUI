@@ -1,26 +1,21 @@
-import '../autocomplete/autocomplete-feature-async.js';
-import '../autocomplete/autocomplete-feature-groups.js';
-import '../autocomplete/autocomplete-feature-history.js';
-import '../autocomplete/autocomplete-feature-multi.js';
-import '../autocomplete/autocomplete-feature-tags.js';
-import '../autocomplete/autocomplete-feature-lists.js';
-import '../autocomplete/autocomplete-feature-virtual.js';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   MultiValueModel,
-  tokenize,
-  type AsyncSourceOptions,
-  type GroupHeaderRow,
   type MultiChange,
   type MultiChangeReason,
-  type OptionItem,
-  type OptionModelConfig,
+} from '@warlockcode/warui-core/listbox/multi-value-model';
+import { tokenize } from '@warlockcode/warui-core/listbox/tokenizer';
+import { type AsyncSourceOptions } from '@warlockcode/warui-core/listbox/async-source';
+import { type GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
+import { type OptionItem, type OptionModelConfig } from '@warlockcode/warui-core/listbox/options';
+import {
   type ValueChangeDetail,
   type ValueModelProps,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/listbox/value-model';
 import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
+import { hasAutoCompleteFeature } from '../autocomplete/autocomplete-features.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
 import {
@@ -38,7 +33,7 @@ import {
 import { supports } from './combo-platform.js';
 import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
-import type { TreeRow } from '@warlockcode/warui-core';
+import type { TreeRow } from '@warlockcode/warui-core/listbox/tree-model';
 import { FastFilter, type FastConfig } from './combo-fast.js';
 import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
 import {
@@ -52,6 +47,7 @@ import {
   type WarComboBoxCatalog,
   type WarComboBoxMessages,
 } from './combo-messages.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** How the typed text is matched against option labels. */
 export type WarComboBoxFilterMode =
@@ -234,6 +230,35 @@ const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
  * @csspart option - One option.
  */
 export class WarComboBox extends WarAutocomplete {
+  /** Loaded when `popupType` is set; `full` loads all. */
+  static override features = defineFeatures({
+    ...WarAutocomplete.features,
+    async: {
+      props: { dataSource: undefined, adapter: undefined },
+      load: () => import('./features/async.js'),
+    },
+    groups: {
+      props: { groupBy: undefined, virtualScroll: false },
+      load: () => import('./features/groups.js'),
+    },
+    multiple: {
+      props: { multiple: false },
+      load: () => import('./features/multiple.js'),
+    },
+    tree: {
+      props: { popupType: 'listbox' },
+      load: () => import('./features/tree.js'),
+    },
+    grid: {
+      props: { popupType: 'listbox', columns: undefined },
+      load: () => import('./features/grid.js'),
+    },
+  });
+
+  protected override groupingReady(): boolean {
+    return hasAutoCompleteFeature('groups');
+  }
+
   static override properties = {
     ...WarAutocomplete.properties,
     defaultValue: { attribute: 'default-value' },
@@ -1613,61 +1638,7 @@ export class WarComboBox extends WarAutocomplete {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const query = this.typed ? this.inputValue.trim().toLowerCase() : '';
-    return results.map((option) => {
-      const row = this.treeByOption.get(option.id);
-      if (!row) return nothing;
-      const siblings = row.node.parent?.children ?? this.tree?.nodes ?? [];
-      const isActive = active?.id === option.id;
-      const state = this.multiple ? this.checkState(row) : 'none';
-      const label = row.node.label;
-      const at = query ? label.toLowerCase().indexOf(query) : -1;
-      return html`<div
-        part=${`option${isActive ? ' option-active' : ''}${row.matched ? ' option-matched' : ''}`}
-        role="treeitem"
-        id=${this.optionDomId(option)}
-        aria-level=${row.depth + 1}
-        aria-setsize=${siblings.length}
-        aria-posinset=${siblings.indexOf(row.node) + 1}
-        aria-expanded=${row.hasChildren ? String(row.expanded) : nothing}
-        aria-selected=${this.multiple ? nothing : String(this.isSelected(option))}
-        aria-checked=${this.multiple && this.checkboxes ? (state === 'some' ? 'mixed' : String(state === 'all')) : nothing}
-        aria-disabled=${option.disabled ? 'true' : nothing}
-        style=${styleMap({
-          paddingInlineStart: `${row.depth * this.indentSize}px`,
-        })}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() => this.choose(option)}
-        @mousemove=${() => {
-          if (!isActive && !option.disabled) {
-            this.tracker.setActiveIndex(results.indexOf(option));
-            this.requestUpdate();
-          }
-        }}
-      >
-        <span
-          part="tree-toggle"
-          aria-hidden="true"
-          @click=${(e: Event) => {
-            e.stopPropagation();
-            if (row.hasChildren) this.toggleNode(row);
-          }}
-          >${row.hasChildren ? (row.loading ? '…' : row.expanded ? '▾' : '▸') : ''}</span
-        >${
-          this.multiple && this.checkboxes
-            ? html`<span part="checkbox" aria-hidden="true"
-                >${state === 'all' ? '☑' : state === 'some' ? '▣' : '☐'}</span
-              >`
-            : nothing
-        }${
-          at >= 0
-            ? html`${label.slice(0, at)}<mark part="match"
-                  >${label.slice(at, at + query.length)}</mark
-                >${label.slice(at + query.length)}`
-            : label
-        }
-      </div>`;
-    });
+    return this.renderFeature('tree', results, active);
   }
 
   private cellCount(): number {
@@ -1689,43 +1660,7 @@ export class WarComboBox extends WarAutocomplete {
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
-    const columns = this.columns ?? [];
-    return results.map((option) => {
-      const isActive = active?.id === option.id;
-      const rowId = this.optionDomId(option);
-      return html`<div
-        part=${isActive ? 'option option-active' : 'option'}
-        role="row"
-        id=${rowId}
-        aria-selected=${String(this.isSelected(option))}
-        aria-disabled=${option.disabled ? 'true' : nothing}
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @mousemove=${() => {
-          if (!isActive && !option.disabled) {
-            this.tracker.setActiveIndex(results.indexOf(option));
-            this.requestUpdate();
-          }
-        }}
-      >
-        ${columns.map(
-          (c, i) =>
-            html`<span
-              part=${isActive && i === this.activeCell ? 'cell cell-active' : 'cell'}
-              role="gridcell"
-              id="${rowId}-c${i}"
-              @click=${() => {
-                this.activeCell = i;
-                if (c.action) this.activateCell(option, c);
-                else this.choose(option);
-              }}
-              >${
-                this.renderCell?.(option.item, c) ??
-                (c.action ? c.header : text(field(option.item, c.field) ?? ''))
-              }</span
-            >`,
-        )}
-      </div>`;
-    });
+    return this.renderFeature('grid', results, active);
   }
 
   private activateCell(

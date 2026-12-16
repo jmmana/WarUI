@@ -10,6 +10,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -17,7 +18,8 @@ import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr, toneStyles } from '../../base/variants.js';
 import { isValidColor } from '../badge/war-badge.js';
 import { safeUrl } from '../chip/war-chip.js';
-import { Messages, resolveLocale } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { abbreviateLocaleLabel, formatLocaleDate, formatLocaleNumber, pseudoLocalize, sortLocaleLabels, textDirection } from './avatar-locale.js';
 import {
   RESOLVER_TTL_MS,
@@ -65,6 +67,11 @@ import {
   type WarAvatarStateName,
   type WarAvatarTheme,
 } from './avatar-theme.js';
+import { en as avatarEnglish } from '@warlockcode/warui-core/i18n/messages/avatar';
+import { registerMessages } from '../../base/messages.js';
+import { syncStateAttributes } from '../../base/states.js';
+
+registerMessages('avatar', 'en', avatarEnglish);
 
 const PLACEHOLDERS = ['skeleton', 'blur', 'none', 'silhouette'] as const;
 const MAX_PLACEHOLDER_DELAY = 10_000;
@@ -464,6 +471,11 @@ function parseCustomSize(value: unknown): number | undefined {
  */
 export class WarAvatar extends WarElement {
   static development = false;
+
+  /** Loaded on first use (`toImage()`); `avatar/full` loads it at once. */
+  static override features = defineFeatures({
+    image: { props: [], load: () => import('./features/to-image.js') },
+  });
 
   /** Registers an isolated custom-element name for microfrontends. */
   static registerAs(
@@ -1728,52 +1740,12 @@ export class WarAvatar extends WarElement {
   /** Exports a canvas rendering of the avatar at the requested pixel size. */
   async toImage(size = 96): Promise<Blob> {
     const dimension = clamp(Number(size), 16, 1024, 96);
-    const canvas = this.ownerDocument.createElement('canvas');
-    canvas.width = dimension;
-    canvas.height = dimension;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas rendering is unavailable');
-    const frame = this.shadowRoot?.querySelector<HTMLElement>('[part~="frame"]');
-    const face = this.shadowRoot?.querySelector<HTMLElement>('[part~="base"]');
-    const computed = this.ownerDocument.defaultView?.getComputedStyle(face ?? frame ?? this);
-    if (this.shape === 'circle') {
-      context.beginPath();
-      context.arc(dimension / 2, dimension / 2, dimension / 2, 0, Math.PI * 2);
-      context.clip();
-    } else if (this.shape === 'rounded' && typeof context.roundRect === 'function') {
-      context.beginPath();
-      context.roundRect(0, 0, dimension, dimension, dimension * 0.18);
-      context.clip();
-    }
-    const image = this.shadowRoot?.querySelector<HTMLImageElement>('[part~="image"]');
-    if (image?.complete && image.naturalWidth > 0) {
-      context.drawImage(image, 0, 0, dimension, dimension);
-    } else {
-      const initials = this.shadowRoot?.querySelector<HTMLElement>('[part~="initials"]')?.textContent?.trim();
-      context.fillStyle = computed?.backgroundColor || 'Canvas';
-      context.fillRect(0, 0, dimension, dimension);
-      if (initials) {
-        context.fillStyle = computed?.color || 'CanvasText';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.font = `600 ${Math.round(dimension * 0.38)}px sans-serif`;
-        context.fillText(initials, dimension / 2, dimension / 2);
-      }
-    }
-    if (this.ring) {
-      context.beginPath();
-      context.arc(dimension / 2, dimension / 2, dimension / 2 - 1, 0, Math.PI * 2);
-      context.strokeStyle = computed?.borderTopColor || 'currentColor';
-      context.lineWidth = Math.max(1, dimension * 0.04);
-      context.stroke();
-    }
-    return await new Promise<Blob>((resolve, reject) => {
-      try {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Avatar image export failed')));
-      } catch (error) {
-        reject(error instanceof Error ? error : new Error('Avatar image export failed'));
-      }
-    });
+    const feature = await loadFeature<typeof import('./features/to-image.js')>(
+      this,
+      'image',
+    );
+    if (!feature) throw new Error('war-avatar: the image feature failed to load');
+    return feature.renderImage(this, dimension);
   }
 
   private snapshot(): Snapshot {
@@ -2274,19 +2246,7 @@ export class WarAvatar extends WarElement {
   }
 
   private syncStates(): void {
-    const active = this.states;
-    if (active.length) this.setAttribute('data-state', active.join(' '));
-    else this.removeAttribute('data-state');
-    const states = this.internals?.states;
-    if (!states) return;
-    for (const name of AVATAR_STATES) {
-      try {
-        if (active.includes(name)) states.add(name);
-        else states.delete(name);
-      } catch {
-        // Browsers without CustomStateSet still receive the stable data-state attribute.
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, AVATAR_STATES);
   }
 
   /** True when something else (such as a group) gave the host its own role. */

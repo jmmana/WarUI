@@ -39,13 +39,12 @@ import {
 } from './button-group-theming.js';
 import {
   Messages,
-  detectDirection,
   formatMessage,
-  resolveDirection,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
 import {
   BUTTON_GROUP_BIDI,
   BUTTON_GROUP_UNIT_SYSTEMS,
@@ -162,6 +161,12 @@ import {
   type WarButtonGroupPerf,
   type WarButtonGroupSnapshot,
 } from './button-group-reliability.js';
+import { en as buttonGroupEnglish } from '@warlockcode/warui-core/i18n/messages/button-group';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { syncStateAttributes } from '../../base/states.js';
+
+registerMessages('button-group', 'en', buttonGroupEnglish);
 
 const ORIENTATIONS = ['horizontal', 'vertical'] as const;
 const SIZES = ['sm', 'md', 'lg'] as const;
@@ -670,6 +675,22 @@ export class WarButtonGroup extends WarElement {
     loadingFeature: { state: true },
   };
 
+  /** Loaded when one of their properties is set; `button-group/full` loads all. */
+  static override features = defineFeatures({
+    sticky: {
+      props: { sticky: 'none', stickyOffset: 0 },
+      load: () => import('./features/sticky.js'),
+    },
+    floating: {
+      props: { floating: false },
+      load: () => import('./features/floating.js'),
+    },
+    separator: {
+      props: { separator: 'none' },
+      load: () => import('./features/separator.js'),
+    },
+  });
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     buttonGroupThemeStyles(),
@@ -758,24 +779,6 @@ export class WarButtonGroup extends WarElement {
       :host([responsive='stack']),
       :host([overflow='menu']) {
         display: block;
-      }
-      :host([sticky='top']),
-      :host([sticky='bottom']) {
-        position: sticky;
-        z-index: 1;
-        background: var(--war-button-group-surface, var(--war-color-surface));
-      }
-      :host([sticky='top']) {
-        inset-block-start: var(--war-button-group-offset, 0);
-      }
-      :host([sticky='bottom']) {
-        inset-block-end: var(--war-button-group-offset, 0);
-      }
-      :host([floating]) {
-        padding: var(--war-button-group-padding-block, var(--war-space-xs));
-        border-radius: var(--war-button-group-radius, var(--war-radius-md));
-        background: var(--war-button-group-surface, var(--war-color-surface));
-        box-shadow: var(--war-button-group-floating-shadow, var(--war-button-group-shadow, var(--war-elevation-md)));
       }
       .wrap {
         position: relative;
@@ -1292,26 +1295,6 @@ export class WarButtonGroup extends WarElement {
         outline-offset: var(--war-focus-ring-offset, 2px);
       }
 
-      /* Decorative separators. */
-      [part='separator'] {
-        flex: none;
-        align-self: stretch;
-        inline-size: var(--war-button-group-border-width, var(--war-border-width));
-        background: var(--war-button-group-separator, var(--war-color-border));
-      }
-      [part='group'][data-axis='y'] [part='separator'] {
-        inline-size: auto;
-        block-size: var(--war-button-group-border-width, var(--war-border-width));
-      }
-      [part='group'][data-axis='x'] ::slotted([data-war-group-separator]),
-      [part='group'][data-axis='x'] .trigger[data-separator] {
-        border-inline-start: var(--war-button-group-border-width, var(--war-border-width)) solid
-          var(--war-button-group-separator, var(--war-color-border));
-      }
-      [part='group'][data-axis='y'] ::slotted([data-war-group-separator]),
-      [part='group'][data-axis='y'] .trigger[data-separator] {
-        border-block-start: var(--war-button-group-border-width, var(--war-border-width)) solid
-          var(--war-button-group-separator, var(--war-color-border));
       }
       @media (forced-colors: active) {
         [part='group'] ::slotted([data-war-group-separator]),
@@ -2569,19 +2552,7 @@ export class WarButtonGroup extends WarElement {
   }
 
   private syncStates(): void {
-    const active = this.states;
-    if (active.length) this.setAttribute('data-state', active.join(' '));
-    else this.removeAttribute('data-state');
-    const set = this.internals?.states;
-    if (!set) return;
-    for (const name of BUTTON_GROUP_STATES) {
-      try {
-        if (active.includes(name)) set.add(name);
-        else set.delete(name);
-      } catch {
-        // Older engines only accept dashed identifiers; `data-state` remains active.
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, BUTTON_GROUP_STATES);
   }
 
   private syncCustomStyles(): void {

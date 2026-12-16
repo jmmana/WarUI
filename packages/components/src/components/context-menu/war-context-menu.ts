@@ -1,9 +1,8 @@
 import { css, type CSSResultGroup, type PropertyValues } from 'lit';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
-import {
-  contrastRow,
-  type ContextMenuContrastRow,
-} from './context-menu-contrast.js';
+import type { ContextMenuContrastRow } from './context-menu-contrast.js';
+import type * as Diagnostics from './features/diagnostics.js';
 import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
 
 export interface WarContextMenuItem extends WarDropdownItem {
@@ -27,6 +26,15 @@ export interface WarContextMenuItem extends WarDropdownItem {
  * @fires {CustomEvent<{id: string, error: string}>} war-action-error - An item action threw.
  */
 export class WarContextMenu extends WarDropdown {
+  /** Diagnostics load when `contrastReport()` or `validate()` is called. */
+  static override features = defineFeatures({
+    ...WarDropdown.features,
+    diagnostics: {
+      props: [] as string[],
+      load: () => import('./features/diagnostics.js'),
+    },
+  });
+
   static override properties = {
     ...WarDropdown.properties,
     targets: {},
@@ -205,14 +213,18 @@ export class WarContextMenu extends WarDropdown {
         .process?.env;
       const dev = env?.NODE_ENV !== 'production';
       if (!dev || this.contrastWarned) return;
-      const failing = this.contrastReport().filter((row) => !row.pass);
-      if (!failing.length) return;
-      this.contrastWarned = true;
-      console.warn(
-        `war-context-menu: contrast below WCAG AA: ${failing
-          .map((row) => `${row.name} ${row.ratio}:1 (needs ${row.required}:1)`)
-          .join('; ')}`,
-      );
+      void this.contrastReport().then((rows) => {
+        const failing = rows.filter((row) => !row.pass);
+        if (!failing.length || this.contrastWarned) return;
+        this.contrastWarned = true;
+        console.warn(
+          `war-context-menu: contrast below WCAG AA: ${failing
+            .map(
+              (row) => `${row.name} ${row.ratio}:1 (needs ${row.required}:1)`,
+            )
+            .join('; ')}`,
+        );
+      });
     };
     this.addEventListener('war-after-open', warn);
     this.disposables.add(() =>
@@ -245,74 +257,11 @@ export class WarContextMenu extends WarDropdown {
    * Contrast of the labels, hints, borders and dividers as rendered now. Needs the panel to be
    * rendered; text needs 4.5:1 and non-text needs 3:1 (WCAG 1.4.3 and 1.4.11).
    */
-  contrastReport(): ContextMenuContrastRow[] {
-    const root = this.shadowRoot;
-    const panel = root?.querySelector<HTMLElement>('[part="panel"]');
-    if (!panel) return [];
-    const style = (node: Element | null | undefined) =>
-      node ? getComputedStyle(node) : undefined;
-    const surface = style(panel)?.backgroundColor ?? '';
-    const page =
-      style(this.ownerDocument.body)?.backgroundColor ?? ['rg', 'b(255,255,255)'].join('');
-    const rows: (ContextMenuContrastRow | undefined)[] = [];
-    const item = root?.querySelector('[part~="item"]');
-    rows.push(
-      contrastRow(
-        'item label on surface',
-        style(item)?.color ?? '',
-        surface,
-        4.5,
-      ),
+  async contrastReport(): Promise<ContextMenuContrastRow[]> {
+    return (
+      (await loadFeature<typeof Diagnostics>(this, 'diagnostics'))
+        ?.contrastReport(this) ?? []
     );
-    const hint = root?.querySelector('[part="shortcut"]');
-    if (hint)
-      rows.push(
-        contrastRow(
-          'shortcut hint on surface',
-          style(hint)?.color ?? '',
-          surface,
-          4.5,
-        ),
-      );
-    const group = root?.querySelector('[part="group-label"]');
-    if (group)
-      rows.push(
-        contrastRow(
-          'group label on surface',
-          style(group)?.color ?? '',
-          surface,
-          4.5,
-        ),
-      );
-    const danger = root?.querySelector('[data-item-tone="danger"]');
-    if (danger)
-      rows.push(
-        contrastRow(
-          'destructive item on surface',
-          style(danger)?.color ?? '',
-          surface,
-          4.5,
-        ),
-      );
-    rows.push(
-      contrastRow(
-        'border on page',
-        style(panel)?.borderTopColor ?? '',
-        page,
-        3,
-      ),
-    );
-    const divider = root?.querySelector('[role="separator"]');
-    if (divider)
-      rows.push(
-        contrastRow(
-          'divider on surface',
-          style(divider)?.borderTopColor ?? '',
-          surface,
-          3,
-        ),
-      );
-    return rows.filter((row): row is ContextMenuContrastRow => !!row);
   }
 
   /** Opens at viewport coordinates with optional data for the actions. */
@@ -340,25 +289,12 @@ export class WarContextMenu extends WarDropdown {
   }
 
   /** Problems that would leave an item without a usable name or identity. */
-  validate(): string[] {
-    const problems: string[] = [];
-    const seen = new Set<string>();
-    const walk = (items: readonly unknown[]) => {
-      for (const raw of items) {
-        const item = raw as WarContextMenuItem | null;
-        if (!item || typeof item !== 'object' || !item.id) {
-          problems.push('item without an id was ignored');
-          continue;
-        }
-        if (seen.has(item.id)) problems.push(`duplicate id "${item.id}"`);
-        seen.add(item.id);
-        if (item.type !== 'separator' && !item.label)
-          problems.push(`item "${item.id}" has no label`);
-        if (item.children) walk(item.children);
-      }
-    };
-    walk(this.items ?? []);
-    return problems;
+  async validate(): Promise<string[]> {
+    return (
+      (await loadFeature<typeof Diagnostics>(this, 'diagnostics'))?.validate(
+        this,
+      ) ?? []
+    );
   }
 
   override visibleItems(items?: readonly WarDropdownItem[]): WarDropdownItem[] {

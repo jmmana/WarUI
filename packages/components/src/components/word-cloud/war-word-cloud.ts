@@ -5,6 +5,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
+import type * as Corpus from './features/corpus.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   ratingProviderValues,
@@ -33,6 +34,7 @@ import {
   type WarWordCloudSpiral,
   type WordPlacement,
 } from './word-layout.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarWordCloudPalette =
   'default' | 'categorical' | 'sequential' | 'sentiment' | 'monochrome';
@@ -74,12 +76,6 @@ export interface WarWordCloudDiagnostic {
   kind: 'no-label' | 'small-text' | 'unplaced';
   message: string;
 }
-
-const stopLists: Record<string, string> = {
-  en: 'a an and are as at be but by for from has have he her his i if in is it its of on or she that the their they this to was we were will with you your not so than then there these those what which who',
-  es: 'a al algo ante con como cual cuando de del desde donde el ella ellos en entre era es esta este esto fue ha la las le les lo los mas me mi muy no nos o para pero por que se si sin sobre su sus te tu un una uno y ya',
-  de: 'aber als am an auch auf aus bei bin bis da das dass dem den der des die ein eine einen er es für hat ich ihr im in ist mit nicht noch nur oder sich sie sind und von war wir zu',
-};
 
 const cursive =
   /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}]/u;
@@ -230,6 +226,14 @@ export class WarWordCloud extends WarChartElement {
       }
     `,
   ];
+
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    corpus: {
+      props: { corpus: '' },
+      load: () => import('./features/corpus.js'),
+    },
+  });
 
   static override properties: PropertyDeclarations = {
     words: { attribute: false },
@@ -482,47 +486,12 @@ export class WarWordCloud extends WarChartElement {
     return out;
   }
 
-  private tokens(): string[] {
-    const locale = this.resolvedLocale;
-    const base = locale.split('-')[0]!;
-    const stops = new Set([
-      ...(this.removeStopWords
-        ? (stopLists[base] ?? stopLists['en']!).split(' ')
-        : []),
-      ...this.stopWords.map((w) => this.fold(w)),
-    ]);
-    const raw: string[] = [];
-    const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
-    if (Segmenter) {
-      for (const s of new Segmenter(locale, { granularity: 'word' }).segment(
-        this.corpus,
-      ))
-        if (s.isWordLike) raw.push(s.segment);
-    } else {
-      for (const m of this.corpus.matchAll(/[\p{L}\p{N}']+/gu)) raw.push(m[0]);
-    }
-    const kept = raw.filter((w) => !stops.has(this.fold(w)));
-    if (this.ngramSize < 2) return kept;
-    const grams: string[] = [];
-    for (let i = 0; i + this.ngramSize <= kept.length; i++)
-      grams.push(kept.slice(i, i + this.ngramSize).join(' '));
-    return grams;
-  }
-
   private collect(records: unknown[]): WarWordCloudWord[] {
     this.stats.tokens = 0;
     const list: WarWordCloudWord[] = [];
     if (this.corpus) {
-      const tokens = this.tokens();
-      this.stats.tokens = tokens.length;
-      const counts = new Map<string, WarWordCloudWord>();
-      for (const t of tokens) {
-        const key = this.fold(t);
-        const have = counts.get(key);
-        if (have) have.value += 1;
-        else counts.set(key, { text: t, value: 1 });
-      }
-      return [...counts.values()];
+      this.stats.tokens = 0;
+      return this.feature<typeof Corpus>('corpus')?.count(this) ?? [];
     }
     for (const raw of this.words ?? records) {
       const pair = Array.isArray(raw) ? raw : null;
@@ -761,9 +730,9 @@ export class WarWordCloud extends WarChartElement {
     this.seed = seed;
   }
 
-  exportData(format: 'json' | 'csv' = 'json'): string {
+  async exportData(format: 'json' | 'csv' = 'json'): Promise<string> {
     return format === 'csv'
-      ? this.toCSV()
+      ? await this.toCSV()
       : JSON.stringify(
           this.entries.map(({ text, value, category }) => ({
             text,
@@ -776,7 +745,7 @@ export class WarWordCloud extends WarChartElement {
   }
 
   /** The cloud as a standalone SVG document. */
-  exportSvg(): string {
+  exportSvg(): Promise<string> {
     return this.toSVG();
   }
 

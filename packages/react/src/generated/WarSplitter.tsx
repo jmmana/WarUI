@@ -47,6 +47,7 @@ type NativeElement = HTMLElement & {
   keyboardAvoidance?: boolean;
   safeAreaOffset?: number;
   showSize?: boolean;
+  floated?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -121,6 +122,7 @@ export interface WarSplitterProps extends Omit<
   | 'keyboardAvoidance'
   | 'safeAreaOffset'
   | 'showSize'
+  | 'floated'
   | 'label'
   | 'locale'
   | 'messages'
@@ -202,6 +204,7 @@ export interface WarSplitterProps extends Omit<
   keyboardAvoidance?: boolean;
   safeAreaOffset?: number;
   showSize?: boolean;
+  floated?: boolean;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -287,6 +290,7 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       keyboardAvoidance,
       safeAreaOffset,
       showSize,
+      floated,
       label,
       locale,
       messages,
@@ -379,6 +383,7 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
         node.keyboardAvoidance = keyboardAvoidance;
       if (safeAreaOffset !== undefined) node.safeAreaOffset = safeAreaOffset;
       if (showSize !== undefined) node.showSize = showSize;
+      if (floated !== undefined) node.floated = floated;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;

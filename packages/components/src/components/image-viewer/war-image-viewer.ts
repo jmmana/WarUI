@@ -3,23 +3,24 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
-  TileCache,
   averageHash,
   cropRect,
   groupSimilar,
-  levelFor,
   pickMetadata,
   pixelText,
   readExif,
   slidesHtml,
   sniffFormat,
-  tileLevels,
-  visibleTiles,
   type WarImageMetadata,
   type WarSlideLayout,
   type WarTile,
   type WarTileSource,
 } from './image-tools.js';
+import { en as imageViewerMessages } from '@warlockcode/warui-core/i18n/messages/image-viewer';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('image-viewer', 'en', imageViewerMessages);
 
 export interface WarImageViewerNote {
   /** Position as a fraction of the image, from 0 to 1. */
@@ -89,6 +90,7 @@ const home: WarImageViewerView = {
   flipY: false,
 };
 
+
 /**
  * Shows one image of a set with zoom, pan, rotation, thumbnails, a slideshow
  * and notes. All data stays with the host.
@@ -106,6 +108,45 @@ const home: WarImageViewerView = {
  */
 export class WarImageViewer extends WarKitElement {
   static readonly suffix = 'image-viewer';
+
+  /** Loaded when one of their properties is set; `image-viewer/full` loads all. */
+  static override features = defineFeatures({
+    tiles: {
+      props: { tiles: null },
+      load: () => import('./features/tiles.js'),
+    },
+    inspector: {
+      props: { inspector: false, pixelGrid: false },
+      load: () => import('./features/inspector.js'),
+    },
+    editor: {
+      props: { editor: false, cropRatio: '1', straighten: 0 },
+      load: () => import('./features/editor.js'),
+    },
+    panels: {
+      props: {
+        permissions: null,
+        shareInfo: null,
+        metadataFields: '',
+        hidePrivate: false,
+        diagnosticsPanel: false,
+        info: false,
+        editable: false,
+      },
+      load: () => import('./features/panels.js'),
+    },
+    overlays: {
+      props: {
+        minimap: false,
+        thumbnails: false,
+        grid: false,
+        notes: {},
+        annotating: false,
+        contextMenu: false,
+      },
+      load: () => import('./features/overlays.js'),
+    },
+  });
 
   static override properties = {
     ...WarKitElement.properties,
@@ -405,7 +446,6 @@ export class WarImageViewer extends WarKitElement {
   declare private edited: { url: string; width: number; height: number } | null;
   declare private duplicateGroups: string[][] | null;
   declare private tileWindow: { level: number; tiles: WarTile[] } | null;
-  private readonly tileCache = new TileCache<string>(64);
   private metadataFor = '';
   /** Notes added by users, by image address. */
   declare notes: Record<string, WarImageViewerNote[]>;
@@ -979,49 +1019,6 @@ export class WarImageViewer extends WarKitElement {
     };
   }
 
-  /** Tiles and level that cover what is on screen now. */
-  private updateTiles(): void {
-    const source = this.tiles;
-    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
-    if (!source || !stage) return;
-    const w = stage.clientWidth || this.hostWidth || 600;
-    const h = stage.clientHeight || 288;
-    const aspect = source.width / source.height;
-    const shownW = Math.min(w, h * aspect);
-    const shownH = shownW / aspect;
-    const z = this.zoom;
-    const win = {
-      x0: Math.max(0, 0.5 + (-w / 2 - this.view.x) / (z * shownW)),
-      x1: Math.min(1, 0.5 + (w / 2 - this.view.x) / (z * shownW)),
-      y0: Math.max(0, 0.5 + (-h / 2 - this.view.y) / (z * shownH)),
-      y1: Math.min(1, 0.5 + (h / 2 - this.view.y) / (z * shownH)),
-    };
-    const level = levelFor(source, shownW, z);
-    const last = tileLevels(source) - 1;
-    const wanted = [
-      ...visibleTiles(source, last, { x0: 0, y0: 0, x1: 1, y1: 1 }),
-      ...(level < last ? visibleTiles(source, level, win) : []),
-    ];
-    // Memory stays bounded: the cache keeps the most recent tile addresses only.
-    for (const tile of wanted) this.tileCache.set(tile.url, tile.url);
-    const next = { level, tiles: wanted.slice(0, 96) };
-    const same =
-      this.tileWindow?.level === level &&
-      this.tileWindow.tiles.map((t) => t.url).join() ===
-        next.tiles.map((t) => t.url).join();
-    if (same) return;
-    const changedLevel = this.tileWindow?.level !== level;
-    this.tileWindow = next;
-    if (changedLevel)
-      this.speak(
-        this.text('viewerTileLevel', {
-          zoom: z.toFixed(1),
-          level: last - level + 1,
-        }),
-        'minimal',
-      );
-  }
-
   /** Named combinations for screenshot and accessibility checks. */
   static readonly referenceStates: Record<string, Record<string, unknown>> = {
     default: {},
@@ -1178,7 +1175,6 @@ export class WarImageViewer extends WarKitElement {
       changed.has('hidePrivate')
     )
       void this.loadMetadata();
-    if (this.tiles) this.updateTiles();
     if (changed.has('playing') || changed.has('index')) {
       if (this.playing)
         this.later(
@@ -1250,26 +1246,8 @@ export class WarImageViewer extends WarKitElement {
     </div>`;
   }
 
-  private renderNotes(item: WarImageViewerItem) {
-    const notes = [...(item.regions ?? []), ...(this.notes[item.src] ?? [])];
-    return notes.map(
-      (note, i) =>
-        html`<button
-          type="button"
-          class="note"
-          part="note"
-          title=${note.text}
-          aria-label=${this.text('viewerPin', { index: i + 1, text: note.text })}
-          style=${styleMap({
-            insetInlineStart: `${note.x * 100}%`,
-            insetBlockStart: `${note.y * 100}%`,
-            inlineSize: `${(note.width ?? 0) * 100}%`,
-            blockSize: `${(note.height ?? 0) * 100}%`,
-          })}
-          @pointerdown=${(e: Event) => e.stopPropagation()}
-          @click=${() => this.speak(note.text, 'minimal')}
-        ></button>`,
-    );
+  private setMenu(value: { x: number; y: number } | null): void {
+    this.menu = value;
   }
 
   private renderStage(item: WarImageViewerItem) {
@@ -1331,7 +1309,7 @@ export class WarImageViewer extends WarKitElement {
       >
         ${
           this.tiles
-            ? this.renderTiles(this.tiles)
+            ? this.renderFeature('tiles')
             : src
               ? html`<img
                   part="image"
@@ -1358,24 +1336,8 @@ export class WarImageViewer extends WarKitElement {
                   <slot name="broken">${this.text('viewerBroken')}</slot>
                 </p>`
         }
-        ${this.renderNotes(item)}
-        ${
-          this.pixelGrid && this.zoom >= 4
-            ? html`<div
-                class="pixel-grid"
-                part="pixel-grid-lines"
-                aria-hidden="true"
-                style=${styleMap({
-                  position: 'absolute',
-                  inset: '0',
-                  pointerEvents: 'none',
-                  backgroundImage:
-                    `linear-gradient(to right, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px), linear-gradient(to bottom, ${'rgb'}(0 0 0 / 0.35) 1px, transparent 1px)`,
-                  backgroundSize: `${this.zoom}px ${this.zoom}px`,
-                })}
-              ></div>`
-            : nothing
-        }
+        ${this.renderFeature('overlays', 'notes')}
+        ${this.renderFeature('inspector', 'grid')}
       </div>
       ${
         !this.ready && src
@@ -1386,274 +1348,12 @@ export class WarImageViewer extends WarKitElement {
       }
       ${this.watermark ? html`<span class="mark" part="watermark">${this.watermark}</span>` : nothing}
       <slot name="overlay"></slot>
-      ${
-        this.minimap && this.zoom > 1 && src
-          ? html`<div
-              class="map"
-              part="minimap"
-              aria-label=${this.text('viewerMap')}
-            >
-              <img src=${src} alt="" />
-              <span
-                style=${styleMap({
-                  width: `${100 / this.zoom}%`,
-                  height: `${100 / this.zoom}%`,
-                  left: `${50 - 50 / this.zoom - (v.x / this.zoom / (this.hostWidth || 600)) * 100}%`,
-                  top: `${50 - 50 / this.zoom - (v.y / this.zoom / 288) * 100}%`,
-                })}
-              ></span>
-            </div>`
-          : nothing
-      }
-      ${
-        this.menu
-          ? html`<div
-              class="menu"
-              part="menu"
-              style="left:${this.menu.x}px;top:${this.menu.y}px"
-              @pointerdown=${(e: Event) => e.stopPropagation()}
-              @click=${() => (this.menu = null)}
-            >
-              ${['rotate', 'flip', 'download', 'share'].map((n) => this.button(n))}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('overlays', 'stage')}
     </div>`;
   }
 
-  private renderMarks(item: WarImageViewerItem) {
-    const mark = this.marks[item.src] ?? {};
-    return html`<div class="marks" part="marks">
-      <button
-        type="button"
-        aria-pressed=${Boolean(mark.selected)}
-        @click=${() => this.mark({ selected: !mark.selected })}
-      >
-        ${this.text('viewerSelect')}
-      </button>
-      <button
-        type="button"
-        aria-pressed=${Boolean(mark.favorite)}
-        @click=${() => this.mark({ favorite: !mark.favorite })}
-      >
-        ${this.text('viewerFavorite')}
-      </button>
-      ${[1, 2, 3, 4, 5].map(
-        (n) =>
-          html`<button
-            type="button"
-            aria-label=${this.text('viewerRate', { value: n })}
-            @click=${() => this.mark({ rating: n })}
-          >
-            ${n <= (mark.rating ?? 0) ? '★' : '☆'}
-          </button>`,
-      )}
-      <button type="button" @click=${() => this.mark({ deleted: true })}>
-        ${this.text('viewerDelete')}
-      </button>
-      <input
-        part="comment"
-        aria-label=${this.text('viewerComment')}
-        placeholder=${this.text('viewerComment')}
-        @change=${(e: Event) => {
-          const input = e.target as HTMLInputElement;
-          if (input.value)
-            this.mark({ comments: [...(mark.comments ?? []), input.value] });
-          input.value = '';
-        }}
-      />
-      ${(mark.comments ?? []).map((c) => html`<q>${this.isolate(c)}</q>`)}
-    </div>`;
-  }
-
-  private renderTiles(source: WarTileSource) {
-    const w = this.tileWindow;
-    return html`<div
-      class="tiles"
-      part="tiles"
-      role="img"
-      aria-label=${this.current?.alt ?? this.label ?? ''}
-      style=${styleMap({
-        aspectRatio: `${source.width} / ${source.height}`,
-        position: 'relative',
-        inlineSize: '100%',
-        maxBlockSize: '100%',
-        margin: 'auto',
-      })}
-    >
-      ${(w?.tiles ?? []).map(
-        (tile) =>
-          html`<img
-            data-level=${tile.level}
-            alt=""
-            draggable="false"
-            src=${tile.url}
-            style=${styleMap({
-              position: 'absolute',
-              left: `${tile.left * 100}%`,
-              top: `${tile.top * 100}%`,
-              width: `${tile.w * 100}%`,
-              height: `${tile.h * 100}%`,
-              imageRendering: this.rendering,
-            })}
-          />`,
-      )}
-    </div>`;
-  }
-
-  private renderPanels(item: WarImageViewerItem) {
-    const allowed = this.permissions;
-    const expired =
-      this.shareInfo?.expires && new Date(this.shareInfo.expires) < new Date();
-    const off = allowed
-      ? (['download', 'print', 'share', 'edit'] as const).filter(
-          (k) => allowed[k] === false,
-        )
-      : [];
-    return html`
-      ${
-        allowed || this.shareInfo
-          ? html`<p part="permissions" id="permission-note" role="status">
-              ${off.length ? `View only: ${off.join(', ')} off.` : 'Full access.'}
-              ${this.shareInfo?.url ? html`<a href=${this.shareInfo.url}>${this.shareInfo.url}</a>` : nothing}
-              ${this.shareInfo?.expires ? (expired ? ' Link expired.' : ` Link expires ${this.shareInfo.expires}.`) : nothing}
-            </p>`
-          : nothing
-      }
-      ${
-        this.inspector
-          ? html`<div part="inspector" role="status" aria-live="polite">
-              ${
-                this.pixel
-                  ? html`<span>x ${this.pixel.x}, y ${this.pixel.y}</span> ${
-                        this.pixel.hex
-                          ? html`<span
-                                class="swatch"
-                                style=${styleMap({ background: this.pixel.css, display: 'inline-block', inlineSize: '1em', blockSize: '1em', border: '1px solid currentColor' })}
-                              ></span>
-                              <code>${this.pixel.hex}</code>
-                              <code>${this.pixel.css}</code>
-                              <button
-                                type="button"
-                                @click=${() =>
-                                  void this.ownerDocument.defaultView?.navigator.clipboard
-                                    ?.writeText(this.pixel!.hex)
-                                    .catch(() => {})}
-                              >
-                                Copy
-                              </button>`
-                          : html`<span
-                              >colour unavailable for this source</span
-                            >`
-                      }`
-                  : html`<span>Move the pointer over the image.</span>`
-              }
-            </div>`
-          : nothing
-      }
-      ${
-        this.metadataFields && this.metadata
-          ? html`<dl part="metadata" aria-label="Metadata">
-              ${
-                this.metadata.length
-                  ? this.metadata.map(
-                      ([k, v]) =>
-                        html`<dt>${k}</dt>
-                          <dd>${v}</dd>`,
-                    )
-                  : html`<dd>No metadata</dd>`
-              }
-            </dl>`
-          : nothing
-      }
-      ${
-        this.editor && allowed?.edit !== false
-          ? html`<form
-              part="editor"
-              aria-label="Edit image"
-              @submit=${(e: Event) => {
-                e.preventDefault();
-                void this.editImage();
-              }}
-            >
-              <label
-                >Ratio
-                <select
-                  @change=${(e: Event) =>
-                    (this.cropRatio = (e.target as HTMLSelectElement).value)}
-                >
-                  ${['1', '4/3', '16/9', '3/4'].map(
-                    (r) =>
-                      html`<option value=${r} ?selected=${r === this.cropRatio}>
-                        ${r}
-                      </option>`,
-                  )}
-                </select></label
-              >
-              <label
-                >Straighten
-                <input
-                  type="range"
-                  min="-15"
-                  max="15"
-                  step="0.5"
-                  .value=${String(this.straighten)}
-                  @input=${(e: Event) =>
-                    (this.straighten = Number(
-                      (e.target as HTMLInputElement).value,
-                    ))}
-                />
-              </label>
-              <button type="submit">Save as new image</button>
-              ${
-                this.edited
-                  ? html`<img
-                      part="edited"
-                      src=${this.edited.url}
-                      alt="Edited ${item.alt ?? ''} ${this.edited.width} by ${this.edited.height}"
-                    />`
-                  : nothing
-              }
-            </form>`
-          : nothing
-      }
-      ${
-        this.duplicateGroups
-          ? html`<ul part="duplicates" aria-label="Similar images">
-              ${
-                this.duplicateGroups.length
-                  ? this.duplicateGroups.map(
-                      (g) =>
-                        html`<li>${g.length} similar: ${g.join(', ')}</li>`,
-                    )
-                  : html`<li>No duplicates found</li>`
-              }
-            </ul>`
-          : nothing
-      }
-      ${
-        this.diagnosticsPanel
-          ? html`<details part="diagnostics">
-              <summary>Diagnostics (local only)</summary>
-              <pre>${JSON.stringify(this.diagnostics(), null, 1)}</pre>
-            </details>`
-          : nothing
-      }
-    `;
-  }
-
-  private thumb(item: WarImageViewerItem, i: number) {
-    return html`<button
-      type="button"
-      aria-current=${i === this.index}
-      aria-label=${item.alt ?? String(i + 1)}
-      @click=${() => {
-        this.grid = false;
-        this.go(i);
-      }}
-    >
-      <img src=${item.thumb ?? item.src} alt="" loading="lazy" />
-    </button>`;
+  private renderPanels() {
+    return html`${this.renderFeature('panels')}${this.renderFeature('inspector')}${this.renderFeature('editor')}`;
   }
 
   override render() {
@@ -1667,9 +1367,7 @@ export class WarImageViewer extends WarKitElement {
       ${this.toolbar === 'top' ? this.renderBar() : nothing}
       ${
         this.grid
-          ? html`<div class="sheet" part="grid">
-              ${list.map((entry, i) => this.thumb(entry, i))}
-            </div>`
+          ? this.renderFeature('overlays', 'grid')
           : this.renderStage(item)
       }
       ${
@@ -1681,36 +1379,13 @@ export class WarImageViewer extends WarKitElement {
           : nothing
       }
       ${this.toolbar === 'bottom' ? this.renderBar() : nothing}
-      ${this.editable ? this.renderMarks(item) : nothing}
-      ${
-        this.info
-          ? html`<dl part="info">
-              ${Object.entries({
-                ...(item.alt ? { name: item.alt } : {}),
-                ...(item.date
-                  ? { date: this.format(new Date(item.date)) }
-                  : {}),
-                ...(item.tags ? { tags: item.tags.join(', ') } : {}),
-                ...item.meta,
-              }).map(
-                ([key, value]) =>
-                  html`<dt>${key}</dt>
-                    <dd>${this.isolate(value)}</dd>`,
-              )}
-            </dl>`
-          : nothing
-      }
-      ${
-        this.thumbnails
-          ? html`<div class="thumbs" part="thumbs">
-              ${list.map((entry, i) => this.thumb(entry, i))}
-            </div>`
-          : nothing
-      }
+      ${this.renderFeature('panels', 'marks')}
+      ${this.renderFeature('panels', 'info')}
+      ${this.renderFeature('overlays', 'thumbs')}
       <div hidden>
         ${ahead.map((entry) => html`<img data-preload src=${entry.src} alt="" />`)}
       </div>
-      ${this.renderPanels(item)} ${this.renderExtras()}
+      ${this.renderPanels()} ${this.renderExtras()}
     `);
   }
 }

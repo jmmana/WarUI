@@ -1,12 +1,14 @@
 import {
   formatMessage,
-  formatNumber,
-  resolveLocale,
   validateMessage,
   type Message,
   type MessageCatalog,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
+
+export { pseudoLocalizeText } from '../../base/pseudo-localize.js';
 
 export type WarSliderMessage = Message;
 export type WarSliderPluralRules =
@@ -592,71 +594,6 @@ export function groupSliderLabelsByLocale<T>(
     key,
     items: list,
   }));
-}
-
-const PSEUDO_ACCENTS: Record<string, string> = {
-  a: 'äá',
-  e: 'ëé',
-  i: 'ïí',
-  o: 'öó',
-  u: 'üú',
-  A: 'Ä',
-  E: 'Ë',
-  I: 'Ï',
-  O: 'Ö',
-  U: 'Ü',
-  c: 'ç',
-  n: 'ñ',
-  s: 'š',
-  y: 'ÿ',
-  z: 'ž',
-};
-
-/**
- * Generates pseudo-localized text for layout/clipping and untranslated-string
- * testing while leaving `{placeholder}` tokens intact.
- */
-export function pseudoLocalizeText(
-  text: string,
-  options: {
-    expand?: boolean;
-    accent?: boolean;
-    markUntranslated?: boolean;
-    translated?: boolean;
-  } = {},
-): string {
-  if (!text) return text;
-  const {
-    expand = true,
-    accent = true,
-    markUntranslated = true,
-    translated = false,
-  } = options;
-
-  const transformed = text.replace(/(\{[\w-]+\})|([^{]+)/g, (seg, ph?: string) => {
-    if (ph) return ph;
-    if (!accent && !expand) return seg;
-    let out = '';
-    for (const ch of seg) {
-      if (accent && Object.hasOwn(PSEUDO_ACCENTS, ch)) {
-        out += PSEUDO_ACCENTS[ch];
-      } else {
-        out += ch;
-      }
-    }
-    if (expand) {
-      const padCount = Math.max(2, Math.ceil(seg.trim().length * 0.25));
-      if (seg.trim().length > 0) {
-        out = `${out}${'~'.repeat(Math.min(6, padCount))}`;
-      }
-    }
-    return out;
-  });
-
-  if (markUntranslated && !translated) {
-    return `[!! ${transformed} !!]`;
-  }
-  return `[${transformed}]`;
 }
 
 /** Resolves the regional first day of week (`1`=Mon .. `7`=Sun, `6`=Sat). */

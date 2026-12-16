@@ -12,6 +12,7 @@ import {
 } from '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -32,14 +33,13 @@ import {
   type WarPopoverAdapter,
   type WarPopoverAdapterName,
 } from './popover-adapters.js';
-import {
-  createPopoverTheme,
-  parsePopoverBrand,
-  popoverPaletteTokens,
-  resolvePopoverPalette,
-  type PopoverPaletteReport,
-} from './popover-theme.js';
+import type { PopoverPaletteReport } from './popover-theme.js';
+import type * as Theme from './features/theme.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
+import { en as popoverEnglish } from '@warlockcode/warui-core/i18n/messages/popover';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('popover', 'en', popoverEnglish);
 
 export type WarPopoverPlacement = Placement;
 export type WarPopoverReason =
@@ -179,6 +179,22 @@ let counter = 0;
  * @csspart backdrop - Dimmed page behind a modal popover.
  */
 export class WarPopover extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    items: {
+      props: { items: undefined },
+      load: () => import('./features/items.js'),
+    },
+    picker: {
+      props: { picker: 'none' },
+      load: () => import('./features/picker.js'),
+    },
+    theme: {
+      props: { brand: '', accentPalette: '' },
+      load: () => import('./features/theme.js'),
+    },
+  });
+
   static override properties = {
     open: { type: Boolean, reflect: true },
     defaultOpen: { type: Boolean, attribute: 'default-open' },
@@ -1556,64 +1572,29 @@ export class WarPopover extends WarElement {
     this.fire('step', { step });
   }
 
-  #brandTokens: string[] = [];
-  #brandResult?: { ok: boolean; contrast: ContrastCheck[]; error?: string };
-  #paletteReport?: PopoverPaletteReport;
-  #brandKey = '';
-
   /** Contrast report of the current `brand`, or the reason it is invalid. */
-  get brandReport():
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
-    this.#applyTheme();
-    return this.#brandResult;
+  async getBrandReport(): Promise<
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
+  > {
+    return (await loadFeature<typeof Theme>(this, 'theme'))?.brandReport(
+      this,
+    );
   }
 
   /** How readable the palette accent is on the page. */
-  get paletteReport(): PopoverPaletteReport | undefined {
-    this.#applyTheme();
-    return this.#paletteReport;
+  async getPaletteReport(): Promise<PopoverPaletteReport | undefined> {
+    return (await loadFeature<typeof Theme>(this, 'theme'))?.paletteReport(
+      this,
+    );
   }
 
   /** Brand tokens as a stylesheet block to paste. */
-  get brandTokensCss(): string {
-    const brand = parsePopoverBrand(this.brand);
-    return brand ? createPopoverTheme(brand).css(':root') : '';
-  }
-
-  #applyTheme(): void {
-    const key = `${this.brand}|${this.accentPalette}`;
-    if (key === this.#brandKey) return;
-    this.#brandKey = key;
-    for (const name of this.#brandTokens) this.style.removeProperty(name);
-    this.#brandTokens = [];
-    this.#brandResult = undefined;
-    this.#paletteReport = undefined;
-    const write = (tokens: Record<string, string>) => {
-      for (const [name, value] of Object.entries(tokens)) {
-        this.style.setProperty(name, value);
-        this.#brandTokens.push(name);
-      }
-    };
-    const palette = resolvePopoverPalette(this.accentPalette);
-    if (palette) {
-      const out = popoverPaletteTokens(palette);
-      write(out.tokens);
-      this.#paletteReport = out.report;
-    }
-    if (!this.brand) return;
-    try {
-      const brand = parsePopoverBrand(this.brand);
-      if (!brand) throw new TypeError('Invalid brand');
-      const theme = createPopoverTheme(brand);
-      write(theme.tokens);
-      this.#brandResult = { ok: theme.ok, contrast: theme.contrast };
-    } catch (error) {
-      this.#brandResult = {
-        ok: false,
-        contrast: [],
-        error: (error as Error).message,
-      };
-    }
+  async getBrandTokensCss(): Promise<string> {
+    return (
+      (await loadFeature<typeof Theme>(this, 'theme'))?.brandTokensCss(
+        this,
+      ) ?? ''
+    );
   }
 
   /** The model the popover shows converted back to the shape of `rawData`. */
@@ -1634,7 +1615,7 @@ export class WarPopover extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     this.renders++;
-    this.#applyTheme();
+    this.feature<typeof Theme>('theme')?.applyTheme(this);
     if (changed.has('rawData') || changed.has('dataAdapter')) {
       const adapter = this.#adapter();
       if (adapter && this.rawData !== undefined) {
@@ -1849,63 +1830,11 @@ export class WarPopover extends WarElement {
   }
 
   private renderItems(): unknown {
-    if (!this.items) return nothing;
-    if (!this.items.length)
-      return html`<div part="empty">
-        <slot name="empty">${this.text('popoverEmpty')}</slot>
-      </div>`;
-    const listbox = this.pattern === 'listbox';
-    const all = this.items;
-    const shownItems = this.maxItems > 0 ? all.slice(0, this.maxItems) : all;
-    const hidden = all.length - shownItems.length;
-    return html`<ul
-        role=${listbox ? 'listbox' : 'menu'}
-        aria-label=${this.accessibleName()}
-        @keydown=${this.onItemKey}
-      >
-        ${shownItems.map(
-          (item, index) =>
-            html`<li role="none">
-              <button
-                part="item"
-                type="button"
-                role=${listbox ? 'option' : 'menuitem'}
-                aria-selected=${listbox ? String(this.value === item.id) : nothing}
-                aria-posinset=${index + 1}
-                aria-setsize=${all.length}
-                ?disabled=${item.disabled}
-                @click=${() => this.choose(item)}
-              >
-                ${item.label}
-              </button>
-            </li>`,
-        )}
-      </ul>
-      ${
-        hidden > 0
-          ? html`<p part="summary" role="status">
-              ${this.text('popoverSummary', {
-                shown: shownItems.length,
-                total: all.length,
-              })}
-            </p>`
-          : nothing
-      }`;
+    return this.renderFeature('items');
   }
 
   private renderPicker(): unknown {
-    if (this.picker === 'none') return nothing;
-    return html`<input
-      part="picker"
-      type=${this.picker}
-      aria-label=${this.text('popoverValue')}
-      .value=${this.value}
-      @change=${(event: Event) => {
-        event.stopPropagation();
-        this.value = (event.target as HTMLInputElement).value;
-        this.fire('change', { value: this.value });
-      }}
-    />`;
+    return this.renderFeature('picker');
   }
 
   private renderFooter(): unknown {

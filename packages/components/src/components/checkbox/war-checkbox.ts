@@ -3,6 +3,15 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import type * as Group from './features/group.js';
+import type * as Persistence from './features/persistence.js';
+import type * as TriState from './features/tri-state.js';
+import type * as Feedback from './features/feedback.js';
+import { en as checkboxEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('checkbox', 'en', checkboxEnglish);
 
 export type WarCheckboxCause =
   'pointer' | 'keyboard' | 'programmatic' | 'reset';
@@ -32,7 +41,10 @@ export interface WarCheckboxMetricsDetail {
 }
 export type WarCheckboxSelectionSummary = 'none' | 'partial' | 'all';
 export type WarCheckboxValidateOn = 'change' | 'blur' | 'submit';
-export type WarCheckboxValidator = (value: string, checked: boolean) => string | null | undefined;
+export type WarCheckboxValidator = (
+  value: string,
+  checked: boolean,
+) => string | null | undefined;
 
 const booleanValue = (value: unknown): boolean => {
   if (typeof value === 'boolean') return value;
@@ -51,9 +63,7 @@ const booleanValue = (value: unknown): boolean => {
 export const monotonicNow = (
   performanceApi: Pick<Performance, 'now'> | undefined = globalThis.performance,
 ): number =>
-  typeof performanceApi?.now === 'function'
-    ? performanceApi.now()
-    : Date.now();
+  typeof performanceApi?.now === 'function' ? performanceApi.now() : Date.now();
 
 /**
  * Accessible binary checkbox with an optional mixed state and native form participation.
@@ -102,9 +112,17 @@ export class WarCheckbox extends WarElement {
     variant: { type: String, reflect: true },
     theme: { type: String, reflect: true },
     testMode: { type: Boolean, attribute: 'test-mode', reflect: true },
-    performanceMetrics: { type: Boolean, attribute: 'performance-metrics', reflect: true },
+    performanceMetrics: {
+      type: Boolean,
+      attribute: 'performance-metrics',
+      reflect: true,
+    },
     focusRing: { type: Boolean, attribute: 'focus-ring', reflect: true },
-    announceChanges: { type: Boolean, attribute: 'announce-changes', reflect: true },
+    announceChanges: {
+      type: Boolean,
+      attribute: 'announce-changes',
+      reflect: true,
+    },
     animated: { type: Boolean, reflect: true },
     animationDuration: {
       type: Number,
@@ -160,6 +178,39 @@ export class WarCheckbox extends WarElement {
     cycleOrder: { type: String, attribute: 'cycle-order' },
   };
 
+  /** Loaded when one of their properties is set; `checkbox/full` loads all. */
+  static override features = defineFeatures({
+    group: {
+      props: {
+        exclusive: false,
+        parentId: '',
+        childIds: '',
+        minSelected: 0,
+        maxSelected: 0,
+        mirrorId: '',
+        optimistic: false,
+        performanceMetrics: false,
+      },
+      load: () => import('./features/group.js'),
+    },
+    persistence: {
+      props: { persist: false, storageKey: '' },
+      load: () => import('./features/persistence.js'),
+    },
+    triState: {
+      props: { triState: false, cycleOrder: 'unchecked indeterminate checked' },
+      load: () => import('./features/tri-state.js'),
+    },
+    feedback: {
+      props: {
+        showValid: false,
+        validMessage: '',
+        validationSummary: undefined,
+      },
+      load: () => import('./features/feedback.js'),
+    },
+  });
+
   static override styles = css`
     :host {
       display: inline-block;
@@ -173,8 +224,12 @@ export class WarCheckbox extends WarElement {
       --war-checkbox-motion: 120ms;
       --war-checkbox-hit-target: 40px;
     }
-    :host([theme='light']) { color-scheme: light; }
-    :host([theme='dark']) { color-scheme: dark; }
+    :host([theme='light']) {
+      color-scheme: light;
+    }
+    :host([theme='dark']) {
+      color-scheme: dark;
+    }
     :host([theme='high-contrast']) {
       color-scheme: light dark;
       --war-checkbox-focus-width: 3px;
@@ -184,7 +239,9 @@ export class WarCheckbox extends WarElement {
       border-width: 2px;
     }
     @media (prefers-color-scheme: dark) {
-      :host([theme='auto']) { color-scheme: dark; }
+      :host([theme='auto']) {
+        color-scheme: dark;
+      }
     }
     [part='row'] {
       display: flex;
@@ -333,23 +390,38 @@ export class WarCheckbox extends WarElement {
       --war-checkbox-gap: var(--war-space-md, 0.75rem);
     }
     :host([color='primary']) {
-      --war-checkbox-accent: var(--war-checkbox-brand-primary, var(--war-checkbox-accent-primary));
+      --war-checkbox-accent: var(
+        --war-checkbox-brand-primary,
+        var(--war-checkbox-accent-primary)
+      );
       --war-checkbox-on-accent: var(--war-color-on-primary, Canvas);
     }
     :host([color='success']) {
-      --war-checkbox-accent: var(--war-checkbox-brand-success, var(--war-checkbox-accent-success));
+      --war-checkbox-accent: var(
+        --war-checkbox-brand-success,
+        var(--war-checkbox-accent-success)
+      );
       --war-checkbox-on-accent: var(--war-color-on-success, Canvas);
     }
     :host([color='warning']) {
-      --war-checkbox-accent: var(--war-checkbox-brand-warning, var(--war-checkbox-accent-warning));
+      --war-checkbox-accent: var(
+        --war-checkbox-brand-warning,
+        var(--war-checkbox-accent-warning)
+      );
       --war-checkbox-on-accent: var(--war-color-on-warning, Canvas);
     }
     :host([color='danger']) {
-      --war-checkbox-accent: var(--war-checkbox-brand-danger, var(--war-checkbox-accent-danger));
+      --war-checkbox-accent: var(
+        --war-checkbox-brand-danger,
+        var(--war-checkbox-accent-danger)
+      );
       --war-checkbox-on-accent: var(--war-color-on-danger, Canvas);
     }
     :host([color='neutral']) {
-      --war-checkbox-accent: var(--war-checkbox-brand-neutral, var(--war-checkbox-accent-neutral));
+      --war-checkbox-accent: var(
+        --war-checkbox-brand-neutral,
+        var(--war-checkbox-accent-neutral)
+      );
       --war-checkbox-on-accent: var(--war-color-surface, Canvas);
     }
     :host([variant='outlined']) [part='indicator'] {
@@ -406,7 +478,9 @@ export class WarCheckbox extends WarElement {
       }
     }
     @media print {
-      :host { --war-checkbox-motion: 0ms; }
+      :host {
+        --war-checkbox-motion: 0ms;
+      }
       [part='control'],
       [part='indicator'] {
         transition-duration: 0ms !important;
@@ -510,15 +584,24 @@ export class WarCheckbox extends WarElement {
   private explicitChecked = false;
   private explicitIndeterminate = false;
   private static instanceCount = 0;
-  private static syncingRelationships = false;
   private readonly instanceId = ++WarCheckbox.instanceCount;
   private get idBase(): string {
-    return this.testMode && this.id ? `war-checkbox-${this.id}` : `war-checkbox-${this.instanceId}`;
+    return this.testMode && this.id
+      ? `war-checkbox-${this.id}`
+      : `war-checkbox-${this.instanceId}`;
   }
-  private get labelId(): string { return `${this.idBase}-label`; }
-  private get descriptionId(): string { return `${this.idBase}-description`; }
-  private get helperId(): string { return `${this.idBase}-helper`; }
-  private get errorId(): string { return `${this.idBase}-error`; }
+  private get labelId(): string {
+    return `${this.idBase}-label`;
+  }
+  private get descriptionId(): string {
+    return `${this.idBase}-description`;
+  }
+  private get helperId(): string {
+    return `${this.idBase}-helper`;
+  }
+  private get errorId(): string {
+    return `${this.idBase}-error`;
+  }
   private lastUserActivation = Number.NEGATIVE_INFINITY;
   private pointerOrigin: { x: number; y: number } | null = null;
   private pointerMoved = false;
@@ -632,7 +715,6 @@ export class WarCheckbox extends WarElement {
     if (!this.initialized) {
       this.initialized = true;
       if (!this.explicitChecked) this.currentChecked = this.defaultChecked;
-      if (this.persist) this.restorePersisted();
     }
   }
 
@@ -645,8 +727,9 @@ export class WarCheckbox extends WarElement {
   protected override updated(): void {
     this.internals?.setFormValue?.(this.currentFormValue());
     this.syncValidity();
-    this.syncValidationSummary();
-    if (this.persist) this.persistState();
+    this.feature<typeof Feedback>('feedback')?.summary(this);
+    if (this.persist)
+      this.feature<typeof Persistence>('persistence')?.sync(this);
     if (this.autoFocus && !this.autoFocusAttempted) {
       this.autoFocusAttempted = true;
       if (
@@ -691,7 +774,9 @@ export class WarCheckbox extends WarElement {
     this.setState(this.defaultChecked, false, 'reset');
   }
 
-  get validity(): ValidityState | { valid: boolean; valueMissing: boolean; customError: boolean } {
+  get validity():
+    | ValidityState
+    | { valid: boolean; valueMissing: boolean; customError: boolean } {
     return this.internals?.validity ?? this.computeValidity();
   }
 
@@ -721,7 +806,10 @@ export class WarCheckbox extends WarElement {
     if (state.dirty !== undefined) this.dirty = state.dirty;
     if (state.touched !== undefined) this.touched = state.touched;
     this.requestUpdate();
-    this.emit('form-state-change', { dirty: this.dirty, touched: this.touched });
+    this.emit('form-state-change', {
+      dirty: this.dirty,
+      touched: this.touched,
+    });
   }
 
   private currentErrorMessage(): string {
@@ -734,10 +822,17 @@ export class WarCheckbox extends WarElement {
       : '';
   }
 
-  private computeValidity(): { valid: boolean; valueMissing: boolean; customError: boolean } {
+  private computeValidity(): {
+    valid: boolean;
+    valueMissing: boolean;
+    customError: boolean;
+  } {
     const valueMissing = this.required && !this.checked;
     const customError = Boolean(
-      this.serverError || this.errorMessage || this.error || this.validationError ||
+      this.serverError ||
+      this.errorMessage ||
+      this.error ||
+      this.validationError ||
       this.customValidityMessage,
     );
     return { valid: !valueMissing && !customError, valueMissing, customError };
@@ -746,7 +841,11 @@ export class WarCheckbox extends WarElement {
   private syncValidity(): void {
     const validity = this.computeValidity();
     this.internals?.setValidity?.(
-      validity.valueMissing ? { valueMissing: true } : validity.customError ? { customError: true } : {},
+      validity.valueMissing
+        ? { valueMissing: true }
+        : validity.customError
+          ? { customError: true }
+          : {},
       this.currentErrorMessage(),
       this.renderRoot.querySelector('[part="control"]') ?? undefined,
     );
@@ -762,30 +861,13 @@ export class WarCheckbox extends WarElement {
   }
 
   private displayedErrorMessage(): string {
-    if (this.error || this.errorMessage || this.serverError) return this.currentErrorMessage();
-    const shouldShow = this.validationAttempted ||
+    if (this.error || this.errorMessage || this.serverError)
+      return this.currentErrorMessage();
+    const shouldShow =
+      this.validationAttempted ||
       (this.validateOn === 'change' && this.dirty) ||
       (this.validateOn === 'blur' && this.touched);
     return shouldShow ? this.currentErrorMessage() : '';
-  }
-
-  private syncValidationSummary(): void {
-    const summary = this.validationSummary;
-    if (!summary) return;
-    const message = this.displayedErrorMessage();
-    if (!this.invalid && !message) {
-      if (summary.dataset.warCheckboxSummary === this.labelId) {
-        summary.textContent = '';
-        delete summary.dataset.warCheckboxSummary;
-        summary.removeAttribute('aria-live');
-      }
-      return;
-    }
-    summary.dataset.warCheckboxSummary = this.labelId;
-    summary.setAttribute('aria-live', 'polite');
-    summary.tabIndex = 0;
-    summary.textContent = `${this.label || this.localize.message('checkboxLabel')}: ${message}`;
-    summary.onclick = () => this.focus();
   }
 
   private onBlur(): void {
@@ -800,16 +882,21 @@ export class WarCheckbox extends WarElement {
       this.activateWithCause('keyboard');
       return;
     }
-    const members = this.getGroupMembers().filter((member) => !member.isDisabled());
+    const members = this.getGroupMembers().filter(
+      (member) => !member.isDisabled(),
+    );
     if (members.length < 2) return;
     const direction = this.effectiveDirection();
     const nextKey = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const previousKey = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-    if (![nextKey, previousKey, 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    if (![nextKey, previousKey, 'ArrowDown', 'ArrowUp'].includes(event.key))
+      return;
     event.preventDefault();
     const current = members.indexOf(this);
     const forward = event.key === nextKey || event.key === 'ArrowDown';
-    members[(current + (forward ? 1 : -1) + members.length) % members.length]?.focus();
+    members[
+      (current + (forward ? 1 : -1) + members.length) % members.length
+    ]?.focus();
   }
 
   private effectiveDirection(): 'ltr' | 'rtl' {
@@ -877,25 +964,17 @@ export class WarCheckbox extends WarElement {
   }
 
   selectGroup(checked: boolean, visibleOnly = false): void {
-    const startedAt = this.performanceMetrics ? monotonicNow() : 0;
     const members = this.getGroupMembers().filter(
       (member) => !visibleOnly || (member.groupVisible && !member.hidden),
     );
-    if (this.optimistic && !this.pendingGroupSnapshot)
-      this.pendingGroupSnapshot = members.map((member) => ({
-        member,
-        checked: member.checked,
-        indeterminate: member.indeterminate,
-      }));
+    const done = this.feature<typeof Group>('group')?.begin(
+      this,
+      members,
+      checked,
+    );
     for (const member of members)
       member.setState(checked, false, 'programmatic');
-    if (this.performanceMetrics)
-      this.emit<WarCheckboxMetricsDetail>('checkbox-metrics', {
-        operation: 'selectGroup',
-        count: members.length,
-        checked,
-        durationMs: Math.max(0, monotonicNow() - startedAt),
-      });
+    done?.();
   }
 
   clearGroup(): void {
@@ -911,16 +990,7 @@ export class WarCheckbox extends WarElement {
   }
 
   rollback(): void {
-    const snapshot = this.pendingGroupSnapshot;
-    if (!snapshot) return;
-    this.pendingGroupSnapshot = null;
-    WarCheckbox.syncingRelationships = true;
-    try {
-      for (const entry of snapshot)
-        entry.member.applyRelatedState(entry.checked, entry.indeterminate);
-    } finally {
-      WarCheckbox.syncingRelationships = false;
-    }
+    this.feature<typeof Group>('group')?.rollback(this);
   }
 
   private getGroupMembers(): WarCheckbox[] {
@@ -933,51 +1003,6 @@ export class WarCheckbox extends WarElement {
         element.name === this.name &&
         element.internals?.form === this.internals?.form,
     );
-  }
-
-  private getAllCheckboxes(): WarCheckbox[] {
-    const root = this.getRootNode() as ParentNode;
-    return root.querySelectorAll
-      ? Array.from(root.querySelectorAll('war-checkbox')).filter(
-          (element): element is WarCheckbox => element instanceof WarCheckbox,
-        )
-      : [this];
-  }
-
-  private findCheckbox(id: string): WarCheckbox | undefined {
-    return id
-      ? this.getAllCheckboxes().find((member) => member.id === id)
-      : undefined;
-  }
-
-  private groupLimit(key: 'minSelected' | 'maxSelected'): number {
-    return this.getGroupMembers().find((member) => member[key] > 0)?.[key] ?? 0;
-  }
-
-  private exceedsGroupMaximum(): boolean {
-    const maximum = this.groupLimit('maxSelected');
-    return maximum > 0 && this.selectedCount >= maximum;
-  }
-
-  private validateGroupMinimum(): void {
-    const minimum = this.groupLimit('minSelected');
-    if (!minimum) return;
-    if (this.selectedCount < minimum) {
-      const message = this.localize.message('checkboxGroupMin', { count: minimum });
-      this.error = message;
-      this.invalid = true;
-      this.groupConstraintError = true;
-      this.emit('checkbox-error', {
-        code: 'min-selection',
-        limit: minimum,
-        selectedCount: this.selectedCount,
-        message,
-      });
-    } else if (this.groupConstraintError) {
-      this.error = '';
-      this.invalid = false;
-      this.groupConstraintError = false;
-    }
   }
 
   private emitGroupChange(): void {
@@ -994,86 +1019,6 @@ export class WarCheckbox extends WarElement {
       selectedCount,
       selectionSummary: this.selectionSummary,
     } satisfies WarCheckboxGroupChangeDetail);
-  }
-
-  private captureGroupSnapshot(): void {
-    this.pendingGroupSnapshot = this.getGroupMembers().map((member) => ({
-      member,
-      checked: member.checked,
-      indeterminate: member.indeterminate,
-    }));
-  }
-
-  private applyRelatedState(checked: boolean, indeterminate: boolean): void {
-    if (this.checked === checked && this.indeterminate === indeterminate)
-      return;
-    const detail = this.detail(checked, indeterminate, 'programmatic');
-    this.checked = checked;
-    this.indeterminate = indeterminate;
-    this.emit('change', detail);
-    if (this.announceChanges) {
-      this.announcement = indeterminate
-        ? this.localize.message('checkboxIndeterminate')
-        : checked
-          ? this.localize.message('checkboxChecked')
-          : this.localize.message('checkboxUnchecked');
-    }
-    if (this.name || this.parentId || this.childIds) this.emitGroupChange();
-  }
-
-  private synchronizeRelationships(): void {
-    if (WarCheckbox.syncingRelationships) return;
-    WarCheckbox.syncingRelationships = true;
-    try {
-      if (
-        this.checked &&
-        this.getGroupMembers().some((member) => member.exclusive)
-      ) {
-        for (const member of this.getGroupMembers())
-          if (member !== this) member.setState(false, false, 'programmatic');
-      }
-      const seen = new Set<WarCheckbox>([this]);
-      const updateDescendants = (parent: WarCheckbox): void => {
-        for (const id of parent.childIds.split(/[ ,]+/).filter(Boolean)) {
-          const child = parent.findCheckbox(id);
-          if (!child || seen.has(child)) continue;
-          seen.add(child);
-          child.setState(parent.checked, false, 'programmatic');
-          updateDescendants(child);
-        }
-      };
-      if (this.childIds) updateDescendants(this);
-
-      for (const member of this.getAllCheckboxes())
-        if (
-          member !== this &&
-          ((this.id && member.mirrorId === this.id) ||
-            (this.mirrorId && member.id === this.mirrorId))
-        )
-          member.applyRelatedState(this.checked, this.indeterminate);
-
-      let parent = this.findCheckbox(this.parentId);
-      const ancestors = new Set<WarCheckbox>();
-      while (parent && !ancestors.has(parent)) {
-        ancestors.add(parent);
-        const children = parent.childIds
-          .split(/[ ,]+/)
-          .filter(Boolean)
-          .map((id) => parent!.findCheckbox(id))
-          .filter((member): member is WarCheckbox => Boolean(member));
-        if (!children.length) break;
-        const selected = children.filter(
-          (member) => member.checked || member.indeterminate,
-        ).length;
-        const all =
-          selected === children.length &&
-          children.every((member) => member.checked && !member.indeterminate);
-        parent.applyRelatedState(all, selected > 0 && !all);
-        parent = parent.findCheckbox(parent.parentId);
-      }
-    } finally {
-      WarCheckbox.syncingRelationships = false;
-    }
   }
 
   private isDisabled(): boolean {
@@ -1115,21 +1060,13 @@ export class WarCheckbox extends WarElement {
       return;
     if (checked === this.checked && indeterminate === this.indeterminate)
       return;
-    if (checked && !this.checked && this.exceedsGroupMaximum()) {
-      const maximum = this.groupLimit('maxSelected');
-      const message = this.localize.message('checkboxGroupMax', { count: maximum });
-      this.error = message;
-      this.invalid = true;
-      this.groupConstraintError = true;
-      this.emit('checkbox-error', {
-        code: 'max-selection',
-        limit: maximum,
-        message,
-      });
+    if (
+      checked &&
+      !this.checked &&
+      this.feature<typeof Group>('group')?.rejectsMaximum(this)
+    )
       return;
-    }
-    if (requestInput && this.optimistic && !this.pendingGroupSnapshot)
-      this.captureGroupSnapshot();
+    if (requestInput) this.feature<typeof Group>('group')?.capture(this);
     const detail = this.detail(checked, indeterminate, cause);
     const user = cause === 'pointer' || cause === 'keyboard';
     const shouldEmitInput = user || requestInput;
@@ -1155,8 +1092,8 @@ export class WarCheckbox extends WarElement {
         this.runValidation();
       }
     }
-    if (!WarCheckbox.syncingRelationships) this.synchronizeRelationships();
-    this.validateGroupMinimum();
+    this.feature<typeof Group>('group')?.sync(this);
+    this.feature<typeof Group>('group')?.validateMinimum(this);
     if (this.name || this.parentId || this.childIds) this.emitGroupChange();
   }
   private activateWithCause(
@@ -1175,25 +1112,12 @@ export class WarCheckbox extends WarElement {
     if (cause === 'pointer') this.focus();
     let checked = !this.checked;
     let indeterminate = false;
-    if (this.triState) {
-      const allowed = this.cycleOrder
-        .split(/[ ,]+/)
-        .filter((state) =>
-          ['unchecked', 'indeterminate', 'checked'].includes(state),
-        );
-      const order = allowed.length
-        ? [...new Set(allowed)]
-        : ['unchecked', 'indeterminate', 'checked'];
-      const current = this.indeterminate
-        ? 'indeterminate'
-        : this.checked
-          ? 'checked'
-          : 'unchecked';
-      const next =
-        order[(order.indexOf(current) + 1 + order.length) % order.length] ??
-        'checked';
-      checked = next === 'checked';
-      indeterminate = next === 'indeterminate';
+    const cycle = this.triState
+      ? this.feature<typeof TriState>('triState')?.next(this)
+      : undefined;
+    if (cycle) {
+      checked = cycle.checked;
+      indeterminate = cycle.indeterminate;
     } else if (this.indeterminate) checked = true;
     this.setState(checked, indeterminate, cause, cause === 'programmatic');
   }
@@ -1254,35 +1178,6 @@ export class WarCheckbox extends WarElement {
     );
     if (this.preventContextMenu || !allowed) event.preventDefault();
   }
-  private persistState(): void {
-    if (!this.storageKey || typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(
-        `war-checkbox:${this.storageKey}`,
-        JSON.stringify({
-          checked: this.checked,
-          indeterminate: this.indeterminate,
-        }),
-      );
-    } catch {
-      /* Storage may be blocked or full. */
-    }
-  }
-  private restorePersisted(): void {
-    if (!this.storageKey || typeof localStorage === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(`war-checkbox:${this.storageKey}`);
-      if (!raw) return;
-      const state: unknown = JSON.parse(raw);
-      if (typeof state === 'object' && state !== null && 'checked' in state) {
-        this.currentChecked = booleanValue(state.checked);
-        this.currentIndeterminate =
-          'indeterminate' in state && booleanValue(state.indeterminate);
-      }
-    } catch {
-      /* Invalid or inaccessible saved state falls back to defaultChecked. */
-    }
-  }
   protected override render() {
     const state = this.indeterminate ? 'mixed' : String(this.checked);
     const indicatorContent = this.loading
@@ -1341,29 +1236,45 @@ export class WarCheckbox extends WarElement {
         <span part="indicator" aria-hidden="true">${indicatorContent}</span>
       </button>
       <div part="content">
-        ${this.name
-          ? html`<span part="group-announcement" class="visually-hidden" aria-live="polite" aria-atomic="true">${this.groupAnnouncement}</span>`
-          : nothing}
-        ${this.announceChanges
-          ? html`<span part="announcement" class="visually-hidden" aria-live="polite" aria-atomic="true">${this.announcement}</span>`
-          : nothing}
+        ${
+          this.name
+            ? html`<span
+                part="group-announcement"
+                class="visually-hidden"
+                aria-live="polite"
+                aria-atomic="true"
+                >${this.groupAnnouncement}</span
+              >`
+            : nothing
+        }
+        ${
+          this.announceChanges
+            ? html`<span
+                part="announcement"
+                class="visually-hidden"
+                aria-live="polite"
+                aria-atomic="true"
+                >${this.announcement}</span
+              >`
+            : nothing
+        }
         <span
           id=${this.labelId}
           part="label"
           class=${this.hideLabel ? 'visually-hidden' : ''}
           @click=${(event: MouseEvent) => this.onLabelClick(event)}
         >
-          <bdi part="label-text" dir="auto"><slot name="label"
-            >${this.label || this.localize.message('checkboxLabel')}</slot
-          ></bdi>
+          <bdi part="label-text" dir="auto"
+            ><slot name="label"
+              >${this.label || this.localize.message('checkboxLabel')}</slot
+            ></bdi
+          >
           ${this.required ? html`<span part="required" aria-hidden="true">*</span>` : ''}
         </span>
         ${this.description ? html`<span id=${this.descriptionId} part="description">${this.description}</span>` : ''}
         ${this.helperText ? html`<span id=${this.helperId} part="helper">${this.helperText}</span>` : ''}
         ${errorText ? html`<span id=${this.errorId} part="error">${errorText}</span>` : ''}
-        ${this.showValid && this.validationAttempted && this.computeValidity().valid && this.validMessage
-          ? html`<span part="valid">${this.validMessage}</span>`
-          : nothing}
+        ${this.renderFeature('feedback')}
       </div>
     </div>`;
   }

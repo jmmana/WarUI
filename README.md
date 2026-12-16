@@ -126,6 +126,115 @@ flowchart TB
 | React · Angular · Vue | Generated wrappers, in development |
 | Blazor (.NET 10) | In development |
 
+## Small by default, features on demand
+
+A component is a small core. Its optional features are separate files that the component imports **by itself, the first time you use one**. You do not import features, register plugins or configure a bundler.
+
+Take `<war-text-box>`. Its 291 specified features are split into a core and **10 optional feature modules**:
+
+- Use `<war-text-box>` and the page downloads the core: **20.1 KB** gzip, Lit included.
+- Set `mask="999-999"` and the component loads the mask module on its own: **+1.8 KB**. The other nine stay on the server.
+- Want everything in one bundle (server rendering, preloading, tests)? Import `@warlockcode/warui/components/text-box/full`: **26.5 KB**.
+
+<p align="center"><img src="docs/assets/lazy-features.gif" alt="Animation: war-text-box downloads a 20.1 KB core; setting mask loads only the mask feature (+1.8 KB); drawer, pagination and sidebar download their shared code once; pay only for what you use" width="900"></p>
+
+```mermaid
+flowchart TB
+    APP["Your page"] --> TB["text-box core<br/>20.1 KB"]
+    TB -. "set mask" .-> M["mask<br/>+1.8 KB"]
+    TB -. "set multiline" .-> ML["multiline<br/>+1.3 KB"]
+    TB -. "loaded when used" .-> MORE["8 more features<br/>+0.1 to +0.8 KB each"]
+    APP --> DR["drawer"]
+    APP --> PG["pagination"]
+    APP --> SB["sidebar"]
+    DR --> P["persistence<br/>shared, downloaded once"]
+    PG --> P
+    SB --> P
+
+    classDef base fill:#1e1b4b,stroke:#7c3aed,color:#fff
+    classDef hub fill:#4c1d95,stroke:#a78bfa,color:#fff,stroke-width:2px
+    classDef target fill:#0f172a,stroke:#22d3ee,color:#fff
+    classDef app fill:#0e7490,stroke:#22d3ee,color:#fff,stroke-width:2px
+    classDef lazy fill:#0f172a,stroke:#22d3ee,color:#fff,stroke-dasharray:5 5
+    class P base
+    class TB hub
+    class DR,PG,SB target
+    class APP app
+    class M,ML,MORE lazy
+```
+
+Solid boxes are downloaded with the page. Dashed boxes are downloaded only when one of their properties is set.
+
+| Component | Core (gzip) | Full (gzip) | Optional features |
+| --- | ---: | ---: | --- |
+| `text-box` | 20.1 KB | 26.5 KB | 10: mask, multiline, validation, actions, counter, timing, paste, autofill, suggestions, testing |
+
+Components that have optional features follow the same pattern, and CI enforces it. Sizes are minified gzip, measured by [`scripts/size.mjs`](scripts/size.mjs) on `develop` (`pnpm run build && pnpm size`); a feature's cost is the bundle with that feature minus the core.
+
+**Why it matters.** Most pages use a fraction of what a component can do. A plain text field should not ship a mask engine, a multiline editor and async validation. With a small core the first load is faster, and each feature costs bytes only on the pages that use it.
+
+**Shared code is downloaded once.** Behaviour that several components need has one implementation, in [`base/`](packages/components/src/base) or [`features/shared`](packages/components/src/features/shared) (persistence and test hooks), and every component imports it. `drawer`, `pagination` and `sidebar` all remember their state through the same persistence module. Together with the base element and Lit, that is why those three weigh **51.5 KB** in one bundle and not the 69.2 KB their separate sizes (21.6 + 22.9 + 24.7) add up to.
+
+Plain HTML. No extra import: the attribute loads the feature.
+
+```html
+<script type="module">
+  import '@warlockcode/warui/components/text-box/war-text-box';
+</script>
+
+<war-text-box label="Name"></war-text-box>              <!-- core only -->
+<war-text-box label="Code" mask="999-999"></war-text-box>  <!-- core + mask -->
+```
+
+React. The wrapper imports the same core, so the same rule applies:
+
+```jsx
+import { WarTextBox } from '@warlockcode/warui-react';
+
+export const Code = () => <WarTextBox label="Code" mask="999-999" />;
+```
+
+### Load everything at once: `<component>/full`
+
+Every component with optional features has a `full` entry that loads all of them up front, with no asynchronous step. Use it for server rendering, preloading and tests:
+
+```js
+import '@warlockcode/warui/components/text-box/full';
+```
+
+### Public methods of optional features are async
+
+A feature may not be loaded yet, so every public method or getter that belongs to an optional feature returns a Promise. Await it:
+
+```js
+// 1.x: synchronous
+const rsi = chart.getIndicator('rsi');
+
+// 2.0: the indicator code loads on first use
+const rsi = await chart.getIndicator('rsi');
+```
+
+Core members, attributes, properties and events did not change. With `<component>/full` the feature is already loaded, but the method still returns a Promise, so the same `await` works everywhere.
+
+### Upgrading to 2.0
+
+These members became async (or moved to an async method). The full list lives in the [`weight-v2-*` changesets](.changeset).
+
+| Component | 1.x | 2.0 |
+| --- | --- | --- |
+| `candlestick-chart` | `getIndicator(id)`, `placePoint(time, price)`, `updateDrawing(id, patch)`, `removeDrawing(id)`, `getDrawings()` | the same calls, awaited |
+| `context-menu` | `contrastReport()`, `validate()` | the same calls, awaited |
+| `data-view` | `packMasonry()` | `await el.packMasonry()` (remote data, retries, optimistic writes and streams load on demand, no signature change) |
+| `dropdown` | `brandReport`, `brandTokensCss` | `await el.getBrandReport()`, `await el.getBrandTokensCss()` |
+| `popover` | `brandReport`, `paletteReport`, `brandTokensCss` | `await el.getBrandReport()`, `await el.getPaletteReport()`, `await el.getBrandTokensCss()` |
+| `tooltip` | `brandReport`, `paletteReport`, `exportTokens()` | `await el.getBrandReport()`, `await el.getPaletteReport()`, `await el.exportTokens()` |
+| `text-area` | `getShortcutReference()`, `describeChanges()`, `getEventOrderReference()`, `saveVersion()`, `restoreVersion()`, `addAnnotation()`, `exportFile()`, `applyRemoteChange()`, `itemState`, `keyboardAlternatives` | the methods awaited; `await el.getItemState()`, `await el.getKeyboardAlternatives()` |
+| Chart components (`funnel-chart`, `pie-chart`, `radar-chart`, `scatter-chart`, `heatmap`, `treemap`, `sunburst`, `sankey-diagram`, `org-chart`, `word-cloud`, `candlestick-chart`) | `toSVG()`, `toCSV()`, `exportTokens()`; `word-cloud`: `exportData(format)`, `exportSvg()` | the same calls, awaited |
+
+The rules that keep components light are in [CONTRIBUTING.md, "Component weight rules"](CONTRIBUTING.md#component-weight-rules).
+
+2.0 is not in the published 1.2.0 packages yet.
+
 ## The ecosystem
 
 **137 components in 12 families.** [Canonical catalog](docs/planning/component-catalog.md) · [Milestones](docs/planning/milestones.md)
@@ -158,8 +267,8 @@ A feature counts as developed when its live example is on the docs portal. Run `
 <details>
 <summary><b>All components</b></summary>
 
-| Component | Family | Epic | Features | Developed | Progress |
-| --- | --- | --- | ---: | ---: | ---: |
+| Component | Family | Epic | Features | Developed | Progress | gzip |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
 | 🟢 WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 1185 | **100.0 %** |
 | 🟢 WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 289 | **100.0 %** |
 | 🟢 WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 294 | **100.0 %** |

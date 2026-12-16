@@ -1,7 +1,32 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-const packages = ['core', 'components', 'themes', 'react', 'angular', 'vue'];
+const packages = ['components', 'themes', 'react', 'angular', 'vue'];
+
+// Core test files that never touch DOM globals run in the node environment: creating
+// the happy-dom window was 71 % of the core project's time. A file counts as DOM when
+// it mentions a browser global; everything else is node.
+const domGlobals =
+  /\b(document|window|navigator|location|history|localStorage|sessionStorage|customElements|HTMLElement|HTML\w*Element|SVG\w*Element|ShadowRoot|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|getComputedStyle|DOMParser|DocumentFragment|CSSStyleSheet|Element|Node|KeyboardEvent|MouseEvent|PointerEvent|FocusEvent|InputEvent|DragEvent|ClipboardEvent|WheelEvent|TouchEvent|happy-dom|happyDOM|@vitest-environment)\b/;
+const coreSrc = fileURLToPath(new URL('./packages/core/src', import.meta.url));
+function coreTests(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory())
+      return entry.name === 'node_modules' ? [] : coreTests(path);
+    return /\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+const coreDomTests: string[] = [];
+const coreNodeTests: string[] = [];
+for (const file of coreTests(coreSrc)) {
+  const relative = `packages/core/src${file.slice(coreSrc.length)}`;
+  (domGlobals.test(readFileSync(file, 'utf8'))
+    ? coreDomTests
+    : coreNodeTests
+  ).push(relative);
+}
 
 const themes = fileURLToPath(
   new URL('./packages/themes/src/index.ts', import.meta.url),
@@ -10,11 +35,13 @@ const themes = fileURLToPath(
 const packageAliases: Record<string, Record<string, string>> = {
   components: {
     '@warlockcode/warui-themes': themes,
-    '@warlockcode/warui-core': fileURLToPath(
-      new URL('./packages/core/src/index.ts', import.meta.url),
+    // Before the package alias, which would also capture this subpath.
+    '@warlockcode/warui-core/i18n/messages': fileURLToPath(
+      new URL('./packages/core/src/i18n/messages', import.meta.url),
     ),
-  },
-  components: {
+    '@warlockcode/warui-core/': fileURLToPath(
+      new URL('./packages/core/src/', import.meta.url),
+    ),
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -32,6 +59,13 @@ const packageAliases: Record<string, Record<string, string>> = {
       new URL('./packages/components/src/index.ts', import.meta.url),
     ),
     '@warlockcode/warui-themes': themes,
+    // Before the package alias, which would also capture this subpath.
+    '@warlockcode/warui-core/i18n/messages': fileURLToPath(
+      new URL('./packages/core/src/i18n/messages', import.meta.url),
+    ),
+    '@warlockcode/warui-core/': fileURLToPath(
+      new URL('./packages/core/src/', import.meta.url),
+    ),
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -105,6 +139,12 @@ export default defineConfig({
             '@warlockcode/warui/testing': fileURLToPath(
               new URL('./packages/components/src/testing.ts', import.meta.url),
             ),
+            '@warlockcode/warui/features': fileURLToPath(
+              new URL('./packages/components/src/features', import.meta.url),
+            ),
+            '@warlockcode/warui/locales': fileURLToPath(
+              new URL('./packages/components/src/locales', import.meta.url),
+            ),
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),
@@ -116,7 +156,10 @@ export default defineConfig({
           testTimeout: 30_000,
           hookTimeout: 30_000,
           include: ['apps/docs/src/**/*.test.ts'],
-          setupFiles: ['apps/docs/test/drain-pending.ts'],
+          setupFiles: [
+            'apps/docs/test/drain-pending.ts',
+            'apps/docs/test/warui-features.ts',
+          ],
         },
       },
       {
@@ -127,6 +170,20 @@ export default defineConfig({
           include: ['tools/bundle-budget/**/*.test.ts'],
         },
       },
+      ...(
+        [
+          ['core-dom', 'happy-dom', coreDomTests],
+          ['core-node', 'node', coreNodeTests],
+        ] as const
+      ).map(([name, environment, include]) => ({
+        test: {
+          name,
+          environment,
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
+          include: [...include],
+        },
+      })),
       ...packages.map((name) => ({
         resolve: { alias: packageAliases[name] ?? {} },
         test: {

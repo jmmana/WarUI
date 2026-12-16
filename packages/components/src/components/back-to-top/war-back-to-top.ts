@@ -9,12 +9,14 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   Messages,
   formatMessage as intlFormatMessage,
-  formatNumber as intlFormatNumber,
-  formatRelativeTime as intlFormatRelativeTime,
-  normalizeDigits,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import {
+  formatNumber as intlFormatNumber,
+  formatRelativeTime as intlFormatRelativeTime,
+} from '@warlockcode/warui-core/i18n/formatters';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { defineWarElement } from '../../base/registration.js';
 import {
   WAR_APPEARANCES,
@@ -118,6 +120,11 @@ import {
   type WarBackToTopTestPart,
   type WarBackToTopWindowResult,
 } from './back-to-top-reliability.js';
+import { en as backToTopEnglish } from '@warlockcode/warui-core/i18n/messages/back-to-top';
+import { registerMessages } from '../../base/messages.js';
+import { measureUpdate } from '../../base/reliability-kit.js';
+
+registerMessages('back-to-top', 'en', backToTopEnglish);
 
 const TRANSITIONS = ['fade', 'slide', 'scale', 'none'] as const;
 const FOOTER_BEHAVIORS = ['lift', 'hide'] as const;
@@ -2062,18 +2069,13 @@ export class WarBackToTop extends WarElement {
   }
 
   protected override update(changed: PropertyValues<this>): void {
-    const start = this.activeClock.now();
-    try {
-      super.update(changed);
-    } catch (error) {
-      this.recordFault('update', error);
-    }
-    const ms = Math.max(0, this.activeClock.now() - start);
-    this.stats.renders += 1;
-    this.stats.totalMs += ms;
-    this.stats.lastMs = ms;
-    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
-    if (ms > this.budget) this.stats.overBudget += 1;
+    measureUpdate(
+      this.activeClock,
+      this.stats,
+      this.budget,
+      () => super.update(changed),
+      (error) => this.recordFault('update', error),
+    );
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

@@ -3,58 +3,49 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
-  applyMask,
   type CountMode as WarTextBoxCountMode,
   type WarTextBoxMaskTokens,
   normaliseLineEndings,
-  count,
-  counterState,
-  filterCharacters,
-  maskPlaceholder,
-  transformCase,
 } from './text-box-logic.js';
 import {
-  grow,
-  hardWrap,
-  indentText,
   lineAt,
   lineCount,
   type WarTextBoxMetrics,
   type WarTextBoxSize,
 } from './text-box-multiline.js';
-import {
-  cleanPaste,
-  dateOrder,
-  filterNumber,
-  formatIban,
-  formatNumber,
-  isoDate,
-  parseNumber,
-  pickMask,
-  validIban,
-  visibleActions,
-  westernDigits,
-  type WarTextBoxAction,
-  type WarTextBoxActionDetail,
-  type WarTextBoxLengthDetail,
-  type WarTextBoxMaskType,
+import type {
+  WarTextBoxAction,
+  WarTextBoxLengthDetail,
+  WarTextBoxMaskType,
 } from './text-box-extras.js';
 import { textBoxStyles } from './text-box-styles.js';
 import { themeTokens } from './text-box-theme.js';
 import { alignLabels, inherited, resolvePlacement } from './text-box-layout.js';
-import { TextBoxEmitter } from './text-box-emit.js';
-import {
-  runRules,
-  TextBoxAsyncRun,
-  type WarTextBoxAsyncValidator,
-  type WarTextBoxMessage,
-  type WarTextBoxRule,
+import type {
+  WarTextBoxAsyncValidator,
+  WarTextBoxMessage,
+  WarTextBoxRule,
 } from './text-box-validation.js';
+import type * as Actions from './features/actions.js';
+import type * as Autofill from './features/autofill.js';
+import type * as Counter from './features/counter.js';
+import type * as Mask from './features/mask.js';
+import type * as Multiline from './features/multiline.js';
+import type * as Paste from './features/paste.js';
+import type * as Suggestions from './features/suggestions.js';
+import type * as Testing from './features/testing.js';
+import type * as Timing from './features/timing.js';
+import type * as Validation from './features/validation.js';
 import {
   textBoxPurposes,
   type WarTextBoxInputAdapter,
 } from './text-box-assist.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { en as textBoxEnglish } from '@warlockcode/warui-core/i18n/messages/text-box';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('text-box', 'en', textBoxEnglish);
 
 export interface WarTextBoxValueDetail {
   value: string;
@@ -284,6 +275,117 @@ export class WarTextBox extends WarElement {
 
   static override styles = [WarElement.styles, textBoxStyles];
 
+  /**
+   * Loaded when one of their properties leaves the default listed here (the
+   * constructor's value); `text-box/full` loads all.
+   */
+  static override features = defineFeatures({
+    mask: {
+      props: {
+        mask: '',
+        unmask: false,
+        maskType: '',
+        maskTokens: undefined,
+        masks: undefined,
+        formatOnBlur: undefined,
+        parseOnFocus: undefined,
+      },
+      load: () => import('./features/mask.js'),
+    },
+    paste: {
+      props: {
+        cleanPaste: false,
+        pasteTransform: undefined,
+        allowedChars: '',
+        textCase: 'none',
+        trim: 'none',
+        unicodeForm: '',
+        normalizeDigits: false,
+      },
+      load: () => import('./features/paste.js'),
+    },
+    counter: {
+      props: {
+        counter: '',
+        countMode: 'character',
+        maxWords: undefined,
+        counterFormatter: undefined,
+        counterThreshold: 0,
+        localizedCounter: false,
+        ignoreWhitespace: false,
+      },
+      load: () => import('./features/counter.js'),
+    },
+    multiline: {
+      props: {
+        multiline: false,
+        rows: 3,
+        autoGrow: false,
+        noShrink: false,
+        minRows: undefined,
+        maxRows: undefined,
+        resize: 'none',
+        resizeStep: 16,
+        wrap: 'soft',
+        wrapColumn: 0,
+        tabBehavior: 'focus',
+        tabSize: 2,
+        insertSpaces: true,
+        enterBehavior: 'newline',
+        sizeToPlaceholder: false,
+        cols: undefined,
+      },
+      load: () => import('./features/multiline.js'),
+    },
+    actions: {
+      props: {
+        clearable: false,
+        revealable: false,
+        copyable: false,
+        searchable: false,
+        actions: undefined,
+        escapeClears: false,
+        statusIcons: false,
+      },
+      load: () => import('./features/actions.js'),
+    },
+    suggestions: {
+      props: {
+        suggestions: undefined,
+        suggestionProvider: undefined,
+        inlineHint: '',
+      },
+      load: () => import('./features/suggestions.js'),
+    },
+    validation: {
+      props: {
+        rules: undefined,
+        dependsOn: '',
+        asyncValidator: undefined,
+        asyncDebounce: 300,
+      },
+      load: () => import('./features/validation.js'),
+    },
+    autofill: {
+      props: { detectAutofill: false, announceAutofill: false },
+      load: () => import('./features/autofill.js'),
+    },
+    timing: {
+      props: {
+        debounceMs: 0,
+        throttleMs: 0,
+        noThrottleTrailing: false,
+        coalesce: false,
+        perfMarks: false,
+      },
+      load: () => import('./features/timing.js'),
+    },
+    testing: {
+      props: { testMode: false, testId: '' },
+      load: () => import('./features/testing.js'),
+    },
+  });
+
   declare defaultValue: string | undefined;
   /**
    * What wins when a server rendered field was edited before the element
@@ -413,7 +515,6 @@ export class WarTextBox extends WarElement {
   declare sizeToPlaceholder: boolean;
   private metrics?: WarTextBoxMetrics;
   private frame = 0;
-  private tabEscaped = false;
 
   declare debounceMs: number;
   declare throttleMs: number;
@@ -444,15 +545,6 @@ export class WarTextBox extends WarElement {
   declare inlineHint: string;
   private writeFrame = 0;
   private delegated: string[] = [];
-  private suggestionRun?: AbortController;
-  private readonly asyncRun = new TextBoxAsyncRun(() => {
-    this.sync();
-    this.requestUpdate();
-  });
-  private readonly emitter = new TextBoxEmitter(
-    (value) => this.emit('debounced-value-change', { value }),
-    (value) => this.emit('throttled-value-change', { value }),
-  );
   private readonly dependency = (event: Event): void => {
     const source = event.target as { name?: string };
     if (
@@ -482,6 +574,8 @@ export class WarTextBox extends WarElement {
   private warnedSwitch = false;
   private warnedName = false;
   private reportedInvalid = false;
+  /** Autofocus waits for a textarea whose feature was still loading. */
+  private focusLater = false;
 
   constructor() {
     super();
@@ -610,9 +704,9 @@ export class WarTextBox extends WarElement {
     this.observer?.disconnect();
     this.listening?.removeEventListener('war-input', this.dependency);
     // Nothing may be emitted after the field leaves the page.
-    this.emitter.cancel();
-    this.asyncRun.cancel();
-    this.suggestionRun?.abort();
+    this.feature<typeof Timing>('timing')?.cancel(this);
+    this.feature<typeof Validation>('validation')?.cancel(this);
+    this.feature<typeof Suggestions>('suggestions')?.stop(this);
     cancelAnimationFrame(this.writeFrame);
     this.writeFrame = 0;
     cancelAnimationFrame(this.frame);
@@ -677,13 +771,7 @@ export class WarTextBox extends WarElement {
     // A custom popup and the browser's own must not both open.
     if (aria['role'] === 'combobox' && !this.autocomplete && !preset)
       input.setAttribute('autocomplete', 'off');
-    if (this.testMode) this.style.setProperty('--war-motion-scale', '0');
-    if (this.testId)
-      for (const node of this.renderRoot.querySelectorAll('[part]'))
-        node.setAttribute(
-          'data-testid',
-          `${this.testId}-${node.getAttribute('part')!.split(' ').pop()}`,
-        );
+    this.feature<typeof Testing>('testing')?.apply(this);
   }
 
   private applyPartClasses(): void {
@@ -734,7 +822,7 @@ export class WarTextBox extends WarElement {
   /** Placeholder derived from the mask when none is set. */
   protected get maskHint(): string | undefined {
     return this.mask
-      ? maskPlaceholder(this.mask, 0, '_', this.maskTokens)
+      ? this.feature<typeof Mask>('mask')?.hint(this)
       : undefined;
   }
 
@@ -760,7 +848,9 @@ export class WarTextBox extends WarElement {
         ? this.text.length
         : graphemes(this.text).length;
     const words =
-      this.maxWords !== undefined && count(this.text, 'word') > this.maxWords;
+      this.maxWords !== undefined &&
+      (this.feature<typeof Counter>('counter')?.words(this.text) ?? 0) >
+        this.maxWords;
     const flags = {
       valueMissing: this.required && !this.text,
       typeMismatch: Boolean(native?.typeMismatch),
@@ -775,7 +865,7 @@ export class WarTextBox extends WarElement {
 
   /** Results of `rules` for the current value, most severe first. */
   get messagesBySeverity(): WarTextBoxMessage[] {
-    return runRules(this.rules ?? [], this.text, (name) => this.other(name));
+    return this.feature<typeof Validation>('validation')?.messages(this) ?? [];
   }
 
   /** Every error message, whatever `messageDisplay` shows. */
@@ -783,13 +873,17 @@ export class WarTextBox extends WarElement {
     const own = this.messagesBySeverity
       .filter((item) => item.severity === 'error')
       .map((item) => item.message);
-    return [this.validate?.(this.text), ...own, this.asyncRun.error].filter(
-      (item): item is string => Boolean(item),
-    );
+    return [
+      this.validate?.(this.text),
+      ...own,
+      this.feature<typeof Validation>('validation')?.error(this),
+    ].filter((item): item is string => Boolean(item));
   }
 
   get pending(): boolean {
-    return this.asyncRun.pending;
+    return (
+      this.feature<typeof Validation>('validation')?.pending(this) ?? false
+    );
   }
 
   get validationState():
@@ -801,12 +895,6 @@ export class WarTextBox extends WarElement {
 
   private get customMessage(): string {
     return this.errors[0] ?? '';
-  }
-
-  private other(name: string): string {
-    const root = this.form ?? (this.getRootNode() as ParentNode);
-    const field = root.querySelector<HTMLInputElement>(`[name="${name}"]`);
-    return field?.value ?? '';
   }
 
   get validationMessage(): string {
@@ -1021,42 +1109,21 @@ export class WarTextBox extends WarElement {
     if (this.composing || !changed) return;
     this.emit<WarTextBoxValueDetail>('value-change', { value });
     this.revertUnlessAccepted();
-    if (this.testMode) {
-      if (this.debounceMs) this.emit('debounced-value-change', { value });
-      if (this.throttleMs) this.emit('throttled-value-change', { value });
-    } else
-      this.emitter.push(
-        value,
-        this.debounceMs,
-        this.throttleMs,
-        !this.noThrottleTrailing,
-      );
-    void this.suggest(value);
+    this.feature<typeof Timing>('timing')?.push(this, value);
+    void this.feature<typeof Suggestions>('suggestions')?.suggest(this, value);
     if (this.perfMarks) performance.mark('war-text-box:input');
   }
 
   get hasPending(): boolean {
-    return this.emitter.pending;
+    return this.feature<typeof Timing>('timing')?.pending(this) ?? false;
   }
 
   flushPending(): void {
-    this.emitter.flush();
+    this.feature<typeof Timing>('timing')?.flush(this);
   }
 
   cancelPending(): void {
-    this.emitter.cancel();
-  }
-
-  private async suggest(query: string): Promise<void> {
-    if (!this.suggestionProvider) return;
-    this.suggestionRun?.abort();
-    const run = (this.suggestionRun = new AbortController());
-    try {
-      const found = await this.suggestionProvider(query, run.signal);
-      if (!run.signal.aborted) this.suggestions = found;
-    } catch {
-      if (!run.signal.aborted) this.suggestions = [];
-    }
+    this.feature<typeof Timing>('timing')?.cancel(this);
   }
 
   getInputAdapter(): WarTextBoxInputAdapter {
@@ -1071,79 +1138,44 @@ export class WarTextBox extends WarElement {
 
   /** Accepts the inline completion hint. */
   acceptHint(): void {
-    if (!this.hintRest) return;
-    this.setValue(this.inlineHint, { emit: true });
-  }
-
-  private get hintRest(): string {
-    return this.text && this.inlineHint.startsWith(this.text)
-      ? this.inlineHint.slice(this.text.length)
-      : '';
+    this.feature<typeof Suggestions>('suggestions')?.accept(this);
   }
 
   private readonly autofillStart = (event: AnimationEvent): void => {
-    if (!this.detectAutofill) return;
-    const filled = event.animationName === 'war-autofill-start';
-    if (!filled && event.animationName !== 'war-autofill-end') return;
-    this.autofilled = filled;
-    this.toggleAttribute('data-autofilled', filled);
-    if (!filled) return;
-    const input = this.inputElement;
-    if (input && input.value !== this.text) this.edit(input);
-    this.showErrors = true;
-    this.emit<WarTextBoxValueDetail>('autofill', { value: this.text });
+    this.feature<typeof Autofill>('autofill')?.start(this, event);
   };
 
   /** Applies case, filter, trim and mask to what the user typed. */
   protected shape(input: HTMLInputElement): string {
     const typed = input.value;
     let next = typed;
+    let caret: number | undefined;
     if (!this.composing) {
-      next = transformCase(next, this.textCase);
-      if (this.allowedChars) next = filterCharacters(next, this.allowedChars);
-      if (this.trim === 'input') next = next.trim();
-      if (this.normalizeDigits) next = westernDigits(next);
-      if (this.unicodeForm) next = next.normalize(this.unicodeForm);
-      if (this.maskType === 'number')
-        next = filterNumber(next, this.localize.locale);
-      if (this.maskType === 'iban') next = formatIban(next);
-      const mask =
-        this.maskType === 'date'
-          ? dateOrder(this.localize.locale).mask
-          : this.masks
-            ? pickMask(next, this.masks)
-            : this.mask;
-      if (mask) {
-        const before = Array.from(
-          applyMask(
-            typed.slice(0, input.selectionStart ?? typed.length),
-            mask,
-            { tokens: this.maskTokens },
-          ).raw,
-        ).length;
-        const result = applyMask(westernDigits(next), mask, {
-          caretRaw: before,
-          tokens: this.maskTokens,
-        });
-        if (result.rejected) this.reject(result.rejected);
-        next = result.display;
+      next = this.feature<typeof Paste>('paste')?.clean(this, next) ?? next;
+      const shaped = this.feature<typeof Mask>('mask')?.shape(
+        this,
+        input,
+        next,
+        typed,
+        this.localize.locale,
+      );
+      if (shaped?.masked) {
+        if (shaped.rejected) this.reject(shaped.rejected);
+        next = shaped.next;
         if (next !== typed) {
           input.value = next;
           if (this.inputType !== 'email')
-            input.setSelectionRange(result.caret, result.caret);
+            input.setSelectionRange(shaped.caret!, shaped.caret!);
         }
         return next;
       }
+      next = shaped?.next ?? next;
+      caret = shaped?.caret;
     }
     if (next !== typed) {
       if (next.length < typed.length && this.trim !== 'input')
         this.reject(typed.length - next.length);
-      let caret = Math.min(input.selectionStart ?? next.length, next.length);
-      if (this.maskType === 'iban') {
-        // Keeps the caret after the same typed character, past new spaces.
-        const before = typed.slice(0, input.selectionStart ?? typed.length);
-        caret = formatIban(before).length;
-      }
+      caret ??= Math.min(input.selectionStart ?? next.length, next.length);
       input.value = next;
       if (this.inputType !== 'email') input.setSelectionRange(caret, caret);
     }
@@ -1163,7 +1195,12 @@ export class WarTextBox extends WarElement {
 
   /** Text hard wrapped at `wrapColumn`, as it is submitted. */
   getWrappedValue(): string {
-    return hardWrap(this.text, this.wrapColumn);
+    return (
+      this.feature<typeof Multiline>('multiline')?.hardWrap(
+        this.text,
+        this.wrapColumn,
+      ) ?? this.text
+    );
   }
 
   getLineCount(): number {
@@ -1206,7 +1243,8 @@ export class WarTextBox extends WarElement {
   /** Recomputes the auto grown height now. */
   measure(): void {
     const area = this.inputElement as unknown as HTMLTextAreaElement | null;
-    if (!area || !this.multiline || !this.autoGrow) return;
+    const grow = this.feature<typeof Multiline>('multiline')?.grow;
+    if (!area || !this.multiline || !this.autoGrow || !grow) return;
     const next = grow(area, {
       minRows: this.minRows ?? this.rows,
       maxRows: this.maxRows,
@@ -1232,54 +1270,26 @@ export class WarTextBox extends WarElement {
     });
   }
 
-  private resizeKey(event: KeyboardEvent): void {
-    const rtl = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
-    const step = this.resizeStep;
-    const size = this.getSize();
-    const vertical = this.resize === 'vertical' || this.resize === 'both';
-    const horizontal = this.resize === 'horizontal' || this.resize === 'both';
-    if (vertical && event.key === 'ArrowDown') size.height += step;
-    else if (vertical && event.key === 'ArrowUp') size.height -= step;
-    else if (horizontal && event.key === 'ArrowRight') size.width += step * rtl;
-    else if (horizontal && event.key === 'ArrowLeft') size.width -= step * rtl;
-    else if (event.key === 'Home') return this.resetSize();
-    else return;
-    event.preventDefault();
-    this.setSize({
-      ...(vertical && { height: size.height }),
-      ...(horizontal && { width: size.width }),
-    });
-    this.emit('size-change', this.getSize());
-  }
-
   /** Text without the mask literals. */
   get rawValue(): string {
-    if (this.maskType === 'number')
-      return parseNumber(this.text, this.localize.locale);
-    if (this.maskType === 'date')
-      return isoDate(this.text, this.localize.locale);
-    if (this.maskType === 'iban') return this.text.replace(/\s/g, '');
-    return this.mask ? this.masked(this.text).raw : this.text;
-  }
-
-  private masked(text: string, caretRaw?: number) {
-    const mask = this.masks ? pickMask(text, this.masks) : this.mask;
-    return applyMask(text, mask, { caretRaw, tokens: this.maskTokens });
+    return (
+      this.feature<typeof Mask>('mask')?.raw(this, this.localize.locale) ??
+      this.text
+    );
   }
 
   /** Length as the counter and the limit see it. */
   get length(): number {
-    return count(this.counted(this.text), this.countMode);
+    return (
+      this.feature<typeof Counter>('counter')?.length(this) ??
+      graphemes(this.text).length
+    );
   }
 
   /** Characters (or words) left, or undefined without a limit. */
   get remaining(): number | undefined {
     const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
     return max === undefined ? undefined : max - this.length;
-  }
-
-  private counted(text: string): string {
-    return this.ignoreWhitespace ? text.replace(/\s/g, '') : text;
   }
 
   /** Cuts the value to `limit` characters, never splitting a grapheme. */
@@ -1291,11 +1301,10 @@ export class WarTextBox extends WarElement {
 
   /** Every slot of the mask is filled. */
   get maskComplete(): boolean {
-    if (!this.text) return true;
-    if (this.maskType === 'iban') return validIban(this.text);
-    if (this.maskType === 'date')
-      return Boolean(isoDate(this.text, this.localize.locale));
-    return (!this.mask && !this.masks) || this.masked(this.text).complete;
+    return (
+      this.feature<typeof Mask>('mask')?.complete(this, this.localize.locale) ??
+      true
+    );
   }
 
   private commit(): void {
@@ -1324,42 +1333,6 @@ export class WarTextBox extends WarElement {
     this.edit(input);
   };
 
-  private multilineKey(event: KeyboardEvent): void {
-    const area = event.currentTarget as HTMLInputElement;
-    if (event.key === 'Escape') this.tabEscaped = true;
-    if (event.key === 'Tab' && this.tabBehavior === 'insert') {
-      // Escape then Tab always leaves the field.
-      if (this.tabEscaped || this.readonly || this.blocked) {
-        this.tabEscaped = false;
-        return;
-      }
-      event.preventDefault();
-      const result = indentText(
-        area.value,
-        area.selectionStart ?? 0,
-        area.selectionEnd ?? 0,
-        this.insertSpaces ? ' '.repeat(this.tabSize) : '\t',
-        event.shiftKey,
-      );
-      area.value = result.text;
-      area.setSelectionRange(result.start, result.end);
-      this.edit(area);
-      return;
-    }
-    if (event.key !== 'Escape') this.tabEscaped = false;
-    if (event.key !== 'Enter') return;
-    const send =
-      event.ctrlKey ||
-      event.metaKey ||
-      (this.enterBehavior === 'send' && !event.shiftKey);
-    if (!send) return;
-    event.preventDefault();
-    if (event.repeat || this.blocked) return;
-    this.commit();
-    this.emit<WarTextBoxValueDetail>('submit', { value: this.text });
-    this.form?.requestSubmit();
-  }
-
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (event.isComposing || this.composing) return;
     if (this.beforeKey?.(event)) {
@@ -1367,14 +1340,15 @@ export class WarTextBox extends WarElement {
       return;
     }
     const input = event.currentTarget as HTMLInputElement;
+    const suggestions = this.feature<typeof Suggestions>('suggestions');
     if (
-      this.hintRest &&
+      suggestions?.rest(this) &&
       (event.key === 'Tab' || event.key === 'ArrowRight') &&
       !event.shiftKey &&
       input.selectionStart === this.text.length
     ) {
       event.preventDefault();
-      this.acceptHint();
+      suggestions.accept(this);
       return;
     }
     if (this.rewrites && (event.ctrlKey || event.metaKey)) {
@@ -1387,10 +1361,11 @@ export class WarTextBox extends WarElement {
     }
     if (this.escapeClears && event.key === 'Escape' && this.text) {
       event.preventDefault();
-      this.clearAction();
+      this.feature<typeof Actions>('actions')?.clear(this);
       return;
     }
-    if (this.multiline) return this.multilineKey(event);
+    if (this.multiline)
+      return this.feature<typeof Multiline>('multiline')?.key(this, event);
     if (event.key !== 'Enter') return;
     this.commit();
     if (this.type === 'search')
@@ -1416,25 +1391,19 @@ export class WarTextBox extends WarElement {
 
   private readonly handleFocus = (): void => {
     if (this.readonly) return;
-    const next =
-      this.parseOnFocus?.(this.text) ??
-      (this.maskType === 'number' && this.text
-        ? parseNumber(this.text, this.localize.locale).replace(
-            '.',
-            formatNumber('0.5', this.localize.locale).charAt(1),
-          )
-        : undefined);
+    const next = this.feature<typeof Mask>('mask')?.focusText(
+      this,
+      this.localize.locale,
+    );
     if (next !== undefined && next !== this.text) this.write(next);
   };
 
   private readonly handlePaste = (event: ClipboardEvent): void => {
-    if (!this.cleanPaste && !this.pasteTransform) return;
     if (this.readonly || this.blocked) return;
+    const pasted = this.feature<typeof Paste>('paste')?.pasted(this, event);
+    if (pasted === undefined) return;
     event.preventDefault();
     const input = event.currentTarget as HTMLInputElement;
-    let pasted = event.clipboardData?.getData('text/plain') ?? '';
-    if (this.cleanPaste) pasted = cleanPaste(pasted, this.multiline);
-    if (this.pasteTransform) pasted = this.pasteTransform(pasted);
     input.setRangeText(
       pasted,
       input.selectionStart ?? input.value.length,
@@ -1457,14 +1426,11 @@ export class WarTextBox extends WarElement {
 
   private readonly handleBlur = (): void => {
     this.touched = true;
-    if (this.formatOnBlur) this.write(this.formatOnBlur(this.text));
-    else if (this.maskType === 'number')
-      this.write(
-        formatNumber(
-          parseNumber(this.text, this.localize.locale),
-          this.localize.locale,
-        ),
-      );
+    const formatted = this.feature<typeof Mask>('mask')?.blurText(
+      this,
+      this.localize.locale,
+    );
+    if (formatted !== undefined) this.write(formatted);
     this.commit();
     if (this.validationTrigger === 'blur') this.showErrors = true;
   };
@@ -1540,10 +1506,8 @@ export class WarTextBox extends WarElement {
         mode: this.countMode,
       });
     }
-    this.asyncRun.update(
-      this.text,
-      this.asyncValidator,
-      this.testMode ? 0 : this.asyncDebounce,
+    this.feature<typeof Validation>('validation')?.update(
+      this,
       !this.errorText && !this.validate?.(this.text),
     );
     this.reflectStates(this.showsInvalid);
@@ -1561,6 +1525,10 @@ export class WarTextBox extends WarElement {
       if (changed.has('autoGrow') || changed.has('maxRows')) this.measure();
       else this.scheduleMeasure();
     }
+    if (this.focusLater && this.inputElement) {
+      this.focusLater = false;
+      this.inputElement.focus();
+    }
     const invalid = this.showsInvalid;
     if (invalid !== this.reportedInvalid) {
       this.reportedInvalid = invalid;
@@ -1569,79 +1537,6 @@ export class WarTextBox extends WarElement {
         message: invalid ? this.validationMessage : '',
       });
     }
-  }
-
-  private action(
-    name: string,
-    label: string,
-    glyph: string,
-    run: () => void,
-    pressed?: boolean,
-  ) {
-    return html`<button
-      type="button"
-      class="action"
-      part=${`action action-${name}`}
-      aria-label=${label}
-      aria-pressed=${ifDefined(pressed === undefined ? undefined : String(pressed))}
-      ?disabled=${this.blocked}
-      @mousedown=${(event: Event) => event.preventDefault()}
-      @click=${run}
-    >
-      <span aria-hidden="true">${glyph}</span>
-    </button>`;
-  }
-
-  private clearAction(): void {
-    const event = new CustomEvent('war-clear', {
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    });
-    if (!this.dispatchEvent(event)) return;
-    this.clear();
-    this.focus();
-  }
-
-  private async copyAction(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.text);
-      this.copied = true;
-      this.emit<WarTextBoxValueDetail>('copy', { value: this.text });
-      setTimeout(() => {
-        this.copied = false;
-      }, 1500);
-    } catch {
-      warn('the clipboard is not available.');
-    }
-  }
-
-  private renderCounter(id: string) {
-    const used = this.length;
-    const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
-    const state = counterState(used, max);
-    const hidden =
-      max !== undefined && used < max * this.counterThreshold ? true : false;
-    const number = (value: number) =>
-      this.localizedCounter
-        ? new Intl.NumberFormat(this.localize.locale).format(value)
-        : String(value);
-    const text =
-      this.counterFormatter?.(used, max) ??
-      (max === undefined
-        ? number(used)
-        : this.counter === 'remaining'
-          ? number(max - used)
-          : `${number(used)} / ${number(max)}`);
-    return html`<div
-      id=${`${id}-counter`}
-      class="counter"
-      part="counter"
-      data-state=${state}
-      ?hidden=${hidden}
-    >
-      <bdi>${text}</bdi>
-    </div>`;
   }
 
   /** Announces the room left near the limit, once typing pauses. */
@@ -1660,7 +1555,8 @@ export class WarTextBox extends WarElement {
     });
     clearTimeout(this.announceTimer);
     if (!this.counter || remaining === undefined || max === undefined) return;
-    if (counterState(length, max) === 'ok') {
+    const state = this.feature<typeof Counter>('counter')?.state(length, max);
+    if (!state || state === 'ok') {
       this.announcement = '';
       return;
     }
@@ -1690,7 +1586,8 @@ export class WarTextBox extends WarElement {
       this.emit<WarTextBoxValueDetail>('input', { value: this.adopted });
       this.adopted = undefined;
     }
-    if (this.autofocus) this.inputElement?.focus();
+    if (this.autofocus && this.inputElement) this.inputElement.focus();
+    else this.focusLater = this.autofocus;
   }
 
   private renderInput(
@@ -1735,63 +1632,6 @@ export class WarTextBox extends WarElement {
     />`;
   }
 
-  private renderArea(
-    id: string,
-    name: string | null,
-    invalid: boolean,
-    message: string,
-    describedBy: string,
-  ) {
-    return html`<textarea
-        id=${id}
-        part="input"
-        rows=${this.autoGrow ? (this.minRows ?? this.rows) : this.rows}
-        wrap=${this.wrap === 'off' ? 'off' : 'soft'}
-        data-wrap=${this.wrap}
-        cols=${ifDefined(this.cols)}
-        data-resize=${this.resize}
-        .value=${this.composing ? (this.inputElement?.value ?? '') : this.text}
-        placeholder=${ifDefined(this.placeholder || undefined)}
-        enterkeyhint=${ifDefined((this.enterKeyHint || (this.enterBehavior === 'send' ? 'send' : undefined)) as 'enter' | undefined)}
-        spellcheck=${ifDefined(this.spellCheck || undefined)}
-        autocapitalize=${ifDefined(this.autocapitalize || undefined)}
-        autocomplete=${ifDefined((this.autocomplete || undefined) as AutoFill | undefined)}
-        inputmode=${ifDefined((this.inputMode || undefined) as 'text' | undefined)}
-        ?autofocus=${this.autofocus}
-        ?required=${this.required}
-        ?disabled=${this.blocked}
-        ?readonly=${this.readonly}
-        aria-label=${ifDefined(name || undefined)}
-        aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
-        aria-errormessage=${ifDefined(message ? `${id}-error` : undefined)}
-        aria-describedby=${ifDefined(describedBy || undefined)}
-        @animationstart=${this.autofillStart}
-        @input=${this.handleInput}
-        @focus=${this.handleFocus}
-        @paste=${this.handlePaste}
-        dir=${ifDefined(this.textDirection || undefined)}
-        @keydown=${this.handleKey}
-        @blur=${this.handleBlur}
-        @compositionstart=${() => {
-          this.composing = true;
-        }}
-        @compositionend=${this.compositionEnd}
-      ></textarea
-      >${
-        this.resize === 'none'
-          ? nothing
-          : html`<button
-              type="button"
-              class="action grip"
-              part="resize-handle"
-              aria-label=${`${this.label || 'Field'}: resize with arrow keys, Home resets`}
-              @keydown=${(event: KeyboardEvent) => this.resizeKey(event)}
-            >
-              <span aria-hidden="true">⇲</span>
-            </button>`
-      }`;
-  }
-
   override render() {
     const id = this.inputId || this.uid;
     // aria-labelledby and aria-describedby cannot cross the shadow root.
@@ -1814,13 +1654,6 @@ export class WarTextBox extends WarElement {
     const placement = resolvePlacement(this.labelPlacement, this.narrow);
     const floated =
       placement === 'floating' && (this.focused || Boolean(this.text));
-    const status = !this.statusIcons
-      ? ''
-      : invalid
-        ? '⚠'
-        : this.touched && this.text && this.validity.valid
-          ? '✓'
-          : '';
     return html`<div
       class="root"
       data-placement=${placement}
@@ -1880,40 +1713,11 @@ export class WarTextBox extends WarElement {
         >
           ${this.prefixText ? html`<bdi class="affix" part="prefix-text">${this.prefixText}</bdi>` : nothing}
           <slot name="prefix"></slot>
-          ${this.multiline ? this.renderArea(id, name, invalid, message, describedBy) : this.renderInput(id, name, invalid, message, describedBy)}
+          ${this.multiline ? this.renderFeature('multiline', id, name, invalid, message, describedBy) : this.renderInput(id, name, invalid, message, describedBy)}
           ${this.loading ? html`<span class="spinner" part="spinner" role="status" aria-label=${this.localize.message('textBoxLoading')}></span>` : nothing}
-          ${this.clearable && this.text && !this.readonly && !this.blocked ? this.action('clear', this.localize.message('textBoxClear'), '×', () => this.clearAction()) : nothing}
-          ${
-            this.revealable && this.type === 'password'
-              ? this.action(
-                  'reveal',
-                  this.localize.message(
-                    this.revealed ? 'textBoxHide' : 'textBoxShow',
-                  ),
-                  this.revealed ? '◉' : '○',
-                  () => {
-                    this.revealed = !this.revealed;
-                  },
-                  this.revealed,
-                )
-              : nothing
-          }
-          ${this.copyable ? this.action('copy', this.localize.message(this.copied ? 'textBoxCopied' : 'textBoxCopy'), '⧉', () => void this.copyAction()) : nothing}
+          ${this.renderFeature('actions', 'start')}
           ${this.suffixText ? html`<bdi class="affix" part="suffix-text">${this.suffixText}</bdi>` : nothing}
-          ${this.searchable ? this.action('search', this.localize.message('textBoxSearch'), '⌕', () => this.emit<WarTextBoxValueDetail>('search', { value: this.text })) : nothing}
-          ${visibleActions(
-            this.actions ?? [],
-            Boolean(this.text),
-            this.focused,
-          ).map((item) =>
-            this.action(item.name, item.label, item.glyph, () =>
-              this.emit<WarTextBoxActionDetail>('action', {
-                name: item.name,
-                value: this.text,
-              }),
-            ),
-          )}
-          ${status ? html`<span class="status" part="status-icon" aria-hidden="true">${status}</span>` : nothing}
+          ${this.renderFeature('actions', 'end', invalid)}
           <slot name="suffix"></slot>
         </div>
         <slot name="after"></slot>
@@ -1932,24 +1736,11 @@ export class WarTextBox extends WarElement {
               : nothing
         }
       </div>
-      ${this.messagesBySeverity
-        .filter((item) => item.severity !== 'error')
-        .map(
-          (item) =>
-            html`<div
-              class="note"
-              part=${`message message-${item.severity}`}
-              data-severity=${item.severity}
-              role="status"
-            >
-              ${item.message}
-            </div>`,
-        )}
-      ${this.pending ? html`<div class="note" part="pending" role="status">Checking…</div>` : nothing}
-      ${this.hintRest ? html`<div class="note" part="inline-hint" aria-hidden="true">${this.text}<b>${this.hintRest}</b> ⇥</div>` : nothing}
-      ${this.autofilled && this.announceAutofill ? html`<span class="hidden" role="status">${this.label} filled automatically</span>` : nothing}
-      ${this.suggestions ? html`<datalist id=${`${id}-list`}>${this.suggestions.map((item) => html`<option value=${item}></option>`)}</datalist>` : nothing}
-      ${this.counter ? this.renderCounter(id) : nothing}
+      ${this.renderFeature('validation')}
+      ${this.renderFeature('suggestions', 'hint', id)}
+      ${this.renderFeature('autofill')}
+      ${this.renderFeature('suggestions', 'list', id)}
+      ${this.counter ? this.renderFeature('counter', id, this.localize.locale) : nothing}
       ${
         this.helperText
           ? html`<div id=${`${id}-helper`} class="helper" part="helper">

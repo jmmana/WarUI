@@ -9,7 +9,9 @@ import {
 
 describe('COPY-A08-F07 Node/Edge SSR safety', () => {
   test('evaluates cleanly in Node without window or document and registers idempotently', () => {
-    expect(typeof (globalThis as { window?: unknown }).window).toBe('undefined');
+    expect(typeof (globalThis as { window?: unknown }).window).toBe(
+      'undefined',
+    );
     expect(typeof (globalThis as { document?: unknown }).document).toBe(
       'undefined',
     );

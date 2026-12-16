@@ -1,3 +1,4 @@
+import type * as MenuPosition from './features/menu-position.js';
 import {
   css,
   html,
@@ -8,15 +9,14 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import {
   Messages,
-  detectDirection,
   formatMessage,
-  formatNumber,
-  normalizeDigits,
-  resolveDirection,
   validateMessage,
   type Message,
   type MessageValues,
 } from '@warlockcode/warui-core';
+import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -68,6 +68,13 @@ import {
   type WarSize,
   type WarTone,
 } from '../../base/variants.js';
+import { en as chipEnglish } from '@warlockcode/warui-core/i18n/messages/chip';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { applyUpdateData, measureUpdate } from '../../base/reliability-kit.js';
+import { syncStateAttributes } from '../../base/states.js';
+
+registerMessages('chip', 'en', chipEnglish);
 
 const CHIP_VARIANTS = [
   'default',
@@ -517,6 +524,14 @@ export class WarChip extends WarElement {
     partsReady: { state: true },
     featureStates: { state: true },
   };
+
+  /** Loaded when one of their properties is set; `chip/full` loads all. */
+  static override features = defineFeatures({
+    menuPosition: {
+      props: { menu: false },
+      load: () => import('./features/menu-position.js'),
+    },
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
@@ -1491,20 +1506,7 @@ export class WarChip extends WarElement {
   }
 
   private syncStates(): void {
-    const states = this.states;
-    if (states.length) this.setAttribute('data-state', states.join(' '));
-    else this.removeAttribute('data-state');
-    const custom = (this.internals as unknown as { states?: Set<string> })
-      ?.states;
-    if (!custom) return;
-    for (const state of CHIP_STATES) {
-      try {
-        if (states.includes(state)) custom.add(state);
-        else custom.delete(state);
-      } catch {
-        /* older engines require a `--` prefix; ignore */
-      }
-    }
+    syncStateAttributes(this, this.internals, this.states, CHIP_STATES);
   }
 
   /** True when the chip toggles `selected` on activation. */
@@ -2528,30 +2530,12 @@ export class WarChip extends WarElement {
     if (open) {
       this.interact('menu-open');
       void this.updateComplete.then(() => {
-        this.positionMenu();
+        this.feature<typeof MenuPosition>('menuPosition')?.positionMenu(this);
         const items = this.menuItems;
         if (focus !== false)
           (focus === 'last' ? items.at(-1) : items[0])?.focus();
       });
     }
-  }
-
-  /** Flips the popup above the chip, or aligns it to the other edge, when it would leave the viewport. */
-  private positionMenu(): void {
-    const menu = this.shadowRoot?.querySelector<HTMLElement>('[part="menu"]');
-    const base = this.shadowRoot?.querySelector<HTMLElement>('[part="base"]');
-    const view = this.ownerDocument.defaultView;
-    if (!menu || !base || !view) return;
-    const popup = menu.getBoundingClientRect();
-    const anchor = base.getBoundingClientRect();
-    const below = view.innerHeight - anchor.bottom;
-    const flipUp = popup.height > below && anchor.top > below;
-    const overflowEnd =
-      this.direction === 'rtl' ? popup.left < 0 : popup.right > view.innerWidth;
-    if (flipUp) menu.setAttribute('data-placement', 'top');
-    else menu.removeAttribute('data-placement');
-    if (overflowEnd) menu.setAttribute('data-align', 'end');
-    else menu.removeAttribute('data-align');
   }
 
   private readonly handleOutsideClick = (event: Event): void => {
@@ -2704,18 +2688,13 @@ export class WarChip extends WarElement {
   }
 
   protected override update(changed: PropertyValues<this>): void {
-    const start = this.activeClock.now();
-    try {
-      super.update(changed);
-    } catch (error) {
-      this.recordFault('update', error);
-    }
-    const ms = Math.max(0, this.activeClock.now() - start);
-    this.stats.renders += 1;
-    this.stats.totalMs += ms;
-    this.stats.lastMs = ms;
-    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
-    if (ms > this.budget) this.stats.overBudget += 1;
+    measureUpdate(
+      this.activeClock,
+      this.stats,
+      this.budget,
+      () => super.update(changed),
+      (error) => this.recordFault('update', error),
+    );
   }
 
   /** Suspends rendering work; changes made while paused apply together on `resume()`. */
@@ -2733,12 +2712,12 @@ export class WarChip extends WarElement {
 
   /** Applies multiple property changes in one batched render; unknown keys are ignored. */
   updateData(changes: Readonly<Record<string, unknown>>): Promise<boolean> {
-    const known = WarChip.properties as Record<string, { state?: boolean }>;
-    for (const [name, value] of Object.entries(changes)) {
-      if (known[name] && !known[name].state)
-        (this as unknown as Record<string, unknown>)[name] = value;
-      else this.warn(`updateData ignored unknown property "${name}".`);
-    }
+    applyUpdateData(
+      this,
+      WarChip.properties as Record<string, { state?: boolean }>,
+      changes,
+      (message) => this.warn(message),
+    );
     return this.updateComplete;
   }
 

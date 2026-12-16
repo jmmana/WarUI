@@ -344,6 +344,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
   autocomplete?: string;
   announce?: boolean;
   announcementMessages?:
@@ -1133,6 +1134,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly errorMessage = input<string | undefined>();
   readonly escapeReverts = input<boolean>();
   readonly inputModeHint = input<'numeric' | 'text' | 'none' | undefined>();
+  readonly enterKeyHint = input<string>();
   readonly autocomplete = input<string>();
   readonly announce = input<boolean>();
   readonly announcementMessages = input<
@@ -2205,6 +2207,8 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (escapeReverts !== undefined) control.escapeReverts = escapeReverts;
       const inputModeHint = this.inputModeHint();
       if (inputModeHint !== undefined) control.inputModeHint = inputModeHint;
+      const enterKeyHint = this.enterKeyHint();
+      if (enterKeyHint !== undefined) control.enterKeyHint = enterKeyHint;
       const autocomplete = this.autocomplete();
       if (autocomplete !== undefined) control.autocomplete = autocomplete;
       const announce = this.announce();

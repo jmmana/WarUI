@@ -1,90 +1,18 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-import { r as t, u as n } from "./warui-catalog.mjs";
-import { t as r } from "./warui-digits.mjs";
-// packages/components/dist/components/text-area/text-area-i18n-helpers.js
-var i = /* @__PURE__ */ e({
-	TEXT_AREA_BIDI_MODES: () => a,
-	TEXT_AREA_UNIT_SYSTEMS: () => o,
-	TEXT_AREA_WRITING_MODES: () => s,
-	abbreviateTextAreaLabel: () => O,
-	formatTextAreaDate: () => S,
-	formatTextAreaMessage: () => T,
-	formatTextAreaNumber: () => b,
-	formatTextAreaQuantity: () => x,
-	getLocaleWeekStart: () => C,
-	hasTallScript: () => M,
-	normalizeBidi: () => m,
-	normalizeUnitSystem: () => h,
-	normalizeWritingMode: () => g,
-	parseLocalizedNumber: () => y,
-	sortTextAreaItemsByLocale: () => A,
-	sortTextAreaLabels: () => k,
-	toPseudoLocaleText: () => j,
-	truncateBidiMiddle: () => D,
-	validBcp47Locale: () => _,
-	withNumberingSystem: () => v
-}), a = [
+import { i as t } from "./warui-formatters.mjs";
+import { t as n } from "./warui-digits.mjs";
+import { r } from "./warui-catalog.mjs";
+import { i, t as a } from "./warui-i18n-kit.mjs";
+// packages/components/dist/components/text-area/text-area-i18n-core.js
+var o = [
 	"isolate",
 	"plaintext",
 	"none"
-], o = ["metric", "imperial"], s = [
+], s = ["metric", "imperial"], c = [
 	"horizontal-tb",
 	"vertical-rl",
 	"vertical-lr"
-], c = new Set(a), l = new Set(o), u = new Set(s), d = {
-	a: "ȧ",
-	b: "ƀ",
-	c: "ƈ",
-	d: "ḓ",
-	e: "ḗ",
-	f: "ƒ",
-	g: "ɠ",
-	h: "ħ",
-	i: "ī",
-	j: "ĵ",
-	k: "ķ",
-	l: "ŀ",
-	m: "ḿ",
-	n: "ƞ",
-	o: "ǿ",
-	p: "ƥ",
-	q: "ɋ",
-	r: "ř",
-	s: "ş",
-	t: "ŧ",
-	u: "ŭ",
-	v: "ṽ",
-	w: "ẇ",
-	x: "ẋ",
-	y: "ẏ",
-	z: "ẑ",
-	A: "Ȧ",
-	B: "Ɓ",
-	C: "Ƈ",
-	D: "Ḓ",
-	E: "Ḗ",
-	F: "Ƒ",
-	G: "Ɠ",
-	H: "Ħ",
-	I: "Ī",
-	J: "Ĵ",
-	K: "Ķ",
-	L: "Ŀ",
-	M: "Ḿ",
-	N: "Ƞ",
-	O: "Ǿ",
-	P: "Ƥ",
-	Q: "Ɋ",
-	R: "Ř",
-	S: "Ş",
-	T: "Ŧ",
-	U: "Ŭ",
-	V: "Ṽ",
-	W: "Ẇ",
-	X: "Ẋ",
-	Y: "Ẏ",
-	Z: "Ẑ"
-}, f = {
+], l = new Set(o), u = new Set(s), d = new Set(c), f = {
 	kilometer: {
 		unit: "mile",
 		factor: .621371
@@ -121,17 +49,17 @@ var i = /* @__PURE__ */ e({
 function m(e) {
 	if (typeof e != "string") return "isolate";
 	let t = e.trim().toLowerCase();
-	return c.has(t) ? t : "isolate";
+	return l.has(t) ? t : "isolate";
 }
 function h(e) {
 	if (typeof e != "string") return;
 	let t = e.trim().toLowerCase();
-	return l.has(t) ? t : void 0;
+	return u.has(t) ? t : void 0;
 }
 function g(e) {
 	if (typeof e != "string") return "horizontal-tb";
 	let t = e.trim().toLowerCase();
-	return u.has(t) ? t : "horizontal-tb";
+	return d.has(t) ? t : "horizontal-tb";
 }
 function _(e) {
 	if (typeof e != "string") return;
@@ -157,23 +85,23 @@ function y(e) {
 	if (typeof e != "string") return;
 	let t = e.trim();
 	if (!t) return;
-	let n = r(t), i = Number(n);
+	let r = n(t), i = Number(r);
 	return Number.isFinite(i) ? i : void 0;
 }
-function b(e, t) {
+function b(e, n) {
 	if (!Number.isFinite(e)) return "";
-	let r = v(t.locale, t.numberingSystem), i = t.numberFormat;
+	let r = v(n.locale, n.numberingSystem), i = n.numberFormat;
 	if (i) try {
-		return n(e, r, i);
+		return t(e, r, i);
 	} catch {
-		let t = { ...i };
-		delete t.style, delete t.currency, delete t.unit;
+		let n = { ...i };
+		delete n.style, delete n.currency, delete n.unit;
 		try {
-			return n(e, r, t);
+			return t(e, r, n);
 		} catch {}
 	}
 	try {
-		return n(e, r);
+		return t(e, r);
 	} catch {
 		return String(e);
 	}
@@ -246,12 +174,12 @@ function C(e) {
 function w(e, t) {
 	return Object.hasOwn(e, t) ? e[t] : void 0;
 }
-function T(e, n, r = {}, i = {}) {
-	if (t(e).length > 0) return "";
-	let a = v(n, i.numberingSystem), o = (e, t) => {
-		if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, n) => {
-			if (n) {
-				let t = w(r, n);
+function T(e, t, n = {}, i = {}) {
+	if (r(e).length > 0) return "";
+	let a = v(t, i.numberingSystem), o = (e, t) => {
+		if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, r) => {
+			if (r) {
+				let t = w(n, r);
 				return t === void 0 ? e : typeof t == "number" ? b(t, {
 					locale: a,
 					numberFormat: i.numberFormat
@@ -262,12 +190,12 @@ function T(e, n, r = {}, i = {}) {
 				numberFormat: i.numberFormat
 			});
 		});
-		let n = w(r, e.argument);
+		let r = w(n, e.argument);
 		if (e.type === "select") {
-			let r = w(e.variants, String(n)) ?? e.variants.other;
-			return o(r, t);
+			let n = w(e.variants, String(r)) ?? e.variants.other;
+			return o(n, t);
 		}
-		let s = typeof n == "number" && Number.isFinite(n) ? n : 0, c = "other";
+		let s = typeof r == "number" && Number.isFinite(r) ? r : 0, c = "other";
 		try {
 			c = new Intl.PluralRules(a, i.pluralRules ?? {}).select(s);
 		} catch {
@@ -318,28 +246,39 @@ function k(e, t = "en", n) {
 	}
 	return e.map((e) => typeof e == "string" ? e : "").sort((e, t) => e && t ? r.compare(e, t) : Number(!e) - Number(!t));
 }
-function A(e, t, n = "en", r) {
-	let i;
-	try {
-		i = new Intl.Collator(n, {
-			sensitivity: "base",
-			numeric: !0,
-			...r
-		});
-	} catch {
-		i = new Intl.Collator("en", {
-			sensitivity: "base",
-			numeric: !0
-		});
-	}
-	return [...e].sort((e, n) => i.compare(t(e), t(n)));
-}
-function j(e, t = !1) {
+function A(e, t = !1) {
 	if (!e) return e;
-	let n = [...e].map((e) => d[e] ?? e).join(""), r = Math.max(1, Math.ceil(e.length * .3));
+	let n = [...e].map((e) => a[e] ?? e).join(""), r = Math.max(1, Math.ceil(e.length * .3));
 	return `${t ? "[!UNTRANSLATED: " : "["}${n} ${"!".repeat(r)}]`;
 }
-function M(e) {
+function j(e) {
 	return !!(e && p.test(e));
 }
-export { i as _, S as a, _ as b, x as c, m as d, h as f, k as g, A as h, O as i, C as l, y as m, o as n, T as o, g as p, s as r, b as s, a as t, M as u, j as v, v as x, D as y };
+// packages/components/dist/components/text-area/text-area-i18n-more.js
+function M(e, t, n = "en", r) {
+	return i(e, t, n, r);
+}
+// packages/components/dist/components/text-area/text-area-i18n-helpers.js
+var N = /* @__PURE__ */ e({
+	TEXT_AREA_BIDI_MODES: () => o,
+	TEXT_AREA_UNIT_SYSTEMS: () => s,
+	TEXT_AREA_WRITING_MODES: () => c,
+	abbreviateTextAreaLabel: () => O,
+	formatTextAreaDate: () => S,
+	formatTextAreaMessage: () => T,
+	formatTextAreaNumber: () => b,
+	formatTextAreaQuantity: () => x,
+	getLocaleWeekStart: () => C,
+	hasTallScript: () => j,
+	normalizeBidi: () => m,
+	normalizeUnitSystem: () => h,
+	normalizeWritingMode: () => g,
+	parseLocalizedNumber: () => y,
+	sortTextAreaItemsByLocale: () => M,
+	sortTextAreaLabels: () => k,
+	toPseudoLocaleText: () => A,
+	truncateBidiMiddle: () => D,
+	validBcp47Locale: () => _,
+	withNumberingSystem: () => v
+});
+export { k as _, c as a, _ as b, T as c, C as d, j as f, y as g, g as h, s as i, b as l, h as m, M as n, O as o, m as p, o as r, S as s, N as t, x as u, A as v, v as x, D as y };

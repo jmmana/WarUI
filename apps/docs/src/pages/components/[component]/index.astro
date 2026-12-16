@@ -3,6 +3,7 @@ import Docs from '../../../layouts/Docs.astro';
 import { componentNameFor, featureHref } from '../../../lib/feature-urls.js';
 import { FULL_WIDTH_DEMOS } from '../../../lib/layout.js';
 import { progressByName } from '../../../lib/progress.js';
+import { gzipLabel } from '../../../lib/size.js';
 import {
   STATUS_LABEL,
   componentBySlug,
@@ -31,6 +32,7 @@ const isGrid = slug === 'grid';
 const featured = [...list].sort((a, b) => a.featureId.localeCompare(b.featureId, 'en', { numeric: true }))[0];
 const counts = progressByName.get(componentNameFor(slug) ?? name);
 const componentNo = counts?.number;
+const weight = gzipLabel(slug);
 const wg = progressByName.get('WarGrid');
 const gridDone = wg?.done ?? 0;
 const gridPlanned = wg?.planned ?? gridTotals.total;
@@ -41,7 +43,7 @@ const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
   <div class="page-head">
     <div>
       <h1>{name} <span class={`pill s-${status}`}>{STATUS_LABEL[status]}</span></h1>
-      {componentNo && <p class="numbers"><span class="code">{componentNo}</span><span class="label">Component {componentNo}{counts && ` · ${counts.done} of ${counts.planned} features developed`}</span></p>}
+      {componentNo && <p class="numbers"><span class="code">{componentNo}</span><span class="label">Component {componentNo}{counts && ` · ${counts.done} of ${counts.planned} features developed`}{weight && ` · ${weight}`}</span></p>}
       {isGrid
         ? <p>The free, Apache 2.0 data grid: a framework-free core with generated wrappers for every framework. Each feature in the left menu has its own page with a live example, source for every framework, the API it adds and its acceptance criteria. Shipped features are marked with a green dot.</p>
         : list.length

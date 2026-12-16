@@ -20,9 +20,19 @@
     "./code-view": {
       "types": "./dist/code-view/index.d.ts",
       "import": "./dist/code-view/index.js"
+    },
+    "./i18n/messages/*": {
+      "types": "./dist/i18n/messages/*.d.ts",
+      "import": "./dist/i18n/messages/*.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
     }
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/grid/full.js"
+  ],
   "files": [
     "dist"
   ],
@@ -39,7 +49,7 @@
     "pretypecheck": "node ../../tools/gen-barrels.mjs",
     "typecheck": "tsc --project tsconfig.test.json --noEmit",
     "pretest": "node ../../tools/gen-barrels.mjs",
-    "test": "vitest run --config ../../vitest.config.ts --project core",
+    "test": "vitest run --config ../../vitest.config.ts --project 'core-*'",
     "prebuild": "node ../../tools/gen-barrels.mjs",
     "build": "tsc -b"
   }

@@ -389,7 +389,7 @@ export function transferExportsCheck(
 }
 export function transferSideEffectsCheck(
   pkg: TransferPackageJson,
-  allowed: RegExp = /\.css$|war-[^/]*\.js$|index\.js$|ssr\.js$|autocomplete(?:-feature-[^/]*)?\.js$/,
+  allowed: RegExp = /\.css$|war-[^/]*\.js$|index\.js$|ssr\.js$|autocomplete(?:-feature-[^/]*)?\.js$|\/(?:features|locales)\/[^/]*\.js$/,
 ): boolean {
   if (pkg.sideEffects === false) return true;
   return (

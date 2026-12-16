@@ -10,9 +10,9 @@ import { ref } from 'lit/directives/ref.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import {
+import type {
   WarContextMenu,
-  type WarContextMenuItem,
+  WarContextMenuItem,
 } from '../context-menu/war-context-menu.js';
 import {
   createMenuBarTheme,
@@ -27,6 +27,12 @@ import {
   pseudo,
   type WarPopoverFormatters,
 } from '../popover/popover-format.js';
+import { en as menuBarEnglish } from '@warlockcode/warui-core/i18n/messages/menu-bar';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { logEvent } from '../../base/event-log.js';
+
+registerMessages('menu-bar', 'en', menuBarEnglish);
 
 export interface WarMenuBarItem extends WarContextMenuItem {
   /** Letter that opens or runs the item with Alt. */
@@ -76,6 +82,14 @@ const asBoolean = {
  * @csspart item - One top-level item.
  */
 export class WarMenuBar extends WarElement {
+  /** Loaded when `items` is set; `full` loads it up front. */
+  static override features = defineFeatures({
+    menus: {
+      props: { items: undefined },
+      load: () => import('./features/menus.js'),
+    },
+  });
+
   static override properties = {
     items: { attribute: false },
     label: {},
@@ -431,12 +445,7 @@ export class WarMenuBar extends WarElement {
   }
 
   private fire(name: string, detail: unknown, cancelable = false): boolean {
-    this.eventLog.push({
-      type: `war-${name}`,
-      detail,
-      at: this.clock ? this.clock() : Date.now(),
-    });
-    if (this.eventLog.length > 50) this.eventLog.shift();
+    logEvent(this.eventLog, name, detail, this.clock ? this.clock() : Date.now());
     return this.emit(name, detail, { cancelable });
   }
 

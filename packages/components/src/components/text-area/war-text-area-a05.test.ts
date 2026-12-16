@@ -12,6 +12,8 @@ import {
   type WarTextAreaRemoteChangeDetail,
   type WarTextAreaTransformDetail,
 } from './war-text-area.js';
+// Spanish is an explicit import: the text-area texts in `es`.
+import './locales/es.js';
 
 registerWarTextArea();
 
@@ -346,20 +348,20 @@ describe('WarTextArea (TEXTAREA-A05)', () => {
       const ta = getTextarea(el);
       el.setSelectionRange(6, 12);
 
-      const ann = el.addAnnotation({
+      const ann = (await el.addAnnotation({
         body: 'Clarify scope',
         author: 'Maya',
-      });
+      }));
       expect(ann?.quote).toBe('review');
       await el.updateComplete;
 
       // Overlapping second annotation
-      el.addAnnotation({
+      (await el.addAnnotation({
         start: 0,
         end: 12,
         body: 'Tone check',
         author: 'Sam',
-      });
+      }));
       await el.updateComplete;
 
       const markers = el.shadowRoot?.querySelectorAll(
@@ -397,11 +399,11 @@ describe('WarTextArea (TEXTAREA-A05)', () => {
       const el = await mount(
         '<war-text-area version-history max-versions="2" value="First draft"></war-text-area>',
       );
-      const v1 = el.saveVersion('v1');
+      const v1 = (await el.saveVersion('v1'));
       el.setValue('Second draft updated');
-      const v2 = el.saveVersion('v2');
+      const v2 = (await el.saveVersion('v2'));
       el.setValue('Final draft updated');
-      el.saveVersion('v3');
+      await el.saveVersion('v3');
       await el.updateComplete;
 
       // Capped at maxVersions = 2
@@ -422,10 +424,10 @@ describe('WarTextArea (TEXTAREA-A05)', () => {
         el.shadowRoot?.querySelector('[part="diff-summary"]')?.textContent,
       ).toContain('added');
 
-      expect(el.restoreVersion(v2.id)).toBe(true);
+      expect((await el.restoreVersion(v2.id))).toBe(true);
       await el.updateComplete;
       expect(el.value).toBe('Second draft updated');
-      expect(el.restoreVersion(v1.id)).toBe(false);
+      expect((await el.restoreVersion(v1.id))).toBe(false);
     });
   });
 
@@ -452,7 +454,7 @@ describe('WarTextArea (TEXTAREA-A05)', () => {
 
       // Remote insert after local caret keeps caret fixed
       el.setSelectionRange(4, 4);
-      el.applyRemoteChange({ start: 10, end: 16, text: 'team', author: 'Sam' });
+      await el.applyRemoteChange({ start: 10, end: 16, text: 'team', author: 'Sam' });
       await el.updateComplete;
       expect(el.value).toBe('Hey! Helloteam');
       expect(el.selectionStart).toBe(4);
@@ -597,11 +599,11 @@ describe('WarTextArea (TEXTAREA-A05)', () => {
       expect(el.value).toBe('Line one\nLine two');
       expect(imports).toHaveLength(1);
 
-      const exported = el.exportFile({
+      const exported = (await el.exportFile({
         fileName: 'saved.txt',
         encoding: 'utf-16le',
         lineEnding: 'crlf',
-      });
+      }));
       expect(exported.ok).toBe(true);
       expect(exported.content).toBe('Line one\r\nLine two');
       expect(exported.size).toBe(2 + exported.content.length * 2);
@@ -663,7 +665,11 @@ describe('WarTextArea (TEXTAREA-A05)', () => {
       expect(() => detached.setSelectionRange(0, 5)).not.toThrow();
       expect(() => detached.checkValidity()).not.toThrow();
       expect(() => detached.diff('a', 'b')).not.toThrow();
-      expect(() => detached.exportFile()).not.toThrow();
+      await expect(
+        (async () => {
+          await detached.exportFile();
+        })(),
+      ).resolves.toBeUndefined();
 
       const el = await mount('<war-text-area required></war-text-area>');
       const ta = getTextarea(el);

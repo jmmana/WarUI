@@ -570,11 +570,7 @@ export function createInitialErrorBoundaryState(): WarCopyErrorBoundaryState {
 // ---- F08: Data state validation ---------------------------------------------
 
 export type WarCopyDataState =
-  | 'ready'
-  | 'empty'
-  | 'loading'
-  | 'partial'
-  | 'invalid';
+  'ready' | 'empty' | 'loading' | 'partial' | 'invalid';
 
 /**
  * Safely validates arbitrary input without ever throwing on null, undefined,
@@ -721,7 +717,11 @@ export function createCopyFakeClock(
       let earliest: ScheduledTask | undefined;
       for (const task of tasks.values()) {
         if (task.at <= current) {
-          if (!earliest || task.at < earliest.at || (task.at === earliest.at && task.id < earliest.id)) {
+          if (
+            !earliest ||
+            task.at < earliest.at ||
+            (task.at === earliest.at && task.id < earliest.id)
+          ) {
             earliest = task;
           }
         }
@@ -836,7 +836,11 @@ export const COPY_BUTTON_REFERENCE_STATES: readonly WarCopyReferenceState[] =
       id: 'icon-only',
       label: 'Icon only',
       description: 'Compact icon-only trigger with accessible label.',
-      attributes: { value: 'hello-warui', 'icon-only': true, label: 'Copy token' },
+      attributes: {
+        value: 'hello-warui',
+        'icon-only': true,
+        label: 'Copy token',
+      },
       seed: 102,
     },
     {

@@ -1,5 +1,6 @@
 import type { VirtualElement } from '@floating-ui/dom';
 import { css, html, nothing, type PropertyValues } from 'lit';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { Messages } from '@warlockcode/warui-core';
@@ -53,6 +54,7 @@ import {
   type WarTooltipKey,
   type WarTooltipKeyboardAlternative,
 } from './tooltip-accessibility.js';
+import type * as Theming from './features/theming.js';
 import { tooltipAppearanceStyles } from './tooltip-appearance.js';
 import { TooltipLoading } from './tooltip-loading.js';
 import { defaultTrue, virtualReference } from './tooltip-placement.js';
@@ -70,6 +72,14 @@ import {
   type TooltipPaletteReport,
 } from './tooltip-theme.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
+import { en as tooltipEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip';
+import { en as tooltipIntegrationEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-integration';
+import { en as tooltipLocaleEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-locale';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('tooltip', 'en', tooltipEnglish);
+registerMessages('tooltip-integration', 'en', tooltipIntegrationEnglish);
+registerMessages('tooltip-locale', 'en', tooltipLocaleEnglish);
 
 export type {
   WarTooltipRectangle,
@@ -281,6 +291,29 @@ function formatShortcut(value: string): string {
  * @fires {CustomEvent<{locale:string;previous:string;direction:'ltr'|'rtl'}>} war-locale-change - The language or direction changed; state and focus are kept.
  */
 export class WarTooltip extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    chart: {
+      props: {
+        chartPoints: [],
+        maxPoints: 10000,
+        sampling: 'stride',
+        windowing: false,
+      },
+      load: () => import('./features/chart.js'),
+    },
+    theming: {
+      props: {
+        brand: undefined,
+        palette: undefined,
+        colorScale: null,
+        fontScale: undefined,
+        tokens: null,
+      },
+      load: () => import('./features/theming.js'),
+    },
+  });
+
   static override properties = {
     trigger: { type: String },
     content: { type: String },
@@ -1200,19 +1233,27 @@ export class WarTooltip extends WarElement {
   }
 
   /** Outcome of `brand`: contrast checks, or the error. */
-  get brandReport():
-    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+  async getBrandReport(): Promise<
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined
+  > {
+    await loadFeature<typeof Theming>(this, 'theming');
     return this.#theme.brandReport;
   }
 
   /** Accents picked from `palette` or `colorScale` and their contrast. */
-  get paletteReport(): TooltipPaletteReport | undefined {
+  async getPaletteReport(): Promise<TooltipPaletteReport | undefined> {
+    await loadFeature<typeof Theming>(this, 'theming');
     return this.#theme.paletteReport;
   }
 
   /** Every token in effect as plain CSS for design tools, with contrast data. */
-  exportTokens(scope = ':root'): string {
-    return this.#theme.exportTokens(scope);
+  async exportTokens(scope = ':root'): Promise<string> {
+    const theming = await loadFeature<typeof Theming>(this, 'theming');
+    return theming?.exportTokens(
+      this.#theme.scheme,
+      this.#theme.appliedTokens,
+      scope,
+    ) ?? '';
   }
 
   /** Repositions an open tooltip, including when observation is disabled. */

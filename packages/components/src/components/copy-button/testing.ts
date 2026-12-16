@@ -2,7 +2,11 @@ import {
   applyCopyButtonBinding,
   type WarCopyButtonBinding,
 } from './framework.js';
-import type { WarCopyButton, WarCopyResult, WarCopyState } from './war-copy-button.js';
+import type {
+  WarCopyButton,
+  WarCopyResult,
+  WarCopyState,
+} from './war-copy-button.js';
 
 export interface WarCopyButtonTestState {
   value: string;

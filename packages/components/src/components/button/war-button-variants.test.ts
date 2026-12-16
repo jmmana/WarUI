@@ -13,6 +13,7 @@ import {
   type WarButtonVisualVariant,
 } from './exports.js';
 import { rgbToHex } from './button-colors.js';
+import './full.js';
 
 function cssText(group: CSSResultGroup): string {
   if (Array.isArray(group))

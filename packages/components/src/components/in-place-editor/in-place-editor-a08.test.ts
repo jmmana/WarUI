@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import '../../features/runtime-theme.js';
 import { WarInPlaceEditor } from './war-in-place-editor.js';
 import {
   Editor,

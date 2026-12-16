@@ -41,6 +41,7 @@ import {
   type CascadingMessages,
 } from './cascading-messages.js';
 import { cascadingStyles } from './cascading-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** `TemplateResult`, named so the generated wrappers can import it. */
 export type WarCascadingSelectTemplateResult = TemplateResult;
@@ -106,6 +107,12 @@ export class WarCascadingSelect extends WarElement {
     delegatesFocus: false,
   };
   static override styles = [WarElement.styles, ...cascadingStyles];
+  static override features = defineFeatures({
+    variant: {
+      props: { variant: 'outlined' },
+      load: () => import('./features/variant.js'),
+    },
+  });
   static override properties: PropertyDeclarations = {
     options: { attribute: false },
     fieldNames: { attribute: false },

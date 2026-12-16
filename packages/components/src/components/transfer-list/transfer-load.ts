@@ -1,23 +1,5 @@
 /** Rows to mount for a fixed row height. */
-export function transferWindow(
-  count: number,
-  rowHeight: number,
-  overscan: number,
-  scrollTop: number,
-  viewport: number,
-): { start: number; end: number; before: number; after: number } {
-  const start = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
-  const end = Math.min(
-    count,
-    Math.ceil((scrollTop + viewport) / rowHeight) + overscan,
-  );
-  return {
-    start,
-    end,
-    before: start * rowHeight,
-    after: Math.max(0, count - end) * rowHeight,
-  };
-}
+export { fixedRowWindow as transferWindow } from '../../base/row-window.js';
 
 /** Rows to mount when heights vary: measured where known, estimated elsewhere. */
 export function transferDynamicWindow(

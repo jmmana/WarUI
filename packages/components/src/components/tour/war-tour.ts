@@ -7,7 +7,7 @@ import {
 } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { defaultTrueConverter } from '../slider/slider-model.js';
+import { defaultTrueConverter } from '../../base/converters.js';
 import {
   fillVariables,
   holePath,
@@ -28,6 +28,11 @@ import {
   type WarTourToken,
 } from './tour-model.js';
 import { tourStyles } from './tour-styles.js';
+import { en as tourMessages } from '@warlockcode/warui-core/i18n/messages/tour';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('tour', 'en', tourMessages);
 
 export type WarTourCause =
   | 'api'
@@ -148,6 +153,22 @@ const emptyMemory = (): Memory => ({
 export class WarTour extends WarKitElement {
   static readonly suffix = 'tour';
 
+  /** Loaded when a panel is configured; `tour/full` loads it up front. */
+  static override features = defineFeatures({
+    panels: {
+      props: {
+        launcher: false,
+        checklist: null,
+        celebrate: false,
+        announcements: null,
+        discovery: null,
+        remind: false,
+        paths: null,
+        feedback: '',
+      },
+      load: () => import('./features/panels.js'),
+    },
+  });
   static override styles = [WarKitElement.styles as never, tourStyles];
 
   static override properties = {
@@ -1806,196 +1827,7 @@ export class WarTour extends WarKitElement {
   }
 
   private renderPanels(): unknown {
-    const tasks = this.tasks;
-    const done = tasks.filter((task) => task.done).length;
-    const tours = Object.entries({ ...this.tours, ...this.registry }).filter(
-      ([, definition]) =>
-        (!definition.page || definition.page === this.page) &&
-        !this.allowed(definition.audience),
-    );
-    const click = (text: unknown, run: () => unknown) =>
-      html`<button
-        type="button"
-        @click=${() => {
-          run();
-          this.requestUpdate();
-        }}
-      >
-        ${text}
-      </button>`;
-    return html`${
-      tasks.length
-        ? html`<div class="panel" part="checklist">
-            <progress max=${tasks.length} value=${done}></progress>
-            <span
-              >${this.text('tourTasks', { done, count: tasks.length })}</span
-            >
-            <ul>
-              ${tasks.map(
-                (task) =>
-                  html`<li>
-                    <span aria-hidden="true">${task.done ? '✓' : '○'}</span>
-                    ${
-                      task.tour
-                        ? click(task.label, () =>
-                            this.start(task.tour, 'button'),
-                          )
-                        : task.href && safeHref(task.href)
-                          ? html`<a href=${task.href}>${task.label}</a>`
-                          : task.label
-                    }
-                    ${
-                      task.done
-                        ? html`<small>${this.text('tourDone')}</small>`
-                        : nothing
-                    }
-                  </li>`,
-              )}
-            </ul>
-          </div>`
-        : nothing
-    }
-    ${
-      this.paths && !this.opened
-        ? html`<div
-            class="row"
-            role="group"
-            aria-label=${this.text('tourChoosePath')}
-          >
-            <span>${this.text('tourChoosePath')}</span>
-            ${this.paths.map((path) =>
-              click(path.label, () => this.choosePath(path.id)),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      this.launcher || this.announcements
-        ? html`<div class="row">
-            ${
-              this.launcher
-                ? click(
-                    this.text('tourHelp'),
-                    () =>
-                      (this.panel =
-                        this.panel === 'launcher' ? null : 'launcher'),
-                  )
-                : nothing
-            }
-            ${
-              this.announcements
-                ? click(
-                    html`${this.text('tourNews')}
-                    ${
-                      this.unread
-                        ? html`<span class="badge"
-                            >${this.format(this.unread)}</span
-                          >`
-                        : nothing
-                    }`,
-                    () => {
-                      this.panel = this.panel === 'news' ? null : 'news';
-                      this.saved.read = this.announcements!.map(
-                        (entry) => entry.id,
-                      );
-                      this.save();
-                    },
-                  )
-                : nothing
-            }
-          </div>`
-        : nothing
-    }
-    ${
-      this.panel === 'launcher'
-        ? html`<ul class="panel">
-            ${tours.map(
-              ([name, definition]) =>
-                html`<li>
-                  ${click(definition.title ?? name, () =>
-                    this.start(name, 'button'),
-                  )}
-                  ${
-                    this.isCompleted(name)
-                      ? html`<small>✓ ${this.text('tourDone')}</small>`
-                      : nothing
-                  }
-                </li>`,
-            )}
-          </ul>`
-        : nothing
-    }
-    ${
-      this.panel === 'news'
-        ? html`<ul class="panel">
-            ${(this.announcements ?? []).map(
-              (entry) =>
-                html`<li>
-                  <strong>${entry.title}</strong>
-                  ${
-                    entry.date
-                      ? html`<small
-                          >${this.format(new Date(entry.date))}</small
-                        >`
-                      : nothing
-                  }
-                  <p>${entry.text}</p>
-                  ${
-                    entry.tour
-                      ? click(this.text('tourTry'), () =>
-                          this.start(entry.tour, 'button'),
-                        )
-                      : nothing
-                  }
-                </li>`,
-            )}
-          </ul>`
-        : nothing
-    }
-    ${
-      this.prompt
-        ? html`<div class="banner row" role="status">
-            <span
-              >${
-                this.prompt === 'remind'
-                  ? this.text('tourRemind')
-                  : this.discovery!.title
-              }</span
-            >
-            ${
-              this.prompt === 'remind'
-                ? click(this.text('tourResume'), () => this.resume())
-                : this.discovery!.tour
-                  ? click(this.text('tourTry'), () =>
-                      this.start(this.discovery!.tour, 'button'),
-                    )
-                  : nothing
-            }
-            ${click(this.text('tourSnooze'), () => this.dismissPrompt(false))}
-            ${click(this.text('tourStopReminding'), () =>
-              this.dismissPrompt(true),
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      this.celebration
-        ? html`<div class="celebrate" role="status">★ ${this.celebration}</div>`
-        : nothing
-    }
-    ${
-      this.asking
-        ? html`<div class="row" role="group" aria-label=${this.feedback}>
-            <span>${this.feedback}</span>
-            ${['yes', 'no'].map((answer) =>
-              click(this.text(answer === 'yes' ? 'tourYes' : 'tourNo'), () => {
-                this.asking = false;
-                this.send('feedback', { tour: this.tour, answer });
-              }),
-            )}
-          </div>`
-        : nothing
-    }`;
+    return this.renderFeature('panels');
   }
 
   protected override render() {

@@ -16,6 +16,10 @@ import {
   type WarResizableBoxSizeOptions,
 } from './resizable-box-model.js';
 import { resizableBoxStyles } from './resizable-box-styles.js';
+import { en as resizableBoxMessages } from '@warlockcode/warui-core/i18n/messages/resizable-box';
+import { registerMessages } from '../../base/messages.js';
+
+registerMessages('resizable-box', 'en', resizableBoxMessages);
 
 export interface WarResizableBoxSize {
   width: number;

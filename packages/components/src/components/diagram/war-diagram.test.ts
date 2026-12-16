@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createDiagramModel, createErTableNode } from '@warlockcode/warui-core';
+import { createDiagramModel } from '@warlockcode/warui-core/diagram/model';
+import { createErTableNode } from '@warlockcode/warui-core/diagram/er';
 import { WarDiagram } from './war-diagram.js';
 
 async function mount(): Promise<WarDiagram> {

@@ -47,7 +47,8 @@ export function FormAssociatedMixin<Base extends WarElementConstructor>(
   {
     static readonly formAssociated = true;
 
-    readonly internals = this.attachInternals();
+    // Optional call: DOM test environments without ElementInternals can still construct the class.
+    readonly internals = this.attachInternals?.();
 
     static properties = {
       defaultValue: { attribute: 'value' },

@@ -716,8 +716,9 @@ const demos: Record<string, ChartDemo> = {
     setup: ({ element, button, panel }) => {
       button(
         'Preview SVG size',
-        () =>
-          (panel('SVG').textContent = `${element.toSVG().length} characters`),
+        async () =>
+          (panel('SVG').textContent =
+            `${(await element.toSVG()).length} characters`),
       );
       button('Download SVG', () => element.download('svg'));
     },
@@ -739,12 +740,15 @@ const demos: Record<string, ChartDemo> = {
       const out = panel('Data');
       button(
         'JSON',
-        () =>
-          (out.textContent = element.exportData('json').slice(0, 300) + '…'),
+        async () =>
+          (out.textContent =
+            (await element.exportData('json')).slice(0, 300) + '…'),
       );
       button(
         'CSV',
-        () => (out.textContent = element.exportData('csv').slice(0, 300) + '…'),
+        async () =>
+          (out.textContent =
+            (await element.exportData('csv')).slice(0, 300) + '…'),
       );
     },
   },
@@ -1118,8 +1122,8 @@ const demos: Record<string, ChartDemo> = {
       'The cloud keeps its look in the exported SVG and PNG, which come out as a file or as data.',
     setup: ({ element, button, panel }) => {
       const out = panel('Export');
-      button('exportSvg()', () => {
-        const svg = element.exportSvg();
+      button('exportSvg()', async () => {
+        const svg = await element.exportSvg();
         out.textContent = `${svg.length} characters, starts with ${svg.slice(0, 40)}`;
       });
       button(

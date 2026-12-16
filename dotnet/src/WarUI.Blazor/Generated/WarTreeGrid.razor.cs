@@ -31,6 +31,13 @@ public partial class WarTreeGrid : IAsyncDisposable
     [Parameter] public JsonElement? FilterModel { get; set; }
     [Parameter] public JsonElement? TotalRootCount { get; set; }
     [Parameter] public JsonElement? Opt { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? ToolbarRender { get; set; }
+    [Parameter] public JsonElement? StatusBar { get; set; }
+    [Parameter] public bool? RendererRecycling { get; set; }
+    [Parameter] public double? RendererPoolSize { get; set; }
+    [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public JsonElement? ImportOptions { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataBound { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRowExpand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRowCollapse { get; set; }
@@ -55,6 +62,8 @@ public partial class WarTreeGrid : IAsyncDisposable
         ["label"] = Label,
         ["empty-text"] = EmptyText,
         ["no-items-text"] = NoItemsText,
+        ["renderer-recycling"] = RendererRecycling,
+        ["renderer-pool-size"] = RendererPoolSize,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -100,6 +109,13 @@ public partial class WarTreeGrid : IAsyncDisposable
             ["filterModel"] = FilterModel,
             ["totalRootCount"] = TotalRootCount,
             ["opt"] = Opt,
+            ["toolbar"] = Toolbar,
+            ["toolbarRender"] = ToolbarRender,
+            ["statusBar"] = StatusBar,
+            ["rendererRecycling"] = RendererRecycling,
+            ["rendererPoolSize"] = RendererPoolSize,
+            ["exportOptions"] = ExportOptions,
+            ["importOptions"] = ImportOptions,
         });
     }
 

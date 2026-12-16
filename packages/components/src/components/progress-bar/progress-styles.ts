@@ -226,63 +226,11 @@ export const progressBarStyles = css`
     block-size: var(--war-progress-bar-track-size, 3px);
     border-radius: 0;
   }
-  .cells {
-    display: flex;
-    gap: var(--war-space-xs);
-    background: none;
-  }
-  .cell {
-    flex: 1;
-    min-inline-size: 0;
-    background: var(--war-progress-bar-track, var(--war-color-border-subtle));
-    border-radius: var(--war-radius-sm);
-  }
-  .cell[data-filled] {
-    background: var(--war-progress-bar-fill, var(--war-color-primary));
-  }
-  .steps {
-    display: flex;
-    gap: var(--war-space-xs);
-    margin: var(--war-space-xs) 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: var(--war-font-size-sm);
-  }
-  .steps li {
-    flex: 1;
-    min-inline-size: 0;
-  }
-  .steps [aria-current] {
-    font-weight: var(--war-font-weight-semibold);
-  }
-  svg {
-    display: block;
-    inline-size: var(--war-progress-bar-circle-size, 6rem);
-    max-inline-size: 100%;
-    fill: none;
-    stroke-linecap: round;
-  }
-  .arc-track {
-    stroke: var(--war-progress-bar-track, var(--war-color-border-subtle));
-  }
-  .arc {
-    stroke: var(--war-progress-bar-fill, var(--war-color-primary));
-    transition: stroke-dasharray var(--war-progress-bar-duration, 180ms);
-  }
-  svg[data-indeterminate] {
-    animation: spin 1.4s linear infinite;
-  }
   .legend {
     margin: var(--war-space-xs) 0 0;
     padding: 0;
     list-style: none;
     font-size: var(--war-font-size-sm);
-  }
-  .swatch {
-    display: inline-block;
-    inline-size: 0.75em;
-    block-size: 0.75em;
-    margin-inline-end: var(--war-space-xs);
   }
   button {
     min-block-size: 44px;
@@ -353,32 +301,22 @@ export const progressBarStyles = css`
       transform: translateX(100%);
     }
   }
-  @keyframes spin {
-    to {
-      rotate: 1turn;
-    }
-  }
   @keyframes celebrate {
     50% {
       scale: 1.02 1.6;
     }
   }
   @media (forced-colors: active) {
-    .track,
-    .cell {
+    .track {
       border: 1px solid CanvasText;
     }
     .fill,
     .part,
-    .cell[data-filled],
     .marker,
     .target,
     .limit {
       background: Highlight;
       forced-color-adjust: none;
-    }
-    .arc {
-      stroke: Highlight;
     }
   }
   @media (prefers-reduced-motion: reduce) {

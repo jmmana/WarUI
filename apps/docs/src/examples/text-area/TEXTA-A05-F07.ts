@@ -38,8 +38,8 @@ export default textAreaExample(
       const bar = actions(doc, [
         {
           label: 'Simulate remote edit',
-          onClick: () => {
-            el.applyRemoteChange?.({
+          onClick: async () => {
+            await el.applyRemoteChange?.({
               start: 0,
               end: 0,
               text: '[Live] ',

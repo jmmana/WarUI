@@ -22,8 +22,8 @@ export default warPopoverExample(
         value: '12',
         'aria-label': 'Radius',
       }) as HTMLInputElement;
-      const report = () => {
-        const r = pop.brandReport;
+      const report = async () => {
+        const r = await pop.getBrandReport();
         log(
           r?.error
             ? `Invalid brand: ${r.error}`
@@ -39,13 +39,13 @@ export default warPopoverExample(
           color: colour.value,
           radius: `${radius.value}px`,
         });
-        report();
+        void report();
       };
       colour.addEventListener('input', apply);
       radius.addEventListener('input', apply);
       stage.append(colour, radius);
-      report();
+      void report();
     },
-    code: "pop.brand = JSON.stringify({ color: '#1e3a8a', radius: '12px' });\\nconsole.log(pop.brandReport.contrast);\\nconsole.log(pop.brandTokensCss); // plain tokens to paste",
+    code: "pop.brand = JSON.stringify({ color: '#1e3a8a', radius: '12px' });\\nconsole.log((await pop.getBrandReport()).contrast);\\nconsole.log(await pop.getBrandTokensCss()); // plain tokens to paste",
   },
 );

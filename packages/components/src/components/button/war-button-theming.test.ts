@@ -5,7 +5,7 @@ import {
   getButtonState,
   waitForButtonIdle,
 } from './button-testing.js';
-import { WarButton } from './war-button.js';
+import { WarButton } from './full.js';
 
 async function make(props: Partial<WarButton> = {}): Promise<WarButton> {
   const button = Object.assign(new WarButton(), props);

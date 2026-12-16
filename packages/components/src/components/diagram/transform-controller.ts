@@ -1,10 +1,26 @@
 import { css, svg, type TemplateResult } from 'lit';
 import { DiagramPortController, type DiagramPortOptions } from './port-controller.js';
 import {
-  alignmentGuides, angleToPoint, handleHitSize, handleLabel, handlePoint, lassoSelect, marqueeSelect,
-  normalizeRect, RESIZE_HANDLES, resizeRect, simplifyLasso, snapAngle, transformGroup, unionRect,
-  type AlignGuide, type DiagramNode, type ResizeHandle, type TPoint, type TRect,
-} from '@warlockcode/warui-core';
+  alignmentGuides,
+  angleToPoint,
+  handleHitSize,
+  handleLabel,
+  handlePoint,
+  lassoSelect,
+  marqueeSelect,
+  normalizeRect,
+  RESIZE_HANDLES,
+  resizeRect,
+  simplifyLasso,
+  snapAngle,
+  transformGroup,
+  unionRect,
+  type AlignGuide,
+  type ResizeHandle,
+  type TPoint,
+  type TRect,
+} from '@warlockcode/warui-core/diagram/transform';
+import { type DiagramNode } from '@warlockcode/warui-core/diagram/model';
 
 /** Options of direct manipulation; all off by default. */
 export interface DiagramTransformOptions {

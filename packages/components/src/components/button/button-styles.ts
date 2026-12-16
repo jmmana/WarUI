@@ -100,10 +100,19 @@ export const buttonStyles: CSSResult = css`
     line-height: inherit;
     text-decoration: none;
     cursor: pointer;
-    /* Compositor-only: transform and opacity (colour changes are instant). */
     transition:
-      transform var(--war-button-transition-duration, var(--war-duration-fast, 120ms)) var(--war-button-transition-easing, var(--war-easing-standard, ease-in-out)),
-      opacity var(--war-button-transition-duration, var(--war-duration-fast, 120ms)) var(--war-button-transition-easing, var(--war-easing-standard, ease-in-out));
+      transform
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      opacity
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        );
   }
 
   [part='base']::before {
@@ -134,7 +143,6 @@ export const buttonStyles: CSSResult = css`
     display: contents;
   }
 
-  /* An icon that is still loading keeps its final size, so nothing shifts. */
   [part='icon'][data-icon-pending] {
     inline-size: var(
       --war-button-icon-size,
@@ -244,7 +252,6 @@ export const buttonStyles: CSSResult = css`
     min-inline-size: var(--war-button-min-width, 0px);
   }
 
-  /* Size scale (xs..xl) */
   [part='base'][data-size='xs'] {
     --_btn-size-height: 1.75rem;
     --_btn-size-padding-inline: 0.5rem;
@@ -285,7 +292,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-size-gap: 0.625rem;
   }
 
-  /* Density modes */
   [part='base'][data-density='compact'] {
     --_btn-density-height-delta: -0.25rem;
     --_btn-density-gap-delta: -0.125rem;
@@ -338,7 +344,6 @@ export const buttonStyles: CSSResult = css`
     block-size: auto;
   }
 
-  /* Shapes */
   [part='base'][data-shape='square'] {
     border-radius: 0;
   }
@@ -393,7 +398,6 @@ export const buttonStyles: CSSResult = css`
     clip-path: inset(50%);
   }
 
-  /* Overflow & text/icon alignment */
   [part='base'][data-overflow='ellipsis'] [part='label'] {
     min-inline-size: 0;
     overflow: hidden;
@@ -445,7 +449,6 @@ export const buttonStyles: CSSResult = css`
     text-align: end;
   }
 
-  /* Logical content alignment */
   [part='base'][data-content-align='start'] {
     justify-content: flex-start;
   }
@@ -472,7 +475,6 @@ export const buttonStyles: CSSResult = css`
     flex-shrink: 0;
   }
 
-  /* RTL directional icon mirroring */
   :host(:dir(rtl))
     [part='base'][data-mirror-rtl]
     [part='intent-icon'][data-directional],
@@ -495,7 +497,6 @@ export const buttonStyles: CSSResult = css`
     transform: scaleX(-1);
   }
 
-  /* Invisible touch target extension */
   [part='base'][data-hit-area='always']::after {
     content: '';
     position: absolute;
@@ -537,32 +538,6 @@ export const buttonStyles: CSSResult = css`
     pointer-events: auto;
   }
 
-  /* Truncation tooltip */
-  [part='tooltip'] {
-    position: absolute;
-    inset-block-end: calc(100% + var(--war-space-xs));
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-    z-index: var(--war-z-tooltip, 300);
-    max-inline-size: min(20rem, 80vw);
-    padding-block: var(--war-space-2xs);
-    padding-inline: var(--war-space-sm);
-    border-radius: var(--war-radius-sm);
-    background-color: var(--war-color-on-surface);
-    color: var(--war-color-surface);
-    font-size: var(--war-font-size-xs);
-    font-weight: var(--war-font-weight-normal);
-    line-height: var(--war-line-height-normal);
-    white-space: normal;
-    pointer-events: none;
-    box-shadow: var(--war-elevation-sm);
-  }
-
-  [part='tooltip'][hidden] {
-    display: none;
-  }
-
-  /* Intent token sets */
   [part='base'][data-intent='primary'] {
     --_btn-color: var(--war-color-primary);
     --_btn-on: var(--war-color-on-primary);
@@ -622,7 +597,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-soft-fg: var(--war-color-on-info-container);
   }
 
-  /* Custom / registered intent values are supplied via inline --_btn-* custom props */
   [part='base'][data-custom-intent] {
     --_btn-color: var(--_custom-base, var(--war-color-neutral));
     --_btn-on: var(--_custom-on, var(--war-color-on-neutral));
@@ -634,7 +608,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-custom-border: var(--_custom-border, var(--_btn-color));
   }
 
-  /* Variant mapping (orthogonal to intent) */
   [part='base'][data-variant='solid'] {
     --_btn-bg: var(--_btn-color);
     --_btn-fg: var(--_btn-on);
@@ -785,7 +758,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-shadow: var(--war-button-shadow-2);
   }
 
-  /* Dark-mode elevated surface tint so elevation separates from dark page surface */
   :host([data-war-theme='dark'])
     [part='base'][data-variant='elevated']:not([data-elevation='0']),
   :host([data-resolved-scheme='dark'])
@@ -830,7 +802,6 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  /* Gradient variant */
   [part='base'][data-variant='gradient'] {
     --_grad-from: var(
       --war-button-gradient-from,
@@ -867,7 +838,6 @@ export const buttonStyles: CSSResult = css`
     filter: brightness(0.94);
   }
 
-  /* Interaction state layers (hover & active) */
   @media (hover: hover) {
     [part='base']:hover:not([aria-disabled='true'])::before {
       opacity: var(--war-button-hover-opacity, 0.08);
@@ -885,7 +855,6 @@ export const buttonStyles: CSSResult = css`
     opacity: var(--war-button-active-opacity, 0.14);
   }
 
-  /* Inverse / on-dark surface rendering */
   [part='base'][data-inverse] {
     --war-button-focus-ring-color: var(--war-color-surface);
     --_inv-tint: color-mix(
@@ -947,70 +916,6 @@ export const buttonStyles: CSSResult = css`
     --_btn-fg: var(--war-color-surface);
   }
 
-  /* Dashed add-action modifier (outlined & ghost) */
-  [part='base'][data-dashed] {
-    border-style: dashed;
-    --_btn-fg: color-mix(
-      in srgb,
-      var(--_btn-color) 75%,
-      var(--war-color-on-surface)
-    );
-    --_btn-border: var(--war-color-border);
-  }
-
-  [part='base'][data-dashed][data-inverse] {
-    --_btn-fg: color-mix(in srgb, var(--war-color-surface) 85%, transparent);
-    --_btn-border: color-mix(
-      in srgb,
-      var(--war-color-surface) 65%,
-      transparent
-    );
-  }
-
-  [part='base'][data-dashed]:hover:not([aria-disabled='true']),
-  [part='base'][data-dashed][data-forced-state='hover'] {
-    --_btn-fg: var(--_btn-color);
-    --_btn-border: var(--_btn-color);
-  }
-
-  [part='base'][data-dashed][data-inverse]:hover:not([aria-disabled='true']),
-  [part='base'][data-dashed][data-inverse][data-forced-state='hover'] {
-    --_btn-fg: var(--war-color-surface);
-    --_btn-border: var(--war-color-surface);
-  }
-
-  /* Call-to-action (CTA) modifier & subtle finite attention effect */
-  [part='base'][data-cta] {
-    min-block-size: max(
-      24px,
-      var(
-        --war-button-cta-min-height,
-        calc(var(--war-control-block-size) + var(--war-space-sm))
-      )
-    );
-    padding-inline: var(
-      --war-button-cta-padding-inline,
-      calc(var(--war-control-padding-inline) + var(--war-space-sm))
-    );
-    font-size: var(--war-button-cta-font-size, var(--war-font-size-lg));
-    font-weight: var(--war-button-cta-font-weight, 700);
-    letter-spacing: 0.01em;
-  }
-
-  [part='base'][data-attention] {
-    animation: war-button-attention 1.2s ease-in-out 2;
-  }
-
-  @keyframes war-button-attention {
-    0%,
-    100% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.03);
-    }
-  }
-
   :host([motion='reduce']) *,
   :host([motion='reduce']) *::before,
   :host([motion='reduce']) *::after {
@@ -1029,37 +934,6 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  :host([data-reduced-motion]) [part='base'][data-attention] {
-    animation: none;
-  }
-
-  /* Pressed / selected toggle visuals with non-color indicator */
-  [part='base'][aria-pressed='true'] {
-    box-shadow:
-      inset 0 0 0 2px var(--war-button-pressed-indicator, currentColor),
-      var(--war-button-shadow, var(--_btn-shadow, none));
-  }
-
-  [part='base'][aria-pressed='true'][data-variant='ghost'],
-  [part='base'][aria-pressed='true'][data-variant='outlined'] {
-    --_btn-bg: var(--war-button-pressed-background, var(--_btn-soft-bg));
-    --_btn-fg: var(--war-button-pressed-foreground, var(--_btn-soft-fg));
-    --_btn-border: var(--war-button-pressed-border, var(--_btn-color));
-  }
-
-  [part='base'][aria-pressed='true'][data-variant='tonal'] {
-    --_btn-bg: var(--war-button-pressed-background, var(--_btn-color));
-    --_btn-fg: var(--war-button-pressed-foreground, var(--_btn-on));
-  }
-
-  [part='base'][aria-pressed='true'][data-variant='solid'],
-  [part='base'][aria-pressed='true'][data-variant='gradient'] {
-    box-shadow:
-      0 0 0 2px var(--war-color-surface),
-      0 0 0 4px var(--war-button-pressed-border, var(--_btn-color));
-  }
-
-  /* Disabled & busy states */
   [part='base'][aria-disabled='true']:not([aria-busy='true']) {
     background-color: var(--war-color-disabled);
     background-image: none;
@@ -1122,14 +996,12 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  /* High-contrast theme overrides */
   :host([data-war-theme='high-contrast']) [part='base'] {
     --war-button-border-width: 2px;
     box-shadow: none;
     background-image: none;
   }
 
-  /* Windows forced-colors / high-contrast mode + preview attribute */
   @media (forced-colors: active) {
     [part='base'] {
       forced-color-adjust: auto;
@@ -1169,56 +1041,7 @@ export const buttonStyles: CSSResult = css`
     }
   }
 
-  :host([forced-colors]) [part='base'] {
-    background-color: ButtonFace;
-    background-image: none;
-    color: ButtonText;
-    border: var(--war-button-border-width, 1px) solid ButtonText;
-    box-shadow: none;
-  }
-
-  :host([forced-colors]) [part='base'][data-dashed] {
-    border-style: dashed;
-  }
-
-  :host([forced-colors]) [part='base'][data-variant='link'] {
-    background-color: transparent;
-    border-color: transparent;
-    color: LinkText;
-  }
-
-  :host([forced-colors]) [part='base'][aria-pressed='true'] {
-    background-color: Highlight;
-    color: HighlightText;
-    border-color: Highlight;
-  }
-
-  :host([forced-colors])
-    [part='base'][aria-disabled='true']:not([aria-busy='true']) {
-    background-color: ButtonFace;
-    color: GrayText;
-    border-color: GrayText;
-  }
-
-  :host([forced-colors]) [part='base']:focus-visible,
-  :host([forced-colors]) [part='base'][data-forced-state='focus'] {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
-  }
-
   [part='base']:active:not([aria-disabled='true']) {
     transform: scale(var(--war-button-press-scale, 1));
-  }
-
-  :host([unstyled]) [part] {
-    all: revert;
-  }
-
-  :host([unstyled]) [part='base']:focus-visible {
-    outline: var(--war-focus-ring-width, 2px) solid currentcolor;
-  }
-
-  :host([unstyled]:not([keep-focus-ring])) [part='base']:focus-visible {
-    outline: revert;
   }
 `;

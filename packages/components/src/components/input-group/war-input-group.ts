@@ -4,7 +4,6 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   countries,
-  defaultRules,
   formatColor,
   formatPhone,
   parseColor,
@@ -22,6 +21,12 @@ import {
   type WarInputGroupValues,
 } from './input-group-model.js';
 import { inputGroupStyles } from './input-group-styles.js';
+import { en as inputGroupEnglish } from '@warlockcode/warui-core/i18n/messages/input-group';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { logEvent } from '../../base/event-log.js';
+
+registerMessages('input-group', 'en', inputGroupEnglish);
 
 export type WarInputGroupStatus =
   'none' | 'error' | 'warning' | 'success' | 'info';
@@ -91,6 +96,14 @@ const baseTag = ['war', 'input', 'group'].join('-');
  */
 export class WarInputGroup extends WarElement {
   static formAssociated = true;
+
+  /** Loaded when `pattern` is set; `full` loads all. */
+  static override features = defineFeatures({
+    extra: {
+      props: { pattern: '' },
+      load: () => import('./features/extra.js'),
+    },
+  });
 
   static override properties = {
     label: {},
@@ -1015,12 +1028,7 @@ export class WarInputGroup extends WarElement {
   // ---- editing -------------------------------------------------------------
 
   private fire(name: string, detail: unknown, cancelable = false): boolean {
-    this.eventLog.push({
-      type: `war-${name}`,
-      detail,
-      at: this.clock ? this.clock() : Date.now(),
-    });
-    if (this.eventLog.length > 50) this.eventLog.shift();
+    logEvent(this.eventLog, name, detail, this.clock ? this.clock() : Date.now());
     return this.emit(name, detail, { cancelable });
   }
 
@@ -1835,82 +1843,7 @@ export class WarInputGroup extends WarElement {
   }
 
   private renderExtra(): unknown {
-    const values = this.values;
-    if (this.pattern === 'password') {
-      const rules = this.rules ?? defaultRules;
-      const value = values.password ?? '';
-      const passed = rules.filter((rule) => rule.test(value));
-      return html`<meter
-          min="0"
-          max=${rules.length}
-          low=${rules.length / 2}
-          optimum=${rules.length}
-          value=${passed.length}
-          aria-label=${this.text('inputGroupStrength', {
-            score: passed.length,
-            max: rules.length,
-          })}
-        ></meter>
-        <ul>
-          ${rules.map(
-            (rule) =>
-              html`<li data-rule=${rule.id}>
-                ${passed.includes(rule) ? '✓' : '✗'} ${rule.label}
-              </li>`,
-          )}
-        </ul>`;
-    }
-    if (this.pattern === 'search' && this.filters)
-      return html`<div part="chips">
-        ${this.filters.map(
-          (filter) =>
-            html`<button
-              type="button"
-              part="chip"
-              data-filter=${filter}
-              aria-pressed=${this.activeFilters.includes(filter)}
-              @click=${() => {
-                this.activeFilters = this.activeFilters.includes(filter)
-                  ? this.activeFilters.filter((f) => f !== filter)
-                  : [...this.activeFilters, filter];
-                this.fire('change', this.detail('query', 'user'));
-              }}
-            >
-              ${filter}
-            </button>`,
-        )}
-      </div>`;
-    if (this.pattern === 'tags')
-      return html`<div part="chips">
-        ${this.tags.map(
-          (tag, i) =>
-            html`<button
-              type="button"
-              part="chip"
-              aria-label=${this.text('inputGroupRemove', { name: tag })}
-              ?disabled=${this.disabled || this.readOnly}
-              @click=${() => this.removeTag(i)}
-            >
-              ${tag} ✕
-            </button>`,
-        )}
-        ${
-          this.tags.length
-            ? nothing
-            : html`<slot name="empty"
-                >${this.emptyContent || this.text('inputGroupEmpty')}</slot
-              >`
-        }
-      </div>`;
-    if (this.pattern === 'currency' && values.amount)
-      return html`<output>${this.formatted(Number(values.amount))}</output>`;
-    if (this.pattern === 'date' && values.picker)
-      return html`<output
-        >${this.formatted(new Date(`${values.picker}T12:00:00Z`))}</output
-      >`;
-    if (this.unit && values.value)
-      return html`<output>${this.formatted(Number(values.value))}</output>`;
-    return nothing;
+    return this.renderFeature('extra');
   }
 
   override render(): TemplateResult {

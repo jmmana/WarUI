@@ -28,6 +28,11 @@ import {
   totalOf,
   wholeOr,
 } from './paging.js';
+import { en as dataPagerEnglish } from '@warlockcode/warui-core/i18n/messages/data-pager';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('data-pager', 'en', dataPagerEnglish);
 
 export type WarPageReason =
   'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
@@ -242,6 +247,14 @@ const sizesConverter = {
  * @cssprop --war-data-pager-font-scale - Text size multiplier.
  */
 export class WarDataPager extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    jumper: {
+      props: { jumper: false },
+      load: () => import('./features/jumper.js'),
+    },
+  });
+
   static override properties = {
     page: { type: Number, reflect: true },
     pageSize: { type: Number, attribute: 'page-size', reflect: true },
@@ -1611,43 +1624,7 @@ export class WarDataPager extends WarElement {
   }
 
   private renderJumper(state: WarPagerState) {
-    const max = (state.pageCount ?? 1) - 1 + state.pageBase;
-    return html`<span part="jumper" class="group"
-      ><label
-        >${this.text('pagerJumpLabel')}
-        <input
-          type="number"
-          part="jump-input"
-          min=${state.pageBase}
-          max=${max}
-          aria-invalid=${this.jumpInvalid ? 'true' : 'false'}
-          @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Enter') this.jump(e.target as HTMLInputElement);
-          }}
-        /> </label
-      ><button
-        type="button"
-        part="jump-go"
-        @click=${(e: Event) =>
-          this.jump(
-            (e.target as HTMLElement)
-              .closest('[part~="jumper"]')!
-              .querySelector('input')!,
-          )}
-      >
-        ${this.text('pagerJumpGo')}
-      </button>
-      ${
-        this.jumpInvalid
-          ? html`<span part="jump-error" role="alert"
-              >${this.text('pagerJumpInvalid', {
-                min: state.pageBase,
-                max,
-              })}</span
-            >`
-          : ''
-      }</span
-    >`;
+    return this.renderFeature('jumper', state);
   }
 
   private updatedText(): string {

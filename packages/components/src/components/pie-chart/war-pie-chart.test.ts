@@ -47,7 +47,7 @@ describe('war-pie-chart', () => {
       'B: 30, 30%',
       'C: 20, 20%',
     ]);
-    expect(chart.toCSV()).toContain('A,50,50');
+    expect(await chart.toCSV()).toContain('A,50,50');
   });
 
   it('recomputes shares when a slice is hidden', async () => {

@@ -5,12 +5,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { passwordInputStyles } from './styles.js';
-import {
-  renderKeyboard,
-  renderMeter,
-  renderRules,
-  type PasswordView,
-} from './panels.js';
+import type { PasswordView } from './panels.js';
 import {
   generatePassphrase,
   generatePassword,
@@ -31,6 +26,11 @@ import {
   type WarPasswordInputEstimator,
   type WarPasswordInputRule,
 } from './strength.js';
+import { en as passwordInputEnglish } from '@warlockcode/warui-core/i18n/messages/password-input';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('password-input', 'en', passwordInputEnglish);
 
 export interface WarPasswordVisibilityDetail {
   visible: boolean;
@@ -183,6 +183,22 @@ export class WarPasswordInput extends WarElement {
     formDisabled: { state: true },
     lastCharacter: { state: true },
   };
+
+  /** Loaded when one of their properties is set; `password-input/full` loads all. */
+  static override features = defineFeatures({
+    meter: {
+      props: { strengthMeter: false },
+      load: () => import('./features/meter.js'),
+    },
+    rules: {
+      props: { showRules: false, rulesOnFocus: false },
+      load: () => import('./features/rules.js'),
+    },
+    keyboard: {
+      props: { virtualKeyboard: false },
+      load: () => import('./features/keyboard.js'),
+    },
+  });
 
   static override styles = passwordInputStyles;
 
@@ -961,7 +977,7 @@ export class WarPasswordInput extends WarElement {
               <div id="match" part="match" role="status">${mismatch}</div>`
           : nothing
       }
-      ${this.strengthMeter ? renderMeter(this.view(), this.value ? this.score : 0, !!this.value, this.meterStyle) : nothing}
+      ${this.strengthMeter ? this.renderFeature('meter') : nothing}
       ${
         estimate
           ? html`<div part="estimate">
@@ -972,10 +988,10 @@ export class WarPasswordInput extends WarElement {
       ${
         (this.showRules || (this.rulesOnFocus && this.focused)) &&
         this.rules.length
-          ? renderRules(this.view(), this.rules, this.ruleOrder)
+          ? this.renderFeature('rules')
           : nothing
       }
-      ${this.virtualKeyboard && !blocked ? renderKeyboard(this.view(), this.shift, (key) => this.press(key)) : nothing}
+      ${this.virtualKeyboard && !blocked ? this.renderFeature('keyboard') : nothing}
       ${lock ? html`<div part="lockout" role="status">${lock}</div>` : nothing}
       ${
         used && !Number.isNaN(used.getTime())

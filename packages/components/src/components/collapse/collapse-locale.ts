@@ -1,12 +1,11 @@
+import { detectDirection } from '@warlockcode/warui-core/i18n/locale';
 import {
-  detectDirection,
   formatDate,
   formatNumber,
   formatRelativeTime,
-  Messages,
-  normalizeDigits,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/formatters';
+import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { type ControllerHost } from '../../controllers/focus-utils.js';
 

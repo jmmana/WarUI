@@ -157,7 +157,6 @@ export {
   bindWarSliderFormControl,
   bindWarSliderStore,
   createWarSliderHookFormBinding,
-  loadWarSlider,
   type WarSliderFormBinding,
   type WarSliderFormBindingOptions,
   type WarSliderFormControlElement,
@@ -262,3 +261,4 @@ export {
   type WarSliderSeedReplayResult,
   type WarSliderSharedObserverStats,
 } from './slider-reliability.js';
+export { loadWarSlider } from './slider-loader.js';

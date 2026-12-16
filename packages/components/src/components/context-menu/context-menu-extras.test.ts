@@ -95,7 +95,7 @@ describe('war-context-menu extras', () => {
     const { menu } = await make();
     await menu.openAt(10, 10);
     await menu.updateComplete;
-    expect(Array.isArray(menu.contrastReport())).toBe(true);
+    expect(Array.isArray(await menu.contrastReport())).toBe(true);
     expect(
       contrastRow('x', ['rg', 'b(0, 0, 0)'].join(''), ['rg', 'b(255, 255, 255)'].join(''), 4.5)?.pass,
     ).toBe(true);

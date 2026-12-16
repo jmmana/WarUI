@@ -956,9 +956,8 @@ export const hierarchyDemos: Record<string, ChartDemo> = {
       const out = panel('Data');
       button(
         'Show CSV',
-        () =>
-          (out.textContent = element
-            .toCSV()
+        async () =>
+          (out.textContent = (await element.toCSV())
             .split('\n')
             .slice(0, 6)
             .join('\n')),

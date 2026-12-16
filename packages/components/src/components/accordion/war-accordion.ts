@@ -77,6 +77,7 @@ import {
   WarAccordionItem,
   type WarAccordionSlotRenderer,
 } from './war-accordion-item.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarAccordionExpandMode = 'single' | 'multiple';
 export type WarAccordionOverflowPolicy =
@@ -166,6 +167,8 @@ export interface WarAccordionDefaults {
   density: 'compact' | 'comfortable' | 'spacious' | '';
   variant: string;
 }
+type Persist = typeof import('./features/persist.js');
+
 const accordionDefaults: Partial<WarAccordionDefaults> = {};
 export function setWarAccordionDefaults(
   defaults: Partial<WarAccordionDefaults>,
@@ -208,6 +211,14 @@ type UnitOf =
  * @fires war-items-change - A new `items` array was set.
  */
 export class WarAccordion extends WarElement {
+  /** Loaded when one of their properties is set; `accordion/full` loads all. */
+  static override features = defineFeatures({
+    persist: {
+      props: { persistKey: '', persistStorage: 'local' },
+      load: () => import('./features/persist.js'),
+    },
+  });
+
   static override properties = {
     showItemCount: { type: Boolean, attribute: 'show-item-count' },
     sortBy: { attribute: 'sort-by' },
@@ -3116,15 +3127,12 @@ export class WarAccordion extends WarElement {
       }
     }
     if (this.persistence) void this.persistence.save(open);
-    else if (this.persistKey) {
-      try {
-        const store =
-          this.persistStorage === 'session' ? sessionStorage : localStorage;
-        store.setItem(this.#storageKey(), JSON.stringify(open));
-      } catch {
-        // Storage can be unavailable or full.
-      }
-    }
+    else if (this.persistKey)
+      this.feature<Persist>('persist')?.save(
+        this.persistStorage,
+        this.#storageKey(),
+        open,
+      );
   }
 
   #fromHash = (): void => {
@@ -3178,10 +3186,13 @@ export class WarAccordion extends WarElement {
     try {
       if (this.persistence) saved = await this.persistence.load();
       else if (this.persistKey) {
-        const store =
-          this.persistStorage === 'session' ? sessionStorage : localStorage;
-        const raw = store.getItem(this.#storageKey());
-        saved = raw ? (JSON.parse(raw) as string[]) : null;
+        // The persist feature loads with `persistKey`; wait for it.
+        if (!this.feature('persist')) await this.updateComplete;
+        saved =
+          this.feature<Persist>('persist')?.load(
+            this.persistStorage,
+            this.#storageKey(),
+          ) ?? null;
       }
     } catch {
       saved = null;

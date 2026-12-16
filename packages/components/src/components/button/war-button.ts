@@ -21,19 +21,23 @@ import {
   type WarAppearance,
   type WarTone,
 } from '../../base/variants.js';
+import {
+  defineFeatures,
+  featureModule,
+  provideFeature,
+} from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
+import type * as Color from './features/color.js';
 import {
   BUILTIN_BUTTON_INTENTS,
   closestOption,
-  deriveIntentPalette,
-  evaluateGradientContrast,
   getRegisteredIntent,
   intentRegistryChanges,
   parseButtonColor,
   registerIntent,
   type ButtonContrastMode,
   type WarButtonContrastWarning,
-} from './button-colors.js';
+} from './button-colors-base.js';
 import {
   resolveButtonProviderConfig,
   watchButtonConfig,
@@ -234,6 +238,9 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
   return false;
 }
 
+/** Set once the colour feature was requested by a registered intent. */
+let colorRequested = false;
+
 /**
  * Themed native button or link supporting visual variants, semantic intents,
  * custom contrast-safe colors, inverse surfaces, elevation, gradients, toggle states,
@@ -356,6 +363,46 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @cssprop --war-button-label-white-space - White space of the label (for example `nowrap`).
  */
 export class WarButton extends WarElement {
+  /** Loaded when one of their properties is set; `button/full` loads all. */
+  static override features = defineFeatures({
+    color: {
+      props: {
+        customColor: undefined,
+        labelColor: undefined,
+        contrastMode: 'auto',
+        gradientFrom: undefined,
+        gradientTo: undefined,
+        gradientAngle: 135,
+      },
+      load: () => import('./features/color.js'),
+    },
+    dashed: { props: ['dashed'], load: () => import('./features/dashed.js') },
+    cta: {
+      props: ['cta', 'attention'],
+      load: () => import('./features/cta.js'),
+    },
+    pressed: {
+      props: ['pressed'],
+      load: () => import('./features/pressed.js'),
+    },
+    appearance: {
+      props: ['forcedColors', 'unstyled'],
+      load: () => import('./features/appearance.js'),
+    },
+    tooltip: {
+      props: ['truncateTooltip'],
+      load: () => import('./features/tooltip.js'),
+    },
+  });
+
+  /** A registered intent needs the palette although no colour property is set. */
+  private needColor(): void {
+    if (colorRequested || featureModule(this, 'color')) return;
+    colorRequested = true;
+    const feature = WarButton.features.color;
+    void feature.load().then((module) => provideFeature(feature, module));
+  }
+
   static readonly formAssociated = true;
   static development = false;
 
@@ -872,13 +919,17 @@ export class WarButton extends WarElement {
     if (!name || !this.iconLoader || hasButtonIcon(name)) return;
     if (this.iconRequests.has(name)) return;
     this.iconRequests.add(name);
-    this.iconLoader(name).then(
-      (path) => {
-        registerButtonIcons({ [name]: path });
-        this.requestUpdate();
-      },
-      (error: unknown) => this.emit('icon-error', { name, error }),
-    );
+    // Asked after the pending frame: `updateComplete` of a component with
+    // features takes a few more microtasks than a plain element.
+    setTimeout(() => {
+      this.iconLoader?.(name).then(
+        (path) => {
+          registerButtonIcons({ [name]: path });
+          this.requestUpdate();
+        },
+        (error: unknown) => this.emit('icon-error', { name, error }),
+      );
+    }, 0);
   }
   declare iconPressed: string | undefined;
   declare descriptionPlacement: 'below' | 'hidden' | undefined;
@@ -1831,116 +1882,21 @@ export class WarButton extends WarElement {
       }
     }
 
-    if (changed.has('density') && this.density !== undefined) {
-      if (typeof this.density === 'string') {
-        if (!(BUTTON_DENSITIES as readonly string[]).includes(this.density)) {
-          const raw = this.density;
-          const suggestion =
-            closestOption(raw, BUTTON_DENSITIES) ?? 'comfortable';
-          this.density = 'comfortable';
-          this.emitDevWarning({
-            code: 'invalid-density',
-            prop: 'density',
-            value: raw,
-            suggestion,
-            message: `unknown density "${raw}", falling back to "comfortable".`,
-          });
-        }
-      } else if (isBreakpointMap(this.density)) {
-        for (const key of collectUnknownBreakpointKeys(this.density)) {
-          this.emitDevWarningOnce(`bp:density:${key}`, {
-            code: 'invalid-breakpoint-key',
-            prop: 'density',
-            value: key,
-            suggestion: 'base | sm | md | lg | xl',
-            message: `unknown breakpoint key "${key}" in density map.`,
-          });
-        }
-      }
-    }
-
-    if (changed.has('shape') && this.shape !== undefined) {
-      if (typeof this.shape === 'string') {
-        if (!(BUTTON_SHAPES as readonly string[]).includes(this.shape)) {
-          const raw = this.shape;
-          const suggestion = closestOption(raw, BUTTON_SHAPES) ?? 'default';
-          this.shape = 'default';
-          this.emitDevWarning({
-            code: 'invalid-shape',
-            prop: 'shape',
-            value: raw,
-            suggestion,
-            message: `unknown shape "${raw}", falling back to "default".`,
-          });
-        }
-      } else if (isBreakpointMap(this.shape)) {
-        for (const key of collectUnknownBreakpointKeys(this.shape)) {
-          this.emitDevWarningOnce(`bp:shape:${key}`, {
-            code: 'invalid-breakpoint-key',
-            prop: 'shape',
-            value: key,
-            suggestion: 'base | sm | md | lg | xl',
-            message: `unknown breakpoint key "${key}" in shape map.`,
-          });
-        }
-      }
-    }
-
-    if (changed.has('contentAlign') && this.contentAlign !== undefined) {
-      if (typeof this.contentAlign === 'string') {
-        if (
-          !(BUTTON_CONTENT_ALIGNS as readonly string[]).includes(
-            this.contentAlign,
-          )
-        ) {
-          const raw = this.contentAlign;
-          this.contentAlign = 'center';
-          this.emitDevWarning({
-            code: 'invalid-content-align',
-            prop: 'contentAlign',
-            value: raw,
-            suggestion: 'center',
-            message: `unknown contentAlign "${raw}", falling back to "center".`,
-          });
-        }
-      } else if (isBreakpointMap(this.contentAlign)) {
-        for (const key of collectUnknownBreakpointKeys(this.contentAlign)) {
-          this.emitDevWarningOnce(`bp:contentAlign:${key}`, {
-            code: 'invalid-breakpoint-key',
-            prop: 'contentAlign',
-            value: key,
-            suggestion: 'base | sm | md | lg | xl',
-            message: `unknown breakpoint key "${key}" in contentAlign map.`,
-          });
-        }
-      }
-    }
-
-    if (changed.has('overflow') && this.overflow !== undefined) {
-      if (typeof this.overflow === 'string') {
-        if (!(BUTTON_OVERFLOWS as readonly string[]).includes(this.overflow)) {
-          const raw = this.overflow;
-          this.overflow = 'visible';
-          this.emitDevWarning({
-            code: 'invalid-overflow',
-            prop: 'overflow',
-            value: raw,
-            suggestion: 'visible',
-            message: `unknown overflow "${raw}", falling back to "visible".`,
-          });
-        }
-      } else if (isBreakpointMap(this.overflow)) {
-        for (const key of collectUnknownBreakpointKeys(this.overflow)) {
-          this.emitDevWarningOnce(`bp:overflow:${key}`, {
-            code: 'invalid-breakpoint-key',
-            prop: 'overflow',
-            value: key,
-            suggestion: 'base | sm | md | lg | xl',
-            message: `unknown breakpoint key "${key}" in overflow map.`,
-          });
-        }
-      }
-    }
+    this.checkEnumProp(
+      changed,
+      'density',
+      BUTTON_DENSITIES,
+      'comfortable',
+      true,
+    );
+    this.checkEnumProp(changed, 'shape', BUTTON_SHAPES, 'default', true);
+    this.checkEnumProp(
+      changed,
+      'contentAlign',
+      BUTTON_CONTENT_ALIGNS,
+      'center',
+    );
+    this.checkEnumProp(changed, 'overflow', BUTTON_OVERFLOWS, 'visible');
 
     if (changed.has('selfAlign') && this.selfAlign !== undefined) {
       this.selfAlign = enumOr(this.selfAlign, BUTTON_SELF_ALIGNS, undefined);
@@ -2054,70 +2010,82 @@ export class WarButton extends WarElement {
     }
 
     const variant = this.resolvedVariant;
-    if (
-      (changed.has('dashed') ||
-        changed.has('variant') ||
-        changed.has('appearance')) &&
-      this.dashed &&
-      variant === 'solid'
-    ) {
-      this.emitDevWarning({
-        code: 'dashed-with-solid',
-        prop: 'dashed',
-        value: 'solid',
-        suggestion: 'outlined',
-        message:
-          'dashed cannot be combined with variant="solid" and will be ignored; use variant="outlined" or "ghost".',
-      });
+    for (const [prop, bad, code, hint] of [
+      ['dashed', 'solid', 'dashed-with-solid', 'outlined" or "ghost'],
+      ['cta', 'link', 'cta-with-link', 'solid" or "gradient'],
+    ] as const) {
+      if (
+        (changed.has(prop) ||
+          changed.has('variant') ||
+          changed.has('appearance')) &&
+        this[prop] &&
+        variant === bad
+      ) {
+        this.emitDevWarning({
+          code,
+          prop,
+          value: bad,
+          suggestion: hint.split('"')[0] ?? '',
+          message: `${prop} cannot be combined with variant="${bad}" and will be ignored; use variant="${hint}".`,
+        });
+      }
     }
 
-    if (
-      (changed.has('cta') ||
-        changed.has('variant') ||
-        changed.has('appearance')) &&
-      this.cta &&
-      variant === 'link'
-    ) {
-      this.emitDevWarning({
-        code: 'cta-with-link',
-        prop: 'cta',
-        value: 'link',
-        suggestion: 'solid',
-        message:
-          'cta cannot be combined with variant="link" and will be ignored; use variant="solid" or "gradient".',
-      });
-    }
-
-    if (
-      changed.has('gradientFrom') &&
-      this.gradientFrom &&
-      !parseButtonColor(this.gradientFrom)
-    ) {
-      this.emitDevWarning({
-        code: 'invalid-gradient-from',
-        prop: 'gradientFrom',
-        value: this.gradientFrom,
-        suggestion: '',
-        message: `invalid gradient-from color "${this.gradientFrom}", falling back to the intent default.`,
-      });
-    }
-
-    if (
-      changed.has('gradientTo') &&
-      this.gradientTo &&
-      !parseButtonColor(this.gradientTo)
-    ) {
-      this.emitDevWarning({
-        code: 'invalid-gradient-to',
-        prop: 'gradientTo',
-        value: this.gradientTo,
-        suggestion: '',
-        message: `invalid gradient-to color "${this.gradientTo}", falling back to the intent default.`,
-      });
+    for (const [prop, name] of [
+      ['gradientFrom', 'gradient-from'],
+      ['gradientTo', 'gradient-to'],
+    ] as const) {
+      const color = this[prop];
+      if (changed.has(prop) && color && !parseButtonColor(color)) {
+        this.emitDevWarning({
+          code: `invalid-${name}`,
+          prop,
+          value: color,
+          suggestion: '',
+          message: `invalid ${name} color "${color}", falling back to the intent default.`,
+        });
+      }
     }
 
     if (changed.has('theme') || changed.has('colorScheme')) {
       this.syncHostTheme();
+    }
+  }
+
+  /** Warns about and repairs an unknown enum value or breakpoint key. */
+  private checkEnumProp(
+    changed: PropertyValues<this>,
+    prop: 'density' | 'shape' | 'contentAlign' | 'overflow',
+    options: readonly string[],
+    fallback: string,
+    suggest = false,
+  ): void {
+    const value: unknown = this[prop];
+    if (
+      !(changed as Map<PropertyKey, unknown>).has(prop) ||
+      value === undefined
+    )
+      return;
+    if (typeof value === 'string') {
+      if (options.includes(value)) return;
+      (this as Record<string, unknown>)[prop] = fallback;
+      this.emitDevWarning({
+        code: `invalid-${prop.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`,
+        prop,
+        value,
+        suggestion: (suggest && closestOption(value, options)) || fallback,
+        message: `unknown ${prop} "${value}", falling back to "${fallback}".`,
+      });
+    } else if (isBreakpointMap(value)) {
+      for (const key of collectUnknownBreakpointKeys(value)) {
+        this.emitDevWarningOnce(`bp:${prop}:${key}`, {
+          code: 'invalid-breakpoint-key',
+          prop,
+          value: key,
+          suggestion: 'base | sm | md | lg | xl',
+          message: `unknown breakpoint key "${key}" in ${prop} map.`,
+        });
+      }
     }
   }
 
@@ -3343,88 +3311,25 @@ export class WarButton extends WarElement {
     if (gap.value && !gap.isNegative)
       customStyles['--war-button-gap'] = gap.value;
 
-    const registeredColor = getRegisteredIntent(intent);
-    const activeCustomColor =
-      intent === 'custom' ? this.customColor : registeredColor;
-    const isCustomIntent = Boolean(
-      activeCustomColor && parseButtonColor(activeCustomColor),
+    const colors = this.feature<typeof Color>('color')?.derive(
+      {
+        dark: this.effectiveDark,
+        customColor: this.customColor,
+        labelColor: this.labelColor,
+        contrastMode: this.contrastMode,
+        gradientFrom: this.gradientFrom,
+        gradientTo: this.gradientTo,
+        gradientAngle: this.gradientAngle,
+        warn: (warning, mode) => this.emitContrastWarning(warning, mode),
+      },
+      intent,
+      variant,
+      inverse,
+      customStyles,
     );
-
-    const contrastMode = this.contrastMode ?? 'auto';
-    const palette =
-      isCustomIntent && activeCustomColor
-        ? deriveIntentPalette(activeCustomColor, {
-            dark: this.effectiveDark,
-            inverse,
-            labelColor: this.labelColor,
-            contrastMode,
-            variant,
-            intent,
-          })
-        : undefined;
-
-    if (palette) {
-      customStyles['--_custom-base'] = palette.base;
-      customStyles['--_custom-on'] = palette.onBase;
-      customStyles['--_custom-soft-bg'] = palette.softBg;
-      customStyles['--_custom-soft-fg'] = palette.softFg;
-      customStyles['--_custom-border'] = palette.border;
-      customStyles['--_custom-grad-from'] = palette.gradientFrom;
-      customStyles['--_custom-grad-to'] = palette.gradientTo;
-      if (palette.contrastWarning && variant !== 'gradient') {
-        this.emitContrastWarning(palette.contrastWarning, contrastMode);
-      }
-    }
-
-    let isGradientFlat = false;
-    if (variant === 'gradient') {
-      customStyles['--war-button-gradient-angle'] = `${this.gradientAngle}deg`;
-      const validFrom = parseButtonColor(this.gradientFrom)
-        ? this.gradientFrom!.trim()
-        : undefined;
-      const validTo = parseButtonColor(this.gradientTo)
-        ? this.gradientTo!.trim()
-        : undefined;
-      if (validFrom) customStyles['--war-button-gradient-from'] = validFrom;
-      if (validTo) customStyles['--war-button-gradient-to'] = validTo;
-
-      const evalFrom = validFrom ?? palette?.gradientFrom;
-      const evalTo = validTo ?? palette?.gradientTo;
-      if (evalFrom && evalTo) {
-        isGradientFlat = evalFrom.toLowerCase() === evalTo.toLowerCase();
-        const gradCheck = evaluateGradientContrast(evalFrom, evalTo, {
-          dark: this.effectiveDark,
-          inverse,
-          labelColor: this.labelColor,
-          contrastMode,
-          intent,
-        });
-        if (gradCheck) {
-          customStyles['--_custom-grad-fg'] = gradCheck.labelHex;
-          if (gradCheck.warning) {
-            this.emitContrastWarning(gradCheck.warning, contrastMode);
-          }
-        }
-      } else if (validFrom && !validTo && palette) {
-        const gradCheck = evaluateGradientContrast(
-          validFrom,
-          palette.gradientTo,
-          {
-            dark: this.effectiveDark,
-            inverse,
-            labelColor: this.labelColor,
-            contrastMode,
-            intent,
-          },
-        );
-        if (gradCheck) {
-          customStyles['--_custom-grad-fg'] = gradCheck.labelHex;
-          if (gradCheck.warning) {
-            this.emitContrastWarning(gradCheck.warning, contrastMode);
-          }
-        }
-      }
-    }
+    const isCustomIntent = colors?.isCustomIntent ?? false;
+    const isGradientFlat = colors?.isGradientFlat ?? false;
+    if (getRegisteredIntent(intent) !== undefined) this.needColor();
 
     const stateIcon =
       this.iconStates?.[

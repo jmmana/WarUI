@@ -34,6 +34,9 @@ export async function gzipSizeOf(name) {
     resolve: {
       alias: {
         '@warlockcode/warui-themes': `${root}packages/themes/src/index.ts`,
+        // Before the package alias, which would also capture this subpath.
+        '@warlockcode/warui-core/i18n/messages': `${root}packages/core/src/i18n/messages`,
+        '@warlockcode/warui-core/': `${root}packages/core/src/`,
         '@warlockcode/warui-core': `${root}packages/core/src/index.ts`,
       },
     },

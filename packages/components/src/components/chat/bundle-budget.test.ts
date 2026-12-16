@@ -46,16 +46,21 @@ async function bundle(file: string): Promise<string> {
     configFile: false,
     logLevel: 'silent',
     resolve: {
-      alias: {
-        '@warlockcode/warui-core': resolve(
-          here,
-          '../../../../core/src/index.ts',
-        ),
-        '@warlockcode/warui-themes': resolve(
-          here,
-          '../../../../themes/src/index.ts',
-        ),
-      },
+      alias: [
+        // Subpaths (`@warlockcode/warui-core/i18n/locale`) map to the core sources; the bare name maps to the barrel.
+        {
+          find: /^@warlockcode\/warui-core\/(.+)$/,
+          replacement: `${resolve(here, '../../../../core/src')}/$1`,
+        },
+        {
+          find: /^@warlockcode\/warui-core$/,
+          replacement: resolve(here, '../../../../core/src/index.ts'),
+        },
+        {
+          find: /^@warlockcode\/warui-themes$/,
+          replacement: resolve(here, '../../../../themes/src/index.ts'),
+        },
+      ],
     },
     build: {
       write: false,

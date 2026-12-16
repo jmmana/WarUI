@@ -1,5 +1,7 @@
 /** Opt-in testing, tooling and documentation helpers for WarDataList (area A14). Pure. */
 
+import { mulberry32 as mulberry32 } from '../../base/reliability-kit.js';
+
 export type WarDataListFieldPath<T> = {
   [K in keyof T & string]: T[K] extends readonly unknown[]
     ? K
@@ -293,17 +295,6 @@ export class WarDataListHarness {
   async waitForStable(): Promise<void> {
     await this.target.settled();
   }
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export type WarDataListFixtureField =

@@ -1,4 +1,4 @@
-import './war-alert-dialog.js';
+import './full.js';
 import {
   WarAlertDialog,
   type WarAlertDialogResult,

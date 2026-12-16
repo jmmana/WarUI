@@ -87,6 +87,7 @@ import type {
   WarDataViewGroupOptions,
 } from './grouping.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type {
@@ -131,7 +132,6 @@ import type {
   WarDataViewBreakpointOverrides,
   WarDataViewLayoutDefinition,
   WarDataViewFieldMap,
-  WarDataViewObserver,
   WarDataViewStorageAdapter,
   WarDataViewTemplateContext,
   WarDataViewFormatting,
@@ -182,6 +182,7 @@ import type {
   WarDataViewTemplateResult,
   WarDataViewUpdateMode,
 } from './types.js';
+import { normalizeError } from './errors.js';
 
 interface RowCache {
   item: WarDataViewItem;
@@ -203,13 +204,6 @@ const transitions: Record<
   error: ['idle', 'loading', 'loaded', 'empty'],
   refreshing: ['idle', 'loading', 'loaded', 'empty', 'error'],
 };
-const stableKey = (query: WarDataViewQuery): string => {
-  try {
-    return JSON.stringify(query, Object.keys(query).sort());
-  } catch {
-    return String(Object.keys(query));
-  }
-};
 const display = (value: unknown): string =>
   typeof value === 'string' ||
   typeof value === 'number' ||
@@ -225,22 +219,6 @@ const snapshot = (item: WarDataViewItem): string => {
     return '';
   }
 };
-const normalize = (cause: unknown): WarDataViewError => {
-  const value =
-    cause && typeof cause === 'object'
-      ? (cause as Record<string, unknown>)
-      : {};
-  const status = typeof value.status === 'number' ? value.status : undefined;
-  return {
-    message: typeof value.message === 'string' ? value.message : String(cause),
-    ...(status === undefined ? {} : { status }),
-    ...(typeof value.code === 'string' ? { code: value.code } : {}),
-    cause,
-    retryable:
-      status === undefined || status === 408 || status === 429 || status >= 500,
-  };
-};
-
 /**
  * Keyed local, asynchronous and streaming data presentation.
  *
@@ -652,7 +630,7 @@ export class WarDataView extends WarElement {
   declare imageLoad?: (detail: { item: WarDataViewItem; src: string }) => void;
   private mediaObserver?: IntersectionObserver;
   private mediaObserverMargin?: string;
-  private readonly mediaLoaded = new Set<string>();
+  /** @internal */ readonly mediaLoaded = new Set<string>();
   declare mediaFocalPoint?: { x: number; y: number };
   declare mediaPlaceholder?: string;
   declare forceMediaRatio: boolean;
@@ -740,7 +718,7 @@ export class WarDataView extends WarElement {
   /** Injectable clock for date facets. */
   declare now: () => Date;
   declare onFilterChange?: (detail: WarDataViewFilterChange) => void;
-  declare private facetTick: number;
+  /** @internal */ declare facetTick: number;
   /** server: no local sorting, searching or filtering; the query goes to dataSource. */
   declare mode: 'client' | 'server';
   declare dataSource?: WarDataViewServerSource;
@@ -751,7 +729,7 @@ export class WarDataView extends WarElement {
   declare onFacetCountsChange?: (
     facets: Record<string, WarDataViewServerFacet>,
   ) => void;
-  declare private serverFacets: Record<string, WarDataViewServerFacet>;
+  /** @internal */ declare serverFacets: Record<string, WarDataViewServerFacet>;
   declare facetCountsLoading: boolean;
   /** Built-in (read-only) presets listed ahead of the stored ones. */
   declare presets: WarDataViewPreset[];
@@ -760,9 +738,9 @@ export class WarDataView extends WarElement {
   declare presetScope: WarDataViewPresetScope[];
   declare defaultPresetId: string;
   declare onPresetChange?: (detail: WarDataViewPresetChange) => void;
-  declare private activePresetId: string;
-  declare private presetError: string;
-  declare private presetSaving: boolean;
+  /** @internal */ declare activePresetId: string;
+  /** @internal */ declare presetError: string;
+  /** @internal */ declare presetSaving: boolean;
   private storedPresets: WarDataViewPreset[] = [];
   /** Mirrors the query state into the URL query string. */
   declare urlSync: WarDataViewUrlSync | undefined;
@@ -781,16 +759,16 @@ export class WarDataView extends WarElement {
   /** and: facets narrow the expression result; replace: the expression ignores facets. */
   declare expressionCombineMode: 'and' | 'replace';
   declare operators: Record<string, WarDataViewOperator>;
-  private facetUi = {
+  /** @internal */ facetUi = {
     expanded: new Set<string>(),
     collapsed: new Set<string>(),
     search: {} as Record<string, string>,
   };
-  private preFacet: [WarDataViewKey, WarDataViewItem][] = [];
-  declare private searchDraft: string;
+  /** @internal */ preFacet: [WarDataViewKey, WarDataViewItem][] = [];
+  /** @internal */ declare searchDraft: string;
   private scores = new Map<WarDataViewKey, number>();
   private defaultEmpty = () => html`No data`;
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  /** @internal */ searchTimer: ReturnType<typeof setTimeout> | undefined;
   declare toolbarPosition: 'top' | 'bottom';
   declare layoutTemplates: Partial<
     Record<WarDataViewLayout, WarDataViewItemTemplate>
@@ -877,6 +855,7 @@ export class WarDataView extends WarElement {
   private state: WarDataViewLoadState = 'idle';
   private failure?: WarDataViewError;
   private runs = new Set<RequestRun>();
+  private loadQueued = false;
   private currentSignal?: AbortSignal;
   private lastQuery: WarDataViewQuery = {};
   private queue: Promise<void> = Promise.resolve();
@@ -1059,6 +1038,8 @@ export class WarDataView extends WarElement {
     this.detachSource();
     this.source = value;
     if (value instanceof Promise) void value.catch(() => undefined);
+    if (value != null && !Array.isArray(value))
+      void this.remoteModule().catch(() => undefined);
     if (value === undefined) {
       this.rows = [];
       this.keyed.clear();
@@ -1082,6 +1063,48 @@ export class WarDataView extends WarElement {
   get signal(): WarDataViewSignal {
     return this.currentSignal;
   }
+  static override features = defineFeatures({
+    sort: {
+      props: { sortOptions: [], multiSort: false },
+      load: () => import('./features/sort.js'),
+    },
+    search: {
+      props: { searchable: false },
+      load: () => import('./features/search.js'),
+    },
+    layoutSwitcher: {
+      props: { layoutSwitcher: false },
+      load: () => import('./features/layout-switcher.js'),
+    },
+    presets: {
+      props: { presets: [], presetStorage: undefined },
+      load: () => import('./features/presets.js'),
+    },
+    localGroups: {
+      props: { groupBy: undefined },
+      load: () => import('./features/local-groups.js'),
+    },
+    media: {
+      props: { mediaField: undefined },
+      load: () => import('./features/media.js'),
+    },
+    facets: {
+      props: { facets: [] },
+      load: () => import('./features/facets.js'),
+    },
+    remote: {
+      props: [],
+      load: () => import('./features/remote.js'),
+    },
+    masonry: {
+      props: [],
+      load: () => import('./features/masonry.js'),
+    },
+    stickyWarn: {
+      props: { stickyHeader: false, stickyFooter: false },
+      load: () => import('./features/sticky-warn.js'),
+    },
+  });
   static override styles = [
     css`
       [part='facet-histogram'] {
@@ -1501,108 +1524,6 @@ export class WarDataView extends WarElement {
     this.setSort(levels, source);
     this.announcement = `Sort level moved to position ${to + 1} of ${levels.length}`;
   }
-  private multiSortPanel(): WarDataViewTemplateResult {
-    const levels = this.sortDescriptors;
-    const label = (field: string): string =>
-      this.sortOptions.find((o) => o.field === field)?.label ?? field;
-    const atMax = levels.length >= Math.max(1, this.maxSortLevels);
-    return html`<ol part="sort-levels" aria-label="Sort levels">
-      ${levels.map(
-        (level, index) =>
-          html`<li
-            part="sort-level"
-            aria-label=${`Sort level ${index + 1} of ${levels.length}: ${label(level.field)}, ${level.direction === 'desc' ? 'descending' : 'ascending'}`}
-          >
-            <select
-              part="sort-level-field"
-              aria-label=${`Field for level ${index + 1}`}
-              @change=${(event: Event) => {
-                const next = this.getSort();
-                next[index] = {
-                  ...level,
-                  field: (event.target as HTMLSelectElement).value,
-                };
-                this.setSort(next, 'user');
-              }}
-            >
-              ${this.sortOptions.map(
-                (o) =>
-                  html`<option
-                    value=${o.field}
-                    ?selected=${o.field === level.field}
-                    ?disabled=${
-                      o.field !== level.field &&
-                      levels.some((l) => l.field === o.field)
-                    }
-                  >
-                    ${o.label ?? o.field}
-                  </option>`,
-              )}
-            </select>
-            <button
-              type="button"
-              part="sort-level-direction"
-              aria-label=${level.direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
-              @click=${() => {
-                const next = this.getSort();
-                next[index] = {
-                  ...level,
-                  direction: level.direction === 'desc' ? 'asc' : 'desc',
-                };
-                this.setSort(next, 'user');
-              }}
-            >
-              ${level.direction === 'desc' ? '↓' : '↑'}
-            </button>
-            <button
-              type="button"
-              part="sort-level-up"
-              aria-label=${`Move level ${index + 1} up`}
-              ?disabled=${index === 0}
-              @click=${() => this.moveSortLevel(index, index - 1, 'user')}
-            >
-              ▲
-            </button>
-            <button
-              type="button"
-              part="sort-level-down"
-              aria-label=${`Move level ${index + 1} down`}
-              ?disabled=${index === levels.length - 1}
-              @click=${() => this.moveSortLevel(index, index + 1, 'user')}
-            >
-              ▼
-            </button>
-            <button
-              type="button"
-              part="sort-level-remove"
-              aria-label=${`Remove level ${index + 1}`}
-              @click=${() => this.removeSortLevel(index, 'user')}
-            >
-              ✕
-            </button>
-          </li>`,
-      )}
-      <li part="sort-level-actions">
-        <button
-          type="button"
-          part="sort-add-level"
-          ?disabled=${atMax || levels.length >= this.sortOptions.length}
-          @click=${() => this.addSortLevel(undefined, 'asc', 'user')}
-        >
-          Add level
-        </button>
-        ${atMax ? html`<span part="sort-level-hint">Maximum levels reached</span>` : nothing}
-        <button
-          type="button"
-          part="sort-reset"
-          ?disabled=${!levels.length}
-          @click=${() => this.setSort(null, 'user')}
-        >
-          Reset
-        </button>
-      </li>
-    </ol>`;
-  }
   private rankingActive(): boolean {
     return Boolean(
       this.fuzzy?.enabled &&
@@ -1638,7 +1559,7 @@ export class WarDataView extends WarElement {
       ranges.push([at, at + needle.length]);
     return ranges;
   }
-  private sortLabel(): string {
+  /** @internal */ sortLabel(): string {
     const first = this.sortDescriptors[0];
     if (!first && this.rankingActive())
       return `${this.sortDropdownLabel}: Relevance`;
@@ -1653,135 +1574,7 @@ export class WarDataView extends WarElement {
     return `${this.sortDropdownLabel}: ${label} ${first.direction === 'desc' ? '↓' : '↑'}${more}`;
   }
   private sortTemplate(): WarDataViewTemplateResult | typeof nothing {
-    if (!this.sortOptions.length) return nothing;
-    const current = this.sortDescriptors[0];
-    const options: { field: string | null; label: string }[] = [
-      ...(this.showUnsorted ? [{ field: null, label: 'Unsorted' }] : []),
-      ...this.sortOptions.map((o) => ({
-        field: o.field,
-        label: o.label ?? o.field,
-      })),
-    ];
-    const choose = (field: string | null): void => {
-      const option = this.sortOptions.find((o) => o.field === field);
-      this.setSort(
-        field === null
-          ? null
-          : {
-              field,
-              direction:
-                current?.field === field
-                  ? current.direction
-                  : (option?.defaultDirection ?? 'asc'),
-            },
-        'user',
-      );
-      this.sortMenuOpen = false;
-      void this.updateComplete.then(() =>
-        this.renderRoot
-          .querySelector<HTMLElement>('[part="sort-button"]')
-          ?.focus(),
-      );
-    };
-    const move = (event: KeyboardEvent): void => {
-      const items = [
-        ...this.renderRoot.querySelectorAll<HTMLElement>(
-          '[part="sort-option"]',
-        ),
-      ];
-      const at = items.indexOf(event.target as HTMLElement);
-      if (event.key === 'ArrowDown')
-        items[Math.min(items.length - 1, at + 1)]?.focus();
-      else if (event.key === 'ArrowUp') items[Math.max(0, at - 1)]?.focus();
-      else if (event.key === 'Escape') {
-        this.sortMenuOpen = false;
-        void this.updateComplete.then(() =>
-          this.renderRoot
-            .querySelector<HTMLElement>('[part="sort-button"]')
-            ?.focus(),
-        );
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        (event.target as HTMLElement).click();
-      } else return;
-      event.preventDefault();
-    };
-    return html`<div part="sort" role="group" aria-label="Sort">
-      <button
-        type="button"
-        part="sort-button"
-        ?disabled=${this.mode === 'server' && this.serverCapabilities.sort === false}
-        title=${this.mode === 'server' && this.serverCapabilities.sort === false ? 'The server does not support sorting' : ''}
-        aria-haspopup="listbox"
-        aria-expanded=${String(this.sortMenuOpen)}
-        @click=${() => {
-          this.sortMenuOpen = !this.sortMenuOpen;
-          if (this.sortMenuOpen)
-            void this.updateComplete.then(() =>
-              this.renderRoot
-                .querySelector<HTMLElement>(
-                  '[part="sort-option"][aria-selected="true"], [part="sort-option"]',
-                )
-                ?.focus(),
-            );
-        }}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === 'ArrowDown' && !this.sortMenuOpen) {
-            event.preventDefault();
-            (event.currentTarget as HTMLElement).click();
-          }
-        }}
-      >
-        ${this.sortLabel()}
-      </button>
-      ${
-        this.showSortDirection
-          ? html`<button
-              type="button"
-              part="sort-direction"
-              aria-pressed=${String(current?.direction === 'desc')}
-              aria-label=${current?.direction === 'desc' ? 'Sort ascending' : 'Sort descending'}
-              ?disabled=${!current}
-              @click=${() =>
-                current &&
-                this.setSort(
-                  {
-                    field: current.field,
-                    direction: current.direction === 'desc' ? 'asc' : 'desc',
-                  },
-                  'user',
-                )}
-            >
-              ${current?.direction === 'desc' ? '↓' : '↑'}
-            </button>`
-          : nothing
-      }
-      ${
-        this.sortMenuOpen && this.multiSort
-          ? this.multiSortPanel()
-          : this.sortMenuOpen
-            ? html`<div
-                role="listbox"
-                part="sort-list"
-                aria-label="Sort by"
-                @keydown=${move}
-              >
-                ${options.map(
-                  (option) =>
-                    html`<div
-                      role="option"
-                      part="sort-option"
-                      tabindex="-1"
-                      aria-selected=${String((current?.field ?? null) === option.field)}
-                      @click=${() => choose(option.field)}
-                    >
-                      ${option.label}
-                    </div>`,
-                )}
-              </div>`
-            : nothing
-      }
-    </div>`;
+    return this.renderFeature('sort') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Context handed to the toolbar slot; its methods drive the view directly. */
   get toolbarContext(): WarDataViewToolbarContext {
@@ -2223,48 +2016,7 @@ export class WarDataView extends WarElement {
     );
   }
   private presetsTemplate(): WarDataViewTemplateResult | typeof nothing {
-    const all = this.getPresets();
-    if (!all.length && !this.presetStorage) return nothing;
-    const active = all.find((p) => p.id === this.activePresetId);
-    return html`<div part="presets" role="group" aria-label="Presets">
-      <select
-        part="preset-select"
-        aria-label=${`Presets${this.presetModified ? ', modified' : ''}`}
-        @change=${(event: Event) => {
-          const id = (event.target as HTMLSelectElement).value;
-          if (id) this.applyPreset(id);
-        }}
-      >
-        <option value="">Presets</option>
-        ${all.map((p) => html`<option value=${p.id} ?selected=${p.id === this.activePresetId}>${p.name}</option>`)}
-      </select>
-      ${this.presetModified ? html`<span part="preset-modified">Modified</span>` : nothing}
-      ${
-        this.presetSaving
-          ? html`<input
-              part="preset-name"
-              aria-label="Preset name"
-              @keydown=${(event: KeyboardEvent) => {
-                if (event.key === 'Enter') {
-                  void this.savePreset(
-                    (event.target as HTMLInputElement).value,
-                  ).then((saved) => {
-                    if (saved) this.presetSaving = false;
-                  });
-                } else if (event.key === 'Escape') this.presetSaving = false;
-              }}
-            />`
-          : html`<button
-              type="button"
-              part="preset-save"
-              @click=${() => (this.presetSaving = true)}
-            >
-              Save current view
-            </button>`
-      }
-      ${active && !active.builtIn ? html`<button type="button" part="preset-delete" @click=${() => void this.deletePreset(active.id)}>Delete</button>` : nothing}
-      ${this.presetError ? html`<span part="preset-error" role="alert">${this.presetError}</span>` : nothing}
-    </div>`;
+    return this.renderFeature('presets') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Sort, search, scope, facets and expression as one serializable object. */
   getQueryState(): WarDataViewQueryState {
@@ -2358,46 +2110,7 @@ export class WarDataView extends WarElement {
     this.emit('filter-change', detail);
   }
   private facetPanel(): WarDataViewTemplateResult | typeof nothing {
-    this.visible();
-    const now = this.now();
-    return (
-      F.renderFacetPanel?.(
-        {
-          facets: this.facets,
-          state: this.facetState,
-          itemsFor: (facet) => {
-            const mode =
-              (this.facetState[facetId(facet)] as { mode?: string } | undefined)
-                ?.mode ?? facet.matchMode;
-            const own = facet.disjunctive === false || mode === 'all';
-            return this.preFacet
-              .filter(([, item]) =>
-                this.facets.every(
-                  (other) =>
-                    (other === facet && !own) ||
-                    (F.matchesFacet ?? (() => true))(
-                      item,
-                      other,
-                      this.facetState[facetId(other)],
-                      now,
-                    ),
-                ),
-              )
-              .map(([, item]) => item);
-          },
-          ...this.facetUi,
-          server: this.mode === 'server' ? this.serverFacets : undefined,
-          countsLoading: this.facetCountsLoading,
-          loadOptions: (id, query) => void this.loadFacetOptions(id, query),
-          set: (facet, value) =>
-            this.setFacetValue(facetId(facet), value, 'user'),
-          rerender: () => {
-            this.facetTick += 1;
-          },
-        },
-        now,
-      ) ?? nothing
-    );
+    return this.renderFeature('facets') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Number of items matching the current search, filters and expression. */
   get resultCount(): number {
@@ -2435,12 +2148,12 @@ export class WarDataView extends WarElement {
     this.onSearchScopeChange?.(detail);
     this.emit('search-scope-change', detail);
   }
-  private searchFieldList(): WarDataViewSearchField[] | undefined {
+  /** @internal */ searchFieldList(): WarDataViewSearchField[] | undefined {
     return this.searchFields?.map((entry) =>
       typeof entry === 'string' ? { field: entry } : entry,
     );
   }
-  private searchInput(value: string): void {
+  /** @internal */ searchInput(value: string): void {
     this.searchDraft = value;
     this.onSearchInput?.({ query: value });
     clearTimeout(this.searchTimer);
@@ -2454,76 +2167,7 @@ export class WarDataView extends WarElement {
       );
   }
   private searchTemplate(): WarDataViewTemplateResult | typeof nothing {
-    if (!this.searchable) return nothing;
-    const fields = this.searchFieldList();
-    const min = this.searchMinLength;
-    const short =
-      this.searchDraft.trim().length > 0 &&
-      this.searchDraft.trim().length < min;
-    const scope = fields?.find((f) => f.field === this.searchScope);
-    return html`<div part="search" role="search">
-      <input
-        type="search"
-        part="search-input"
-        ?disabled=${this.mode === 'server' && this.serverCapabilities.search === false}
-        title=${this.mode === 'server' && this.serverCapabilities.search === false ? 'The server does not support search' : ''}
-        aria-label=${this.searchPlaceholder}
-        placeholder=${this.searchPlaceholder}
-        .value=${this.searchDraft}
-        aria-describedby="search-hint search-scope-note"
-        @input=${(event: Event) =>
-          this.searchInput((event.target as HTMLInputElement).value)}
-        @keydown=${(event: KeyboardEvent) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            clearTimeout(this.searchTimer);
-            this.setSearch(this.searchDraft, 'user');
-          } else if (event.key === 'Escape' && this.searchDraft) {
-            event.preventDefault();
-            this.setSearch('', 'user');
-          }
-        }}
-      />
-      ${
-        this.searchDraft
-          ? html`<button
-              type="button"
-              part="search-clear"
-              aria-label="Clear search"
-              @click=${() => this.setSearch('', 'user')}
-            >
-              ×
-            </button>`
-          : nothing
-      }
-      ${
-        this.searchScopeSelector && fields?.length
-          ? html`<select
-              part="search-scope"
-              aria-label="Search in"
-              @change=${(event: Event) =>
-                this.setSearchScope((event.target as HTMLSelectElement).value)}
-            >
-              <option value="" ?selected=${!scope}>All fields</option>
-              ${fields.map(
-                (f) =>
-                  html`<option value=${f.field} ?selected=${f === scope}>
-                    ${f.label ?? f.field}
-                  </option>`,
-              )}
-            </select>`
-          : nothing
-      }
-      <span id="search-scope-note" class="war-visually-hidden"
-        >${scope ? `Searching ${scope.label ?? scope.field}` : 'Searching all fields'}</span
-      >
-      <span id="search-hint" part="search-hint" ?hidden=${!short}
-        >${short ? `Type at least ${min} characters` : ''}</span
-      >
-      <span part="search-count" role="status" aria-live="polite"
-        >${this.resultCount} ${this.resultCount === 1 ? 'item' : 'items'}</span
-      >
-    </div>`;
+    return this.renderFeature('search') as WarDataViewTemplateResult | typeof nothing;
   }
   /** Clears search text and filters, then moves focus to the first item. */
   clearFilters(): void {
@@ -2644,59 +2288,7 @@ export class WarDataView extends WarElement {
   private mediaBox(
     item: WarDataViewItem,
   ): WarDataViewTemplateResult | typeof nothing {
-    if (
-      !this.mediaField ||
-      (this.layout === 'masonry' && !this.forceMediaRatio)
-    )
-      return nothing;
-    const alt = this.mediaAltField ? display(item[this.mediaAltField]) : '';
-    const src = display(item[this.mediaField]);
-    const deferred =
-      this.mediaLazy &&
-      typeof IntersectionObserver !== 'undefined' &&
-      !this.mediaLoaded.has(src);
-    return html`<div class="media" part="media">
-      <img
-        src=${ifDefined(deferred ? undefined : src)}
-        data-src=${src}
-        alt=${alt}
-        loading=${this.mediaLazy ? 'lazy' : 'eager'}
-        @load=${(event: Event) => {
-          const box = (event.target as HTMLElement).parentElement!;
-          if (box.dataset.state !== 'fallback') box.dataset.state = 'loaded';
-          const detail = { item, src };
-          this.imageLoad?.(detail);
-          this.emit('image-load', detail);
-        }}
-        @error=${(event: Event) => {
-          const image = event.target as HTMLImageElement;
-          const box = image.parentElement!;
-          const fallback = box.dataset.state === 'fallback';
-          if (box.dataset.state === 'error') return;
-          const detail = { item, src: image.currentSrc || src, fallback };
-          this.imageError?.(detail);
-          this.emit('image-error', detail);
-          if (!fallback && this.mediaFallbackSrc) {
-            box.dataset.state = 'fallback';
-            image.setAttribute('src', this.mediaFallbackSrc);
-          } else box.dataset.state = 'error';
-        }}
-      />
-      ${
-        this.mediaPlaceholderTemplate
-          ? html`<div part="placeholder" aria-hidden="true">
-              ${this.safeTemplate(() => this.mediaPlaceholderTemplate!(item))}
-            </div>`
-          : nothing
-      }
-      ${
-        this.mediaFallbackTemplate
-          ? html`<div part="fallback">
-              ${this.safeTemplate(() => this.mediaFallbackTemplate!(item))}
-            </div>`
-          : nothing
-      }
-    </div>`;
+    return this.renderFeature('media', item) as WarDataViewTemplateResult | typeof nothing;
   }
   getLayout(): WarDataViewLayout {
     return this.layout;
@@ -2719,52 +2311,7 @@ export class WarDataView extends WarElement {
     return true;
   }
   private layoutSwitcherTemplate(): WarDataViewTemplateResult | typeof nothing {
-    const modes = this.layoutModes;
-    if (
-      !this.layoutSwitcher ||
-      modes.length < 2 ||
-      this.layoutSwitcherPosition === 'none'
-    )
-      return nothing;
-    return html`<div
-      role="radiogroup"
-      aria-label="Layout"
-      part="layout-switcher"
-      data-position=${this.layoutSwitcherPosition}
-      @keydown=${(event: KeyboardEvent) => {
-        const step =
-          event.key === 'ArrowRight' || event.key === 'ArrowDown'
-            ? 1
-            : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-              ? -1
-              : 0;
-        if (!step) return;
-        event.preventDefault();
-        const next =
-          modes[
-            (modes.indexOf(this.layout) + step + modes.length) % modes.length
-          ]!;
-        this.setLayout(next, 'user');
-        void this.updateComplete.then(() =>
-          this.renderRoot
-            .querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-            ?.focus(),
-        );
-      }}
-    >
-      ${modes.map(
-        (mode) =>
-          html`<button
-            type="button"
-            role="radio"
-            aria-checked=${String(mode === this.layout)}
-            tabindex=${mode === this.layout ? '0' : '-1'}
-            @click=${() => this.setLayout(mode, 'user')}
-          >
-            ${WarDataView.customLayouts.get(mode)?.label ?? mode}
-          </button>`,
-      )}
-    </div>`;
+    return this.renderFeature('layoutSwitcher') as WarDataViewTemplateResult | typeof nothing;
   }
   private scheduleMasonry(): void {
     if (this.layout !== 'masonry') {
@@ -2773,47 +2320,17 @@ export class WarDataView extends WarElement {
     }
     cancelAnimationFrame(this.masonryFrame);
     void this.updateComplete.then(() => {
-      this.masonryFrame = requestAnimationFrame(() => this.packMasonry());
+      this.masonryFrame = requestAnimationFrame(() => void this.packMasonry());
     });
   }
   /** Packs rows into columns: balanced = shortest column, sequential = round-robin. */
-  packMasonry(): void {
-    const host = this.stripEl();
-    if (!host || this.layout !== 'masonry') return;
-    const rows = [
-      ...host.querySelectorAll<HTMLElement>(':scope > [role="row"]'),
-    ];
-    const count = Math.max(1, Math.trunc(Number(this.gridColumns)) || 1);
-    const toPx = (length: string): number => {
-      const match = /^([\d.]+)(px|rem|em)?/.exec(length);
-      const amount = Number(match?.[1] ?? 0);
-      return match?.[2] === 'rem' || match?.[2] === 'em' ? amount * 16 : amount;
-    };
-    const gap = toPx(this.resolveGap(this.rowGap ?? this.gap));
-    const columnGap = toPx(this.resolveGap(this.columnGap ?? this.gap));
-    const width = host.clientWidth;
-    const columnWidth = (width - columnGap * (count - 1)) / count;
-    const heights = new Array<number>(count).fill(0);
-    this.masonryObserver ??=
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(() => this.scheduleMasonry());
-    this.masonryObserver?.disconnect();
-    rows.forEach((row, index) => {
-      row.style.setProperty('width', `${columnWidth}px`);
-      const column =
-        this.masonryOrder === 'sequential'
-          ? index % count
-          : heights.indexOf(Math.min(...heights));
-      row.style.setProperty(
-        'transform',
-        `translate(${(this.isRtl() ? -1 : 1) * column * (columnWidth + columnGap)}px, ${heights[column]}px)`,
-      );
-      heights[column] = heights[column]! + row.offsetHeight + gap;
-      this.masonryObserver?.observe(row);
-    });
-    host.style.setProperty('height', `${Math.max(0, ...heights) - gap}px`);
-    this.onLayoutComplete?.({ columns: count, heights });
+  /** Packs the masonry layout (optional feature, loads on first use). */
+  async packMasonry(): Promise<void> {
+    const m = await loadFeature<typeof import('./features/masonry.js')>(
+      this,
+      'masonry',
+    );
+    m?.packMasonry.call(this);
   }
   private stripEl(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.items');
@@ -2938,7 +2455,7 @@ export class WarDataView extends WarElement {
   getItemByKey(key: WarDataViewKey): WarDataViewItem | undefined {
     return this.keyed.get(key);
   }
-  private visible(): [WarDataViewKey, WarDataViewItem][] {
+  /** @internal */ visible(): [WarDataViewKey, WarDataViewItem][] {
     let entries = [...this.keyed];
     if (this.mode === 'server') return entries;
     if (this.filter)
@@ -3398,6 +2915,7 @@ export class WarDataView extends WarElement {
       changes.has('autoLoad') &&
       this.autoLoad &&
       this.state === 'idle' &&
+      !this.loadQueued &&
       this.source &&
       !Array.isArray(this.source)
     )
@@ -3525,7 +3043,7 @@ export class WarDataView extends WarElement {
       entry.state = 'loaded';
     } catch (cause) {
       entry.state = 'error';
-      entry.error = normalize(cause);
+      entry.error = normalizeError(cause);
     }
     this.requestUpdate();
   }
@@ -3723,138 +3241,30 @@ export class WarDataView extends WarElement {
     if (this.concurrency === 'latest-wins') this.cancel();
     return this.request(source, refresh, savedQuery);
   }
-  private async request(
+  /** Loaded remote-data module (sync once loaded; set by `data` and `dataProvider`). */
+  private async remoteModule(): Promise<typeof import('./features/remote.js')> {
+    return (await loadFeature<typeof import('./features/remote.js')>(
+      this,
+      'remote',
+    ))!;
+  }
+  private remoteLoaded() {
+    return this.feature<typeof import('./features/remote.js')>('remote');
+  }
+  private request(
     source: Promise<WarDataViewItem[]> | WarDataViewProvider,
     refresh: boolean,
     query: WarDataViewQuery,
     revalidate = false,
   ): Promise<void> {
-    const cacheKey = this.cache
-      ? stableKey({ ...query, ...this.remoteQuery() })
-      : undefined;
-    const store = this.cache?.store ?? this.localCache;
-    if (
-      cacheKey !== undefined &&
-      !refresh &&
-      !revalidate &&
-      typeof source === 'function'
-    ) {
-      const hit = store.get(cacheKey);
-      if (hit) {
-        const ttl = this.cache?.ttl ?? Infinity;
-        const fresh = Date.now() - hit.at < ttl;
-        if (fresh || this.cache?.staleWhileRevalidate) {
-          this.cancel();
-          this.accept(hit.items, 'cache');
-          this.onCacheHit?.({ key: cacheKey, stale: !fresh });
-          this.emit('cache-hit', { key: cacheKey, stale: !fresh });
-          if (fresh) return;
-          await this.updateComplete;
-          return this.request(source, true, query, true);
-        }
-        store.delete(cacheKey);
-      }
-    }
-    const run: RequestRun = {
-      controller: new AbortController(),
-      previous:
-        this.state === 'loaded' || this.state === 'refreshing'
-          ? 'loaded'
-          : this.state === 'empty'
-            ? 'empty'
-            : 'idle',
+    const loaded = this.remoteLoaded();
+    const run = (m: typeof import('./features/remote.js')) => {
+      this.loadQueued = false;
+      return m.request.call(this, source, refresh, query, revalidate);
     };
-    const signal = run.controller.signal;
-    this.runs.add(run);
-    this.currentSignal = signal;
-    this.lastQuery = query;
-    this.failure = undefined;
-    this.announcement = '';
-    const scrollTop = this.scrollTop;
-    const scrollLeft = this.scrollLeft;
-    this.setLoadState(refresh ? 'refreshing' : 'loading', 'request');
-    const max = Math.max(1, Math.floor(this.retryPolicy.maxAttempts) || 1);
-    try {
-      for (let attempt = 1; attempt <= max; attempt++) {
-        try {
-          const rows = await (typeof source === 'function'
-            ? source({ signal, query })
-            : source);
-          if (signal.aborted || !this.isConnected) return;
-          this.accept(rows, 'resolved');
-          if (cacheKey !== undefined) {
-            store.set(cacheKey, { items: rows, at: Date.now() });
-            if (!this.cacheKeys.includes(cacheKey))
-              this.cacheKeys.push(cacheKey);
-          }
-          await this.updateComplete;
-          if (refresh && this.preserveScroll) {
-            this.scrollTop = scrollTop;
-            this.scrollLeft = scrollLeft;
-          }
-          return;
-        } catch (cause) {
-          if (signal.aborted || !this.isConnected) return;
-          const error = normalize(cause);
-          this.onError?.(error);
-          this.emit('error', error);
-          const retryable =
-            this.retryPolicy.shouldRetry?.(error) ?? error.retryable;
-          if (attempt === max || !retryable || typeof source !== 'function') {
-            this.fail(error);
-            return;
-          }
-          const delay = this.retryDelay(attempt, cause);
-          this.attempt = attempt + 1;
-          const detail = { attempt: this.attempt, delay, error };
-          this.onRetry?.(detail);
-          this.emit('retry', detail);
-          this.requestUpdate();
-          await new Promise<void>((resolve) => {
-            const finish = () => {
-              clearTimeout(timer);
-              signal.removeEventListener('abort', finish);
-              resolve();
-            };
-            const timer = setTimeout(finish, delay);
-            signal.addEventListener('abort', finish, { once: true });
-            if (signal.aborted) finish();
-          });
-          if (signal.aborted) return;
-        }
-      }
-    } finally {
-      this.runs.delete(run);
-      this.schedulePoll();
-    }
-  }
-  private retryDelay(attempt: number, cause: unknown): number {
-    const policy = this.retryPolicy;
-    const base = Math.max(0, policy.baseDelay ?? 1000);
-    let delay =
-      policy.backoff === 'none'
-        ? 0
-        : base * (policy.backoff === 'exponential' ? 2 ** (attempt - 1) : 1);
-    const jitter =
-      policy.jitter === true
-        ? 0.2
-        : Math.min(1, Math.max(0, policy.jitter || 0));
-    delay *= 1 + (Math.random() * 2 - 1) * jitter;
-    if (
-      cause &&
-      typeof cause === 'object' &&
-      'headers' in cause &&
-      cause.headers instanceof Headers
-    ) {
-      const after = cause.headers.get('Retry-After');
-      if (after) {
-        const ms = Number.isFinite(Number(after))
-          ? Number(after) * 1000
-          : Date.parse(after) - Date.now();
-        if (Number.isFinite(ms)) delay = Math.max(delay, ms);
-      }
-    }
-    return Math.round(delay);
+    if (loaded) return run(loaded);
+    this.loadQueued = true;
+    return this.remoteModule().then(run);
   }
   private fail(error: WarDataViewError): void {
     const initial = !this.rows.length;
@@ -3981,35 +3391,14 @@ export class WarDataView extends WarElement {
     if (!insert) return this.localAdd(items);
     return this.remoteAdd(items, insert);
   }
-  private async remoteAdd(
+  private remoteAdd(
     items: WarDataViewItem | WarDataViewItem[],
     insert: NonNullable<WarDataViewDataProvider['insert']>,
   ): Promise<void> {
-    const incoming = Array.isArray(items) ? items : [items];
-    const keys = incoming.map((item, index) =>
-      this.key(item, this.rows.length + index),
-    );
-    this.settle('add', keys, 'pending', undefined, { items: incoming });
-    if (this.optimistic) this.localAdd(incoming);
-    try {
-      const saved = await Promise.all(incoming.map((item) => insert(item)));
-      const replaced: [WarDataViewKey, WarDataViewKey][] = [];
-      saved.forEach((item, index) => {
-        const next = this.key(item, index);
-        if (next !== keys[index]) replaced.push([keys[index]!, next]);
-      });
-      if (this.optimistic) {
-        for (const [from, to] of replaced)
-          this.swapKey(from, saved[keys.indexOf(from)]!, to);
-        this.localUpdate(
-          saved.filter((item, i) => keys[i] === this.key(item, i)),
-        );
-      } else this.localAdd(saved);
-      this.settle('add', keys, 'commit', undefined, { replaced });
-    } catch (cause) {
-      if (this.optimistic) this.localRemove(keys);
-      this.settle('add', keys, 'rollback', normalize(cause));
-    }
+    const run = (m: typeof import('./features/remote.js')) =>
+      m.remoteAdd.call(this, items, insert);
+    const loaded = this.remoteLoaded();
+    return loaded ? run(loaded) : this.remoteModule().then(run);
   }
   updateItems(
     items: WarDataViewItem | WarDataViewItem[],
@@ -4019,40 +3408,15 @@ export class WarDataView extends WarElement {
     if (!update) return this.localUpdate(items, replace);
     return this.remoteUpdate(items, replace, update);
   }
-  private async remoteUpdate(
+  private remoteUpdate(
     items: WarDataViewItem | WarDataViewItem[],
     replace: boolean,
     update: NonNullable<WarDataViewDataProvider['update']>,
   ): Promise<void> {
-    const incoming = Array.isArray(items) ? items : [items];
-    const keys = incoming.map((item, index) => this.key(item, index));
-    this.settle('update', keys, 'pending', undefined, { items: incoming });
-    if (this.optimistic) this.localUpdate(incoming, replace);
-    const run = Promise.all(
-      keys.map((key) => this.chains.get(key) ?? Promise.resolve(undefined)),
-    ).then(() => Promise.all(incoming.map((item) => update(item))));
-    const tail = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    for (const key of keys) this.chains.set(key, tail);
-    try {
-      const saved = await run;
-      saved.forEach((item, index) => this.baseline.set(keys[index]!, item));
-      this.localUpdate(
-        saved.filter((_, index) => (this.pending.get(keys[index]!) ?? 0) <= 1),
-        true,
-      );
-      this.settle('update', keys, 'commit');
-    } catch (cause) {
-      this.settle('update', keys, 'rollback', normalize(cause));
-      if (this.optimistic)
-        for (const key of keys) {
-          const before = this.baseline.get(key);
-          if (!this.pending.has(key) && before && this.keyed.has(key))
-            this.localUpdate(before, true);
-        }
-    }
+    const run = (m: typeof import('./features/remote.js')) =>
+      m.remoteUpdate.call(this, items, replace, update);
+    const loaded = this.remoteLoaded();
+    return loaded ? run(loaded) : this.remoteModule().then(run);
   }
   removeItems(
     input:
@@ -4062,30 +3426,15 @@ export class WarDataView extends WarElement {
     if (!remove) return this.localRemove(input);
     return this.remoteRemove(input, remove);
   }
-  private async remoteRemove(
+  private remoteRemove(
     input:
       WarDataViewKey | WarDataViewItem | (WarDataViewKey | WarDataViewItem)[],
     remove: NonNullable<WarDataViewDataProvider['remove']>,
   ): Promise<void> {
-    const entries = Array.isArray(input) ? input : [input];
-    const keys = entries.map((entry) =>
-      typeof entry === 'object'
-        ? this.key(entry, this.rows.indexOf(entry))
-        : entry,
-    );
-    const prior = keys
-      .map((key) => this.keyed.get(key))
-      .filter(Boolean) as WarDataViewItem[];
-    this.settle('remove', keys, 'pending', undefined, { items: prior });
-    if (this.optimistic) this.localRemove(keys);
-    try {
-      await Promise.all(keys.map((key) => remove(key)));
-      if (!this.optimistic) this.localRemove(keys);
-      this.settle('remove', keys, 'commit');
-    } catch (cause) {
-      if (this.optimistic) this.localAdd(prior);
-      this.settle('remove', keys, 'rollback', normalize(cause));
-    }
+    const run = (m: typeof import('./features/remote.js')) =>
+      m.remoteRemove.call(this, input, remove);
+    const loaded = this.remoteLoaded();
+    return loaded ? run(loaded) : this.remoteModule().then(run);
   }
   /** Adds items locally without calling the provider. */
   insertLocal(items: WarDataViewItem | WarDataViewItem[]): void {
@@ -4223,82 +3572,15 @@ export class WarDataView extends WarElement {
   private bindStream(
     source: WarDataViewSubscribable | AsyncIterable<WarDataViewEmission>,
   ): void {
-    this.detachSource();
-    const generation = this.generation;
-    let ended = false;
-    this.streamDone = false;
-    this.setLoadState('loading', 'stream');
-    const active = () =>
-      generation === this.generation && this.isConnected && !ended;
-    const observer: WarDataViewObserver = {
-      next: (value) => {
-        if (!active()) return;
-        if (this.streamMode === 'snapshot') this.emissions = [value];
-        else this.emissions.push(value);
-        if (this.frame === undefined)
-          this.frame = requestAnimationFrame(() => {
-            this.frame = undefined;
-            if (generation === this.generation) this.flushStream();
-          });
-      },
-      error: (cause) => {
-        if (!active()) return;
-        ended = true;
-        this.emissions = [];
-        const error = normalize(cause);
-        this.onStreamError?.(error);
-        this.onError?.(error);
-        this.fail(error);
-      },
-      complete: () => {
-        if (!active()) return;
-        ended = true;
-        this.streamDone = true;
-        this.flushStream();
-        this.onStreamComplete?.();
-      },
-    };
-    try {
-      if ('subscribe' in source) {
-        const subscription = source.subscribe(observer);
-        let disposed = false;
-        const stop = () => {
-          if (disposed) return;
-          disposed = true;
-          ended = true;
-          if (typeof subscription === 'function') subscription();
-          else subscription.unsubscribe();
-        };
-        if (generation !== this.generation || !this.isConnected) stop();
-        else this.stopStream = stop;
-      } else {
-        const iterator = source[Symbol.asyncIterator]();
-        this.stopStream = () => {
-          ended = true;
-          void iterator.return?.().catch(() => undefined);
-        };
-        void (async () => {
-          try {
-            while (active()) {
-              const result = await iterator.next();
-              if (!active()) return;
-              if (result.done) {
-                observer.complete();
-                return;
-              }
-              observer.next(result.value);
-            }
-          } catch (cause) {
-            observer.error(cause);
-          }
-        })();
-      }
-    } catch (cause) {
-      observer.error(cause);
-    }
+    const loaded = this.remoteLoaded();
+    if (loaded) loaded.bindStream.call(this, source);
+    else
+      void this.remoteModule().then((m) => {
+        if (this.source === source) m.bindStream.call(this, source);
+      });
   }
 
-  private safeTemplate(
+  /** @internal */ safeTemplate(
     template: WarDataViewTemplate,
   ): WarDataViewTemplateResult {
     try {
@@ -4563,15 +3845,7 @@ export class WarDataView extends WarElement {
     if (this.virtual) this.requestUpdate();
   };
   private warnShortContainer(): void {
-    const header =
-      this.renderRoot.querySelector<HTMLElement>('[part="header"]');
-    const footer =
-      this.renderRoot.querySelector<HTMLElement>('[part="footer"]');
-    const needed = (header?.offsetHeight ?? 0) + (footer?.offsetHeight ?? 0);
-    if (needed && this.clientHeight && this.clientHeight < needed)
-      console.warn(
-        'WarDataView: container is shorter than sticky header plus footer',
-      );
+    this.feature<typeof import('./features/sticky-warn.js')>('stickyWarn')?.warn(this);
   }
   /** Resolves templateSelector against the named templates registry. */
   private selectTemplate(
@@ -4757,7 +4031,7 @@ export class WarDataView extends WarElement {
     );
     this.toggleAttribute('data-coarse', coarse);
   }
-  private static readonly customLayouts = new Map<
+  /** @internal */ static readonly customLayouts = new Map<
     string,
     WarDataViewLayoutDefinition
   >();
@@ -5774,129 +5048,7 @@ export class WarDataView extends WarElement {
     this.setGroups(undefined, false, 'api', level);
   }
   private localGroupsTemplate(): WarDataViewTemplateResult {
-    let index = 0;
-    return html`${this.localGroups.map((group, g) => {
-      const entries = (
-        group as unknown as {
-          entries: [WarDataViewKey, WarDataViewItem][];
-        }
-      ).entries;
-      const template =
-        this.layoutGroupHeaderTemplates?.[this.layout] ??
-        this.groupHeaderTemplate;
-      const id = `group-${g}`;
-      const headerClass = (g: WarDataViewGroupContext): string => {
-        const extra = this.groupOptions?.groupHeaderClass;
-        return (typeof extra === 'function' ? extra(g) : extra) ?? '';
-      };
-      const level = group.level ?? 0;
-      const position = this.groupOptions?.groupSummaryPosition ?? 'header';
-      const sticky = F.stickyFor?.(this.stickyGroupHeaders, level) ?? {
-        on: this.stickyGroupHeaders === true,
-        top: '0px',
-      };
-      return html`<div
-        role="presentation"
-        part="group"
-        data-level=${level}
-        style=${styleMap({
-          'padding-inline-start': `${level * this.groupIndent}px`,
-          '--war-data-view-section-spacing':
-            F.sectionGapFor?.(this.groupOptions) ?? '0px',
-        })}
-      >
-        <div
-          role="heading"
-          aria-level=${level + 3}
-          part="group-header"
-          class=${headerClass(group)}
-          data-key=${group.key}
-          data-sticky=${String(sticky.on)}
-          style=${styleMap(sticky.on ? { 'inset-block-start': sticky.top } : {})}
-        >
-          ${F.renderGroupCheckbox?.(this as never, group as never)}${
-            template
-              ? html`<div
-                  role="button"
-                  tabindex="0"
-                  id="${id}-header"
-                  aria-setsize=${group.siblings ?? nothing}
-                  aria-posinset=${group.position ?? nothing}
-                  aria-expanded=${String(!group.collapsed)}
-                  aria-controls="${id}-region"
-                  @click=${(event: Event) =>
-                    F.isGroupToggleEvent?.(event) !== false && group.toggle()}
-                  @keydown=${(event: KeyboardEvent) => {
-                    if (
-                      event.target === event.currentTarget &&
-                      (event.key === 'Enter' || event.key === ' ')
-                    ) {
-                      event.preventDefault();
-                      group.toggle();
-                    }
-                  }}
-                >
-                  ${this.safeTemplate(() => template(group))}
-                </div>`
-              : html`<button
-                  type="button"
-                  id="${id}-header"
-                  aria-setsize=${group.siblings ?? nothing}
-                  aria-posinset=${group.position ?? nothing}
-                  aria-expanded=${String(!group.collapsed)}
-                  aria-controls="${id}-region"
-                  @click=${() => group.toggle()}
-                >
-                  ${group.label}${group.countText ? ` ${group.countText}` : ''}${group.summaryText && position !== 'footer' ? ` — ${group.summaryText}` : ''}
-                </button>`
-          }
-        </div>
-        ${
-          group.collapsed
-            ? nothing
-            : html`<div
-                role="group"
-                id="${id}-region"
-                aria-labelledby="${id}-header"
-                style=${styleMap(F.sectionStyle?.(group, this.groupOptions) ?? {})}
-              >
-                ${
-                  group.count === 0 && this.groupOptions?.emptyGroupMessage
-                    ? html`<div part="group-empty">
-                        ${this.groupOptions.emptyGroupMessage}
-                      </div>`
-                    : nothing
-                }
-                ${entries.map(([key, item], at) =>
-                  this.rowTemplate(key, item, index++, entries[at - 1]?.[1]),
-                )}
-              </div>`
-        }
-        ${
-          group.summaryText && position !== 'header' && !group.collapsed
-            ? html`<div part="group-footer">${group.summaryText}</div>`
-            : nothing
-        }
-        ${
-          this.groupOptions?.groupFooterTemplate && !group.collapsed
-            ? html`<div part="group-footer">
-                ${this.safeTemplate(() =>
-                  this.groupOptions!.groupFooterTemplate!(group),
-                )}
-              </div>`
-            : nothing
-        }
-      </div>`;
-    })}${
-      this.groupOptions?.grandTotal
-        ? html`<div part="grand-total">
-            ${F.grandTotalText?.(
-              this.visible().map(([, item]) => item),
-              this.groupOptions,
-            )}
-          </div>`
-        : nothing
-    }`;
+    return this.renderFeature('localGroups') as WarDataViewTemplateResult;
   }
   /** Renders the separator between two consecutive items, or nothing. */
   private separatorResult(
@@ -5918,7 +5070,7 @@ export class WarDataView extends WarElement {
       ? nothing
       : html`<div role="separator" part="separator">${content}</div>`;
   }
-  private rowTemplate(
+  /** @internal */ rowTemplate(
     key: WarDataViewKey,
     item: WarDataViewItem,
     index: number,

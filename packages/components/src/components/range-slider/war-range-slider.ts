@@ -13,13 +13,11 @@ import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
-  pseudoLocalizeText,
   type WarSliderDateFormat,
   type WarSliderNumberFormat,
 } from '../slider/slider-i18n.js';
 import {
   applyMagnetSnap,
-  computeTicks,
   defaultTrueConverter,
   formatSliderValue,
   matchesWheelModifier,
@@ -38,7 +36,6 @@ import {
   resolveSliderTheme,
 } from '../slider/slider-theme.js';
 import {
-  binData,
   fromRawValue,
   moveThumb,
   normalizePoints,
@@ -59,6 +56,12 @@ import {
   type WarRangeSliderValue,
 } from './range-slider-model.js';
 import { rangeSliderStyles } from './range-slider-styles.js';
+import { en as rangeSliderEnglish } from '@warlockcode/warui-core/i18n/messages/range-slider';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { messageText } from '../../base/locale-format.js';
+
+registerMessages('range-slider', 'en', rangeSliderEnglish);
 
 export type WarRangeSliderSource =
   | 'pointer'
@@ -175,6 +178,31 @@ const listConverter = {
  */
 export class WarRangeSlider extends WarElement {
   static formAssociated = true;
+
+  static override features = defineFeatures({
+    histogram: {
+      props: { histogram: null, data: null },
+      load: () => import('./features/histogram.js'),
+    },
+    ticks: {
+      props: { ticks: null, stops: null, tickFormat: null },
+      load: () => import('./features/ticks.js'),
+    },
+    tools: {
+      props: {
+        inputs: false,
+        keyboardAlternatives: false,
+        presets: null,
+        chip: false,
+        count: null,
+        brush: false,
+        resetButton: false,
+        clearButton: false,
+        apply: false,
+      },
+      load: () => import('./features/tools.js'),
+    },
+  });
 
   static override styles = [
     WarElement.styles as never,
@@ -786,15 +814,14 @@ export class WarRangeSlider extends WarElement {
   }
 
   private text(key: string, values: MessageValues = {}): string {
-    const own = this.messages?.[key];
-    let text =
-      own === undefined ? catalog.format(key, this.language, values) : own;
-    if (own !== undefined)
-      for (const [name, value] of Object.entries(values))
-        text = text.split(`{${name}}`).join(String(value));
-    return this.pseudoLocale
-      ? pseudoLocalizeText(text, { expand: true, accent: true })
-      : text;
+    return messageText(
+      catalog,
+      key,
+      this.language,
+      this.messages?.[key],
+      values,
+      this.pseudoLocale,
+    );
   }
 
   /** Formats one internal number the way the slider shows it. */
@@ -1810,88 +1837,11 @@ export class WarRangeSlider extends WarElement {
   }
 
   private renderHistogram() {
-    if (!this.visible) return nothing;
-    const { min, max } = this.shownBounds;
-    let counts = this.histogram ?? [];
-    let note = '';
-    if (!counts.length && this.data?.length) {
-      const result = binData(this.data, this.bins, min, max, this.maxPoints);
-      counts = result.counts;
-      if (this.data.length > counts.length * 100)
-        note = this.text('rangeSliderSummarised', {
-          total: result.total,
-          bins: counts.length,
-        });
-    }
-    if (!counts.length) return nothing;
-    const peak = Math.max(...counts, 1);
-    const from = this.points[0] ?? min;
-    const to = this.points.at(-1) ?? max;
-    return html`<div class="histogram" part="histogram" aria-hidden="true">
-        ${counts.map((count, i) => {
-          const middle = min + ((i + 0.5) / counts.length) * (max - min);
-          return html`<span
-            ?data-in=${middle >= from && middle <= to}
-            style=${`--h:${(count / peak) * 100}%`}
-          ></span>`;
-        })}
-      </div>
-      ${note ? html`<small>${note}</small>` : nothing}`;
+    return this.renderFeature('histogram');
   }
 
   private renderTicks() {
-    if (!this.visible || this.orientation === 'vertical') return nothing;
-    const { min, max } = this.shownBounds;
-    const stops = this.stopList;
-    let ticks;
-    try {
-      ticks = stops.length
-        ? stops.map((s) => ({
-            rawValue: s.index,
-            major: true,
-            showLabel: true,
-            label: s.label,
-          }))
-        : computeTicks({
-            ticks: this.ticks,
-            minorTicks: 0,
-            min,
-            max,
-            step: this.rules.step,
-            scale: this.scale,
-            scaleExponent: this.scaleExponent,
-            scaleFn: this.scaleFn,
-            axis: this.axis,
-            type: this.type,
-            locale: this.language,
-            timeZone: this.timeZone || 'UTC',
-            trackWidth: this.width,
-            formatTick: (raw) => this.formatValue(raw),
-            tickFormat: this.tickFormat as never,
-          });
-    } catch (error) {
-      this.fail(error);
-      return nothing;
-    }
-    if (!ticks.length) return nothing;
-    return html`<div class="ticks" aria-hidden="true">
-      ${ticks.map(
-        (tick) =>
-          html`<span class="tick" part="tick" style=${this.spot(tick.rawValue)}>
-            ${
-              tick.showLabel
-                ? html`<span
-                    >${
-                      stops.length || !this.tickFormat
-                        ? tick.label
-                        : this.custom(this.tickFormat, tick.rawValue)
-                    }</span
-                  >`
-                : nothing
-            }
-          </span>`,
-      )}
-    </div>`;
+    return this.renderFeature('ticks');
   }
 
   private renderThumb(raw: number, index: number) {
@@ -2024,172 +1974,7 @@ export class WarRangeSlider extends WarElement {
   }
 
   private renderTools() {
-    const presets = this.collator
-      ? [...(this.presets ?? [])].sort((a, b) =>
-          new Intl.Collator(this.language, { numeric: true }).compare(
-            a.label,
-            b.label,
-          ),
-        )
-      : (this.presets ?? []);
-    const button = (
-      label: string,
-      run: () => void,
-      options: { pressed?: boolean; name?: string; part?: string } = {},
-    ) =>
-      html`<button
-        type="button"
-        part=${options.part ?? 'button'}
-        aria-pressed=${
-          options.pressed === undefined ? nothing : String(options.pressed)
-        }
-        aria-label=${options.name ?? nothing}
-        ?disabled=${this.disabled || this.disabledByForm}
-        @click=${run}
-      >
-        ${label}
-      </button>`;
-    const current = this.externalOf(this.points).join();
-    const results =
-      this.count && this.points.length
-        ? this.text('rangeSliderResults', {
-            count: this.count(this.points[0]!, this.points.at(-1)!),
-          })
-        : '';
-    const pristineValue = this.pointsOf(this.defaultValue).join();
-    return html`
-      ${
-        this.inputs
-          ? html`<div class="tools">
-              ${this.points.map(
-                (_, i) =>
-                  html`<input
-                    part="input"
-                    aria-label=${this.thumbName(i)}
-                    type=${
-                      this.type === 'date'
-                        ? 'date'
-                        : this.type === 'time'
-                          ? 'time'
-                          : 'text'
-                    }
-                    inputmode=${
-                      this.type === 'number' && !this.stopList.length
-                        ? 'decimal'
-                        : nothing
-                    }
-                    .value=${String(this.externalOf(this.points)[i] ?? '')}
-                    ?disabled=${this.disabled}
-                    ?readonly=${this.readOnly}
-                    @change=${(e: Event) => this.onEntry(e, i)}
-                  />`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${
-        this.keyboardAlternatives
-          ? html`<div class="tools">
-              ${this.points.map((_, i) => [
-                button('−', () => this.nudge(i, -1), {
-                  name: this.text('rangeSliderDecrease', {
-                    name: this.thumbName(i),
-                  }),
-                }),
-                html`<span>${this.thumbText(i)}</span>`,
-                button('+', () => this.nudge(i, 1), {
-                  name: this.text('rangeSliderIncrease', {
-                    name: this.thumbName(i),
-                  }),
-                }),
-                this.allowRemove && this.points.length > 2
-                  ? button(this.text('rangeSliderRemove'), () =>
-                      this.removeThumb(i),
-                    )
-                  : nothing,
-              ])}
-            </div>`
-          : nothing
-      }
-      ${
-        presets.length
-          ? html`<div class="tools" part="presets">
-              ${presets.map((preset) =>
-                button(
-                  preset.label,
-                  () => {
-                    this.touch();
-                    this.applyValue(preset.value, 'preset');
-                  },
-                  {
-                    pressed:
-                      this.externalOf(this.pointsOf(preset.value)).join() ===
-                      current,
-                  },
-                ),
-              )}
-            </div>`
-          : nothing
-      }
-      ${
-        this.chip && this.points.join() !== pristineValue
-          ? html`<div class="tools">
-              <button
-                type="button"
-                class="chip"
-                part="chip"
-                aria-label=${`${this.text('rangeSliderRemove')}: ${this.describe()}`}
-                @click=${() => this.reset()}
-              >
-                ${
-                  this.chipTemplate
-                    ? this.chipTemplate(this.describe())
-                    : `${this.label || this.text('rangeSliderFilter')}: ${this.describe()}`
-                }
-                ✕
-              </button>
-            </div>`
-          : nothing
-      }
-      ${results ? html`<div part="results">${results}</div>` : nothing}
-      ${
-        this.brush
-          ? html`<div class="tools">
-              ${button('Zoom to selection', () => {
-                const value = this.externalOf(this.points);
-                this.zoomTo(value[0] ?? null, value.at(-1) ?? null);
-              })}
-              ${button('Zoom out', () => this.zoomOut())}
-            </div>`
-          : nothing
-      }
-      ${
-        this.resetButton || this.clearButton || this.apply
-          ? html`<div class="tools" part="actions">
-              ${
-                this.resetButton
-                  ? button(this.text('rangeSliderReset'), () => this.reset())
-                  : nothing
-              }
-              ${
-                this.clearButton
-                  ? button(this.text('rangeSliderClear'), () => this.clear())
-                  : nothing
-              }
-              ${
-                this.apply
-                  ? button(
-                      this.busy
-                        ? this.text('rangeSliderLoading')
-                        : this.text('rangeSliderApply'),
-                      () => void this.submit(),
-                    )
-                  : nothing
-              }
-            </div>`
-          : nothing
-      }
-    `;
+    return this.renderFeature('tools');
   }
 
   override render(): TemplateResult {

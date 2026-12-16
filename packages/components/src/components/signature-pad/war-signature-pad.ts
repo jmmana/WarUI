@@ -1,4 +1,5 @@
 import { css, html, nothing, svg, type PropertyValues } from 'lit';
+import type * as Handoff from './features/handoff.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -24,6 +25,11 @@ import {
   type WarSignaturePadStylusAction,
   type WarSignaturePadStylusButtons,
 } from './signature-extras.js';
+import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('signature-pad', 'en', signaturePadMessages);
 
 export interface WarSignaturePadExport {
   /** Cuts the empty space around the ink. */
@@ -58,6 +64,14 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export class WarSignaturePad extends WarKitElement {
   static readonly suffix = 'signature-pad';
   static readonly formAssociated = true;
+
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    handoff: {
+      props: { handoff: undefined, handoffTimeout: 120_000 },
+      load: () => import('./features/handoff.js'),
+    },
+  });
 
   static override properties = {
     ...WarKitElement.properties,
@@ -921,57 +935,14 @@ export class WarSignaturePad extends WarKitElement {
   async startHandoff(): Promise<boolean> {
     if (!this.handoff || this.handoffState === 'waiting' || this.locked)
       return false;
-    const abort = new AbortController();
-    this.handoffAbort = abort;
-    let timedOut = false;
-    this.handoffState = 'waiting';
-    this.handoffCode = '';
-    const timer = setTimeout(() => {
-      timedOut = true;
-      abort.abort();
-    }, this.handoffTimeout);
-    this.speak(this.text('signatureHandoffWaiting', { code: '' }), 'minimal');
-    try {
-      const outcome = await Promise.race([
-        this.handoff({
-          id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
-          signal: abort.signal,
-          offer: (code) => {
-            this.handoffCode = code;
-            this.speak(
-              this.text('signatureHandoffWaiting', { code }),
-              'minimal',
-            );
-          },
-        }),
-        new Promise<never>((_, reject) =>
-          abort.signal.addEventListener('abort', () =>
-            reject(new DOMException('Stopped', 'AbortError')),
-          ),
-        ),
-      ]);
-      this.setStrokes(parseStrokes(outcome));
-      this.handoffState = 'done';
-    } catch (error) {
-      this.handoffState = timedOut
-        ? 'timeout'
-        : abort.signal.aborted
-          ? 'cancelled'
-          : 'error';
-      if (this.handoffState === 'error') this.fail(error);
-    } finally {
-      clearTimeout(timer);
-      this.handoffAbort = undefined;
+    let loaded = this.feature<typeof Handoff>('handoff');
+    if (!loaded) {
+      await this.updateComplete;
+      loaded = this.feature<typeof Handoff>('handoff');
     }
-    this.send('handoff', { state: this.handoffState });
-    this.speak(
-      this.text(
-        `signatureHandoff${this.handoffState[0]!.toUpperCase()}${this.handoffState.slice(1)}`,
-      ),
-      'minimal',
-    );
-    return this.handoffState === 'done';
+    return loaded ? loaded.start(this) : false;
   }
+
 
   /** Stops waiting for the other device. */
   cancelHandoff(): void {
@@ -1285,41 +1256,6 @@ export class WarSignaturePad extends WarKitElement {
     </div>`;
   }
 
-  private renderHandoff() {
-    if (!this.handoff) return nothing;
-    const state = this.handoffState;
-    return html`<div part="handoff" class="toolbar">
-      ${
-        state === 'waiting'
-          ? html`<p role="status">
-                ${this.text('signatureHandoffWaiting', { code: this.handoffCode })}
-              </p>
-              <button
-                type="button"
-                data-action="handoff-cancel"
-                @click=${() => this.cancelHandoff()}
-              >
-                ${this.text('signatureHandoffCancel')}
-              </button>`
-          : html`<button
-                type="button"
-                data-action="handoff"
-                ?disabled=${this.locked}
-                @click=${() => void this.startHandoff()}
-              >
-                ${this.text('signatureHandoffStart')}
-              </button>
-              ${
-                state === 'idle'
-                  ? nothing
-                  : html`<p role="status">
-                      ${this.text(`signatureHandoff${state[0]!.toUpperCase()}${state.slice(1)}`)}
-                    </p>`
-              }`
-      }
-    </div>`;
-  }
-
   private renderDiagnostics() {
     // Off by default, and off in production, where development mode is off.
     if (!this.diagnosticsPanel || !isDevMode()) return nothing;
@@ -1547,7 +1483,7 @@ export class WarSignaturePad extends WarKitElement {
       ${this.toolbar === 'top' ? this.renderToolbar() : nothing}
       ${this.renderSurface()}
       ${this.toolbar === 'bottom' ? this.renderToolbar() : nothing}
-      ${this.renderStylusHint()} ${this.renderHandoff()}
+      ${this.renderStylusHint()} ${this.renderFeature('handoff')}
       ${this.renderDiagnostics()}
       ${
         this.review && !this.isEmpty() && !this.accepted

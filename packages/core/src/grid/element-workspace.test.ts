@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineWarGrid, type WarGridElement } from './element.js';
+import { defineWarGrid, type WarGridElement } from './full.js';
 import {
   formatShortcut,
   commandScore,
@@ -150,6 +150,20 @@ describe('menus (GRID-A22-F06, F23)', () => {
         'presentation'
       ],
     ).toBe('sheet');
+  });
+});
+
+describe('built-in commands need no lazy code', () => {
+  it('runs export.csv and reports the chrome state on the first call', () => {
+    const original = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = () => 'blob:x';
+    try {
+      const element = mount({ toolbar: { export: {} } });
+      expect(element.getChromeState().version).toBe(1);
+      expect(element.executeCommand('export.csv')).toBe(true);
+    } finally {
+      URL.createObjectURL = original;
+    }
   });
 });
 

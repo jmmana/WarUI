@@ -109,11 +109,9 @@ import {
 } from './editing.js';
 import {
   clampPage,
-  formatRangeSummary,
   pageCount,
   pageForFirstItem,
   pageSlice,
-  pagerButtons,
   parsePagingState,
   parseScrollState,
   rangeSummary,
@@ -137,7 +135,6 @@ import {
   flattenTree,
   initialCollapsed,
   isEmptyKey,
-  LATIN_ALPHABET,
   planGroups,
   serializeGrouping,
   triState as groupTriState,
@@ -248,6 +245,7 @@ import {
   triState,
   typeaheadMatch,
 } from './selection.js';
+import { defineFeatures } from '../../base/features.js';
 
 const ITEM_SELECTOR =
   '[role="listitem"],[role="treeitem"],[role="option"],[role="row"],[role="article"]';
@@ -322,6 +320,27 @@ export type WarDataListPeer = WarDataList;
  * @tag war-data-list
  */
 export class WarDataList extends WarElement {
+  /** Loaded when a toolbar property is set; `data-list/full` loads all. */
+  static override features = defineFeatures({
+    indexbar: {
+      props: { indexBar: false },
+      load: () => import('./features/indexbar.js'),
+    },
+    toolbar: {
+      props: {
+        searchable: false,
+        showSortSelector: false,
+        showActiveFilters: false,
+        facets: undefined,
+      },
+      load: () => import('./features/toolbar.js'),
+    },
+    pager: {
+      props: { pagingMode: 'none' },
+      load: () => import('./features/pager.js'),
+    },
+  });
+
   static override properties = {
     items: { attribute: false, noAccessor: true },
     itemKey: { attribute: false },
@@ -3343,8 +3362,8 @@ export class WarDataList extends WarElement {
         style=${styleMap(this.transitions ? { '--_dur': `${this.transitions.duration ?? 200}ms`, '--_ease': this.transitions.easing ?? 'ease' } : {})}
         @scroll=${(event: Event) => this.onListScroll(event)}
       >
-        ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.queryToolbar() : nothing}
-        ${this.pagerView('top')}
+        ${this.searchable || this.showSortSelector || this.showActiveFilters || this.facets?.length ? this.renderFeature('toolbar') : nothing}
+        ${this.renderFeature('pager', 'top')}
         ${this.showSelectAllCheckbox ? this.renderSelectAll() : nothing}
         ${this.selectionBarPosition !== 'bottom' ? this.selectionBarTemplate() : nothing}
         ${this.headerTemplate ? html`<div class=${`header${this.stickyHeader ? ' sticky' : ''}`} id="header" part="header">${this.headerTemplate(context)}</div>` : nothing}
@@ -3364,7 +3383,7 @@ export class WarDataList extends WarElement {
           ${showSkeleton ? html`<div role="status" class="skeletons"><span class="sr-only">Loading</span>${this.skeletons(layout)}</div>` : nothing}
           ${errored && this.errorPlacement === 'replace' ? errorView : nothing}
           ${errored && this.errorPlacement === 'inline' ? errorView : nothing}
-          ${body} ${this.renderIndexBar()}
+          ${body} ${this.renderFeature('indexbar')}
           ${!this.rows.length && !showSkeleton && !errored ? html`<div class="empty">${empty}</div>` : nothing}
         </div>
         ${this.footerTemplate ? html`<div class=${`footer-template${this.stickyFooter ? ' sticky' : ''}`} part="footer">${this.footerTemplate(context)}</div>` : nothing}
@@ -3401,7 +3420,7 @@ export class WarDataList extends WarElement {
               </button>`
           : nothing
       }
-      ${this.pagerView('bottom')} ${this.newItemsIndicator()}
+      ${this.renderFeature('pager', 'bottom')} ${this.newItemsIndicator()}
       ${this.selectionBarPosition === 'bottom' ? this.selectionBarTemplate() : nothing}
       ${this.renderMenu()}
       ${this.layoutToggle ? html`<div class="toggle" role="group" aria-label="Layout">${this.layoutToggle.options.map((option) => html`<button type="button" aria-pressed=${String(option === layout)} @click=${() => this.setLayout(option, 'user')}>${option}</button>`)}</div>` : nothing}
@@ -5307,83 +5326,6 @@ export class WarDataList extends WarElement {
     this.forceAll = true;
     this.requestUpdate();
   }
-  private pagerView(position: 'top' | 'bottom') {
-    if (this.pagingMode !== 'pages') return nothing;
-    if (this.pagerPosition !== 'both' && this.pagerPosition !== position)
-      return nothing;
-    const info = this.getPageInfo();
-    const labels = this.pagerLabels ?? {};
-    const options = this.pageSizeOptions ?? [10, 20, 50, 100];
-    return html`<nav
-      class="pager"
-      part="pager"
-      aria-label=${labels.page ?? 'Pagination'}
-    >
-      ${
-        this.showRangeSummary
-          ? html`<span class="range-summary" role="status"
-              >${formatRangeSummary(
-                { from: info.from, to: info.to, total: info.total },
-                this.rangeSummaryTemplate,
-                this.groupLocale,
-              )}</span
-            >`
-          : nothing
-      }
-      <button
-        type="button"
-        ?disabled=${info.page <= 1}
-        @click=${() => this.previousPage()}
-      >
-        ${labels.previous ?? 'Previous'}
-      </button>
-      ${pagerButtons(info.page, info.pageCount, this.pagerMaxButtons).map(
-        (button) =>
-          button.type === 'ellipsis'
-            ? html`<span class="ellipsis" aria-hidden="true">…</span>`
-            : html`<button
-                type="button"
-                aria-current=${button.current ? 'page' : nothing}
-                aria-label=${`Page ${button.page}`}
-                @click=${() => this.goToPage(button.page!)}
-              >
-                ${button.page}
-              </button>`,
-      )}
-      <button
-        type="button"
-        ?disabled=${info.page >= info.pageCount}
-        @click=${() => this.nextPage()}
-      >
-        ${labels.next ?? 'Next'}
-      </button>
-      ${
-        this.showPageSizeSelector
-          ? html`<label
-              >${labels.pageSize ?? 'Per page'}
-              <select
-                @change=${(event: Event) => this.setPageSize(Number((event.target as HTMLSelectElement).value))}
-              >
-                ${options.map((option) => html`<option value=${option} ?selected=${option === info.pageSize}>${option}</option>`)}
-              </select></label
-            >`
-          : nothing
-      }
-      ${
-        this.showPageJump
-          ? html`<label
-              >${labels.jump ?? 'Go to page'}
-              <input
-                type="number"
-                min="1"
-                max=${info.pageCount}
-                .value=${String(info.page)}
-                @change=${(event: Event) => this.goToPage(Number((event.target as HTMLInputElement).value))}
-            /></label>`
-          : nothing
-      }
-    </nav>`;
-  }
   // scrolling
   private scroller(): HTMLElement | null {
     return this.shadowRoot?.querySelector<HTMLElement>('.scroller') ?? null;
@@ -6077,29 +6019,6 @@ export class WarDataList extends WarElement {
       event.preventDefault();
       next.focus();
     }
-  }
-  private renderIndexBar() {
-    if (!this.indexBar || !this.groupTree.length) return nothing;
-    const entries = buildIndex(this.groupTree, {
-      locale: this.groupLocale,
-      alphabet:
-        this.indexAlphabet ??
-        (this.groupTree.length > 0 ? undefined : LATIN_ALPHABET),
-    });
-    return html`<nav class="index-bar" aria-label="Index">
-      ${entries.map(
-        (entry) =>
-          html`<button
-            type="button"
-            class="index-letter"
-            ?disabled=${entry.disabled}
-            aria-label=${`Jump to ${entry.letter}`}
-            @click=${() => this.jumpToLetter(entry.letter)}
-          >
-            ${entry.letter}
-          </button>`,
-      )}
-    </nav>`;
   }
   private renderTreeAffordances(row: Row) {
     const node = row.node;
@@ -7408,90 +7327,6 @@ export class WarDataList extends WarElement {
     this.error = undefined;
     this.requestServer();
   }
-  private queryToolbar() {
-    const sortable = this.sortFields ?? [];
-    const first = this.sortModel?.[0];
-    const chips = this.showActiveFilters ? this.chips() : [];
-    const shown = chips.slice(0, this.maxVisibleChips || chips.length);
-    return html`<div class="toolbar" part="toolbar">
-      ${
-        this.showSortSelector && sortable.length
-          ? html`<label class="sort-select"
-              >${this.sortSelectorLabel}<select
-                @change=${(event: Event) => {
-                  const field = (event.target as HTMLSelectElement).value;
-                  this.setSort(
-                    field
-                      ? [{ field, direction: first?.direction ?? 'asc' }]
-                      : [],
-                    'user',
-                  );
-                }}
-              >
-                <option value="">None</option>
-                ${sortable.map((f) => html`<option value=${f.field} ?selected=${first?.field === f.field}>${f.label ?? f.field}</option>`)}
-              </select></label
-            >`
-          : nothing
-      }
-      ${this.sortDirectionToggle && first ? html`<button type="button" class="sort-direction" aria-label=${`Sort direction: ${first.direction}`} @click=${() => this.toggleSort(first.field)}>${first.direction === 'asc' ? 'Ascending' : 'Descending'}</button>` : nothing}
-      ${
-        this.searchable
-          ? html`<input
-                type="search"
-                class="search"
-                .value=${this.draftSearch || this.searchTerm}
-                placeholder=${this.searchPlaceholder}
-                aria-label=${this.searchPlaceholder}
-                @input=${(event: Event) => {
-                  if (!this.searchOnEnter)
-                    this.setSearchTerm(
-                      (event.target as HTMLInputElement).value,
-                      { source: 'user' },
-                    );
-                  else
-                    this.draftSearch = (event.target as HTMLInputElement).value;
-                }}
-                @keydown=${(event: KeyboardEvent) => {
-                  if (event.key === 'Enter')
-                    this.setSearchTerm(
-                      (event.target as HTMLInputElement).value,
-                      { immediate: true, source: 'user' },
-                    );
-                }}
-              />${this.searchPending ? html`<span class="search-pending" role="status" aria-label="Searching"></span>` : nothing}`
-          : nothing
-      }
-      ${
-        this.facets?.length
-          ? html`<div class="facets">
-              ${this.facets.map(
-                (facet) =>
-                  html`<fieldset class="facet">
-                    <legend>${facet.field}</legend>
-                    ${(this.facetCountsState[facet.field] ?? [])
-                      .filter(
-                        (e) => !(this.hideZeroCountFacets && e.count === 0),
-                      )
-                      .slice(0, facet.maxVisible ?? 8)
-                      .map(
-                        (entry) =>
-                          html`<label
-                            ><input
-                              type="checkbox"
-                              .checked=${(this.facetSelection[facet.field] ?? []).includes(entry.value)}
-                              @change=${() => this.toggleFacet(facet.field, entry.value)}
-                            />${String(entry.value)} (${entry.count})</label
-                          >`,
-                      )}
-                  </fieldset>`,
-              )}
-            </div>`
-          : nothing
-      }
-      ${chips.length ? html`<div class="chips" role="group" aria-label="Active filters">${shown.map((chip) => html`<span class="chip">${chip.label}<button type="button" aria-label=${`Remove ${chip.label}`} @click=${chip.remove}>x</button></span>`)}${chips.length > shown.length ? html`<span class="chip more">+${chips.length - shown.length}</span>` : nothing}<button type="button" class="clear-all" @click=${() => this.clearAllFilters()}>Clear all</button></div>` : nothing}
-    </div>`;
-  }
   private emptyStateView() {
     const hasQuery = this.queryActive();
     if (hasQuery && this.noResultsTemplate)
@@ -7558,6 +7393,7 @@ export class WarDataList extends WarElement {
     this.hostWatch?.disconnect();
     this.hostWatch = undefined;
     clearTimeout(this.transitionTimer);
+    clearTimeout(this.liveTimer);
     this.cancel('unmount');
     super.disconnectedCallback();
   }

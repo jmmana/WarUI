@@ -1,3 +1,4 @@
+import { firstVisibleIndex } from './scroll-index.js';
 import { registerDataViewFeatures } from './features.js';
 import type { PagingHost, WarDataViewCursorResult } from './paging.js';
 
@@ -116,17 +117,6 @@ export async function loadDirection(
   } finally {
     state.flight[direction] = false;
   }
-}
-
-function firstVisibleIndex(host: BidiHost): number {
-  let low = 0;
-  let high = Math.max(0, host.visibleKeys().length - 1);
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (host.getItemOffset(mid) <= host.scrollTop) low = mid;
-    else high = mid - 1;
-  }
-  return low;
 }
 
 /** After a prepend, moves scrollTop so the anchor row keeps its position. */

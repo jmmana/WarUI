@@ -8,10 +8,9 @@ export default warContextMenuExample(
     attributes: [],
     setup: ({ menu, area, stage, el, button, log }) => {
       const read = () =>
-        void menu.updateComplete.then(() =>
+        void menu.updateComplete.then(async () =>
           log(
-            menu
-              .contrastReport()
+            (await menu.contrastReport())
               .map(
                 (r) =>
                   `${r.pass ? 'pass' : 'FAIL'} ${r.name} ${r.ratio}:1 (needs ${r.required}:1)`,
@@ -24,6 +23,6 @@ export default warContextMenuExample(
         () => void menu.openAt(120, 200).then(() => setTimeout(read, 80)),
       );
     },
-    code: 'await menu.openAt(120, 200);\\nconsole.log(menu.contrastReport()); // rows with ratio, required and pass\\n// overrides below the thresholds log a development warning',
+    code: 'await menu.openAt(120, 200);\\nconsole.log(await menu.contrastReport()); // rows with ratio, required and pass\\n// overrides below the thresholds log a development warning',
   },
 );

@@ -1,8 +1,8 @@
+import { HistoryStore } from '@warlockcode/warui-core/listbox/history-store';
 import {
-  HistoryStore,
   SectionComposer,
   recentsProvider,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/listbox/suggestion-sections';
 const implementation = { HistoryStore, SectionComposer, recentsProvider };
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 

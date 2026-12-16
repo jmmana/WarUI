@@ -22,6 +22,13 @@ type NativeElement = HTMLElement & {
   filterModel?: unknown;
   totalRootCount?: number | undefined;
   opt?: unknown;
+  toolbar?: unknown;
+  toolbarRender?: unknown;
+  statusBar?: unknown;
+  rendererRecycling?: boolean;
+  rendererPoolSize?: number;
+  exportOptions?: unknown;
+  importOptions?: unknown;
 };
 
 export const WarTreeGrid = defineComponent({
@@ -48,6 +55,13 @@ export const WarTreeGrid = defineComponent({
     filterModel: { type: null as unknown as PropType<unknown> },
     totalRootCount: { type: null as unknown as PropType<number | undefined> },
     opt: { type: null as unknown as PropType<unknown> },
+    toolbar: { type: null as unknown as PropType<unknown> },
+    toolbarRender: { type: null as unknown as PropType<unknown> },
+    statusBar: { type: null as unknown as PropType<unknown> },
+    rendererRecycling: { type: Boolean, default: undefined },
+    rendererPoolSize: Number,
+    exportOptions: { type: null as unknown as PropType<unknown> },
+    importOptions: { type: null as unknown as PropType<unknown> },
   },
   emits: {
     'data-bound': (event: CustomEvent) => event instanceof CustomEvent,
@@ -92,6 +106,18 @@ export const WarTreeGrid = defineComponent({
         if (props.totalRootCount !== undefined)
           node.totalRootCount = props.totalRootCount;
         if (props.opt !== undefined) node.opt = props.opt;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.toolbarRender !== undefined)
+          node.toolbarRender = props.toolbarRender;
+        if (props.statusBar !== undefined) node.statusBar = props.statusBar;
+        if (props.rendererRecycling !== undefined)
+          node.rendererRecycling = props.rendererRecycling;
+        if (props.rendererPoolSize !== undefined)
+          node.rendererPoolSize = props.rendererPoolSize;
+        if (props.exportOptions !== undefined)
+          node.exportOptions = props.exportOptions;
+        if (props.importOptions !== undefined)
+          node.importOptions = props.importOptions;
       },
       { flush: 'post' },
     );

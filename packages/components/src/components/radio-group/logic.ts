@@ -217,3 +217,6 @@ export const radioGroupAdapters = {
       (entry) => entry[1],
     ),
 };
+
+/** The value of the "other" option. */
+export const radioGroupOtherValue = '__other__';

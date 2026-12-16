@@ -24,6 +24,7 @@ import {
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** Local usage counters of one field. */
 export interface NumericStats {
@@ -256,6 +257,14 @@ export class WarNumericTextBox extends WarElement {
     minSize: { type: Number, attribute: 'min-size' },
     compact: { type: Boolean, reflect: true },
   };
+
+  /** Loaded when one of their properties is set; `numeric-text-box/full` loads all. */
+  static override features = defineFeatures({
+    range: {
+      props: { rangeBar: false, rangeBarEditable: false },
+      load: () => import('./features/range.js'),
+    },
+  });
 
   static override styles = numericStyles;
 
@@ -1753,42 +1762,13 @@ export class WarNumericTextBox extends WarElement {
     return this.suggestions !== '' || (this.history && this.recent.length > 0);
   }
 
-  private renderRange() {
-    const { min, max, value } = this;
-    if (
-      !(this.rangeBar || this.rangeBarEditable) ||
-      typeof min !== 'number' ||
-      typeof max !== 'number' ||
-      max <= min
-    )
-      return nothing;
-    const ratio = Math.min(
-      1,
-      Math.max(0, ((value ?? min) - min) / (max - min)),
+  private isRangeBar(): boolean {
+    return (
+      (this.rangeBar || this.rangeBarEditable) &&
+      typeof this.min === 'number' &&
+      typeof this.max === 'number' &&
+      this.max > this.min
     );
-    if (this.rangeBarEditable)
-      return html`<input
-        type="range"
-        part="range"
-        class="range"
-        tabindex="-1"
-        aria-hidden="true"
-        min=${min}
-        max=${max}
-        step=${this.step || 1}
-        .value=${String(value ?? min)}
-        ?disabled=${this.disabled || this.readonly}
-        @input=${(event: Event) =>
-          this.setValue(
-            Number((event.currentTarget as HTMLInputElement).value),
-          )}
-      />`;
-    return html`<div part="range-bar" class="bar" aria-hidden="true">
-      <div
-        class="fill"
-        style=${styleMap({ inlineSize: `${ratio * 100}%` })}
-      ></div>
-    </div>`;
   }
 
   private spinner(direction: 1 | -1) {
@@ -1986,7 +1966,7 @@ export class WarNumericTextBox extends WarElement {
             </div>`
           : nothing
       }
-      ${this.renderRange()}
+      ${this.isRangeBar() ? this.renderFeature('range') : nothing}
       ${
         this.convertTo && this.convertedValue !== null
           ? html`<div part="converted" class="converted">

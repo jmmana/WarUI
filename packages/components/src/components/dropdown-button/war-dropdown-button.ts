@@ -4,6 +4,7 @@ import type { WarDropdownItem } from '../dropdown/war-dropdown.js';
 import { findItem, valueOf } from '../dropdown/dropdown-model.js';
 import { WarSplitButton } from '../split-button/war-split-button.js';
 import { dropdownButtonStyles } from './dropdown-button-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** Menu entry with optional values that are formatted for the locale. */
 export interface WarDropdownButtonItem extends WarDropdownItem {
@@ -119,6 +120,15 @@ export class WarDropdownButton extends WarSplitButton {
     palette: { attribute: false },
     announcement: { state: true },
   };
+
+  /** Loaded when one of their properties is set; `dropdown-button/full` loads all. */
+  static override features = defineFeatures({
+    ...WarSplitButton.features,
+    touch: {
+      props: { touchTargets: false },
+      load: () => import('./features/touch.js'),
+    },
+  });
 
   static override styles: CSSResultGroup = [
     WarSplitButton.styles,

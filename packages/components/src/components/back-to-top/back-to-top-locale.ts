@@ -1,7 +1,5 @@
-import {
-  resolveDirection,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
+import { type MessageValues } from '@warlockcode/warui-core';
 import {
   abbreviateLabel,
   arrowMove,
@@ -52,17 +50,7 @@ export function resolvedDirection(
   return resolveDirection(locale);
 }
 
-export function inheritedDirection(element: Element): 'ltr' | 'rtl' | undefined {
-  let node: Element | null = element.parentElement ??
-    (element.getRootNode() as ShadowRoot).host ?? null;
-  while (node) {
-    const direction = node.getAttribute('dir')?.trim().toLowerCase();
-    if (direction === 'ltr' || direction === 'rtl') return direction;
-    if (direction === 'auto') return undefined;
-    node = node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
-  }
-  return undefined;
-}
+export { inheritedDirection } from '../../base/inherited-direction.js';
 
 export function pluralCategory(value: number, locale: string): Intl.LDMLPluralRule {
   try {

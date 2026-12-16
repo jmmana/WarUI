@@ -34,7 +34,7 @@ describe('war-radar-chart', () => {
     const chart = await mount();
     expect(marks(chart)).toHaveLength(6);
     expect(marks(chart)[0]!.getAttribute('aria-label')).toBe('One, a: 10');
-    expect(chart.toCSV()).toContain('a,10,30');
+    expect(await chart.toCSV()).toContain('a,10,30');
   });
 
   it('moves up and down between series', async () => {

@@ -42,6 +42,11 @@ import {
   splitTime,
   workingMs,
 } from './countdown-time.js';
+import { en as countdownEnglish } from '@warlockcode/warui-core/i18n/messages/countdown';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('countdown', 'en', countdownEnglish);
 
 export type {
   WarCountdownRepeat,
@@ -102,6 +107,18 @@ const DEFAULT_INTERVAL = 1000;
  * @cssprop --war-countdown-font-size - Font size of the value.
  */
 export class WarCountdown extends WarElement {
+  /** Loaded when one of their properties is set; `countdown/full` loads all. */
+  static override features = defineFeatures({
+    persist: {
+      props: {
+        persistKey: undefined,
+        persistStorage: 'local',
+        syncKey: undefined,
+      },
+      load: () => import('./features/persist.js'),
+    },
+  });
+
   static override properties = {
     target: {},
     duration: {},
@@ -626,8 +643,8 @@ export class WarCountdown extends WarElement {
         }
       }
     });
-    this.openSync();
-    this.restore();
+    this.persistLoaded = undefined;
+    this.syncPersist();
     this.scheduleStart();
     this.disposables.add(() => {
       this.channel?.close();
@@ -673,26 +690,17 @@ export class WarCountdown extends WarElement {
     } else if (this.startWhen === 'load') this.start();
   }
 
-  private storage(): Storage | undefined {
-    try {
-      const view = this.ownerDocument.defaultView;
-      return this.persistStorage === 'session'
-        ? view?.sessionStorage
-        : view?.localStorage;
-    } catch {
-      return undefined;
-    }
+  /** Persist and cross-tab sync live in a lazily loaded feature. */
+  private syncPersist(): void {
+    const persist =
+      this.feature<typeof import('./features/persist.js')>('persist');
+    if (!persist || persist === this.persistLoaded) return;
+    this.persistLoaded = persist;
+    persist.openSync(this);
+    persist.restore(this);
   }
 
-  private snapshot(): string {
-    return this.startedAt === undefined
-      ? ''
-      : JSON.stringify({
-          s: this.startedAt,
-          h: this.shift,
-          p: this.pausedAt ?? null,
-        });
-  }
+  private persistLoaded: object | undefined;
 
   private apply(raw: string): void {
     this.lastSnapshot = raw;
@@ -714,44 +722,6 @@ export class WarCountdown extends WarElement {
       }
     }
     this.refresh();
-  }
-
-  /** Restores a stored run (absolute start time) after a reload. */
-  private restore(): void {
-    const key = this.persistKey;
-    if (!key || !this.usesStart() || this.startedAt !== undefined) return;
-    const raw = this.storage()?.getItem(`war-countdown:${key}`);
-    if (raw) this.apply(raw);
-  }
-
-  private openSync(): void {
-    this.channel?.close();
-    this.channel = undefined;
-    const key = this.syncKey;
-    if (!key || typeof BroadcastChannel !== 'function') return;
-    this.channel = new BroadcastChannel(`war-countdown:${key}`);
-    this.channel.onmessage = (event: MessageEvent<string>) => {
-      if (typeof event.data === 'string' && event.data !== this.lastSnapshot)
-        this.apply(event.data);
-    };
-  }
-
-  /** Writes the run to storage and other tabs whenever it changes. */
-  private publish(): void {
-    const raw = this.snapshot();
-    if (raw === this.lastSnapshot) return;
-    this.lastSnapshot = raw;
-    const key = this.persistKey;
-    if (key) {
-      try {
-        const store = this.storage();
-        if (raw) store?.setItem(`war-countdown:${key}`, raw);
-        else store?.removeItem(`war-countdown:${key}`);
-      } catch {
-        /* storage is optional */
-      }
-    }
-    this.channel?.postMessage(raw);
   }
 
   /** Fires `war-milestone`, `war-reminder` and `war-cue` once per threshold, even when time jumped past several. */
@@ -898,7 +868,11 @@ export class WarCountdown extends WarElement {
       )
     )
       this.clearRun();
-    if (this.hasUpdated && changed.has('syncKey')) this.openSync();
+    if (this.hasUpdated && changed.has('syncKey'))
+      this.feature<typeof import('./features/persist.js')>('persist')?.openSync(
+        this,
+      );
+    this.syncPersist();
     if (this.hasUpdated && (changed.has('startAt') || changed.has('startWhen')))
       this.scheduleStart();
     if (changed.has('serverTime') || changed.has('now'))
@@ -1384,7 +1358,9 @@ export class WarCountdown extends WarElement {
       state: next,
     });
     this.announce(direction, previous);
-    this.publish();
+    this.feature<typeof import('./features/persist.js')>('persist')?.publish(
+      this,
+    );
     this.arm();
   }
 

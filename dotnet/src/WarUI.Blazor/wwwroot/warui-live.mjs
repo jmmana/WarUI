@@ -1,23 +1,24 @@
-import { i as e, n as t } from "./warui-lit.mjs";
-import { c as n, i as r, l as i, r as a, s as o } from "./warui-directive-helpers.mjs";
+import { r as e, t } from "./warui-lit-html.mjs";
+import { n, r, t as i } from "./warui-directive.mjs";
+import { i as a, r as o } from "./warui-directive-helpers.mjs";
 // node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/live.js
-var s = o(class extends n {
+var s = i(class extends n {
 	constructor(e) {
-		if (super(e), e.type !== i.PROPERTY && e.type !== i.ATTRIBUTE && e.type !== i.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
-		if (!r(e)) throw Error("`live` bindings can only contain a single expression");
+		if (super(e), e.type !== r.PROPERTY && e.type !== r.ATTRIBUTE && e.type !== r.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
+		if (!a(e)) throw Error("`live` bindings can only contain a single expression");
 	}
 	render(e) {
 		return e;
 	}
-	update(n, [r]) {
-		if (r === e || r === t) return r;
-		let o = n.element, s = n.name;
-		if (n.type === i.PROPERTY) {
-			if (r === o[s]) return e;
-		} else if (n.type === i.BOOLEAN_ATTRIBUTE) {
-			if (!!r === o.hasAttribute(s)) return e;
-		} else if (n.type === i.ATTRIBUTE && o.getAttribute(s) === r + "") return e;
-		return a(n), r;
+	update(n, [i]) {
+		if (i === e || i === t) return i;
+		let a = n.element, s = n.name;
+		if (n.type === r.PROPERTY) {
+			if (i === a[s]) return e;
+		} else if (n.type === r.BOOLEAN_ATTRIBUTE) {
+			if (!!i === a.hasAttribute(s)) return e;
+		} else if (n.type === r.ATTRIBUTE && a.getAttribute(s) === i + "") return e;
+		return o(n), i;
 	}
 });
 export { s as t };

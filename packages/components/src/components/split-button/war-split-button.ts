@@ -1,14 +1,16 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
-import {
-  findItem,
-  matchesShortcut,
-  shortcutLabel,
-} from '../dropdown/dropdown-model.js';
+import { findItem } from '../dropdown/dropdown-model.js';
 import type { WarPopoverReason } from '../popover/war-popover.js';
 import { splitButtonStyles } from './split-button-styles.js';
 import { WarMenuItem } from './war-menu-item.js';
+import type * as Actions from './features/actions.js';
+import type * as Announce from './features/announce.js';
+import type * as Hooks from './features/hooks.js';
+import type * as Persist from './features/persist.js';
+import type * as Shortcut from './features/shortcut.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarSplitButtonMode = 'split' | 'dropdown-only' | 'button-only';
 export type WarSplitButtonAppearance = 'solid' | 'outline' | 'soft' | 'ghost';
@@ -168,6 +170,48 @@ export class WarSplitButton extends WarDropdown {
   declare loadingPlacement: WarSplitButtonLoadingPlacement;
   declare private spoken: string;
 
+  /** Loaded when one of their properties is set; `split-button/full` loads all. */
+  static override features = defineFeatures({
+    ...WarDropdown.features,
+    persist: {
+      props: { persistSelectionKey: '', storageType: 'local' },
+      load: () => import('./features/persist.js'),
+    },
+    shortcut: {
+      props: {
+        primaryShortcut: '',
+        showShortcut: false,
+        platformOverride: undefined,
+      },
+      load: () => import('./features/shortcut.js'),
+    },
+    announce: {
+      props: {
+        announceChanges: true,
+        announceTemplate: 'Primary action: {label}',
+      },
+      load: () => import('./features/announce.js'),
+    },
+    actions: {
+      props: {
+        onBeforeSelect: undefined,
+        confirmAction: undefined,
+        visibleWhen: undefined,
+        context: undefined,
+        promoteOnSelect: false,
+      },
+      load: () => import('./features/actions.js'),
+    },
+    hooks: {
+      props: {
+        trackHook: undefined,
+        actionCompleteHook: undefined,
+        actionErrorHook: undefined,
+      },
+      load: () => import('./features/hooks.js'),
+    },
+  });
+
   private observer?: MutationObserver;
   private declarativeCache?: WarDropdownItem[];
 
@@ -227,7 +271,7 @@ export class WarSplitButton extends WarDropdown {
     const shortcut = (event: KeyboardEvent) => {
       if (
         !this.primaryShortcut ||
-        !matchesShortcut(event, this.primaryShortcut, this.isMac)
+        !this.feature<typeof Shortcut>('shortcut')?.matches(this, event)
       )
         return;
       event.preventDefault();
@@ -240,34 +284,20 @@ export class WarSplitButton extends WarDropdown {
     refresh();
   }
 
-  private get isMac(): boolean {
-    return this.platformOverride
-      ? this.platformOverride === 'mac'
-      : /Mac|iPhone|iPad/.test(navigator.platform);
-  }
-
-  private get storage(): Storage | undefined {
-    try {
-      return this.storageType === 'session' ? sessionStorage : localStorage;
-    } catch {
-      return undefined;
-    }
-  }
-
   private track(type: WarSplitButtonTrackDetail['type'], id: string): void {
     const detail = { type, id };
     this.fire('track', detail);
-    this.trackHook?.(detail);
+    this.feature<typeof Hooks>('hooks')?.track(this, detail);
   }
 
   private failed(id: string, error: unknown): void {
     this.fire('action-error', { id, error: String(error) });
-    this.actionErrorHook?.(id, error);
+    this.feature<typeof Hooks>('hooks')?.failed(this, id, error);
   }
 
   private completed(id: string): void {
     this.fire('action-complete', { id });
-    this.actionCompleteHook?.(id);
+    this.feature<typeof Hooks>('hooks')?.completed(this, id);
   }
 
   /** Configuration problems worth fixing, with the render timings. */
@@ -313,7 +343,9 @@ export class WarSplitButton extends WarDropdown {
     return all.filter((item) => {
       if (seen.has(item.id) || item.hidden) return false;
       seen.add(item.id);
-      return this.visibleWhen?.(item, this.context) !== false;
+      return (
+        this.feature<typeof Actions>('actions')?.visible(this, item) !== false
+      );
     });
   }
 
@@ -371,26 +403,14 @@ export class WarSplitButton extends WarDropdown {
     const found = typeof item === 'string' ? findItem(this.source, item) : item;
     if (!found || found.disabled || found.children)
       return super.activateItem(item);
+    const actions = this.feature<typeof Actions>('actions');
     try {
-      if (
-        found.confirmMessage &&
-        !(await (this.confirmAction
-          ? this.confirmAction(found.confirmMessage, found)
-          : (this.ownerDocument.defaultView?.confirm(found.confirmMessage) ??
-            false)))
-      )
-        return;
-      if (this.onBeforeSelect && !(await this.onBeforeSelect(found))) return;
+      if (actions && !(await actions.allow(this, found))) return;
     } catch (error) {
       this.failed(found.id, error);
       return;
     }
-    if (
-      this.promoteOnSelect &&
-      found.type !== 'checkbox' &&
-      found.type !== 'radio'
-    )
-      this.selectedItemId = found.id;
+    actions?.promote(this, found);
     await super.activateItem(found);
     this.track('select', found.id);
     this.completed(found.id);
@@ -454,13 +474,7 @@ export class WarSplitButton extends WarDropdown {
     const content = html`<slot name="prefix"></slot>
       ${icon ? html`<span aria-hidden="true">${icon}</span>` : nothing}
       <bdi part="text">${text}</bdi>
-      ${
-        this.showShortcut && this.primaryShortcut
-          ? html`<kbd part="shortcut"
-              >${shortcutLabel(this.primaryShortcut, this.isMac, this.keyNames)}</kbd
-            >`
-          : nothing
-      }
+      ${this.renderFeature('shortcut')}
       ${
         this.primaryBadge
           ? html`<span part="badge">${this.primaryBadge}</span>`
@@ -529,28 +543,19 @@ export class WarSplitButton extends WarDropdown {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('animated') && !this.animated) this.transition = 'none';
-    if (changed.has('persistSelectionKey') && this.persistSelectionKey) {
-      this.promoteOnSelect = true;
-      this.selectedItemId =
-        this.storage?.getItem(`war-split:${this.persistSelectionKey}`) ??
-        this.selectedItemId;
-    }
+    if (changed.has('persistSelectionKey') && this.persistSelectionKey)
+      this.feature<typeof Persist>('persist')?.restore(this);
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (changed.has('mode')) this.rebind();
     if (changed.has('selectedItemId') && this.selectedItemId) {
-      if (this.persistSelectionKey)
-        this.storage?.setItem(
-          `war-split:${this.persistSelectionKey}`,
-          this.selectedItemId,
-        );
-      if (this.announceChanges && changed.get('selectedItemId') !== undefined)
-        this.spoken = this.announceTemplate.replace(
-          '{label}',
-          this.selectedItem?.label ?? this.selectedItemId,
-        );
+      this.feature<typeof Persist>('persist')?.save(this);
+      this.feature<typeof Announce>('announce')?.selected(
+        this,
+        changed.get('selectedItemId'),
+      );
     }
     if (changed.has('busy') && this.announceChanges && this.loadingLabel)
       this.spoken = this.busy ? this.loadingLabel : '';

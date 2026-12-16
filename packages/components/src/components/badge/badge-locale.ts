@@ -1,8 +1,5 @@
-import {
-  Messages,
-  formatNumber,
-  type MessageValues,
-} from '@warlockcode/warui-core';
+import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { type ControllerHost } from '../../controllers/focus-utils.js';
 import { pseudoText, withNumbering } from '../collapse/collapse-locale.js';
@@ -55,21 +52,7 @@ export function localizeDigits(
   return text.replace(/[0-9]/g, (digit) => digits[Number(digit)] ?? digit);
 }
 
-/** Nearest ancestor with an explicit `dir` of `ltr` or `rtl` (crossing shadow roots). */
-export function inheritedDirection(element: Element): 'ltr' | 'rtl' | undefined {
-  let node: Element | null =
-    element.parentElement ??
-    (element.getRootNode() as ShadowRoot).host ??
-    null;
-  while (node) {
-    const dir = node.getAttribute('dir')?.trim().toLowerCase();
-    if (dir === 'ltr' || dir === 'rtl') return dir;
-    if (dir === 'auto') return undefined;
-    node =
-      node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
-  }
-  return undefined;
-}
+export { inheritedDirection } from '../../base/inherited-direction.js';
 
 /** Localisation of a badge: per-element catalog, numbering system and test locale. */
 export class BadgeText extends LocalizeController {

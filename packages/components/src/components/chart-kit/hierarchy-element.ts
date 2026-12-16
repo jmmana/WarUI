@@ -25,6 +25,7 @@ import {
   nestRecords,
   type WarHierarchyNode,
 } from './hierarchy.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarHierarchyColorMode =
   'branch' | 'level' | 'category' | 'scale' | 'change';
@@ -42,6 +43,14 @@ export interface WarHierarchyView extends WarChartState {
 
 /** Shared behaviour of the charts that draw a tree. */
 export abstract class WarHierarchyElement extends WarChartElement {
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    extras: {
+      props: { lineage: false, topList: 0, insights: false, details: false },
+      load: () => import('./features/extras.js'),
+    },
+  });
+
   static override properties: PropertyDeclarations = {
     idField: { type: String, attribute: 'id-field' },
     parentField: { type: String, attribute: 'parent-field' },
@@ -730,8 +739,6 @@ export abstract class WarHierarchyElement extends WarChartElement {
   override render() {
     const root = this.nodes.get(this.rootKey);
     const crumbs = this.pathOf(this.rootKey);
-    const hovered = this.lineage && this.active ? this.pathOf(this.active) : [];
-    const chosen = this.nodes.get(this.selected.at(-1) ?? '');
     const box = cssomStyle({
       'font-size': '0.85em',
       'margin-block': '0.25rem',
@@ -758,43 +765,6 @@ export abstract class WarHierarchyElement extends WarChartElement {
             })}
           </nav>`
         : nothing
-    }${super.render()}${
-      this.lineage
-        ? html`<p part="lineage" style=${box}>${hovered.join(' › ') || '–'}</p>`
-        : nothing
-    }${
-      this.topList
-        ? html`<ol part="top-list" style=${box}>
-            ${this.top(this.topList).map(
-              (n) =>
-                html`<li>
-                  <bdi>${n.label}: ${this.formatValue(n.value)}</bdi>
-                </li>`,
-            )}
-          </ol>`
-        : nothing
-    }${
-      this.insights
-        ? html`<ul part="insights" style=${box}>
-            ${this.getInsights().map((line) => html`<li>${line}</li>`)}
-          </ul>`
-        : nothing
-    }${
-      this.details && chosen
-        ? html`<dl part="details" style=${box}>
-            ${[
-              ['Path', this.pathOf(chosen.key).join(' › ')],
-              [this.text.value, this.formatValue(chosen.value)],
-              ...Object.entries((chosen.raw ?? {}) as Record<string, unknown>)
-                .filter(([, v]) => typeof v !== 'object')
-                .map(([k, v]) => [k, String(v as string)]),
-            ].map(
-              ([k, v]) =>
-                html`<dt class="strong">${k}</dt>
-                  <dd><bdi>${v}</bdi></dd>`,
-            )}
-          </dl>`
-        : nothing
-    }`;
+    }${super.render()}${this.renderFeature('extras', box)}`;
   }
 }

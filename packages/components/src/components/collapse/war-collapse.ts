@@ -49,6 +49,12 @@ import {
   validLocale,
 } from './collapse-locale.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
+import { en as collapseEnglish } from '@warlockcode/warui-core/i18n/messages/collapse';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { logEvent } from '../../base/event-log.js';
+
+registerMessages('collapse', 'en', collapseEnglish);
 
 const interactiveHeaderContent =
   'a[href], button, input, select, textarea, summary, label, [tabindex], [contenteditable], [role], [data-collapse-action]';
@@ -125,6 +131,8 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
   { key: 'Escape', action: 'dismiss-tooltip', description: 'Dismiss details' },
   { key: 'Escape', action: 'close', description: 'Close the open panel' },
 ]);
+
+type Persist = typeof import('./features/persist.js');
 
 /**
  * Disclosure panel with a native trigger and optional animated content.
@@ -220,6 +228,14 @@ const KEYMAP: readonly WarCollapseKey[] = Object.freeze([
  * @fires war-collapse-interaction - Plain local interaction details.
  */
 export class WarCollapse extends WarElement {
+  /** Loaded when `persistKey` is set; `collapse/full` loads all. */
+  static override features = defineFeatures({
+    persist: {
+      props: { persistKey: undefined },
+      load: () => import('./features/persist.js'),
+    },
+  });
+
   static override properties = {
     open: { type: Boolean, reflect: true },
     defaultOpen: { type: Boolean, attribute: 'default-open' },
@@ -1383,10 +1399,7 @@ export class WarCollapse extends WarElement {
     options: { cancelable?: boolean } = {},
   ): boolean {
     this.logCount += 1;
-    if (this.testHooks) {
-      this.log.push({ name: `war-${name}`, detail, at: this.logCount });
-      if (this.log.length > 50) this.log.shift();
-    }
+    if (this.testHooks) logEvent(this.log, name, detail, this.logCount, 'name');
     return super.emit(name, detail, options);
   }
 
@@ -1864,14 +1877,11 @@ export class WarCollapse extends WarElement {
 
   private saveOpen(): void {
     if (!this.storageKey || this.controlled) return;
-    try {
-      this.ownerDocument.defaultView?.localStorage.setItem(
-        this.storageKey,
-        String(this.open === true),
-      );
-    } catch {
-      /* A blocked store leaves disclosure behaviour available. */
-    }
+    this.feature<Persist>('persist')?.save(
+      this.ownerDocument.defaultView,
+      this.storageKey,
+      this.open === true,
+    );
   }
 
   private syncHash(detail: WarCollapseToggleDetail): void {

@@ -28,6 +28,7 @@ import {
   type WarTimelineMessages,
 } from './timeline-messages.js';
 import { timelineStyles } from './timeline-styles.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type WarTimelineOrientation = 'vertical' | 'horizontal';
 export type WarTimelineCommand =
@@ -126,6 +127,18 @@ let ids = 0;
  * @fires {CustomEvent<{ms: number}>} war-over-budget - A render exceeded `renderBudget`.
  */
 export class WarTimeline extends WarElement {
+  /** Loaded when `overview` or `data-table` is set; `timeline/full` loads all. */
+  static override features = defineFeatures({
+    overview: {
+      props: { overview: false },
+      load: () => import('./features/overview.js'),
+    },
+    table: {
+      props: { dataTable: false },
+      load: () => import('./features/table.js'),
+    },
+  });
+
   static override styles = [WarElement.styles, timelineStyles];
 
   static override properties = {
@@ -2069,65 +2082,6 @@ export class WarTimeline extends WarElement {
     </div>`;
   }
 
-  private minimap(items: WarTimelineItem[]) {
-    const [from, to] = this.extent(items);
-    const share = (t: number) => ((t - from) / (to - from)) * 100;
-    const box = this.scroller;
-    const horizontal = this.orientation === 'horizontal';
-    const total = (horizontal ? box?.scrollWidth : box?.scrollHeight) || 1;
-    const start =
-      (horizontal ? Math.abs(box?.scrollLeft ?? 0) : (box?.scrollTop ?? 0)) /
-      total;
-    const size =
-      ((horizontal ? box?.clientWidth : box?.clientHeight) || total) / total;
-    return html`<div
-      part="overview"
-      aria-hidden="true"
-      @click=${(event: MouseEvent) => {
-        const rect = (event.currentTarget as Element).getBoundingClientRect();
-        this.scrollToDate(
-          from + ((event.clientX - rect.left) / rect.width) * (to - from),
-        );
-      }}
-    >
-      ${items.slice(0, 500).map((i) => html`<span data-css="inset-inline-start:${share(i.start)}%;inline-size:${share(i.end ?? i.start) - share(i.start)}%"></span>`)}
-      <div
-        part="lens"
-        data-css="inset-inline-start:${start * 100}%;inline-size:${Math.min(1, size) * 100}%"
-      ></div>
-    </div>`;
-  }
-
-  private table(items: WarTimelineItem[]) {
-    const t = this.text;
-    return html`<table part="table">
-      <caption>
-        ${this.describe()}
-      </caption>
-      <thead>
-        <tr>
-          <th>${t.title}</th>
-          <th>${t.date}</th>
-          <th>${t.end}</th>
-          <th>${t.type}</th>
-          <th>${t.group}</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${items.map(
-          (i) =>
-            html`<tr>
-              <td>${this.iso(i.title)}</td>
-              <td>${this.formatDate(i.start)}</td>
-              <td>${i.end === undefined ? '' : this.formatDate(i.end)}</td>
-              <td>${i.source.type}</td>
-              <td>${i.source.group}</td>
-            </tr>`,
-        )}
-      </tbody>
-    </table>`;
-  }
-
   private details(id: string, part: string) {
     const item = this.items_.find((i) => i.id === id);
     if (!item) return nothing;
@@ -2183,7 +2137,7 @@ export class WarTimeline extends WarElement {
       state !== nothing
         ? state
         : this.dataTable
-          ? this.table(items)
+          ? this.renderFeature('table', items)
           : html`<div
                 part="scroller"
                 class=${this.animation ? 'animate' : ''}
@@ -2200,7 +2154,7 @@ export class WarTimeline extends WarElement {
               >
                 ${this.canvas(items)}
               </div>
-              ${this.overview ? this.minimap(items) : nothing}`;
+              ${this.overview ? this.renderFeature('overview', items) : nothing}`;
     const menuItem = this.items_.find((i) => i.id === this.menu);
     return html`<div
         part="base"

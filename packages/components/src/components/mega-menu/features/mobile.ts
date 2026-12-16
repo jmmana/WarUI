@@ -1,0 +1,89 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
+import { html, nothing } from 'lit';
+
+type Host = Record<string, any>;
+export function render(host: Host, model: any) {
+  const drawer = host.mobileMode === 'drawer';
+  const drilled =
+    host.mobileMode === 'drilldown'
+      ? model.find((i: any) => i.id === host.drill)
+      : undefined;
+  const menu = host.pattern === 'menu';
+  return html`<div
+    class="drawer"
+    id="mobile-menu"
+    part="drawer"
+    data-mode=${host.mobileMode}
+    @pointerdown=${(e: PointerEvent) => host.swipe(e)}
+  >
+    ${
+      drawer
+        ? html`<button
+            type="button"
+            class="back"
+            @click=${() => {
+              host.mobileOpen = false;
+              host.requestUpdate();
+            }}
+          >
+            ${host.text('megaClose')}
+          </button>`
+        : nothing
+    }
+    ${host.searchable ? host.searchBox() : nothing}
+    ${
+      drilled
+        ? html`<button
+              type="button"
+              class="back"
+              @click=${() => {
+                host.drill = '';
+                host.requestUpdate();
+              }}
+            >
+              ‹ ${host.text('megaBack')}
+            </button>
+            <h3>${host.textFor(drilled.label)}</h3>
+            ${host.panelBody({ ...drilled, columns: 1 })}`
+        : html`<ul role=${menu ? 'menu' : nothing}>
+            ${model.map((item: any) => {
+              const panel = host.hasPanel(item);
+              const open = host.opened === item.id;
+              return html`<li role=${menu ? 'none' : nothing}>
+                ${
+                  panel
+                    ? html`<button
+                          type="button"
+                          class="item"
+                          part="item"
+                          aria-expanded=${host.mobileMode === 'drilldown' ? nothing : open ? 'true' : 'false'}
+                          @click=${() => {
+                            if (host.mobileMode === 'drilldown') {
+                              host.drill = item.id;
+                              if (item.load && !host.loaded.has(item.id))
+                                void host.fetchPanel(item);
+                              host.requestUpdate();
+                            } else if (open) host.closePanel('click');
+                            else host.open(item.id, 'click');
+                          }}
+                        >
+                          ${host.textFor(item.label)}${host.badge(item.badge)}<span
+                            aria-hidden="true"
+                            >${host.mobileMode === 'drilldown' ? '›' : open ? '▴' : '▾'}</span
+                          >
+                        </button>
+                        ${open && host.mobileMode !== 'drilldown' ? html`<div class="panel-inline">${host.panelBody({ ...item, columns: 1 })}</div>` : nothing}`
+                    : html`<a
+                        class="item"
+                        part="item"
+                        href=${item.href ?? '#'}
+                        @click=${(e: Event) => host.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
+                        >${host.textFor(item.label)}</a
+                      >`
+                }
+              </li>`;
+            })}
+          </ul>`
+    }
+  </div>`;
+}

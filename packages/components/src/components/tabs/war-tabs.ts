@@ -2,12 +2,10 @@ import {
   formatCount,
   formatCurrency,
   formatDate,
-  formatMessage,
   formatNumber,
   formatRelativeTime,
-  Messages,
-  type Message,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/formatters';
+import { formatMessage, Messages, type Message } from '@warlockcode/warui-core';
 import { createTheme, paletteTokens } from '@warlockcode/warui-themes';
 import { html, nothing } from 'lit';
 import { onServer } from '../../base/server-dialog.js';
@@ -26,6 +24,12 @@ import {
   type WarTabsItem,
   type WarTabsState,
 } from './types.js';
+import { en as tabsEnglish } from '@warlockcode/warui-core/i18n/messages/tabs';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+import { createWidthWatcher } from '../../base/size-watch.js';
+
+registerMessages('tabs', 'en', tabsEnglish);
 
 export type {
   WarTabsAdapter,
@@ -56,26 +60,8 @@ const catalog = new Messages();
 export const tabsProgressiveCss =
   'war-tabs:not(:defined) > [data-label]::before { content: attr(data-label); display: block; font-weight: bold; }';
 
-let sizeObserver: ResizeObserver | undefined;
-const sizeTargets = new Map<Element, (width: number) => void>();
-
 /** All instances share one ResizeObserver. */
-function watchSize(
-  element: Element,
-  callback: (width: number) => void,
-): () => void {
-  if (typeof ResizeObserver !== 'function') return () => {};
-  sizeObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries)
-      sizeTargets.get(entry.target)?.(entry.contentRect.width);
-  });
-  sizeTargets.set(element, callback);
-  sizeObserver.observe(element);
-  return () => {
-    sizeTargets.delete(element);
-    sizeObserver?.unobserve(element);
-  };
-}
+const watchSize = createWidthWatcher();
 
 /**
  * Tab list with panels. Each panel is a child with `slot="<value>"`; tabs come
@@ -102,6 +88,14 @@ function watchSize(
  * @fires {CustomEvent<{ source: string; message: string }>} war-error - A recoverable problem.
  */
 export class WarTabs extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    menu: {
+      props: { menu: null },
+      load: () => import('./features/menu.js'),
+    },
+  });
+
   static override styles = [WarElement.styles, tabsStyles];
 
   static override properties = {
@@ -2328,48 +2322,7 @@ export class WarTabs extends WarElement {
   }
 
   private renderMenu(hidden: Tab[]) {
-    if (!this.menu) return nothing;
-    const { type, value } = this.menu;
-    const entries: [string, () => void][] =
-      type === 'more'
-        ? hidden.map((tab) => [
-            tab.label,
-            () => this.choose(tab.value, 'pointer'),
-          ])
-        : this.actions(value);
-    return html`<div
-      class="popup menu"
-      part="menu"
-      role="menu"
-      @keydown=${(event: KeyboardEvent) => {
-        const items = [
-          ...this.renderRoot.querySelectorAll<HTMLElement>('.menu button'),
-        ];
-        const index = items.indexOf(event.target as HTMLElement);
-        if (event.key === 'Escape') {
-          this.menu = null;
-          this.focusTab(value || this.current());
-        } else if (event.key === 'ArrowDown')
-          items[(index + 1) % items.length]?.focus();
-        else if (event.key === 'ArrowUp') items.at(index - 1)?.focus();
-        else return;
-        event.preventDefault();
-      }}
-    >
-      ${entries.map(
-        ([text, run]) =>
-          html`<button
-            type="button"
-            role="menuitem"
-            @click=${() => {
-              this.menu = null;
-              run();
-            }}
-          >
-            ${text}
-          </button>`,
-      )}
-    </div>`;
+    return this.renderFeature('menu', hidden);
   }
 
   private visible(current: string): { tabs: Tab[]; hidden: Tab[] } {

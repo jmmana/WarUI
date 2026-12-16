@@ -15,7 +15,7 @@ import {
   detectDirection,
   resolveDirection,
   resolveLocale,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import {
@@ -41,7 +41,6 @@ import {
   sanitizeCount,
   parseLineWidths,
   parseResponsiveLines,
-  resolveResponsiveLines,
   sanitizeBound,
   sanitizeGap,
   sanitizeLength,
@@ -64,6 +63,7 @@ import {
   type WarSkeletonDensity,
   type WarSkeletonTheme,
 } from './skeleton-theme.js';
+import { defineFeatures } from '../../base/features.js';
 
 const VARIANTS = ['text', 'rect', 'circle', 'card', 'list-item'] as const;
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
@@ -95,6 +95,8 @@ const lineWidthsConverter = {
   toAttribute: (value: string[]): string | null =>
     Array.isArray(value) && value.length ? value.join(',') : null,
 };
+
+type Responsive = typeof import('./features/responsive.js');
 
 const responsiveLinesConverter = {
   fromAttribute: (value: string | null) => parseResponsiveLines(value),
@@ -188,6 +190,18 @@ const trueByDefault = {
  * @cssprop --war-skel-font-family - Font stack of the skeleton and its content (default: `--war-font-family`, then a system multi-script stack without web fonts).
  */
 export class WarSkeleton extends WarElement {
+  /** Loaded when one of their properties is set; `skeleton/full` loads all. */
+  static override features = defineFeatures({
+    responsive: {
+      props: { responsiveLines: undefined },
+      load: () => import('./features/responsive.js'),
+    },
+    unstyled: {
+      props: { unstyled: false },
+      load: () => import('./features/unstyled.js'),
+    },
+  });
+
   static override properties = {
     loading: { converter: booleanText, reflect: true },
     minDuration: { type: Number, attribute: 'min-duration', reflect: true },
@@ -559,18 +573,6 @@ export class WarSkeleton extends WarElement {
       :host(:dir(rtl)) .shimmer {
         animation-name: war-skeleton-wave-rtl;
       }
-      :host([unstyled]) .block {
-        background: none;
-        box-shadow: none;
-        animation: none !important;
-      }
-      :host([unstyled]) .shimmer {
-        display: none;
-      }
-      :host([unstyled]) ::slotted([slot='placeholder']) {
-        background: none;
-        animation: none !important;
-      }
       :host([animation='pulse']) .block {
         animation: war-skeleton-pulse var(--_dur) ease-in-out infinite;
         animation-delay: var(--_phase, 0s);
@@ -739,11 +741,6 @@ export class WarSkeleton extends WarElement {
   };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
 
-  private observer: ResizeObserver | undefined;
-  private watchingResize = false;
-  private readonly onWindowResize = (): void => {
-    this.containerWidth = this.measure();
-  };
   private delayTimer: ReturnType<typeof setTimeout> | undefined;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
   private fadeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -857,55 +854,7 @@ export class WarSkeleton extends WarElement {
   getLineCount(): number {
     if (this.inline) return 1;
     const base = sanitizeCount(this.lines, MAX_LINES, 3);
-    const map = parseResponsiveLines(this.responsiveLines);
-    return map ? resolveResponsiveLines(map, this.currentWidth(), base) : base;
-  }
-
-  /** Width used to pick the `responsiveLines` breakpoint: the measured container, else the window. */
-  private currentWidth(): number {
-    return this.containerWidth > 0
-      ? this.containerWidth
-      : (globalThis.innerWidth ?? 0);
-  }
-
-  private measure(): number {
-    return this.getBoundingClientRect?.().width ?? 0;
-  }
-
-  /** Observes the container size when `responsiveLines` is set; never throws without `ResizeObserver`. */
-  private syncResizeWatch(): void {
-    const wanted =
-      this.isConnected &&
-      parseResponsiveLines(this.responsiveLines) !== undefined;
-    if (!wanted) {
-      this.stopResizeWatch();
-      return;
-    }
-    if (this.observer || this.watchingResize) return;
-    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver })
-      .ResizeObserver;
-    if (typeof Observer === 'function') {
-      try {
-        this.observer = new Observer((entries) => {
-          const width = entries[entries.length - 1]?.contentRect.width;
-          if (typeof width === 'number') this.containerWidth = width;
-        });
-        this.observer.observe(this);
-        return;
-      } catch {
-        this.observer = undefined;
-      }
-    }
-    globalThis.addEventListener?.('resize', this.onWindowResize);
-    this.watchingResize = true;
-  }
-
-  private stopResizeWatch(): void {
-    this.observer?.disconnect();
-    this.observer = undefined;
-    if (this.watchingResize)
-      globalThis.removeEventListener?.('resize', this.onWindowResize);
-    this.watchingResize = false;
+    return this.feature<Responsive>('responsive')?.lines(this, base) ?? base;
   }
 
   /** Number of placeholder items currently on screen; 0 when loaded or while `delay` is pending. */
@@ -1099,7 +1048,7 @@ export class WarSkeleton extends WarElement {
     this.unwatchConfig = undefined;
     this.unwatchRegistry?.();
     this.unwatchRegistry = undefined;
-    this.stopResizeWatch();
+    this.feature<Responsive>('responsive')?.stop(this);
     if (this.joinedGroup) leaveGroup(this.joinedGroup, this);
     this.joinedGroup = undefined;
     this.removeAttribute('aria-busy');
@@ -1126,13 +1075,13 @@ export class WarSkeleton extends WarElement {
     if (changed.has('theme') && this.hasUpdated && this.isConnected)
       this.watchTheme();
     if (changed.has('responsiveLines') && this.responsiveLines !== undefined)
-      this.containerWidth = this.measure();
+      this.containerWidth = this.getBoundingClientRect?.().width ?? 0;
     this.syncVisuals();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
-    this.syncResizeWatch();
+    this.feature<Responsive>('responsive')?.sync(this);
     if (
       this.shown &&
       ((changed as Map<PropertyKey, unknown>).has('shown') ||

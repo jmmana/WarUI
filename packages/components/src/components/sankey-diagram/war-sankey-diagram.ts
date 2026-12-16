@@ -5,6 +5,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
 } from 'lit';
+import type * as Drag from './features/drag.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   field,
@@ -24,6 +25,8 @@ import {
   type SankeyLayout,
   type WarSankeyDiagramAlign,
 } from './sankey-layout.js';
+import { defineFeatures } from '../../base/features.js';
+import { startPan } from '../../base/pointer-pan.js';
 
 export type WarSankeyDiagramLinkColor =
   'source' | 'target' | 'gradient' | 'neutral';
@@ -126,6 +129,14 @@ export class WarSankeyDiagram extends WarChartElement {
       }
     `,
   ];
+
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    drag: {
+      props: { draggable: false },
+      load: () => import('./features/drag.js'),
+    },
+  });
 
   static override properties: PropertyDeclarations = {
     nodes: { attribute: false },
@@ -910,38 +921,7 @@ export class WarSankeyDiagram extends WarChartElement {
   }
 
   private onPan(event: PointerEvent): void {
-    if (event.button !== 0) return;
-    const start: [number, number] = [event.clientX, event.clientY];
-    const from = this.pan;
-    const move = (e: PointerEvent) =>
-      (this.pan = [
-        from[0] + e.clientX - start[0],
-        from[1] + e.clientY - start[1],
-      ]);
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-  }
-
-  private onDrag(event: PointerEvent, key: string, from: number): void {
-    if (!this.draggable || event.button !== 0) return;
-    event.stopPropagation();
-    const vertical = this.orientation === 'vertical';
-    const start = vertical ? event.clientX : event.clientY;
-    const move = (e: PointerEvent) =>
-      this.moveNode(
-        key,
-        from + ((vertical ? e.clientX : e.clientY) - start) / this.zoom,
-      );
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
+    startPan(event, this.pan, (pan) => (this.pan = pan));
   }
 
   protected override draw(
@@ -1099,7 +1079,7 @@ export class WarSankeyDiagram extends WarChartElement {
           i,
           svg`<rect class="shape" x=${rx} y=${y} width=${rectW} height=${rectH} rx="2"
               style="fill:${this.fill(mark, i)};${this.borders ? 'stroke:var(--war-color-on-surface);stroke-width:1.5px;' : ''}${metTarget === false ? 'stroke:var(--war-color-danger);stroke-width:2px;' : metTarget ? 'stroke:var(--war-color-success);stroke-width:2px;' : ''}${this.draggable ? 'cursor:ns-resize;' : ''}"
-              @pointerdown=${(e: PointerEvent) => this.onDrag(e, mark.key, n.v)}></rect>
+              @pointerdown=${(e: PointerEvent) => this.feature<typeof Drag>('drag')?.start(this, e, mark.key, n.v)}></rect>
             ${text}
             ${note && !vertical ? svg`<text part="annotation" x=${toStart ? rx - 6 : rx + w + 6} y=${y + n.size + 10} text-anchor=${toStart ? 'end' : 'start'} style="font-size:${this.fontSize - 1}px;font-style:italic;fill:var(--war-color-on-surface)">${note.text}</text>` : ''}
             ${target !== null ? svg`<text aria-hidden="true" x=${rx + w / 2} y=${y - 3} text-anchor="middle" style="font-size:9px;fill:var(--war-color-on-surface)">target ${this.formatValue(target)}</text>` : ''}`,

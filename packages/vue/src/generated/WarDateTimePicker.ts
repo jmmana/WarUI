@@ -339,6 +339,7 @@ type NativeElement = HTMLElement & {
   errorMessage?: string | undefined;
   escapeReverts?: boolean;
   inputModeHint?: 'numeric' | 'text' | 'none' | undefined;
+  enterKeyHint?: string;
   autocomplete?: string;
   announce?: boolean;
   announcementMessages?:
@@ -1296,6 +1297,7 @@ export const WarDateTimePicker = defineComponent({
         'numeric' | 'text' | 'none' | undefined
       >,
     },
+    enterKeyHint: String,
     autocomplete: String,
     announce: { type: Boolean, default: undefined },
     announcementMessages: {
@@ -2723,6 +2725,8 @@ export const WarDateTimePicker = defineComponent({
           node.escapeReverts = props.escapeReverts;
         if (props.inputModeHint !== undefined)
           node.inputModeHint = props.inputModeHint;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
         if (props.autocomplete !== undefined)
           node.autocomplete = props.autocomplete;
         if (props.announce !== undefined) node.announce = props.announce;

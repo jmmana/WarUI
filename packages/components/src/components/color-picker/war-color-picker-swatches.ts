@@ -6,6 +6,7 @@ import {
   importPalette,
   type WarColorPickerImportFormat,
 } from './swatch-import.js';
+import { luminance } from '../../base/theme-input.js';
 
 export interface WarColorPickerSwatchInput {
   color: string | WarColorPickerColor;
@@ -188,14 +189,7 @@ function focusSwatch(host: SwatchesHost, index: number): void {
 }
 
 const CHECKER = 229.5;
-/** WCAG relative luminance of 8-bit channels. */
-const luminance = (rgb: number[]) => {
-  const [r, g, b] = rgb.map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
+
 const ratio = (a: number, b: number) =>
   (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 /** The member of the pair with the higher contrast against the composited swatch; a tie keeps the first. */

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { WarSpinner } from './war-spinner.js';
+import { WarSpinner } from './full.js';
 import {
   boundedInt,
   formatValue,

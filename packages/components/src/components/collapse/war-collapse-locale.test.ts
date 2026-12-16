@@ -8,6 +8,8 @@ import {
   pseudoText,
   truncateMiddle,
 } from './collapse-locale.js';
+// Spanish is an explicit import: the collapse texts in `es`.
+import './locales/es.js';
 
 async function mount(
   init: Partial<WarCollapse> = {},

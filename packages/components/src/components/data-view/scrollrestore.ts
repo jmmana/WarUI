@@ -1,3 +1,4 @@
+import { firstVisibleIndex } from './scroll-index.js';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 
 type Key = string | number;
@@ -54,18 +55,6 @@ const storageOf = (host: RestoreHost): WarDataViewScrollStorage => {
 
 const storageKeyOf = (host: RestoreHost): string =>
   host.scrollRestoration?.storageKey ?? 'war-data-view-scroll';
-
-/** Index of the row containing the current scroll position. */
-function firstVisibleIndex(host: RestoreHost): number {
-  let low = 0;
-  let high = Math.max(0, host.visibleKeys().length - 1);
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (host.getItemOffset(mid) <= host.scrollTop) low = mid;
-    else high = mid - 1;
-  }
-  return low;
-}
 
 /** JSON-serializable, versioned snapshot of the scroll position. */
 export function getScrollState(host: RestoreHost): WarDataViewScrollState {

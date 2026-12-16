@@ -1,9 +1,5 @@
-import {
-  formatDate,
-  formatRelativeTime,
-  resolveDirection,
-  resolveLocale,
-} from '@warlockcode/warui-core';
+import { formatDate, formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import {
   emptyStateMessage,
   localizedNumber,
@@ -44,6 +40,7 @@ import {
   type WarEmptyStateSampling,
 } from './reliability.js';
 import { resolveScopedTheme } from './theming.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type {
   WarEmptyStateClock,
@@ -67,6 +64,8 @@ export const warEmptyStateTokens = {
   fontSize: '--war-empty-state-font-size',
   fontWeight: '--war-empty-state-font-weight',
 } as const;
+
+type Persist = typeof import('./features/persist.js');
 
 const presets = {
   'first-use': ['welcome', 'firstDescription', 'create', 'create'],
@@ -243,6 +242,14 @@ const text = (value: unknown): string =>
  * @csspart actions - Action container.
  */
 export class WarEmptyState extends WarElement {
+  /** Loaded when one of their properties is set; `empty-state/full` loads all. */
+  static override features = defineFeatures({
+    persist: {
+      props: { persistKey: '' },
+      load: () => import('./features/persist.js'),
+    },
+  });
+
   static override properties = {
     title: { type: String },
     description: { type: String },
@@ -1585,33 +1592,17 @@ export class WarEmptyState extends WarElement {
     this.saveDismissal(false);
   }
 
-  private get dismissalKey(): string {
-    const key = text(this.persistKey).trim();
-    return key ? `war-empty-state:${key}` : '';
-  }
-
   private saveDismissal(dismissed: boolean): void {
-    if (!this.dismissalKey) return;
-    try {
-      const storage = this.ownerDocument.defaultView?.localStorage;
-      if (dismissed) storage?.setItem(this.dismissalKey, 'true');
-      else storage?.removeItem(this.dismissalKey);
-    } catch {
-      // Dismissal remains available when storage is restricted.
-    }
+    this.feature<Persist>('persist')?.save(this, dismissed);
   }
 
-  private readDismissal(): boolean {
-    try {
-      return (
-        !!this.dismissalKey &&
-        this.ownerDocument.defaultView?.localStorage.getItem(
-          this.dismissalKey,
-        ) === 'true'
-      );
-    } catch {
-      return false;
-    }
+  /** Reads a stored dismissal once the persist feature has loaded. */
+  private persistedFor: string | undefined;
+  private syncDismissal(): void {
+    const persist = this.feature<Persist>('persist');
+    if (!persist || this.persistedFor === this.persistKey) return;
+    this.persistedFor = this.persistKey;
+    this.dismissed = persist.read(this);
   }
 
   private startActionTimers(): void {
@@ -1824,7 +1815,7 @@ export class WarEmptyState extends WarElement {
     if (changed.has('lazyParts')) this.connectVisibility();
     if (changed.has('resizeMode') || changed.has('minSize'))
       this.connectResize();
-    if (changed.has('persistKey')) this.dismissed = this.readDismissal();
+    this.syncDismissal();
     if (
       changed.has('clock') ||
       changed.has('retryIn') ||

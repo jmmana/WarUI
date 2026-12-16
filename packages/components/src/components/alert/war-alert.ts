@@ -10,15 +10,8 @@ import {
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import {
-  formValues,
-  orderedActions,
-  renderActionList,
-  splitOverflow,
-  type ActionView,
-  type WarAlertAction,
-  type WarAlertFormControl,
-} from './actions.js';
+import type { WarAlertAction, WarAlertFormControl } from './actions.js';
+import type * as Actions from './features/actions.js';
 import { alertFeatureStyles, alertStyles } from './alert-styles.js';
 import {
   formatAlertDate,
@@ -26,9 +19,11 @@ import {
   pluralMessage,
   type WarAlertPluralForms,
 } from './format.js';
-import { PlacementController } from './placement.js';
+import type { PlacementController } from './placement.js';
+import type * as Placement from './features/placement.js';
+import type * as Rules from './features/rules.js';
 import {
-  RulesController,
+  type RulesController,
   type WarAlertSelection,
   type WarAlertStore,
 } from './rules.js';
@@ -55,6 +50,11 @@ import {
   type WarAlertBuiltinSeverity,
   type WarAlertSeverity,
 } from './severity.js';
+import { en as alertEnglish } from '@warlockcode/warui-core/i18n/messages/alert';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('alert', 'en', alertEnglish);
 
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
 const POSITIONS = ['start', 'end', 'top', 'bottom'] as const;
@@ -298,6 +298,81 @@ export class WarAlert extends WarElement {
 
   static override styles = [WarElement.styles, alertStyles, alertFeatureStyles];
 
+  /** Loaded when one of their properties is set; `alert/full` loads all. */
+  static override features = defineFeatures({
+    actions: {
+      props: {
+        primaryAction: undefined,
+        secondaryActions: undefined,
+        undoAction: undefined,
+        formControls: undefined,
+        actionLoading: undefined,
+        actionDisabled: undefined,
+        confirmDestructive: false,
+        maxVisibleActions: 0,
+        actionsDisabled: false,
+        updateOnAction: false,
+        actionCallback: undefined,
+        undoCallback: undefined,
+      },
+      load: () => import('./features/actions.js'),
+    },
+    rules: {
+      props: {
+        when: undefined,
+        visible: undefined,
+        suppressible: false,
+        suppressionKey: '',
+        visibleFrom: '',
+        visibleUntil: '',
+        now: undefined,
+        maxShows: 0,
+        frequency: 0,
+        escalateAfter: 0,
+        escalatedSeverity: '',
+        store: undefined,
+        select: undefined,
+        group: '',
+        groupPolicy: 'all',
+        deferUntil: 'none',
+        deferCondition: undefined,
+        syncAcrossTabs: false,
+        broadcastKey: '',
+        featureFlag: '',
+        experimentVariant: '',
+        flagProvider: undefined,
+        flagFallback: false,
+      },
+      load: () => import('./features/rules.js'),
+    },
+    placement: {
+      props: {
+        placement: 'inline',
+        placementBreakpoints: undefined,
+        position: 'top-end',
+        bannerTarget: undefined,
+        sticky: false,
+        fixed: false,
+        offset: 0,
+        stack: '',
+        stackGap: 8,
+        stackOffset: 56,
+        avoidCollisions: '',
+        collisionPadding: 8,
+        portal: false,
+        portalHost: undefined,
+        maxWidth: '',
+        measure: 0,
+        align: 'start',
+        safeArea: false,
+        safeAreaPadding: 0,
+        anchor: undefined,
+        side: 'bottom',
+      },
+      load: () => import('./features/placement.js'),
+    },
+  });
+
   /** Snapshot of the registered severity definitions, including the built-in levels. */
   static get severityMap(): ReadonlyMap<string, Readonly<WarAlertSeverity>> {
     return knownSeverities();
@@ -491,10 +566,13 @@ export class WarAlert extends WarElement {
   private readonly iconImages = new Set<HTMLImageElement>();
   private readonly failedImages = new WeakSet<HTMLImageElement>();
   private externalIndicator?: HTMLElement;
-  private readonly rules = new RulesController(this);
-  private readonly placer = new PlacementController(this);
+  private get rules(): RulesController | undefined {
+    return this.feature<typeof Rules>('rules')?.controller(this);
+  }
+  private get placer(): PlacementController | undefined {
+    return this.feature<typeof Placement>('placement')?.controller(this);
+  }
   private appliedTokens: string[] = [];
-  private readonly expiry = new Map<string, ReturnType<typeof setTimeout>>();
   private returnFocus: HTMLElement | null = null;
   private sizeObserver?: ResizeObserver;
   private sizeFrame = 0;
@@ -633,27 +711,27 @@ export class WarAlert extends WarElement {
 
   /** Times this alert was displayed (stored per suppression key or id). */
   get showCount(): number {
-    return this.rules.showCount;
+    return this.rules?.showCount ?? 0;
   }
   resetShowCount(): void {
-    this.rules.resetShowCount();
+    this.rules?.resetShowCount();
   }
   /** Remembers that the user does not want to see this alert again. */
   suppress(): void {
-    this.rules.suppress(true);
+    this.rules?.suppress(true);
   }
   clearSuppression(): void {
-    this.rules.suppress(false);
+    this.rules?.suppress(false);
   }
   isSuppressed(): boolean {
-    return this.rules.isSuppressed();
+    return this.rules?.isSuppressed() ?? false;
   }
   /** Ends a deferral and shows immediately. */
   showNow(): void {
-    this.rules.showNow();
+    this.rules?.showNow();
   }
   cancelEscalation(): void {
-    this.rules.cancelEscalation();
+    this.rules?.cancelEscalation();
   }
   /** Updates this alert in place, keeping its position and stack slot. */
   replace(content: {
@@ -773,173 +851,10 @@ export class WarAlert extends WarElement {
     this.appliedTokens = setTokens(this, next, this.appliedTokens);
   }
 
-  private actionState(action: WarAlertAction): boolean {
-    return (
-      this.busy ||
-      this.actionsDisabled ||
-      Boolean(action.disabled) ||
-      Boolean(this.actionDisabled?.includes(action.id)) ||
-      this.expiredActions.includes(action.id) ||
-      this.actionLoadingState(action)
-    );
-  }
-  private actionLoadingState(action: WarAlertAction): boolean {
-    return Boolean(action.loading || this.actionLoading?.includes(action.id));
-  }
-
-  private get actionView(): ActionView {
-    return {
-      disabled: (action) => this.actionState(action),
-      loading: (action) => this.actionLoadingState(action),
-      testId: (suffix) => this.partTestId(suffix),
-      run: (action, event) => {
-        if (this.actionState(action)) {
-          event.preventDefault();
-          return;
-        }
-        if (action.destructive && this.confirmDestructive) {
-          event.preventDefault();
-          this.confirming = action;
-          void this.updateComplete.then(() =>
-            this.renderRoot
-              .querySelector<HTMLElement>('[part="confirm"] button')
-              ?.focus(),
-          );
-          return;
-        }
-        this.runAction(action);
-      },
-    };
-  }
-
-  private runAction(action: WarAlertAction): void {
-    this.confirming = undefined;
-    this.overflowOpen = false;
-    const detail = { actionId: action.id };
-    const proceed = this.emit('action', detail, { cancelable: true });
-    this.actionCallback?.(action.id);
-    if (action.undo) {
-      this.emit('undo', detail);
-      this.undoCallback?.(action.id);
-    }
-    if (proceed && this.updateOnAction && action.result) {
-      const { severity, heading, description } = action.result;
-      if (severity) this.severity = severity;
-      if (heading !== undefined) this.heading = heading;
-      if (description !== undefined) this.description = description;
-    }
-  }
-
-  private syncExpiry(): void {
-    for (const action of [
-      this.undoAction,
-      this.primaryAction,
-      ...(this.secondaryActions ?? []),
-    ]) {
-      if (!action?.expiresIn || this.expiry.has(action.id)) continue;
-      this.expiry.set(
-        action.id,
-        setTimeout(() => {
-          this.expiredActions = [...this.expiredActions, action.id];
-        }, action.expiresIn),
-      );
-    }
-  }
-
   private partTestId(suffix: string): string | undefined {
     return this.testId && !this.stripTestIds
       ? `${this.testId}-${suffix}`
       : undefined;
-  }
-
-  private renderActions() {
-    const all = orderedActions(this, this.locale);
-    if (!all.length && !this.formControls?.length) return nothing;
-    const [shown, hidden] = splitOverflow(all, this.maxVisibleActions);
-    const view = this.actionView;
-    return html`${
-      all.length
-        ? html`<div part="action-list">
-            ${renderActionList(shown, view)}${
-              hidden.length
-                ? html`<button
-                      type="button"
-                      part="more"
-                      aria-expanded=${String(this.overflowOpen)}
-                      @click=${() => {
-                        this.overflowOpen = !this.overflowOpen;
-                      }}
-                    >
-                      ${this.localize.message('alertActions')}</button
-                    >${
-                      this.overflowOpen
-                        ? html`<span part="overflow"
-                            >${renderActionList(hidden, view)}</span
-                          >`
-                        : nothing
-                    }`
-                : nothing
-            }
-          </div>`
-        : nothing
-    }${
-      this.confirming
-        ? html`<div
-            part="confirm"
-            role="group"
-            aria-label=${this.confirming.label}
-          >
-            <span>${this.confirming.label}?</span>
-            <button
-              type="button"
-              part="action"
-              data-kind="destructive"
-              data-id="confirm"
-              @click=${() => this.runAction(this.confirming!)}
-            >
-              ${this.localize.message('alertConfirm')}
-            </button>
-            <button
-              type="button"
-              part="action"
-              data-id="cancel"
-              @click=${() => {
-                this.confirming = undefined;
-              }}
-            >
-              ${this.localize.message('alertCancel')}
-            </button>
-          </div>`
-        : nothing
-    }${
-      this.formControls?.length
-        ? html`<form
-            part="form"
-            @submit=${(event: Event) => {
-              event.preventDefault();
-              this.emit('form-submit', {
-                values: formValues(event.currentTarget as HTMLFormElement),
-              });
-            }}
-          >
-            ${this.formControls.map(
-              (control) =>
-                html`<label
-                  >${control.label}
-                  <input
-                    name=${control.name}
-                    type=${control.type ?? 'text'}
-                    value=${control.value ?? ''}
-                    ?required=${control.required}
-                    ?disabled=${this.busy || this.actionsDisabled}
-                /></label>`,
-            )}
-            <button type="submit" part="submit" ?disabled=${this.busy}>
-              ${this.localize.message('alertSubmit')}
-            </button>
-          </form>`
-        : nothing
-    }`;
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -955,12 +870,7 @@ export class WarAlert extends WarElement {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const origin = event.composedPath()[0];
     if (origin instanceof HTMLInputElement) return;
-    const action = orderedActions(this, this.locale).find(
-      (item) => item.shortcut?.toLowerCase() === event.key.toLowerCase(),
-    );
-    if (!action || this.actionState(action)) return;
-    event.preventDefault();
-    this.actionView.run(action, event);
+    this.feature<typeof Actions>('actions')?.shortcut(this, event);
   };
 
   private readonly onCompositionStart = (): void => {
@@ -1053,8 +963,7 @@ export class WarAlert extends WarElement {
   }
 
   private releaseResources(): void {
-    for (const timer of this.expiry.values()) clearTimeout(timer);
-    this.expiry.clear();
+    this.feature<typeof Actions>('actions')?.release(this);
     this.sizeObserver?.disconnect();
     this.sizeObserver = undefined;
     if (this.sizeFrame) cancelAnimationFrame(this.sizeFrame);
@@ -1294,7 +1203,7 @@ export class WarAlert extends WarElement {
   };
 
   override disconnectedCallback(): void {
-    if (this.placer.isMoving) {
+    if (this.placer?.isMoving) {
       super.disconnectedCallback();
       return;
     }
@@ -1327,6 +1236,9 @@ export class WarAlert extends WarElement {
   private renderStarted = 0;
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    // Attach the loaded controllers before this update runs their hooks.
+    void this.rules;
+    void this.placer;
     if (this.onMetrics) this.renderStarted = performance.now();
     if (changed.has('open') && this.open) {
       const slot = requestOpenSlot(this, this.maxConcurrentOpen, () => {
@@ -1343,10 +1255,10 @@ export class WarAlert extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.syncTokens();
-    this.syncExpiry();
+    this.feature<typeof Actions>('actions')?.syncExpiry(this);
     this.syncValidation();
     this.syncSizeObserver();
-    const visibleNow = this.open && !this.rules.blocked && !this.rateLimited;
+    const visibleNow = this.open && !this.rules?.blocked && !this.rateLimited;
     if (visibleNow !== this.wasVisible) {
       this.wasVisible = visibleNow;
       if (visibleNow) this.focusOnOpen();
@@ -1379,7 +1291,7 @@ export class WarAlert extends WarElement {
     if (changed.has('open') && this.#ready) {
       if (this.open) {
         if (this.syncAcrossTabs && this.effectiveSeverity === 'error')
-          this.rules.broadcast('show');
+          this.rules?.broadcast('show');
         this.setLifecycle('entering');
         this.emit('enter-start', {});
         const done = () => {
@@ -1442,7 +1354,7 @@ export class WarAlert extends WarElement {
       return false;
     this.emit('exit-start', {});
     this.focusOnClose();
-    if (this.syncAcrossTabs) this.rules.broadcast('dismiss');
+    if (this.syncAcrossTabs) this.rules?.broadcast('dismiss');
     if (this.transitionDuration > 0 && !this.testMode) {
       this.setLifecycle('exiting');
       this.#exitTimer = setTimeout(() => {
@@ -1671,7 +1583,7 @@ export class WarAlert extends WarElement {
       !this.collapsed &&
       !this.waiting &&
       !this.rateLimited &&
-      !this.rules.blocked;
+      !this.rules?.blocked;
     if (visible) this.realized = true;
     else if (this.releaseContent) this.realized = false;
     const name = this.effectiveSeverity;
@@ -1848,7 +1760,7 @@ export class WarAlert extends WarElement {
         ${
           visible
             ? html`<span part="actions"><slot name="actions"></slot></span
-                >${this.renderActions()}`
+                >${this.renderFeature('actions')}`
             : nothing
         }
         ${

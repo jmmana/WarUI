@@ -22,7 +22,7 @@ export default textAreaExample(
         ['label', 'Draft changelog'],
       ]) as HTMLElement & {
         value: string;
-        describeChanges?: () => string;
+        describeChanges?: () => Promise<string>;
       };
       const summary = readout(doc, 'Click "Describe changes" after editing text.');
       const bar = actions(doc, [
@@ -34,8 +34,8 @@ export default textAreaExample(
         },
         {
           label: 'Describe changes',
-          onClick: () => {
-            summary.textContent = el.describeChanges?.() ?? '';
+          onClick: async () => {
+            summary.textContent = (await el.describeChanges?.()) ?? '';
           },
         },
       ]);

@@ -5,27 +5,21 @@ import {
   type GridApi,
   type GridOptions,
 } from './create-grid.js';
-import {
-  attachGroupKeys,
-  createGroupedGrid,
-  groupingHooks,
-  type GroupedGrid,
-  type WarGridGroupChangeDetail,
-  type WarGridGroupExpandChangeDetail,
-  type WarGridGrouping,
-  type WarGridGroupingOptions,
-  defaultGroupingTexts,
+import type {
+  GroupedGrid,
+  WarGridGroupChangeDetail,
+  WarGridGroupExpandChangeDetail,
+  WarGridGrouping,
+  WarGridGroupingOptions,
 } from './element-grouping.js';
-import {
-  attachTreeKeys,
-  createTreeBinding,
-  treeHooks,
-  type TreeBinding,
-  type WarGridDetailOptions,
-  type WarGridDetailPanels,
-  type WarGridTree,
-  type WarGridTreeExpandChangeDetail,
-  type WarGridTreeOptions,
+import { defaultGroupingTexts } from './element-grouping-texts.js';
+import type {
+  TreeBinding,
+  WarGridDetailOptions,
+  WarGridDetailPanels,
+  WarGridTree,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeOptions,
 } from './element-tree.js';
 import {
   mountChrome,
@@ -36,8 +30,6 @@ import {
   type WarGridToolbarOptions,
 } from './element-chrome.js';
 import {
-  createElementValidation,
-  drawIssue,
   type ElementValidation,
   type WarGridValidation,
   type WarGridValidationOptions,
@@ -49,16 +41,12 @@ import {
   type WarGridServerData,
   type WarGridServerState,
 } from './element-server.js';
-import {
-  mountElementSpreadsheet,
-  type WarGridRangeApi,
-  type WarGridRangeDetail,
-  type WarGridSpreadsheetOptions,
+import type {
+  WarGridRangeApi,
+  WarGridRangeDetail,
+  WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
-import {
-  joinElementSync,
-  type WarGridGroupSyncOptions,
-} from './element-sync.js';
+import type { WarGridGroupSyncOptions } from './element-sync.js';
 export type { WarGridGroupSyncOptions };
 import type {
   ElementFormulas,
@@ -78,10 +66,7 @@ import {
   type ColumnGroupsModel,
   type WarGridColumnGroups,
 } from './element-column-groups.js';
-import { mountElementServerBlocks } from './element-server-blocks.js';
-import { wrapServerData } from './element-server-extras.js';
 import {
-  createElementChanges,
   type ElementChanges,
   type WarGridChanges,
   type WarGridChangesOptions,
@@ -656,6 +641,7 @@ function createClass(): CustomElementConstructor {
     }
     set syncGroup(value: string | undefined | null) {
       this.reflect('sync-group', value || undefined);
+      this.joinSync();
     }
     get syncOptions(): WarGridGroupSyncOptions | undefined {
       return this.syncWhat;
@@ -869,9 +855,25 @@ function createClass(): CustomElementConstructor {
         if (chrome(next) !== chrome(before)) this.remount();
         return;
       }
-      this.tracking = next && this.createTracking(next);
-      this.tracking?.reset();
+      if (!next || features.changes) {
+        this.tracking = next && this.createTracking(next);
+        this.tracking?.reset();
+        this.remount();
+        return;
+      }
+      // The change tracking code arrives on first use.
+      this.tracking = undefined;
       this.remount();
+      void import('./element-changes.js').then(
+        (loaded) => {
+          features.changes = loaded;
+          if (this.trackOpts !== next) return;
+          this.tracking = this.createTracking(next);
+          this.tracking.reset();
+          this.remount();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
     get changesApi(): WarGridChanges | undefined {
       return this.tracking?.api;
@@ -882,7 +884,7 @@ function createClass(): CustomElementConstructor {
         const api = this.current;
         return api && !api.isDisposed() ? api : undefined;
       };
-      return createElementChanges(
+      return features.changes!.createElementChanges(
         options,
         {
           rows: () => live()?.getState().rows ?? [],
@@ -962,9 +964,25 @@ function createClass(): CustomElementConstructor {
     }
     set validation(value: WarGridValidationOptions<Row> | undefined | null) {
       if (sameShallow(this.checks, value ?? undefined)) return;
-      this.checks = value ?? undefined;
-      this.checking = this.checks && this.createChecks(this.checks);
+      const options = value ?? undefined;
+      this.checks = options;
+      if (!options || features.validation) {
+        this.checking = options && this.createChecks(options);
+        this.remount();
+        return;
+      }
+      // The rules code arrives on first use; the grid shows without it.
+      this.checking = undefined;
       this.remount();
+      void import('./element-validation.js').then(
+        (loaded) => {
+          features.validation = loaded;
+          if (this.checks !== options) return;
+          this.checking = this.createChecks(options);
+          this.remount();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
     get validationApi(): WarGridValidation<Row> | undefined {
       return this.checking?.api;
@@ -1011,7 +1029,7 @@ function createClass(): CustomElementConstructor {
     private createChecks(
       options: WarGridValidationOptions<Row>,
     ): ElementValidation<Row> {
-      return createElementValidation<Row>(options, {
+      return features.validation!.createElementValidation<Row>(options, {
         rows: () => {
           const api = this.current;
           if (!api || api.isDisposed()) return [];
@@ -1411,7 +1429,7 @@ function createClass(): CustomElementConstructor {
     }
 
     connectedCallback(): void {
-      joinElementSync(this);
+      this.joinSync();
       // Lazy property pattern: values set before the element was upgraded win.
       for (const name of [
         'config',
@@ -1755,9 +1773,23 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
+      const loadedServer = serverParts;
+      if (!loadedServer) {
+        void Promise.all([
+          import('./element-server-blocks.js'),
+          import('./element-server-extras.js'),
+        ]).then(
+          ([blocksPart, extrasPart]) => {
+            serverParts = { blocks: blocksPart, extras: extrasPart };
+            if (this.remoteData && this.current) this.remount();
+          },
+          (error: unknown) => this.fail(error),
+        );
+        return;
+      }
       let failure: unknown;
       let shown = this.pageAt;
-      const extras = wrapServerData(this.remoteData!, view.element, () =>
+      const extras = loadedServer.extras.wrapServerData(this.remoteData!, view.element, () =>
         this.activeLocale(),
       );
       const data = extras.data;
@@ -1796,7 +1828,7 @@ function createClass(): CustomElementConstructor {
         },
       };
       const server: ElementServer = blocks
-        ? mountElementServerBlocks<Row>(grid, view, options)
+        ? loadedServer.blocks.mountElementServerBlocks<Row>(grid, view, options)
         : mountElementServer<Row>(grid, view.element, options);
       this.server = server;
       const pager = blocks ? undefined : this.drawPager(view, server.query);
@@ -1947,8 +1979,10 @@ function createClass(): CustomElementConstructor {
         if (pivotModule) return this.createPivot(this.pivotOpts);
         this.loadPivot();
       }
-      if (this.treeOpts || this.detailOpts) {
-        this.treed = createTreeBinding<Row>({
+      if (this.groupOpts && !groupingModule) this.loadGrouping();
+      if ((this.treeOpts || this.detailOpts) && !treeModule) this.loadTree();
+      if ((this.treeOpts || this.detailOpts) && treeModule) {
+        this.treed = treeModule.createTreeBinding<Row>({
           rows: this.rows(),
           columns: definitions,
           getRowId: this.extra?.getRowId ?? this.cfg?.getRowId,
@@ -1958,9 +1992,9 @@ function createClass(): CustomElementConstructor {
         });
         return this.treed.grid as unknown as GridApi<Row>;
       }
-      if (this.groupOpts) {
+      if (this.groupOpts && groupingModule) {
         const getRowId = this.extra?.getRowId ?? this.cfg?.getRowId;
-        this.grouped = createGroupedGrid<Row>({
+        this.grouped = groupingModule.createGroupedGrid<Row>({
           rows: this.rows(),
           columns: definitions,
           getRowId,
@@ -2034,11 +2068,49 @@ function createClass(): CustomElementConstructor {
       );
     }
 
+    /** The flat rows show until the grouping code has arrived. */
+    private loadGrouping(): void {
+      void import('./element-grouping.js').then(
+        (loaded) => {
+          groupingModule = loaded;
+          if (this.groupOpts && !this.grouped) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
+    }
+
     /** Opens or closes a pivot row group and redraws the rows. */
     private togglePivot(id: string, open?: boolean): void {
       if (!this.pivoted?.toggle(id, open)) return;
       this.current?.setRows(this.pivoted.rows());
       this.current?.flush();
+    }
+
+    /** The flat rows show until the tree code has arrived. */
+    private joinSync(): void {
+      if (!this.isConnected || !this.syncGroup) return;
+      if (syncModule) {
+        syncModule.joinElementSync(this);
+        return;
+      }
+      void import('./element-sync.js').then(
+        (loaded) => {
+          syncModule = loaded;
+          if (this.isConnected && this.syncGroup) loaded.joinElementSync(this);
+        },
+        (error: unknown) => this.fail(error),
+      );
+    }
+
+    /** The flat rows show until the tree code has arrived. */
+    private loadTree(): void {
+      void import('./element-tree.js').then(
+        (loaded) => {
+          treeModule = loaded;
+          if ((this.treeOpts || this.detailOpts) && !this.treed) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
 
     /** Cells show their text until the formula engine has arrived. */
@@ -2156,16 +2228,16 @@ function createClass(): CustomElementConstructor {
               defaultGroupingTexts,
             )
           : tree
-            ? treeHooks(
+            ? treeModule!.treeHooks(
                 this.ownerDocument,
                 tree,
                 this.treeOpts,
-                definitions as ColumnDef<Row>[],
+                definitions,
                 hooks as never,
                 this.treeOpts !== undefined,
               )
             : group && this.groupOpts
-              ? groupingHooks(
+              ? groupingModule!.groupingHooks(
                   this.ownerDocument,
                   group.kit,
                   this.groupOpts,
@@ -2256,7 +2328,7 @@ function createClass(): CustomElementConstructor {
             const issue =
               id === undefined ? undefined : checking.issueOf(id, columnId);
             if (!issue) return false;
-            drawIssue(host, value, issue, this.texts());
+            features.validation!.drawIssue(host, value, issue, this.texts());
             return true;
           },
         }),
@@ -2369,6 +2441,16 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountSheet(view: GridView<Row>): void {
+      if (!sheetModule) {
+        void import('./element-spreadsheet.js').then(
+          (loaded) => {
+            sheetModule = loaded;
+            if (this.sheet && this.current) this.remount();
+          },
+          (error: unknown) => this.fail(error),
+        );
+        return;
+      }
       const own = this.sheet === true ? {} : this.sheet || {};
       const columns = () =>
         (this.current?.getColumns() ?? []).filter((column) => !column.hidden);
@@ -2382,7 +2464,7 @@ function createClass(): CustomElementConstructor {
         // `changes.paste` already takes pasted blocks, with validation.
         this.trackOpts?.paste ? { ...own, paste: false } : own;
       this.releases.push(
-        mountElementSpreadsheet(options, {
+        sheetModule.mountElementSpreadsheet(options, {
           frame: view.element,
           grid: view.gridElement,
           rowIds: () => {
@@ -2587,7 +2669,9 @@ function createClass(): CustomElementConstructor {
           };
           this.emit('war-group-expand-change', detail);
         }),
-        attachGroupKeys(view.gridElement, kit, () => view.getActiveCell()),
+        groupingModule!.attachGroupKeys(view.gridElement, kit, () =>
+          view.getActiveCell(),
+        ),
       ];
       this.releases.push(() => {
         for (const off of offs) off();
@@ -2611,7 +2695,7 @@ function createClass(): CustomElementConstructor {
       const offs = [
         tree.kit.on('rowExpanded', emit(true)),
         tree.kit.on('rowCollapsed', emit(false)),
-        attachTreeKeys(view.gridElement, tree, first, view),
+        treeModule!.attachTreeKeys(view.gridElement, tree, first, view),
       ];
       this.releases.push(() => {
         for (const off of offs) off();
@@ -2711,6 +2795,39 @@ function positive(value: number | undefined | null): number | undefined {
  * Registers the `<war-grid>` custom element. Registering twice is safe and
  * returns the tag name. Returns the tag without registering when no registry exists.
  */
+/** Loaded lazy parts; `full.ts` fills them in before the first grid exists. */
+const features: {
+  validation?: typeof import('./element-validation.js');
+  changes?: typeof import('./element-changes.js');
+  grouping?: typeof import('./element-grouping.js');
+  tree?: typeof import('./element-tree.js');
+  spreadsheet?: typeof import('./element-spreadsheet.js');
+  sync?: typeof import('./element-sync.js');
+  serverBlocks?: typeof import('./element-server-blocks.js');
+  serverExtras?: typeof import('./element-server-extras.js');
+} = {};
+
+/** Gives the grid its lazy parts up front, so options apply without a wait. */
+export function provideGridFeatures(loaded: typeof features): void {
+  Object.assign(features, loaded);
+  if (loaded.grouping) groupingModule = loaded.grouping;
+  if (loaded.serverBlocks && loaded.serverExtras)
+    serverParts = { blocks: loaded.serverBlocks, extras: loaded.serverExtras };
+  if (loaded.sync) syncModule = loaded.sync;
+  if (loaded.tree) treeModule = loaded.tree;
+  if (loaded.spreadsheet) sheetModule = loaded.spreadsheet;
+}
+
+let groupingModule: typeof import('./element-grouping.js') | undefined;
+let treeModule: typeof import('./element-tree.js') | undefined;
+let sheetModule: typeof import('./element-spreadsheet.js') | undefined;
+let syncModule: typeof import('./element-sync.js') | undefined;
+let serverParts:
+  | {
+      blocks: typeof import('./element-server-blocks.js');
+      extras: typeof import('./element-server-extras.js');
+    }
+  | undefined;
 let pivotModule: typeof import('./element-pivot.js') | undefined;
 let formulaModule: typeof import('./element-formulas.js') | undefined;
 

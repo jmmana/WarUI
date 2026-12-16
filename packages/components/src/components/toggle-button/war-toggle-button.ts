@@ -9,9 +9,9 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import type * as History from './features/history.js';
 import { textOfIds } from './toggle-button-a11y.js';
 import {
-  formatToggleCount,
   isWarUITestMode,
   pickToggleLocale,
   toggleConfigValue,
@@ -35,6 +35,7 @@ import {
   pickOne,
   visualStyles,
 } from './toggle-button-visual.js';
+import { defineFeatures } from '../../base/features.js';
 
 /** Where a pressed-state change came from. */
 export type WarToggleSource = 'pointer' | 'keyboard' | 'programmatic';
@@ -197,6 +198,25 @@ export class WarToggleButton extends WarElement {
     disabledByForm: { state: true },
   };
 
+  static override features = defineFeatures({
+    badge: {
+      props: { badge: undefined, badgeVariant: undefined },
+      load: () => import('./features/badge.js'),
+    },
+    loading: {
+      props: { loading: false },
+      load: () => import('./features/loading.js'),
+    },
+    shortcut: {
+      props: { shortcut: undefined },
+      load: () => import('./features/shortcut.js'),
+    },
+    history: {
+      props: { trackHistory: false },
+      load: () => import('./features/history.js'),
+    },
+  });
+
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
@@ -311,51 +331,6 @@ export class WarToggleButton extends WarElement {
       [part='indicator'],
       [part='shortcut'] {
         flex: none;
-      }
-      [part='shortcut'] {
-        opacity: 0.7;
-        font-size: 0.8em;
-        font-family: var(--war-font-family-mono, monospace);
-      }
-      [part='badge'] {
-        flex: none;
-        min-inline-size: 1.4em;
-        padding-inline: 0.4em;
-        border-radius: 999px;
-        text-align: center;
-        font-size: 0.8em;
-        background: var(
-          --war-color-surface-variant,
-          color-mix(in srgb, currentColor 20%, transparent)
-        );
-        color: inherit;
-      }
-      [part='badge'][data-variant='accent'] {
-        background: var(--war-color-danger);
-        color: var(--war-color-on-danger);
-      }
-      [part='badge'][data-variant='subtle'] {
-        background: transparent;
-        border: 1px solid currentColor;
-      }
-      [part='spinner'] {
-        flex: none;
-        inline-size: 1em;
-        block-size: 1em;
-        border: 2px solid currentColor;
-        border-inline-end-color: transparent;
-        border-radius: 50%;
-        animation: war-tb-spin 0.8s linear infinite;
-      }
-      @keyframes war-tb-spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        [part='spinner'] {
-          animation: none;
-        }
       }
       [part~='base'] {
         transition:
@@ -718,14 +693,8 @@ export class WarToggleButton extends WarElement {
   }
 
   private record(previous: boolean, source: WarToggleSource): void {
-    if (!this.trackHistory) return;
-    this.history.push({
-      pressed: this.pressedState,
-      previousPressed: previous,
-      source,
-      timestamp: Date.now(),
-    });
-    if (this.history.length > WAR_TOGGLE_HISTORY_LIMIT) this.history.shift();
+    if (this.trackHistory)
+      this.feature<typeof History>('history')?.record(this, previous, source);
   }
 
   /** Programmatic commit: apply, record, then notify. */
@@ -930,14 +899,10 @@ export class WarToggleButton extends WarElement {
       this.slotText ||
       '';
     const glyph = (on ? this.pressedIcon : this.unpressedIcon) || this.icon;
-    const badge = formatToggleCount(this.badge, this.effectiveLocale);
     const kind =
       this.indicator === 'check' || this.indicator === 'dot'
         ? this.indicator
         : undefined;
-    const variant = ['accent', 'subtle'].includes(String(this.badgeVariant))
-      ? String(this.badgeVariant)
-      : 'default';
     const describedText = textOfIds(this, this.describedBy);
     const hasVisible = !!(this.pressedLabel || this.unpressedLabel);
     return html`<button
@@ -959,7 +924,7 @@ export class WarToggleButton extends WarElement {
         style=${`--_td:${this.animated && !isWarUITestMode() ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
         @blur=${this.handleBlur}
       >
-        ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
+        ${this.renderFeature('loading')}
         ${kind && on ? html`<span part="indicator" data-kind=${kind} aria-hidden="true"></span>` : nothing}
         <span part="start"
           ><slot name="start"></slot><slot name="prefix"></slot
@@ -975,8 +940,8 @@ export class WarToggleButton extends WarElement {
             @slotchange=${this.onSlot}
           ></slot
         ></span>
-        ${badge ? html`<span part="badge" data-variant=${variant}>${badge}</span>` : nothing}
-        ${this.shortcut ? html`<span part="shortcut" aria-hidden="true">${this.shortcut}</span>` : nothing}
+        ${this.renderFeature('badge')}
+        ${this.renderFeature('shortcut')}
         <span part="end"
           ><slot name="end"></slot><slot name="suffix"></slot
         ></span></button

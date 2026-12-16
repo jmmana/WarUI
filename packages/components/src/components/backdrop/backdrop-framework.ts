@@ -15,8 +15,7 @@ export function onBackdropEvent<K extends keyof WarBackdropEventMap>(
   name: K,
   run: (event: WarBackdropEventMap[K]) => void,
 ): () => void {
-  const listener = (event: Event): void =>
-    run(event as WarBackdropEventMap[K]);
+  const listener = (event: Event): void => run(event as WarBackdropEventMap[K]);
   el.addEventListener(name, listener);
   return () => el.removeEventListener(name, listener);
 }
@@ -142,7 +141,8 @@ export function applyBackdropModel(
   model: BackdropModel,
 ): void {
   el.open = model.open;
-  if (model.progress !== undefined) el.setAttribute('progress', String(model.progress));
+  if (model.progress !== undefined)
+    el.setAttribute('progress', String(model.progress));
   else el.removeAttribute('progress');
   el.setAttribute('steps', model.steps.join(','));
 }
@@ -171,10 +171,7 @@ export function renderBackdropStatic(
   tag = 'war-backdrop',
 ): string {
   const escape = (text: string): string =>
-    text
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;');
+    text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const parts = Object.keys(attributes)
     .sort()
     .flatMap((name) => {
@@ -200,7 +197,8 @@ export function registerBackdropAs(
   base: CustomElementConstructor,
   registry: CustomElementRegistry = customElements,
 ): string {
-  if (!registry.get(tag)) registry.define(tag, class extends (base as typeof HTMLElement) {});
+  if (!registry.get(tag))
+    registry.define(tag, class extends (base as typeof HTMLElement) {});
   return tag;
 }
 

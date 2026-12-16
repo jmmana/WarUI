@@ -191,14 +191,14 @@ describe('WarDataView DATA-A02-F06 masonry layout', () => {
     );
     expect(rows).toHaveLength(3);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
-    element.packMasonry();
+    await element.packMasonry();
     expect(rows[0]!.style.transform).toContain('translate(0px, 0px)');
     expect(rows[2]!.style.transform).toContain(
       ', 0px)'.replace(', 0', ', 116'),
     );
     expect(done).toHaveBeenCalledWith(expect.objectContaining({ columns: 2 }));
     element.masonryOrder = 'sequential';
-    element.packMasonry();
+    await element.packMasonry();
     expect(rows[2]!.style.transform).toContain('translate(0px, 116px)');
   });
 });
@@ -660,7 +660,7 @@ describe('WarDataView DATA-A02-F19 RTL aware layouts', () => {
     element.gridColumns = 2;
     await element.updateComplete;
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(10);
-    element.packMasonry();
+    await element.packMasonry();
     expect(rows()[1]!.style.transform).toMatch(/translate\(-/);
   });
 });

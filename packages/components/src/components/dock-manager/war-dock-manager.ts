@@ -2,23 +2,26 @@ import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import {
-  bringToFront,
-  closePaneGuarded,
-  dockAt,
   dockPane,
   floatPane,
   getFloating,
+} from '@warlockcode/warui-core/dock/floating';
+import { closePaneGuarded, reorderPane } from '@warlockcode/warui-core/dock/tabs';
+import { dockAt, type DockZone } from '@warlockcode/warui-core/dock/docking';
+import {
   normalizeLayout,
-  reorderPane,
   resizeDividerByKey,
   type DockLayout,
-  type DockNode,
-  type DockPane,
-  type DockZone,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/dock/layout';
+import { type DockNode, type DockPane } from '@warlockcode/warui-core/dock/document-area';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
+import { en as dockManagerMessages } from '@warlockcode/warui-core/i18n/messages/dock-manager';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('dock-manager', 'en', dockManagerMessages);
 
 export type WarDockTabPosition = 'top' | 'bottom' | 'left' | 'right';
 export type WarDockTabSizing = 'auto' | 'fixed' | 'equal' | 'shrink';
@@ -67,6 +70,23 @@ export class WarDockManager extends WarKitElement {
 
   static override styles = [WarKitElement.styles as never, dockStyles];
 
+  /** Loaded when one of their properties is set; `dock-manager/full` loads all. */
+  static override features = defineFeatures({
+    menu: {
+      props: {
+        overflow: 'scroll',
+        overflowing: null,
+        menuOpen: '',
+        compact: false,
+      },
+      load: () => import('./features/menu.js'),
+    },
+    floating: {
+      props: { floats: false },
+      load: () => import('./features/floating.js'),
+    },
+  });
+
   static override properties = {
     ...WarKitElement.properties,
     layout: { type: Object },
@@ -87,6 +107,7 @@ export class WarDockManager extends WarKitElement {
     maximizedId: { state: true },
     hotZone: { state: true },
     overflowing: { state: true },
+    floats: { state: true },
     compact: { state: true },
   };
 
@@ -108,7 +129,8 @@ export class WarDockManager extends WarKitElement {
   declare menuOpen: string;
   declare maximizedId: string;
   declare hotZone: string;
-  declare overflowing: Record<string, boolean>;
+  declare overflowing: Record<string, boolean> | null;
+  declare floats: boolean;
   declare compact: boolean;
 
   private current: DockLayout | null = null;
@@ -138,7 +160,8 @@ export class WarDockManager extends WarKitElement {
     this.menuOpen = '';
     this.maximizedId = '';
     this.hotZone = '';
-    this.overflowing = {};
+    this.overflowing = null;
+    this.floats = false;
     this.compact = false;
   }
 
@@ -336,6 +359,7 @@ export class WarDockManager extends WarKitElement {
 
   private adopt(next: DockLayout, reason: string): void {
     this.current = next;
+    this.floats = getFloating(next).length > 0;
     this.requestUpdate();
     this.fire('war-layout-change', { layout: this.getLayout(), reason });
   }
@@ -365,6 +389,7 @@ export class WarDockManager extends WarKitElement {
       } else this.current = null;
     }
     for (const root of this.roots()) this.markVisited(root);
+    this.floats = this.current ? getFloating(this.current).length > 0 : false;
   }
 
   private markVisited(node: DockNode): void {
@@ -421,10 +446,11 @@ export class WarDockManager extends WarKitElement {
         : strip.scrollWidth > strip.clientWidth + 1;
       if (over) next[strip.dataset['group'] ?? ''] = true;
     }
+    const now = this.overflowing ?? {};
     const same =
-      Object.keys(next).length === Object.keys(this.overflowing).length &&
-      Object.keys(next).every((key) => this.overflowing[key]);
-    if (!same) this.overflowing = next;
+      Object.keys(next).length === Object.keys(now).length &&
+      Object.keys(next).every((key) => now[key]);
+    if (!same) this.overflowing = Object.keys(next).length ? next : null;
   }
 
   // ------------------------------------------------------------- events
@@ -648,35 +674,6 @@ export class WarDockManager extends WarKitElement {
     sash.addEventListener('pointercancel', up);
   }
 
-  private onFloatPointer(event: PointerEvent, windowId: string): void {
-    if ((event.target as HTMLElement).closest('button')) return;
-    const head = event.currentTarget as HTMLElement;
-    head.setPointerCapture?.(event.pointerId);
-    const start = { x: event.clientX, y: event.clientY };
-    const win = getFloating(this.current as DockLayout).find(
-      (w) => w.id === windowId,
-    );
-    if (!win || !this.current) return;
-    const origin = { ...win.bounds };
-    this.adopt(bringToFront(this.current, windowId), 'float');
-    const move = (e: PointerEvent): void => {
-      this.edit((layout) => {
-        const target = getFloating(layout).find((w) => w.id === windowId);
-        if (target) {
-          target.bounds.x = origin.x + (e.clientX - start.x);
-          target.bounds.y = origin.y + (e.clientY - start.y);
-        }
-        return layout;
-      });
-    };
-    const up = (): void => {
-      head.removeEventListener('pointermove', move);
-      head.removeEventListener('pointerup', up);
-    };
-    head.addEventListener('pointermove', move);
-    head.addEventListener('pointerup', up);
-  }
-
   // ------------------------------------------------------------ rendering
 
   private renderIcon(pane: DockPane): unknown {
@@ -777,54 +774,6 @@ export class WarDockManager extends WarKitElement {
     </div>`;
   }
 
-  private renderMenu(group: DockNode): TemplateResult {
-    const open = this.menuOpen === group.id;
-    const vertical =
-      this.tabPosition === 'left' || this.tabPosition === 'right';
-    void vertical;
-    return html`<button
-        type="button"
-        class="tool"
-        part="overflow"
-        aria-haspopup="menu"
-        aria-expanded=${open ? 'true' : 'false'}
-        aria-label=${this.text('dockManagerOverflow')}
-        @click=${() => {
-          this.menuOpen = open ? '' : (group.id ?? '');
-        }}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === 'Escape') this.menuOpen = '';
-        }}
-      >
-        ▾
-      </button>
-      ${
-        open
-          ? html`<ul class="menu" role="menu" part="menu">
-              ${(group.panes ?? []).map(
-                (pane) =>
-                  html`<li role="none">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-current=${group.activePaneId === pane.id ? 'true' : 'false'}
-                      @click=${() => {
-                        this.menuOpen = '';
-                        this.activatePane(pane.id);
-                        void this.updateComplete.then(() =>
-                          this.focusTab(pane.id),
-                        );
-                      }}
-                    >
-                      ${String(pane.title ?? pane.id)}
-                    </button>
-                  </li>`,
-              )}
-            </ul>`
-          : nothing
-      }`;
-  }
-
   private renderGroup(group: DockNode, floating = false): TemplateResult {
     const panes = group.panes ?? [];
     const id = group.id ?? '';
@@ -832,7 +781,7 @@ export class WarDockManager extends WarKitElement {
       (group['tabPosition'] as WarDockTabPosition | undefined) ??
       this.tabPosition;
     const vertical = position === 'left' || position === 'right';
-    const over = this.overflowing[id] === true;
+    const over = this.overflowing?.[id] === true;
     const maximized = this.maximizedId === id;
     const title = str(group.title, id);
     const showZones = this.drag !== null && this.dockable && !floating;
@@ -893,7 +842,7 @@ export class WarDockManager extends WarKitElement {
               </button>`
             : nothing
         }
-        ${over || mode === 'menu' ? this.renderMenu(group) : nothing}
+        ${over || mode === 'menu' ? this.renderFeature('menu', group) : nothing}
         <slot name="toolbar"></slot>
         ${
           this.maximizable && !floating
@@ -999,48 +948,6 @@ export class WarDockManager extends WarKitElement {
     return this.renderGroup(node);
   }
 
-  private renderFloats(): unknown {
-    if (!this.current) return nothing;
-    const list = getFloating(this.current);
-    if (list.length === 0) return nothing;
-    return html`<div class="floats">
-      ${list.map((win) => {
-        const pane = win.root.panes?.[0];
-        const name = String(pane?.title ?? win.id);
-        return html`<div
-          class="float"
-          part="floating"
-          role="group"
-          aria-label=${this.text('dockManagerFloating', { name })}
-          style=${styleMap({
-            insetInlineStart: `${win.bounds.x}px`,
-            insetBlockStart: `${win.bounds.y}px`,
-            inlineSize: `${win.bounds.width}px`,
-            blockSize: `${win.bounds.height}px`,
-            zIndex: String(win.zIndex),
-          })}
-        >
-          <div
-            class="float-head"
-            @pointerdown=${(e: PointerEvent) => this.onFloatPointer(e, win.id)}
-            @dblclick=${() => this.redock(pane)}
-          >
-            <span class="title">${name}</span>
-            <button
-              type="button"
-              class="tool"
-              aria-label=${this.text('dockManagerFloatClose', { name })}
-              @click=${() => pane && this.closePane(pane.id)}
-            >
-              ×
-            </button>
-          </div>
-          <div class="float-body">${this.renderGroup(win.root, true)}</div>
-        </div>`;
-      })}
-    </div>`;
-  }
-
   protected override render(): TemplateResult {
     const body = html`<div
       class="dock"
@@ -1052,7 +959,7 @@ export class WarDockManager extends WarKitElement {
       }}
     >
       ${this.current ? this.renderNode(this.current.root) : nothing}
-      ${this.renderFloats()}
+      ${this.renderFeature('floating')}
       <div class="live" role="status" aria-live="polite">
         ${this.announcement}
       </div>

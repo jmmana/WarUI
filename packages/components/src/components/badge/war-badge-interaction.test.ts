@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { WarBadge, readSeen, safeHref } from './war-badge.js';
+import { WarBadge } from './full.js';
+import { readSeen, safeHref } from './war-badge.js';
 
 async function add(
   attributes: Record<string, string> = {},

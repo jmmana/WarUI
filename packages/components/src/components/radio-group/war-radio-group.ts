@@ -8,6 +8,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   fold,
+  radioGroupOtherValue,
   formatDate,
   formatMessage,
   formatNumber,
@@ -19,6 +20,8 @@ import {
   type WarRadioGroupMessages,
 } from './logic.js';
 import { radioGroupStyles } from './styles.js';
+import type * as Remote from './features/remote.js';
+import type * as Persistence from './features/persistence.js';
 import type {
   WarRadioGroupCause,
   WarRadioGroupChangeDetail,
@@ -26,6 +29,7 @@ import type {
   WarRadioGroupState,
   WarRadioGroupValidator,
 } from './types.js';
+import { defineFeatures } from '../../base/features.js';
 
 export type {
   WarRadioGroupCause,
@@ -36,7 +40,7 @@ export type {
 };
 
 /** Reserved value of the built-in "Other" option. */
-export const radioGroupOtherValue = '__other__';
+export { radioGroupOtherValue };
 
 const resized = new WeakMap<Element, (width: number) => void>();
 let resizer: ResizeObserver | undefined;
@@ -55,7 +59,6 @@ function watchWidth(host: Element, callback: (width: number) => void) {
   };
 }
 
-const cached = new Map<string, readonly WarRadioGroupOption[]>();
 const tones = ['primary', 'success', 'warning', 'danger'];
 
 /**
@@ -189,6 +192,31 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     asyncError: { state: true },
     panel: { state: true },
   };
+
+  /** Loaded when one of their properties is set; `radio-group/full` loads all. */
+  static override features = defineFeatures({
+    persistence: {
+      props: { persistKey: '' },
+      load: () => import('./features/persistence.js'),
+    },
+    other: {
+      props: { allowOther: false },
+      load: () => import('./features/other.js'),
+    },
+    preview: {
+      props: {
+        preview: false,
+        previewTemplate: undefined,
+        summary: false,
+        summaryTemplate: undefined,
+      },
+      load: () => import('./features/preview.js'),
+    },
+    remote: {
+      props: { loadItems: undefined, cacheKey: '' },
+      load: () => import('./features/remote.js'),
+    },
+  });
 
   static override styles = [WarElement.styles, radioGroupStyles];
 
@@ -702,7 +730,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
         );
         if (this.historyLimit <= 0) this.past = [];
       }
-      this.persist(value);
+      this.feature<typeof Persistence>('persistence')?.persist(this, value);
     }
     // A new choice stops any preview that is still playing.
     for (const media of this.renderRoot.querySelectorAll<HTMLMediaElement>(
@@ -786,7 +814,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     this.submitted = false;
     this.asyncError = '';
     this.past = [];
-    if (this.persistKey) this.storage()?.removeItem(this.persistKey);
+    this.feature<typeof Persistence>('persistence')?.forget(this);
     this.requestUpdate();
   }
 
@@ -905,28 +933,8 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
       this.errorState = '';
       return;
     }
-    this.request?.abort();
-    const request = new AbortController();
-    this.request = request;
-    const hit = this.cacheKey ? cached.get(this.cacheKey) : undefined;
-    if (hit) {
-      this.options = hit;
-      return;
-    }
-    this.loading = true;
-    this.errorState = '';
-    try {
-      const options = await this.loadItems(request.signal);
-      if (request.signal.aborted) return;
-      if (this.cacheKey) cached.set(this.cacheKey, options);
-      this.options = options;
-      this.loading = false;
-    } catch (error) {
-      if (request.signal.aborted) return;
-      this.loading = false;
-      this.errorState = this.text('failed');
-      this.emit('error', { source: 'load', error });
-    }
+    // Before the feature loads, setting `loadItems` runs this again on load.
+    await this.feature<typeof Remote>('remote')?.retry(this);
   }
 
   /** Stops or resumes rendering, for bulk updates. */
@@ -942,22 +950,6 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     this.eventLog = [];
   }
 
-  private storage(): Storage | undefined {
-    try {
-      return this.ownerDocument.defaultView?.localStorage;
-    } catch {
-      return undefined;
-    }
-  }
-
-  private persist(value: string): void {
-    if (!this.persistKey || this.sensitive) return;
-    try {
-      this.storage()?.setItem(this.persistKey, value);
-    } catch (error) {
-      this.emit('error', { source: 'storage', error });
-    }
-  }
 
   /* ---------- keyboard ---------- */
 
@@ -1086,14 +1078,13 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
   }
 
   protected override firstUpdated(): void {
-    if (this.persistKey && !this.sensitive && !this.value) {
-      const stored = this.storage()?.getItem(this.persistKey);
-      if (stored) this.value = stored;
-    }
+    this.feature<typeof Persistence>('persistence')?.restore(this);
   }
 
   override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('persistKey'))
+      this.feature<typeof Persistence>('persistence')?.restore(this);
     if (changed.has('breakpoint') && this.breakpoint && !this.unwatch)
       this.unwatch = watchWidth(this, (width) => {
         // A hidden container reports no width; keep the last layout.
@@ -1497,25 +1488,8 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
   }
 
   private renderExtras(): unknown {
-    const selected = this.selected;
-    const preview = selected?.preview;
     return html`
-      ${
-        this.allowOther && this.value === radioGroupOtherValue
-          ? html`<input
-              class="other"
-              type="text"
-              aria-label=${this.text('otherInput')}
-              .value=${this.otherText}
-              ?readonly=${this.readOnly}
-              ?disabled=${this.effectivelyDisabled}
-              @change=${(event: Event) => event.stopPropagation()}
-              @input=${(event: Event) => {
-                this.otherText = (event.target as HTMLInputElement).value;
-              }}
-            />`
-          : nothing
-      }
+      ${this.renderFeature('other')}
       ${
         [...this.children].some(
           (child) => child.slot === `reveal-${this.value}`,
@@ -1558,30 +1532,7 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
             </div>`
           : nothing
       }
-      ${
-        this.preview
-          ? html`<div class="state" part="preview" aria-live="polite">
-              ${
-                selected && this.previewTemplate
-                  ? this.previewTemplate(selected)
-                  : (preview ?? this.labelOf(selected))
-              }
-            </div>`
-          : nothing
-      }
-      ${
-        this.summary || this.summaryTemplate
-          ? html`<output part="summary" id="summary"
-              >${
-                this.summaryTemplate
-                  ? this.summaryTemplate(selected)
-                  : selected
-                    ? this.text('selected', { label: this.labelOf(selected) })
-                    : ''
-              }</output
-            >`
-          : nothing
-      }
+      ${this.renderFeature('preview')}
       ${this.warnings.map(
         (message) =>
           html`<div class="warning" part="warning" role="status">

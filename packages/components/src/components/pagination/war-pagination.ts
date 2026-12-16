@@ -1,10 +1,11 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { readJson, writeStored } from '../../features/shared/persistence.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { normalizeDigits } from '@warlockcode/warui-core';
+import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { paginationMessages as en } from './pagination-messages.js';
 import { paginationRange, type WarPaginationItem } from './pagination-items.js';
 import {
@@ -27,6 +28,11 @@ import {
   type WarPaginationDataSource,
   type WarPaginationResponse,
 } from './pagination-data.js';
+import { en as paginationEnglish } from '@warlockcode/warui-core/i18n/messages/pagination';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('pagination', 'en', paginationEnglish);
 
 export type WarPaginationClampPolicy = 'clamp' | 'clamp-and-emit';
 export type WarPaginationDisabledStrategy = 'native' | 'aria';
@@ -165,6 +171,18 @@ export type WarPaginationBigNumeric = BigNumeric;
  * @csspart ellipsis - A truncation mark.
  */
 export class WarPagination extends WarElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    size: {
+      props: { showPageSizeSelector: false },
+      load: () => import('./features/size.js'),
+    },
+    jumper: {
+      props: { showQuickJumper: false },
+      load: () => import('./features/jumper.js'),
+    },
+  });
+
   static override properties = {
     page: { type: Number, reflect: true },
     pageSize: { type: Number, attribute: 'page-size' },
@@ -1182,30 +1200,26 @@ export class WarPagination extends WarElement {
       if (this.urlHistory === 'push') history.pushState(history.state, '', url);
       else history.replaceState(history.state, '', url);
     }
+    // Storage can be blocked or full; paging still works.
     if (this.persistKey)
-      try {
-        localStorage.setItem(
-          this.persistKey,
-          JSON.stringify({ page, pageSize }),
-        );
-      } catch {
-        // Storage can be blocked or full; paging still works.
-      }
+      writeStored(
+        localStorage,
+        this.persistKey,
+        JSON.stringify({ page, pageSize }),
+      );
   }
 
   private restore(): void {
     if (!this.persistKey) return;
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(this.persistKey) ?? 'null',
-      ) as { page?: unknown; pageSize?: unknown } | null;
-      if (!saved) return;
-      if (typeof saved.pageSize === 'number') this.pageSize = saved.pageSize;
-      if (typeof saved.page === 'number') this.page = saved.page;
-      this.emit('restored', { page: this.page, pageSize: this.pageSize });
-    } catch {
-      // Unreadable state is ignored.
-    }
+    // Unreadable state is ignored.
+    const saved = readJson<{ page?: unknown; pageSize?: unknown }>(
+      localStorage,
+      this.persistKey,
+    );
+    if (!saved) return;
+    if (typeof saved.pageSize === 'number') this.pageSize = saved.pageSize;
+    if (typeof saved.page === 'number') this.page = saved.page;
+    this.emit('restored', { page: this.page, pageSize: this.pageSize });
   }
 
   clearPersistedState(): void {
@@ -1745,80 +1759,7 @@ export class WarPagination extends WarElement {
   }
 
   private renderSize() {
-    const options = [...new Set([...this.pageSizeOptions, this.pageSize])]
-      .filter(
-        (size) =>
-          Number.isInteger(size) &&
-          size > 0 &&
-          size <= (this.maxPageSize ?? Infinity),
-      )
-      .sort((a, b) => a - b);
-    const all =
-      this.showAllOption &&
-      (this.totalItems ?? 0) > 0 &&
-      this.totalItems! <= (this.allOptionMaxItems ?? Infinity);
-    if (this.sizeSelectorStyle === 'buttons')
-      return html`<slot name="size-selector"
-        ><span
-          part="size"
-          role="group"
-          aria-label=${this.pageSizeLabel ?? this.text('paginationPageSize')}
-          >${options.map(
-            (size) =>
-              html`<button
-                type="button"
-                aria-pressed=${String(
-                  !this.allSelected && size === this.pageSize,
-                )}
-                ?disabled=${this.disabled || this.loading}
-                @click=${() =>
-                  this.setPageSize(
-                    size,
-                    this.pageSizeStrategy,
-                    'size-selector',
-                  )}
-              >
-                ${this.formatPageSizeOption?.(size) ?? this.number(size)}
-              </button>`,
-          )}</span
-        ></slot
-      >`;
-    return html`<slot name="size-selector"
-      ><label part="size"
-        ><span>${this.pageSizeLabel ?? this.text('paginationPageSize')}</span
-        ><select
-          ?disabled=${this.disabled || this.loading}
-          @change=${(event: Event) => {
-            const select = event.target as HTMLSelectElement;
-            const value = select.value;
-            this.setPageSize(
-              value === 'all' ? 'all' : Number(value),
-              this.pageSizeStrategy,
-              'size-selector',
-            );
-            // A cancelled change must not stay selected.
-            select.value = this.allSelected ? 'all' : String(this.pageSize);
-          }}
-        >
-          ${options.map(
-            (size) =>
-              html`<option
-                value=${size}
-                .selected=${!this.allSelected && size === this.pageSize}
-              >
-                ${this.formatPageSizeOption?.(size) ?? this.number(size)}
-              </option>`,
-          )}
-          ${
-            all
-              ? html`<option value="all" .selected=${this.allSelected}>
-                  ${this.allOptionLabel ?? this.text('paginationAll')}
-                </option>`
-              : nothing
-          }
-        </select></label
-      ></slot
-    >`;
+    return this.renderFeature('size');
   }
 
   /** Validates and applies the text typed in the quick jumper. */
@@ -1852,68 +1793,7 @@ export class WarPagination extends WarElement {
   }
 
   private renderJumper() {
-    const stepper = this.jumperVariant === 'stepper';
-    const showButton =
-      this.jumperButton === 'always' ||
-      (this.jumperButton === 'when-dirty' && this.jumpValue !== '');
-    const off = this.disabled || this.loading;
-    return html`<slot name="jumper"
-      ><form
-        part="jumper"
-        novalidate
-        @submit=${(event: Event) => {
-          event.preventDefault();
-          if (this.jumperSubmitOn !== 'blur') this.jump();
-        }}
-      >
-        <label
-          ><span>${this.jumperLabel ?? this.text('paginationJump')}</span
-          ><input
-            type=${stepper ? 'number' : 'text'}
-            min="1"
-            max=${this.unknownTotal ? nothing : this.pageCount}
-            inputmode="numeric"
-            .value=${this.jumpValue}
-            ?disabled=${off}
-            aria-invalid=${this.jumpError ? 'true' : 'false'}
-            aria-describedby=${this.jumpError ? 'jump-error' : nothing}
-            title=${
-              this.jumperErrorDisplay === 'tooltip' && this.jumpError
-                ? this.jumpError
-                : nothing
-            }
-            @input=${(event: Event) => {
-              const input = event.target as HTMLInputElement;
-              if (this.jumperInputMode === 'numeric' && !stepper)
-                input.value = input.value.replace(/\P{Nd}/gu, '');
-              this.jumpValue = input.value;
-              this.jumpError = '';
-            }}
-            @keydown=${(event: KeyboardEvent) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              if (this.jumperSubmitOn !== 'blur') this.jump();
-            }}
-            @blur=${() => {
-              if (this.jumperSubmitOn !== 'enter') this.jump();
-            }}
-        /></label>
-        ${
-          showButton
-            ? html`<button type="submit" ?disabled=${off}>
-                ${this.text('paginationGo')}
-              </button>`
-            : nothing
-        }
-        ${
-          this.jumpError && this.jumperErrorDisplay === 'inline'
-            ? html`<span id="jump-error" part="error" role="alert"
-                >${this.jumpError}</span
-              >`
-            : nothing
-        }
-      </form></slot
-    >`;
+    return this.renderFeature('jumper');
   }
 
   override render() {

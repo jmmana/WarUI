@@ -6,7 +6,7 @@ import type {
 } from 'lit';
 import { adoptStyles, css, html, nothing, render } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { resolveDirection, resolveLocale } from '@warlockcode/warui-core';
+import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { WarUITestMode, devWarn, isDevMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -31,11 +31,6 @@ import {
   type WarSpinnerI18n,
   type WarSpinnerStrings,
 } from './spinner-i18n.js';
-import { barsStyles, renderBars } from './bars.js';
-import { dotsStyles, renderDots } from './dots.js';
-import { imageStyles, renderImage } from './image.js';
-import { orbitStyles, renderOrbit } from './orbit.js';
-import { pulseStyles, renderPulse } from './pulse.js';
 import { renderRing, ringStyles } from './ring.js';
 import {
   DEFAULT_ORBIT_SPEEDS,
@@ -109,6 +104,7 @@ import {
   type WarSpinnerStallDetail,
   type WarSpinnerState,
 } from './spinner-reliability.js';
+import { defineFeatures } from '../../base/features.js';
 
 registerSpinnerTokens();
 
@@ -607,6 +603,30 @@ export class WarSpinner extends WarElement {
     artworkVersion: { state: true },
     messageIndex: { state: true },
   };
+
+  /** Loaded when one of their properties is set; `spinner/full` loads all. */
+  static override features = defineFeatures({
+    drawings: {
+      props: {
+        type: 'ring',
+        dotCount: 3,
+        dotMotion: 'bounce',
+        barCount: 5,
+        barWidth: 12,
+        phaseDelay: 120,
+        barLayout: 'linear',
+        rippleCount: 2,
+        orbits: 2,
+        orbitSpeeds: undefined,
+        src: undefined,
+        imageMotion: 'fade',
+        revealProgress: false,
+        frames: undefined,
+        frameInterval: 80,
+      },
+      load: () => import('./features/drawings.js'),
+    },
+  });
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
@@ -1303,12 +1323,7 @@ export class WarSpinner extends WarElement {
       }
     `,
     ringStyles,
-    dotsStyles,
-    barsStyles,
-    pulseStyles,
-    orbitStyles,
     textStyles,
-    imageStyles,
   ];
 
   declare type: string;
@@ -4195,15 +4210,15 @@ export class WarSpinner extends WarElement {
     const ctx = this.context;
     switch (kind) {
       case 'image':
-        return renderImage(ctx);
+        return this.renderFeature('drawings', 'image', ctx);
       case 'dots':
-        return renderDots(ctx);
+        return this.renderFeature('drawings', 'dots', ctx);
       case 'bars':
-        return renderBars(ctx);
+        return this.renderFeature('drawings', 'bars', ctx);
       case 'pulse':
-        return renderPulse(ctx);
+        return this.renderFeature('drawings', 'pulse', ctx);
       case 'orbit':
-        return renderOrbit(ctx);
+        return this.renderFeature('drawings', 'orbit', ctx);
       case 'text':
         return renderText(ctx);
       case 'artwork':

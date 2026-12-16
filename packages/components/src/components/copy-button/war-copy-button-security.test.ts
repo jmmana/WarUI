@@ -7,11 +7,9 @@ import {
   type WarCopyInteractionDetail,
   type WarCopySuccessDetail,
 } from './war-copy-button.js';
-import {
-  isTypingTarget,
-  maskValue,
-  parseShortcut,
-} from './copy-security.js';
+import { isTypingTarget, maskValue, parseShortcut } from './copy-security.js';
+// Spanish is an explicit import: the copy-button texts in `es`.
+import './locales/es.js';
 
 let clipboard: {
   writeText: Mock<(text: string) => Promise<void>>;
@@ -256,7 +254,11 @@ test('COPY-A04-F02: handles unsupported, hidden host, and invalid fallback value
 
   execMock.mockReturnValue(true);
   const okHidden = await el.copy();
-  expect(okHidden).toMatchObject({ ok: true, method: 'legacy', fallback: true });
+  expect(okHidden).toMatchObject({
+    ok: true,
+    method: 'legacy',
+    fallback: true,
+  });
 });
 
 // ---- COPY-A04-F03: Masking sensitive values ----------------------------
@@ -311,9 +313,9 @@ test('COPY-A04-F03: custom mask string/function, empty, and very long secrets ar
   expect(maskValue('secret', '*')).toBe('********');
   expect(maskValue('secret', '[REDACTED]')).toBe('[REDACTED]');
   expect(maskValue('x'.repeat(5000), true)).toBe('••••••••');
-  expect(
-    maskValue('sk_1234567890', (v) => `••••${v.slice(-4)}`),
-  ).toBe('••••7890');
+  expect(maskValue('sk_1234567890', (v) => `••••${v.slice(-4)}`)).toBe(
+    '••••7890',
+  );
   expect(
     maskValue('secret', () => {
       throw new Error('boom');

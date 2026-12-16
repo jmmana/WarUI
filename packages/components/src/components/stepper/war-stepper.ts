@@ -22,6 +22,11 @@ import {
   type WarStepperValidator,
 } from './stepper-model.js';
 import { stepperStyles } from './stepper-styles.js';
+import { en as stepperMessages } from '@warlockcode/warui-core/i18n/messages/stepper';
+import { registerMessages } from '../../base/messages.js';
+import { defineFeatures } from '../../base/features.js';
+
+registerMessages('stepper', 'en', stepperMessages);
 
 /** True only outside a browser-like global scope; Lit's isServer is also true under the node build used by DOM tests. */
 const stepperServerSide = (): boolean => typeof window === 'undefined';
@@ -101,6 +106,14 @@ const FIELDS = 'input,select,textarea';
  * @slot empty - Content of the empty state.
  */
 export class WarStepper extends WarKitElement {
+  /** Loaded when its properties are set; `full` loads all. */
+  static override features = defineFeatures({
+    mobile: {
+      props: { variant: 'default', mobileBelow: 0 },
+      load: () => import('./features/mobile.js'),
+    },
+  });
+
   static readonly suffix = 'stepper';
 
   static override styles = [WarKitElement.styles as never, stepperStyles];
@@ -1704,35 +1717,7 @@ export class WarStepper extends WarKitElement {
   }
 
   private mobile(variant: WarStepperVariant): TemplateResult {
-    const count = this.items.length;
-    const percent = count ? ((this.activeStep + 1) / count) * 100 : 0;
-    const text = this.text('stepperAnnounce', {
-      index: this.format(this.activeStep + 1),
-      count: this.format(count),
-      name: this.name(this.activeStep),
-    });
-    return html`<div class="mobile" part="list">
-      ${
-        variant === 'mobile-dots'
-          ? html`<div class="dots" role="img" aria-label=${text}>
-              ${this.items.map(
-                (_, i) => html`<i ?data-on=${i === this.activeStep}></i>`,
-              )}
-            </div>`
-          : variant === 'mobile-text'
-            ? html`<strong>${text}</strong>`
-            : html`<div
-                class="bar"
-                role="progressbar"
-                aria-label=${text}
-                aria-valuemin="0"
-                aria-valuemax=${count}
-                aria-valuenow=${this.activeStep + 1}
-              >
-                <span style="inline-size:${percent}%"></span>
-              </div>`
-      }
-    </div>`;
+    return this.renderFeature('mobile', variant) as TemplateResult;
   }
 
   private panel(index: number): TemplateResult {

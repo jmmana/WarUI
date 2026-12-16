@@ -598,8 +598,8 @@ function common(p: ChartProfile): Record<string, ChartDemo> {
       props: { theme: 'light' },
       setup({ element, button, panel }) {
         const out = panel('Tokens');
-        button('Export tokens', () => {
-          out.textContent = element.exportTokens();
+        button('Export tokens', async () => {
+          out.textContent = await element.exportTokens();
         });
         panel('Policy').textContent =
           "Content-Security-Policy: style-src 'self' 'nonce-…'; set element.nonce when your page uses a nonce.";
@@ -652,7 +652,7 @@ function common(p: ChartProfile): Record<string, ChartDemo> {
           copy.style.visibility = 'hidden';
           target.append(copy);
           await copy.updateComplete;
-          first.innerHTML = copy.toSVG();
+          first.innerHTML = await copy.toSVG();
           copy.remove();
           await element.whenIdle();
           const words = (root: ParentNode) =>
@@ -977,8 +977,8 @@ function common(p: ChartProfile): Record<string, ChartDemo> {
       props: { noAnimation: true },
       setup({ element, button, panel }) {
         const out = panel('Diagnostics');
-        button('Snapshot', () => {
-          out.textContent = `SVG ${element.toSVG().length} characters\n${JSON.stringify(element.getState())}`;
+        button('Snapshot', async () => {
+          out.textContent = `SVG ${(await element.toSVG()).length} characters\n${JSON.stringify(element.getState())}`;
         });
       },
     },
