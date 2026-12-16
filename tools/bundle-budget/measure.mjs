@@ -1,9 +1,12 @@
 // Bundle-size budget tool. Builds each component entry
 // (packages/components/src/components/<name>/war-<name>.ts) with Vite
-// (rolldown), minifies it and reports its gzip size.
+// (rolldown), code splitting ON, minified, and reports its FIRST-LOAD gzip
+// size: the entry chunk plus every chunk reachable through static imports,
+// concatenated and gzipped -9 once. Lazy import() chunks are not counted and
+// there is no limit on the full component (unbreakable rule 2).
 //
 //   node tools/bundle-budget/measure.mjs             check against budgets.json
-//   node tools/bundle-budget/measure.mjs --seed      write budgets.json (size + 15 %)
+//   node tools/bundle-budget/measure.mjs --seed      write budgets.json (first load + 5 %)
 //   node tools/bundle-budget/measure.mjs --only=button,tabs
 import { existsSync, readdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -15,7 +18,7 @@ const componentsDir = `${root}packages/components/src/components`;
 export const budgetFile = fileURLToPath(
   new URL('./budgets.json', import.meta.url),
 );
-export const HEADROOM = 1.15;
+export const HEADROOM = 1.05;
 
 export function listEntries(only) {
   return readdirSync(componentsDir, { withFileTypes: true })
@@ -27,10 +30,18 @@ export function listEntries(only) {
 }
 
 export async function gzipSizeOf(name) {
-  const result = await build({
+  // Vite derives its resolve conditions (Lit dev vs prod) from process.env.NODE_ENV.
+  const previousEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  let result;
+  try {
+    result = await build({
     root,
     logLevel: 'silent',
     configFile: false,
+    // Always the production build (Lit's dev build adds ~4 KB that never ships), whatever NODE_ENV the caller has.
+    mode: 'production',
+    define: { 'process.env.NODE_ENV': '"production"' },
     resolve: {
       alias: {
         '@warlockcode/warui-themes': `${root}packages/themes/src/index.ts`,
@@ -49,16 +60,28 @@ export async function gzipSizeOf(name) {
         formats: ['es'],
         fileName: 'out',
       },
-      rollupOptions: { output: { codeSplitting: false } },
     },
   });
+  } finally {
+    if (previousEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnv;
+  }
   const outputs = (Array.isArray(result) ? result : [result]).flatMap(
     (r) => r.output,
   );
-  const code = outputs
-    .filter((o) => o.type === 'chunk')
-    .map((o) => o.code)
-    .join('');
+  const chunks = new Map(
+    outputs.filter((o) => o.type === 'chunk').map((o) => [o.fileName, o]),
+  );
+  const entry = [...chunks.values()].find((c) => c.isEntry);
+  const seen = new Set();
+  const pending = [entry.fileName];
+  while (pending.length) {
+    const file = pending.pop();
+    if (seen.has(file) || !chunks.has(file)) continue;
+    seen.add(file);
+    pending.push(...chunks.get(file).imports);
+  }
+  const code = [...seen].map((file) => chunks.get(file).code).join('');
   return gzipSync(code, { level: 9 }).length;
 }
 
@@ -109,7 +132,7 @@ async function main() {
       ) + '\n',
     );
     console.log(
-      `Seeded ${Object.keys(sizes).length} budgets (gzip size + 15 %).`,
+      `Seeded ${Object.keys(sizes).length} budgets (first-load gzip size + 5 %).`,
     );
     return;
   }

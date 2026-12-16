@@ -28,9 +28,9 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
 > "NINGÚN COMPONENTE PUEDE TENER UNA FUNCIÓN INTERNA NI BÁSICA, ES UN COCO VACÍO Y SOLO CUANDO USA UNA FUNCIÓN LA BAJA, Y NO PUEDE PESAR MÁS QUE LOS COMPONENTES DE GOOGLE, COMO REGLA IGUAL O MENOS." (owner, 2026-12-16)
 
 1. **Empty-shell core.** A component's core contains no functions, not even basic ones. It only registers the element and renders its host and slot. Every function, including basic ones (disabled, loading, variants, sizes, icons, keyboard and so on), lives in its own module and is downloaded only when the page actually uses it.
-2. **Never heavier than Google.** A component's first load must weigh the same as or less than Google's equivalent Material Web component.
+2. **Never heavier than Google (5 % margin).** A component's first load must weigh at most 5 % more than Google's equivalent Material Web component. The margin is a percentage so that it is fair to large components (owner, 2026-12-16; the button was accepted at 14,875 B against Google's 14,402 B, 3.3 % over).
    - Measurement: gzip -9 of an esbuild `--bundle --minify --format=esm` bundle, with CSS imports ignored, of what the page downloads when it uses the component with no functions enabled. Each function is also measured on its own.
-   - Where Google has no equivalent, the reference is the lightest of Shoelace and Fluent UI web components for the same control. Where none of them has it, the owner sets the reference explicitly.
+   - Where Google has no equivalent, the reference is the lightest of Shoelace and Fluent UI web components for the same control. Where none of them has it, the owner sets the reference explicitly. The same 5 % margin applies to every reference.
    - The targets are tracked in #3882.
 3. **Reuse before you write.** Before creating ANY function, search for an existing one that already does the job: first the function catalog, then the codebase (`packages/components/src`, `packages/core`, `base/`, `controllers/`).
    - If one exists, use it.
@@ -51,6 +51,14 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Every function has a one-line JSDoc** saying what it does. The function catalog is generated from it.
    - **Public API names never change because of this rule**: reactive properties, attributes, events, CSS parts and properties, and public methods. The rule applies to internal names.
    - **Enforcement.** CI (`scripts/component-checks/naming.mjs`) rejects new or changed code that breaks the rule. Existing code is renamed when it is extracted or touched, not in a big-bang change.
+
+5. **Cheap models for agents.** Owner, 2026-12-16: "Debemos crear una regla para que los agentes no usen Opus o Fable o cualquier modelo caro si no es necesario, porque gastaremos tokens valiosos en tareas que pueden hacer otros."
+   - **Haiku** (or the small model of any other tool): explore, search, run tests, lint and checks, mechanical edits (renames, moves, imports, JSDoc).
+   - **Sonnet** (or the default model): all implementation, including core work, component pilots and function extraction.
+   - **Opus** (or the strongest model): only a short plan, a final review before a core or public-API PR, or a step that Sonnet failed twice. Never for long-running work.
+   - **Fable** (top tier): never without the owner's explicit approval; reserved for security review.
+   - **Always pass the model explicitly** when launching a sub-agent. An agent launched without one, or as a fork, inherits the parent's model, which is usually the most expensive one.
+   - **Enforcement.** A local Claude Code `PreToolUse` hook on the Agent tool denies a launch without `model`, with `opus` or `fable`, or with `subagent_type: "fork"`, unless the prompt carries `EXCEPCIÓN-MODELO: <reason>`. The same policy applies to Codex, Gemini, Kiro and any other agent (see "Token and model policy" in AGENTS.md).
 
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
