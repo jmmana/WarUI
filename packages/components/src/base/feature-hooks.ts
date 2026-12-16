@@ -3,9 +3,11 @@ import type {
   featureModule,
   flushFeatures,
   noteFeature,
+  noteFeatureListener,
   noteUnloadedFeatures,
   renderFeature,
   trackFeatureHost,
+  updateFeatureControllers,
 } from './features.js';
 
 /**
@@ -19,8 +21,10 @@ export const featureHooks: {
     featureModule: typeof featureModule;
     flushFeatures: typeof flushFeatures;
     noteFeature: typeof noteFeature;
+    noteFeatureListener: typeof noteFeatureListener;
     noteUnloadedFeatures: typeof noteUnloadedFeatures;
     renderFeature: typeof renderFeature;
     trackFeatureHost: typeof trackFeatureHost;
+    updateFeatureControllers: typeof updateFeatureControllers;
   };
 } = {};

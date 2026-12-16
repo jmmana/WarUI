@@ -1,4 +1,9 @@
-import { css, LitElement, type CSSResultGroup } from 'lit';
+import {
+  css,
+  LitElement,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { featureHooks } from './feature-hooks.js';
 import type { WarFeatures } from './features.js';
 
@@ -76,6 +81,18 @@ export abstract class WarElement extends LitElement {
     return done;
   }
 
+  /** Lets loaded feature controllers see the changed properties before rendering. */
+  protected override willUpdate(changed: PropertyValues): void {
+    if ((this.constructor as typeof WarElement).features)
+      featureHooks.run!.updateFeatureControllers(this, changed, false);
+  }
+
+  /** Lets loaded feature controllers see the changed properties after rendering. */
+  protected override updated(changed: PropertyValues): void {
+    if ((this.constructor as typeof WarElement).features)
+      featureHooks.run!.updateFeatureControllers(this, changed, true);
+  }
+
   /** The loaded module of a feature, or undefined until it has loaded. */
   protected feature<T>(name: string): T | undefined {
     return featureHooks.run!.featureModule<T>(this, name);
@@ -90,6 +107,27 @@ export abstract class WarElement extends LitElement {
     super.connectedCallback();
     if ((this.constructor as typeof WarElement).features)
       featureHooks.run!.trackFeatureHost(this, true);
+  }
+
+  /** Adds a listener; listening for a feature's event (`events`) loads that feature. */
+  override addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    super.addEventListener(type, listener, options);
+    if ((this.constructor as typeof WarElement).features)
+      featureHooks.run!.noteFeatureListener(this, type);
   }
 
   /** Returns the current CSS direction, including the inherited direction. */

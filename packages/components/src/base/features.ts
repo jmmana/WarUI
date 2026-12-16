@@ -1,5 +1,5 @@
-import { nothing, type CSSResult } from 'lit';
-import { devWarn } from './dev-warn.js';
+import { nothing, type CSSResult, type ReactiveController } from 'lit';
+import { devWarn, isDevMode } from './dev-warn.js';
 import { featureHooks } from './feature-hooks.js';
 
 /** What a feature module may export; anything else is read by its component. */
@@ -8,6 +8,22 @@ export interface WarFeatureModule {
   styles?: CSSResult;
   /** The feature's part of the template, rendered through `renderFeature`. */
   render?: (host: never, ...args: never[]) => unknown;
+  /**
+   * Creates the feature's per-host behaviour, called once for every host of the
+   * class once the feature has loaded; the controller is added to the host.
+   */
+  createController?: (host: never) => WarFeatureController;
+}
+
+/**
+ * Per-host behaviour of a feature: a Lit reactive controller that also sees
+ * the changed properties of each update, in the order the features are declared.
+ */
+export interface WarFeatureController extends ReactiveController {
+  /** Runs in the host's `willUpdate`. */
+  willUpdate?(changed: Map<PropertyKey, unknown>): void;
+  /** Runs in the host's `updated`. */
+  updated?(changed: Map<PropertyKey, unknown>): void;
 }
 
 /** One lazily loaded feature of a component. */
@@ -19,6 +35,12 @@ export interface WarFeature {
    * names means every default is empty (`undefined`, `null`, `''` or `false`).
    */
   readonly props: Readonly<Record<string, unknown>> | readonly string[];
+  /** Events (such as `war-click`) whose listeners, added on the host, load the feature. */
+  readonly events?: readonly string[];
+  /** CSS selector: the feature loads when the host connects inside a match. */
+  readonly context?: string;
+  /** Loads the feature on connect while development warnings are on. */
+  readonly development?: boolean;
   readonly load: () => Promise<object>;
 }
 
@@ -27,12 +49,14 @@ export type WarFeatures = Readonly<Record<string, WarFeature>>;
 type Host = HTMLElement & {
   requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
   renderRoot?: HTMLElement | DocumentFragment;
+  addController?(controller: ReactiveController): void;
 };
 
 interface FeatureClass {
   features?: WarFeatures;
   elementStyles?: unknown[];
   styles?: unknown;
+  development?: boolean;
 }
 
 const statics = (host: Host) => host.constructor as unknown as FeatureClass;
@@ -45,6 +69,8 @@ const loading = new Map<WarFeature, Promise<unknown>>();
  */
 const touched = new WeakMap<Host, Map<string, boolean>>();
 const live = new Set<Host>();
+/** The controller each loaded feature module created for a host. */
+const controllers = new WeakMap<Host, Map<object, WarFeatureController>>();
 
 const entries = (host: Host): [string, WarFeature][] =>
   Object.entries(statics(host).features ?? {});
@@ -183,10 +209,88 @@ export function provideFeature(feature: WarFeature, module: object): void {
   modules.set(feature, module);
   for (const host of live)
     if (declared(host).includes(feature)) {
+      addClassStyles(statics(host), module);
       adoptFeatureStyles(host);
+      applyFeatureControllers(host);
       host.requestUpdate();
       for (const name of propsOf(feature)) host.requestUpdate(name, undefined);
     }
+}
+
+/** Adds a feature's styles to the class styles: code reading `Class.styles` sees them. */
+function addClassStyles(cls: FeatureClass, module: object): void {
+  const styles = (module as WarFeatureModule).styles;
+  if (!styles) return;
+  const current = cls.styles;
+  const list = Array.isArray(current)
+    ? (current as unknown[])
+    : current
+      ? [current]
+      : [];
+  if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
+}
+
+/** Adds, once per host, the controller of every loaded feature that has one. */
+function applyFeatureControllers(host: Host): void {
+  let made = controllers.get(host);
+  for (const [, feature] of entries(host)) {
+    const module = modules.get(feature);
+    if (!module?.createController || made?.has(module)) continue;
+    if (!made)
+      controllers.set(host, (made = new Map<object, WarFeatureController>()));
+    const controller = (
+      module.createController as (host: Host) => WarFeatureController
+    )(host);
+    made.set(module, controller);
+    host.addController?.(controller);
+  }
+}
+
+/** The controller a loaded feature created for this host, if any. */
+export function featureController<T>(host: Host, name: string): T | undefined {
+  const feature = statics(host).features?.[name];
+  const module = feature && modules.get(feature);
+  return (module && controllers.get(host)?.get(module)) as T | undefined;
+}
+
+/** Runs the `willUpdate` or `updated` step of every feature controller, in declared order. */
+export function updateFeatureControllers(
+  host: Host,
+  changed: Map<PropertyKey, unknown>,
+  done: boolean,
+): void {
+  const made = controllers.get(host);
+  if (!made) return;
+  for (const [, feature] of entries(host)) {
+    const module = modules.get(feature);
+    const controller = module && made.get(module);
+    if (done) controller?.updated?.(changed);
+    else controller?.willUpdate?.(changed);
+  }
+}
+
+/** Loads the features that listen for `type` (a listener was added on the host). */
+export function noteFeatureListener(host: Host, type: string): void {
+  for (const feature of declared(host))
+    if (
+      feature.events?.includes(type) &&
+      !modules.has(feature) &&
+      !loading.has(feature)
+    )
+      void start(host, feature);
+}
+
+/** Loads the features whose context or development switch applies to a connected host. */
+function startContextFeatures(host: Host): void {
+  const development = statics(host).development || isDevMode();
+  for (const feature of declared(host)) {
+    if (modules.has(feature) || loading.has(feature)) continue;
+    if (
+      (feature.development && development) ||
+      (feature.context && host.closest(feature.context))
+    )
+      void start(host, feature);
+  }
 }
 
 /** Marks the named features of a class as loaded, synchronously (`full` entries). */
@@ -203,16 +307,7 @@ export function provideFeatures(
     const own = (ctor as FeatureClass).elementStyles;
     if (styles && own && !own.includes(styles)) own.push(styles);
     // Code reading `Class.styles` sees the full component too.
-    if (styles) {
-      const cls = ctor as FeatureClass;
-      const current = cls.styles;
-      const list = Array.isArray(current)
-        ? (current as unknown[])
-        : current
-          ? [current]
-          : [];
-      if (!list.flat(Infinity).includes(styles)) cls.styles = [...list, styles];
-    }
+    addClassStyles(ctor, module);
   }
 }
 
@@ -247,6 +342,8 @@ export function trackFeatureHost(host: Host, connected: boolean): void {
   }
   live.add(host);
   adoptFeatureStyles(host);
+  applyFeatureControllers(host);
+  startContextFeatures(host);
 }
 
 /**
@@ -281,9 +378,11 @@ const runtime = {
   featureModule,
   flushFeatures,
   noteFeature,
+  noteFeatureListener,
   noteUnloadedFeatures,
   renderFeature,
   trackFeatureHost,
+  updateFeatureControllers,
 };
 featureHooks.run = runtime;
 
