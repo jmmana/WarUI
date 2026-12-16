@@ -2,9 +2,9 @@
  * Press event types and the two reports the activation guards share. The
  * press lifecycle itself lives in `features/click.ts`.
  */
-import { emitButtonEvent } from './button-host.js';
+
 import type { WarButtonActivateEvent } from './button-state.js';
-import type { WarButton } from './war-button.js';
+
 
 export { createPressEvent } from '../../functions/events/create-press-event.js';
 export { emitIgnored } from '../../functions/events/emit-ignored.js';

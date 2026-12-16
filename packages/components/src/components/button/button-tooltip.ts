@@ -3,12 +3,8 @@
  * soft-disabled reason. Imported only by those features.
  */
 import { css } from 'lit';
-import {
-  applyBaseListeners,
-  getButtonRuntime,
-  isSoftDisabled,
-} from './button-host.js';
-import type { WarButton } from './war-button.js';
+
+
 
 export { handleTooltipOpen } from '../../functions/popup/handle-tooltip-open.js';
 export { handleTooltipClose } from '../../functions/popup/handle-tooltip-close.js';

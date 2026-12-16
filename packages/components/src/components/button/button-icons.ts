@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit';
+
 import type { BuiltinButtonIntent } from './button-colors.js';
 
 import { setButtonIcons } from '../../functions/icon/set-button-icons.js';

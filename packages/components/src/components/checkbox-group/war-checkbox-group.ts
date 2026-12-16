@@ -1267,7 +1267,7 @@ export class WarCheckboxGroup extends WarElement {
     );
     this.addEventListener('focusout', this.handleTouched);
     this.addEventListener('focusin', this.handleInteraction);
-    this.addEventListener('submit', this.handleSubmit as EventListener);
+    this.addEventListener('submit', this.handleSubmit);
     this.internals?.form?.addEventListener(
       'submit',
       this.handleSubmit as EventListener,

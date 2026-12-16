@@ -123,9 +123,7 @@ export function createController(host: WarButton): WarFeatureController {
       setAttributeValue(
         getButtonBase(host),
         'data-hit-area',
-        length
-          ? String(getLayoutValue(host, 'hitAreaPointer') ?? 'always')
-          : undefined,
+        length ? `${getLayoutValue(host, 'hitAreaPointer') as string ?? 'always'}` : undefined,
       );
       setBaseStyles(host, 'hitArea', { '--_btn-hit-area': length });
       const size = parseLengthApproxPx(length);

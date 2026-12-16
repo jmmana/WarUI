@@ -91,9 +91,9 @@ export function applySizeFallback(host: WarButton): void {
     emitDevWarning(host, {
       code: 'invalid-size',
       prop: 'size',
-      value: String(size),
+      value: (JSON.stringify(size) ?? ''),
       suggestion: 'md',
-      message: `invalid size value "${String(size)}", falling back to "md".`,
+      message: `invalid size value "${(JSON.stringify(size) ?? '')}", falling back to "md".`,
     });
   }
 }

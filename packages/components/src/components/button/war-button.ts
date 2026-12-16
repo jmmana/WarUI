@@ -1,4 +1,4 @@
-import { css, html, type CSSResult, type CSSResultGroup } from 'lit';
+import { css, html, type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import {
   createBooleanOrJsonConverter,
@@ -569,7 +569,7 @@ export class WarButton extends WarElement {
   static override styles: CSSResultGroup = css`
     @layer war.base, war.components;
     @layer war.components {
-      ${WarElement.styles as CSSResult}
+      ${WarElement.styles}
       ${buttonStyles}
     }
   `;

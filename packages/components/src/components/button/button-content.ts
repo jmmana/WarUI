@@ -1,5 +1,5 @@
-import { getButtonNumberFormat } from './button-intl.js';
-import { css, html, nothing, type TemplateResult } from 'lit';
+
+import { css } from 'lit';
 
 export { parseButtonShortcut } from '../../functions/misc/parse-button-shortcut.js';
 export { getButtonInitials } from '../../functions/misc/get-button-initials.js';

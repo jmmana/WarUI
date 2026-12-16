@@ -57,7 +57,7 @@ export function syncFormListeners(
   const form =
     host.isConnected && host.type === 'submit' ? (host.form ?? undefined) : undefined;
   let watched = WATCHED.get(host);
-  if (!watched) WATCHED.set(host, (watched = new Map()));
+  if (!watched) WATCHED.set(host, (watched = new Map<string, { form?: HTMLFormElement; stop?: () => void }>()));
   const entry = watched.get(key) ?? {};
   if (entry.form === form) return;
   entry.stop?.();

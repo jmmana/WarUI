@@ -20,7 +20,7 @@ test('a plain button does not download the feature index; a used feature does', 
   document.body.append(sized);
   await sized.updateComplete;
   expect(load).toHaveBeenCalledTimes(1);
-  expect(Object.keys(WarButton.features!).length).toBeGreaterThan(50);
+  expect(Object.keys(WarButton.features).length).toBeGreaterThan(50);
 });
 
 test('loadFeature loads the index on demand', async () => {

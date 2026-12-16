@@ -12,7 +12,10 @@ export function setBaseStyles(
   styles: Record<string, string | undefined>,
 ): void {
   let owners = BASE_STYLES.get(host);
-  if (!owners) BASE_STYLES.set(host, (owners = new Map()));
+  if (!owners) BASE_STYLES.set(
+      host,
+      (owners = new Map<string, Record<string, string | undefined>>()),
+    );
   owners.set(owner, styles);
   const order = Object.keys((host.constructor as typeof WarButton).features);
   const merged: Record<string, string> = {};

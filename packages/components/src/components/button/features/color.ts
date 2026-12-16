@@ -31,16 +31,7 @@ import {
 import type { WarButton } from '../war-button.js';
 import type * as Inverse from './inverse.js';
 import type * as Theme from './theme.js';
-import {
-  computeClampedUnit,
-  getRegisteredIntent,
-  parseButtonColor,
-  formatRgbHex,
-  type ButtonContrastMode,
-  type RgbaColor,
-  type WarButtonContrastWarning,
-  type WarButtonIntentPalette,
-} from '../button-colors-base.js';
+import { computeClampedUnit, getRegisteredIntent, parseButtonColor, formatRgbHex, type ButtonContrastMode, type WarButtonContrastWarning, type WarButtonIntentPalette } from '../button-colors-base.js';
 
 const WHITE_RGB: readonly [number, number, number] = [255, 255, 255];
 const BLACK_RGB: readonly [number, number, number] = [0, 0, 0];

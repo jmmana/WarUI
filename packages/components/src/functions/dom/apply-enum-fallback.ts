@@ -5,7 +5,7 @@ import { enumOr } from '../../base/variants.js';
 export function applyEnumFallback(
   host: WarButton,
   changed: Map<PropertyKey, unknown>,
-  prop: keyof WarButton & string,
+  prop: Extract<keyof WarButton, string>,
   options: readonly string[],
   fallback: string | undefined,
 ): void {
