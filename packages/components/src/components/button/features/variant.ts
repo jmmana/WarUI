@@ -6,7 +6,7 @@ import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import { loadFeature, type WarFeatureController } from '../../../base/features.js';
 import { WAR_APPEARANCES } from '../../../base/variants.js';
-import { closestOption } from '../button-colors-base.js';
+import { getClosestOption } from '../button-colors-base.js';
 import { emitDevWarning, getButtonBase, applyEnumFallback } from '../button-host.js';
 import { ALL_VARIANTS, VISUAL_VARIANTS } from '../button-options.js';
 import { buttonToneStyles } from '../button-tone-styles.js';
@@ -262,7 +262,7 @@ export function createController(host: WarButton): WarFeatureController {
         (ALL_VARIANTS as readonly string[]).includes(raw)
       )
         return;
-      const suggestion = closestOption(String(raw), ALL_VARIANTS) ?? 'solid';
+      const suggestion = getClosestOption(String(raw), ALL_VARIANTS) ?? 'solid';
       emitDevWarning(host, {
         code: 'invalid-variant',
         prop: 'variant',

@@ -9,7 +9,7 @@ import { loadFeature, type WarFeatureController } from '../../../base/features.j
 import { WAR_TONES } from '../../../base/variants.js';
 import {
   BUILTIN_BUTTON_INTENTS,
-  closestOption,
+  getClosestOption,
   getRegisteredIntent,
   intentRegistryChanges,
   parseButtonColor,
@@ -114,7 +114,7 @@ export function createController(host: WarButton): WarFeatureController {
           getRegisteredIntent(raw) === undefined
         ) {
           const suggestion =
-            closestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
+            getClosestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
           emitDevWarning(host, {
             code: 'invalid-intent',
             prop: 'intent',

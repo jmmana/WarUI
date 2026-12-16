@@ -30,7 +30,7 @@ export {
 } from './war-button.js';
 export {
   BUILTIN_BUTTON_INTENTS,
-  clearRegisteredIntents,
+  closeRegisteredIntents,
   deriveIntentPalette,
   evaluateGradientContrast,
   getRegisteredIntent,

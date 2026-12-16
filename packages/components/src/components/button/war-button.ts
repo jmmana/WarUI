@@ -10,7 +10,6 @@ import { defineFeatures, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarAppearance, WarTone } from '../../base/variants.js';
 import {
-  registerIntent,
   type BUILTIN_BUTTON_INTENTS,
   type ButtonContrastMode,
   type WarButtonContrastWarning,
@@ -646,9 +645,11 @@ export class WarButton extends WarElement {
   static readonly formAssociated = true;
   static development = false;
 
-  /** Registers a named custom intent from a single base color. */
-  static registerIntent(name: string, color: string): boolean {
-    return registerIntent(name, color);
+  /** Registers a named custom intent from a single base color; the colour parser loads on demand. */
+  static async registerIntent(name: string, color: string): Promise<boolean> {
+    return (
+      await import('../../functions/theme/set-registered-intent.js')
+    ).setRegisteredIntent(name, color);
   }
 
   static override properties = {

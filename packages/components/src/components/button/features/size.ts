@@ -5,7 +5,7 @@
 import { css } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import type { WarFeatureController } from '../../../base/features.js';
-import { closestOption } from '../button-colors-base.js';
+import { getClosestOption } from '../button-colors-base.js';
 import { emitDevWarning, getButtonBase, setBaseStyles } from '../button-host.js';
 import {
   BUTTON_SIZES,
@@ -62,7 +62,7 @@ export function applySizeFallback(host: WarButton): void {
   const size: unknown = host.size;
   if (typeof size === 'string') {
     if ((BUTTON_SIZES as readonly string[]).includes(size)) return;
-    const suggestion = closestOption(size, BUTTON_SIZES) ?? 'md';
+    const suggestion = getClosestOption(size, BUTTON_SIZES) ?? 'md';
     host.size = 'md';
     emitDevWarning(host, {
       code: 'invalid-size',

@@ -32,10 +32,10 @@ import type { WarButton } from '../war-button.js';
 import type * as Inverse from './inverse.js';
 import type * as Theme from './theme.js';
 import {
-  clampUnit,
+  computeClampedUnit,
   getRegisteredIntent,
   parseButtonColor,
-  rgbToHex,
+  formatRgbHex,
   type ButtonContrastMode,
   type RgbaColor,
   type WarButtonContrastWarning,
@@ -295,8 +295,8 @@ export function computeIntentPalette(
   const solidRgb = computeCompositeColor(parsedBase, surfaceRgb);
   const [L, C, H] = computeOklchFromRgb(solidRgb);
 
-  const hoverL = L > 0.35 ? clampUnit(L - 0.06) : clampUnit(L + 0.08);
-  const activeL = L > 0.35 ? clampUnit(L - 0.12) : clampUnit(L + 0.14);
+  const hoverL = L > 0.35 ? computeClampedUnit(L - 0.06) : computeClampedUnit(L + 0.08);
+  const activeL = L > 0.35 ? computeClampedUnit(L - 0.12) : computeClampedUnit(L + 0.14);
   const hoverRgb = computeRgbFromOklch(hoverL, C, H);
   const activeRgb = computeRgbFromOklch(activeL, C, H);
 
@@ -315,8 +315,8 @@ export function computeIntentPalette(
 
   const borderRgb = resolveNonTextBorder(L, C, H, surfaceRgb);
 
-  const gradFromRgb = computeRgbFromOklch(clampUnit(L + 0.05), C, H);
-  const gradToRgb = computeRgbFromOklch(clampUnit(L - 0.07), C, H);
+  const gradFromRgb = computeRgbFromOklch(computeClampedUnit(L + 0.05), C, H);
+  const gradToRgb = computeRgbFromOklch(computeClampedUnit(L - 0.07), C, H);
 
   const mode = options.contrastMode ?? 'auto';
   const bestLabel = resolveContrastLabel(solidRgb);
@@ -332,8 +332,8 @@ export function computeIntentPalette(
   let warning: WarButtonContrastWarning | undefined;
 
   if (ratio < MIN_TEXT_CONTRAST) {
-    const offendingFg = rgbToHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
-    const bgHex = rgbToHex(solidRgb[0], solidRgb[1], solidRgb[2]);
+    const offendingFg = formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
+    const bgHex = formatRgbHex(solidRgb[0], solidRgb[1], solidRgb[2]);
     if (mode === 'enforce') {
       chosenRgb = bestLabel.rgb;
       ratio = bestLabel.ratio;
@@ -352,15 +352,15 @@ export function computeIntentPalette(
   }
 
   return {
-    base: rgbToHex(solidRgb[0], solidRgb[1], solidRgb[2]),
-    onBase: rgbToHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]),
-    hover: rgbToHex(hoverRgb[0], hoverRgb[1], hoverRgb[2]),
-    active: rgbToHex(activeRgb[0], activeRgb[1], activeRgb[2]),
-    softBg: rgbToHex(softBgRgb[0], softBgRgb[1], softBgRgb[2]),
-    softFg: rgbToHex(softFgRgb[0], softFgRgb[1], softFgRgb[2]),
-    border: rgbToHex(borderRgb[0], borderRgb[1], borderRgb[2]),
-    gradientFrom: rgbToHex(gradFromRgb[0], gradFromRgb[1], gradFromRgb[2]),
-    gradientTo: rgbToHex(gradToRgb[0], gradToRgb[1], gradToRgb[2]),
+    base: formatRgbHex(solidRgb[0], solidRgb[1], solidRgb[2]),
+    onBase: formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]),
+    hover: formatRgbHex(hoverRgb[0], hoverRgb[1], hoverRgb[2]),
+    active: formatRgbHex(activeRgb[0], activeRgb[1], activeRgb[2]),
+    softBg: formatRgbHex(softBgRgb[0], softBgRgb[1], softBgRgb[2]),
+    softFg: formatRgbHex(softFgRgb[0], softFgRgb[1], softFgRgb[2]),
+    border: formatRgbHex(borderRgb[0], borderRgb[1], borderRgb[2]),
+    gradientFrom: formatRgbHex(gradFromRgb[0], gradFromRgb[1], gradFromRgb[2]),
+    gradientTo: formatRgbHex(gradToRgb[0], gradToRgb[1], gradToRgb[2]),
     contrastRatio: Number(ratio.toFixed(2)),
     ...(warning ? { contrastWarning: warning } : {}),
   };
@@ -434,7 +434,7 @@ export function computeGradientContrast(
   let warning: WarButtonContrastWarning | undefined;
 
   if (worstRatio < MIN_TEXT_CONTRAST) {
-    const offendingFg = rgbToHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
+    const offendingFg = formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
     const worstBg = fromRatio <= toRatio ? fromRgb : toRgb;
     if (mode === 'enforce') {
       chosenRgb = autoRgb;
@@ -446,7 +446,7 @@ export function computeGradientContrast(
       ratio: Number(worstRatio.toFixed(2)),
       required: MIN_TEXT_CONTRAST,
       foreground: offendingFg,
-      background: rgbToHex(worstBg[0], worstBg[1], worstBg[2]),
+      background: formatRgbHex(worstBg[0], worstBg[1], worstBg[2]),
       tokens: [
         '--war-button-foreground',
         '--war-button-gradient-from',
@@ -458,9 +458,9 @@ export function computeGradientContrast(
   }
 
   return {
-    fromHex: rgbToHex(fromRgb[0], fromRgb[1], fromRgb[2]),
-    toHex: rgbToHex(toRgb[0], toRgb[1], toRgb[2]),
-    labelHex: rgbToHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]),
+    fromHex: formatRgbHex(fromRgb[0], fromRgb[1], fromRgb[2]),
+    toHex: formatRgbHex(toRgb[0], toRgb[1], toRgb[2]),
+    labelHex: formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]),
     fromRatio: Number(fromRatio.toFixed(2)),
     toRatio: Number(toRatio.toFixed(2)),
     worstRatio: Number(worstRatio.toFixed(2)),

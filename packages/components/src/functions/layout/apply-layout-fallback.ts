@@ -2,7 +2,7 @@ import type { WarButton } from '../../components/button/war-button.js';
 import { isBreakpointMap } from '../../components/button/button-layout.js';
 import { emitBreakpointKeyWarnings } from './emit-breakpoint-key-warnings.js';
 import { emitDevWarning } from '../../components/button/button-host.js';
-import { closestOption } from '../../components/button/button-colors-base.js';
+import { getClosestOption } from '../../components/button/button-colors-base.js';
 
 /** Warns about and repairs an unknown keyword or breakpoint key of a changed prop. */
 export function applyLayoutFallback(
@@ -25,7 +25,7 @@ export function applyLayoutFallback(
     code: `invalid-${prop.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`,
     prop,
     value,
-    suggestion: (suggest && closestOption(value, options)) || fallback,
+    suggestion: (suggest && getClosestOption(value, options)) || fallback,
     message: `unknown ${prop} "${value}", falling back to "${fallback}".`,
   });
 }

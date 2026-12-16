@@ -5,7 +5,7 @@
  */
 import { enumOr } from '../../base/variants.js';
 import { loadFeature } from '../../base/features.js';
-import { closestOption } from './button-colors-base.js';
+import { getClosestOption } from './button-colors-base.js';
 import { emitDevWarning, getButtonRuntime } from './button-host.js';
 import {
   BUTTON_SIZES,
