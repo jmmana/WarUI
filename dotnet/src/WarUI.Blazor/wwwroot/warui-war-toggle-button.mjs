@@ -191,15 +191,15 @@ var M = 100, N = {
 				badge: void 0,
 				badgeVariant: void 0
 			},
-			load: () => import("./warui-badge.mjs")
+			load: () => import("./warui-badge2.mjs")
 		},
 		loading: {
 			props: { loading: !1 },
-			load: () => import("./warui-loading.mjs")
+			load: () => import("./warui-loading2.mjs")
 		},
 		shortcut: {
 			props: { shortcut: void 0 },
-			load: () => import("./warui-shortcut3.mjs")
+			load: () => import("./warui-shortcut4.mjs")
 		},
 		history: {
 			props: { trackHistory: !1 },

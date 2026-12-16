@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-import { r, t as i } from "./warui-features.mjs";
+import { i as r, t as i } from "./warui-features.mjs";
 import { t as a } from "./warui-registration.mjs";
 import { t as o } from "./warui-cssom-style.mjs";
 import { t as s } from "./warui-war-element.mjs";
@@ -1388,7 +1388,7 @@ var Mt = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disa
 				brand: "",
 				accentPalette: ""
 			},
-			load: () => import("./warui-theme.mjs")
+			load: () => import("./warui-theme2.mjs")
 		}
 	});
 	static properties = {

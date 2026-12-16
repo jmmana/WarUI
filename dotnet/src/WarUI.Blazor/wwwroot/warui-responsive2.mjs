@@ -1,35 +1,18 @@
-import { c as e, o as t } from "./warui-skeleton-loading.mjs";
-// packages/components/dist/components/skeleton/features/responsive.js
-var n = /* @__PURE__ */ new WeakMap(), r = (e) => e.getBoundingClientRect?.().width ?? 0, i = (e) => {
-	let t = e.containerWidth;
-	return t > 0 ? t : globalThis.innerWidth ?? 0;
-};
-function a(n, r) {
-	let a = t(n.responsiveLines);
-	return a ? e(a, i(n), r) : r;
+import { r as e } from "./warui-icon-button-actions.mjs";
+// packages/components/dist/components/icon-button/features/responsive.js
+function t(t, n) {
+	let r = t.ownerDocument.defaultView, i = e(n);
+	if (!r?.matchMedia || !i.length) return t.removeAttribute("data-responsive-size"), t.removeAttribute("data-responsive-hidden"), () => void 0;
+	let a = i.map((e) => ({
+		r: e,
+		mq: r.matchMedia(`(max-width: ${e.max}px)`)
+	})), o = () => {
+		let e = a.filter((e) => e.mq.matches).sort((e, t) => e.r.max - t.r.max)[0];
+		t.toggleAttribute("data-responsive-hidden", e?.r.value === "hidden"), e && e.r.value !== "hidden" ? t.setAttribute("data-responsive-size", e.r.value) : t.removeAttribute("data-responsive-size");
+	};
+	for (let e of a) e.mq.addEventListener("change", o);
+	return o(), () => {
+		for (let e of a) e.mq.removeEventListener("change", o);
+	};
 }
-function o(e) {
-	let i = e;
-	if (!(e.isConnected && t(e.responsiveLines) !== void 0)) return s(e);
-	if (n.get(e)) return;
-	let a = {};
-	n.set(e, a), i.containerWidth = r(e);
-	let o = globalThis.ResizeObserver;
-	if (typeof o == "function") try {
-		a.observer = new o((e) => {
-			let t = e[e.length - 1]?.contentRect.width;
-			typeof t == "number" && (i.containerWidth = t);
-		}), a.observer.observe(e);
-		return;
-	} catch {
-		a.observer = void 0;
-	}
-	a.onResize = () => {
-		i.containerWidth = r(e);
-	}, globalThis.addEventListener?.("resize", a.onResize);
-}
-function s(e) {
-	let t = n.get(e);
-	t && (t.observer?.disconnect(), t.onResize && globalThis.removeEventListener?.("resize", t.onResize), n.delete(e));
-}
-export { a as lines, s as stop, o as sync };
+export { t as watch };

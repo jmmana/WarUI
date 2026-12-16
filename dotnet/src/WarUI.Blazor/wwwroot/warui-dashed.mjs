@@ -1,6 +1,9 @@
 import { r as e } from "./warui-lit.mjs";
+import { t } from "./warui-attributes.mjs";
+import { t as n } from "./warui-emit-modifier-variant-warning.mjs";
+import { t as r } from "./warui-get-button-base.mjs";
 // packages/components/dist/components/button/features/dashed.js
-var t = e`
+var i = e`
   @layer war.components {
     /* Dashed add-action modifier (outlined & ghost) */
     [part='base'][data-dashed] {
@@ -35,4 +38,15 @@ var t = e`
     }
   }
 `;
-export { t as styles };
+function a(e) {
+	return {
+		willUpdate(t) {
+			n(e, t, "dashed", "solid", "outlined\" or \"ghost");
+		},
+		updated() {
+			let n = e.resolvedVariant;
+			t(r(e), "data-dashed", e.dashed && (n === "outlined" || n === "ghost"));
+		}
+	};
+}
+export { a as createController, i as styles };

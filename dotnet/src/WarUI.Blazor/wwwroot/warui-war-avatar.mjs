@@ -4,28 +4,28 @@ import { t as i } from "./warui-if-defined.mjs";
 import { t as a } from "./warui-keyed.mjs";
 import { t as o } from "./warui-style-map.mjs";
 import { n as s, r as c, t as l } from "./warui-dev-warn.mjs";
-import { r as u, t as d } from "./warui-features.mjs";
+import { i as u, t as d } from "./warui-features.mjs";
 import { t as f } from "./warui-registration.mjs";
 import { t as p } from "./warui-live-region.mjs";
 import { t as m } from "./warui-localize-controller.mjs";
 import { t as h } from "./warui-war-element.mjs";
-import { a as g, i as _, o as v, s as y, t as ee } from "./warui-variants.mjs";
-import { E as b, O as te, a as ne, j as x, k as S, s as C, w } from "./warui-war-badge.mjs";
-import { n as T, r as re, t as E } from "./warui-catalog.mjs";
-import { Dn as D, En as O, On as ie, Sn as ae, hn as oe, qt as se } from "./warui-window.mjs";
-import { i as ce } from "./warui-formatters.mjs";
-import { t as le } from "./warui-digits.mjs";
-import { i as ue, r as de } from "./warui-i18n-kit.mjs";
+import { a as g, i as _, o as v, s as y, t as b } from "./warui-variants.mjs";
+import { A as ee, C as te, D as x, O as S, T as ne, a as re, s as C } from "./warui-war-badge.mjs";
+import { n as w, r as ie, t as T } from "./warui-catalog.mjs";
+import { Dn as E, En as D, On as ae, Sn as oe, hn as se, qt as ce } from "./warui-window.mjs";
+import { i as le } from "./warui-formatters.mjs";
+import { t as ue } from "./warui-digits.mjs";
+import { i as de, r as fe } from "./warui-i18n-kit.mjs";
 // packages/components/dist/components/chip/chip-color.js
-var fe = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i, pe = /^var\(--[\w-]+(?:\s*,\s*[^;{}<>"'\\()]+)?\)$/, me = /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix)\([^;{}<>"'\\]*(?:\([^;{}<>"'\\]*\)[^;{}<>"'\\]*)*\)$/i, he = /^(?:repeating-)?(?:linear|radial|conic)-gradient\([^;{}<>"'\\]*(?:\([^;{}<>"'\\]*\)[^;{}<>"'\\]*)*\)$/i, ge = /url\s*\(|expression\s*\(|javascript:|@import|[;{}<>"'\\]/i;
-function _e(e) {
+var pe = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i, me = /^var\(--[\w-]+(?:\s*,\s*[^;{}<>"'\\()]+)?\)$/, he = /^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color|color-mix)\([^;{}<>"'\\]*(?:\([^;{}<>"'\\]*\)[^;{}<>"'\\]*)*\)$/i, ge = /^(?:repeating-)?(?:linear|radial|conic)-gradient\([^;{}<>"'\\]*(?:\([^;{}<>"'\\]*\)[^;{}<>"'\\]*)*\)$/i, _e = /url\s*\(|expression\s*\(|javascript:|@import|[;{}<>"'\\]/i;
+function ve(e) {
 	let t = 0;
 	for (let n of e) if (n === "(") t += 1;
 	else if (n === ")" && (--t, t < 0)) return !1;
 	return t === 0;
 }
-function ve(e) {
-	if (!fe.test(e)) return;
+function ye(e) {
+	if (!pe.test(e)) return;
 	let t = e.slice(1);
 	return t.length === 3 || t.length === 4 ? [
 		parseInt(t[0] + t[0], 16),
@@ -37,7 +37,7 @@ function ve(e) {
 		parseInt(t.slice(4, 6), 16)
 	];
 }
-function ye(e) {
+function be(e) {
 	let t = /^rgba?\(\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i.exec(e);
 	if (!t) return;
 	let n = (e) => {
@@ -50,7 +50,7 @@ function ye(e) {
 		n(t[3])
 	];
 }
-function be(e) {
+function xe(e) {
 	let t = /^hsla?\(\s*(-?[\d.]+)(?:deg)?\s*[,\s]\s*([\d.]+)%\s*[,\s]\s*([\d.]+)%(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i.exec(e);
 	if (!t) return;
 	let n = (parseFloat(t[1]) % 360 + 360) % 360 / 360, r = Math.max(0, Math.min(1, parseFloat(t[2]) / 100)), i = Math.max(0, Math.min(1, parseFloat(t[3]) / 100));
@@ -72,22 +72,22 @@ function be(e) {
 		Math.round(s(n - 1 / 3) * 255)
 	];
 }
-function k(e) {
+function O(e) {
 	let t = e.trim();
-	return ve(t) ?? ye(t) ?? be(t);
+	return ye(t) ?? be(t) ?? xe(t);
 }
-function xe([e, t, n]) {
+function Se([e, t, n]) {
 	let r = (e) => {
 		let t = e / 255;
 		return t <= .03928 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
 	};
 	return .2126 * r(e) + .7152 * r(t) + .0722 * r(n);
 }
-function A(e, t) {
-	let n = xe(e), r = xe(t), i = Math.max(n, r), a = Math.min(n, r);
+function k(e, t) {
+	let n = Se(e), r = Se(t), i = Math.max(n, r), a = Math.min(n, r);
 	return Math.round((i + .05) / (a + .05) * 100) / 100;
 }
-function Se(e) {
+function Ce(e) {
 	let t = [
 		255,
 		255,
@@ -97,7 +97,7 @@ function Se(e) {
 		0,
 		0
 	], r = 1e400, i = 1e400;
-	for (let a of e) r = Math.min(r, A(a, t)), i = Math.min(i, A(a, n));
+	for (let a of e) r = Math.min(r, k(a, t)), i = Math.min(i, k(a, n));
 	return r >= i ? {
 		foregroundTone: "light",
 		ratio: r
@@ -106,33 +106,33 @@ function Se(e) {
 		ratio: i
 	};
 }
-function Ce(e) {
+function we(e) {
 	let t = e.indexOf("("), n = e.slice(t + 1, -1), r = [], i = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|(?:rgba?|hsla?)\([^)]*\)/gi, a;
 	for (; (a = i.exec(n)) !== null;) {
-		let e = k(a[0]);
+		let e = O(a[0]);
 		e && r.push(e);
 	}
 	return r;
 }
-function we(e) {
+function Te(e) {
 	if (typeof e != "string") return;
 	let t = e.trim();
-	if (!(!t || t.length > 400) && !ge.test(t) && _e(t)) {
-		if (pe.test(t)) return {
+	if (!(!t || t.length > 400) && !_e.test(t) && ve(t)) {
+		if (me.test(t)) return {
 			value: t,
 			kind: "token",
 			lowContrast: !1
 		};
-		if (he.test(t)) {
+		if (ge.test(t)) {
 			let e = t.indexOf("(");
 			if (!t.slice(e + 1, -1).trim().includes(",")) return;
-			let n = Ce(t);
+			let n = we(t);
 			if (n.length === 0) return {
 				value: t,
 				kind: "gradient",
 				lowContrast: !1
 			};
-			let { foregroundTone: r, ratio: i } = Se(n);
+			let { foregroundTone: r, ratio: i } = Ce(n);
 			return {
 				value: t,
 				kind: "gradient",
@@ -142,14 +142,14 @@ function we(e) {
 				lowContrast: i < 4.5
 			};
 		}
-		if (fe.test(t) || me.test(t)) {
-			let e = k(t);
+		if (pe.test(t) || he.test(t)) {
+			let e = O(t);
 			if (!e) return {
 				value: t,
 				kind: "solid",
 				lowContrast: !1
 			};
-			let { foregroundTone: n, ratio: r } = Se([e]);
+			let { foregroundTone: n, ratio: r } = Ce([e]);
 			return {
 				value: t,
 				kind: "solid",
@@ -162,15 +162,15 @@ function we(e) {
 	}
 }
 // packages/components/dist/components/chip/chip-i18n.js
-var Te = [
+var Ee = [
 	"horizontal-tb",
 	"vertical-rl",
 	"vertical-lr"
-], Ee = ["metric", "imperial"];
-function j(e) {
-	return de(e);
+], De = ["metric", "imperial"];
+function A(e) {
+	return fe(e);
 }
-function De(e, t) {
+function Oe(e, t) {
 	if (e === void 0 || e === "") return;
 	let n = e instanceof Date ? e : new Date(e);
 	if (Number.isNaN(n.getTime())) return;
@@ -189,7 +189,7 @@ function De(e, t) {
 		}
 	}
 }
-var Oe = {
+var ke = {
 	kilometer: {
 		unit: "mile",
 		factor: .621371
@@ -207,7 +207,7 @@ var Oe = {
 		factor: 1
 	}
 };
-function ke(e, t) {
+function Ae(e, t) {
 	if (!Number.isFinite(e)) return "";
 	let { locale: n, currency: r, unit: i, unitSystem: a, numberingSystem: o } = t, s = {};
 	if (o && (s.numberingSystem = o), r) try {
@@ -219,10 +219,10 @@ function ke(e, t) {
 	} catch {}
 	if (i) {
 		let t = i.trim().toLowerCase(), r = e;
-		if (a === "imperial" && t in Oe) {
+		if (a === "imperial" && t in ke) {
 			if (t === "celsius") r = e * 9 / 5 + 32, t = "fahrenheit";
 			else {
-				let n = Oe[t];
+				let n = ke[t];
 				r = Math.round(e * n.factor * 10) / 10, t = n.unit;
 			}
 		}
@@ -241,10 +241,10 @@ function ke(e, t) {
 		return String(e);
 	}
 }
-function Ae(e, t, n = "en", r) {
-	return ue(e, t, n, r);
+function je(e, t, n = "en", r) {
+	return de(e, t, n, r);
 }
-function je(e, t, n = "en") {
+function Me(e, t, n = "en") {
 	let r = Math.floor(t);
 	if (!e || !Number.isFinite(r) || r <= 0) return e;
 	let i;
@@ -257,38 +257,38 @@ function je(e, t, n = "en") {
 	return i.length <= r ? e : `${i.slice(0, Math.max(1, r - 1)).join("")}…`;
 }
 // packages/components/dist/components/chip/chip-reliability.js
-var Me = {
+var Ne = {
 	now: () => globalThis.performance?.now?.() ?? Date.now(),
 	setTimeout: (e, t) => globalThis.setTimeout(e, t),
 	clearTimeout: (e) => globalThis.clearTimeout(e)
 };
-function Ne(e = 0) {
-	return b(e);
+function Pe(e = 0) {
+	return ne(e);
 }
-var Pe = 16, Fe = 50, M = [
+var Fe = 16, Ie = 50, j = [
 	"cap",
 	"compact",
 	"round",
 	"window"
-], Ie = [
+], Le = [
 	"none",
 	"observe",
 	"adapt"
-], Le = /* @__PURE__ */ new Map();
-function Re(e) {
-	let t = e ?? "", n = Le.get(t);
+], Re = /* @__PURE__ */ new Map();
+function ze(e) {
+	let t = e ?? "", n = Re.get(t);
 	if (!n) {
 		try {
 			n = new Intl.NumberFormat(e || void 0);
 		} catch {
 			n = new Intl.NumberFormat();
 		}
-		Le.set(t, n);
+		Re.set(t, n);
 	}
 	return n;
 }
-function ze(e, t = {}) {
-	let n = M.includes(t.sampling ?? "") ? t.sampling : "cap", r = String(e), i = Math.trunc(Number(t.maxPoints));
+function Be(e, t = {}) {
+	let n = j.includes(t.sampling ?? "") ? t.sampling : "cap", r = String(e), i = Math.trunc(Number(t.maxPoints));
 	if (!Number.isFinite(e) || !(i > 0) || e <= i) return {
 		summarised: !1,
 		text: r,
@@ -296,7 +296,7 @@ function ze(e, t = {}) {
 		hidden: 0,
 		method: n
 	};
-	let a = Math.max(0, e - i), o = Re(t.locale);
+	let a = Math.max(0, e - i), o = ze(t.locale);
 	if (n === "cap") return {
 		summarised: !0,
 		text: `${o.format(i)}+`,
@@ -336,7 +336,7 @@ function ze(e, t = {}) {
 		method: n
 	};
 }
-function Be(e, t = {}) {
+function Ve(e, t = {}) {
 	let n = e.length, r = t.method === "sample" ? "sample" : "window", i = Math.trunc(Number(t.maxPoints));
 	if (!(i > 0) || n <= i) return {
 		visible: e,
@@ -375,10 +375,10 @@ function Be(e, t = {}) {
 		summaryText: `Showing ${o + 1}–${o + s.length} of ${n} items (${c} hidden)`
 	};
 }
-function Ve(e) {
+function He(e) {
 	return e == null || e === "" ? !1 : typeof e == "number" ? !Number.isFinite(e) || !Number.isInteger(e) || e < 0 : typeof e != "string" || !/^\s*\d+\s*$/.test(e);
 }
-var N = class {
+var M = class {
 	capacity;
 	items = [];
 	constructor(e) {
@@ -393,7 +393,7 @@ var N = class {
 	get entries() {
 		return [...this.items];
 	}
-}, P = te(), He = P.observeSize, Ue = P.observeVisibility, We = P.stats, Ge = {
+}, N = x(), Ue = N.observeSize, We = N.observeVisibility, Ge = N.stats, Ke = {
 	base: "war-chip",
 	control: "war-chip-control",
 	label: "war-chip-label",
@@ -407,16 +407,16 @@ var N = class {
 	retry: "war-chip-retry",
 	stateMessage: "war-chip-state-message",
 	featurePlaceholder: "war-chip-feature-placeholder"
-}, F = {
+}, P = {
 	enabled: !0,
 	testId(e) {
-		return this.enabled ? Ge[e] : void 0;
+		return this.enabled ? Ke[e] : void 0;
 	}
-}, Ke = [
+}, qe = [
 	"Intl.NumberFormat grouping separators can differ between ICU versions (for example U+00A0 vs U+202F in French locales); pass fixedLocale to keep tests repeatable.",
 	"performance.now() resolution is clamped differently across browsers to mitigate timing side-channels; inject createChipFakeClock() for repeatable timing assertions.",
 	"Native setTimeout clamps nested timers to 4 ms in browsers; injected clocks bypass host timer clamping."
-], I = [
+], F = [
 	{
 		id: "default",
 		description: "Basic label chip",
@@ -534,42 +534,42 @@ var N = class {
 		}
 	}
 ];
-function qe(e, t = I.length) {
-	return x(I, e, t);
+function Je(e, t = F.length) {
+	return ee(F, e, t);
 }
 // packages/components/dist/components/chip/war-chip.js
-ae("chip", "en", se);
-var Je = [
+oe("chip", "en", ce);
+var Ye = [
 	"default",
 	"filter",
 	"choice",
 	"input",
 	"suggestion"
-], Ye = [
+], Xe = [
 	"sm",
 	"md",
 	"lg"
-], Xe = ["rounded", "pill"], Ze = [
+], Ze = ["rounded", "pill"], Qe = [
 	"light",
 	"dark",
 	"auto",
 	"high-contrast"
-], Qe = [
+], $e = [
 	"compact",
 	"normal",
 	"comfortable"
-], $e = [
+], et = [
 	"selected",
 	"disabled",
 	"readonly",
 	"invalid",
 	"empty"
-], et = [
+], tt = [
 	"http:",
 	"https:",
 	"mailto:",
 	"tel:"
-], tt = ["http:", "https:"], nt = ["Backspace", "Delete"], rt = 160, it = {
+], nt = ["http:", "https:"], rt = ["Backspace", "Delete"], it = 160, at = {
 	active: {
 		tone: "success",
 		glyph: "●"
@@ -602,25 +602,25 @@ var Je = [
 		tone: "neutral",
 		glyph: "–"
 	}
-}, at = Object.keys(it), ot = [
+}, ot = Object.keys(at), st = [
 	"off",
 	"brief",
 	"verbose"
-], st = [
+], ct = [
 	"hidden",
 	"visible",
 	"assistive"
-], ct = [
+], lt = [
 	"auto",
 	"reduce",
 	"full"
-], lt = 150, ut = 3, dt = {
+], ut = 150, dt = 3, ft = {
 	default: "Chip",
 	filter: "Filter chip",
 	choice: "Choice chip",
 	input: "Input chip",
 	suggestion: "Suggestion chip"
-}, ft = 0, L = { fromAttribute: (e) => e !== "false" }, pt = [
+}, pt = 0, I = { fromAttribute: (e) => e !== "false" }, mt = [
 	{
 		keys: ["Enter", " "],
 		action: "activate",
@@ -646,34 +646,34 @@ var Je = [
 		pointerAction: "Move the pointer away"
 	}
 ];
-function mt(e) {
+function ht(e) {
 	return e === " " ? "Space" : e;
 }
-var ht = [
+var gt = [
 	"isolate",
 	"plaintext",
 	"none"
-], R = new E();
-function gt(e, t) {
+], L = new T();
+function _t(e, t) {
 	for (let n of [t.baseURI, "http://localhost/"]) try {
 		return new URL(e, n);
 	} catch {}
 }
-function z(e, t = document, n = et) {
+function R(e, t = document, n = tt) {
 	if (typeof e != "string") return;
 	let r = e.trim();
 	if (!r) return;
-	let i = gt(r, t);
+	let i = _t(r, t);
 	return i && n.includes(i.protocol) ? r : void 0;
 }
-var _t = class n extends h {
+var vt = class n extends h {
 	static development = !1;
 	static diagnosticsEnabled = !1;
 	static get testHooks() {
-		return F.enabled;
+		return P.enabled;
 	}
 	static set testHooks(e) {
-		F.enabled = e;
+		P.enabled = e;
 	}
 	static properties = {
 		label: { reflect: !0 },
@@ -686,7 +686,7 @@ var _t = class n extends h {
 		count: {
 			reflect: !0,
 			converter: {
-				fromAttribute: (e) => e === null ? void 0 : Number(le(e.trim())),
+				fromAttribute: (e) => e === null ? void 0 : Number(ue(e.trim())),
 				toAttribute: (e) => typeof e == "number" || typeof e == "string" ? String(e) : null
 			}
 		},
@@ -833,11 +833,11 @@ var _t = class n extends h {
 		},
 		showOnFocus: {
 			attribute: "show-on-focus",
-			converter: L
+			converter: I
 		},
 		showOnHover: {
 			attribute: "show-on-hover",
-			converter: L
+			converter: I
 		},
 		motion: { reflect: !0 },
 		touchTargets: {
@@ -866,7 +866,7 @@ var _t = class n extends h {
 		},
 		animated: {
 			attribute: "animated",
-			converter: L
+			converter: I
 		},
 		paused: {
 			type: Boolean,
@@ -879,7 +879,7 @@ var _t = class n extends h {
 		},
 		lazy: {
 			attribute: "lazy",
-			converter: L
+			converter: I
 		},
 		loading: {
 			type: Boolean,
@@ -1455,7 +1455,7 @@ var _t = class n extends h {
     `];
 	managedScope = /* @__PURE__ */ new Set();
 	internals;
-	uid = ++ft;
+	uid = ++pt;
 	live;
 	announceQueue = [];
 	announceTimer;
@@ -1467,7 +1467,7 @@ var _t = class n extends h {
 	resolvedColor;
 	baseline;
 	static instances = /* @__PURE__ */ new Set();
-	i18n = new m(this, R);
+	i18n = new m(this, L);
 	catalog = {};
 	loadedFor;
 	announced;
@@ -1481,8 +1481,8 @@ var _t = class n extends h {
 	stopVisible;
 	stopSize;
 	heldChanges = /* @__PURE__ */ new Map();
-	log = new N(50);
-	warnings = new N(50);
+	log = new M(50);
+	warnings = new M(50);
 	features = /* @__PURE__ */ new Map();
 	stats = {
 		renders: 0,
@@ -1493,7 +1493,7 @@ var _t = class n extends h {
 		layoutReads: 0
 	};
 	static setMessages(e, t) {
-		let r = R.register(e, t);
+		let r = L.register(e, t);
 		for (let e of n.instances) e.requestUpdate();
 		return r;
 	}
@@ -1510,11 +1510,11 @@ var _t = class n extends h {
 		let e = this.getAttribute("dir")?.trim().toLowerCase();
 		if (e === "ltr" || e === "rtl") return e;
 		if (e === "auto") {
-			let e = O(this.label || this.textContent || "");
+			let e = D(this.label || this.textContent || "");
 			if (e) return e;
 		}
 		let t = this.ownLocale;
-		return t ? D(t) : this.direction;
+		return t ? E(t) : this.direction;
 	}
 	validBcp47(e) {
 		if (typeof e == "string" && e.trim()) try {
@@ -1524,7 +1524,7 @@ var _t = class n extends h {
 		}
 	}
 	get formattedDate() {
-		return De(this.date, {
+		return Oe(this.date, {
 			locale: this.effectiveLocale,
 			dateFormat: this.dateFormat,
 			calendar: this.calendar,
@@ -1535,7 +1535,7 @@ var _t = class n extends h {
 		return this.validBcp47(this.fixedLocale) ?? this.validBcp47(this.locale);
 	}
 	get activeClock() {
-		return this.clock ?? Me;
+		return this.clock ?? Ne;
 	}
 	get diagnosticsOn() {
 		return n.diagnosticsEnabled || n.development || c();
@@ -1544,7 +1544,7 @@ var _t = class n extends h {
 		this.diagnosticsOn && this.warnings.push(e);
 	}
 	testId(e) {
-		return F.testId(e);
+		return P.testId(e);
 	}
 	emit(e, t, r = {}) {
 		return n.testHooks && this.log.push({
@@ -1554,11 +1554,11 @@ var _t = class n extends h {
 		}), super.emit(e, t, r);
 	}
 	t(e, t) {
-		let n = Object.hasOwn(this.catalog, e) ? this.catalog[e] : void 0, r = n === void 0 ? R.format(e, this.effectiveLocale, t) : T(n, this.effectiveLocale, t);
-		return this.pseudoLocale ? j(r) : r;
+		let n = Object.hasOwn(this.catalog, e) ? this.catalog[e] : void 0, r = n === void 0 ? L.format(e, this.effectiveLocale, t) : w(n, this.effectiveLocale, t);
+		return this.pseudoLocale ? A(r) : r;
 	}
 	formatCountText(e) {
-		if (this.currency || this.unit) return ke(e, {
+		if (this.currency || this.unit) return Ae(e, {
 			locale: this.effectiveLocale,
 			currency: this.currency,
 			unit: this.unit,
@@ -1570,9 +1570,9 @@ var _t = class n extends h {
 			t = new Intl.Locale(t, { numberingSystem: this.numberingSystem }).toString();
 		} catch {}
 		try {
-			return ce(e, t, this.numberFormat ?? {});
+			return le(e, t, this.numberFormat ?? {});
 		} catch {
-			return ce(e, t);
+			return le(e, t);
 		}
 	}
 	connectedCallback() {
@@ -1583,7 +1583,7 @@ var _t = class n extends h {
 		}), this.bindObservers();
 	}
 	constructor() {
-		super(), this.announceLevel = "off", this.textAlternative = "hidden", this.tooltipDelay = 0, this.showOnFocus = !0, this.showOnHover = !0, this.motion = "auto", this.touchTargets = !1, this.tooltipOpen = !1, this.hasSlottedTooltipContent = !1, this.changeSummary = "", this.label = "", this.variant = "default", this.size = "md", this.countMax = 99, this.clickable = !1, this.bidi = "isolate", this.pseudoLocale = !1, this.writingMode = "horizontal-tb", this.selectable = !1, this.selected = !1, this.required = !1, this.name = "", this.value = "", this.invalid = !1, this.removable = !1, this.removeKeys = [...nt], this.undoWindow = 0, this.undoLabel = "Undo", this.removedLabel = "removed", this.pendingRemoval = !1, this.disabled = !1, this.readonly = !1, this.shape = "rounded", this.groupDisabled = !1, this.groupReadonly = !1, this.groupSelectable = !1, this.avatarFailed = !1, this.disableEmpty = !1, this.pinnable = !1, this.pinned = !1, this.pinLabel = "Pin", this.unpinLabel = "Unpin", this.menu = !1, this.menuLabel = "Actions", this.groupDisableEmpty = !1, this.rovingTabStop = !0, this.menuOpen = !1, this.hasMenuContent = !1, this.renderBudget = 16, this.maxPoints = 0, this.sampling = "cap", this.windowing = !1, this.animated = !0, this.paused = !1, this.lazyParts = !1, this.lazy = !0, this.loading = !1, this.partial = !1, this.resizeMode = "none", this.minSize = 0, this.compact = !1, this.partsReady = !0, this.featureStates = {};
+		super(), this.announceLevel = "off", this.textAlternative = "hidden", this.tooltipDelay = 0, this.showOnFocus = !0, this.showOnHover = !0, this.motion = "auto", this.touchTargets = !1, this.tooltipOpen = !1, this.hasSlottedTooltipContent = !1, this.changeSummary = "", this.label = "", this.variant = "default", this.size = "md", this.countMax = 99, this.clickable = !1, this.bidi = "isolate", this.pseudoLocale = !1, this.writingMode = "horizontal-tb", this.selectable = !1, this.selected = !1, this.required = !1, this.name = "", this.value = "", this.invalid = !1, this.removable = !1, this.removeKeys = [...rt], this.undoWindow = 0, this.undoLabel = "Undo", this.removedLabel = "removed", this.pendingRemoval = !1, this.disabled = !1, this.readonly = !1, this.shape = "rounded", this.groupDisabled = !1, this.groupReadonly = !1, this.groupSelectable = !1, this.avatarFailed = !1, this.disableEmpty = !1, this.pinnable = !1, this.pinned = !1, this.pinLabel = "Pin", this.unpinLabel = "Unpin", this.menu = !1, this.menuLabel = "Actions", this.groupDisableEmpty = !1, this.rovingTabStop = !0, this.menuOpen = !1, this.hasMenuContent = !1, this.renderBudget = 16, this.maxPoints = 0, this.sampling = "cap", this.windowing = !1, this.animated = !0, this.paused = !1, this.lazyParts = !1, this.lazy = !0, this.loading = !1, this.partial = !1, this.resizeMode = "none", this.minSize = 0, this.compact = !1, this.partsReady = !0, this.featureStates = {};
 		try {
 			this.internals = this.attachInternals();
 		} catch {}
@@ -1604,13 +1604,13 @@ var _t = class n extends h {
 			invalid: this.isInvalid,
 			empty: !this.label.trim() && !this.textContent?.trim()
 		};
-		return $e.filter((t) => e[t]);
+		return et.filter((t) => e[t]);
 	}
 	syncScope(e, t) {
 		t === void 0 ? this.managedScope.delete(e) && this.removeAttribute(e) : (this.setAttribute(e, t), this.managedScope.add(e));
 	}
 	syncStates() {
-		C(this, this.internals, this.states, $e);
+		C(this, this.internals, this.states, et);
 	}
 	get isSelectable() {
 		return this.selectable || this.groupSelectable || this.variant === "filter" || this.variant === "choice";
@@ -1634,13 +1634,13 @@ var _t = class n extends h {
 		}
 	}
 	get safeHref() {
-		return z(this.href, this.ownerDocument);
+		return R(this.href, this.ownerDocument);
 	}
 	get isExternal() {
 		if (this.target === "_blank") return !0;
 		let e = this.safeHref;
 		if (!e) return !1;
-		let t = gt(e, this.ownerDocument);
+		let t = _t(e, this.ownerDocument);
 		if (!t || !["http:", "https:"].includes(t.protocol)) return !1;
 		let n = this.ownerDocument.defaultView?.location.origin;
 		return t.origin !== n;
@@ -1662,13 +1662,13 @@ var _t = class n extends h {
 	}
 	get accessibleDescription() {
 		let e = [];
-		this.variant !== "default" && e.push(`${dt[this.variant]}.`);
+		this.variant !== "default" && e.push(`${ft[this.variant]}.`);
 		for (let t of this.keymap) t.action === "remove" && e.push(`${this.keyLabel(t)} ${t.description}.`);
 		let t = this.textOfIds(this.ariaDescribedbyIds);
 		return t && e.push(t), e.join(" ");
 	}
 	describe() {
-		let e = this.accessibleName, t = dt[this.variant] ?? "Chip", n = e ? `${t} "${e}"` : t, r = [];
+		let e = this.accessibleName, t = ft[this.variant] ?? "Chip", n = e ? `${t} "${e}"` : t, r = [];
 		if (this.isSelectable && r.push(this.selected ? "selected" : "not selected"), this.status && r.push(`status ${this.status}`), this.count !== void 0 && r.push(`count ${this.count}`), this.safeHref !== void 0 && r.push(`link to ${this.safeHref}${this.isExternal ? ` (${this.externalLabel})` : ""}`), this.isInvalid && r.push("invalid"), this.isDisabled ? r.push("disabled") : this.isReadonly && r.push("read-only"), this.reason && (this.isDisabled || this.isReadonly) && r.push(this.reason), this.hasTooltip) {
 			let e = this.tooltipText;
 			e && r.push(`details: ${e}`);
@@ -1678,7 +1678,7 @@ var _t = class n extends h {
 	}
 	get keymap() {
 		let e = !this.isDisabled && !this.isReadonly;
-		return pt.map((e) => e.action === "remove" ? {
+		return mt.map((e) => e.action === "remove" ? {
 			...e,
 			keys: this.removeKeys
 		} : e).filter((t) => {
@@ -1690,7 +1690,7 @@ var _t = class n extends h {
 		});
 	}
 	keyLabel(e) {
-		return e.keys.map(mt).join(" or ");
+		return e.keys.map(ht).join(" or ");
 	}
 	get keyHelp() {
 		return this.keymap.map((e) => `${this.keyLabel(e)} ${e.description}.`).join(" ");
@@ -1698,7 +1698,7 @@ var _t = class n extends h {
 	get keyboardAlternatives() {
 		return this.keymap.map((e) => ({
 			pointerAction: e.pointerAction,
-			keys: e.keys.map(mt),
+			keys: e.keys.map(ht),
 			label: `${this.keyLabel(e)} ${e.description}`
 		}));
 	}
@@ -1735,7 +1735,7 @@ var _t = class n extends h {
 	}
 	announce(e) {
 		let t = e.trim().replace(/\.$/, "");
-		t && this.announceLevel !== "off" && (this.announceQueue.push(t), this.announceTimer !== void 0 && this.activeClock.clearTimeout(this.announceTimer), this.announceTimer = this.activeClock.setTimeout(() => this.flushAnnouncements(), lt));
+		t && this.announceLevel !== "off" && (this.announceQueue.push(t), this.announceTimer !== void 0 && this.activeClock.clearTimeout(this.announceTimer), this.announceTimer = this.activeClock.setTimeout(() => this.flushAnnouncements(), ut));
 	}
 	flushAnnouncements() {
 		this.announceTimer !== void 0 && this.activeClock.clearTimeout(this.announceTimer), this.announceTimer = void 0;
@@ -1780,7 +1780,7 @@ var _t = class n extends h {
 			} else r.push(t.count === void 0 ? "count removed" : `count is now ${t.count}`);
 		}
 		n.status !== t.status && r.push(`status changed to ${String(t.status ?? "none")}`), n.invalid !== t.invalid && r.push(t.invalid ? "now invalid" : "no longer invalid"), n.disabled !== t.disabled && r.push(t.disabled ? "now disabled" : "enabled again"), n.readonly !== t.readonly && r.push(t.readonly ? "now read-only" : "editable again");
-		let i = r.slice(0, ut), a = r.length - i.length, o = r.length ? `${this.accessibleName || "Chip"}: ${i.join("; ")}${a > 0 ? `; and ${a} more` : ""}.` : "No changes.";
+		let i = r.slice(0, dt), a = r.length - i.length, o = r.length ? `${this.accessibleName || "Chip"}: ${i.join("; ")}${a > 0 ? `; and ${a} more` : ""}.` : "No changes.";
 		return this.baseline = t, this.changeSummary = o, e.announce !== !1 && this.announce(o), o;
 	}
 	get colorContrast() {
@@ -1837,10 +1837,10 @@ var _t = class n extends h {
 		this.focused = !1, !this.hovered && !this.touchTooltipOpen && (this.tooltipDismissed = !1), this.syncTooltip();
 	};
 	willUpdate(e) {
-		if (e.has("variant") && (this.variant = v(this.variant, Je, "default")), e.has("size") && (this.size = v(this.size, Ye, "md")), e.has("shape") && (this.shape = v(this.shape, Xe, "rounded")), e.has("theme") && (this.theme !== void 0 && (this.theme = v(this.theme, Ze, void 0)), this.syncScope("data-war-theme", this.theme === "auto" ? void 0 : this.theme)), e.has("density") && (this.density !== void 0 && (this.density = v(this.density, Qe, void 0)), this.syncScope("data-war-density", this.density)), e.has("tone") && this.tone !== void 0 && (this.tone = v(this.tone, _, void 0)), e.has("color")) {
+		if (e.has("variant") && (this.variant = v(this.variant, Ye, "default")), e.has("size") && (this.size = v(this.size, Xe, "md")), e.has("shape") && (this.shape = v(this.shape, Ze, "rounded")), e.has("theme") && (this.theme !== void 0 && (this.theme = v(this.theme, Qe, void 0)), this.syncScope("data-war-theme", this.theme === "auto" ? void 0 : this.theme)), e.has("density") && (this.density !== void 0 && (this.density = v(this.density, $e, void 0)), this.syncScope("data-war-density", this.density)), e.has("tone") && this.tone !== void 0 && (this.tone = v(this.tone, _, void 0)), e.has("color")) {
 			if (this.color === void 0 || this.color === "") this.resolvedColor = void 0, this.color === "" && (this.color = void 0);
 			else {
-				let e = String(this.color), t = we(e);
+				let e = String(this.color), t = Te(e);
 				t ? (this.resolvedColor = t, this.color = t.value, t.lowContrast && t.contrastRatio !== void 0 && (this.emit("chip-color-contrast", {
 					color: t.value,
 					contrastRatio: t.contrastRatio,
@@ -1852,16 +1852,16 @@ var _t = class n extends h {
 			let e = Number(this.tooltipDelay);
 			this.tooltipDelay = Number.isFinite(e) ? Math.min(5e3, Math.max(0, Math.round(e))) : 0;
 		}
-		if (e.has("appearance") && this.appearance !== void 0 && (this.appearance = v(this.appearance, ee, void 0)), e.has("status") && this.status !== void 0) {
-			let e = v(this.status, at, void 0);
+		if (e.has("appearance") && this.appearance !== void 0 && (this.appearance = v(this.appearance, b, void 0)), e.has("status") && this.status !== void 0) {
+			let e = v(this.status, ot, void 0);
 			e === void 0 && this.warn(`invalid status "${String(this.status)}" ignored.`), this.status = e;
 		}
-		if (e.has("bidi") && (this.bidi = v(this.bidi, ht, "isolate")), e.has("writingMode") && (this.writingMode = v(this.writingMode, Te, "horizontal-tb")), e.has("unitSystem") && this.unitSystem !== void 0 && (this.unitSystem = v(this.unitSystem, Ee, void 0)), e.has("sampling")) {
-			let e = v(this.sampling, M, "cap");
+		if (e.has("bidi") && (this.bidi = v(this.bidi, gt, "isolate")), e.has("writingMode") && (this.writingMode = v(this.writingMode, Ee, "horizontal-tb")), e.has("unitSystem") && this.unitSystem !== void 0 && (this.unitSystem = v(this.unitSystem, De, void 0)), e.has("sampling")) {
+			let e = v(this.sampling, j, "cap");
 			e !== this.sampling && this.warn(`invalid sampling "${String(this.sampling)}" fell back to "cap".`), this.sampling = e;
 		}
 		if (e.has("resizeMode")) {
-			let e = v(this.resizeMode, Ie, "none");
+			let e = v(this.resizeMode, Le, "none");
 			e !== this.resizeMode && this.warn(`invalid resizeMode "${String(this.resizeMode)}" fell back to "none".`), this.resizeMode = e, e !== "adapt" && (this.compact = !1);
 		}
 		if (e.has("maxPoints")) {
@@ -1874,25 +1874,25 @@ var _t = class n extends h {
 		}
 		if (e.has("lazyParts") && (this.lazyParts ? this.partsObserved || (this.partsReady = !1) : this.partsReady = !0), e.has("messages")) {
 			let e = {}, t = this.messages;
-			if (typeof t == "object" && t) for (let [n, r] of Object.entries(t)) re(r).length === 0 && (e[n] = r);
+			if (typeof t == "object" && t) for (let [n, r] of Object.entries(t)) ie(r).length === 0 && (e[n] = r);
 			this.catalog = e;
 		}
 		if (e.has("count")) {
 			if (this.count === void 0 || this.count === null || this.count === "") this.invalidCount = !1, this.count = void 0;
 			else {
-				let e = this.count, t = typeof e == "string" ? le(e.trim()) : e, n = typeof t == "number" ? t : typeof t == "string" && t !== "" ? Number(t) : NaN;
-				Ve(t) || !Number.isFinite(n) || !Number.isInteger(n) || n < 0 ? (this.invalidCount = !0, this.count = void 0, this.warn(`invalid count "${String(e)}" ignored.`)) : (this.invalidCount = !1, this.count = n);
+				let e = this.count, t = typeof e == "string" ? ue(e.trim()) : e, n = typeof t == "number" ? t : typeof t == "string" && t !== "" ? Number(t) : NaN;
+				He(t) || !Number.isFinite(n) || !Number.isInteger(n) || n < 0 ? (this.invalidCount = !0, this.count = void 0, this.warn(`invalid count "${String(e)}" ignored.`)) : (this.invalidCount = !1, this.count = n);
 			}
 		}
 		if (e.has("countMax")) {
 			let e = Number(this.countMax);
 			this.countMax = Number.isFinite(e) && e >= 0 ? Math.floor(e) : 99;
 		}
-		if (e.has("avatar") && (this.avatarFailed = !1), e.has("removeKeys") && (this.removeKeys = Array.isArray(this.removeKeys) ? this.removeKeys.filter((e) => typeof e == "string" && e) : [...nt]), e.has("undoWindow")) {
+		if (e.has("avatar") && (this.avatarFailed = !1), e.has("removeKeys") && (this.removeKeys = Array.isArray(this.removeKeys) ? this.removeKeys.filter((e) => typeof e == "string" && e) : [...rt]), e.has("undoWindow")) {
 			let e = Number(this.undoWindow);
 			this.undoWindow = Number.isFinite(e) && e > 0 ? Math.floor(e) : 0;
 		}
-		if (e.has("announceLevel") && (this.announceLevel = v(this.announceLevel, ot, "off")), e.has("textAlternative") && (this.textAlternative = v(this.textAlternative, st, "hidden")), e.has("motion") && (this.motion = v(this.motion, ct, "auto")), (e.has("tooltip") || e.has("showOnFocus") || e.has("showOnHover")) && this.syncTooltip(), this.hasUpdated || (this.hasMenuContent = this.hasSlottedMenu()), e.has("value")) {
+		if (e.has("announceLevel") && (this.announceLevel = v(this.announceLevel, st, "off")), e.has("textAlternative") && (this.textAlternative = v(this.textAlternative, ct, "hidden")), e.has("motion") && (this.motion = v(this.motion, lt, "auto")), (e.has("tooltip") || e.has("showOnFocus") || e.has("showOnHover")) && this.syncTooltip(), this.hasUpdated || (this.hasMenuContent = this.hasSlottedMenu()), e.has("value")) {
 			let e = this.value;
 			typeof e == "number" || typeof e == "bigint" ? this.value = Number.isFinite(Number(e)) ? String(e) : "" : typeof e == "object" && e ? (this.data ??= e, this.value = "") : typeof e != "string" && (this.value = "");
 		}
@@ -1922,7 +1922,7 @@ var _t = class n extends h {
 	}
 	syncLocale() {
 		let e = this.effectiveLocale, t = this.resolvedDirection;
-		e !== this.loadedFor && (this.loadedFor = e, R.load(e).then(() => {
+		e !== this.loadedFor && (this.loadedFor = e, L.load(e).then(() => {
 			this.isConnected && this.loadedFor === e && this.requestUpdate();
 		}, () => {}));
 		let n = `${e}|${t}`, r = this.announced;
@@ -2019,7 +2019,7 @@ var _t = class n extends h {
 				value: this.resolvedValue,
 				label: this.label
 			}), this.remove();
-		}, this.isMotionReduced ? 0 : rt);
+		}, this.isMotionReduced ? 0 : it);
 	}
 	undoRemoval() {
 		this.pendingRemoval && (this.clearRemoveTimer(), this.pendingRemoval = !1, this.emit("undo", {
@@ -2142,7 +2142,7 @@ var _t = class n extends h {
 		this.paused = !1, this.removeAttribute("paused"), this.requestUpdate();
 	}
 	updateData(e) {
-		return w(this, n.properties, e, (e) => this.warn(e)), this.updateComplete;
+		return te(this, n.properties, e, (e) => this.warn(e)), this.updateComplete;
 	}
 	destroy() {
 		let e = this.holdsFocus;
@@ -2154,15 +2154,15 @@ var _t = class n extends h {
 		this.clearTooltipTimer(), this.clearRemoveTimer(), this.announceTimer !== void 0 && (this.activeClock.clearTimeout(this.announceTimer), this.announceTimer = void 0), this.announceQueue = [], this.remove(), this.unbindObservers(), this.log.clear(), this.warnings.clear(), e && this.focusReturn?.isConnected && this.focusReturn.focus();
 	}
 	static observerStats() {
-		return We();
+		return Ge();
 	}
 	static get referenceStates() {
-		return I;
+		return F;
 	}
 	bindObservers() {
-		this.unbindObservers(), this.isConnected && (this.lazyParts && !this.partsReady && (this.stopVisible = Ue(this, (e) => {
+		this.unbindObservers(), this.isConnected && (this.lazyParts && !this.partsReady && (this.stopVisible = We(this, (e) => {
 			e && (this.partsObserved = !0, this.partsReady = !0, this.stopVisible?.(), this.stopVisible = void 0);
-		}), this.partsReady && (this.stopVisible?.(), this.stopVisible = void 0)), (this.resizeMode === "observe" || this.resizeMode === "adapt") && (this.stopSize = He(this, (e) => {
+		}), this.partsReady && (this.stopVisible?.(), this.stopVisible = void 0)), (this.resizeMode === "observe" || this.resizeMode === "adapt") && (this.stopSize = Ue(this, (e) => {
 			e.width === 0 && e.height === 0 || this.lastSize && this.lastSize.width === e.width && this.lastSize.height === e.height || (this.lastSize = e, this.compact = this.resizeMode === "adapt" && this.minSize > 0 && e.width < this.minSize);
 		})));
 	}
@@ -2284,7 +2284,7 @@ var _t = class n extends h {
 		return e.emit && this.diagnosticsOn && this.emit("chip-diagnostics", t), t;
 	}
 	renderLeading() {
-		let e = this.status ? it[this.status] : void 0, n = [...this.label.trim()][0]?.toUpperCase() ?? "", a = this.partsReady || !this.lazyParts ? z(this.avatar, this.ownerDocument, tt) : void 0;
+		let e = this.status ? at[this.status] : void 0, n = [...this.label.trim()][0]?.toUpperCase() ?? "", a = this.partsReady || !this.lazyParts ? R(this.avatar, this.ownerDocument, nt) : void 0;
 		return t`
       ${this.variant === "filter" ? t`<span
               part="check"
@@ -2325,7 +2325,7 @@ var _t = class n extends h {
 			this.recordFault("labelFormatter", e), a = this.lastGoodLabel ?? this.label;
 		}
 		else this.label && (this.lastGoodLabel = this.label);
-		let o = this.health, s = o === "invalid" && this.invalidContent ? this.invalidContent : o === "empty" && this.emptyContent ? this.emptyContent : o === "loading" ? "Loading…" : "", c = a || n || s, l = e !== void 0 && ![e, n?.toLowerCase()].includes(this.label.toLowerCase()), u = this.count, d = this.abbreviate && this.abbreviate > 0 ? je(c, this.abbreviate, this.effectiveLocale) : c, f = this.pseudoLocale ? j(d) : d, p = this.formattedDate, m, h = !1, g;
+		let o = this.health, s = o === "invalid" && this.invalidContent ? this.invalidContent : o === "empty" && this.emptyContent ? this.emptyContent : o === "loading" ? "Loading…" : "", c = a || n || s, l = e !== void 0 && ![e, n?.toLowerCase()].includes(this.label.toLowerCase()), u = this.count, d = this.abbreviate && this.abbreviate > 0 ? Me(c, this.abbreviate, this.effectiveLocale) : c, f = this.pseudoLocale ? A(d) : d, p = this.formattedDate, m, h = !1, g;
 		if (u !== void 0) {
 			if (this.formatter) try {
 				m = String(this.formatter(u)), this.lastGoodCountText = m;
@@ -2333,7 +2333,7 @@ var _t = class n extends h {
 				this.recordFault("formatter", e), m = this.lastGoodCountText ?? this.formatCountText(u);
 			}
 			else if (this.maxPoints > 0 && u > this.maxPoints) {
-				let e = ze(u, {
+				let e = Be(u, {
 					maxPoints: this.maxPoints,
 					sampling: this.windowing ? "window" : this.sampling,
 					locale: this.effectiveLocale
@@ -2580,9 +2580,9 @@ var _t = class n extends h {
             >` : r}`;
 	}
 };
-f("chip", _t);
+f("chip", vt);
 // packages/components/dist/components/avatar/avatar-locale.js
-function vt(e, t = "en", n = {}, r) {
+function yt(e, t = "en", n = {}, r) {
 	let i = typeof e == "number" ? e : Number(e);
 	if (!Number.isFinite(i)) return "";
 	try {
@@ -2594,7 +2594,7 @@ function vt(e, t = "en", n = {}, r) {
 		return new Intl.NumberFormat("en", n).format(i);
 	}
 }
-function yt(e, t = "en", n = {}) {
+function bt(e, t = "en", n = {}) {
 	let r = e instanceof Date ? e : new Date(e);
 	if (!Number.isFinite(r.getTime())) return "";
 	try {
@@ -2603,7 +2603,7 @@ function yt(e, t = "en", n = {}) {
 		return new Intl.DateTimeFormat("en").format(r);
 	}
 }
-function bt(e, t = "en") {
+function xt(e, t = "en") {
 	let n;
 	try {
 		n = new Intl.Collator(t, { sensitivity: "base" });
@@ -2612,7 +2612,7 @@ function bt(e, t = "en") {
 	}
 	return [...e].sort(n.compare);
 }
-function xt(e, t = 24, n = "en") {
+function St(e, t = 24, n = "en") {
 	let r = Math.max(1, Math.floor(t)), i;
 	try {
 		i = [...new Intl.Segmenter(n, { granularity: "grapheme" }).segment(e)].map((e) => e.segment);
@@ -2621,35 +2621,35 @@ function xt(e, t = 24, n = "en") {
 	}
 	return i.length <= r ? e : `${i.slice(0, Math.max(0, r - 1)).join("")}…`;
 }
-function B(e) {
+function z(e) {
 	return `［${e.replace(/[aeiou]/gi, (e) => `${e}${e.toLowerCase()}`)}］`;
 }
-function St(e) {
+function Ct(e) {
 	for (let t of e) {
 		if (/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/u.test(t) && /\p{L}/u.test(t)) return "rtl";
 		if (/\p{L}/u.test(t)) return "ltr";
 	}
 }
 // packages/components/dist/components/avatar/avatar-helpers.js
-function Ct(e) {
+function wt(e) {
 	let t = Intl.Segmenter;
 	return t ? [...new t(void 0, { granularity: "grapheme" }).segment(e)].map((e) => e.segment) : Array.from(e);
 }
-var wt = /^[\p{L}\p{N}]/u;
-function Tt(e) {
-	for (let t of Ct(e)) if (wt.test(t)) return t;
+var Tt = /^[\p{L}\p{N}]/u;
+function Et(e) {
+	for (let t of wt(e)) if (Tt.test(t)) return t;
 	return "";
 }
-function V(e, t = 2) {
-	return typeof e == "string" ? Et(e.split(/[\s\u200b]+/u), t, !1) : "";
+function B(e, t = 2) {
+	return typeof e == "string" ? Dt(e.split(/[\s\u200b]+/u), t, !1) : "";
 }
-function Et(e, t, n) {
-	let r = g(Math.trunc(Number(t)), 1, 2, 2), i = e.map(Tt).filter(Boolean);
+function Dt(e, t, n) {
+	let r = g(Math.trunc(Number(t)), 1, 2, 2), i = e.map(Et).filter(Boolean);
 	if (!i.length) return "";
 	let a = r === 1 || i.length === 1 ? [i[0]] : [i[0], i[i.length - 1]];
 	return n && a.length === 2 && r === 2 && (a = a.reverse()), a.join("").toLocaleUpperCase();
 }
-var Dt = Object.freeze([
+var Ot = Object.freeze([
 	"van",
 	"von",
 	"der",
@@ -2672,7 +2672,7 @@ var Dt = Object.freeze([
 	"zu",
 	"ter",
 	"ten"
-]), Ot = Object.freeze([
+]), kt = Object.freeze([
 	"dr",
 	"prof",
 	"mr",
@@ -2686,17 +2686,17 @@ var Dt = Object.freeze([
 	"sr",
 	"sra",
 	"drs"
-]), kt = Object.freeze([
+]), At = Object.freeze([
 	"zh",
 	"ja",
 	"ko",
 	"vi",
 	"hu"
 ]);
-function At(e, t) {
+function jt(e, t) {
 	return Array.isArray(e) ? new Set(e.filter((e) => typeof e == "string").map((e) => e.trim().replace(/\.$/u, "").toLocaleLowerCase()).filter(Boolean)) : new Set(t);
 }
-function jt(e) {
+function Mt(e) {
 	if (typeof e == "string" && e.trim()) try {
 		let [t] = Intl.getCanonicalLocales(e.trim());
 		return t?.split("-")[0]?.toLowerCase();
@@ -2704,45 +2704,45 @@ function jt(e) {
 		return;
 	}
 }
-function Mt(e) {
-	let t = jt(e);
-	return t !== void 0 && kt.includes(t);
+function Nt(e) {
+	let t = Mt(e);
+	return t !== void 0 && At.includes(t);
 }
-function Nt(e, t = void 0, n = void 0) {
+function Pt(e, t = void 0, n = void 0) {
 	if (typeof e != "string") return "";
-	let r = typeof t == "object" && t ? t : {}, i = At(r.prefixes, Ot), a = At(r.particles, Dt), o = (e) => e.replace(/\.$/u, "").toLocaleLowerCase(), s = e.split(/[\s\u200b]+/u).filter(Boolean);
+	let r = typeof t == "object" && t ? t : {}, i = jt(r.prefixes, kt), a = jt(r.particles, Ot), o = (e) => e.replace(/\.$/u, "").toLocaleLowerCase(), s = e.split(/[\s\u200b]+/u).filter(Boolean);
 	for (; s.length > 1 && i.has(o(s[0]));) s.shift();
 	r.splitHyphens === !0 && (s = s.flatMap((e) => e.split(/[-\u2010\u2011]+/u)).filter(Boolean));
 	let c = s.length - 1;
-	return s = s.filter((e, t) => t === 0 || t === c || !a.has(o(e))), Et(s, r.max ?? 2, Mt(n));
+	return s = s.filter((e, t) => t === 0 || t === c || !a.has(o(e))), Dt(s, r.max ?? 2, Nt(n));
 }
-function Pt(e) {
-	return typeof e == "string" ? Ct(e.trim()).slice(0, 2).join("") : "";
+function Ft(e) {
+	return typeof e == "string" ? wt(e.trim()).slice(0, 2).join("") : "";
 }
-var Ft = Object.freeze([
+var It = Object.freeze([
 	"primary",
 	"secondary",
 	"success",
 	"warning",
 	"danger",
 	"info"
-]), It = /^[a-z][a-z0-9-]*$/;
-function Lt(e) {
+]), Lt = /^[a-z][a-z0-9-]*$/;
+function Rt(e) {
 	let t = 0x811c9dc5;
 	for (let n = 0; n < e.length; n += 1) t ^= e.charCodeAt(n), t = Math.imul(t, 16777619);
 	return t >>> 0;
 }
-function Rt(e, t = Ft) {
+function zt(e, t = It) {
 	if (typeof e != "string") return;
 	let n = e.trim().replace(/\s+/gu, " ").normalize("NFC").toLowerCase();
 	if (!n) return;
-	let r = Array.isArray(t) ? t.filter((e) => typeof e == "string" && It.test(e)) : [], i = r.length ? r : Ft, a = i[Lt(n) % i.length];
+	let r = Array.isArray(t) ? t.filter((e) => typeof e == "string" && Lt.test(e)) : [], i = r.length ? r : It, a = i[Rt(n) % i.length];
 	return {
 		background: `var(--war-color-${a})`,
 		foreground: `var(--war-color-on-${a})`
 	};
 }
-function zt(e) {
+function Bt(e) {
 	if (typeof e != "string") return;
 	let t = e.trim().split(/[\s,]+/u);
 	if (t.length < 1 || t.length > 2 || t[0] === "") return;
@@ -2754,48 +2754,48 @@ function zt(e) {
 	}
 	return `${n[0]}% ${n[1] ?? 50}%`;
 }
-var Bt = [
+var Vt = [
 	"http:",
 	"https:",
 	"blob:"
 ];
-function H(e) {
+function V(e) {
 	if (typeof e != "string") return !1;
 	let t = e.trim();
 	if (!t) return !1;
 	if (/^data:/i.test(t)) return /^data:image\//i.test(t);
 	try {
 		let e = new URL(t, "https://war.invalid/");
-		return Bt.includes(e.protocol);
+		return Vt.includes(e.protocol);
 	} catch {
 		return !1;
 	}
 }
-function Vt(e) {
+function Ht(e) {
 	let t = [];
 	for (let n of e.matchAll(/\s*([^\s,]+)(?:\s+[^\s,]+)?\s*(?:,|$)/gu)) t.push(n[1]);
 	return t;
 }
-function Ht(e) {
+function Ut(e) {
 	if (typeof e != "string" || !e.trim()) return !1;
-	let t = Vt(e);
-	return t.length > 0 && t.every(H);
+	let t = Ht(e);
+	return t.length > 0 && t.every(V);
 }
-var Ut = 6e4, U = /* @__PURE__ */ new Map();
-function Wt(e, t = Date.now()) {
-	U.set(e, t + Ut);
-}
+var Wt = 6e4, H = /* @__PURE__ */ new Map();
 function Gt(e, t = Date.now()) {
-	let n = U.get(e);
-	return n === void 0 ? !1 : n <= t ? (U.delete(e), !1) : !0;
+	H.set(e, t + Wt);
 }
-function Kt(e) {
-	U.delete(e);
+function Kt(e, t = Date.now()) {
+	let n = H.get(e);
+	return n === void 0 ? !1 : n <= t ? (H.delete(e), !1) : !0;
 }
-var qt = 3e5, W = /* @__PURE__ */ new WeakMap();
-function Jt(e, t, n = {}) {
-	let r = n.now ?? Date.now(), i = n.ttl ?? 3e5, a = W.get(e);
-	a || (a = /* @__PURE__ */ new Map(), W.set(e, a));
+function qt(e) {
+	H.delete(e);
+}
+var Jt = 3e5, U = /* @__PURE__ */ new WeakMap();
+function Yt(e, t, n = {}) {
+	let r = n.now ?? Date.now(), i = n.ttl ?? 3e5, a = U.get(e);
+	a || (a = /* @__PURE__ */ new Map(), U.set(e, a));
 	let o = a.get(t);
 	if (o && o.expires > r) return o.value;
 	let s = Promise.resolve().then(() => e(t)).then((e) => typeof e == "string" && e.trim() ? e : null), c = {
@@ -2806,14 +2806,14 @@ function Jt(e, t, n = {}) {
 		a.get(t) === c && a.delete(t);
 	}), s;
 }
-function Yt(e, t) {
-	W.get(e)?.delete(t);
+function Xt(e, t) {
+	U.get(e)?.delete(t);
 }
-var Xt = 100;
-function Zt(e, t) {
+var Zt = 100;
+function Qt(e, t) {
 	if (typeof e != "object" || !e) return;
 	let { src: n, columns: r, rows: i } = e;
-	if (typeof n != "string" || !n.trim() || !Number.isInteger(r) || !Number.isInteger(i) || r < 1 || i < 1 || r > Xt || i > Xt) return;
+	if (typeof n != "string" || !n.trim() || !Number.isInteger(r) || !Number.isInteger(i) || r < 1 || i < 1 || r > Zt || i > Zt) return;
 	let a = r * i, o = typeof t == "number" ? t : NaN;
 	if (!(!Number.isInteger(o) || o < 0 || o >= a)) return {
 		src: n.trim(),
@@ -2823,23 +2823,23 @@ function Zt(e, t) {
 		row: Math.floor(o / r)
 	};
 }
-var Qt = [
+var $t = [
 	"person",
 	"bot",
 	"system"
 ];
-function G(e) {
-	return v(e, Qt, "person");
+function W(e) {
+	return v(e, $t, "person");
 }
-function $t(e) {
+function en(e) {
 	if (!Array.isArray(e)) return [];
 	let t = [];
 	for (let n of e) {
 		if (typeof n != "object" || !n) continue;
-		let { name: e, src: r } = n, i = typeof e == "string" ? e.trim() : "", a = H(r) ? r.trim() : void 0;
+		let { name: e, src: r } = n, i = typeof e == "string" ? e.trim() : "", a = V(r) ? r.trim() : void 0;
 		(i || a) && t.push({
 			src: a,
-			text: V(i, 1),
+			text: B(i, 1),
 			overflow: !1,
 			name: i
 		});
@@ -2852,7 +2852,7 @@ function $t(e) {
 		name: ""
 	}), n;
 }
-var en = [
+var tn = [
 	"no-referrer",
 	"no-referrer-when-downgrade",
 	"origin",
@@ -2861,30 +2861,30 @@ var en = [
 	"strict-origin",
 	"strict-origin-when-cross-origin",
 	"unsafe-url"
-], tn = ["anonymous", "use-credentials"], nn = "strict-origin-when-cross-origin";
-function rn(e) {
-	return v(e, en, nn);
-}
+], nn = ["anonymous", "use-credentials"], rn = "strict-origin-when-cross-origin";
 function an(e) {
-	return v(e, tn, void 0);
+	return v(e, tn, rn);
+}
+function on(e) {
+	return v(e, nn, void 0);
 }
 // packages/components/dist/components/avatar/avatar-theme.js
-var on = [
+var sn = [
 	"auto",
 	"light",
 	"dark",
 	"high-contrast"
-], K = [
+], G = [
 	"compact",
 	"comfortable",
 	"spacious"
-], sn = [
+], cn = [
 	"accessible",
 	"sequential",
 	"diverging",
 	"warm",
 	"cool"
-], q = [
+], K = [
 	"hovered",
 	"focused",
 	"selected",
@@ -2892,7 +2892,7 @@ var on = [
 	"loading",
 	"error",
 	"empty"
-], cn = [
+], ln = [
 	"frame",
 	"avatar",
 	"base",
@@ -2913,7 +2913,7 @@ var on = [
 	"subtitle",
 	"tooltip",
 	"description"
-], ln = {
+], un = {
 	accessible: [
 		"primary",
 		"success",
@@ -2945,10 +2945,10 @@ var on = [
 		"success"
 	]
 };
-function un(e, t) {
-	return t?.length ? t : ln[e] ?? ln.accessible;
+function dn(e, t) {
+	return t?.length ? t : un[e] ?? un.accessible;
 }
-var dn = {
+var fn = {
 	"--war-avatar-size": "var(--war-control-block-size)",
 	"--war-avatar-radius": "var(--war-radius-full)",
 	"--war-avatar-background": "var(--war-color-border-subtle)",
@@ -2962,24 +2962,24 @@ var dn = {
 	"--war-avatar-elevation-shadow": "var(--war-shadow-sm)",
 	"--war-avatar-ring-width": "calc(var(--war-border-width) * 2)"
 };
-function fn(e) {
+function pn(e) {
 	let t = /^\s*rgb\(\s*(\d{1,3})[ ,]+(\d{1,3})[ ,]+(\d{1,3})\s*\)\s*$/i.exec(e);
 	if (!t) return;
 	let n = t.slice(1).map(Number);
 	if (!n.some((e) => e < 0 || e > 255)) return n;
 }
-function pn(e) {
+function mn(e) {
 	let [t, n, r] = e.map((e) => {
 		let t = e / 255;
 		return t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
 	});
 	return .2126 * (t ?? 0) + .7152 * (n ?? 0) + .0722 * (r ?? 0);
 }
-function J(e, t) {
-	let [n, r] = [pn(e), pn(t)].sort((e, t) => t - e);
+function q(e, t) {
+	let [n, r] = [mn(e), mn(t)].sort((e, t) => t - e);
 	return Math.round(((n ?? 0) + .05) / ((r ?? 0) + .05) * 100) / 100;
 }
-function mn(e) {
+function hn(e) {
 	return [
 		"rgb",
 		"(",
@@ -2987,12 +2987,12 @@ function mn(e) {
 		")"
 	].join("");
 }
-var Y = (e, t) => {
+var J = (e, t) => {
 	let n = e?.trim() ?? "";
 	return n && n.length <= 120 && !/[;{}<>\\]|url\(|expression|@import|\/\*/i.test(n) ? n : t;
 };
-function hn(e) {
-	let t = Y(e?.color, "var(--war-color-primary)"), n = fn(t), r = [
+function gn(e) {
+	let t = J(e?.color, "var(--war-color-primary)"), n = pn(t), r = [
 		255,
 		255,
 		255
@@ -3000,7 +3000,7 @@ function hn(e) {
 		0,
 		0,
 		0
-	], a = n ? J(i, n) >= J(r, n) ? mn(i) : mn(r) : "var(--war-color-on-primary)", o = n ? Math.max(J(i, n), J(r, n)) : 0, s = [{
+	], a = n ? q(i, n) >= q(r, n) ? hn(i) : hn(r) : "var(--war-color-on-primary)", o = n ? Math.max(q(i, n), q(r, n)) : 0, s = [{
 		pair: "brand foreground on brand background",
 		ratio: o,
 		required: 4.5,
@@ -3008,30 +3008,30 @@ function hn(e) {
 	}], c = {
 		"--war-avatar-background": t,
 		"--war-avatar-foreground": a,
-		"--war-avatar-radius": Y(e?.radius, "var(--war-radius-full)"),
-		...e?.fontFamily ? { "--war-avatar-font-family": Y(e.fontFamily, "var(--war-font-family)") } : {}
+		"--war-avatar-radius": J(e?.radius, "var(--war-radius-full)"),
+		...e?.fontFamily ? { "--war-avatar-font-family": J(e.fontFamily, "var(--war-font-family)") } : {}
 	};
 	return {
 		tokens: c,
 		contrast: s,
 		failing: s.filter((e) => !e.passes).map((e) => e.pair),
-		css: X(c)
+		css: Y(c)
 	};
 }
-function X(e, t = "war-avatar") {
-	let n = Object.entries(e).filter(([e]) => /^--war-avatar-[a-z0-9-]+$/.test(e)).map(([e, t]) => `  ${e}: ${Y(t, "initial")};`).join("\n");
-	return `${Y(t, "war-avatar")} {\n${n}\n}`;
+function Y(e, t = "war-avatar") {
+	let n = Object.entries(e).filter(([e]) => /^--war-avatar-[a-z0-9-]+$/.test(e)).map(([e, t]) => `  ${e}: ${J(t, "initial")};`).join("\n");
+	return `${J(t, "war-avatar")} {\n${n}\n}`;
 }
-function gn(e) {
+function _n(e) {
 	let t = {
-		...dn,
+		...fn,
 		...e?.tokens ?? {}
 	}, n = Object.entries(t).map(([e, t]) => `${e}: ${t}`);
 	for (let t of e?.contrast ?? []) n.push(`/* ${t.pair}: ${t.ratio}:1 (minimum ${t.required}) ${t.passes ? "pass" : "check"} */`);
 	return n.join("\n");
 }
-function _n(e, t, n = {}) {
-	let r = X(t, n.selector), i = e.nodeType === 9 ? e : e.ownerDocument, a = i.defaultView?.CSSStyleSheet;
+function vn(e, t, n = {}) {
+	let r = Y(t, n.selector), i = e.nodeType === 9 ? e : e.ownerDocument, a = i.defaultView?.CSSStyleSheet;
 	if (!n.nonce && a && "adoptedStyleSheets" in e) try {
 		let t = new a();
 		return t.replaceSync(r), e.adoptedStyleSheets = [...e.adoptedStyleSheets, t], () => {
@@ -3041,42 +3041,42 @@ function _n(e, t, n = {}) {
 	let o = i.createElement("style");
 	return n.nonce && (o.nonce = n.nonce), o.textContent = r, (e.nodeType === 9 ? i.head : e).append(o), () => o.remove();
 }
-function vn() {
-	return dn;
+function yn() {
+	return fn;
 }
 // packages/components/dist/components/avatar/war-avatar.js
-ae("avatar", "en", oe);
-var yn = [
+oe("avatar", "en", se);
+var bn = [
 	"skeleton",
 	"blur",
 	"none",
 	"silhouette"
-], bn = 1e4, xn = "Anonymous user", Sn = [
+], xn = 1e4, Sn = "Anonymous user", Cn = [
 	"xs",
 	"sm",
 	"md",
 	"lg",
 	"xl"
-], Cn = [
+], wn = [
 	"circle",
 	"rounded",
 	"square"
-], wn = ["solid", "gradient"], Tn = [
+], Tn = ["solid", "gradient"], En = [
 	"top-start",
 	"top-end",
 	"bottom-start",
 	"bottom-end"
-], En = [
+], Dn = [
 	"upper",
 	"lower",
 	"none"
-], Dn = ["cover", "contain"], On = [
+], On = ["cover", "contain"], kn = [
 	"none",
 	"xs",
 	"sm",
 	"md",
 	"lg"
-], kn = 16, An = 256, jn = 2, Z = 99, Mn = 999, Nn = 3, Pn = 5e3, Fn = {
+], An = 16, jn = 256, Mn = 2, X = 99, Nn = 999, Pn = 3, Fn = 5e3, In = {
 	online: {
 		tone: "success",
 		glyph: "●"
@@ -3093,7 +3093,7 @@ var yn = [
 		tone: "neutral",
 		glyph: "○"
 	}
-}, In = Object.keys(Fn), Q = {
+}, Ln = Object.keys(In), Z = {
 	verified: {
 		tone: "primary",
 		glyph: "✓"
@@ -3106,7 +3106,7 @@ var yn = [
 		tone: "warning",
 		glyph: "♛"
 	}
-}, Ln = Object.keys(Q), Rn = 400, $ = {
+}, Rn = Object.keys(Z), zn = 400, Q = {
 	online: {
 		text: "Online",
 		glyph: "●"
@@ -3123,32 +3123,32 @@ var yn = [
 		text: "Offline",
 		glyph: "○"
 	}
-}, zn = Object.keys($), Bn = [
+}, Bn = Object.keys(Q), Vn = [
 	"sr-only",
 	"visible",
 	"hidden"
-], Vn = [
+], Hn = [
 	"off",
 	"brief",
 	"verbose"
-], Hn = [
+], Un = [
 	"auto",
 	"reduce",
 	"full"
-], Un = 150;
-function Wn(e) {
+], Wn = 150;
+function Gn(e) {
 	return e.display === "image" ? "the image" : e.display === "initials" ? `initials ${e.initials}` : "a placeholder";
 }
-function Gn(e, t) {
+function Kn(e, t) {
 	let n = [];
-	return e.name !== t.name && n.push(t.name ? `Name changed to ${t.name}` : "Name removed"), e.display === t.display && e.initials === t.initials || e.display === t.display && t.display !== "initials" || n.push(`Now showing ${Wn(t)}`), e.status !== t.status && n.push(t.status === void 0 ? "Status removed" : e.status === void 0 ? `Status is now ${$[t.status].text}` : `Status changed from ${$[e.status].text} to ${$[t.status].text}`), e.selected !== t.selected && n.push(t.selected ? "Selected" : "No longer selected"), n;
+	return e.name !== t.name && n.push(t.name ? `Name changed to ${t.name}` : "Name removed"), e.display === t.display && e.initials === t.initials || e.display === t.display && t.display !== "initials" || n.push(`Now showing ${Gn(t)}`), e.status !== t.status && n.push(t.status === void 0 ? "Status removed" : e.status === void 0 ? `Status is now ${Q[t.status].text}` : `Status changed from ${Q[e.status].text} to ${Q[t.status].text}`), e.selected !== t.selected && n.push(t.selected ? "Selected" : "No longer selected"), n;
 }
-function Kn(e) {
+function qn(e) {
 	if (!e.length) return "No changes.";
 	let t = e.slice(0, 3).join(". "), n = e.length - 3;
 	return n > 0 ? `${t}. And ${n} more change${n > 1 ? "s" : ""}.` : `${t}.`;
 }
-var qn = { fromAttribute: (e) => e !== "false" }, Jn = 0;
+var Jn = { fromAttribute: (e) => e !== "false" }, $ = 0;
 function Yn(e, t) {
 	return t === "upper" ? e.toLocaleUpperCase() : t === "lower" ? e.toLocaleLowerCase() : e;
 }
@@ -3158,9 +3158,9 @@ function Zn(e) {
 	return t.length === 0 ? "" : t.length === 1 ? t[0] : `${t[0]}${t[t.length - 1]}`;
 }
 function Qn(e, t = "upper") {
-	return typeof e == "string" ? t === "none" ? Zn(e) : Yn(V(e), t) : "";
+	return typeof e == "string" ? t === "none" ? Zn(e) : Yn(B(e), t) : "";
 }
-function $n(e, t = Z) {
+function $n(e, t = X) {
 	if (e == null || typeof e != "string" && typeof e != "number") return "";
 	let n = String(e).trim();
 	if (n === "") return "";
@@ -3168,13 +3168,13 @@ function $n(e, t = Z) {
 		let e = Math.floor(Number(n));
 		return !Number.isFinite(e) || e <= 0 ? "" : e > t ? `${t}+` : String(e);
 	}
-	return Array.from(n).slice(0, Nn).join("");
+	return Array.from(n).slice(0, Pn).join("");
 }
 function er(e) {
 	let t = typeof e == "number" ? String(e) : e;
 	if (typeof t != "string") return;
 	let n = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/.exec(t);
-	if (n) return g(Number(n[1]), kn, An);
+	if (n) return g(Number(n[1]), An, jn);
 }
 var tr = class l extends h {
 	static development = !1;
@@ -3192,15 +3192,15 @@ var tr = class l extends h {
 		class r extends l {}
 		return t.define(e, r), r;
 	}
-	static resolverTtl = qt;
+	static resolverTtl = Jt;
 	static createTheme(e) {
-		return hn(e);
-	}
-	static exportTokens(e) {
 		return gn(e);
 	}
-	static applyTokens = _n;
-	static tokenDefaults = vn();
+	static exportTokens(e) {
+		return _n(e);
+	}
+	static applyTokens = vn;
+	static tokenDefaults = yn();
 	static keymap = [
 		{
 			key: "Enter",
@@ -3390,7 +3390,7 @@ var tr = class l extends h {
 		},
 		showOnFocus: {
 			attribute: "show-on-focus",
-			converter: qn
+			converter: Jn
 		},
 		announceLevel: {
 			attribute: "announce-level",
@@ -3399,7 +3399,7 @@ var tr = class l extends h {
 		motion: { reflect: !0 },
 		touchTargets: {
 			attribute: "touch-targets",
-			converter: qn
+			converter: Jn
 		},
 		bordered: {
 			type: Boolean,
@@ -4194,12 +4194,12 @@ var tr = class l extends h {
 	internals;
 	themeApplied = !1;
 	densityApplied = !1;
-	tipId = `war-avatar-tip-${++Jn}`;
-	descId = `war-avatar-desc-${Jn}`;
-	keysId = `war-avatar-keys-${Jn}`;
+	tipId = `war-avatar-tip-${++$}`;
+	descId = `war-avatar-desc-${$}`;
+	keysId = `war-avatar-keys-${$}`;
 	tipTimer;
 	live = new p(this, { debounce: 0 });
-	avatarMessages = new E();
+	avatarMessages = new T();
 	i18n = new m(this, this.avatarMessages);
 	lastLocale = "";
 	announced;
@@ -4210,7 +4210,7 @@ var tr = class l extends h {
 	renderCount = 0;
 	renderStartedAt = 0;
 	constructor() {
-		super(), this.perf = !1, this.renderBudget = 16.7, this.placeholder = "skeleton", this.placeholderDelay = 100, this.lazy = !1, this.colorFromName = !1, this.theme = "auto", this.colorScale = "accessible", this.fontScale = "md", this.size = "md", this.shape = "circle", this.interactive = !1, this.disabled = !1, this.selectable = !1, this.selected = !1, this.tooltip = !1, this.tooltipDelay = Rn, this.phase = "idle", this.attempt = 0, this.placeholderShown = !1, this.anonymous = !1, this.failedTiles = /* @__PURE__ */ new Set(), this.tipOpen = !1, this.textAlternative = "sr-only", this.decorative = !1, this.showOnFocus = !0, this.announceLevel = "brief", this.motion = "auto", this.touchTargets = !0, this.bordered = !1, this.seen = !1, this.statusPosition = "bottom-end", this.badgeMax = Z, this.initialsCase = "upper", this.elevation = 0, this.fit = "cover", this.slottedMark = !1, this.slottedOverlay = !1, this.slottedTooltip = !1, this.slottedEmpty = !1, this.addEventListener("click", this.handleClick);
+		super(), this.perf = !1, this.renderBudget = 16.7, this.placeholder = "skeleton", this.placeholderDelay = 100, this.lazy = !1, this.colorFromName = !1, this.theme = "auto", this.colorScale = "accessible", this.fontScale = "md", this.size = "md", this.shape = "circle", this.interactive = !1, this.disabled = !1, this.selectable = !1, this.selected = !1, this.tooltip = !1, this.tooltipDelay = zn, this.phase = "idle", this.attempt = 0, this.placeholderShown = !1, this.anonymous = !1, this.failedTiles = /* @__PURE__ */ new Set(), this.tipOpen = !1, this.textAlternative = "sr-only", this.decorative = !1, this.showOnFocus = !0, this.announceLevel = "brief", this.motion = "auto", this.touchTargets = !0, this.bordered = !1, this.seen = !1, this.statusPosition = "bottom-end", this.badgeMax = X, this.initialsCase = "upper", this.elevation = 0, this.fit = "cover", this.slottedMark = !1, this.slottedOverlay = !1, this.slottedTooltip = !1, this.slottedEmpty = !1, this.addEventListener("click", this.handleClick);
 		try {
 			this.internals = this.attachInternals();
 		} catch {
@@ -4218,7 +4218,7 @@ var tr = class l extends h {
 		}
 	}
 	setLocale(e) {
-		this.locale = ie(e), this.lang = this.locale, this.requestUpdate();
+		this.locale = ae(e), this.lang = this.locale, this.requestUpdate();
 	}
 	setMessages(e, t = this.locale || this.i18n.locale) {
 		let n = this.avatarMessages.register(t, e);
@@ -4226,29 +4226,29 @@ var tr = class l extends h {
 	}
 	formatMessage(e, t = {}) {
 		let n = this.avatarMessages.format(e, this.locale || this.i18n.locale, t);
-		return this.pseudoLocale ? B(n) : n;
+		return this.pseudoLocale ? z(n) : n;
 	}
 	formatNumber(e, t = {}) {
-		return vt(e, this.locale || this.i18n.locale, {
+		return yt(e, this.locale || this.i18n.locale, {
 			...this.numberFormat,
 			...t
 		}, this.numberingSystem);
 	}
 	formatDate(e, t = {}) {
-		return yt(e, this.locale || this.i18n.locale, {
+		return bt(e, this.locale || this.i18n.locale, {
 			calendar: this.calendar,
 			timeZone: this.timeZone,
 			...t
 		});
 	}
 	sortLabels(e) {
-		return bt(e, this.locale || this.i18n.locale);
+		return xt(e, this.locale || this.i18n.locale);
 	}
 	abbreviateLabel(e, t = 24) {
-		return xt(e, t, this.locale || this.i18n.locale);
+		return St(e, t, this.locale || this.i18n.locale);
 	}
 	get resolvedTextDirection() {
-		return St(`${this.label ?? ""} ${this.subtitle ?? ""}`) ?? this.i18n.direction;
+		return Ct(`${this.label ?? ""} ${this.subtitle ?? ""}`) ?? this.i18n.direction;
 	}
 	get state() {
 		return this.phase;
@@ -4263,7 +4263,7 @@ var tr = class l extends h {
 			error: this.phase === "error",
 			empty: e
 		};
-		return q.filter((e) => t[e]);
+		return K.filter((e) => t[e]);
 	}
 	get resolvedTheme() {
 		if (this.theme !== "auto") return this.theme;
@@ -4285,7 +4285,7 @@ var tr = class l extends h {
 		return typeof this.name == "string" ? this.name.trim() : "";
 	}
 	get safeHref() {
-		return z(this.href, this.ownerDocument);
+		return R(this.href, this.ownerDocument);
 	}
 	get interaction() {
 		return this.selectable ? "button" : this.safeHref ? "link" : this.interactive ? "button" : "static";
@@ -4309,12 +4309,12 @@ var tr = class l extends h {
 	}
 	describe() {
 		let e = this.snapshot(), t = [e.display === "image" ? "Showing the image." : e.display === "initials" ? `Showing initials ${e.initials}.` : "No image or initials."];
-		e.status && t.push(`Status: ${$[e.status].text}.`), e.selected && t.push("Selected.");
+		e.status && t.push(`Status: ${Q[e.status].text}.`), e.selected && t.push("Selected.");
 		let n = this.description?.trim();
 		return n && t.push(n), t.join(" ");
 	}
 	get changeSummary() {
-		return Kn(this.described ? Gn(this.described, this.snapshot()) : []);
+		return qn(this.described ? Kn(this.described, this.snapshot()) : []);
 	}
 	describeChanges() {
 		let e = this.changeSummary;
@@ -4386,15 +4386,15 @@ var tr = class l extends h {
 			this.groupTimer = void 0;
 			let e = this.announced, t = this.snapshot();
 			if (this.announced = t, !e) return;
-			let n = Gn(e, t);
+			let n = Kn(e, t);
 			if (!n.length || this.announceLevel === "off") return;
-			let r = Kn(n);
+			let r = qn(n);
 			this.live.announce(this.announceLevel === "verbose" ? `${r} ${this.describe()}` : r);
-		}, Un));
+		}, Wn));
 	}
 	refresh() {
 		let e = this.sourceKey();
-		e && Kt(e), typeof this.resolver == "function" && this.identity && Yt(this.resolver, this.identity), this.failedTiles = /* @__PURE__ */ new Set(), this.attempt += 1;
+		e && qt(e), typeof this.resolver == "function" && this.identity && Xt(this.resolver, this.identity), this.failedTiles = /* @__PURE__ */ new Set(), this.attempt += 1;
 	}
 	retry() {
 		this.refresh();
@@ -4438,7 +4438,7 @@ var tr = class l extends h {
 			return;
 		}
 		if (this.sprite !== void 0 && this.sprite !== null) {
-			let e = Zt(this.sprite, this.index);
+			let e = Qt(this.sprite, this.index);
 			if (!e) {
 				let e = this.sprite.src;
 				this.fail(typeof e == "string" ? e : "", "sprite");
@@ -4448,7 +4448,7 @@ var tr = class l extends h {
 			return;
 		}
 		let r = this.identity?.trim();
-		this.resolver && r ? (this.phase = "loading", Jt(this.resolver, r, { ttl: l.resolverTtl }).then((t) => {
+		this.resolver && r ? (this.phase = "loading", Yt(this.resolver, r, { ttl: l.resolverTtl }).then((t) => {
 			e === this.token && (t ? (this.resolvedSrc = t, this.useSource(t, void 0)) : this.phase = "idle");
 		}, () => {
 			e === this.token && this.fail(r, "resolver");
@@ -4456,28 +4456,28 @@ var tr = class l extends h {
 	}
 	useSource(e, t) {
 		let n = e || t || "";
-		e && !H(e) || t && !Ht(t) ? this.fail(n, "invalid-src") : Gt(n) ? this.fail(n, "cached") : this.phase = "loading";
+		e && !V(e) || t && !Ut(t) ? this.fail(n, "invalid-src") : Kt(n) ? this.fail(n, "cached") : this.phase = "loading";
 	}
 	willUpdate(e) {
-		if (this.renderStartedAt = this.now(), e.has("theme") && (this.theme = v(this.theme, on, "auto")), e.has("density") && this.density !== void 0 && (this.density = v(this.density, K, void 0)), e.has("colorScale") && (this.colorScale = v(this.colorScale, sn, "accessible")), e.has("fontScale") && (this.fontScale = v(this.fontScale, [
+		if (this.renderStartedAt = this.now(), e.has("theme") && (this.theme = v(this.theme, sn, "auto")), e.has("density") && this.density !== void 0 && (this.density = v(this.density, G, void 0)), e.has("colorScale") && (this.colorScale = v(this.colorScale, cn, "accessible")), e.has("fontScale") && (this.fontScale = v(this.fontScale, [
 			"sm",
 			"md",
 			"lg"
-		], "md")), (e.has("members") || !this.hasUpdated) && (this.tiles = $t(this.members), this.failedTiles = /* @__PURE__ */ new Set()), e.has("size")) {
-			let e = v(this.size, Sn, void 0), t = e ? void 0 : er(this.size);
+		], "md")), (e.has("members") || !this.hasUpdated) && (this.tiles = en(this.members), this.failedTiles = /* @__PURE__ */ new Set()), e.has("size")) {
+			let e = v(this.size, Cn, void 0), t = e ? void 0 : er(this.size);
 			e ? this.size = e : t === void 0 && (this.size = "md"), t === void 0 ? this.customSized &&= (this.style.removeProperty("--war-avatar-size"), !1) : (this.style.setProperty("--war-avatar-size", `${t}px`), this.customSized = !0);
 		}
-		if (e.has("ring") && this.ring !== void 0 && (this.ring = v(this.ring, wn, void 0)), e.has("status") && this.status !== void 0) {
-			let e = v(this.status, In, void 0);
+		if (e.has("ring") && this.ring !== void 0 && (this.ring = v(this.ring, Tn, void 0)), e.has("status") && this.status !== void 0) {
+			let e = v(this.status, Ln, void 0);
 			e === void 0 && s("war-avatar", `unknown status "${String(this.status)}" ignored.`, l.development || c()), this.status = e;
 		}
-		e.has("statusPosition") && (this.statusPosition = v(this.statusPosition, Tn, "bottom-end")), e.has("initialsCase") && (this.initialsCase = v(this.initialsCase, En, "upper")), e.has("elevation") && (this.elevation = Math.round(g(Number(this.elevation), 0, jn, 0))), e.has("badgeMax") && (this.badgeMax = Math.round(g(Number(this.badgeMax), 1, Mn, Z))), e.has("fit") && (this.fit = v(this.fit, Dn, "cover")), e.has("padding") && this.padding !== void 0 && (this.padding = v(this.padding, On, void 0)), e.has("mark") && this.mark !== void 0 && (this.mark = v(this.mark, Ln, void 0)), e.has("shape") && (this.shape = v(this.shape, Cn, "circle")), e.has("tooltipDelay") && (this.tooltipDelay = g(this.tooltipDelay, 0, Pn, Rn)), e.has("selected") && (this.selected = !!this.selected), e.has("status") && this.status !== void 0 && (this.status = v(this.status, zn, void 0)), e.has("textAlternative") && (this.textAlternative = v(this.textAlternative, Bn, "sr-only")), e.has("announceLevel") && (this.announceLevel = v(this.announceLevel, Vn, "brief")), e.has("motion") && (this.motion = v(this.motion, Hn, "auto")), (e.has("src") || e.has("srcset") || e.has("identity") || e.has("resolver") || e.has("attempt") || e.has("sprite") || e.has("anonymous") || e.has("members") || !this.hasUpdated || e.has("index") && !this.moveSprite()) && this.begin();
+		e.has("statusPosition") && (this.statusPosition = v(this.statusPosition, En, "bottom-end")), e.has("initialsCase") && (this.initialsCase = v(this.initialsCase, Dn, "upper")), e.has("elevation") && (this.elevation = Math.round(g(Number(this.elevation), 0, Mn, 0))), e.has("badgeMax") && (this.badgeMax = Math.round(g(Number(this.badgeMax), 1, Nn, X))), e.has("fit") && (this.fit = v(this.fit, On, "cover")), e.has("padding") && this.padding !== void 0 && (this.padding = v(this.padding, kn, void 0)), e.has("mark") && this.mark !== void 0 && (this.mark = v(this.mark, Rn, void 0)), e.has("shape") && (this.shape = v(this.shape, wn, "circle")), e.has("tooltipDelay") && (this.tooltipDelay = g(this.tooltipDelay, 0, Fn, zn)), e.has("selected") && (this.selected = !!this.selected), e.has("status") && this.status !== void 0 && (this.status = v(this.status, Bn, void 0)), e.has("textAlternative") && (this.textAlternative = v(this.textAlternative, Vn, "sr-only")), e.has("announceLevel") && (this.announceLevel = v(this.announceLevel, Hn, "brief")), e.has("motion") && (this.motion = v(this.motion, Un, "auto")), (e.has("src") || e.has("srcset") || e.has("identity") || e.has("resolver") || e.has("attempt") || e.has("sprite") || e.has("anonymous") || e.has("members") || !this.hasUpdated || e.has("index") && !this.moveSprite()) && this.begin();
 		let t = this.accessibleName, n = this.rowMode;
 		this.toggleAttribute("data-row", n), this.removeAttribute("aria-description"), this.hostRoleExternal || (this.focusableStatic ? (this.removeAttribute("role"), this.removeAttribute("aria-label"), this.removeAttribute("aria-hidden")) : this.decorative && this.interaction === "static" ? (this.removeAttribute("role"), this.removeAttribute("aria-label"), this.setAttribute("aria-hidden", "true")) : this.interaction === "static" ? n ? (this.removeAttribute("role"), this.removeAttribute("aria-label"), this.removeAttribute("aria-hidden")) : t ? (this.setAttribute("role", "img"), this.setAttribute("aria-label", t), this.removeAttribute("aria-hidden"), this.textAlternative !== "hidden" && this.setAttribute("aria-description", this.describe())) : (this.removeAttribute("role"), this.removeAttribute("aria-label"), this.setAttribute("aria-hidden", "true")) : (this.removeAttribute("role"), this.removeAttribute("aria-label"), this.removeAttribute("aria-hidden")));
 	}
 	moveSprite() {
 		if (this.phase !== "loaded" || !this.activeSprite || this.src?.trim() || this.srcset?.trim()) return !1;
-		let e = Zt(this.sprite, this.index);
+		let e = Qt(this.sprite, this.index);
 		return !e || e.src !== this.activeSprite.src ? !1 : (this.activeSprite = e, !0);
 	}
 	get rowMode() {
@@ -4506,7 +4506,7 @@ var tr = class l extends h {
 		}
 		if (e.has("phase") || e.has("placeholderDelay") || this.timerDirty) {
 			if (this.timerDirty = !1, this.stopTimer(), this.placeholderShown = !1, this.phase === "loading") {
-				let e = g(this.placeholderDelay, 0, bn, 0);
+				let e = g(this.placeholderDelay, 0, xn, 0);
 				e === 0 ? this.placeholderShown = !0 : this.timer = setTimeout(() => {
 					this.timer = void 0, this.placeholderShown = !0;
 				}, e);
@@ -4519,7 +4519,7 @@ var tr = class l extends h {
 			previous: this.lastStatus
 		}]), this.lastStatus = this.phase), this.flush(), this.warned || !this.src && !this.srcset || this.accessibleName || this.rowMode || !l.development && !c() || (this.warned = !0, s("war-avatar", "has an image but no alt or name; it is treated as decorative.", !0)), (e.has("interactive") || e.has("selectable") || e.has("href")) && this.interaction !== "static" && !this.accessibleName && s("war-avatar", "an interactive avatar needs a name as its accessible name.", l.development || c()), this.tipText || this.closeTip();
 		let n = this.snapshot();
-		this.described ??= n, this.announced ? Gn(this.announced, n).length && this.queueAnnouncement() : this.announced = n;
+		this.described ??= n, this.announced ? Kn(this.announced, n).length && this.queueAnnouncement() : this.announced = n;
 	}
 	now() {
 		return this.testClock?.() ?? this.ownerDocument.defaultView?.performance.now() ?? 0;
@@ -4533,12 +4533,12 @@ var tr = class l extends h {
 		let e = this.parentNode;
 		for (; e;) {
 			let t = (e instanceof Element ? e : void 0)?.getAttribute("data-war-density");
-			if (t && K.includes(t)) return t;
+			if (t && G.includes(t)) return t;
 			e = e.parentNode ?? (e instanceof ShadowRoot ? e.host : null);
 		}
 	}
 	syncStates() {
-		C(this, this.internals, this.states, q);
+		C(this, this.internals, this.states, K);
 	}
 	get hostRoleExternal() {
 		let e = this.getAttribute("role");
@@ -4556,7 +4556,7 @@ var tr = class l extends h {
 		return this.ring ? this.ring : this.bordered ? "solid" : void 0;
 	}
 	get roleMark() {
-		return this.mark && this.mark in Q ? this.mark : void 0;
+		return this.mark && this.mark in Z ? this.mark : void 0;
 	}
 	get roleMarkCorner() {
 		return this.status && this.statusPosition === "bottom-start" ? "top-start" : "bottom-start";
@@ -4576,10 +4576,10 @@ var tr = class l extends h {
 		return n && t.push(`${n} notifications`), this.roleMark && t.push(this.roleMark), this.ring === "gradient" && t.push(this.seen ? "story seen" : "new story"), t.filter(Boolean).join(", ");
 	}
 	get baseName() {
-		if (this.anonymous) return this.anonymousLabel?.trim() || xn;
+		if (this.anonymous) return this.anonymousLabel?.trim() || Sn;
 		let e = this.accessibleLabel?.trim() || this.alt?.trim() || this.name?.trim() || "";
 		!e && this.tiles.length && (e = this.tiles.map((e) => e.name || e.text).filter(Boolean).join(", ")), !e && this.showsSilhouette && (e = "Unknown user");
-		let t = G(this.kind);
+		let t = W(this.kind);
 		return e && t !== "person" ? `${e} (${this.kindLabel?.trim() || t})` : e;
 	}
 	fallbackKind() {
@@ -4588,7 +4588,7 @@ var tr = class l extends h {
 	}
 	initialsText() {
 		let e = this.initialsCase;
-		return Pt(this.initials) || (this.nameRules !== void 0 || this.initialsLocale ? Yn(Nt(this.name, this.nameRules, this.initialsLocale), e) : Qn(this.name, e));
+		return Ft(this.initials) || (this.nameRules !== void 0 || this.initialsLocale ? Yn(Pt(this.name, this.nameRules, this.initialsLocale), e) : Qn(this.name, e));
 	}
 	handleSlot = (e) => {
 		let t = e.target, n = t.assignedNodes({ flatten: !0 }).length > 0;
@@ -4654,7 +4654,7 @@ var tr = class l extends h {
 		if (!this.emit("click", {
 			value: this.resolvedValue,
 			name: this.baseName,
-			kind: G(this.kind),
+			kind: W(this.kind),
 			href: t,
 			ctrlKey: e.ctrlKey,
 			metaKey: e.metaKey,
@@ -4679,10 +4679,10 @@ var tr = class l extends h {
 	};
 	handleError = (e) => {
 		let t = e.target, n = t.currentSrc || t.getAttribute("src") || this.sourceKey() || "", r = this.sourceKey();
-		r && Wt(r), this.fail(n, "load");
+		r && Gt(r), this.fail(n, "load");
 	};
 	renderImage() {
-		let e = this.src?.trim(), n = e || this.resolvedSrc, r = this.srcset?.trim(), o = zt(this.focalPoint), s = !e && !r ? this.activeSprite : void 0, c = s ? `inline-size: ${s.columns * 100}%; block-size: ${s.rows * 100}%; object-fit: fill; transform: translate(${-s.column / s.columns * 100}%, ${-s.row / s.rows * 100}%)` : o ? `object-position: ${o}` : void 0;
+		let e = this.src?.trim(), n = e || this.resolvedSrc, r = this.srcset?.trim(), o = Bt(this.focalPoint), s = !e && !r ? this.activeSprite : void 0, c = s ? `inline-size: ${s.columns * 100}%; block-size: ${s.rows * 100}%; object-fit: fill; transform: translate(${-s.column / s.columns * 100}%, ${-s.row / s.rows * 100}%)` : o ? `object-position: ${o}` : void 0;
 		return a(`${this.attempt}:${n ?? ""}:${r ?? ""}`, t`<img
         part="image"
         alt=""
@@ -4693,8 +4693,8 @@ var tr = class l extends h {
         src=${i(n)}
         srcset=${i(r)}
         sizes=${i(r && this.sizes?.trim() || void 0)}
-        crossorigin=${i(an(this.crossOrigin))}
-        referrerpolicy=${rn(this.referrerPolicy)}
+        crossorigin=${i(on(this.crossOrigin))}
+        referrerpolicy=${an(this.referrerPolicy)}
         style=${i(c)}
         ?data-loaded=${this.phase === "loaded"}
         @load=${this.handleLoad}
@@ -4732,8 +4732,8 @@ var tr = class l extends h {
                   decoding="async"
                   loading=${this.lazy ? "lazy" : "eager"}
                   src=${i(e.src)}
-                  crossorigin=${i(an(this.crossOrigin))}
-                  referrerpolicy=${rn(this.referrerPolicy)}
+                  crossorigin=${i(on(this.crossOrigin))}
+                  referrerpolicy=${an(this.referrerPolicy)}
                   @error=${() => {
 				this.failedTiles = /* @__PURE__ */ new Set([...this.failedTiles, n]);
 			}}
@@ -4743,7 +4743,7 @@ var tr = class l extends h {
     </span>`;
 	}
 	renderMark() {
-		let e = G(this.kind);
+		let e = W(this.kind);
 		return this.anonymous || e === "person" ? r : t`<span part="mark" data-kind=${e} aria-hidden="true"
       ><slot name="mark"
         >${e === "bot" ? n`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 3h2v2h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4zM9 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM15 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"></path></svg>` : n`<svg viewBox="0 0 24 24" focusable="false"><path fill-rule="evenodd" d="M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"></path></svg>`}</slot
@@ -4751,7 +4751,7 @@ var tr = class l extends h {
     >`;
 	}
 	renderRoleMark() {
-		let e = this.renderMark() !== r, n = this.roleMark ? Q[this.roleMark] : void 0;
+		let e = this.renderMark() !== r, n = this.roleMark ? Z[this.roleMark] : void 0;
 		return e ? n ? t`<span
             part="mark"
             aria-hidden="true"
@@ -4773,7 +4773,7 @@ var tr = class l extends h {
     >`;
 	}
 	renderStatus() {
-		let e = this.status ? Fn[this.status] : void 0;
+		let e = this.status ? In[this.status] : void 0;
 		return e ? t`<span
           part="status"
           aria-hidden="true"
@@ -4802,11 +4802,11 @@ var tr = class l extends h {
 		if (!this.rowMode) return r;
 		let e = this.anonymous ? this.accessibleName : this.label?.trim() || "", n = this.anonymous ? "" : this.subtitle?.trim() || "";
 		return t`<span part="text" style=${i(this.writingMode ? `writing-mode: ${this.writingMode}` : void 0)}
-      >${e ? t`<span part="label" dir="auto" title=${e}>${this.pseudoLocale ? B(e) : e}</span>` : r}${n ? t`<span part="subtitle" dir="auto" title=${n}>${this.pseudoLocale ? B(n) : n}</span>` : r}</span
+      >${e ? t`<span part="label" dir="auto" title=${e}>${this.pseudoLocale ? z(e) : e}</span>` : r}${n ? t`<span part="subtitle" dir="auto" title=${n}>${this.pseudoLocale ? z(n) : n}</span>` : r}</span
     >`;
 	}
 	renderFace(e) {
-		let n = v(this.placeholder, yn, "skeleton");
+		let n = v(this.placeholder, bn, "skeleton");
 		return t`${this.tiles.length && !this.anonymous ? this.renderTeam() : r}${(this.phase === "loading" || this.phase === "loaded") && this.sourceKey() ? this.renderImage() : r}${e ? this.renderFallback(e) : r}${this.phase === "loading" && this.placeholderShown && n !== "none" && n !== "silhouette" ? t`<span
             part="placeholder"
             data-kind=${n}
@@ -4814,10 +4814,10 @@ var tr = class l extends h {
           ></span>` : r}${this.selectable && this.selected ? t`<span part="check" aria-hidden="true">✓</span>` : r}`;
 	}
 	render() {
-		let e = this.fallbackKind(), n = this.colorFromName && !this.anonymous ? Rt(this.name, un(this.colorScale, this.palette)) : void 0, a = this.rowMode, s = this.anonymous ? "" : this.alt?.trim(), c = e && n ? {
+		let e = this.fallbackKind(), n = this.colorFromName && !this.anonymous ? zt(this.name, dn(this.colorScale, this.palette)) : void 0, a = this.rowMode, s = this.anonymous ? "" : this.alt?.trim(), c = e && n ? {
 			"--war-avatar-fill": n.background,
 			"--war-avatar-text": n.foreground
-		} : {}, l = this.accessibleName || void 0, u = this.interaction, d = a && u === "static", f = !!this.activeSprite, p = this.ringKind, m = String(this.ringColor ?? "").trim(), h = p === "solid" && ne(m) ? m : void 0, g = this.padding ?? (this.fit === "contain" ? "sm" : void 0), _ = { "--war-avatar-ring-custom": h }, v = this.renderFace(e), y = this.tipText, ee = this.slottedTooltip || !!this.querySelector("[slot=\"tooltip\"]"), b = !!(this.tooltipText?.trim() || ee), te = !y && !ee ? r : b ? t`<span
+		} : {}, l = this.accessibleName || void 0, u = this.interaction, d = a && u === "static", f = !!this.activeSprite, p = this.ringKind, m = String(this.ringColor ?? "").trim(), h = p === "solid" && re(m) ? m : void 0, g = this.padding ?? (this.fit === "contain" ? "sm" : void 0), _ = { "--war-avatar-ring-custom": h }, v = this.renderFace(e), y = this.tipText, b = this.slottedTooltip || !!this.querySelector("[slot=\"tooltip\"]"), ee = !!(this.tooltipText?.trim() || b), te = !y && !b ? r : ee ? t`<span
             part="tooltip"
             id=${this.tipId}
             role="tooltip"
@@ -4829,14 +4829,14 @@ var tr = class l extends h {
               role="tooltip"
               aria-hidden="true"
               ><slot name="tooltip" @slotchange=${this.handleSlot}>${y}</slot></span
-            >` : r, x = this.textAlternative, S = this.decorative && u === "static", C = x !== "hidden" && !S, w = [
-			C ? this.descId : "",
-			b ? this.tipId : "",
+            >` : r, x = this.textAlternative, S = this.decorative && u === "static", ne = x !== "hidden" && !S, C = [
+			ne ? this.descId : "",
+			ee ? this.tipId : "",
 			u !== "static" && this.announceLevel === "verbose" ? this.keysId : ""
-		].filter(Boolean).join(" ") || void 0, T = this.focusableStatic, re = this.touchTargets && (u !== "static" || T), E = this.disabled ? "true" : void 0, D = this.disabled ? "-1" : void 0, O;
+		].filter(Boolean).join(" ") || void 0, w = this.focusableStatic, ie = this.touchTargets && (u !== "static" || w), T = this.disabled ? "true" : void 0, E = this.disabled ? "-1" : void 0, D;
 		if (u === "link") {
 			let e = this.target;
-			O = t`<a
+			D = t`<a
         part="base"
         style=${o(c)}
         ?data-sprite=${f}
@@ -4847,13 +4847,13 @@ var tr = class l extends h {
         target=${i(e || void 0)}
         rel=${i(e === "_blank" ? "noopener noreferrer" : void 0)}
         aria-label=${i(l)}
-        aria-describedby=${i(w)}
-        aria-disabled=${i(E)}
-        tabindex=${i(D)}
+        aria-describedby=${i(C)}
+        aria-disabled=${i(T)}
+        tabindex=${i(E)}
         @click=${this.handleClick}
         >${v}</a
       >`;
-		} else if (u === "button") O = t`<button
+		} else if (u === "button") D = t`<button
         part="base"
         type="button"
         style=${o(c)}
@@ -4862,16 +4862,16 @@ var tr = class l extends h {
         data-padding=${i(g)}
         aria-label=${i(l)}
         aria-pressed=${i(this.selectable ? this.selected ? "true" : "false" : void 0)}
-        aria-describedby=${i(w)}
-        aria-disabled=${i(E)}
-        tabindex=${i(D)}
+        aria-describedby=${i(C)}
+        aria-disabled=${i(T)}
+        tabindex=${i(E)}
         @click=${this.handleClick}
       >
         ${v}
       </button>`;
 		else {
-			let e = (this.hostRoleExternal || T) && !a, n = S || e && !l;
-			O = t`<span
+			let e = (this.hostRoleExternal || w) && !a, n = S || e && !l;
+			D = t`<span
         part="base"
         style=${o(c)}
         ?data-sprite=${f}
@@ -4879,16 +4879,16 @@ var tr = class l extends h {
         data-padding=${i(g)}
         role=${i(e && l && !S ? "img" : void 0)}
         aria-label=${i(e && !S ? l : void 0)}
-        aria-describedby=${i(e && l ? w : void 0)}
+        aria-describedby=${i(e && l ? C : void 0)}
         aria-hidden=${i(n && e ? "true" : void 0)}
-        tabindex=${i(T ? "0" : void 0)}
+        tabindex=${i(w ? "0" : void 0)}
         >${v}</span
       >`;
 		}
 		return t`<span
         class="frame"
         part="frame avatar"
-        ?data-touch-target=${re}
+        ?data-touch-target=${ie}
         data-elevation=${this.elevation}
         ?data-ring=${p !== void 0}
         style=${o(_)}
@@ -4902,9 +4902,9 @@ var tr = class l extends h {
                 data-ring=${p}
                 ?data-seen=${p === "gradient" && this.seen}
               ></span>` : r}
-        ${O}${this.copyValue ? t`<button part="copy" type="button" aria-label=${this.i18n.message("avatarCopyIdentity")} ?disabled=${this.disabled} @click=${this.handleCopyButtonClick}>⧉</button>` : r}${this.renderMark()}${this.renderRoleMark()}${this.renderStatus()}${this.renderBadge()}${this.renderOverlay()}${te}
+        ${D}${this.copyValue ? t`<button part="copy" type="button" aria-label=${this.i18n.message("avatarCopyIdentity")} ?disabled=${this.disabled} @click=${this.handleCopyButtonClick}>⧉</button>` : r}${this.renderMark()}${this.renderRoleMark()}${this.renderStatus()}${this.renderBadge()}${this.renderOverlay()}${te}
       </span>
-      ${this.renderText()}${C && (l || this.status || this.description) ? t`<span
+      ${this.renderText()}${ne && (l || this.status || this.description) ? t`<span
               id=${this.descId}
               part="description"
               class=${x === "sr-only" ? "sr-only" : ""}
@@ -4915,4 +4915,4 @@ var tr = class l extends h {
 	}
 };
 f("avatar", tr);
-export { k as $, M as A, Re as B, St as C, Ke as D, z as E, Ne as F, Be as G, ze as H, Ve as I, ke as J, je as K, He as L, Pe as M, I as N, Fe as O, Ge as P, we as Q, Ue as R, bt as S, _t as T, Me as U, We as V, F as W, j as X, Ae as Y, A as Z, zt as _, K as a, vt as b, on as c, hn as d, vn as f, V as g, Rt as h, sn as i, N as j, Ie as k, _n as l, X as m, $n as n, cn as o, gn as p, De as q, Qn as r, q as s, tr as t, un as u, xt as v, pt as w, B as x, yt as y, qe as z };
+export { O as $, j as A, ze as B, Ct as C, qe as D, R as E, Pe as F, Ve as G, Be as H, He as I, Ae as J, Me as K, Ue as L, Fe as M, F as N, Ie as O, Ke as P, Te as Q, We as R, xt as S, vt as T, Ne as U, Ge as V, P as W, A as X, je as Y, k as Z, Bt as _, G as a, yt as b, sn as c, gn as d, yn as f, B as g, zt as h, cn as i, M as j, Le as k, vn as l, Y as m, $n as n, ln as o, _n as p, Oe as q, Qn as r, K as s, tr as t, dn as u, St as v, mt as w, z as x, bt as y, Je as z };

@@ -1,17 +1,18 @@
 import { r as e } from "./warui-lit.mjs";
-// packages/components/dist/components/skeleton/features/unstyled.js
+// packages/components/dist/components/rating/features/unstyled.js
 var t = e`
-  :host([unstyled]) .block {
-    background: none;
-    box-shadow: none;
-    animation: none !important;
+  .base[data-unstyled] {
+    border-radius: 0;
   }
-  :host([unstyled]) .shimmer {
-    display: none;
+  .base[data-unstyled] .item,
+  .base[data-unstyled] .on,
+  .base[data-unstyled][data-hovering] .on,
+  .base[data-unstyled][data-invalid] .item,
+  .base[data-unstyled] .label {
+    color: inherit;
   }
-  :host([unstyled]) ::slotted([slot='placeholder']) {
-    background: none;
-    animation: none !important;
+  .base[data-unstyled][data-disabled] {
+    opacity: 1;
   }
 `;
 export { t as styles };

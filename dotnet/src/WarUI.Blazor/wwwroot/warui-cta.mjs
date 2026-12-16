@@ -1,6 +1,12 @@
 import { r as e } from "./warui-lit.mjs";
+import { t } from "./warui-attributes.mjs";
+import { i as n } from "./warui-features.mjs";
+import { t as r } from "./warui-emit-modifier-variant-warning.mjs";
+import { t as i } from "./warui-emit-dev-warning.mjs";
+import { t as a } from "./warui-get-button-base.mjs";
+import { t as o } from "./warui-is-hard-disabled.mjs";
 // packages/components/dist/components/button/features/cta.js
-var t = e`
+var s = e`
   @layer war.components {
     /* Call-to-action (CTA) modifier & subtle finite attention effect */
     [part='base'][data-cta] {
@@ -38,4 +44,25 @@ var t = e`
     }
   }
 `;
-export { t as styles };
+function c(e) {
+	let t = [...e.ownerDocument.querySelectorAll("war-button[cta]")].filter((e) => !e.hasAttribute("disabled"));
+	t.length > 1 && i(e, {
+		code: "multiple-cta",
+		prop: "cta",
+		value: String(t.length),
+		suggestion: "single primary cta",
+		message: "multiple active cta buttons detected on the same page; keep a single primary call-to-action."
+	});
+}
+function l(e) {
+	return n(e, "motion"), {
+		willUpdate(t) {
+			r(e, t, "cta", "link", "solid\" or \"gradient");
+		},
+		updated(n) {
+			let r = e.cta && e.resolvedVariant !== "link", i = a(e);
+			t(i, "data-cta", r), t(i, "data-attention", r && e.attention), r && e.isConnected && !o(e) && (n.has("cta") || n.has("variant") || n.has("disabled")) && c(e);
+		}
+	};
+}
+export { l as createController, c as emitMultipleCtaWarning, s as styles };

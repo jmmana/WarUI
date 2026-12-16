@@ -5,7 +5,7 @@ import { t as i } from "./warui-if-defined.mjs";
 import { n as a } from "./warui-unsafe-html.mjs";
 import { n as o, t as s } from "./warui-features2.mjs";
 import { t as c } from "./warui-style-map.mjs";
-import { r as l, t as u } from "./warui-features.mjs";
+import { i as l, t as u } from "./warui-features.mjs";
 import { t as d } from "./warui-registration.mjs";
 import { t as f } from "./warui-war-element.mjs";
 import { t as p } from "./warui-errors.mjs";

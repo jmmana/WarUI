@@ -1,12 +1,20 @@
-import { buttonNumberFormat } from './button-intl.js';
-import { css, html, nothing, type TemplateResult } from 'lit';
+
+import { css } from 'lit';
+
+export { parseButtonShortcut } from '../../functions/misc/parse-button-shortcut.js';
+export { getButtonInitials } from '../../functions/misc/get-button-initials.js';
+export { formatButtonBadge } from '../../functions/misc/format-button-badge.js';
+export { getButtonLiveRegion } from '../../functions/misc/get-button-live-region.js';
+export { renderButtonSvgSprite } from '../../functions/misc/render-button-svg-sprite.js';
+export { renderButtonAvatar } from '../../functions/misc/render-button-avatar.js';
+export { renderButtonKbd } from '../../functions/misc/render-button-kbd.js';
 
 export interface WarButtonShortcut {
   keys: string[];
   aria: string;
 }
 
-const MAC_KEYS: Readonly<Record<string, string>> = {
+export const MAC_KEYS: Readonly<Record<string, string>> = {
   mod: '⌘',
   meta: '⌘',
   ctrl: '⌃',
@@ -15,125 +23,12 @@ const MAC_KEYS: Readonly<Record<string, string>> = {
   shift: '⇧',
 };
 
-/** Parses `Mod+S` into visible keys and an `aria-keyshortcuts` value. */
-export function parseButtonShortcut(
-  shortcut: string,
-  mac: boolean,
-): WarButtonShortcut {
-  const parts = shortcut
-    .split('+')
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const keys: string[] = [];
-  const aria: string[] = [];
-  for (const part of parts) {
-    const lower = part.toLowerCase();
-    if (lower === 'mod') {
-      keys.push(mac ? '⌘' : 'Ctrl');
-      aria.push(mac ? 'Meta' : 'Control');
-      continue;
-    }
-    keys.push((mac && MAC_KEYS[lower]) || part);
-    aria.push(lower === 'ctrl' ? 'Control' : part);
-  }
-  return { keys, aria: aria.join('+') };
-}
-
-export function buttonInitials(name: string): string {
-  const words = name.trim().split(/\s+/u).filter(Boolean);
-  const picked =
-    words.length > 1 ? [words[0]!, words[words.length - 1]!] : words;
-  return picked
-    .map((word) => Array.from(word)[0] ?? '')
-    .join('')
-    .toUpperCase();
-}
-
 export interface WarButtonBadgeText {
   visible: string;
   exact: string;
 }
 
-export function formatButtonBadge(
-  count: number,
-  max: number | undefined,
-  compact: boolean,
-  locale: string | undefined,
-  numberingSystem?: string,
-): WarButtonBadgeText {
-  const format = (value: number, options?: Intl.NumberFormatOptions) =>
-    buttonNumberFormat(locale, {
-      ...options,
-      ...(numberingSystem ? { numberingSystem } : {}),
-    }).format(value);
-  const exact = format(count);
-  if (max !== undefined && Number.isFinite(max) && count > max)
-    return { visible: `${format(max)}+`, exact };
-  return {
-    visible: compact ? format(count, { notation: 'compact' }) : exact,
-    exact,
-  };
-}
-
-const regions = new WeakMap<Document, Map<string, HTMLElement>>();
-
-/** One shared live region per document and politeness. */
-export function buttonLiveRegion(
-  doc: Document,
-  politeness: 'polite' | 'assertive',
-): HTMLElement {
-  let byDoc = regions.get(doc);
-  if (!byDoc) regions.set(doc, (byDoc = new Map<string, HTMLElement>()));
-  let region = byDoc.get(politeness);
-  if (!region?.isConnected) {
-    region = doc.createElement('div');
-    region.dataset.warButtonLive = politeness;
-    region.setAttribute('aria-live', politeness);
-    region.setAttribute('role', politeness === 'polite' ? 'status' : 'alert');
-    region.style.cssText =
-      'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
-    doc.body.append(region);
-    byDoc.set(politeness, region);
-  }
-  return region;
-}
-
-export function renderButtonSvgSprite(href: string): TemplateResult {
-  return html`<svg part="icon" aria-hidden="true" focusable="false">
-    <use href=${href}></use>
-  </svg>`;
-}
-
-export function renderButtonAvatar(
-  src: string | undefined,
-  name: string,
-  failed: boolean,
-  onError: () => void,
-): TemplateResult {
-  const initials = buttonInitials(name);
-  return html`<span part="avatar" aria-hidden="true"
-    >${
-      src && !failed
-        ? html`<img src=${src} alt="" draggable="false" @error=${onError} />`
-        : initials ||
-          html`<svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
-            <path
-              d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8a8 8 0 0 1 16 0Z"
-            />
-          </svg>`
-    }</span
-  >`;
-}
-
-export function renderButtonKbd(
-  shortcut: WarButtonShortcut | undefined,
-): TemplateResult | typeof nothing {
-  return shortcut
-    ? html`<span part="shortcut" aria-hidden="true"
-        >${shortcut.keys.map((key) => html`<kbd>${key}</kbd>`)}</span
-      >`
-    : nothing;
-}
+export const regions = new WeakMap<Document, Map<string, HTMLElement>>();
 
 export const buttonContentStyles = css`
   .sr-only {

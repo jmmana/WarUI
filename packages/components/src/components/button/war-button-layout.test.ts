@@ -368,6 +368,8 @@ test('BUTT-A02-F15..F17: responsive breakpoint maps emit mobile-first SSR CSS an
   btn.contentAlign = { base: 'space-between', md: 'center' };
   btn.overflow = { base: 'ellipsis', md: 'visible' };
   await btn.updateComplete;
+  // A breakpoint map loads the responsive feature on demand.
+  await btn.updateComplete;
 
   const styleEl = btn.shadowRoot?.querySelector('style');
   expect(styleEl).not.toBeNull();

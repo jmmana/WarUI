@@ -1,57 +1,8 @@
-/** Merges user `rel` tokens with the safety tokens of external links. */
-export function buttonRel(
-  rel: string | undefined,
-  target: string | undefined,
-  href: string | undefined,
-  external: 'auto' | 'true' | 'false' | undefined,
-  baseUrl: string,
-): string | undefined {
-  const tokens = new Set(rel?.split(/\s+/u).filter(Boolean));
-  if (target === '_blank') tokens.add('noopener');
-  if (href && external && external !== 'false') {
-    let crossOrigin = external === 'true';
-    try {
-      const url = new URL(href, baseUrl);
-      crossOrigin ||=
-        /^https?:$/u.test(url.protocol) &&
-        url.origin !== new URL(baseUrl).origin;
-    } catch {
-      // An unparsable URL is left with the caller's tokens.
-    }
-    if (crossOrigin) tokens.add('noreferrer');
-  }
-  return tokens.size ? [...tokens].join(' ') : undefined;
-}
 
-export function isButtonRouteActive(
-  href: string | undefined,
-  current: string | undefined,
-  match: 'exact' | 'prefix',
-): boolean {
-  if (!href || current === undefined) return false;
-  if (current === href) return true;
-  return (
-    match === 'prefix' && current.startsWith(`${href.replace(/\/$/u, '')}/`)
-  );
-}
 
-/** Modified, non-primary, download and other-target clicks stay native. */
-export function shouldRouteButtonClick(
-  event: MouseEvent,
-  target: string | undefined,
-  download: string | undefined,
-): boolean {
-  return (
-    !event.defaultPrevented &&
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey &&
-    (!target || target === '_self') &&
-    download === undefined
-  );
-}
+export { resolveButtonRel } from '../../functions/misc/resolve-button-rel.js';
+export { isButtonRouteActive } from '../../functions/misc/is-button-route-active.js';
+export { isButtonRouteClick } from '../../functions/misc/is-button-route-click.js';
 
 interface WarButtonSharedProps {
   label?: string;

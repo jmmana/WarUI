@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
   BUILTIN_BUTTON_INTENTS,
   WarButton,
-  clearRegisteredIntents,
+  closeRegisteredIntents,
   deriveIntentPalette,
   evaluateGradientContrast,
   registerIntent,
@@ -12,7 +12,7 @@ import {
   type WarButtonDevWarning,
   type WarButtonVisualVariant,
 } from './exports.js';
-import { rgbToHex } from './button-colors.js';
+import { formatRgbHex } from './button-colors.js';
 import './full.js';
 
 function cssText(group: CSSResultGroup): string {
@@ -47,7 +47,7 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.classList.remove('dark');
   WarButton.development = false;
-  clearRegisteredIntents();
+  closeRegisteredIntents();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -231,8 +231,8 @@ test('BUTT-A01-F10: customColor and registerIntent derive deterministic palettes
   expect(p1).toEqual(p2);
   expect(p1?.contrastRatio).toBeGreaterThanOrEqual(4.5);
 
-  const pureBlack = rgbToHex(0, 0, 0);
-  const pureWhite = rgbToHex(255, 255, 255);
+  const pureBlack = formatRgbHex(0, 0, 0);
+  const pureWhite = formatRgbHex(255, 255, 255);
   const blackPalette = deriveIntentPalette(pureBlack);
   const whitePalette = deriveIntentPalette(pureWhite);
   expect(blackPalette?.contrastRatio).toBeGreaterThanOrEqual(4.5);
@@ -258,8 +258,8 @@ test('BUTT-A01-F10: customColor and registerIntent derive deterministic palettes
 test('BUTT-A01-F11: contrastMode auto, enforce, and off handle manual and semi-transparent colors', async () => {
   WarButton.development = true;
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const mint = rgbToHex(167, 243, 208);
-  const paleText = rgbToHex(241, 245, 249);
+  const mint = formatRgbHex(167, 243, 208);
+  const paleText = formatRgbHex(241, 245, 249);
 
   // Auto chooses dark text for pale mint
   const autoPalette = deriveIntentPalette(mint, { contrastMode: 'auto' });
@@ -283,7 +283,7 @@ test('BUTT-A01-F11: contrastMode auto, enforce, and off handle manual and semi-t
   });
   const fired = vi.fn();
   btn.addEventListener('war-button-contrast-warning', fired);
-  btn.labelColor = rgbToHex(226, 232, 240);
+  btn.labelColor = formatRgbHex(226, 232, 240);
   await btn.updateComplete;
   expect(fired).toHaveBeenCalled();
 

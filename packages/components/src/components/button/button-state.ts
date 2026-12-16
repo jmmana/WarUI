@@ -1,5 +1,8 @@
 import { css } from 'lit';
 
+export { resolveButtonState } from '../../functions/misc/resolve-button-state.js';
+export { isThenable } from '../../functions/misc/is-thenable.js';
+
 export interface WarButtonStateFlags {
   disabled: boolean;
   softDisabled: boolean;
@@ -32,23 +35,6 @@ export interface WarButtonStateSnapshot extends WarButtonStateFlags {
     | 'selected'
     | 'idle';
   spinnerVisible: boolean;
-}
-
-/** Precedence: disabled, soft-disabled, loading, cooldown, feedback, read-only, selected. */
-export function resolveButtonState(
-  flags: WarButtonStateFlags,
-): WarButtonStateSnapshot['state'] {
-  if (flags.disabled) return 'disabled';
-  if (flags.softDisabled) return 'soft-disabled';
-  if (flags.loading) return 'loading';
-  if (flags.cooldown) return 'cooldown';
-  if (flags.feedback) return flags.feedback;
-  if (flags.readOnly) return 'readonly';
-  return flags.selected ? 'selected' : 'idle';
-}
-
-export function isThenable(value: unknown): value is PromiseLike<unknown> {
-  return typeof (value as PromiseLike<unknown> | null)?.then === 'function';
 }
 
 export const buttonStateStyles = css`

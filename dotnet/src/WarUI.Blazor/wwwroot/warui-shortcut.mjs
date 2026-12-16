@@ -1,36 +1,54 @@
-import { a as e, i as t, n, t as r } from "./warui-icon-button-actions.mjs";
-// packages/components/dist/components/icon-button/features/shortcut.js
-var i = /* @__PURE__ */ new WeakMap(), a = (e) => {
-	let t = i.get(e);
-	return t || i.set(e, t = {}), t;
-};
-function o(e) {
-	let t = a(e);
-	t.release?.(), t.release = void 0, t.owners = void 0;
-}
-function s(n, i, s = !1) {
-	let c = a(n);
-	if (!s && i.shortcut === c.synced) return;
-	o(n), c.synced = i.shortcut;
-	let l = t(i.shortcut);
-	if (i.shortcut && !l) {
-		i.report({
-			shortcut: i.shortcut,
-			reason: "invalid"
-		});
-		return;
+import { r as e } from "./warui-lit.mjs";
+import { a as t, t as n } from "./warui-lit-html.mjs";
+import { t as r } from "./warui-attributes.mjs";
+import { t as i } from "./warui-button-content.mjs";
+import { t as a } from "./warui-get-button-base.mjs";
+// packages/components/dist/functions/misc/parse-button-shortcut.js
+function o(e, t) {
+	let n = e.split("+").map((e) => e.trim()).filter(Boolean), r = [], a = [];
+	for (let e of n) {
+		let n = e.toLowerCase();
+		n === "mod" ? (r.push(t ? "⌘" : "Ctrl"), a.push(t ? "Meta" : "Control")) : (r.push(t && i[n] || e), a.push(n === "ctrl" ? "Control" : e));
 	}
-	if (!l) return;
-	let u = r(i.ownerDocument, e(l), n);
-	c.owners = u.owners, c.release = u.release, u.owners.length > 1 && i.report({
-		shortcut: i.shortcut,
-		reason: "duplicate"
-	});
+	return {
+		keys: r,
+		aria: a.join("+")
+	};
 }
-function c(e, r, i) {
-	let o = t(r.shortcut);
-	if (!o || !n(i, o)) return;
-	let s = a(e).owners;
-	s && s[0] !== e || i.target?.closest?.("input,textarea,select,[contenteditable=\"\"],[contenteditable=\"true\"]") && !(o.ctrl || o.meta || o.alt) || r.blocked() || (i.preventDefault(), r.press());
+// packages/components/dist/functions/misc/render-button-kbd.js
+function s(e) {
+	return e ? t`<span part="shortcut" aria-hidden="true"
+        >${e.keys.map((e) => t`<kbd>${e}</kbd>`)}</span
+      >` : n;
 }
-export { c as handle, o as release, s as sync };
+// packages/components/dist/components/button/features/shortcut.js
+var c = e`
+  @layer war.components {
+    kbd {
+      font: inherit;
+      font-size: var(--war-font-size-xs);
+      padding-inline: 0.25em;
+      margin-inline-start: 0.125em;
+      border: 1px solid currentcolor;
+      border-radius: var(--war-radius-sm);
+      pointer-events: none;
+    }
+    @media (forced-colors: active) {
+      kbd {
+        border-color: CanvasText;
+      }
+    }
+  }
+`;
+function l(e) {
+	return e.shortcut ? o(e.shortcut, /Mac|iPhone|iPad/u.test(e.ownerDocument.defaultView?.navigator.platform ?? "")) : void 0;
+}
+function u(e) {
+	return s(l(e));
+}
+function d(e) {
+	return { updated() {
+		r(a(e), "aria-keyshortcuts", l(e)?.aria);
+	} };
+}
+export { d as createController, l as getShortcut, u as render, c as styles };
