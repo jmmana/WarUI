@@ -23,7 +23,21 @@ pnpm --filter docs dev   # live portal on localhost
 
 New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/good%20first%20issue).
 
+## Unbreakable rules (owner, 2026-12-16)
+
+> "NINGÚN COMPONENTE PUEDE TENER UNA FUNCIÓN INTERNA NI BÁSICA, ES UN COCO VACÍO Y SOLO CUANDO USA UNA FUNCIÓN LA BAJA, Y NO PUEDE PESAR MÁS QUE LOS COMPONENTES DE GOOGLE, COMO REGLA IGUAL O MENOS." (owner, 2026-12-16)
+
+1. **Empty-shell core.** A component's core contains no functions, not even basic ones. It only registers the element and renders its host and slot. Every function, including basic ones (disabled, loading, variants, sizes, icons, keyboard and so on), lives in its own module and is downloaded only when the page actually uses it.
+2. **Never heavier than Google.** A component's first load must weigh the same as or less than Google's equivalent Material Web component.
+   - Measurement: gzip -9 of an esbuild `--bundle --minify --format=esm` bundle, with CSS imports ignored, of what the page downloads when it uses the component with no functions enabled. Each function is also measured on its own.
+   - Where Google has no equivalent, the reference is the lightest of Shoelace and Fluent UI web components for the same control. Where none of them has it, the owner sets the reference explicitly.
+   - The targets are tracked in #3882.
+
+These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
+
 ## Component weight rules
+
+The unbreakable rules above override anything less strict in this section.
 Every component stays light: a small core, and each optional feature in its own file that loads only when used. These rules bind people and AIs alike, and CI enforces them.
 
 1. **Core vs feature.** The core holds what every use of the component needs. Anything optional (export, persistence, keyboard shortcuts, announcements, extra modes, testing hooks) lives in `<component>/features/<name>.ts` and is declared, never imported statically:
