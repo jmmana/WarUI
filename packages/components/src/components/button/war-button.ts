@@ -252,6 +252,10 @@ export class WarButton extends WarElement {
    * ancestor that matches the context below, or development mode. `button/full` loads all of them.
    */
   static override features = defineFeatures({});
+  /**
+   * @exception The core needs this one-line loader to download the lazy feature index; without it
+   * the index could not be reached. It is the only line the index adds to the core.
+   */
   static override featureIndex = () => import('./feature-index.js');
   static override featureTriggers = {
     events: [
