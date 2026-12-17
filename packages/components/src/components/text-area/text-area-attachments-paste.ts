@@ -53,11 +53,7 @@ export function handlePaste(
     host.value.slice(range.end);
   const caret = range.start + cleaned.text.length;
 
-  const notice = cleaned.changed
-    ? cleaned.truncated
-      ? getMessage(host, 'textAreaPasteTruncated')
-      : host.pasteRules.notice || getMessage(host, 'textAreaPasteCleaned')
-    : '';
+  const notice = getPasteNotice(cleaned, host);
 
   applyEditedValue(host, nextText, caret, caret, 'paste', {
     groupKind: 'discrete',
@@ -72,6 +68,18 @@ export function handlePaste(
     changed: cleaned.changed,
     truncated: cleaned.truncated,
   });
+}
+
+/** Picks the notice shown after a paste was cleaned or truncated. */
+function getPasteNotice(
+  cleaned: { text: string; changed: boolean; truncated: boolean },
+  host: WarTextAreaHost,
+): string {
+  return cleaned.changed
+    ? cleaned.truncated
+      ? getMessage(host, 'textAreaPasteTruncated')
+      : host.pasteRules?.notice || getMessage(host, 'textAreaPasteCleaned')
+    : '';
 }
 
 /** Process pasted images for the text area. */

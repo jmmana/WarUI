@@ -106,18 +106,23 @@ export function computeNoteParts(
     : rawTitle;
   const title = formatText(cleanTitle || effectiveFallback, maxTitleLength);
 
-  const restLines = rawLines
-    .slice(firstIdx + 1)
-    .map((line) =>
-      stripMarkdown ? resolveInlineMarkdownForNote(line.trim()) : line.trim(),
-    )
-    .filter(Boolean);
-
-  const summary = formatText(restLines.join(' '), maxSummaryLength);
+  const summary = getNoteSummary(rawLines, firstIdx, stripMarkdown, maxSummaryLength);
 
   return {
     title,
     summary,
     body: text,
   };
+}
+
+/** Builds the note summary from the lines after the title. */
+function getNoteSummary(rawLines: string[], firstIdx: number, stripMarkdown: boolean, maxSummaryLength: number) {
+  const restLines = rawLines
+    .slice(firstIdx + 1)
+    .map((line) => stripMarkdown ? resolveInlineMarkdownForNote(line.trim()) : line.trim()
+    )
+    .filter(Boolean);
+
+  const summary = formatText(restLines.join(' '), maxSummaryLength);
+  return summary;
 }

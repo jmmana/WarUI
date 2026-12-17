@@ -117,14 +117,25 @@ export function applyTextAreaTokens(
   }
 
   if (!doc) return () => {};
+  return mountTokenStyleElement(doc, root, cssText, options.nonce);
+}
+
+/** Mounts the token CSS in a style element and returns the function that removes it. */
+function mountTokenStyleElement(
+  doc: Document,
+  root: Document | ShadowRoot,
+  cssText: string,
+  nonce: string | undefined,
+): () => void {
   const style = doc.createElement('style');
   style.setAttribute('data-war-text-area-tokens', '');
-  if (options.nonce) {
-    style.nonce = options.nonce;
-    style.setAttribute('nonce', options.nonce);
+  if (nonce) {
+    style.nonce = nonce;
+    style.setAttribute('nonce', nonce);
   }
   style.textContent = cssText;
-  const mountTarget = isDoc ? (root as Document).head : (root as ShadowRoot);
+  const mountTarget =
+    root.nodeType === 9 ? (root as Document).head : (root as ShadowRoot);
   mountTarget.append(style);
   return () => {
     style.remove();

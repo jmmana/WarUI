@@ -67,18 +67,7 @@ export function createTextAreaApiResponseAdapter<TResponse extends object>(
             : typeof raw === 'number' || typeof raw === 'boolean'
               ? String(raw)
               : '';
-      if (labelSegments?.length) {
-        const v = getNestedPath(response, labelSegments);
-        if (typeof v === 'string') model.label = v;
-      }
-      if (errorSegments?.length) {
-        const v = getNestedPath(response, errorSegments);
-        if (typeof v === 'string') model.error = v;
-      }
-      if (hintSegments?.length) {
-        const v = getNestedPath(response, hintSegments);
-        if (typeof v === 'string') model.hint = v;
-      }
+      applyResponseTexts<TResponse>(labelSegments, response, model, errorSegments, hintSegments);
       return model;
     },
     fromModel(model, previous) {
@@ -98,6 +87,22 @@ export function createTextAreaApiResponseAdapter<TResponse extends object>(
       return next;
     },
   };
+}
+
+/** Copies the label, error and hint found in a response onto the binding model. */
+function applyResponseTexts<TResponse extends object>(labelSegments: string[] | undefined, response: TResponse, model: WarTextAreaBinding<TResponse>, errorSegments: string[] | undefined, hintSegments: string[] | undefined) {
+  if (labelSegments?.length) {
+    const v = getNestedPath(response, labelSegments);
+    if (typeof v === 'string') model.label = v;
+  }
+  if (errorSegments?.length) {
+    const v = getNestedPath(response, errorSegments);
+    if (typeof v === 'string') model.error = v;
+  }
+  if (hintSegments?.length) {
+    const v = getNestedPath(response, hintSegments);
+    if (typeof v === 'string') model.hint = v;
+  }
 }
 
 /** Creates a custom two-way adapter from `read` and `write` functions. */

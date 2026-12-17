@@ -197,15 +197,7 @@ export function handleSend(
       host.signature,
     );
     if (!bodyOnly) {
-      const msg = getMessage(host, 'textAreaEmailEmptyGuard');
-      host.emailGuardError = msg;
-      host.reported = true;
-      host.announce(msg);
-      host.emit<WarTextAreaSendBlockedDetail>('text-area-send-blocked', {
-        reason: 'empty-body',
-        message: msg,
-      });
-      focusTextarea(host, undefined, false);
+      handleEmailGuardFailure(host);
       return false;
     }
     host.emailGuardError = '';
@@ -236,4 +228,17 @@ export function handleSend(
     }
   }
   return true;
+}
+
+/** Reports an empty email body that blocked sending and refocuses the field. */
+function handleEmailGuardFailure(host: WarTextAreaHost) {
+  const msg = getMessage(host, 'textAreaEmailEmptyGuard');
+  host.emailGuardError = msg;
+  host.reported = true;
+  host.announce(msg);
+  host.emit<WarTextAreaSendBlockedDetail>('text-area-send-blocked', {
+    reason: 'empty-body',
+    message: msg,
+  });
+  focusTextarea(host, undefined, false);
 }

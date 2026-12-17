@@ -72,6 +72,17 @@ export function isSafePreviewUrl(
   }
 }
 
+/** Resolves every child of a node into the target parent. */
+function resolveChildNodesInto(
+  source: Node,
+  targetParent: Node,
+  doc: Document,
+): void {
+  for (const child of Array.from(source.childNodes)) {
+    resolveNodeInto(child, targetParent, doc);
+  }
+}
+
 function resolveNodeInto(
   source: Node,
   targetParent: Node,
@@ -82,9 +93,7 @@ function resolveNodeInto(
     return;
   }
   if (source.nodeType !== 1 /* ELEMENT_NODE */) {
-    for (const child of Array.from(source.childNodes)) {
-      resolveNodeInto(child, targetParent, doc);
-    }
+    resolveChildNodesInto(source, targetParent, doc);
     return;
   }
 
@@ -95,9 +104,7 @@ function resolveNodeInto(
   }
 
   if (!ALLOWED_PREVIEW_TAGS.has(tag)) {
-    for (const child of Array.from(el.childNodes)) {
-      resolveNodeInto(child, targetParent, doc);
-    }
+    resolveChildNodesInto(el, targetParent, doc);
     return;
   }
 
@@ -123,9 +130,7 @@ function resolveNodeInto(
     }
   }
 
-  for (const child of Array.from(el.childNodes)) {
-    resolveNodeInto(child, clean, doc);
-  }
+  resolveChildNodesInto(el, clean, doc);
   targetParent.appendChild(clean);
 }
 

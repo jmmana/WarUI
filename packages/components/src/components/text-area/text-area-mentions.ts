@@ -130,11 +130,7 @@ export function handleSelectMentionItem(
     data: item.data,
   };
 
-  host.activeMention = undefined;
-  host.mentionResults = [];
-  host.isMentionOpen = false;
-  host.lastMentionQueryKey = '';
-  host.mentionTokens = [...host.mentionTokens, token];
+  applyMentionToken(host, token);
 
   applyEditedValue(host, nextValue, caret, caret, 'mention', {
     groupKind: 'discrete',
@@ -152,6 +148,15 @@ export function handleSelectMentionItem(
     getMessage(host, 'textAreaMentionInserted', { label: item.label }),
   );
   focusTextarea(host, undefined, false);
+}
+
+/** Closes the mention menu and records the inserted mention token. */
+function applyMentionToken(host: WarTextAreaHost, token: WarTextAreaMentionToken) {
+  host.activeMention = undefined;
+  host.mentionResults = [];
+  host.isMentionOpen = false;
+  host.lastMentionQueryKey = '';
+  host.mentionTokens = [...host.mentionTokens, token];
 }
 
 /** Emit mentions if changed for the text area. */

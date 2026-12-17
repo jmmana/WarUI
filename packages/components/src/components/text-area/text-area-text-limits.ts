@@ -25,13 +25,7 @@ export function applyLineLimitsOnText(
     return { text, linesTruncated: false, lineLengthTruncated: false };
   }
 
-  const tokens = text.split(/(\r\n|\r|\n)/);
-  const lines: string[] = [];
-  const separators: string[] = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    if (i % 2 === 0) lines.push(tokens[i] ?? '');
-    else separators.push(tokens[i] ?? '');
-  }
+  const { lines, separators }: { lines: string[]; separators: string[]; } = getSplitLines(text);
 
   let isLinesTruncated = false;
   let isLineLengthTruncated = false;
@@ -57,17 +51,35 @@ export function applyLineLimitsOnText(
     }
   }
 
-  let rebuilt = '';
-  for (let i = 0; i < lines.length; i += 1) {
-    rebuilt += lines[i]!;
-    if (i < separators.length) rebuilt += separators[i]!;
-  }
+  let rebuilt = getRebuiltText(lines, separators);
 
   return {
     text: rebuilt,
     linesTruncated: isLinesTruncated,
     lineLengthTruncated: isLineLengthTruncated,
   };
+}
+
+/** Splits text into its lines and their separators. */
+function getSplitLines(text: string) {
+  const tokens = text.split(/(\r\n|\r|\n)/);
+  const lines: string[] = [];
+  const separators: string[] = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (i % 2 === 0) lines.push(tokens[i] ?? '');
+    else separators.push(tokens[i] ?? '');
+  }
+  return { lines, separators };
+}
+
+/** Joins lines and separators back into one text. */
+function getRebuiltText(lines: string[], separators: string[]) {
+  let rebuilt = '';
+  for (let i = 0; i < lines.length; i += 1) {
+    rebuilt += lines[i]!;
+    if (i < separators.length) rebuilt += separators[i]!;
+  }
+  return rebuilt;
 }
 
 /** Checks line count and line length limits without mutating text. */
@@ -169,10 +181,7 @@ export function getBlocklistMatches(
   const { folded, starts, ends } = createFoldedMap(text, locale);
   if (!folded) return [];
 
-  const entries = blocklist
-    .map((term) => ({ term, foldedTerm: getFoldText(term) }))
-    .filter((entry) => entry.foldedTerm.length > 0)
-    .sort((a, b) => b.foldedTerm.length - a.foldedTerm.length);
+  const entries = getFoldedBlocklistEntries(blocklist);
 
   const candidates: BlocklistMatch[] = [];
 
@@ -211,6 +220,14 @@ export function getBlocklistMatches(
     merged.push(item);
   }
   return merged;
+}
+
+/** Folds the blocklist terms and orders them longest first. */
+function getFoldedBlocklistEntries(blocklist: readonly string[]) {
+  return blocklist
+    .map((term) => ({ term, foldedTerm: getFoldText(term) }))
+    .filter((entry) => entry.foldedTerm.length > 0)
+    .sort((a, b) => b.foldedTerm.length - a.foldedTerm.length);
 }
 
 /** Removes matched blocklist spans from `text` cleanly. */

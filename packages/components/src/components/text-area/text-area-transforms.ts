@@ -48,21 +48,25 @@ export async function handleRunTransform(
     return true;
   } catch (err) {
     if (reqId !== host.transformRequestId) return false;
-    const msg =
-      err instanceof Error && err.message
-        ? err.message
-        : getMessage(host, 'textAreaTransformError');
-    host.isTransformLoading = false;
-    host.transformError = msg;
-    host.announce(msg);
-    host.emit<WarTextAreaTransformDetail>('text-area-transform', {
-      action: options?.action,
-      originalText: host.value,
-      applied: false,
-      error: msg,
-    });
+    applyTransformError(err, host, options);
     return false;
   }
+}
+
+/** Stores and announces a failed transform. */
+function applyTransformError(err: unknown, host: WarTextAreaHost, options: { action?: string; targetLanguage?: string; } | undefined) {
+  const msg = err instanceof Error && err.message
+    ? err.message
+    : getMessage(host, 'textAreaTransformError');
+  host.isTransformLoading = false;
+  host.transformError = msg;
+  host.announce(msg);
+  host.emit<WarTextAreaTransformDetail>('text-area-transform', {
+    action: options?.action,
+    originalText: host.value,
+    applied: false,
+    error: msg,
+  });
 }
 
 /** Applies the active transform preview text and supports undo via `undo()`. */

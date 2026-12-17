@@ -62,30 +62,7 @@ export function handleAnnounceValidationChanges(
     nextLimitState !== host.lastLimitState &&
     snapshot.activeLimit !== undefined
   ) {
-    host.lastLimitState = nextLimitState;
-    if (nextLimitState === 'over' && host.softLimit !== undefined) {
-      host.announce(
-        getMessage(host, 'textAreaSoftLimitExceeded', {
-          over: snapshot.charCount - host.softLimit,
-          count: snapshot.charCount,
-          max: host.softLimit,
-        }),
-      );
-    } else if (nextLimitState === 'at') {
-      host.announce(
-        getMessage(host, 'textAreaLimitReached', { max: snapshot.activeLimit }),
-      );
-    } else if (
-      nextLimitState === 'near' &&
-      snapshot.remainingToLimit !== undefined
-    ) {
-      host.announce(
-        getMessage(host, 'textAreaLimitNear', {
-          remaining: Math.max(0, snapshot.remainingToLimit),
-          max: snapshot.activeLimit,
-        }),
-      );
-    }
+    announceLimitState(host, nextLimitState, snapshot, snapshot.activeLimit);
   }
 
   const currentError = snapshot.visibleErrors[0] ?? '';
@@ -102,6 +79,37 @@ export function handleAnnounceValidationChanges(
     if (!currentError) host.announce(currentWarning);
   } else if (!currentWarning) {
     host.lastAnnouncedWarning = '';
+  }
+}
+
+/** Announces the new limit state to assistive technology. */
+function announceLimitState(
+  host: WarTextAreaHost,
+  nextLimitState: 'ok' | 'near' | 'at' | 'over',
+  snapshot: ValidationSnapshot,
+  activeLimit: number,
+): void {
+  host.lastLimitState = nextLimitState;
+  if (nextLimitState === 'over' && host.softLimit !== undefined) {
+    host.announce(
+      getMessage(host, 'textAreaSoftLimitExceeded', {
+        over: snapshot.charCount - host.softLimit,
+        count: snapshot.charCount,
+        max: host.softLimit,
+      })
+    );
+  } else if (nextLimitState === 'at') {
+    host.announce(
+      getMessage(host, 'textAreaLimitReached', { max: activeLimit })
+    );
+  } else if (nextLimitState === 'near' &&
+    snapshot.remainingToLimit !== undefined) {
+    host.announce(
+      getMessage(host, 'textAreaLimitNear', {
+        remaining: Math.max(0, snapshot.remainingToLimit),
+        max: activeLimit,
+      })
+    );
   }
 }
 

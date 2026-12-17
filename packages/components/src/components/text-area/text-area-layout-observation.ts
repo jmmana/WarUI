@@ -40,7 +40,23 @@ export function applyResizeObservation(host: WarTextAreaHost): void {
   const mode = normalizeResizeMode(host.resizeMode);
   if (mode === 'none') return;
 
-  const handleMeasurement = (entry?: ResizeObserverEntry): void => {
+  const handleMeasurement = createMeasurementHandler(host, mode);
+
+  if (host.sharedObservers) {
+    host.unobserveSharedResize = observeSharedResize(host, handleMeasurement);
+    return;
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    host.resizeObserver = new ResizeObserver((entries) => {
+      handleMeasurement(entries[0]);
+    });
+    host.resizeObserver.observe(host);
+  }
+}
+
+/** Creates the callback that measures the host and reports container resizes. */
+function createMeasurementHandler(host: WarTextAreaHost, mode: string) {
+  return (entry?: ResizeObserverEntry): void => {
     if (!host.isConnected) return;
     const rect = entry?.contentRect;
     const width = rect
@@ -56,8 +72,7 @@ export function applyResizeObservation(host: WarTextAreaHost): void {
     if (hidden) return;
 
     const { minWidthPx } = parseMinSizeConstraint(host.minSize);
-    const nextTier =
-      mode === 'compact' ? 'compact' : resolveContainerTier(width, minWidthPx);
+    const nextTier = mode === 'compact' ? 'compact' : resolveContainerTier(width, minWidthPx);
     const sizeKey = `${width}x${height}:${nextTier}`;
     if (sizeKey === host.lastReportedSizeKey) return;
     host.lastReportedSizeKey = sizeKey;
@@ -73,17 +88,6 @@ export function applyResizeObservation(host: WarTextAreaHost): void {
     });
     applyBatchedLayoutSync(host, ['autogrow', 'scroll', 'gutter']);
   };
-
-  if (host.sharedObservers) {
-    host.unobserveSharedResize = observeSharedResize(host, handleMeasurement);
-    return;
-  }
-  if (typeof ResizeObserver !== 'undefined') {
-    host.resizeObserver = new ResizeObserver((entries) => {
-      handleMeasurement(entries[0]);
-    });
-    host.resizeObserver.observe(host);
-  }
 }
 
 /** Schedule batched layout sync for the text area. */

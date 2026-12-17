@@ -17,29 +17,9 @@ function getAppendInlineMarkdown(
       );
     }
     if (match[1] !== undefined && match[2] !== undefined) {
-      const alt = match[1];
-      const src = match[2];
-      if (isSafePreviewUrl(src, true)) {
-        const img = doc.createElement('img');
-        img.setAttribute('src', src);
-        img.setAttribute('alt', alt);
-        parent.appendChild(img);
-      } else {
-        parent.appendChild(doc.createTextNode(alt ? `[${alt}]` : ''));
-      }
+      appendInlineImage(match[1], match[2], doc, parent);
     } else if (match[3] !== undefined && match[4] !== undefined) {
-      const label = match[3];
-      const href = match[4];
-      if (isSafePreviewUrl(href, false)) {
-        const anchor = doc.createElement('a');
-        anchor.setAttribute('href', href);
-        anchor.setAttribute('target', '_blank');
-        anchor.setAttribute('rel', 'noopener noreferrer');
-        anchor.textContent = label;
-        parent.appendChild(anchor);
-      } else {
-        parent.appendChild(doc.createTextNode(label));
-      }
+      appendInlineLink(match[3], match[4], doc, parent);
     } else if (match[5] !== undefined) {
       const code = doc.createElement('code');
       code.textContent = match[5];
@@ -57,6 +37,42 @@ function getAppendInlineMarkdown(
   }
   if (lastIndex < text.length) {
     parent.appendChild(doc.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+/** Appends a safe image, or its alt text when the address is unsafe. */
+function appendInlineImage(
+  alt: string,
+  src: string,
+  doc: Document,
+  parent: Node,
+): void {
+  if (isSafePreviewUrl(src, true)) {
+    const img = doc.createElement('img');
+    img.setAttribute('src', src);
+    img.setAttribute('alt', alt);
+    parent.appendChild(img);
+  } else {
+    parent.appendChild(doc.createTextNode(alt ? `[${alt}]` : ''));
+  }
+}
+
+/** Appends a safe link, or its label when the address is unsafe. */
+function appendInlineLink(
+  label: string,
+  href: string,
+  doc: Document,
+  parent: Node,
+): void {
+  if (isSafePreviewUrl(href, false)) {
+    const anchor = doc.createElement('a');
+    anchor.setAttribute('href', href);
+    anchor.setAttribute('target', '_blank');
+    anchor.setAttribute('rel', 'noopener noreferrer');
+    anchor.textContent = label;
+    parent.appendChild(anchor);
+  } else {
+    parent.appendChild(doc.createTextNode(label));
   }
 }
 

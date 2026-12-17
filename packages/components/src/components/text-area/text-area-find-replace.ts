@@ -132,17 +132,7 @@ export function handleReplaceAll(
   const targetReplacement = replacement ?? host.findReplaceText;
   if (query !== undefined) host.findQuery = query;
   if (replacement !== undefined) host.findReplaceText = replacement;
-  if (options) {
-    if (options.caseSensitive !== undefined) {
-      host.findCaseSensitive = options.caseSensitive;
-    }
-    if (options.wholeWord !== undefined) {
-      host.findWholeWord = options.wholeWord;
-    }
-    if (options.regex !== undefined) {
-      host.isFindRegex = options.regex;
-    }
-  }
+  applyFindOptions(options, host);
   if (!targetQuery) return 0;
 
   const result = replaceAllTextMatches(
@@ -174,6 +164,21 @@ export function handleReplaceAll(
   );
   updateFindMatches(host, false);
   return result.count;
+}
+
+/** Copies the supplied find options onto the host. */
+function applyFindOptions(options: WarTextAreaFindOptions | undefined, host: WarTextAreaHost) {
+  if (options) {
+    if (options.caseSensitive !== undefined) {
+      host.findCaseSensitive = options.caseSensitive;
+    }
+    if (options.wholeWord !== undefined) {
+      host.findWholeWord = options.wholeWord;
+    }
+    if (options.regex !== undefined) {
+      host.isFindRegex = options.regex;
+    }
+  }
 }
 
 /** Refresh find matches for the text area. */

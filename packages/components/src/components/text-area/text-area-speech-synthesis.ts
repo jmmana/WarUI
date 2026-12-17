@@ -24,27 +24,7 @@ export function handleSpeak(host: WarTextAreaHost, text?: string): boolean {
     synth.cancel();
     const utterance = new UtteranceCtor(target);
     utterance.lang = getLocale(host);
-    utterance.onstart = () => {
-      host.speakingState = 'speaking';
-      host.speechStatusMessage = getMessage(host, 'textAreaSpeakSpeaking');
-      host.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-        state: 'speaking',
-      });
-    };
-    utterance.onend = () => {
-      host.speakingState = 'idle';
-      if (host.dictationState === 'idle') host.speechStatusMessage = '';
-      host.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-        state: 'idle',
-      });
-    };
-    utterance.onerror = () => {
-      host.speakingState = 'error';
-      host.speechStatusMessage = getMessage(host, 'textAreaSpeakError');
-      host.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-        state: 'error',
-      });
-    };
+    applyUtteranceHandlers(utterance, host);
     host.speakingState = 'speaking';
     host.speechStatusMessage = getMessage(host, 'textAreaSpeakSpeaking');
     synth.speak(utterance);
@@ -57,6 +37,31 @@ export function handleSpeak(host: WarTextAreaHost, text?: string): boolean {
     host.speechStatusMessage = getMessage(host, 'textAreaSpeakError');
     return false;
   }
+}
+
+/** Wires the speaking state handlers onto an utterance. */
+function applyUtteranceHandlers(utterance: { lang: string; onstart: (() => void) | null; onend: (() => void) | null; onerror: (() => void) | null; }, host: WarTextAreaHost) {
+  utterance.onstart = () => {
+    host.speakingState = 'speaking';
+    host.speechStatusMessage = getMessage(host, 'textAreaSpeakSpeaking');
+    host.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+      state: 'speaking',
+    });
+  };
+  utterance.onend = () => {
+    host.speakingState = 'idle';
+    if (host.dictationState === 'idle') host.speechStatusMessage = '';
+    host.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+      state: 'idle',
+    });
+  };
+  utterance.onerror = () => {
+    host.speakingState = 'error';
+    host.speechStatusMessage = getMessage(host, 'textAreaSpeakError');
+    host.emit<WarTextAreaSpeakDetail>('text-area-speak', {
+      state: 'error',
+    });
+  };
 }
 
 /** Stops active speech synthesis playback. */

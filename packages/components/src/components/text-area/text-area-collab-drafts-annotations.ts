@@ -143,26 +143,7 @@ export function getReconciledAnnotations(
       rawStart,
       getClampedSelectionIndex(ann.end, prevText.length),
     );
-    let nextStart = rawStart;
-    let nextEnd = rawEnd;
-
-    if (rawEnd <= editStart) {
-      // Strictly before edit.
-    } else if (rawStart >= oldEnd) {
-      // Strictly after edit.
-      nextStart = rawStart + delta;
-      nextEnd = rawEnd + delta;
-    } else {
-      // Overlaps edit region.
-      if (rawStart > editStart) {
-        nextStart = Math.min(newEnd, rawStart);
-      }
-      if (rawEnd < oldEnd) {
-        nextEnd = Math.max(nextStart, newEnd);
-      } else {
-        nextEnd = Math.max(nextStart, rawEnd + delta);
-      }
-    }
+    let { nextStart, nextEnd } = getShiftedAnnotationRange(rawStart, rawEnd, editStart, oldEnd, delta, newEnd);
 
     nextStart = getClampedSelectionIndex(nextStart, nextText.length);
     nextEnd = Math.max(
@@ -179,6 +160,31 @@ export function getReconciledAnnotations(
           : (ann.quote ?? ''),
     };
   });
+}
+
+/** Moves an annotation range to follow a text edit. */
+function getShiftedAnnotationRange(rawStart: number, rawEnd: number, editStart: number, oldEnd: number, delta: number, newEnd: number) {
+  let nextStart = rawStart;
+  let nextEnd = rawEnd;
+
+  if (rawEnd <= editStart) {
+    // Strictly before edit.
+  } else if (rawStart >= oldEnd) {
+    // Strictly after edit.
+    nextStart = rawStart + delta;
+    nextEnd = rawEnd + delta;
+  } else {
+    // Overlaps edit region.
+    if (rawStart > editStart) {
+      nextStart = Math.min(newEnd, rawStart);
+    }
+    if (rawEnd < oldEnd) {
+      nextEnd = Math.max(nextStart, newEnd);
+    } else {
+      nextEnd = Math.max(nextStart, rawEnd + delta);
+    }
+  }
+  return { nextStart, nextEnd };
 }
 
 /** Splits `text` into non-overlapping backdrop segments tagged with active annotation IDs. */

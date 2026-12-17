@@ -165,15 +165,7 @@ export function applySelectedLines(
       totalDelta += unit.length;
       return `${unit}${line}`;
     }
-    let removed = 0;
-    if (line.startsWith(unit)) {
-      removed = unit.length;
-    } else if (line.startsWith('\t')) {
-      removed = 1;
-    } else {
-      const spaces = line.match(/^ {1,2}/)?.[0].length ?? 0;
-      removed = spaces;
-    }
+    let removed = getOutdentRemoval(line, unit);
     if (idx === 0) firstDelta = -removed;
     totalDelta -= removed;
     return line.slice(removed);
@@ -188,6 +180,20 @@ export function applySelectedLines(
     selectionStart: nextStart,
     selectionEnd: nextEnd,
   };
+}
+
+/** Counts the characters removed from a line start when outdenting. */
+function getOutdentRemoval(line: string, unit: string) {
+  let removed = 0;
+  if (line.startsWith(unit)) {
+    removed = unit.length;
+  } else if (line.startsWith('\t')) {
+    removed = 1;
+  } else {
+    const spaces = line.match(/^ {1,2}/)?.[0].length ?? 0;
+    removed = spaces;
+  }
+  return removed;
 }
 
 /** Cleans pasted text according to `WarTextAreaPasteRules`. */

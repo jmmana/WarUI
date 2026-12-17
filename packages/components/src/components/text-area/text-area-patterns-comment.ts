@@ -145,6 +145,18 @@ export function syncPatternChangeNotifications( host: WarTextAreaHost, changed: 
   }
 }
 
+/** Switches between the write and preview tabs with the arrow keys. */
+function handleCommentTabKeyDown(host: WarTextAreaHost, e: KeyboardEvent): void {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const next = host.togglePreview();
+  void host.updateComplete.then(() => {
+    const id =
+      next === 'write' ? host.commentWriteTabId : host.commentPreviewTabId;
+    host.shadowRoot?.getElementById(id)?.focus();
+  });
+}
+
 /** Render comment tabs for the text area. */
 export function renderCommentTabs(
   host: WarTextAreaHost,
@@ -156,19 +168,7 @@ export function renderCommentTabs(
     class="pattern-tabs"
     role="tablist"
     aria-label=${getMessage(host, 'textAreaPreviewRegion')}
-    @keydown=${(e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        const next = host.togglePreview();
-        void host.updateComplete.then(() => {
-          const id =
-            next === 'write'
-              ? host.commentWriteTabId
-              : host.commentPreviewTabId;
-          host.shadowRoot?.getElementById(id)?.focus();
-        });
-      }
-    }}
+    @keydown=${(e: KeyboardEvent) => handleCommentTabKeyDown(host, e)}
   >
     <div class="tab-strip">
       <button
