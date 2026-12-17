@@ -65,7 +65,32 @@ export abstract class SelectDisplay extends SelectDisplayRows {
     const closed = this.isCollapsed(group);
     const toggle = () => this.toggleGroup(group, closed);
     const keep = (event: Event) => event.preventDefault();
-    const label = selectable
+    const label = this.renderGroupLabel(selectable, state, group, context, id, keep, title, collapsible, closed, toggle);
+    return html`<div role="group" aria-labelledby=${id}>
+      ${
+        selectable && collapsible
+          ? html`<div class="group-head">
+              <button
+                part="group-toggle"
+                type="button"
+                aria-label=${group}
+                aria-expanded=${closed ? 'false' : 'true'}
+                @mousedown=${keep}
+                @click=${toggle}
+              >
+                <span class="chevron" aria-hidden="true">▾</span></button
+              >${label}
+            </div>`
+          : label
+      }
+      ${closed ? nothing : rows}
+    </div>`;
+  }
+
+
+  /** Renders the group heading as a checkbox, a collapse button or plain text. */
+  private renderGroupLabel(selectable: boolean, state: string, group: string, context: WarSelectGroupContext, id: string, keep: (event: Event) => void, title: unknown, collapsible: boolean, closed: boolean, toggle: () => void) {
+    return selectable
       ? html`<button
           part="group-label"
           class=${this.groupClass}
@@ -73,11 +98,9 @@ export abstract class SelectDisplay extends SelectDisplayRows {
           role="checkbox"
           aria-checked=${state}
           aria-label=${group}
-          aria-description=${
-            this.groupCountMode === 'none'
-              ? nothing
-              : `${context.selected}/${context.options.length}`
-          }
+          aria-description=${this.groupCountMode === 'none'
+          ? nothing
+          : `${context.selected}/${context.options.length}`}
           id=${id}
           data-state=${state}
           @mousedown=${keep}
@@ -101,28 +124,8 @@ export abstract class SelectDisplay extends SelectDisplayRows {
             >${title}${this.groupCount(context)}
           </button>`
         : // prettier-ignore
-          html`<div part="group-label" class=${this.groupClass} role="presentation" id=${id}>${title}${this.groupCount(context)}</div>`;
-    return html`<div role="group" aria-labelledby=${id}>
-      ${
-        selectable && collapsible
-          ? html`<div class="group-head">
-              <button
-                part="group-toggle"
-                type="button"
-                aria-label=${group}
-                aria-expanded=${closed ? 'false' : 'true'}
-                @mousedown=${keep}
-                @click=${toggle}
-              >
-                <span class="chevron" aria-hidden="true">▾</span></button
-              >${label}
-            </div>`
-          : label
-      }
-      ${closed ? nothing : rows}
-    </div>`;
+        html`<div part="group-label" class=${this.groupClass} role="presentation" id=${id}>${title}${this.groupCount(context)}</div>`;
   }
-
 
   protected override get showRetry(): boolean {
     return !this.renderError;

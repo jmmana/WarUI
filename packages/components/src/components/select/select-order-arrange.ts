@@ -1,8 +1,8 @@
-import { type Item, read, str } from './select-model.js';
+import { type Item, read, str, type WarSelectAccessor } from './select-model.js';
 import type { SearchSettings } from './select-search.js';
 import { rank } from './select-rank.js';
 import { has, without } from './select-multi.js';
-import type { WarSelectSortChoice, WarSelectSection } from './select-order.js';
+import type { WarSelectSortChoice, WarSelectSection, WarSelectComparator } from './select-order.js';
 import { SelectOrderProperties } from './select-order-properties.js';
 
 
@@ -79,11 +79,21 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
           : collator.compare(str(x), str(y)))
       );
     };
+    const result = this.computeGroupedItems(items, grouped, collator, active, compare, by, way, option);
+    this.duration = performance.now() - started;
+    this.runs++;
+    this.cache = { key, items: result };
+    return result;
+  }
+
+
+  /** Orders the groups and the options inside each group. */
+  private computeGroupedItems(items: Item[], grouped: boolean, collator: Intl.Collator, active: boolean, compare: WarSelectComparator | undefined, by: WarSelectAccessor | undefined, way: number, option: (a: Item, b: Item) => number) {
     const groups = [...new Set(items.map((item) => item.group))];
     if (typeof this.groupSort === 'function') groups.sort(this.groupSort);
     else if (grouped)
       groups.sort(
-        (a, b) => (this.groupSort === 'desc' ? -1 : 1) * collator.compare(a, b),
+        (a, b) => (this.groupSort === 'desc' ? -1 : 1) * collator.compare(a, b)
       );
     else if (active && !compare && !by)
       groups.sort((a, b) => way * collator.compare(a, b));
@@ -91,12 +101,8 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
       const members = items.filter((item) => item.group === group);
       return active ? members.sort(option) : members;
     });
-    this.duration = performance.now() - started;
-    this.runs++;
-    this.cache = { key, items: result };
     return result;
   }
-
 
   /** Ranks search results, or lays out the sections of the full list. */
   protected arrange(
@@ -118,42 +124,9 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
         recent: (value) => has(this.recentValues, value, this.equal),
       });
     }
-    let main = items;
-    if (this.disabledPosition === 'end')
-      main = [...main].sort((a, b) => Number(a.disabled) - Number(b.disabled));
-    const pick = (values: readonly unknown[]) =>
-      values.flatMap(
-        (value) => main.find((item) => this.equal(item.value, value)) ?? [],
-      );
-    const sections: Record<Exclude<WarSelectSection, 'main'>, Item[]> = {
-      selected:
-        this.selectedFirst === 'off'
-          ? []
-          : pick(
-              this.selectedFirst === 'live'
-                ? this.context.selection
-                : this.snapshot,
-            ),
-      pinned: pick(this.pinnedValues),
-      recent: this.showRecent
-        ? pick(this.recentValues).slice(0, this.recentLimit)
-        : [],
-    };
+    var { sections, main }: { sections: Record<"selected" | "pinned" | "recent", Item[]>; main: Item[]; } = this.createSectionLists(items);
     if (!Object.values(sections).some((list) => list.length)) return main;
-    const used: unknown[] = [];
-    const parts = this.sectionOrder.map((name) => {
-      if (name === 'main') return [name, []] as const;
-      let list = sections[name];
-      if (!this.repeatInSections) list = without_(list, used);
-      used.push(...list.map((item) => item.value));
-      return [name, list] as const;
-    });
-    function without_(list: Item[], taken: unknown[]) {
-      return list.filter((item) => !taken.includes(item.value));
-    }
-    const hidden = this.showPinnedInList
-      ? without(used, this.pinnedValues, this.equal)
-      : used;
+    const { parts, hidden } = this.computeSectionParts(sections);
     return parts.flatMap(([name, list]) => {
       if (name === 'main')
         return main
@@ -171,5 +144,48 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
         section: name,
       }));
     });
+  }
+
+  /** Splits the list into the selected, pinned and recent sections. */
+  private createSectionLists(items: Item[]) {
+    let main = items;
+    if (this.disabledPosition === 'end')
+      main = [...main].sort((a, b) => Number(a.disabled) - Number(b.disabled));
+    const pick = (values: readonly unknown[]) => values.flatMap(
+      (value) => main.find((item) => this.equal(item.value, value)) ?? []
+    );
+    const sections: Record<Exclude<WarSelectSection, 'main'>, Item[]> = {
+      selected: this.selectedFirst === 'off'
+        ? []
+        : pick(
+          this.selectedFirst === 'live'
+            ? this.context.selection
+            : this.snapshot
+        ),
+      pinned: pick(this.pinnedValues),
+      recent: this.showRecent
+        ? pick(this.recentValues).slice(0, this.recentLimit)
+        : [],
+    };
+    return { sections, main };
+  }
+
+  /** Computes the sections to show and the values hidden from the main list. */
+  private computeSectionParts(sections: Record<"selected" | "pinned" | "recent", Item[]>) {
+    const used: unknown[] = [];
+    const parts = this.sectionOrder.map((name) => {
+      if (name === 'main') return [name, []] as const;
+      let list = sections[name];
+      if (!this.repeatInSections) list = without_(list, used);
+      used.push(...list.map((item) => item.value));
+      return [name, list] as const;
+    });
+    function without_(list: Item[], taken: unknown[]) {
+      return list.filter((item) => !taken.includes(item.value));
+    }
+    const hidden = this.showPinnedInList
+      ? without(used, this.pinnedValues, this.equal)
+      : used;
+    return { parts, hidden };
   }
 }

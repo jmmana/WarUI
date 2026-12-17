@@ -1,6 +1,6 @@
 import { str, isRecord, type Item, read } from './select-model.js';
 import { toList, has, without, add } from './select-multi.js';
-import type { WarSelectContext, WarSelectOptionAvailability } from './select-availability.js';
+import type { WarSelectContext, WarSelectGroupState, WarSelectOptionAvailability } from './select-availability.js';
 import { SelectAvailabilityProperties } from './select-availability-properties.js';
 
 
@@ -93,6 +93,24 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
     const { option, value } = item;
     const record = isRecord(option) ? option : undefined;
     const group = this.groupStates[item.group];
+    this.applyOptionFlags(item, off, record, hide, group, option, context, state);
+    this.optionRules.forEach((rule, i) => {
+      const listed = (list?: readonly unknown[]) =>
+        list !== undefined && has(list, value, this.equal);
+      if (rules[i]) {
+        if (listed(rule.disable)) off(`rule ${i + 1}`, rule.reason);
+        if (listed(rule.hide)) hide(`rule ${i + 1}`);
+      } else if (listed(rule.show)) hide(`rule ${i + 1}`);
+    });
+    // The set answers most of thousands of rows without walking the selection.
+    this.applySelectionRules(picked, value, context, off, record);
+    this.applyApiOverrides(value, off, state);
+    return state;
+  }
+
+
+  /** Applies the flags the option and its group carry to the availability state. */
+  private applyOptionFlags(item: Item, off: (source: string, reason?: unknown) => void, record: Record<string, unknown> | undefined, hide: (source: string) => void, group: WarSelectGroupState | undefined, option: unknown, context: WarSelectContext, state: WarSelectOptionAvailability) {
     if (item.disabled)
       off('option', record && read(record, this.disabledReasonField, 0));
     if (record?.hidden) hide('option');
@@ -107,21 +125,14 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
       }
     } else if (verdict)
       off('isOptionDisabled', record?.[this.disabledReasonField]);
-    this.optionRules.forEach((rule, i) => {
-      const listed = (list?: readonly unknown[]) =>
-        list !== undefined && has(list, value, this.equal);
-      if (rules[i]) {
-        if (listed(rule.disable)) off(`rule ${i + 1}`, rule.reason);
-        if (listed(rule.hide)) hide(`rule ${i + 1}`);
-      } else if (listed(rule.show)) hide(`rule ${i + 1}`);
-    });
-    // The set answers most of thousands of rows without walking the selection.
-    const selected =
-      picked.has(value) ||
+  }
+
+  /** Disables an unselected option that conflicts with or is blocked by the selection. */
+  private applySelectionRules(picked: ReadonlySet<unknown>, value: unknown, context: WarSelectContext, off: (source: string, reason?: unknown) => void, record: Record<string, unknown> | undefined) {
+    const selected = picked.has(value) ||
       (Boolean(this.isValueEqual) && has(context.selection, value, this.equal));
     if (!selected) {
-      const rival = this.rivals(value).find((other) =>
-        has(context.selection, other, this.equal),
+      const rival = this.rivals(value).find((other) => has(context.selection, other, this.equal)
       );
       if (rival !== undefined && this.conflictPolicy === 'disable')
         off('conflict', this.text('incompatible', this.labelOf(rival)));
@@ -131,17 +142,19 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
           off('exclusive', this.text('incompatible', this.labelOf(only)));
       }
       const missing = toList(record?.requires).find(
-        (v) => !has(context.selection, v, this.equal),
+        (v) => !has(context.selection, v, this.equal)
       );
       if (missing !== undefined && this.requiresPolicy === 'block')
         off('requires', this.text('requires', this.labelOf(missing)));
-      if (
-        this.multiple &&
+      if (this.multiple &&
         this.maxSelected > 0 &&
-        context.selection.length >= this.maxSelected
-      )
+        context.selection.length >= this.maxSelected)
         off('limit', this.text('maxReached', this.maxSelected));
     }
+  }
+
+  /** Applies the disabled and hidden overrides set through the API. */
+  private applyApiOverrides(value: unknown, off: (source: string, reason?: unknown) => void, state: WarSelectOptionAvailability) {
     if (this.resolved_?.has(value))
       off('resolveAvailability', this.resolved_.get(value));
     const override = this.overrides.get(value);
@@ -155,9 +168,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
       state.hidden = override.hidden;
       state.sources.push('api');
     }
-    return state;
   }
-
 
   /** Writes the merged state of every option into the items. */
   protected applyAvailability(items: Item[]): Item[] {

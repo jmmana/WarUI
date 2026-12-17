@@ -65,26 +65,8 @@ export function selectCreateCore<
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    select(index) {
-      const option = config.options[index];
-      if (option === undefined) return;
-      const id = config.getValue(option);
-      let value: TV;
-      if (config.multiple) {
-        const current = snapshot.value as TValue[];
-        value = (
-          current.includes(id)
-            ? current.filter((v) => v !== id)
-            : [...current, id]
-        ) as TV;
-      } else value = id as unknown as TV;
-      config.onChange?.(value);
-      commit(
-        controlled
-          ? { open: config.multiple === true }
-          : { value, open: config.multiple === true },
-      );
-    },
+    select: (index) =>
+      applyOptionChoice(config, controlled, snapshot, commit, index),
     setOpen: (open) =>
       commit({ open, active: open ? Math.max(0, snapshot.active) : -1 }),
     move: (by) =>
@@ -96,6 +78,38 @@ export function selectCreateCore<
       }),
     setProps: (value) => commit({ value }),
   };
+}
+
+type CoreValue<TValue, TMulti extends boolean> = TMulti extends true
+  ? TValue[]
+  : TValue | undefined;
+
+/** Chooses the option at an index, toggling it when multiple, and commits. */
+function applyOptionChoice<TOption, TValue, TMulti extends boolean>(
+  config: SelectCoreOptions<TOption, TValue, TMulti>,
+  controlled: boolean,
+  snapshot: SelectCoreSnapshot<CoreValue<TValue, TMulti>>,
+  commit: (next: Partial<SelectCoreSnapshot<CoreValue<TValue, TMulti>>>) => void,
+  index: number,
+): void {
+    const option = config.options[index];
+    if (option === undefined) return;
+    const id = config.getValue(option);
+    let value: CoreValue<TValue, TMulti>;
+    if (config.multiple) {
+      const current = snapshot.value as TValue[];
+      value = (
+        current.includes(id)
+          ? current.filter((v) => v !== id)
+          : [...current, id]
+      ) as CoreValue<TValue, TMulti>;
+    } else value = id as unknown as CoreValue<TValue, TMulti>;
+    config.onChange?.(value);
+    commit(
+      controlled
+        ? { open: config.multiple === true }
+        : { value, open: config.multiple === true },
+    );
 }
 
 

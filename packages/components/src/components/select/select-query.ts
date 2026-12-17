@@ -34,6 +34,27 @@ export abstract class SelectQuery extends SelectQueryView {
       value: (next: string) => (wanted = next),
     });
     if (!this.emit('before-create', before, { cancelable: true })) return;
+    const { finish, fail } = this.createCreationHandlers(text, source);
+    const make = (error: string | null | undefined) => {
+      if (error) {
+        this.creating = false;
+        return this.say(error);
+      }
+      const option = this.createOption ? this.createOption(wanted) : wanted;
+      if (!isThenable(option)) return finish(option);
+      this.creating = true;
+      void option.then(finish, fail);
+    };
+    this.notice = '';
+    const checked = this.validateCreated?.(text);
+    if (!isThenable(checked)) return make(checked);
+    this.creating = true;
+    void checked.then(make, fail);
+  }
+
+
+  /** Creates the failure and success handlers of a new option. */
+  private createCreationHandlers(text: string, source: 'pointer' | 'keyboard') {
     const fail = () => {
       this.creating = false;
       this.say(this.text('createError', text));
@@ -53,23 +74,8 @@ export abstract class SelectQuery extends SelectQueryView {
       this.setQuery('');
       this.announcement = this.text('created', item.label);
     };
-    const make = (error: string | null | undefined) => {
-      if (error) {
-        this.creating = false;
-        return this.say(error);
-      }
-      const option = this.createOption ? this.createOption(wanted) : wanted;
-      if (!isThenable(option)) return finish(option);
-      this.creating = true;
-      void option.then(finish, fail);
-    };
-    this.notice = '';
-    const checked = this.validateCreated?.(text);
-    if (!isThenable(checked)) return make(checked);
-    this.creating = true;
-    void checked.then(make, fail);
+    return { finish, fail };
   }
-
 
   /** Creates every complete token and keeps the unfinished rest. */
   protected onType(text: string, paste = false): void {

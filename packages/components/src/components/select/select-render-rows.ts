@@ -1,6 +1,6 @@
 import { type Item, type WarSelectAccessor, isRecord, read } from './select-model.js';
 import { highlight, segments } from './select-search.js';
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { CREATE } from './select-types.js';
 import { SelectInput } from './select-input.js';
 
@@ -44,16 +44,7 @@ export abstract class SelectRenderRows extends SelectInput {
         group: item.group,
         multiple: this.multiple,
       });
-    const parts: unknown[] = [];
-    let from = 0;
-    for (const [start, end] of ranges) {
-      parts.push(
-        item.label.slice(from, start),
-        html`<mark>${item.label.slice(start, end)}</mark>`,
-      );
-      from = end;
-    }
-    parts.push(item.label.slice(from));
+    const parts: unknown[] = getLabelParts(ranges, item);
     const extra = (accessor: WarSelectAccessor) =>
       isRecord(item.option) ? read(item.option, accessor, 0) : undefined;
     const icon = extra(this.optionIcon);
@@ -95,10 +86,7 @@ export abstract class SelectRenderRows extends SelectInput {
   protected renderRow(item: Item, index: number) {
     const selected = this.chosen(item.value);
     const full =
-      this.multiple &&
-      !selected &&
-      this.cap > 0 &&
-      this.working.length >= this.cap;
+      this.isOptionFull(selected);
     const virtual = this.virtualised;
     const check = this.multiple || this.checkIndicator;
     return html`<div
@@ -114,16 +102,10 @@ export abstract class SelectRenderRows extends SelectInput {
       aria-posinset=${virtual ? index + 1 : nothing}
       style=${virtual && !this.measureItems ? `block-size: ${this.rowHeight}px` : nothing}
       title=${
-        item.reason &&
-        (this.disabledReasonDisplay === 'tooltip' ||
-          this.disabledReasonDisplay === 'both')
-          ? item.reason
-          : nothing
+        this.getReasonTooltip(item)
       }
       aria-description=${
-        item.reason && this.disabledReasonDisplay !== 'none'
-          ? item.reason
-          : nothing
+        this.getReasonDescription(item)
       }
       ?data-selected=${selected}
       ?data-disabled=${item.disabled || full}
@@ -145,16 +127,36 @@ export abstract class SelectRenderRows extends SelectInput {
       }}
     >
       ${
-        check && item.value !== CREATE && !item.action
-          ? html`<span class="check" aria-hidden="true"
-              >${selected ? '✓' : ''}</span
-            >`
-          : nothing
+        renderCheckMark(check, item, selected)
       }
       ${this.renderLabel(item)} ${this.renderRowActions(item)}
     </div>`;
   }
 
+
+  /** Tells whether an unselected option cannot be chosen because the cap is reached. */
+  private isOptionFull(selected: boolean) {
+    return this.multiple &&
+      !selected &&
+      this.cap > 0 &&
+      this.working.length >= this.cap;
+  }
+
+  /** Returns the disabled reason shown as the option tooltip. */
+  private getReasonTooltip(item: Item): string | typeof nothing {
+    return item.reason &&
+      (this.disabledReasonDisplay === 'tooltip' ||
+        this.disabledReasonDisplay === 'both')
+      ? item.reason
+      : nothing;
+  }
+
+  /** Returns the disabled reason exposed as the option description. */
+  private getReasonDescription(item: Item): string | typeof nothing {
+    return item.reason && this.disabledReasonDisplay !== 'none'
+      ? item.reason
+      : nothing;
+  }
 
   protected rowButton(
     part: string,
@@ -206,4 +208,28 @@ export abstract class SelectRenderRows extends SelectInput {
     id: string,
     rows: unknown,
   ): unknown;
+}
+
+/** Renders the check mark of a selectable option. */
+function renderCheckMark(check: boolean, item: Item, selected: boolean): TemplateResult | typeof nothing {
+  return check && item.value !== CREATE && !item.action
+    ? html`<span class="check" aria-hidden="true"
+              >${selected ? '✓' : ''}</span
+            >`
+    : nothing;
+}
+
+/** Splits the label into plain text and highlighted marks. */
+function getLabelParts(ranges: [number, number][], item: Item) {
+  const parts: unknown[] = [];
+  let from = 0;
+  for (const [start, end] of ranges) {
+    parts.push(
+      item.label.slice(from, start),
+      html`<mark>${item.label.slice(start, end)}</mark>`
+    );
+    from = end;
+  }
+  parts.push(item.label.slice(from));
+  return parts;
 }

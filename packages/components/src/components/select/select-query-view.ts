@@ -113,17 +113,7 @@ export abstract class SelectQueryView extends SelectQueryFilter {
         ),
       ),
     );
-    if (this.multiple) {
-      // A lookup table keeps thousands of chosen values fast.
-      const byValue = new Map(this.items.map((item) => [item.value, item]));
-      this.known = this.list
-        .map((value) => byValue.get(value) ?? this.itemOf(value))
-        .filter((item): item is Item => Boolean(item));
-    }
-    if (this.resolved !== undefined) {
-      const [item] = collectItems([this.resolved], this);
-      if (item) this.remembered = item;
-    }
+    this.syncKnownItems();
     const listed = this.narrow(this.visible(this.items));
     const text = this.appliedQuery.trim();
     const local = this.searching && !this.loader;
@@ -137,23 +127,7 @@ export abstract class SelectQueryView extends SelectQueryFilter {
     else if (this.searchScorer && text) found = pool;
     else found = this.matching(pool);
     this.view = this.arrange(found, local ? text : '', this.settings);
-    if (
-      this.creatable &&
-      text &&
-      !duplicate(this.items, text, this.locale) &&
-      (this.canCreate?.(text) ?? true)
-    )
-      this.view = [
-        ...this.view,
-        {
-          option: null,
-          value: CREATE,
-          label: this.text('create', text),
-          key: CREATE,
-          disabled: false,
-          group: '',
-        },
-      ];
+    this.appendCreateRow(text);
     this.view = this.withActions(this.view, text);
     if (this.shown && keep) {
       const moved = this.resetActiveOnReorder
@@ -166,6 +140,40 @@ export abstract class SelectQueryView extends SelectQueryFilter {
     }
   }
 
+
+  /** Rebuilds the known chosen items and the remembered resolved item. */
+  private syncKnownItems() {
+    if (this.multiple) {
+      // A lookup table keeps thousands of chosen values fast.
+      const byValue = new Map(this.items.map((item) => [item.value, item]));
+      this.known = this.list
+        .map((value) => byValue.get(value) ?? this.itemOf(value))
+        .filter((item): item is Item => Boolean(item));
+    }
+    if (this.resolved !== undefined) {
+      const [item] = collectItems([this.resolved], this);
+      if (item) this.remembered = item;
+    }
+  }
+
+  /** Adds the create row when the typed text can become a new option. */
+  private appendCreateRow(text: string) {
+    if (this.creatable &&
+      text &&
+      !duplicate(this.items, text, this.locale) &&
+      (this.canCreate?.(text) ?? true))
+      this.view = [
+        ...this.view,
+        {
+          option: null,
+          value: CREATE,
+          label: this.text('create', text),
+          key: CREATE,
+          disabled: false,
+          group: '',
+        },
+      ];
+  }
 
   protected resetActive(first: boolean): void {
     const selected = first

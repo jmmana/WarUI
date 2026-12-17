@@ -190,12 +190,7 @@ export class WarSelect extends SelectForm {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncForm();
-    const form = this.internals?.form ?? this.closest('form');
-    if (form !== this.watchedForm) {
-      this.watchedForm?.removeEventListener('change', this.revalidate);
-      form?.addEventListener('change', this.revalidate);
-      this.watchedForm = form;
-    }
+    this.syncWatchedForm();
     if (!this.shown) return;
     if (this.keptScroll >= 0) {
       const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
@@ -210,22 +205,7 @@ export class WarSelect extends SelectForm {
       this.observer.observe(this);
     }
     const listbox = this.renderRoot.querySelector('[part=listbox]');
-    if (!this.viewport && listbox && typeof ResizeObserver === 'function') {
-      let width = -1;
-      this.viewport = new ResizeObserver(() => {
-        if (!this.virtualised) return;
-        const box = listbox as HTMLElement;
-        if (this.measureItems && width >= 0 && box.clientWidth !== width)
-          this.measured.clear();
-        width = box.clientWidth;
-        this.emit('viewport-resize', {
-          height: box.clientHeight,
-          width,
-        });
-        this.requestUpdate();
-      });
-      this.viewport.observe(listbox);
-    }
+    this.measureViewport(listbox);
     if (this.active < 0) return;
     if (!this.virtualised) {
       this.renderRoot
@@ -242,6 +222,36 @@ export class WarSelect extends SelectForm {
       if (!list || next === this.scrolled) return;
       list.scrollTop = next;
       this.scrolled = next;
+    }
+  }
+
+  /** Moves the change listener to the form the select now belongs to. */
+  private syncWatchedForm() {
+    const form = this.internals?.form ?? this.closest('form');
+    if (form !== this.watchedForm) {
+      this.watchedForm?.removeEventListener('change', this.revalidate);
+      form?.addEventListener('change', this.revalidate);
+      this.watchedForm = form;
+    }
+  }
+
+  /** Observes the list size and reports viewport resizes. */
+  private measureViewport(listbox: Element | null) {
+    if (!this.viewport && listbox && typeof ResizeObserver === 'function') {
+      let width = -1;
+      this.viewport = new ResizeObserver(() => {
+        if (!this.virtualised) return;
+        const box = listbox as HTMLElement;
+        if (this.measureItems && width >= 0 && box.clientWidth !== width)
+          this.measured.clear();
+        width = box.clientWidth;
+        this.emit('viewport-resize', {
+          height: box.clientHeight,
+          width,
+        });
+        this.requestUpdate();
+      });
+      this.viewport.observe(listbox);
     }
   }
 }

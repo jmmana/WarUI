@@ -157,46 +157,10 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
   protected renderList() {
     if (this.lazyTemplates && !this.everOpened && !this.shown) return [];
     if (this.virtualised && this.measureItems) {
-      const guess = this.estimatedItemHeight || this.rowHeight;
-      const heights = this.view.map(
-        (item) => this.measured.get(item.key) ?? guess,
-      );
-      const { start, end, before, after } = variableWindow(
-        heights,
-        this.scrolled,
-        this.listHeight,
-        this.overscan,
-      );
-      const gap = (size: number) =>
-        html`<div role="presentation" style="block-size: ${size}px"></div>`;
-      return [
-        gap(before),
-        ...this.view
-          .slice(start, end)
-          .map((item, i) => this.renderItem(item, start + i)),
-        gap(after),
-      ];
+      return this.renderMeasuredWindow();
     }
     if (this.virtualised) {
-      const { start, end } = windowOf(
-        this.view.length,
-        this.scrolled,
-        this.listHeight,
-        this.rowHeight,
-        this.overscan,
-      );
-      const space = (rows: number) =>
-        html`<div
-          role="presentation"
-          style="block-size: ${rows * this.rowHeight}px"
-        ></div>`;
-      return [
-        space(start),
-        ...this.view
-          .slice(start, end)
-          .map((item, i) => this.renderItem(item, start + i)),
-        space(this.view.length - end),
-      ];
+      return this.renderFixedWindow();
     }
     const groups = [...new Set(this.view.map((item) => item.group))];
     const sections = groups.map((group, g) => {
@@ -207,5 +171,49 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       return this.renderGroupSection(group, `${this.uid}-group-${g}`, rows);
     });
     return [...sections, ...this.renderEmptyGroups()];
+  }
+
+  /** Renders the visible rows of a list with measured row heights. */
+  private renderMeasuredWindow() {
+    const guess = this.estimatedItemHeight || this.rowHeight;
+    const heights = this.view.map(
+      (item) => this.measured.get(item.key) ?? guess
+    );
+    const { start, end, before, after } = variableWindow(
+      heights,
+      this.scrolled,
+      this.listHeight,
+      this.overscan
+    );
+    const gap = (size: number) => html`<div role="presentation" style="block-size: ${size}px"></div>`;
+    return [
+      gap(before),
+      ...this.view
+        .slice(start, end)
+        .map((item, i) => this.renderItem(item, start + i)),
+      gap(after),
+    ];
+  }
+
+  /** Renders the visible rows of a list with a fixed row height. */
+  private renderFixedWindow() {
+    const { start, end } = windowOf(
+      this.view.length,
+      this.scrolled,
+      this.listHeight,
+      this.rowHeight,
+      this.overscan
+    );
+    const space = (rows: number) => html`<div
+          role="presentation"
+          style="block-size: ${rows * this.rowHeight}px"
+        ></div>`;
+    return [
+      space(start),
+      ...this.view
+        .slice(start, end)
+        .map((item, i) => this.renderItem(item, start + i)),
+      space(this.view.length - end),
+    ];
   }
 }

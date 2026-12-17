@@ -7,6 +7,51 @@ import { SelectRenderSelected } from './select-render-selected.js';
 export abstract class SelectRender extends SelectRenderSelected {
 
   override render() {
+    const state = this.getRenderState();
+    const { empty, message, description, name, busy, status, descendant } =
+      state;
+    return html`
+      ${this.renderLabelText(empty)}
+      <div
+        class="control"
+        @focusin=${this.onFocusIn}
+        @focusout=${this.onFocusOut}
+      >
+        <div class="box">
+          ${this.renderTags()}
+          ${this.renderTrigger(state)}
+          ${this.renderClearButton(empty)}
+          <slot name="suffix"></slot>
+        </div>
+        <div
+          part="panel"
+          @keydown=${this.onPanelKeydown}
+          data-align=${this.placement.endsWith('end') ? 'end' : 'start'}
+          data-width=${this.panelWidth}
+          data-mode=${this.presentation}
+          style="--war-select-offset: ${this.panelOffset}px"
+          ?hidden=${!this.shown}
+        >
+          ${this.renderHeaderArea()}
+          ${this.searching ? this.renderSearchInput(descendant) : nothing}
+          ${this.renderTools()} ${this.renderSelectAll()}
+          ${
+            this.notice
+              ? html`<div part="notice">${this.notice}</div>`
+              : nothing
+          }
+          ${status ? this.renderStatusMessage(status, busy) : nothing}
+          ${this.renderListbox(name, busy)}
+          ${this.renderUnavailable()} ${this.renderInspector()}
+          ${this.renderFooterArea()} ${this.renderCommitBar()}
+        </div>
+      </div>
+      ${this.renderFieldMessages(description, message)}
+    `;
+  }
+
+  /** Computes the values that the template of the select reads. */
+  private getRenderState() {
     const selected = this.selected;
     const value = this.getValue();
     const empty = this.empty;
@@ -27,8 +72,23 @@ export abstract class SelectRender extends SelectRenderSelected {
       this.shown && this.active >= 0 && this.view[this.active]
         ? `${this.uid}-option-${this.active}`
         : nothing;
-    return html`
-      ${
+    return {
+      selected,
+      value,
+      empty,
+      message,
+      invalid,
+      description,
+      name,
+      busy,
+      status,
+      descendant,
+    };
+  }
+
+  /** Renders the floating label text. */
+  private renderLabelText(empty: boolean) {
+    return (
         this.label
           ? html`<span
               part="label"
@@ -37,14 +97,23 @@ export abstract class SelectRender extends SelectRenderSelected {
               >${this.label}</span
             >`
           : nothing
-      }
-      <div
-        class="control"
-        @focusin=${this.onFocusIn}
-        @focusout=${this.onFocusOut}
-      >
-        <div class="box">
-          ${this.renderTags()}
+    );
+  }
+
+  /** Renders the combobox button that opens the list. */
+  private renderTrigger(state: ReturnType<SelectRender['getRenderState']>) {
+    const {
+      selected,
+      value,
+      empty,
+      message,
+      invalid,
+      description,
+      name,
+      busy,
+      descendant,
+    } = state;
+    return html`
           <button
             part="trigger"
             type="button"
@@ -68,21 +137,33 @@ export abstract class SelectRender extends SelectRenderSelected {
             @keydown=${this.onKeydown}
           >
             <slot name="prefix"></slot>
-            ${
-              empty
-                ? this.renderEmptyValue()
-                : this.multiple
-                  ? html`<span
-                      part="value"
-                      class=${this.summarised ? '' : 'announce'}
-                      >${this.text('summary', this.list.length)}</span
-                    >`
-                  : this.renderSingle(selected, value)
-            }
+            ${this.renderTriggerValue(empty, selected, value)}
             ${this.renderPendingMark()}
             <span aria-hidden="true">${busy ? '…' : '▾'}</span>
           </button>
-          ${
+    `;
+  }
+
+  /** Renders the value area of the combobox button. */
+  private renderTriggerValue(
+    empty: boolean,
+    selected: ReturnType<SelectRender['getRenderState']>['selected'],
+    value: unknown,
+  ) {
+    return empty
+      ? this.renderEmptyValue()
+      : this.multiple
+        ? html`<span
+            part="value"
+            class=${this.summarised ? '' : 'announce'}
+            >${this.text('summary', this.list.length)}</span
+          >`
+        : this.renderSingle(selected, value);
+  }
+
+  /** Renders the button that clears the selection. */
+  private renderClearButton(empty: boolean) {
+    return (
             this.clearable && !empty && !this.locked
               ? html`<button
                   part="clear"
@@ -93,22 +174,12 @@ export abstract class SelectRender extends SelectRenderSelected {
                   ×
                 </button>`
               : nothing
-          }
-          <slot name="suffix"></slot>
-        </div>
-        <div
-          part="panel"
-          @keydown=${this.onPanelKeydown}
-          data-align=${this.placement.endsWith('end') ? 'end' : 'start'}
-          data-width=${this.panelWidth}
-          data-mode=${this.presentation}
-          style="--war-select-offset: ${this.panelOffset}px"
-          ?hidden=${!this.shown}
-        >
-          ${this.renderHeaderArea()}
-          ${
-            this.searching
-              ? html`<input
+    );
+  }
+
+  /** Renders the search field inside the panel. */
+  private renderSearchInput(descendant: unknown) {
+    return html`<input
                   part="search"
                   type="text"
                   role="combobox"
@@ -145,17 +216,12 @@ export abstract class SelectRender extends SelectRenderSelected {
                       this.onType((event.target as HTMLInputElement).value);
                   }}
                 />`
-              : nothing
-          }
-          ${this.renderTools()} ${this.renderSelectAll()}
-          ${
-            this.notice
-              ? html`<div part="notice">${this.notice}</div>`
-              : nothing
-          }
-          ${
-            status
-              ? html`<div part="message">
+    ;
+  }
+
+  /** Renders the status text with its retry button. */
+  private renderStatusMessage(status: string, busy: boolean) {
+    return html`<div part="message">
                   ${this.renderMessage(status, busy)}
                   ${
                     this.loadFailed && !busy && this.showRetry
@@ -169,8 +235,12 @@ export abstract class SelectRender extends SelectRenderSelected {
                       : nothing
                   }
                 </div>`
-              : nothing
-          }
+    ;
+  }
+
+  /** Renders the listbox that holds the options. */
+  private renderListbox(name: string, busy: boolean) {
+    return html`
           <div
             part="listbox"
             role="listbox"
@@ -189,10 +259,12 @@ export abstract class SelectRender extends SelectRenderSelected {
           >
             ${this.renderList()} ${this.renderListEnd()}
           </div>
-          ${this.renderUnavailable()} ${this.renderInspector()}
-          ${this.renderFooterArea()} ${this.renderCommitBar()}
-        </div>
-      </div>
+    `;
+  }
+
+  /** Renders the hint, error and announcement areas. */
+  private renderFieldMessages(description: string, message: string) {
+    return html`
       <div part="hint" id="${this.uid}-hint" ?hidden=${!this.hint}>
         ${description}
       </div>

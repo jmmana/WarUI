@@ -89,19 +89,7 @@ export abstract class SelectQueryFilter extends SelectSource {
   /** Local filter: indexed keys and narrowing of the previous result are opt-in. */
   protected matching(pool: Item[]): Item[] {
     const query = this.appliedQuery;
-    const inputs = [
-      this.options,
-      this.accentSensitive,
-      this.caseSensitive,
-      this.normalizeSearch,
-      this.searchFields,
-      this.matchMode,
-    ];
-    if (inputs.some((value, i) => value !== this.cacheFor[i])) {
-      this.searchIndex = new Map();
-      this.lastFilter = undefined;
-      this.cacheFor = inputs;
-    }
+    this.syncSearchCache();
     const last = this.lastFilter;
     const narrowing =
       this.incrementalFilter &&
@@ -139,6 +127,23 @@ export abstract class SelectQueryFilter extends SelectSource {
     return found;
   }
 
+
+  /** Resets the search cache when one of its inputs changed. */
+  private syncSearchCache() {
+    const inputs = [
+      this.options,
+      this.accentSensitive,
+      this.caseSensitive,
+      this.normalizeSearch,
+      this.searchFields,
+      this.matchMode,
+    ];
+    if (inputs.some((value, i) => value !== this.cacheFor[i])) {
+      this.searchIndex = new Map();
+      this.lastFilter = undefined;
+      this.cacheFor = inputs;
+    }
+  }
 
   /** Hook: turns nested options into a list. */
   protected flatten(options: readonly unknown[]): readonly unknown[] {
