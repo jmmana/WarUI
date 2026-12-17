@@ -123,22 +123,7 @@ export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: 
     const prevExternal = peer.getValue();
     peer.isRebalancing = true;
     try {
-      peer.internalRaw = value;
-      peer.hasExplicitValue = true;
-      peer.value = formatExternalValue(peer, value);
-      syncFormValue(peer);
-      syncValidity(peer);
-      syncHostAttrs(peer);
-      syncToLinked(peer);
-      peer.requestUpdate();
-      emitSliderEvent(peer, 'war-slider-change', {
-        value: peer.getValue(),
-        rawValue: value,
-        previousValue: prevExternal,
-        programmatic: true,
-        source: 'sync',
-        cause: 'sync',
-      });
+      syncPeerValue(peer, value, prevExternal);
     } finally {
       peer.isRebalancing = false;
     }
@@ -165,4 +150,24 @@ export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: 
       );
     }
   }
+}
+
+/** Stores a rebalanced value on a linked peer and announces the sync change. */
+function syncPeerValue(peer: SliderHost, value: number, prevExternal: string | number | Date) {
+  peer.internalRaw = value;
+  peer.hasExplicitValue = true;
+  peer.value = formatExternalValue(peer, value);
+  syncFormValue(peer);
+  syncValidity(peer);
+  syncHostAttrs(peer);
+  syncToLinked(peer);
+  peer.requestUpdate();
+  emitSliderEvent(peer, 'war-slider-change', {
+    value: peer.getValue(),
+    rawValue: value,
+    previousValue: prevExternal,
+    programmatic: true,
+    source: 'sync',
+    cause: 'sync',
+  });
 }
