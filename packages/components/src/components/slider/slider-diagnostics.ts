@@ -32,7 +32,15 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
     );
   }
 
-  const promise = (async (): Promise<WarSliderLazyFeatureStatus> => {
+  const promise = startFeatureLoad(feature, host);
+
+  host.lazyFeaturePromises.set(feature, promise);
+  return await promise;
+}
+
+/** Starts loading a lazy feature module and reports success or fallback. */
+function startFeatureLoad(feature: WarSliderLazyFeature, host: SliderHost) {
+  return (async (): Promise<WarSliderLazyFeatureStatus> => {
     try {
       const mod = await loadSliderFeatureModule(feature, host.lazyLoader);
       host.lazyFeatureModules.set(feature, mod);
@@ -46,7 +54,7 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
           detail: { feature, status: 'loaded', cached: false },
           bubbles: true,
           composed: true,
-        }),
+        })
       );
       return 'loaded';
     } catch (err) {
@@ -65,16 +73,13 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
           detail: { feature, status: 'fallback', cached: false, error: err },
           bubbles: true,
           composed: true,
-        }),
+        })
       );
       return 'fallback';
     } finally {
       host.lazyFeaturePromises.delete(feature);
     }
   })();
-
-  host.lazyFeaturePromises.set(feature, promise);
-  return await promise;
 }
 
 /** Executes getPerfMetrics for the slider. */
