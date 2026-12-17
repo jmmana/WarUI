@@ -92,6 +92,16 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
   }
   if (changed.has('writingMode')) { host.writingMode = getNormalizedWritingMode(host.writingMode);
   }
+normalizeDisplayProps(host, changed);
+saveFocusState(host);
+syncAttributeProps(host, changed);
+syncCodeAndValueChanges(host, changed);
+syncPersistenceProps(host, changed);
+
+}
+
+/** Normalize display props for willUpdate. */
+function normalizeDisplayProps(host: WarTextAreaHost, changed: PropertyValues): void {
   if (changed.has('messageFormat') && host.messageFormat != null) {
     if (validateMessage(host.messageFormat).length > 0) { host.messageFormat = undefined;
     }
@@ -128,6 +138,10 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
   }
   if (changed.has('tooltip') && !hasTooltipContent(host)) { host.isTooltipOpen = false;
   }
+}
+
+/** Save focus state for willUpdate. */
+function saveFocusState(host: WarTextAreaHost): void {
   const activeShadowEl = getShadowActiveElement(host); host.lastFocusedPopupId = activeShadowEl
     ? activeShadowEl.closest('[part="emoji-picker"]')
       ? 'emoji'
@@ -150,6 +164,10 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
       end: textarea.selectionEnd,
     };
   }
+}
+
+/** Sync attribute props for willUpdate. */
+function syncAttributeProps(host: WarTextAreaHost, changed: PropertyValues): void {
   if (host.hasUpdated) {
     if (changed.has('spellcheck')) host.isSpellcheckSet = true;
     if (changed.has('autocorrect')) host.isAutocorrectSet = true;
@@ -190,6 +208,10 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
       }
     }
   }
+}
+
+/** Sync code and value changes for willUpdate. */
+function syncCodeAndValueChanges(host: WarTextAreaHost, changed: PropertyValues): void {
   if (changed.has('codeMode') || changed.has('fontFamily')) {
     const isCode = host.codeMode || host.fontFamily === 'mono' || host.fontFamily === 'monospace';
     if (!host.isSpellcheckSet) host.spellcheck = !isCode;
@@ -226,6 +248,10 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
     if (host.saveState === 'saved' && host.savedAt === undefined) { host.internalSavedAt = getNow(host);
     } syncSaveTimeTicker(host); handleAnnounceSaveStateIfChanged(host);
   }
+}
+
+/** Sync persistence props for willUpdate. */
+function syncPersistenceProps(host: WarTextAreaHost, changed: PropertyValues): void {
   if (changed.has('defaultEncoding')) { host.selectedEncoding = host.defaultEncoding;
   }
   if (changed.has('defaultLineEnding')) { host.selectedLineEnding = host.defaultLineEnding;
@@ -265,3 +291,4 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
   if (changed.has('asyncValidator') && !host.asyncValidator) { handleCancelAsyncValidation(host);
   }
 }
+
