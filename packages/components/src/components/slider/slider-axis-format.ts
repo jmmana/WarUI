@@ -20,6 +20,24 @@ export interface ComputeTicksOptions {
 }
 
 
+/** Formats a time-of-day axis tick from seconds. */
+function formatTimeAxisTick(raw: number, locale: string, tz: string): string {
+  const totalSec = Math.max(0, Math.round(raw));
+  const d = new Date(Date.UTC(2000, 0, 1, 0, 0, totalSec));
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: tz,
+    }).format(d);
+  } catch {
+    const h = Math.floor(totalSec / 3600) % 24;
+    const m = Math.floor((totalSec % 3600) / 60);
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+}
+
 export function formatAxisTick(
   raw: number,
   axis: WarSliderAxis,
@@ -28,21 +46,7 @@ export function formatAxisTick(
   timeZone: string,
 ): string {
   const tz = timeZone || 'UTC';
-  if (axis === 'time') {
-    const totalSec = Math.max(0, Math.round(raw));
-    const d = new Date(Date.UTC(2000, 0, 1, 0, 0, totalSec));
-    try {
-      return new Intl.DateTimeFormat(locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: tz,
-      }).format(d);
-    } catch {
-      const h = Math.floor(totalSec / 3600) % 24;
-      const m = Math.floor((totalSec % 3600) / 60);
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    }
-  }
+  if (axis === 'time') return formatTimeAxisTick(raw, locale, tz);
 
   const d = new Date(raw);
   try {
@@ -85,64 +89,22 @@ export function generateDateAxisValues(min: number, max: number): number[] {
 
   // Multi-year spans: Jan 1 of each year.
   if (span >= MS_PER_DAY * 365 * 2) {
-    const startYear = new Date(min).getUTCFullYear();
-    const endYear = new Date(max).getUTCFullYear();
-    const yearSpan = Math.max(1, endYear - startYear);
-    const stride = yearSpan > 10 ? Math.ceil(yearSpan / 6) : 1;
-    const out: number[] = [];
-    for (let y = startYear; y <= endYear; y += stride) {
-      const ts = Date.UTC(y, 0, 1);
-      if (ts >= min && ts <= max) out.push(ts);
-    }
-    if (out.length === 0 || out[0]! > min) out.unshift(min);
-    if (out[out.length - 1]! < max) out.push(max);
-    return out;
+    return generateYearMarks(min, max);
   }
 
   // Multi-month spans (>= 60 days): 1st of each month (respects leap days & month lengths).
   if (span >= MS_PER_DAY * 60) {
-    const start = new Date(min);
-    let year = start.getUTCFullYear();
-    let month = start.getUTCMonth();
-    const out: number[] = [];
-    let guard = 0;
-    while (guard < 48) {
-      guard += 1;
-      const ts = Date.UTC(year, month, 1);
-      if (ts > max) break;
-      if (ts >= min) out.push(ts);
-      month += 1;
-      if (month >= 12) {
-        month = 0;
-        year += 1;
-      }
-    }
-    if (out.length === 0 || out[0]! > min) out.unshift(min);
-    if (out[out.length - 1]! < max) out.push(max);
-    return out;
+    return generateMonthMarks(min, max);
   }
 
   // Multi-week spans (>= 14 days): weekly marks (7 days).
   if (span >= MS_PER_DAY * 14) {
-    const out: number[] = [];
-    const weekMs = MS_PER_DAY * 7;
-    for (let ts = min; ts <= max + 1; ts += weekMs) {
-      out.push(Math.min(max, ts));
-      if (ts >= max) break;
-    }
-    if (out[out.length - 1]! < max) out.push(max);
-    return out;
+    return generateWeekMarks(min, max);
   }
 
   // Day-level spans (>= 2 days): daily marks.
   if (span >= MS_PER_DAY * 2) {
-    const out: number[] = [];
-    for (let ts = min; ts <= max + 1; ts += MS_PER_DAY) {
-      out.push(Math.min(max, ts));
-      if (ts >= max) break;
-    }
-    if (out[out.length - 1]! < max) out.push(max);
-    return out;
+    return generateDayMarks(min, max);
   }
 
   // Sub-2-day spans: 4-hour or 6-hour marks.
@@ -157,6 +119,68 @@ export function generateDateAxisValues(min: number, max: number): number[] {
   return out;
 }
 
+
+/** Generates Jan 1 marks for multi-year spans. */
+function generateYearMarks(min: number, max: number) {
+  const startYear = new Date(min).getUTCFullYear();
+  const endYear = new Date(max).getUTCFullYear();
+  const yearSpan = Math.max(1, endYear - startYear);
+  const stride = yearSpan > 10 ? Math.ceil(yearSpan / 6) : 1;
+  const out: number[] = [];
+  for (let y = startYear; y <= endYear; y += stride) {
+    const ts = Date.UTC(y, 0, 1);
+    if (ts >= min && ts <= max) out.push(ts);
+  }
+  if (out.length === 0 || out[0]! > min) out.unshift(min);
+  if (out[out.length - 1]! < max) out.push(max);
+  return out;
+}
+
+/** Generates first-of-month marks for multi-month spans. */
+function generateMonthMarks(min: number, max: number) {
+  const start = new Date(min);
+  let year = start.getUTCFullYear();
+  let month = start.getUTCMonth();
+  const out: number[] = [];
+  let guard = 0;
+  while (guard < 48) {
+    guard += 1;
+    const ts = Date.UTC(year, month, 1);
+    if (ts > max) break;
+    if (ts >= min) out.push(ts);
+    month += 1;
+    if (month >= 12) {
+      month = 0;
+      year += 1;
+    }
+  }
+  if (out.length === 0 || out[0]! > min) out.unshift(min);
+  if (out[out.length - 1]! < max) out.push(max);
+  return out;
+}
+
+/** Generates weekly marks for multi-week spans. */
+function generateWeekMarks(min: number, max: number) {
+  const out: number[] = [];
+  const weekMs = MS_PER_DAY * 7;
+  for (let ts = min; ts <= max + 1; ts += weekMs) {
+    out.push(Math.min(max, ts));
+    if (ts >= max) break;
+  }
+  if (out[out.length - 1]! < max) out.push(max);
+  return out;
+}
+
+/** Generates daily marks for day-level spans. */
+function generateDayMarks(min: number, max: number) {
+  const out: number[] = [];
+  for (let ts = min; ts <= max + 1; ts += MS_PER_DAY) {
+    out.push(Math.min(max, ts));
+    if (ts >= max) break;
+  }
+  if (out[out.length - 1]! < max) out.push(max);
+  return out;
+}
 
 export function generateTimeAxisValues(min: number, max: number): number[] {
   const span = max - min;
