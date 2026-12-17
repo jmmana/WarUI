@@ -122,8 +122,8 @@ import { handleShowTooltip,handleHideTooltip,handleTooltipPointerEnter,handleToo
 import { resolveEffectiveBoxConfig,syncGutterHeights,syncAutoGrow } from './text-area-layout-sizing.js';
 import { getLocale,handlePreloadCatalogFor,syncLocaleChange,getMessage } from './text-area-i18n-messages.js';
 import { handleHostPointerEnter,handleHostPointerLeave,handleMotionMediaChange,handleColorSchemeMediaChange,handleHostKeyDownCapture,handleHostPointerDownCapture,handleSelectionActivity } from './text-area-host-events.js';
-import { handleWillUpdate } from './text-area-lifecycle-will-update.js';
-import { handleUpdated } from './text-area-lifecycle-updated.js';
+import { willUpdate } from './text-area-lifecycle-will-update.js';
+import { updated } from './text-area-lifecycle-updated.js';
 import { handleReset,setValue,handleClear } from './text-area-value-setting.js';
 import { focus,handleSelect,setSelectionRange,handleScrollToPosition,focusTextarea,applySelectionToElement,getActiveSelectionRange,handleFocus,handleBlur } from './text-area-selection.js';
 import { handleUndo,handleRedo } from './text-area-history.js';
@@ -152,7 +152,7 @@ import { setPreviewMode,togglePreview } from './text-area-patterns-comment.js';
 import { handleInsertSignature,getEmailBody,getReviewValue,getNoteParts } from './text-area-patterns-email-review.js';
 import { getTranslations,setTranslations,handleSelectLanguage } from './text-area-patterns-language.js';
 import { getDetectedLinks,handleEnterInlineEdit,handleSaveInlineEdit,handleCancelInlineEdit,getStructuredValue } from './text-area-patterns-inline.js';
-import { renderTextArea } from './text-area-render.js';
+import { render } from './text-area-render.js';
 registerMessages('text-area', 'en', textAreaEnglish);
 
 export type { WarTextAreaInputDetail, WarTextAreaChangeDetail, WarTextAreaFocusDetail, WarTextAreaSelectDetail, WarTextAreaResetDetail, WarTextAreaResizeDetail, WarTextAreaValidateDetail, WarTextAreaHistoryDetail, WarTextAreaMentionQueryDetail, WarTextAreaMentionSelectDetail, WarTextAreaEmojiSelectDetail, WarTextAreaSnippetInsertDetail, WarTextAreaFindDetail, WarTextAreaReplaceDetail, WarTextAreaPasteDetail, WarTextAreaDropDetail, WarTextAreaDictationDetail, WarTextAreaSpeakDetail, WarTextAreaClearDetail, WarTextAreaCopyDetail, WarTextAreaFullscreenDetail, WarTextAreaToolbarActionDetail, WarTextAreaSendDetail, WarTextAreaAttachmentsChangeDetail, WarTextAreaDraftSaveDetail, WarTextAreaDraftRestoreDetail, WarTextAreaDraftClearDetail, WarTextAreaSaveRetryDetail, WarTextAreaAttachmentErrorDetail, WarTextAreaImagePasteDetail } from './text-area-event-types.js';
@@ -2556,11 +2556,11 @@ export class WarTextArea extends WarElement {
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
-    return handleWillUpdate(getTextAreaHost(this), changed);
+    return willUpdate(getTextAreaHost(this), changed);
   }
 
   override updated(changed: PropertyValues<this>): void {
-    return handleUpdated(getTextAreaHost(this), changed);
+    return updated(getTextAreaHost(this), changed);
   }
 
   /** Native form reset callback. */
@@ -3133,7 +3133,7 @@ export class WarTextArea extends WarElement {
   }
 
   override render(): TemplateResult<1> {
-    return renderTextArea(getTextAreaHost(this));
+    return render(getTextAreaHost(this));
   }
 }
 

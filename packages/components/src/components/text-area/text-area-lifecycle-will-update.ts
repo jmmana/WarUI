@@ -59,116 +59,76 @@ import { resolveActiveLanguageCode } from './text-area-patterns-language.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Will update for the text area. */
-export function handleWillUpdate(
-  host: WarTextAreaHost,
-  changed: PropertyValues,
-): void {
-  host.renderStartTimeMs = handlePerfNow(host);
+export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): void { host.renderStartTimeMs = handlePerfNow(host);
   if (changed.has('value')) {
     const sanitized = sanitizeTextAreaValueInput(host.value);
-    if (typeof host.value !== 'string') {
-      host.value = sanitized.value;
-    }
-    host.invalidDataReasonState = sanitized.invalidReason;
+    if (typeof host.value !== 'string') { host.value = sanitized.value;
+    } host.invalidDataReasonState = sanitized.invalidReason;
   }
   if (changed.has('maxPoints') && host.maxPoints !== undefined) {
     const checked = sanitizeNumericConstraint(host.maxPoints);
-    if (checked.invalidReason) {
-      host.invalidDataReasonState = checked.invalidReason;
-      host.maxPoints = undefined;
-    } else {
-      host.maxPoints = checked.value;
+    if (checked.invalidReason) { host.invalidDataReasonState = checked.invalidReason; host.maxPoints = undefined;
+    } else { host.maxPoints = checked.value;
     }
   }
-  if (changed.has('renderBudget')) {
-    host.renderBudget = normalizeRenderBudget(host.renderBudget);
+  if (changed.has('renderBudget')) { host.renderBudget = normalizeRenderBudget(host.renderBudget);
   }
-  if (changed.has('sampling')) {
-    host.sampling = normalizeSamplingMode(host.sampling);
+  if (changed.has('sampling')) { host.sampling = normalizeSamplingMode(host.sampling);
   }
-  if (changed.has('resizeMode')) {
-    host.resizeMode = normalizeResizeMode(host.resizeMode);
-    if (host.resizeMode === 'compact') {
-      host.containerTierState = 'compact';
-    } else if (host.isConnected) {
-      applyResizeObservation(host);
+  if (changed.has('resizeMode')) { host.resizeMode = normalizeResizeMode(host.resizeMode);
+    if (host.resizeMode === 'compact') { host.containerTierState = 'compact';
+    } else if (host.isConnected) { applyResizeObservation(host);
     }
   }
-  if (changed.has('sharedObservers') && host.isConnected) {
-    applyResizeObservation(host);
-    applyLazyPartsObserver(host);
+  if (changed.has('sharedObservers') && host.isConnected) { applyResizeObservation(host); applyLazyPartsObserver(host);
   }
-  if (changed.has('lazyParts') && host.isConnected) {
-    applyLazyPartsObserver(host);
+  if (changed.has('lazyParts') && host.isConnected) { applyLazyPartsObserver(host);
   }
-  if (changed.has('fixedLocale')) {
-    handlePreloadCatalogFor(host, getLocale(host));
+  if (changed.has('fixedLocale')) { handlePreloadCatalogFor(host, getLocale(host));
   }
-  if (changed.has('bidi')) {
-    host.bidi = getNormalizedBidi(host.bidi);
+  if (changed.has('bidi')) { host.bidi = getNormalizedBidi(host.bidi);
   }
-  if (changed.has('unitSystem') && host.unitSystem !== undefined) {
-    host.unitSystem = getNormalizedUnitSystem(host.unitSystem);
+  if (changed.has('unitSystem') && host.unitSystem !== undefined) { host.unitSystem = getNormalizedUnitSystem(host.unitSystem);
   }
-  if (changed.has('writingMode')) {
-    host.writingMode = getNormalizedWritingMode(host.writingMode);
+  if (changed.has('writingMode')) { host.writingMode = getNormalizedWritingMode(host.writingMode);
   }
   if (changed.has('messageFormat') && host.messageFormat != null) {
-    if (validateMessage(host.messageFormat).length > 0) {
-      host.messageFormat = undefined;
+    if (validateMessage(host.messageFormat).length > 0) { host.messageFormat = undefined;
     }
   }
-  if (changed.has('abbreviate') && typeof host.abbreviate === 'string') {
-    host.abbreviate = parseLocalizedNumber(host.abbreviate);
+  if (changed.has('abbreviate') && typeof host.abbreviate === 'string') { host.abbreviate = parseLocalizedNumber(host.abbreviate);
   }
-  if (changed.has('maxLength') && typeof host.maxLength === 'string') {
-    host.maxLength = parseLocalizedNumber(host.maxLength);
+  if (changed.has('maxLength') && typeof host.maxLength === 'string') { host.maxLength = parseLocalizedNumber(host.maxLength);
   }
-  if (changed.has('minLength') && typeof host.minLength === 'string') {
-    host.minLength = parseLocalizedNumber(host.minLength);
+  if (changed.has('minLength') && typeof host.minLength === 'string') { host.minLength = parseLocalizedNumber(host.minLength);
   }
-  if (changed.has('locale')) {
-    handlePreloadCatalogFor(host, getLocale(host));
+  if (changed.has('locale')) { handlePreloadCatalogFor(host, getLocale(host));
   }
-  if (changed.has('announceLevel')) {
-    host.announceLevel = normalizeAnnounceLevel(host.announceLevel);
+  if (changed.has('announceLevel')) { host.announceLevel = normalizeAnnounceLevel(host.announceLevel);
     if (host.announceLevel === 'off') {
       if (host.announceTimer !== undefined) {
-        clearTimeout(host.announceTimer);
-        host.announceTimer = undefined;
-      }
-      host.announceQueue = [];
+        clearTimeout(host.announceTimer); host.announceTimer = undefined;
+      } host.announceQueue = [];
     }
   }
-  if (changed.has('textAlternative')) {
-    host.textAlternative = normalizeTextAlternativeMode(host.textAlternative);
+  if (changed.has('textAlternative')) { host.textAlternative = normalizeTextAlternativeMode(host.textAlternative);
   }
-  if (changed.has('motion')) {
-    host.motion = normalizeMotionMode(host.motion);
+  if (changed.has('motion')) { host.motion = normalizeMotionMode(host.motion);
   }
-  if (changed.has('theme')) {
-    host.theme = normalizeTheme(host.theme);
-    syncScopedInheritance(host);
+  if (changed.has('theme')) { host.theme = normalizeTheme(host.theme); syncScopedInheritance(host);
   }
-  if (changed.has('colorScale')) {
-    host.colorScale = normalizeColorScale(host.colorScale);
+  if (changed.has('colorScale')) { host.colorScale = normalizeColorScale(host.colorScale);
   }
-  if (changed.has('density') && host.hasUpdated) {
-    host.isDensityExplicitlySet = true;
+  if (changed.has('density') && host.hasUpdated) { host.isDensityExplicitlySet = true;
   }
-  if (changed.has('value') && host.value.length === 0) {
-    host.hasSelection = false;
+  if (changed.has('value') && host.value.length === 0) { host.hasSelection = false;
   }
-  if (changed.has('pointerDisabled') && host.pointerDisabled) {
-    host.activePointerDrag = undefined;
-    host.isTooltipHovered = false;
+  if (changed.has('pointerDisabled') && host.pointerDisabled) { host.activePointerDrag = undefined; host.isTooltipHovered = false;
     if (!host.focused) host.isTooltipOpen = false;
   }
-  if (changed.has('tooltip') && !hasTooltipContent(host)) {
-    host.isTooltipOpen = false;
+  if (changed.has('tooltip') && !hasTooltipContent(host)) { host.isTooltipOpen = false;
   }
-  const activeShadowEl = getShadowActiveElement(host);
-  host.lastFocusedPopupId = activeShadowEl
+  const activeShadowEl = getShadowActiveElement(host); host.lastFocusedPopupId = activeShadowEl
     ? activeShadowEl.closest('[part="emoji-picker"]')
       ? 'emoji'
       : activeShadowEl.closest('[part="snippets-menu"]')
@@ -185,8 +145,7 @@ export function handleWillUpdate(
     : null;
 
   const textarea = host.textareaElement;
-  if (textarea && activeShadowEl === textarea && !host.savedSelection) {
-    host.savedSelection = {
+  if (textarea && activeShadowEl === textarea && !host.savedSelection) { host.savedSelection = {
       start: textarea.selectionStart,
       end: textarea.selectionEnd,
     };
@@ -208,109 +167,68 @@ export function handleWillUpdate(
     if (changed.has('fontFamily')) host.isFontFamilyExplicitlySet = true;
     if (changed.has('maxLength')) host.isMaxLengthExplicitlySet = true;
   }
-  if (changed.has('translations')) {
-    host.internalTranslations = { ...host.translations };
+  if (changed.has('translations')) { host.internalTranslations = { ...host.translations };
     const langItems = normalizeLanguageItems(host.languages);
     const activeLang = resolveActiveLanguageCode(host, langItems);
-    if (activeLang && host.internalTranslations[activeLang] !== undefined) {
-      host.pendingInternalValue = host.internalTranslations[activeLang];
-      host.value = host.internalTranslations[activeLang]!;
+    if (activeLang && host.internalTranslations[activeLang] !== undefined) { host.pendingInternalValue = host.internalTranslations[activeLang]; host.value = host.internalTranslations[activeLang]!;
     }
   }
   if (changed.has('languages') || changed.has('activeLanguage')) {
     const langItems = normalizeLanguageItems(host.languages);
     const activeLang = resolveActiveLanguageCode(host, langItems);
     if (activeLang) {
-      if (
-        host.internalTranslations[activeLang] === undefined &&
-        host.value.length > 0 &&
+      if ( host.internalTranslations[activeLang] === undefined && host.value.length > 0 &&
         Object.keys(host.internalTranslations).length === 0
-      ) {
-        host.internalTranslations = {
+      ) { host.internalTranslations = {
           ...host.internalTranslations,
           [activeLang]: host.value,
         };
       } else if (
-        changed.has('activeLanguage') &&
-        host.internalTranslations[activeLang] !== undefined &&
-        host.value !== host.internalTranslations[activeLang]
+        changed.has('activeLanguage') && host.internalTranslations[activeLang] !== undefined && host.value !== host.internalTranslations[activeLang]
       ) {
-        const nextVal = host.internalTranslations[activeLang];
-        host.pendingInternalValue = nextVal;
-        host.value = nextVal;
+        const nextVal = host.internalTranslations[activeLang]; host.pendingInternalValue = nextVal; host.value = nextVal;
       }
     }
   }
   if (changed.has('codeMode') || changed.has('fontFamily')) {
-    const isCode =
-      host.codeMode ||
-      host.fontFamily === 'mono' ||
-      host.fontFamily === 'monospace';
+    const isCode = host.codeMode || host.fontFamily === 'mono' || host.fontFamily === 'monospace';
     if (!host.isSpellcheckSet) host.spellcheck = !isCode;
     if (!host.isAutocorrectSet) host.autocorrect = !isCode;
-    if (!host.isAutocapitalizeSet) {
-      host.autocapitalize = isCode ? 'off' : 'sentences';
+    if (!host.isAutocapitalizeSet) { host.autocapitalize = isCode ? 'off' : 'sentences';
     }
-    if (!host.isAutocompleteSet) {
-      host.autocomplete = isCode ? 'off' : '';
+    if (!host.isAutocompleteSet) { host.autocomplete = isCode ? 'off' : '';
     }
   }
   if (
-    changed.has('value') &&
-    host.hasUpdated &&
-    host.deferExternalUpdates &&
-    !host.controlled &&
-    host.pendingInternalValue !== host.value &&
+    changed.has('value') && host.hasUpdated && host.deferExternalUpdates &&
+    !host.controlled && host.pendingInternalValue !== host.value &&
     (host.focused || host.isComposing)
   ) {
     const prevVal = changed.get('value');
-    if (typeof prevVal === 'string' && prevVal !== host.value) {
-      host.pendingExternalValue = host.value;
-      host.pendingInternalValue = prevVal;
-      host.value = prevVal;
-      const notice = getMessage(host, 'textAreaExternalUpdateDeferred');
-      host.transientNotice = notice;
-      host.announce(notice);
+    if (typeof prevVal === 'string' && prevVal !== host.value) { host.pendingExternalValue = host.value; host.pendingInternalValue = prevVal; host.value = prevVal;
+      const notice = getMessage(host, 'textAreaExternalUpdateDeferred'); host.transientNotice = notice; host.announce(notice);
     }
   }
   if (changed.has('value') && host.hasUpdated) {
-    if (host.pendingInternalValue === host.value) {
-      host.pendingInternalValue = undefined;
+    if (host.pendingInternalValue === host.value) { host.pendingInternalValue = undefined;
     } else {
-      const previousVal = host.committedValue;
-      host.pendingInternalValue = undefined;
-      applyProgrammaticHistoryRule(host, host.value);
-      host.mentionTokens = getReconciledMentionTokens(
-        host.mentionTokens,
-        host.value,
-      );
-      host.annotations = getReconciledAnnotations(
-        host.annotations,
-        previousVal,
-        host.value,
-      );
-      host.committedValue = host.value;
-      if (host.findOpen && host.findQuery) {
-        updateFindMatches(host, false);
-      }
-      emitMentionsIfChanged(host);
+      const previousVal = host.committedValue; host.pendingInternalValue = undefined; applyProgrammaticHistoryRule(host, host.value); host.mentionTokens = getReconciledMentionTokens( host.mentionTokens, host.value, ); host.annotations = getReconciledAnnotations( host.annotations,
+        previousVal, host.value,
+      ); host.committedValue = host.value;
+      if (host.findOpen && host.findQuery) { updateFindMatches(host, false);
+      } emitMentionsIfChanged(host);
     }
   }
   if (changed.has('remoteChange') && host.remoteChange) {
     void host.applyRemoteChange(host.remoteChange);
   }
   if (changed.has('saveState') || changed.has('savedAt')) {
-    if (host.saveState === 'saved' && host.savedAt === undefined) {
-      host.internalSavedAt = getNow(host);
-    }
-    syncSaveTimeTicker(host);
-    handleAnnounceSaveStateIfChanged(host);
+    if (host.saveState === 'saved' && host.savedAt === undefined) { host.internalSavedAt = getNow(host);
+    } syncSaveTimeTicker(host); handleAnnounceSaveStateIfChanged(host);
   }
-  if (changed.has('defaultEncoding')) {
-    host.selectedEncoding = host.defaultEncoding;
+  if (changed.has('defaultEncoding')) { host.selectedEncoding = host.defaultEncoding;
   }
-  if (changed.has('defaultLineEnding')) {
-    host.selectedLineEnding = host.defaultLineEnding;
+  if (changed.has('defaultLineEnding')) { host.selectedLineEnding = host.defaultLineEnding;
   }
   if (
     (changed.has('draftKey') || changed.has('draftStorage')) &&
@@ -323,18 +241,14 @@ export function handleWillUpdate(
     changed.has('recentValues') ||
     changed.has('name') ||
     changed.has('sensitive')
-  ) {
-    loadRecentValues(host);
+  ) { loadRecentValues(host);
   }
-  if (changed.has('historyLimit')) {
-    handleTrimHistoryToLimit(host);
+  if (changed.has('historyLimit')) { handleTrimHistoryToLimit(host);
   }
   if (changed.has('mentions') || changed.has('triggers')) {
-    if (host.isMentionOpen && host.activeMention) {
-      handleRefreshActiveMentionItems(host);
+    if (host.isMentionOpen && host.activeMention) { handleRefreshActiveMentionItems(host);
     }
-    if (host.hasUpdated) {
-      emitMentionsIfChanged(host);
+    if (host.hasUpdated) { emitMentionsIfChanged(host);
     }
   }
   if (
@@ -346,10 +260,8 @@ export function handleWillUpdate(
     changed.has('selectedTags') ||
     changed.has('translations') ||
     changed.has('pattern')
-  ) {
-    syncFormValue(host);
+  ) { syncFormValue(host);
   }
-  if (changed.has('asyncValidator') && !host.asyncValidator) {
-    handleCancelAsyncValidation(host);
+  if (changed.has('asyncValidator') && !host.asyncValidator) { handleCancelAsyncValidation(host);
   }
 }
