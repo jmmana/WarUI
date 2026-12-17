@@ -12,7 +12,7 @@ function r(r, i, a) {
             ?disabled=${o.isInteractionLocked}
             @click=${() => o.fitZoom()}
           >
-            ${o.message("sliderZoomFit")}
+            ${o.getMessage("sliderZoomFit")}
           </button>` : t}
     ${s.showReset ? e`<button
             type="button"
@@ -21,7 +21,7 @@ function r(r, i, a) {
             ?disabled=${o.isInteractionLocked}
             @click=${() => o.resetZoom()}
           >
-            ${o.message("sliderZoomReset")}
+            ${o.getMessage("sliderZoomReset")}
           </button>` : t}
   </div>`;
 }
