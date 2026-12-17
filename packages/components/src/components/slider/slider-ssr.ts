@@ -1,3 +1,7 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { formatExternalValue } from './slider-value.js';
 import { getBounds } from './slider-option-getters.js';
 import { isEmptyStateCheck } from './slider-validation-getters.js';
 import { getEffectiveOrientation, getEffectiveDensity, getEffectiveStep } from './slider-scale-getters.js';
@@ -74,7 +78,7 @@ export function applyHydrateFromSsr(host: SliderHost, emitEvent = true): boolean
     if (ssrState.value !== null && !host.hasExplicitValue) {
       host.hasExplicitValue = true;
       syncReconcileFromRaw(host, ssrState.value, false);
-      host.value = host.resolveExternalValue(host.internalRaw);
+      host.value = formatExternalValue(host, host.internalRaw);
     } else if (ssrState.value !== null) {
       isMatched = Math.abs(ssrState.value - host.internalRaw) < 1e-6;
     }
@@ -86,7 +90,7 @@ export function applyHydrateFromSsr(host: SliderHost, emitEvent = true): boolean
   }
   if (isSsrElement) {
     host.isHydrated = true;
-    host.syncHostAttrs();
+    syncHostAttrs(host);
   }
   if (emitEvent) {
     host.isSsrHydrateNotified = true;
@@ -135,12 +139,12 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
     host.hasExplicitValue = true;
     host.valueKind = parsed.kind;
     syncReconcileFromRaw(host, parsed.raw, false);
-    host.value = host.resolveExternalValue(host.internalRaw);
+    host.value = formatExternalValue(host, host.internalRaw);
     host.lastGoodRawValue = host.internalRaw;
     host.lastGoodExternalValue = host.getValue();
-    host.syncFormValue();
-    host.syncValidity();
-    host.syncHostAttrs();
+    syncFormValue(host);
+    syncValidity(host);
+    syncHostAttrs(host);
     host.requestUpdate();
     return host.getValue();
   } catch (err) {

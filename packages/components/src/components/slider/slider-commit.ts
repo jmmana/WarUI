@@ -1,3 +1,5 @@
+import { syncHostAttrs } from './slider-theming.js';
+import { emitSliderEvent } from './slider-events.js';
 import { getEffectiveValidateOn, getEffectiveDebounce } from './slider-validation-getters.js';
 import type { WarSliderInteractionCause, WarSliderEventDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -6,13 +8,13 @@ import { handleCommitMediaSeek } from './slider-media.js';
 import { syncPersistedValue, updateInteractionStats } from './slider-persistence.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { emitSpeedChange } from './slider-modes.js';
-import { handleClearScheduledTimeout } from './slider-clock.js';
+import { handleClearScheduledTimeout, createScheduledTimeout } from './slider-clock.js';
 
 /** Executes scheduleOrDispatchChange for the slider. */
 export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDetail): boolean {
   const delay = getEffectiveDebounce(host);
   if (delay <= 0) {
-    const committed = host.emitSliderEvent('war-slider-change', detail);
+    const committed = emitSliderEvent(host, 'war-slider-change', detail);
     if (committed) {
       handleChangeCommitted(host, detail);
     }
@@ -27,19 +29,19 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
   const wasDebouncing = host.isDebouncing;
   host.pendingDebouncedDetail = detail;
   host.isDebouncing = true;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   if (!wasDebouncing && host.isConnected) {
     host.handleAnnouncementEnqueue('status', host.getMessage('sliderDebouncing'));
   }
 
-  host.debounceTimer = host.setScheduledTimeout(() => {
+  host.debounceTimer = createScheduledTimeout(host, () => {
     host.debounceTimer = null;
     const pending = host.pendingDebouncedDetail;
     host.pendingDebouncedDetail = null;
     host.isDebouncing = false;
-    host.syncHostAttrs();
+    syncHostAttrs(host);
     if (pending) {
-      const committed = host.emitSliderEvent('war-slider-change', pending);
+      const committed = emitSliderEvent(host, 'war-slider-change', pending);
       if (committed) {
         handleChangeCommitted(host, pending);
         if (host.isConnected) {
@@ -117,7 +119,7 @@ export function handleCancelDebounce(host: SliderHost): void {
   host.pendingDebouncedDetail = null;
   if (host.isDebouncing) {
     host.isDebouncing = false;
-    host.syncHostAttrs();
+    syncHostAttrs(host);
   }
 }
 
@@ -131,8 +133,8 @@ export function handleFlushDebounce(host: SliderHost): boolean {
   const pending = host.pendingDebouncedDetail;
   host.pendingDebouncedDetail = null;
   host.isDebouncing = false;
-  host.syncHostAttrs();
-  const committed = host.emitSliderEvent('war-slider-change', pending);
+  syncHostAttrs(host);
+  const committed = emitSliderEvent(host, 'war-slider-change', pending);
   if (committed) {
     handleChangeCommitted(host, pending);
   }
@@ -143,7 +145,7 @@ export function handleFlushDebounce(host: SliderHost): boolean {
 export function setTouchedState(host: SliderHost): void {
   if (host.isTouched) return;
   host.isTouched = true;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   if (getEffectiveValidateOn(host) === 'blur') {
     void host.validate({ show: true, silent: true });
   }
@@ -154,5 +156,5 @@ export function setPristineState(host: SliderHost): void {
   host.isDirty = false;
   host.isTouched = false;
   host.isValidationShown = false;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
 }

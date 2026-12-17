@@ -1,3 +1,4 @@
+import { formatVisualMessage } from './slider-messages.js';
 import { getNormalizedStops, getBounds } from './slider-option-getters.js';
 import { isTooltipVisibleState } from './slider-modes.js';
 import { getEffectiveSamplingMethod } from './slider-reliability-ops.js';
@@ -154,11 +155,11 @@ function computeStepHint(host: SliderHost) {
   };
   const hintText =
     host.activeStepMode === 'fine'
-      ? host.getVisualMessage('sliderFineStep', {
+      ? formatVisualMessage(host, 'sliderFineStep', {
           step: formatStepNum(getEffectiveFineStep(host)),
         })
       : host.activeStepMode === 'coarse'
-        ? host.getVisualMessage('sliderCoarseStep', {
+        ? formatVisualMessage(host, 'sliderCoarseStep', {
             step: formatStepNum(getEffectiveCoarseStep(host)),
           })
         : formatStepNum(getEffectiveStep(host));

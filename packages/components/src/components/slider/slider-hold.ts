@@ -1,11 +1,14 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
 import { getBounds } from './slider-option-getters.js';
 import type { WarSliderRetryDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleClearBoundaryError } from './slider-reliability-ops.js';
 import { applyModelWithAdapter } from './slider-ssr.js';
 import { handleFinishKeyRepeat } from './slider-keyboard-release.js';
-import { emitHoldEvent } from './slider-events.js';
-import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
+import { emitHoldEvent, emitSliderEvent } from './slider-events.js';
+import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout, createScheduledInterval } from './slider-clock.js';
 import { handleClearRepeatTimers } from './slider-buttons.js';
 import { handleCancelDrag } from './slider-drag.js';
 import { emitOrScheduleChange } from './slider-commit.js';
@@ -14,7 +17,7 @@ import { emitOrScheduleChange } from './slider-commit.js';
 export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement,): void {
   if (host.isHolding || host.disabled || host.readOnly) return;
 
-  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
+  const startAllowed = emitSliderEvent(host, 'war-slider-input-start', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: host.getValue(),
@@ -44,7 +47,7 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
   host.holdStartedAt = getCurrentTime(host);
   host.holdLastMilestone = 0;
 
-  host.holdTimer = host.setScheduledInterval(createHoldTickHandler(host, duration), 16);
+  host.holdTimer = createScheduledInterval(host, createHoldTickHandler(host, duration), 16);
 }
 
 /** Creates the interval callback that advances a hold toward the maximum. */
@@ -109,7 +112,7 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
     feedback: true,
   });
 
-  host.emitSliderEvent('war-slider-input-end', {
+  emitSliderEvent(host, 'war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -166,9 +169,9 @@ export function handleCancelHold(host: SliderHost, announce: boolean): void {
   if (host.holdResetOnRelease && !host.controlled) {
     host.internalRaw = startRaw;
     host.value = startExternal;
-    host.syncFormValue();
-    host.syncHostAttrs();
-    host.syncToLinked();
+    syncFormValue(host);
+    syncHostAttrs(host);
+    syncToLinked(host);
     host.requestUpdate();
   }
 
@@ -179,7 +182,7 @@ export function handleCancelHold(host: SliderHost, announce: boolean): void {
     duration: elapsed,
   });
 
-  host.emitSliderEvent('war-slider-input-end', {
+  emitSliderEvent(host, 'war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,

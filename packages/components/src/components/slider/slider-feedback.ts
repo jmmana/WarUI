@@ -99,7 +99,7 @@ export function resolveLinkedTarget(host: SliderHost): HTMLElement | null {
 export function syncAttachLinkedElement(host: SliderHost): void {
   const next = resolveLinkedTarget(host);
   if (next === host.linkedEl) {
-    host.syncToLinked();
+    syncToLinked(host);
     return;
   }
   closeLinkedElement(host);
@@ -107,7 +107,7 @@ export function syncAttachLinkedElement(host: SliderHost): void {
   if (host.linkedEl) {
     host.linkedEl.addEventListener('input', host.handleLinkedInput);
     host.linkedEl.addEventListener('change', host.handleLinkedChange);
-    host.syncToLinked();
+    syncToLinked(host);
   }
 }
 
@@ -195,6 +195,6 @@ export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolea
     host.isSyncing = false;
   }
   if (commit) {
-    host.syncToLinked();
+    syncToLinked(host);
   }
 }

@@ -1,3 +1,4 @@
+import { emitSliderEvent } from './slider-events.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectiveReducedMotion } from './slider-modes.js';
 import { getActiveRenderRoot } from './slider-observers.js';
@@ -8,7 +9,7 @@ import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, res
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleStartHold } from './slider-hold.js';
-import { handleClearScheduledTimeout } from './slider-clock.js';
+import { handleClearScheduledTimeout, createScheduledTimeout } from './slider-clock.js';
 
 /** Executes applyPointerMagnet for the slider. */
 export function applyPointerMagnet(host: SliderHost, raw: number): number {
@@ -127,7 +128,7 @@ export function handleTriggerJumpAnimation(host: SliderHost): void {
     handleClearScheduledTimeout(host, host.jumpTimer);
   }
   host.isJumping = true;
-  host.jumpTimer = host.setScheduledTimeout(() => {
+  host.jumpTimer = createScheduledTimeout(host, () => {
     host.isJumping = false;
     host.jumpTimer = null;
   }, 180);
@@ -211,7 +212,7 @@ function computeThumbOffset(host: SliderHost, onThumb: boolean, thumb: HTMLEleme
 
 /** Executes beginPointerDrag for the slider. */
 export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clientX: number, clientY: number, track: HTMLElement, offsetPx: number, cause: WarSliderInteractionCause, jumpToPointer: boolean,): void {
-  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
+  const startAllowed = emitSliderEvent(host, 'war-slider-input-start', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: host.getValue(),

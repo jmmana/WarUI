@@ -1,3 +1,4 @@
+import { formatExternalValue } from './slider-value.js';
 import { isInteractionLockedState } from './slider-validation-getters.js';
 import { isVisuallyReversedState } from './slider-locale-props.js';
 import { getEffectiveOrientation } from './slider-scale-getters.js';
@@ -136,7 +137,7 @@ export function computeChangeSummaryData(host: SliderHost): { summary: string; d
     ? host.changeBaselineRaw
     : host.internalRaw;
   const delta = Number((host.internalRaw - baseline).toFixed(6));
-  const fromExt = host.resolveExternalValue(baseline);
+  const fromExt = formatExternalValue(host, baseline);
   const toExt = host.getValue();
   if (Math.abs(delta) < 1e-6) {
     return {

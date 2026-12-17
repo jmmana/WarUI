@@ -1,3 +1,4 @@
+import { syncHostAttrs } from './slider-theming.js';
 import { isValueMissingState, getActiveErrorMessages, getActiveWarningMessages, isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectivePresets } from './slider-option-getters.js';
 import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
@@ -8,8 +9,8 @@ import { updateInteractionStats } from './slider-persistence.js';
 /** Executes setCustomValidity for the slider. */
 export function setCustomValidity(host: SliderHost, message: string): void {
   host.customValidityMessage = message || '';
-  host.syncValidity();
-  host.syncHostAttrs();
+  syncValidity(host);
+  syncHostAttrs(host);
   host.requestUpdate();
 }
 
@@ -43,7 +44,7 @@ export function syncValidity(host: SliderHost): void {
 
 /** Executes checkValidity for the slider. */
 export function isValidityValid(host: SliderHost): boolean {
-  host.syncValidity();
+  syncValidity(host);
   const valid =
     !host.invalid &&
     getActiveErrorMessages(host).length === 0 &&
@@ -57,8 +58,8 @@ export function isValidityValid(host: SliderHost): boolean {
 /** Executes reportValidity for the slider. */
 export function handleReportValidity(host: SliderHost): boolean {
   host.isValidationShown = true;
-  host.syncValidity();
-  host.syncHostAttrs();
+  syncValidity(host);
+  syncHostAttrs(host);
   host.requestUpdate();
   const valid = host.checkValidity();
   if (!valid && host.isConnected) {
@@ -162,8 +163,8 @@ function parseValidatorResults(host: SliderHost, results: unknown[], errors: str
 function applyValidationResults(host: SliderHost, errors: string[], warnings: string[]) {
   host.validationErrorList = errors;
   host.validationWarningList = warnings;
-  host.syncValidity();
-  host.syncHostAttrs();
+  syncValidity(host);
+  syncHostAttrs(host);
   host.requestUpdate();
 }
 
@@ -252,7 +253,7 @@ export function handleConfirmWarning(host: SliderHost): void {
   const warnings = getActiveWarningMessages(host);
   if (warnings.length === 0) return;
   host.isWarningConfirmed = true;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.requestUpdate();
   host.dispatchEvent(
     new CustomEvent<WarSliderWarningConfirmDetail>(

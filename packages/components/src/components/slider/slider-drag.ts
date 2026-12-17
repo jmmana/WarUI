@@ -1,3 +1,7 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { emitSliderEvent } from './slider-events.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
 import { isVisuallyReversedState } from './slider-locale-props.js';
@@ -194,7 +198,7 @@ function applyTrackCaptureRelease(track: HTMLElement, pointerId: number) {
 
 /** Emits the input-end event and commits or rolls back the drag change. */
 function emitDragEnd(host: SliderHost, startExternal: string | number | Date, cause: WarSliderInteractionCause, wasChanged: boolean, startRaw: number) {
-  host.emitSliderEvent('war-slider-input-end', {
+  emitSliderEvent(host, 'war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -215,9 +219,9 @@ function emitDragEnd(host: SliderHost, startExternal: string | number | Date, ca
     if (!committed && !host.controlled) {
       host.internalRaw = startRaw;
       host.value = startExternal;
-      host.syncFormValue();
-      host.syncHostAttrs();
-      host.syncToLinked();
+      syncFormValue(host);
+      syncHostAttrs(host);
+      syncToLinked(host);
       host.requestUpdate();
       return;
     }

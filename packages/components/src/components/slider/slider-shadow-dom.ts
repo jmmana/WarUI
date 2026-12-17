@@ -70,11 +70,9 @@ export function syncShadowStyles(host: SliderHost): void {
   if (!data || !root) return;
 
   const track = root.querySelector<HTMLElement>('.track');
-  host.applyCssomMap(
-    track,
+  applyCssomMap(host, track,
     { 'touch-action': data.trackTouchAction },
-    ['touch-action'],
-  );
+    ['touch-action']);
 
   const compareStage = root.querySelector<HTMLElement>('.compare-stage');
   if (compareStage) {
@@ -82,7 +80,7 @@ export function syncShadowStyles(host: SliderHost): void {
       'touch-action': data.trackTouchAction,
     };
     if (data.compareRatio) cProps['--_compare-ratio'] = data.compareRatio;
-    host.applyCssomMap(compareStage, cProps, [
+    applyCssomMap(host, compareStage, cProps, [
       'touch-action',
       '--_compare-ratio',
     ]);
@@ -91,35 +89,29 @@ export function syncShadowStyles(host: SliderHost): void {
   const compareAfter = root.querySelector<HTMLElement>(
     '[part="compare-after"]',
   );
-  host.applyCssomMap(
-    compareAfter,
+  applyCssomMap(host, compareAfter,
     data.compareClip ? { 'clip-path': data.compareClip } : {},
-    ['clip-path'],
-  );
+    ['clip-path']);
 
   const compareDivider = root.querySelector<HTMLElement>(
     '[part="compare-divider"]',
   );
-  host.applyCssomMap(
-    compareDivider,
+  applyCssomMap(host, compareDivider,
     data.compareDividerLeft ? { left: data.compareDividerLeft } : {},
-    ['left'],
-  );
+    ['left']);
 
   const arcWrap = root.querySelector<HTMLElement>('.arc-wrap');
   if (arcWrap) {
-    host.applyCssomMap(
-      arcWrap,
+    applyCssomMap(host, arcWrap,
       {
         '--_arc-size': `${data.arcSizePx}px`,
         'touch-action': data.trackTouchAction,
       },
-      ['--_arc-size', 'touch-action'],
-    );
+      ['--_arc-size', 'touch-action']);
   }
 
   const linearThumb = root.querySelector<HTMLElement>('.track > .thumb');
-  host.applyCssomMap(linearThumb, data.thumbStyle, [
+  applyCssomMap(host, linearThumb, data.thumbStyle, [
     'left',
     'top',
     'bottom',
@@ -127,10 +119,10 @@ export function syncShadowStyles(host: SliderHost): void {
   ]);
 
   const arcThumb = root.querySelector<HTMLElement>('.arc-wrap > .thumb');
-  host.applyCssomMap(arcThumb, data.arcThumbStyle, ['left', 'top']);
+  applyCssomMap(host, arcThumb, data.arcThumbStyle, ['left', 'top']);
 
   const fill = root.querySelector<HTMLElement>('.fill');
-  host.applyCssomMap(fill, data.fillStyle, [
+  applyCssomMap(host, fill, data.fillStyle, [
     'left',
     'right',
     'top',
@@ -140,18 +132,16 @@ export function syncShadowStyles(host: SliderHost): void {
   ]);
 
   const railMedia = root.querySelector<HTMLElement>('.rail-media');
-  host.applyCssomMap(
-    railMedia,
+  applyCssomMap(host, railMedia,
     data.railMediaImage
       ? { 'background-image': data.railMediaImage }
       : {},
-    ['background-image'],
-  );
+    ['background-image']);
 
   root
     .querySelectorAll<HTMLElement>('.buffered-range')
     .forEach((node, idx) => {
-      host.applyCssomMap(node, data.bufferedStyles[idx] ?? {}, [
+      applyCssomMap(host, node, data.bufferedStyles[idx] ?? {}, [
         'left',
         'right',
         'top',
@@ -162,7 +152,7 @@ export function syncShadowStyles(host: SliderHost): void {
     });
 
   root.querySelectorAll<HTMLElement>('.zone').forEach((node, idx) => {
-    host.applyCssomMap(node, data.zoneStyles[idx] ?? {}, [
+    applyCssomMap(host, node, data.zoneStyles[idx] ?? {}, [
       'left',
       'right',
       'top',
@@ -174,11 +164,11 @@ export function syncShadowStyles(host: SliderHost): void {
 
   root.querySelectorAll<HTMLElement>('.chapter').forEach((node, idx) => {
     const left = data.chapterLefts[idx];
-    host.applyCssomMap(node, left ? { left } : {}, ['left']);
+    applyCssomMap(host, node, left ? { left } : {}, ['left']);
   });
 
   root.querySelectorAll<HTMLElement>('.mark').forEach((node, idx) => {
-    host.applyCssomMap(node, data.markStyles[idx] ?? {}, [
+    applyCssomMap(host, node, data.markStyles[idx] ?? {}, [
       'left',
       'top',
       'bottom',
@@ -187,7 +177,7 @@ export function syncShadowStyles(host: SliderHost): void {
   });
 
   root.querySelectorAll<HTMLElement>('.marker').forEach((node, idx) => {
-    host.applyCssomMap(node, data.markerStyles[idx] ?? {}, [
+    applyCssomMap(host, node, data.markerStyles[idx] ?? {}, [
       'left',
       'top',
       'bottom',
@@ -196,25 +186,23 @@ export function syncShadowStyles(host: SliderHost): void {
   });
 
   const pendingMarker = root.querySelector<HTMLElement>('.pending-marker');
-  host.applyCssomMap(
-    pendingMarker,
+  applyCssomMap(host, pendingMarker,
     data.pendingMarkerLeft ? { left: data.pendingMarkerLeft } : {},
-    ['left'],
-  );
+    ['left']);
 
   root.querySelectorAll<HTMLElement>('.tick').forEach((node, idx) => {
     const left = data.tickLefts[idx];
-    host.applyCssomMap(node, left ? { left } : {}, ['left']);
+    applyCssomMap(host, node, left ? { left } : {}, ['left']);
   });
 
   root.querySelectorAll<HTMLElement>('.zone-label').forEach((node, idx) => {
     const left = data.zoneLabelLefts[idx];
-    host.applyCssomMap(node, left ? { left } : {}, ['left']);
+    applyCssomMap(host, node, left ? { left } : {}, ['left']);
   });
 
   root.querySelectorAll<HTMLElement>('.stop').forEach((node, idx) => {
     const left = data.stopLefts[idx];
-    host.applyCssomMap(node, left ? { left } : {}, ['left']);
+    applyCssomMap(host, node, left ? { left } : {}, ['left']);
   });
 
   const effectPreview = root.querySelector<HTMLElement>('.effect-preview');
@@ -222,15 +210,13 @@ export function syncShadowStyles(host: SliderHost): void {
     const eProps: Record<string, string> = {};
     if (data.effectFilter) eProps.filter = data.effectFilter;
     if (data.effectOpacity) eProps.opacity = data.effectOpacity;
-    host.applyCssomMap(effectPreview, eProps, ['filter', 'opacity']);
+    applyCssomMap(host, effectPreview, eProps, ['filter', 'opacity']);
   }
 
   const speedPreview = root.querySelector<HTMLElement>('.speed-preview');
-  host.applyCssomMap(
-    speedPreview,
+  applyCssomMap(host, speedPreview,
     data.speedDur ? { '--_speed-dur': data.speedDur } : {},
-    ['--_speed-dur'],
-  );
+    ['--_speed-dur']);
 }
 
 /** Executes syncNonce for the slider. */

@@ -1,3 +1,4 @@
+import { formatVisualMessage } from './slider-messages.js';
 import { html, nothing } from 'lit';
 import type { SliderHost } from './slider-host.js';
 
@@ -184,7 +185,7 @@ function renderFooterEmptyState(host: SliderHost, core: CoreRenderContext) {
               )}</span>`
             : html`<span>${host.renderBidi(
                 host.getMessage('sliderEmpty'),
-                host.getVisualMessage('sliderEmpty'),
+                formatVisualMessage(host, 'sliderEmpty'),
               )}</span>`}
         </slot>
       </div>

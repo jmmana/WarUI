@@ -1,3 +1,6 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
 import { getNormalizedStops, getBounds } from './slider-option-getters.js';
 import { getEffectiveSizeTier, isInteractionLockedState } from './slider-validation-getters.js';
 import { getActiveZone } from './slider-scale-getters.js';
@@ -13,7 +16,7 @@ import { handleAutoStartSchedule } from './slider-schedule.js';
 import { syncAttachMediaElement, syncMutedToMedia } from './slider-media.js';
 import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
-import { syncAttachLinkedElement } from './slider-feedback.js';
+import { syncAttachLinkedElement, syncToLinked } from './slider-feedback.js';
 import { syncRegisterLinkGroup } from './slider-links.js';
 import { syncReconcileModel, syncReconcileFromRaw } from './slider-change.js';
 import { createResizeObserver, createIntersectionObserver, getShadowActiveElement } from './slider-observers.js';
@@ -47,9 +50,9 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   handleWillUpdateText(host, changed);
 
   syncCatalog(host);
-  host.syncFormValue();
-  host.syncHostAttrs();
-  host.syncToLinked();
+  syncFormValue(host);
+  syncHostAttrs(host);
+  syncToLinked(host);
 }
 
 /** Resets an invalid theme or density to its default. */
@@ -260,7 +263,7 @@ function handleWillUpdateLinks(host: SliderHost, changed: PropertyValues) {
     changed.has('validators') ||
     changed.has('value')
   ) {
-    host.syncValidity();
+    syncValidity(host);
   }
 }
 

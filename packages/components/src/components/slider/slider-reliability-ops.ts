@@ -1,3 +1,7 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { formatExternalValue } from './slider-value.js';
 import { getEffectiveReducedMotion } from './slider-modes.js';
 import { nothing } from 'lit';
 import type { WarSliderEventLogEntry, WarSliderIncrementalPatch, WarSliderSamplingMethod } from './slider-reliability.js';
@@ -74,7 +78,7 @@ export function handleCaptureBoundaryError(host: SliderHost, source: 'renderer' 
   host.lastFailedSource = source;
   host.errorState = true;
   updateDiagnosticWarning(host, `[${source}] ${message}`);
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.dispatchEvent(
     new CustomEvent<WarSliderErrorDetail>('war-slider-error', {
       detail: {
@@ -102,7 +106,7 @@ export function handleClearBoundaryError(host: SliderHost): void {
   }
   host.errorState = false;
   host.lastFailedSource = null;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
 }
 
 /** Executes applyIncrementalUpdate for the slider. */
@@ -153,12 +157,12 @@ export function applyIncrementalUpdate(host: SliderHost, patch: WarSliderIncreme
       host.hasExplicitValue = true;
       host.valueKind = parsed.kind;
       syncReconcileFromRaw(host, parsed.raw, false);
-      host.value = host.resolveExternalValue(host.internalRaw);
+      host.value = formatExternalValue(host, host.internalRaw);
       host.lastGoodRawValue = host.internalRaw;
       host.lastGoodExternalValue = host.getValue();
-      host.syncFormValue();
-      host.syncValidity();
-      host.syncHostAttrs();
+      syncFormValue(host);
+      syncValidity(host);
+      syncHostAttrs(host);
       isChanged = true;
     }
   }
@@ -176,7 +180,7 @@ export function setPausedState(host: SliderHost, paused = true): boolean {
   const next = Boolean(paused);
   const prev = host.paused;
   host.paused = next;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   if (prev !== next) {
     host.dispatchEvent(
       new CustomEvent<WarSliderPauseDetail>('war-slider-pause-change', {

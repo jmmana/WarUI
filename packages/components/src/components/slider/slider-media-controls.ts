@@ -1,3 +1,4 @@
+import { syncHostAttrs } from './slider-theming.js';
 import { isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectiveVolumeCurve, getEffectivePreviewEffect, getBounds } from './slider-option-getters.js';
 import { resolvePreviewEffectCss, resolveZoomConfig, sliderRatioToVolume } from './slider-model.js';
@@ -28,7 +29,7 @@ export function setMuted(host: SliderHost, nextMuted: boolean, announce = true):
   const prev = host.muted;
   host.muted = Boolean(nextMuted);
   syncMutedToMedia(host);
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.requestUpdate();
 
   if (prev !== host.muted) {

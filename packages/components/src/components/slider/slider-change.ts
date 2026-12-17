@@ -1,3 +1,6 @@
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { formatExternalValue } from './slider-value.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectiveType } from './slider-locale-props.js';
 import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
@@ -6,9 +9,9 @@ import { resolvePrecision, snapAndClamp } from './slider-model.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { syncToMediaVolume } from './slider-media.js';
-import { handleTriggerFeedback } from './slider-feedback.js';
-import { handleWarnTransition } from './slider-validation.js';
-import { handleZoneTransition, emitClamp } from './slider-events.js';
+import { handleTriggerFeedback, syncToLinked } from './slider-feedback.js';
+import { handleWarnTransition, syncValidity } from './slider-validation.js';
+import { handleZoneTransition, emitClamp, emitSliderEvent } from './slider-events.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { syncPreviewEffectTarget } from './slider-media-controls.js';
 import { emitOrScheduleChange } from './slider-commit.js';
@@ -94,7 +97,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
 
   if (finalRaw === prevRaw) return false;
 
-  const nextExternal = host.resolveExternalValue(finalRaw);
+  const nextExternal = formatExternalValue(host, finalRaw);
   const detail: WarSliderEventDetail = {
     value: nextExternal,
     rawValue: finalRaw,
@@ -106,7 +109,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
 
   if (host.controlled) {
     if (options.emitInput) {
-      host.emitSliderEvent('war-slider-input', detail);
+      emitSliderEvent(host, 'war-slider-input', detail);
     }
     if (options.emitChange || (getEffectiveCommitOn(host) === 'immediate' && options.source === 'user')) {
       emitOrScheduleChange(host, detail);
@@ -115,7 +118,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
   }
 
   if (options.emitInput) {
-    const allowed = host.emitSliderEvent('war-slider-input', detail);
+    const allowed = emitSliderEvent(host, 'war-slider-input', detail);
     if (!allowed) return false;
   }
 
@@ -137,10 +140,10 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
   }
   syncToMediaVolume(host);
   syncPreviewEffectTarget(host);
-  host.syncFormValue();
-  host.syncValidity();
-  host.syncHostAttrs();
-  host.syncToLinked();
+  syncFormValue(host);
+  syncValidity(host);
+  syncHostAttrs(host);
+  syncToLinked(host);
   host.requestUpdate();
 
   if (linkedPeersToSync) {
@@ -172,10 +175,10 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
       host.hasExplicitValue = prevHasExplicit;
       host.isDirty = prevDirty;
       host.value = prevExternal;
-      host.syncFormValue();
-      host.syncValidity();
-      host.syncHostAttrs();
-      host.syncToLinked();
+      syncFormValue(host);
+      syncValidity(host);
+      syncHostAttrs(host);
+      syncToLinked(host);
       host.requestUpdate();
       return false;
     }

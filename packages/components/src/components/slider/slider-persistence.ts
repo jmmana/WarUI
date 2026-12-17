@@ -1,3 +1,7 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { formatExternalValue } from './slider-value.js';
 import type { WarSliderStats } from './slider-model.js';
 import type { WarSliderRestoreDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -103,10 +107,10 @@ function resolvePersistedRaw(host: SliderHost, parsed: { v?: number; raw?: numbe
 function applyRestoredRaw(host: SliderHost, candidate: number) {
   host.hasExplicitValue = true;
     syncReconcileFromRaw(host, candidate, false);
-    host.value = host.resolveExternalValue(host.internalRaw);
-    host.syncFormValue();
-    host.syncValidity();
-    host.syncHostAttrs();
+    host.value = formatExternalValue(host, host.internalRaw);
+    syncFormValue(host);
+    syncValidity(host);
+    syncHostAttrs(host);
     host.requestUpdate();
 }
 

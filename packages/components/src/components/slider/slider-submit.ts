@@ -1,3 +1,4 @@
+import { syncHostAttrs } from './slider-theming.js';
 import type { WarSliderSubmitDetail } from './slider-event-types.js';
 import type { WarSliderErrorDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -11,7 +12,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
   host.isSubmitting = true;
   host.submitStatus = 'pending';
   host.submitMessage = '';
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.requestUpdate();
 
   const valid = await host.validate({ show: true });
@@ -19,7 +20,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
   if (!valid) {
     host.isSubmitting = false;
     host.submitStatus = 'idle';
-    host.syncHostAttrs();
+    syncHostAttrs(host);
     host.requestUpdate();
     return false;
   }
@@ -31,7 +32,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
   if (!allowed) {
     host.isSubmitting = false;
     host.submitStatus = 'idle';
-    host.syncHostAttrs();
+    syncHostAttrs(host);
     host.requestUpdate();
     return false;
   }
@@ -80,7 +81,7 @@ function handleSubmitSuccess(host: SliderHost, value: string | number | Date, ra
     host.submitStatus = 'success';
     host.submitMessage = host.getMessage('sliderSubmitSuccess');
     updateInteractionStats(host, 'submit', value, rawValue, value, 0);
-    host.syncHostAttrs();
+    syncHostAttrs(host);
     host.requestUpdate();
     host.dispatchEvent(
       new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-success', {
@@ -109,7 +110,7 @@ function handleSubmitFailure(host: SliderHost, err: unknown, value: string | num
     host.submitStatus = 'error';
     host.submitMessage = errMsg;
     host.lastFailedSource = 'handler';
-    host.syncHostAttrs();
+    syncHostAttrs(host);
     host.requestUpdate();
     host.dispatchEvent(
       new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-error', {
@@ -151,7 +152,7 @@ export function handleCancelSubmit(host: SliderHost): void {
   host.isSubmitting = false;
   host.submitStatus = 'idle';
   host.submitMessage = '';
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.requestUpdate();
   host.dispatchEvent(
     new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-cancel', {

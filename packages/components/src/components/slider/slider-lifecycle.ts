@@ -1,3 +1,6 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
 import { getActiveZone } from './slider-scale-getters.js';
 import type { PropertyValues } from 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
@@ -53,9 +56,9 @@ export function handleConnected(host: SliderHost): void {
   syncAttachMediaElement(host);
   handleAutoStartSchedule(host);
   syncPreviewEffectTarget(host);
-  host.syncFormValue();
-  host.syncValidity();
-  host.syncHostAttrs();
+  syncFormValue(host);
+  syncValidity(host);
+  syncHostAttrs(host);
   host.lastResolvedLocale = host.resolvedLocale;
   host.lastResolvedDirection = host.resolvedDirection;
   createIntersectionObserver(host);

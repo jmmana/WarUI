@@ -1,7 +1,7 @@
 import { formatRemainingDuration, type WarSliderScheduleRule, type WarSliderScheduleState } from './slider-model.js';
 import type { WarSliderScheduleDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
+import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout, createScheduledTimeout, createScheduledInterval } from './slider-clock.js';
 
 /** Executes resolveScheduleRule for the slider. */
 export function resolveScheduleRule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number,): WarSliderScheduleRule | null {
@@ -50,7 +50,7 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
 
   applyScheduleValue(host, rule);
 
-  host.scheduleInterval = host.setScheduledInterval(() => {
+  host.scheduleInterval = createScheduledInterval(host, () => {
     const rem = Math.max(0, host.scheduleEndsAt - getCurrentTime(host));
     host.scheduleRemainingMs = rem;
     if (rem <= 0) {
@@ -58,7 +58,7 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
     }
   }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
 
-  host.scheduleTimer = host.setScheduledTimeout(() => {
+  host.scheduleTimer = createScheduledTimeout(host, () => {
     handleCompleteSchedule(host);
   }, durationMs);
 

@@ -1,3 +1,7 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { emitSliderEvent } from './slider-events.js';
 import { isVisuallyReversedState } from './slider-locale-props.js';
 import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveStep } from './slider-scale-getters.js';
 import { getEffectiveWheelModifier, getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
@@ -7,7 +11,7 @@ import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 import { getShadowActiveElement, getActiveRenderRoot } from './slider-observers.js';
-import { handleClearScheduledTimeout } from './slider-clock.js';
+import { handleClearScheduledTimeout, createScheduledTimeout } from './slider-clock.js';
 
 /** Executes isEventInsideBase for the slider. */
 export function isEventInsideBase(host: SliderHost, event: Event): boolean {
@@ -43,7 +47,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   const { useFine, stepSize } = computeWheelStepModifiers(host, modifier, event);
 
   const prevExternal = host.getValue();
-  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
+  const startAllowed = emitSliderEvent(host, 'war-slider-input-start', {
     value: prevExternal,
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -76,7 +80,7 @@ function handleScheduleWheelReset(host: SliderHost) {
   if (host.wheelResetTimer !== null) {
     handleClearScheduledTimeout(host, host.wheelResetTimer);
   }
-  host.wheelResetTimer = host.setScheduledTimeout(() => {
+  host.wheelResetTimer = createScheduledTimeout(host, () => {
     host.wheelDeltaAcc = 0;
     host.wheelResetTimer = null;
   }, 150);
@@ -106,7 +110,7 @@ function applyWheelSteps(host: SliderHost, steps: number, stepSize: number, useF
     feedback: true,
   });
 
-  host.emitSliderEvent('war-slider-input-end', {
+  emitSliderEvent(host, 'war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -133,9 +137,9 @@ function emitWheelCommit(host: SliderHost, moved: boolean, prevExternal: string 
       if (parsedPrev) {
         host.internalRaw = parsedPrev.raw;
         host.value = prevExternal;
-        host.syncFormValue();
-        host.syncHostAttrs();
-        host.syncToLinked();
+        syncFormValue(host);
+        syncHostAttrs(host);
+        syncToLinked(host);
         host.requestUpdate();
       }
       return;

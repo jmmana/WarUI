@@ -1,10 +1,11 @@
+import { syncHostAttrs } from './slider-theming.js';
 import type { SliderHost } from './slider-host.js';
 
 /** Handles onHostPointerEnter event on the slider host. */
 export function handleHostPointerEnter(host: SliderHost): void {
   if (!host.isHovering) {
     host.isHovering = true;
-    host.syncHostAttrs();
+    syncHostAttrs(host);
   }
 }
 
@@ -12,7 +13,7 @@ export function handleHostPointerEnter(host: SliderHost): void {
 export function handleHostPointerLeave(host: SliderHost): void {
   if (host.isHovering) {
     host.isHovering = false;
-    host.syncHostAttrs();
+    syncHostAttrs(host);
   }
 }
 
@@ -28,7 +29,7 @@ export function handleHostFocusIn(host: SliderHost, e: FocusEvent): void {
   }
   if (!host.isFocused) {
     host.isFocused = true;
-    host.syncHostAttrs();
+    syncHostAttrs(host);
   }
 }
 
@@ -46,7 +47,7 @@ export function handleHostFocusOut(host: SliderHost, e: FocusEvent): void {
   }
   host.isFocused = false;
   host.isFocusVisible = false;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
 }
 
 /** Handles onDocumentVisibilityChange event on the slider host. */

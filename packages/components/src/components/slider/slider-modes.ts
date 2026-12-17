@@ -1,3 +1,6 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
 import { isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
 import { isNeutralUntouchedState, getBounds } from './slider-option-getters.js';
@@ -28,9 +31,9 @@ export function handleClearRating(host: SliderHost): void {
   if (!host.controlled) {
     host.value = null;
   }
-  host.syncFormValue();
-  host.syncValidity();
-  host.syncHostAttrs();
+  syncFormValue(host);
+  syncValidity(host);
+  syncHostAttrs(host);
   host.requestUpdate();
 }
 

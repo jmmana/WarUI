@@ -1,9 +1,13 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { formatExternalValue } from './slider-value.js';
 import type { WarSliderEventDetail } from './slider-event-types.js';
 import type { WarSliderStreamDetail, WarSliderDeviceConfirmDetail, WarSliderDeviceErrorDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { syncPreviewEffectTarget } from './slider-media-controls.js';
 import { syncReconcileFromRaw } from './slider-change.js';
-import { getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
+import { getCurrentTime, handleClearScheduledTimeout, createScheduledTimeout } from './slider-clock.js';
 
 /** Executes pushStreamValue for the slider. */
 export function handlePushStreamValue(host: SliderHost, next: number | string | Date): boolean {
@@ -42,7 +46,7 @@ export function handlePushStreamValue(host: SliderHost, next: number | string | 
   host.streamBatchedCount += 1;
   if (host.throttleTimer === null) {
     const waitMs = Math.max(16, throttleMs - elapsed);
-    host.throttleTimer = host.setScheduledTimeout(() => {
+    host.throttleTimer = createScheduledTimeout(host, () => {
       host.throttleTimer = null;
       host.flushStreamUpdates();
     }, waitMs);
@@ -78,11 +82,11 @@ export function applyStreamRaw(host: SliderHost, raw: number): boolean {
   host.lastStreamAppliedAt = getCurrentTime(host);
 
   syncReconcileFromRaw(host, raw, false);
-  host.value = host.resolveExternalValue(host.internalRaw);
+  host.value = formatExternalValue(host, host.internalRaw);
   syncPreviewEffectTarget(host);
-  host.syncFormValue();
-  host.syncHostAttrs();
-  host.syncToLinked();
+  syncFormValue(host);
+  syncHostAttrs(host);
+  syncToLinked(host);
   host.requestUpdate();
 
   host.dispatchEvent(
@@ -106,7 +110,7 @@ export function handleTriggerDeviceConfirmation(host: SliderHost, detail: WarSli
   host.isInternalPending = true;
   host.pendingTargetRaw = detail.rawValue;
   host.deviceErrorText = '';
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.requestUpdate();
   if (host.isConnected) {
     host.handleAnnouncementEnqueue('status', host.getMessage('sliderPending'));
@@ -151,7 +155,7 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
     const parsed = host.parseExternalInput(confirmedValue);
     if (parsed !== null) {
       syncReconcileFromRaw(host, parsed.raw, false);
-      host.value = host.resolveExternalValue(host.internalRaw);
+      host.value = formatExternalValue(host, host.internalRaw);
     }
   }
   host.confirmedRaw = host.internalRaw;
@@ -159,9 +163,9 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
   host.pending = false;
   host.pendingTargetRaw = null;
   host.deviceErrorText = '';
-  host.syncFormValue();
-  host.syncHostAttrs();
-  host.syncToLinked();
+  syncFormValue(host);
+  syncHostAttrs(host);
+  syncToLinked(host);
   host.requestUpdate();
   host.dispatchEvent(
     new CustomEvent<WarSliderDeviceConfirmDetail>('war-slider-device-confirm', {
@@ -188,12 +192,12 @@ export function handleRejectPending(host: SliderHost, errorMessage?: string): bo
   host.pending = false;
   host.pendingTargetRaw = null;
   syncReconcileFromRaw(host, revertRaw, false);
-  host.value = host.resolveExternalValue(host.internalRaw);
+  host.value = formatExternalValue(host, host.internalRaw);
   host.deviceErrorText =
     errorMessage?.trim() || host.getMessage('sliderDeviceError');
-  host.syncFormValue();
-  host.syncHostAttrs();
-  host.syncToLinked();
+  syncFormValue(host);
+  syncHostAttrs(host);
+  syncToLinked(host);
   host.requestUpdate();
   host.dispatchEvent(
     new CustomEvent<WarSliderDeviceErrorDetail>('war-slider-device-error', {

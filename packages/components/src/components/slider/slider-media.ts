@@ -1,3 +1,6 @@
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { formatExternalValue } from './slider-value.js';
 import { getEffectiveVolumeCurve, getNormalizedBuffered, getNormalizedChapters, getBounds } from './slider-option-getters.js';
 import { findActiveChapter, sliderRatioToVolume, volumeToSliderRatio, type WarSliderBufferedRange } from './slider-model.js';
 import type { WarSliderSeekDetail } from './slider-event-types.js';
@@ -123,10 +126,10 @@ export function syncFromMediaVolume(host: SliderHost): void {
     const ratio = volumeToSliderRatio(vol, getEffectiveVolumeCurve(host));
     const raw = min + ratio * (max - min);
     syncReconcileFromRaw(host, raw, false);
-    host.value = host.resolveExternalValue(host.internalRaw);
+    host.value = formatExternalValue(host, host.internalRaw);
     host.muted = Boolean(media.muted);
-    host.syncFormValue();
-    host.syncHostAttrs();
+    syncFormValue(host);
+    syncHostAttrs(host);
     host.requestUpdate();
   } finally {
     host.isMediaSyncing = false;
@@ -179,9 +182,9 @@ export function syncFromMediaPlayback(host: SliderHost): void {
     host.handleMediaProgress();
     if (typeof media.currentTime === 'number' && Number.isFinite(media.currentTime)) {
       syncReconcileFromRaw(host, media.currentTime, false);
-      host.value = host.resolveExternalValue(host.internalRaw);
-      host.syncFormValue();
-      host.syncHostAttrs();
+      host.value = formatExternalValue(host, host.internalRaw);
+      syncFormValue(host);
+      syncHostAttrs(host);
       host.requestUpdate();
     }
   } finally {

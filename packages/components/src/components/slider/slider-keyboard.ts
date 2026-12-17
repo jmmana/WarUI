@@ -1,3 +1,7 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { emitSliderEvent } from './slider-events.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation, getEffectiveStep } from './slider-scale-getters.js';
 import { getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
@@ -194,7 +198,7 @@ function computeKeyboardNextRaw(host: SliderHost, action: WarSliderKeyAction, us
 function handleKeyRepeatPhase(host: SliderHost, event: KeyboardEvent, nextRaw: number, useFine: boolean, stepSize: number): boolean {
   if (!event.repeat && !host.isKeyRepeating) {
     const prevExternal = host.getValue();
-    const startAllowed = host.emitSliderEvent('war-slider-input-start', {
+    const startAllowed = emitSliderEvent(host, 'war-slider-input-start', {
       value: prevExternal,
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -240,7 +244,7 @@ function applyKeyboardStep(host: SliderHost, nextRaw: number, useFine: boolean, 
     feedback: true,
   });
 
-  host.emitSliderEvent('war-slider-input-end', {
+  emitSliderEvent(host, 'war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -274,9 +278,9 @@ function emitKeyboardCommit(host: SliderHost, moved: boolean, prevRaw: number, p
     if (!committed && !host.controlled) {
       host.internalRaw = prevRaw;
       host.value = prevExternal;
-      host.syncFormValue();
-      host.syncHostAttrs();
-      host.syncToLinked();
+      syncFormValue(host);
+      syncHostAttrs(host);
+      syncToLinked(host);
       host.requestUpdate();
       return;
     }

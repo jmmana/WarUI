@@ -1,3 +1,9 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { emitSliderEvent } from './slider-events.js';
+import { formatExternalValue } from './slider-value.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
 import { rebalanceLinkedValues, type LinkedPeerSpec } from './slider-model.js';
@@ -119,13 +125,13 @@ export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: 
     try {
       peer.internalRaw = value;
       peer.hasExplicitValue = true;
-      peer.value = peer.resolveExternalValue(value);
-      peer.syncFormValue();
-      peer.syncValidity();
-      peer.syncHostAttrs();
-      peer.syncToLinked();
+      peer.value = formatExternalValue(peer, value);
+      syncFormValue(peer);
+      syncValidity(peer);
+      syncHostAttrs(peer);
+      syncToLinked(peer);
       peer.requestUpdate();
-      peer.emitSliderEvent('war-slider-change', {
+      emitSliderEvent(peer, 'war-slider-change', {
         value: peer.getValue(),
         rawValue: value,
         previousValue: prevExternal,

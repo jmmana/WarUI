@@ -1304,10 +1304,6 @@ export class WarSlider extends WarElement {
   set emptyContent(value: string) { setEmptyContent(getSliderHost(this), value); }
 
 
-  private setScheduledTimeout(cb: () => void, ms: number): number { return createScheduledTimeout(getSliderHost(this), cb, ms); }
-
-
-  private setScheduledInterval(cb: () => void, ms: number): number { return createScheduledInterval(getSliderHost(this), cb, ms); }
 
 
   /** True after the value has changed away from its initial/default state. */
@@ -1358,6 +1354,14 @@ export class WarSlider extends WarElement {
 
   private get isInteractionLocked(): boolean { return isInteractionLockedState(getSliderHost(this)); }
 
+  private get effectiveTooltipMode(): 'auto' | 'always' | 'never' { return getEffectiveTooltipMode(getSliderHost(this)); }
+
+  private get isNeutralUntouched(): boolean { return isNeutralUntouchedState(getSliderHost(this)); }
+
+  private get effectivePresets(): WarSliderPreset[] { return getEffectivePresets(getSliderHost(this)); }
+
+  private get normalizedRatingStops(): WarSliderRatingStop[] { return getNormalizedRatingStops(getSliderHost(this)); }
+
   /** Registers custom messages globally for a locale on WarSlider. */
   static setMessages(
     locale: string,
@@ -1379,8 +1383,6 @@ export class WarSlider extends WarElement {
 
   private formatVisualText(text: string, options: { translated?: boolean; abbreviate?: boolean } = {},): string { return formatVisualText(getSliderHost(this), text, options); }
 
-  private getVisualMessage(key: string, values: Readonly<Record<string, string | number>> = {},): string { return formatVisualMessage(getSliderHost(this), key, values); }
-
   private renderBidi(rawText: string, displayText = rawText) { return renderBidi(getSliderHost(this), rawText, displayText); }
 
   private getMessage(key: string, values: Readonly<Record<string, string | number>> = {},): string { return formatSliderCatalogMessage(getSliderHost(this), key, values); }
@@ -1388,9 +1390,6 @@ export class WarSlider extends WarElement {
 
   /** Resolves an external input (number, string, Date, or stop key) to a numeric model value. */
   private parseExternalInput(input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null { return parseExternalInput(getSliderHost(this), input); }
-
-  /** Converts an internal numeric value back to the caller's preserved external type. */
-  private resolveExternalValue(raw: number): number | string | Date { return formatExternalValue(getSliderHost(this), raw); }
 
   /** Computes the clamped, snapped default numeric value. */
   private resolveDefaultRaw(): number { return resolveDefaultRaw(getSliderHost(this)); }
@@ -1517,18 +1516,12 @@ export class WarSlider extends WarElement {
 
   private applyRawChange(candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean { return applyRawChange(getSliderHost(this), candidateRaw, options); }
 
-  private emitSliderEvent(name: | 'war-slider-input-start' | 'war-slider-input' | 'war-slider-input-end' | 'war-slider-change', detail: WarSliderEventDetail,): boolean { return emitSliderEvent(getSliderHost(this), name, detail); }
-
 
 
 
 
   /** Returns the serialized form submission value based on `submitAs` (or `null` when disabled or rating untouched). */
   getFormValue(): string | null { return getFormValue(getSliderHost(this)); }
-
-  private syncFormValue(): void { syncFormValue(getSliderHost(this)); }
-
-  private syncHostAttrs(): void { syncHostAttrs(getSliderHost(this)); }
 
   /** Active visual/interaction states reflected on `:state()` and `data-state`. */
   get activeStates(): readonly WarSliderState[] { return getActiveStates(getSliderHost(this)); }
@@ -1557,8 +1550,6 @@ export class WarSlider extends WarElement {
 
 
 
-  private applyCssomMap(el: HTMLElement | null | undefined, props: Record<string, string>, clearKeys: readonly string[],): void { applyCssomMap(getSliderHost(this), el, props, clearKeys); }
-
   /** Applies dynamic positions/custom properties inside shadow DOM via CSSOM instead of inline `style` attributes. */
 
   /** Forwards `nonce` to any fallback `<style>` elements in legacy shadow DOM environments. */
@@ -1580,8 +1571,6 @@ export class WarSlider extends WarElement {
 
   /** Sets a custom constraint validation message (empty string clears it). */
   setCustomValidity(message: string): void { setCustomValidity(getSliderHost(this), message); }
-
-  private syncValidity(): void { syncValidity(getSliderHost(this)); }
 
   /** Synchronously checks constraint validity and emits `war-slider-invalid` when invalid. */
   checkValidity(): boolean { return isValidityValid(getSliderHost(this)); }
@@ -1633,8 +1622,6 @@ export class WarSlider extends WarElement {
 
 
 
-
-  private syncToLinked(): void { syncToLinked(getSliderHost(this)); }
 
   private readonly handleLinkedInput = (event: Event): void => handleLinkedInput(getSliderHost(this), event);
 

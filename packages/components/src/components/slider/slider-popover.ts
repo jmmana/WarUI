@@ -1,3 +1,4 @@
+import { syncHostAttrs } from './slider-theming.js';
 import { getActiveRenderRoot } from './slider-observers.js';
 import type { WarSliderPopoverDetail, WarSliderFocusDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -124,7 +125,7 @@ export function handleThumbFocus(host: SliderHost): void {
     isFocusVisible = true;
   }
   host.isFocusVisible = isFocusVisible;
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.dispatchEvent(
     new CustomEvent<WarSliderFocusDetail>('war-slider-focus', {
       detail: { value: host.getValue(), rawValue: host.internalRaw },
@@ -147,7 +148,7 @@ export function handleThumbBlur(host: SliderHost): void {
     handleCancelHold(host, true);
   }
   host.markTouched();
-  host.syncHostAttrs();
+  syncHostAttrs(host);
   host.dispatchEvent(
     new CustomEvent<WarSliderFocusDetail>('war-slider-blur', {
       detail: { value: host.getValue(), rawValue: host.internalRaw },

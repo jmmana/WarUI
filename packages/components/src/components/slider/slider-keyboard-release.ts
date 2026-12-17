@@ -1,3 +1,7 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { emitSliderEvent } from './slider-events.js';
 import { getEffectiveDebounce } from './slider-validation-getters.js';
 import type { SliderHost } from './slider-host.js';
 import { syncKeyboardStepMode } from './slider-keyboard.js';
@@ -22,9 +26,9 @@ export function handleFlushPendingKeyRelease(host: SliderHost): void {
   if (!committed && !host.controlled) {
     host.internalRaw = startRaw;
     host.value = startExternal;
-    host.syncFormValue();
-    host.syncHostAttrs();
-    host.syncToLinked();
+    syncFormValue(host);
+    syncHostAttrs(host);
+    syncToLinked(host);
     host.requestUpdate();
   } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
     emitValueChangeAnnouncement(host);
@@ -60,7 +64,7 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
   host.isKeyRepeating = false;
   host.isKeyRepeatChanged = false;
 
-  host.emitSliderEvent('war-slider-input-end', {
+  emitSliderEvent(host, 'war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -81,9 +85,9 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
     if (!committed && !host.controlled) {
       host.internalRaw = startRaw;
       host.value = startExternal;
-      host.syncFormValue();
-      host.syncHostAttrs();
-      host.syncToLinked();
+      syncFormValue(host);
+      syncHostAttrs(host);
+      syncToLinked(host);
       host.requestUpdate();
     } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);

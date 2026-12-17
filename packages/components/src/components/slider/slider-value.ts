@@ -1,3 +1,8 @@
+import { syncToLinked } from './slider-feedback.js';
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { syncFormValue } from './slider-form-state.js';
+import { emitSliderEvent } from './slider-events.js';
 import { getNormalizedStops, getBounds } from './slider-option-getters.js';
 import { getEffectiveType } from './slider-locale-props.js';
 import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
@@ -81,7 +86,7 @@ export function resolveDefaultRaw(host: SliderHost): number {
 
 /** Executes getValue for the slider. */
 export function getValue(host: SliderHost): number | string | Date {
-  return host.resolveExternalValue(host.internalRaw);
+  return formatExternalValue(host, host.internalRaw);
 }
 
 /** Executes getRawValue for the slider. */
@@ -91,7 +96,7 @@ export function getRawValue(host: SliderHost): number {
 
 /** Executes getDefaultValue for the slider. */
 export function getDefaultValue(host: SliderHost): number | string | Date {
-  return host.resolveExternalValue(host.resolveDefaultRaw());
+  return formatExternalValue(host, host.resolveDefaultRaw());
 }
 
 /** Executes setValue for the slider. */
@@ -163,12 +168,12 @@ export function applyReset(host: SliderHost): boolean {
       host.defaultValue !== null &&
       host.defaultValue !== undefined &&
       host.defaultValue !== ''
-        ? host.resolveExternalValue(defaultRaw)
+        ? formatExternalValue(host, defaultRaw)
         : null;
-    host.syncFormValue();
-    host.syncValidity();
-    host.syncHostAttrs();
-    host.syncToLinked();
+    syncFormValue(host);
+    syncValidity(host);
+    syncHostAttrs(host);
+    syncToLinked(host);
     host.requestUpdate();
   }
 
@@ -179,9 +184,9 @@ export function applyReset(host: SliderHost): boolean {
 /** Emits the reset change event and announcement, or only syncs attributes when nothing changed. */
 function emitResetChange(host: SliderHost, changed: boolean, defaultRaw: number, prevExternal: string | number | Date, prevRaw: number) {
   if (changed) {
-    const nextExternal = host.resolveExternalValue(defaultRaw);
+    const nextExternal = formatExternalValue(host, defaultRaw);
     updateInteractionStats(host, 'reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
-    host.emitSliderEvent('war-slider-change', {
+    emitSliderEvent(host, 'war-slider-change', {
       value: nextExternal,
       rawValue: defaultRaw,
       previousValue: prevExternal,
@@ -196,6 +201,6 @@ function emitResetChange(host: SliderHost, changed: boolean, defaultRaw: number,
       );
     }
   } else {
-    host.syncHostAttrs();
+    syncHostAttrs(host);
   }
 }

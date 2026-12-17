@@ -5,7 +5,7 @@ import { buildSliderTextAlternative, groupAnnouncementMessages, type WarSliderAn
 import type { WarSliderAnnounceDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { getTooltipText, formatRawValue } from './slider-format.js';
-import { handleClearScheduledTimeout } from './slider-clock.js';
+import { handleClearScheduledTimeout, createScheduledTimeout } from './slider-clock.js';
 
 /** Computes the effectiveAnnounceLevel value for the slider. */
 export function getEffectiveAnnounceLevel(host: SliderHost): WarSliderAnnounceLevel {
@@ -58,7 +58,7 @@ export function handleEnqueueAnnouncement(host: SliderHost, category: WarSliderA
   if (host.announceBurstTimer !== null) {
     handleClearScheduledTimeout(host, host.announceBurstTimer);
   }
-  host.announceBurstTimer = host.setScheduledTimeout(() => {
+  host.announceBurstTimer = createScheduledTimeout(host, () => {
     emitAnnouncementBurst(host);
   }, 100);
 }

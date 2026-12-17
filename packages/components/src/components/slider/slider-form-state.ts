@@ -1,3 +1,6 @@
+import { syncValidity } from './slider-validation.js';
+import { syncHostAttrs } from './slider-theming.js';
+import { formatExternalValue } from './slider-value.js';
 import { isNeutralUntouchedState, getBounds } from './slider-option-getters.js';
 import { getEffectiveSubmitAs, isValueMissingState, getActiveErrorMessages, getActiveWarningMessages } from './slider-validation-getters.js';
 import type { WarSliderInteractionStates } from './slider-event-types.js';
@@ -132,8 +135,8 @@ export function handleFormDisabled(host: SliderHost, disabled: boolean): void {
     handleCancelAllInteractions(host);
     host.cancelDebounce();
   }
-  host.syncFormValue();
-  host.syncHostAttrs();
+  syncFormValue(host);
+  syncHostAttrs(host);
 }
 
 /** Executes formStateRestoreCallback for the slider. */
@@ -144,10 +147,10 @@ export function handleFormStateRestore(host: SliderHost, state: string | File | 
     host.hasExplicitValue = true;
     host.valueKind = parsed.kind;
     syncReconcileFromRaw(host, parsed.raw, false);
-    host.value = host.resolveExternalValue(host.internalRaw);
-    host.syncFormValue();
-    host.syncValidity();
-    host.syncHostAttrs();
+    host.value = formatExternalValue(host, host.internalRaw);
+    syncFormValue(host);
+    syncValidity(host);
+    syncHostAttrs(host);
     host.requestUpdate();
   }
 }
