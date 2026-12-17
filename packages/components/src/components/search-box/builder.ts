@@ -43,18 +43,9 @@ export interface BuilderView {
   change: (rows: WarSearchBoxCondition[]) => void;
 }
 
-export function renderBuilder(view: BuilderView): TemplateResult {
-  const { rows, fields, message } = view;
-  const patch = (index: number, part: Partial<WarSearchBoxCondition>) =>
-    view.change(
-      rows.map((row, at) => (at === index ? { ...row, ...part } : row)),
-    );
-  const value = (event: Event): string =>
-    (event.currentTarget as HTMLInputElement | HTMLSelectElement).value;
-  return html`<fieldset class="builder" part="builder">
-    <legend>${message('searchBoxBuilder')}</legend>
-    ${rows.map(
-      (row, index) =>
+/** Renders a single field/operator/value condition row inside the query builder. */
+function renderBuilderRow(row: WarSearchBoxCondition, index: number, fields: readonly string[], message: (key: string) => string, patch: (index: number, part: Partial<WarSearchBoxCondition>) => void, value: (event: Event) => string, remove: (index: number) => void): TemplateResult {
+  return (
         html`<div class="meta">
           <select
             aria-label=${message('searchBoxBuilderField')}
@@ -90,11 +81,26 @@ export function renderBuilder(view: BuilderView): TemplateResult {
           <button
             type="button"
             aria-label=${message('searchBoxBuilderRemove')}
-            @click=${() => view.change(rows.filter((_, at) => at !== index))}
+            @click=${() => remove(index)}
           >
             ×
           </button>
-        </div>`,
+        </div>`
+  );
+}
+
+export function renderBuilder(view: BuilderView): TemplateResult {
+  const { rows, fields, message } = view;
+  const patch = (index: number, part: Partial<WarSearchBoxCondition>) =>
+    view.change(
+      rows.map((row, at) => (at === index ? { ...row, ...part } : row)),
+    );
+  const value = (event: Event): string =>
+    (event.currentTarget as HTMLInputElement | HTMLSelectElement).value;
+  return html`<fieldset class="builder" part="builder">
+    <legend>${message('searchBoxBuilder')}</legend>
+    ${rows.map(
+      (row, index) => renderBuilderRow(row, index, fields, message, patch, value, (i) => view.change(rows.filter((_, at) => at !== i))),
     )}
     <button
       type="button"
