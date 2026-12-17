@@ -43,7 +43,7 @@ export function syncPortal(host: SliderHost): void {
     const shadow = portalHost.attachShadow({ mode: 'open' });
     const styleEl = doc.createElement('style');
     styleEl.setAttribute('data-war-slider-portal-styles', '');
-    styleEl.textContent = ((host.constructor as unknown as { collectPortalCssText(): string }).collectPortalCssText());
+    styleEl.textContent = ((host.constructor as unknown as { getPortalCssText(): string }).getPortalCssText());
     shadow.appendChild(styleEl);
     host.portalHostEl = portalHost;
     host.portalShadowRoot = shadow;
