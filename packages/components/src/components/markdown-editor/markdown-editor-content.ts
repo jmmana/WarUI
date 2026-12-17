@@ -5,16 +5,9 @@ import {
   mdRenderDoc,
 } from './md-render.js';
 import type { MdFrontMatter } from './md-frontmatter.js';
-import type {
-  WarMarkdownEditorAstNode,
-  WarMarkdownEditorAstRoot,
-  WarMarkdownEditorAstVisitor,
-  WarMarkdownEditorFootnote,
-  WarMarkdownEditorOutlineEntry,
-} from './markdown-editor-types.js';
+import type { WarMarkdownEditorOutlineEntry } from './markdown-editor-types.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { getRenderOptions } from './markdown-editor-preview.js';
-import { mdToAst, mdWalk } from './md-ast.js';
 
 /** The sanitised HTML the preview shows for the current value. */
 export function getHTML(editor: MarkdownEditorHost): string {

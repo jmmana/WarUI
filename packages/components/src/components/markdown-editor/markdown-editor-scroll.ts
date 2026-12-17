@@ -225,7 +225,7 @@ export function getSourceSpans(
     mdToAst(doc, editor.text, map);
     internals.spanCache = { doc, map };
   }
-  return internals.spanCache!.map;
+  return internals.spanCache.map;
 }
 
 /** Converts a 1-based line to the source offset of its start. */

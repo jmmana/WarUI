@@ -4,13 +4,7 @@ import {
   DEFAULT_WIDTH,
   createChartUid,
 } from './line-chart-constants.js';
-import type {
-  Domain,
-  LineBand,
-  LineIssue,
-  Resolved,
-  ResolvedSeries,
-} from './line-chart-core.js';
+import type { LineIssue, Resolved } from './line-chart-core.js';
 import { LINE_CHART_PROPERTIES } from './line-chart-properties.js';
 import type { LineMarkerPos } from './line-chart-markers.js';
 import type { LineShaped } from './line-chart-data.js';
@@ -43,12 +37,9 @@ import {
   formatChartCsv,
   formatChartJson,
   getAxis,
-  getBand,
-  getDomain,
   getModel,
   getPoint,
   getPointByKey,
-  getStackTops,
   loadChartData,
   updateSeries,
 } from './line-chart-points.js';

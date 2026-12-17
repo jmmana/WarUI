@@ -1,9 +1,6 @@
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import { type MdState, mdClamp } from './md-commands.js';
-import type {
-  WarMarkdownEditorChangeOrigin,
-  WarMarkdownEditorSelection,
-} from './markdown-editor-types.js';
+import type { WarMarkdownEditorChangeOrigin } from './markdown-editor-types.js';
 import { applyRedo, applyUndo } from './markdown-editor-history.js';
 import { emitViewStateChange } from './markdown-editor-value.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';

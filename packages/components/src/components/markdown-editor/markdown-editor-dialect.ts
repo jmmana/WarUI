@@ -134,7 +134,7 @@ export function syncDialect(editor: MarkdownEditorHost): void {
     return;
   }
   if (key === internals.announcedDialect) return;
-  const previous = internals.announcedDialect!.split('|')[0]!;
+  const previous = internals.announcedDialect.split('|')[0]!;
   internals.announcedDialect = key;
   const detail = getDialect(editor);
   internals.dialectAnnouncement = `Dialect changed to ${detail.preset === 'gfm' ? 'GFM' : detail.preset}`;

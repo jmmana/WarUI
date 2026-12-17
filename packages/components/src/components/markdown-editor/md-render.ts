@@ -8,15 +8,11 @@ import {
 } from './md-parse.js';
 import { mdEscape, mdSanitizeHtml } from './md-sanitize.js';
 import {
-  type MdHtmlPolicy,
-  type MdHeading,
-  type MdOutlineEntry,
   type MdRenderOptions,
   type MdRendered,
   type Ctx,
 } from './md-render-types.js';
 import { MdHeadingIds } from './md-render-headings.js';
-import { mdUrl } from './md-render-url.js';
 import {
   renderBlocks,
   isSanitizing,

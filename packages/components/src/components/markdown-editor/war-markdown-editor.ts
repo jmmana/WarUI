@@ -8,7 +8,6 @@ import { mdRenderDoc } from './md-render.js';
 import { mdToAst, mdWalk } from './md-ast.js';
 import { applyCommit } from './markdown-editor-source.js';
 import {
-  type MdBlock,
   type MdDocument,
   type MdExtensionName,
   mdNormalizeEol,
@@ -17,7 +16,7 @@ import {
 } from './md-parse.js';
 import type { MdContainerRenderer } from './md-render.js';
 import type { MdFrontMatter } from './md-frontmatter.js';
-import { type MdPosition, mdAstSchemaVersion } from './md-ast.js';
+import { mdAstSchemaVersion } from './md-ast.js';
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import type {
@@ -83,58 +82,28 @@ import {
 import { applyUpdateChanges } from './markdown-editor-update.js';
 import {
   applyViewRestore,
-  getSourceSpans,
-  handlePreviewScroll,
-  handleSourceScroll,
   resolvePreviewToSource,
   resolveSourceToPreview,
 } from './markdown-editor-scroll.js';
 import {
   closeShortcutHelp,
-  getKeyBindings,
   getShortcutLabel,
-  handleKeyDown,
-  handleSourceKey,
   openShortcutHelp,
 } from './markdown-editor-keyboard.js';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import {
   focusPane,
-  getPaneElement,
   getScrollState,
-  handleDividerDown,
-  handleDividerKey,
-  handleDividerMove,
-  handleDividerUp,
-  handleFocusIn,
-  handleFocusOut,
   setScrollState,
   updateLayout,
 } from './markdown-editor-layout.js';
 import { getDialectKey } from './markdown-editor-misc.js';
-import {
-  handleBeforeInput,
-  handleCompositionEnd,
-  handleCompositionStart,
-  handleInput,
-  syncSource,
-} from './markdown-editor-source.js';
-import { getEditUnit, syncSelection } from './markdown-editor-selection.js';
-import { getLabelTexts } from './markdown-editor-messages.js';
+import { syncSource } from './markdown-editor-source.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
-import {
-  handlePreviewClick,
-  handlePreviewDblClick,
-  renderPreview,
-  toggleTask,
-} from './markdown-editor-preview.js';
-import {
-  handleRichInput,
-  handleRichKey,
-  renderRich,
-} from './markdown-editor-rich.js';
+import { renderPreview, toggleTask } from './markdown-editor-preview.js';
+import { renderRich } from './markdown-editor-rich.js';
 import { isMac, warMarkdownEditorModes } from './markdown-editor-constants.js';
 import { mdClamp } from './md-commands.js';
 import { mdStyles } from './md-styles.js';
@@ -437,7 +406,7 @@ export class WarMarkdownEditor extends WarElement {
       internals.docText = this.text;
       internals.docDialectKey = getDialectKey(getMarkdownEditorHost(this));
     }
-    return internals.doc!;
+    return internals.doc;
   }
 
   /** The CommonMark spec version the core targets. */
@@ -541,7 +510,7 @@ export class WarMarkdownEditor extends WarElement {
           updateLayout(getMarkdownEditorHost(this));
         }
       });
-      internals.observer!.observe(this);
+      internals.observer.observe(this);
     }
   }
 

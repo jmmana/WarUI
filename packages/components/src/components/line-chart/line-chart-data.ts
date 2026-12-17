@@ -1,18 +1,11 @@
 /** Input shaping for `war-line-chart`: turns tuples, columns, typed arrays and long-format rows into records. No DOM. */
 import { type LineIssue } from './line-chart-core.js';
 import {
-  type LineTransform,
-  type LineFieldRule,
   type LineDataOptions,
   type LineInput,
   type LineShaped,
 } from './line-chart-data-types.js';
-import {
-  lineChartParseNumber,
-  lineChartValidate,
-  lineChartParseTime,
-  getDataIssues,
-} from './line-chart-data-parse.js';
+import { lineChartValidate, getDataIssues } from './line-chart-data-parse.js';
 import { getPivotedRows, applyTransform } from './line-chart-data-transform.js';
 import {
   applyParsedValues,

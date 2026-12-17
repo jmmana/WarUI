@@ -128,7 +128,6 @@ export function applyUpdateChanges(
   editor: MarkdownEditorHost,
   changed: PropertyValues,
 ): void {
-  const internals = getMarkdownEditorInternals(editor);
   syncDialect(editor);
   applyValueChanges(editor, changed);
   applyTextChange(editor);

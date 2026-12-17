@@ -6,7 +6,6 @@ import {
 } from './md-render.js';
 import { type MdSanitizeReport, mdDefaultProtocols } from './md-sanitize.js';
 import type { PropertyValues } from 'lit';
-import type { WarMarkdownEditorPreviewStats } from './markdown-editor-types.js';
 import { focusPane } from './markdown-editor-layout.js';
 import { getDialectKey } from './markdown-editor-misc.js';
 import { getHeadingSlugKey } from './markdown-editor-content.js';

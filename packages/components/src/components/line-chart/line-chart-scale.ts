@@ -6,7 +6,6 @@ import {
   type LineStroke,
   type ResolvedSeries,
 } from './line-chart-core-types.js';
-import { formatNumber } from './line-chart-paths.js';
 
 // ---- scales -----------------------------------------------------------------
 

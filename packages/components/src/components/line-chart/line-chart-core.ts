@@ -1,24 +1,5 @@
 import type { LineArea, LineBand } from './line-chart-area.js';
-import {
-  type LineCurve,
-  type LineDash,
-  type LineStroke,
-  type LinePaletteName,
-  type LineColorAssignment,
-  type LineSeriesOptions,
-  type LinePoint,
-  type ResolvedSeries,
-  type LineIssue,
-  type ResolveInput,
-  type Resolved,
-  type Domain,
-  type DomainOptions,
-  type XY,
-  type LabelOptions,
-  type GradientStop,
-} from './line-chart-core-types.js';
-import { readField, toNumber, hasField } from './line-chart-fields.js';
-import { assignSlots } from './line-chart-colors.js';
+import {} from './line-chart-core-types.js';
 export { resolveSeries } from './line-chart-resolve.js';
 export {
   niceStep,

@@ -5,17 +5,10 @@
 
 import { mdReadFrontMatter } from './md-frontmatter.js';
 import { mdPresets, type MdDialect } from './md-dialect.js';
-import {
-  type MdAlign,
-  type MdInline,
-  type MdListItem,
-  type MdBlock,
-  type MdDocument,
-} from './md-parse-types.js';
+import { type MdBlock, type MdDocument } from './md-parse-types.js';
 import { formatTabs } from './md-parse-lines.js';
 import { getDefinitions, parseFrontMatter } from './md-parse-definitions.js';
 import { parseBlocks } from './md-parse-blocks.js';
-import { mdDecodeEntities, mdEmoji, plainOf } from './md-parse-text.js';
 export { parseInline } from './md-parse-inline-run.js';
 export {
   splitRow,
