@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { Hole } from './backdrop-values.js';
@@ -30,6 +31,6 @@ export interface BackdropHostExtras {
 export type BackdropHost = Pick<WarBackdrop, keyof WarBackdrop> & BackdropHostExtras;
 
 /** Gives the split modules typed access to the element. */
-export function getBackdropHost(element: WarBackdrop): BackdropHost {
+export function getBackdropHost(element: WarElement): BackdropHost {
   return element as unknown as BackdropHost;
 }
