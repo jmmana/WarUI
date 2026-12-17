@@ -10,11 +10,11 @@ export function renderFindBar(h: Host) {
   if (!h.findOpen) return nothing;
   const countLabel = h.findQuery
     ? h.findMatches.length > 0
-      ? h.getMessage('textAreaFindCount', {
+      ? h.t('textAreaFindCount', {
           current: h.findCurrentIndex + 1,
           total: h.findMatches.length,
         })
-      : h.getMessage('textAreaFindNoMatches')
+      : h.t('textAreaFindNoMatches')
     : '';
 
   return html`<div part="find-bar" class="find-bar" role="search">
@@ -23,8 +23,8 @@ export function renderFindBar(h: Host) {
       part="find-input"
       class="find-input"
       .value=${h.findQuery}
-      placeholder=${h.getMessage('textAreaFindPlaceholder')}
-      aria-label=${h.getMessage('textAreaFindPlaceholder')}
+      placeholder=${h.t('textAreaFindPlaceholder')}
+      aria-label=${h.t('textAreaFindPlaceholder')}
       @input=${(e: Event) => {
         h.find((e.target as HTMLInputElement).value);
       }}
@@ -48,7 +48,7 @@ export function renderFindBar(h: Host) {
       type="button"
       part="find-prev"
       class="tool-btn"
-      aria-label=${h.getMessage('textAreaFindPrevious')}
+      aria-label=${h.t('textAreaFindPrevious')}
       ?disabled=${h.findMatches.length === 0}
       @click=${() => h.findPrevious()}
     >
@@ -58,7 +58,7 @@ export function renderFindBar(h: Host) {
       type="button"
       part="find-next"
       class="tool-btn"
-      aria-label=${h.getMessage('textAreaFindNext')}
+      aria-label=${h.t('textAreaFindNext')}
       ?disabled=${h.findMatches.length === 0}
       @click=${() => h.findNext()}
     >
@@ -67,7 +67,7 @@ export function renderFindBar(h: Host) {
     <button
       type="button"
       class="tool-btn"
-      aria-label=${h.getMessage('textAreaFindCaseSensitive')}
+      aria-label=${h.t('textAreaFindCaseSensitive')}
       aria-pressed=${h.findCaseSensitive ? 'true' : 'false'}
       @click=${() => {
         h.findCaseSensitive = !h.findCaseSensitive;
@@ -79,7 +79,7 @@ export function renderFindBar(h: Host) {
     <button
       type="button"
       class="tool-btn"
-      aria-label=${h.getMessage('textAreaFindWholeWord')}
+      aria-label=${h.t('textAreaFindWholeWord')}
       aria-pressed=${h.findWholeWord ? 'true' : 'false'}
       @click=${() => {
         h.findWholeWord = !h.findWholeWord;
@@ -94,8 +94,8 @@ export function renderFindBar(h: Host) {
             part="replace-input"
             class="find-input"
             .value=${h.findReplaceText}
-            placeholder=${h.getMessage('textAreaReplacePlaceholder')}
-            aria-label=${h.getMessage('textAreaReplacePlaceholder')}
+            placeholder=${h.t('textAreaReplacePlaceholder')}
+            aria-label=${h.t('textAreaReplacePlaceholder')}
             @input=${(e: Event) => {
               h.findReplaceText = (e.target as HTMLInputElement).value;
             }}
@@ -113,7 +113,7 @@ export function renderFindBar(h: Host) {
             ?disabled=${h.disabled || h.findMatches.length === 0}
             @click=${() => h.replaceNext()}
           >
-            ${h.getMessage('textAreaReplaceOne')}
+            ${h.t('textAreaReplaceOne')}
           </button>
           <button
             type="button"
@@ -122,13 +122,13 @@ export function renderFindBar(h: Host) {
             ?disabled=${h.disabled || h.findMatches.length === 0}
             @click=${() => h.replaceAll()}
           >
-            ${h.getMessage('textAreaReplaceAll')}
+            ${h.t('textAreaReplaceAll')}
           </button>`
       : nothing}
     <button
       type="button"
       class="tool-btn"
-      aria-label=${h.getMessage('textAreaFindClose')}
+      aria-label=${h.t('textAreaFindClose')}
       @click=${() => h.closeFind()}
     >
       ×

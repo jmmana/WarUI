@@ -65,14 +65,14 @@ describe('WarTextArea (TEXTAREA-A11)', () => {
 
       // Coalesced rapid layout syncs count as a single batch
       const internal = el as unknown as {
-        applyBatchedLayoutSync: (
+        scheduleBatchedLayoutSync: (
           reasons: readonly ('autogrow' | 'scroll' | 'gutter')[],
         ) => void;
       };
       const beforeBatches = el.perf.batchedUpdates;
-      internal.applyBatchedLayoutSync(['autogrow']);
-      internal.applyBatchedLayoutSync(['scroll']);
-      internal.applyBatchedLayoutSync(['gutter']);
+      internal.scheduleBatchedLayoutSync(['autogrow']);
+      internal.scheduleBatchedLayoutSync(['scroll']);
+      internal.scheduleBatchedLayoutSync(['gutter']);
       expect(el.perf.batchedUpdates).toBe(beforeBatches + 1);
 
       // Simulate a throttled frame exceeding renderBudget

@@ -35,7 +35,7 @@ export function renderDebugPanel(h: Host) {
     part="debug-panel"
     class="debug-panel"
     role="region"
-    aria-label=${h.getMessage('textAreaDebugLabel')}
+    aria-label=${h.t('textAreaDebugLabel')}
   >
     <div class="debug-grid">
       <span>len:${state.charCount}</span>
@@ -62,13 +62,13 @@ export function renderDiagnosticsPanel(h: Host) {
     data-testid=${h.testIdAttr('diagnostics')}
     class="diagnostics-panel"
     role="region"
-    aria-label=${h.getMessage('textAreaDiagnosticsLabel')}
+    aria-label=${h.t('textAreaDiagnosticsLabel')}
   >
     <div class="panel-header">
       <div
         class="diagnostics-tabs"
         role="tablist"
-        aria-label=${h.getMessage('textAreaDiagnosticsLabel')}
+        aria-label=${h.t('textAreaDiagnosticsLabel')}
         @keydown=${(e: KeyboardEvent) => {
           const idx = tabs.indexOf(h.diagnosticsTab);
           if (idx === -1) return;
@@ -113,7 +113,7 @@ export function renderDiagnosticsPanel(h: Host) {
           class="tool-btn"
           @click=${() => h.replaySeed(report.seed)}
         >
-          ${h.getMessage('textAreaDiagnosticsReplay')}
+          ${h.t('textAreaDiagnosticsReplay')}
         </button>
         <button
           type="button"
@@ -123,7 +123,7 @@ export function renderDiagnosticsPanel(h: Host) {
             h.requestUpdate();
           }}
         >
-          ${h.getMessage('textAreaDiagnosticsClear')}
+          ${h.t('textAreaDiagnosticsClear')}
         </button>
       </span>
     </div>

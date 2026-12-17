@@ -44,7 +44,7 @@ export function renderRecentValuesMenu(h: Host) {
     part="recent-values-menu"
     class="recent-values-menu"
     role="menu"
-    aria-label=${h.getMessage('textAreaRecentValuesMenuLabel')}
+    aria-label=${h.t('textAreaRecentValuesMenuLabel')}
     @keydown=${(e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -55,7 +55,7 @@ export function renderRecentValuesMenu(h: Host) {
   >
     ${items.length === 0
       ? html`<span class="option-meta">
-          ${h.getMessage('textAreaRecentValuesEmpty')}
+          ${h.t('textAreaRecentValuesEmpty')}
         </span>`
       : items.map(
           (val: string) => html`<button
@@ -65,10 +65,10 @@ export function renderRecentValuesMenu(h: Host) {
             title=${val}
             @click=${() => {
               h.recentValuesOpen = false;
-              h.applyEditedValue(val, val.length, val.length, 'programmatic', {
+              h.commitEditedValue(val, val.length, val.length, 'programmatic', {
                 groupKind: 'discrete',
               });
-              h.announce(h.getMessage('textAreaRecentValueSelected'));
+              h.announce(h.t('textAreaRecentValueSelected'));
               h.emit(
                 'text-area-recent-select',
                 { value: val },
@@ -86,7 +86,7 @@ export function renderRecentValuesMenu(h: Host) {
           class="tool-btn"
           @click=${() => h.clearRecentValues()}
         >
-          ${h.getMessage('textAreaRecentValuesClear')}
+          ${h.t('textAreaRecentValuesClear')}
         </button>`
       : nothing}
   </div>`;

@@ -39,10 +39,10 @@ export function renderVersionsPanel(h: Host) {
     part="versions-panel"
     class="panel-section"
     role="region"
-    aria-label=${h.getMessage('textAreaVersionsLabel')}
+    aria-label=${h.t('textAreaVersionsLabel')}
   >
     <div class="panel-header">
-      <span>${h.getMessage('textAreaVersionsLabel')}</span>
+      <span>${h.t('textAreaVersionsLabel')}</span>
       <span class="draft-bar-actions">
         ${!h.disabled && !h.readOnly
           ? html`<button
@@ -50,13 +50,13 @@ export function renderVersionsPanel(h: Host) {
               class="tool-btn"
               @click=${() => h.saveVersion()}
             >
-              ${h.getMessage('textAreaVersionsSave')}
+              ${h.t('textAreaVersionsSave')}
             </button>`
           : nothing}
         <button
           type="button"
           class="tool-btn"
-          aria-label=${h.getMessage('textAreaVersionsClose')}
+          aria-label=${h.t('textAreaVersionsClose')}
           @click=${() => h.closeVersions()}
         >
           ×
@@ -64,7 +64,7 @@ export function renderVersionsPanel(h: Host) {
       </span>
     </div>
     ${h.versions.length === 0
-      ? html`<p class="option-meta">${h.getMessage('textAreaVersionsEmpty')}</p>`
+      ? html`<p class="option-meta">${h.t('textAreaVersionsEmpty')}</p>`
       : html`<div part="versions-list" class="versions-list" role="list">
           ${h.versions.map((ver: WarTextAreaVersion) => {
             const timeStr =
@@ -86,7 +86,7 @@ export function renderVersionsPanel(h: Host) {
                     h.selectedVersionId = ver.id;
                   }}
                 >
-                  ${h.getMessage('textAreaVersionsCompare')}
+                  ${h.t('textAreaVersionsCompare')}
                 </button>
                 ${!h.disabled && !h.readOnly
                   ? html`<button
@@ -94,7 +94,7 @@ export function renderVersionsPanel(h: Host) {
                       class="tool-btn"
                       @click=${() => h.restoreVersion(ver.id)}
                     >
-                      ${h.getMessage('textAreaVersionsRestore')}
+                      ${h.t('textAreaVersionsRestore')}
                     </button>`
                   : nothing}
               </span>
@@ -114,14 +114,14 @@ export function renderVersionsPanel(h: Host) {
             ${activeDiff.chunks.map((chunk: WarTextAreaDiffChunk) =>
               chunk.kind === 'insert'
                 ? html`<ins
-                    aria-label=${h.getMessage('textAreaDiffAddedLabel', {
+                    aria-label=${h.t('textAreaDiffAddedLabel', {
                       text: chunk.text,
                     })}
                     >${chunk.text}</ins
                   >`
                 : chunk.kind === 'delete'
                   ? html`<del
-                      aria-label=${h.getMessage('textAreaDiffRemovedLabel', {
+                      aria-label=${h.t('textAreaDiffRemovedLabel', {
                         text: chunk.text,
                       })}
                       >${chunk.text}</del
