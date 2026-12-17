@@ -13,7 +13,6 @@ import {
 } from './tree-headless-props.js';
 import {
   emitChange,
-  findVisibleRow,
   getExpandableIds,
   getExpandedSet,
   getVisibleList,
