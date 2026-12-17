@@ -1,6 +1,6 @@
 import { t as e } from "./warui-dev.mjs";
 import { n as t } from "./warui-options.mjs";
-// packages/core/dist/listbox/multi-value-model.js
+// ../gemini-lote3/packages/core/dist/listbox/multi-value-model.js
 var n = Object.freeze([]), r = class {
 	config;
 	controlled;

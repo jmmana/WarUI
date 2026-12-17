@@ -1,7 +1,7 @@
 import { r as e } from "./warui-lit.mjs";
 import { s as t } from "./warui-lit-html.mjs";
 import { a as n, i as r, n as i, o as a, r as o, t as s } from "./warui-ports.mjs";
-// packages/core/dist/diagram/transform.js
+// ../gemini-lote3/packages/core/dist/diagram/transform.js
 var c = [
 	"nw",
 	"n",
@@ -208,7 +208,7 @@ function E(e, t, n = 5) {
 function D(e, t, n = 44) {
 	return t === "touch" || t === "pen" ? Math.max(e, n) : e;
 }
-// packages/core/dist/diagram/edge-tools.js
+// ../gemini-lote3/packages/core/dist/diagram/edge-tools.js
 var O = (e) => `${e.nodeId}:${e.portId ?? ""}`;
 function k(e, t, n) {
 	let r = /* @__PURE__ */ new Set(), i = [t];
@@ -256,7 +256,7 @@ function A(e, t, n, r = {}, i) {
 	}
 	return { ok: !0 };
 }
-// packages/core/dist/diagram/attachment.js
+// ../gemini-lote3/packages/core/dist/diagram/attachment.js
 var j = [
 	"top",
 	"right",

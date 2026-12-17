@@ -23,14 +23,15 @@ interface FindHost {
   findOpts: codeView.SearchOptions;
   ownerDocument: Document;
   live: { announce(text: string): void };
-  rebuildMarks(): void;
-  notifySearch(source: string): void;
-  revealMatch(): Promise<void>;
+  updateMarks(): void;
+  emitSearchResult(source: string): void;
+  applyMatchReveal(): Promise<void>;
   findNext(): void;
   findPrevious(): void;
   closeFind(): void;
 }
 
+/** Renders the find bar of the code view while it is open. */
 export function render(host: unknown): TemplateResult | typeof nothing {
   const h = host as FindHost;
   if (!h.searchable || !h._findOpen) return nothing;
@@ -55,9 +56,9 @@ export function render(host: unknown): TemplateResult | typeof nothing {
       @input=${(e: Event) => {
         h._query = (e.target as HTMLInputElement).value;
         h._matchIndex = h._query ? 0 : -1;
-        h.rebuildMarks();
-        h.notifySearch('ui');
-        if (h.hits.length) void h.revealMatch();
+        h.updateMarks();
+        h.emitSearchResult('ui');
+        if (h.hits.length) void h.applyMatchReveal();
         h.live.announce(
           h._query
             ? n === 0 && h.hits.length === 0
@@ -97,8 +98,8 @@ export function render(host: unknown): TemplateResult | typeof nothing {
           @click=${() => {
             h.findOpts = { ...h.findOpts, [key]: !h.findOpts[key] };
             h._matchIndex = h._query ? 0 : -1;
-            h.rebuildMarks();
-            h.notifySearch('ui');
+            h.updateMarks();
+            h.emitSearchResult('ui');
           }}
         >
           ${key === 'caseSensitive' ? 'Aa' : key === 'wholeWord' ? 'ab' : '.*'}
@@ -112,8 +113,8 @@ export function render(host: unknown): TemplateResult | typeof nothing {
         const v = (e.target as HTMLSelectElement).value;
         h.findOpts = { ...h.findOpts, categories: v ? [v] : [] };
         h._matchIndex = h._query ? 0 : -1;
-        h.rebuildMarks();
-        h.notifySearch('ui');
+        h.updateMarks();
+        h.emitSearchResult('ui');
       }}
     >
       <option value="">*</option>

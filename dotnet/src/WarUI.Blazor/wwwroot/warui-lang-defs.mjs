@@ -1,5 +1,5 @@
 import { n as e, t } from "./warui-lang-csharp.mjs";
-// packages/core/dist/code-view/lang-defs.js
+// ../gemini-lote3/packages/core/dist/code-view/lang-defs.js
 var n = e("boolean byte char double float int long short void var"), r = {
 	id: "java",
 	label: "Java",

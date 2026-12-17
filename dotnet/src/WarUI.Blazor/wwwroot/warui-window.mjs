@@ -1,4 +1,4 @@
-// packages/core/dist/i18n/locale.js
+// ../gemini-lote3/packages/core/dist/i18n/locale.js
 function e(e, t, n = []) {
 	for (let r of [
 		e,
@@ -41,7 +41,7 @@ function i(n, r, i) {
 	let a = new Intl.Locale(e(n)).maximize().script;
 	return a && t.has(a) ? "rtl" : "ltr";
 }
-// packages/core/dist/i18n/messages/common.js
+// ../gemini-lote3/packages/core/dist/i18n/messages/common.js
 var a = {
 	close: "Close",
 	copy: "Copy",
@@ -115,7 +115,7 @@ function te(e, t, n) {
 function ne(e, t) {
 	return o.get(c(t))?.get(e);
 }
-// packages/core/dist/i18n/messages/alert.js
+// ../gemini-lote3/packages/core/dist/i18n/messages/alert.js
 var re = {
 	alertInfo: "Information",
 	alertSuccess: "Success",

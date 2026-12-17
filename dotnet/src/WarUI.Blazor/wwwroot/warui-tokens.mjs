@@ -1,6 +1,6 @@
 import { t as e } from "./warui-color.mjs";
 import { t } from "./warui-palette.mjs";
-// packages/themes/dist/tokens/badge.js
+// ../gemini-lote3/packages/themes/dist/tokens/badge.js
 var n = [
 	{
 		name: "--war-badge-background",
@@ -73,7 +73,7 @@ function r(e) {
 		lg: 1.25
 	}).map(([e, n]) => [`--war-font-size-${e}`, `${Math.round(n * t * 1e3) / 1e3}rem`]));
 }
-// packages/themes/dist/tokens/index.js
+// ../gemini-lote3/packages/themes/dist/tokens/index.js
 var i = {
 	"font-family": "system-ui, sans-serif",
 	"font-size-xs": "0.75rem",

@@ -17,7 +17,7 @@ function i(i) {
       aria-label=${o.findPlaceholder}
       .value=${a._query}
       @input=${(e) => {
-		a._query = e.target.value, a._matchIndex = a._query ? 0 : -1, a.rebuildMarks(), a.notifySearch("ui"), a.hits.length && a.revealMatch(), a.live.announce(a._query ? s === 0 && a.hits.length === 0 ? o.noMatches : n(o, a.hits.length, a.locale || a.ownerDocument.documentElement.lang || "en") : "");
+		a._query = e.target.value, a._matchIndex = a._query ? 0 : -1, a.updateMarks(), a.emitSearchResult("ui"), a.hits.length && a.applyMatchReveal(), a.live.announce(a._query ? s === 0 && a.hits.length === 0 ? o.noMatches : n(o, a.hits.length, a.locale || a.ownerDocument.documentElement.lang || "en") : "");
 	}}
       @keydown=${(e) => {
 		e.key === "Enter" && (e.preventDefault(), e.shiftKey ? a.findPrevious() : a.findNext());
@@ -37,7 +37,7 @@ function i(i) {
 		a.findOpts = {
 			...a.findOpts,
 			[t]: !a.findOpts[t]
-		}, a._matchIndex = a._query ? 0 : -1, a.rebuildMarks(), a.notifySearch("ui");
+		}, a._matchIndex = a._query ? 0 : -1, a.updateMarks(), a.emitSearchResult("ui");
 	}}
         >
           ${t === "caseSensitive" ? "Aa" : t === "wholeWord" ? "ab" : ".*"}
@@ -51,7 +51,7 @@ function i(i) {
 		a.findOpts = {
 			...a.findOpts,
 			categories: t ? [t] : []
-		}, a._matchIndex = a._query ? 0 : -1, a.rebuildMarks(), a.notifySearch("ui");
+		}, a._matchIndex = a._query ? 0 : -1, a.updateMarks(), a.emitSearchResult("ui");
 	}}
     >
       <option value="">*</option>

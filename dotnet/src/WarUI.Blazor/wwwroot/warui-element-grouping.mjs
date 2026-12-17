@@ -1,6 +1,6 @@
 import { n as e, t } from "./warui-popup-menu.mjs";
 import { n } from "./warui-create-grid.mjs";
-// packages/core/dist/grid/row-grouping.js
+// ../gemini-lote3/packages/core/dist/grid/row-grouping.js
 var r = (e) => typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" ? String(e) : e instanceof Date ? e.toISOString() : e == null ? "" : JSON.stringify(e), i = (e) => JSON.stringify(e.map((e) => e instanceof Date ? e.toISOString() : e ?? null)), a = (e, t) => e === t ? 0 : e == null ? 1 : t == null ? -1 : typeof e == "number" && typeof t == "number" ? e - t : e instanceof Date && t instanceof Date ? e.getTime() - t.getTime() : r(e).localeCompare(r(t), void 0, { numeric: !0 }), o = (e) => typeof e == "number" && Number.isFinite(e), s = (e, t = !1) => {
 	let n = (e, n, r, i) => {
 		let a = t ? r : 1;
@@ -472,7 +472,7 @@ function u(e) {
 		}
 	};
 }
-// packages/core/dist/grid/element-grouping.js
+// ../gemini-lote3/packages/core/dist/grid/element-grouping.js
 function d(e) {
 	let { columns: t, ...r } = e.options, i = e.getRowId, a = /* @__PURE__ */ new Map();
 	e.rows.forEach((e, t) => a.set(e, String(i ? i(e, t) : e.id ?? t)));

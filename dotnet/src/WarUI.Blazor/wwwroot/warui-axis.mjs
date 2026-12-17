@@ -1,4 +1,4 @@
-// packages/core/dist/virtualizer/axis.js
+// ../gemini-lote3/packages/core/dist/virtualizer/axis.js
 function e(e, t, n) {
 	return Math.max(t, Math.min(n, e));
 }

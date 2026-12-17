@@ -1,0 +1,137 @@
+import type { MdAstNode, MdAstRoot, MdPoint } from './md-ast.js';
+import type {
+  MdContainerRenderer,
+  MdHeading,
+  MdHtmlPolicy,
+  MdOutlineEntry,
+  MdRenderOptions,
+  MdRendered,
+} from './md-render.js';
+import type {
+  MdDialect,
+  MdExtOptionMap,
+  MdExtensionConfig,
+  MdExtensionName,
+  MdPreset,
+} from './md-parse.js';
+import type { MdFrontMatter } from './md-frontmatter.js';
+import type { MdRemoval } from './md-sanitize.js';
+
+export type WarMarkdownEditorMode = 'source' | 'wysiwyg' | 'split' | 'preview';
+
+export type WarMarkdownEditorChangeOrigin =
+  | 'user'
+  | 'api'
+  | 'paste'
+  | 'drop'
+  | 'undo'
+  | 'redo'
+  | 'external'
+  | 'rich'
+  | 'reset';
+
+export type WarMarkdownEditorPreviewUpdate =
+  'immediate' | 'debounce' | 'idle' | 'manual';
+
+export type WarMarkdownEditorSplitOrientation =
+  'horizontal' | 'vertical' | 'auto';
+
+export type WarMarkdownEditorLayout = 'side' | 'stacked' | 'tabs';
+
+export type WarMarkdownEditorHtmlPolicy = MdHtmlPolicy;
+
+export type WarMarkdownEditorHtmlAllowlist = NonNullable<
+  MdRenderOptions['allowlist']
+>;
+
+export type WarMarkdownEditorHtmlRemoval = MdRemoval;
+
+export type WarMarkdownEditorDialectPreset = MdPreset;
+
+export type WarMarkdownEditorDialect = MdDialect;
+
+export type WarMarkdownEditorExtensionName = MdExtensionName;
+
+export interface WarMarkdownEditorResolvedDialect {
+  preset: WarMarkdownEditorDialectPreset;
+  extensions: Record<WarMarkdownEditorExtensionName, boolean>;
+  enabled: WarMarkdownEditorExtensionName[];
+  /** Extensions that are off but needed by an enabled one. */
+  implied: WarMarkdownEditorExtensionName[];
+  options: MdExtOptionMap;
+}
+
+export type WarMarkdownEditorExtensions = MdExtensionConfig;
+
+export type WarMarkdownEditorContainerRenderer = MdContainerRenderer;
+
+export type WarMarkdownEditorHeadingNode = MdHeading;
+
+export type WarMarkdownEditorOutlineEntry = MdOutlineEntry;
+
+export interface WarMarkdownEditorSourceRange {
+  start: MdPoint;
+  end: MdPoint;
+}
+
+export type WarMarkdownEditorAstRoot = MdAstRoot;
+
+export type WarMarkdownEditorAstNode = MdAstNode;
+
+export type WarMarkdownEditorAstVisitor = (
+  node: MdAstNode,
+  parent: MdAstNode | null,
+  index: number,
+) => void | 'skip' | 'stop';
+
+export type WarMarkdownEditorFrontMatter = MdFrontMatter;
+
+export type WarMarkdownEditorFootnote = MdRendered['footnotes'][number];
+
+export type WarMarkdownEditorExtensionOptions = MdExtOptionMap;
+
+export interface WarMarkdownEditorChangeDetail {
+  value: string;
+  previousValue: string;
+  origin: WarMarkdownEditorChangeOrigin;
+}
+
+export interface WarMarkdownEditorSelection {
+  start: number;
+  end: number;
+  direction: 'forward' | 'backward' | 'none';
+}
+
+export interface WarMarkdownEditorScrollState {
+  mode: WarMarkdownEditorMode;
+  /** Source line of the block at the top of the viewport. */
+  line: number;
+  /** Fraction (0 to 1) of that block already scrolled past. */
+  offset: number;
+  top: number;
+}
+
+export interface WarMarkdownEditorViewState {
+  version: 1;
+  mode: WarMarkdownEditorMode;
+  selection: WarMarkdownEditorSelection;
+  scroll: { line: number; offset: number };
+  splitRatio: number;
+  length: number;
+}
+
+export interface WarMarkdownEditorPreviewStats {
+  durationMs: number;
+  blocks: number;
+  reused: number;
+  rendered: number;
+  length: number;
+}
+
+export type WarMarkdownEditorKeyBindings = Record<string, string>;
+
+export interface WarMarkdownEditorShortcutDetail {
+  action: string;
+  binding: string;
+  event: KeyboardEvent;
+}

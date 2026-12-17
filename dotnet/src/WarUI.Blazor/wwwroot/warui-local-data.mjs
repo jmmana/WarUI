@@ -1,4 +1,4 @@
-// packages/core/dist/grid/local-data.js
+// ../gemini-lote3/packages/core/dist/grid/local-data.js
 function e(e) {
 	if (e == null) return "";
 	if (typeof e == "string") return e;
