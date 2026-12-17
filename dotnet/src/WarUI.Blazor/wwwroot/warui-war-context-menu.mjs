@@ -9,7 +9,7 @@ import { t as l } from "./warui-scroll-lock.mjs";
 import { t as u } from "./warui-war-ui-config.mjs";
 import { Sn as d, q as f } from "./warui-window.mjs";
 import { a as p, i as m, n as h, r as g, t as _ } from "./warui-dropdown-model.mjs";
-// node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
+// ../button-shell/node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.mjs
 var v = [
 	"top",
 	"right",
@@ -112,7 +112,7 @@ function de(e) {
 		y: n
 	};
 }
-// node_modules/.pnpm/@floating-ui+core@1.8.0/node_modules/@floating-ui/core/dist/floating-ui.core.mjs
+// ../button-shell/node_modules/.pnpm/@floating-ui+core@1.8.0/node_modules/@floating-ui/core/dist/floating-ui.core.mjs
 function fe(e, t, n) {
 	let { reference: r, floating: i } = e, a = A(t), o = te(t), s = ee(o), c = D(t), l = a === "y", u = r.x + r.width / 2 - i.width / 2, d = r.y + r.height / 2 - i.height / 2, f = r[s] / 2 - i[s] / 2, p;
 	switch (c) {
@@ -446,7 +446,7 @@ var Ce = function(e) {
 		}
 	};
 };
-// node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
+// ../button-shell/node_modules/.pnpm/@floating-ui+utils@0.2.12/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
 function De() {
 	return typeof window < "u";
 }
@@ -542,7 +542,7 @@ function W(e, t, n) {
 function Be(e) {
 	return e.parent && Object.getPrototypeOf(e.parent) ? e.frameElement : null;
 }
-// node_modules/.pnpm/@floating-ui+dom@1.8.0/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
+// ../button-shell/node_modules/.pnpm/@floating-ui+dom@1.8.0/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
 function Ve(e) {
 	let t = H(e), n = parseFloat(t.width) || 0, r = parseFloat(t.height) || 0, i = R(e), a = i ? e.offsetWidth : n, o = i ? e.offsetHeight : r, s = x(n) !== a || x(r) !== o;
 	return s && (n = a, r = o), {
@@ -3636,7 +3636,7 @@ var Gt = class extends $ {
 		...$.features,
 		diagnostics: {
 			props: [],
-			load: () => import("./warui-diagnostics.mjs")
+			load: () => import("./warui-diagnostics2.mjs")
 		}
 	});
 	static properties = {

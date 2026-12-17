@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-import { D as r, i, o as a, p as o } from "./warui-text-area-editing-helpers.mjs";
+import { f as r, m as i, p as a, w as o } from "./warui-text-area-editing-helpers.mjs";
 // packages/components/dist/components/text-area/features/emoji.js
 var s = e`
   .emoji-header {
@@ -66,7 +66,7 @@ function c(e, t, n, r) {
 }
 function l(e) {
 	if (!e.emojiPicker || !e.emojiPickerOpen) return n;
-	let r = o(e.emojiSearchQuery), s = [
+	let r = i(e.emojiSearchQuery), s = [
 		e.t("textAreaEmojiSkinToneDefault"),
 		e.t("textAreaEmojiSkinTone", { tone: 1 }),
 		e.t("textAreaEmojiSkinTone", { tone: 2 }),
@@ -96,7 +96,7 @@ function l(e) {
 	}}
         />
         <div class="emoji-tones" role="group">
-          ${i.map((n, r) => t`<button
+          ${o.map((n, r) => t`<button
               type="button"
               class="tool-btn"
               aria-label=${s[r]}
@@ -142,4 +142,4 @@ function l(e) {
           </p>`}
     </div>`;
 }
-export { l as render, r as replaceShortcodeAtCaret, s as styles };
+export { r as applyShortcodeAtCaret, r as replaceShortcodeAtCaret, l as render, s as styles };

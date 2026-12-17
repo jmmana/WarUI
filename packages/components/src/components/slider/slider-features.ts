@@ -1,0 +1,25 @@
+import { defineFeatures } from '../../base/features.js';
+
+/** Lazy optional features of the slider, loaded when their trigger property is set. */
+export const sliderFeatures = defineFeatures({
+  speed: {
+    props: { speed: false },
+    load: () => import('./features/speed.js'),
+  },
+  rating: {
+    props: { rating: false },
+    load: () => import('./features/rating.js'),
+  },
+  zoom: {
+    props: { zoom: false },
+    load: () => import('./features/zoom.js'),
+  },
+  presets: {
+    props: { presets: null },
+    load: () => import('./features/presets.js'),
+  },
+  keyboardAlternatives: {
+    props: { keyboardAlternatives: false, showKeymap: false },
+    load: () => import('./features/keyboard-alternatives.js'),
+  },
+});
