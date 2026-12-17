@@ -1,16 +1,73 @@
-import { getActiveRenderRoot, getShadowActiveElement, syncUpgradePredefinedProperties, handleDestroy, getResourceCounts } from './slider-observers.js';
+import { SliderValueValidationPropertiesBase } from './slider-base-value-validation-properties.js';
+import { SliderLocalePropertiesBase } from './slider-base-locale-properties.js';
+import { SliderInteractionShapePropertiesBase } from './slider-base-interaction-shape-properties.js';
+import { SliderDisplayPropertiesBase } from './slider-base-display-properties.js';
+import { SliderMediaThemePropertiesBase } from './slider-base-media-theme-properties.js';
+import { SliderRuntimePropertiesBase } from './slider-base-runtime-properties.js';
+import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
+import { handleHostPointerEnter, handleHostPointerLeave, handleHostFocusIn, handleHostFocusOut, handleDocumentVisibilityChange } from './slider-host-events.js';
 import { getSliderHost } from './slider-host.js';
-import { handleFormReset, handleFormDisabled, handleFormStateRestore, getFormValue } from './slider-form-state.js';
+import { getActiveRenderRoot, getShadowActiveElement, syncUpgradePredefinedProperties, handleDestroy, getResourceCounts } from './slider-observers.js';
 import { handleConnected, handleDisconnected, handleFirstUpdated, handleUpdated } from './slider-lifecycle.js';
 import { type WarSliderResourceCounts } from './slider-reliability.js';
 import { type PropertyValues } from 'lit';
 import { handleWillUpdate } from './slider-will-update.js';
-import { type WarSliderChangeSource, type WarSliderInteractionCause } from './slider-event-types.js';
-import { applyRawChange } from './slider-change.js';
-import { SliderValueApiBase } from './slider-base-value-api.js';
+import { renderSlider } from './slider-render.js';
+import { SliderDiagnosticsBase } from './slider-base-diagnostics.js';
 
-/** Declares the lifecycle, form callback and focus overrides of the slider. */
-export class SliderLifecycleBase extends SliderValueApiBase {
+/** Holds the lifecycle overrides, host listeners, observers and render of the slider. */
+export class SliderLifecycleBase extends SliderDiagnosticsBase {
+  static override properties = {
+    ...SliderValueValidationPropertiesBase.properties,
+    ...SliderLocalePropertiesBase.properties,
+    ...SliderInteractionShapePropertiesBase.properties,
+    ...SliderDisplayPropertiesBase.properties,
+    ...SliderMediaThemePropertiesBase.properties,
+    ...SliderRuntimePropertiesBase.properties,
+    ...SliderStatePropertiesBase.properties,
+  };
+
+  /** Getter so wrapper-gen does not force a string-only form value type. */
+  static get formAssociated(): boolean {
+    return true;
+  }
+
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'dir', 'empty-content'];
+  }
+
+  private readonly handleHostPointerEnter = (): void => handleHostPointerEnter(getSliderHost(this));
+
+  private readonly handleHostPointerLeave = (): void => handleHostPointerLeave(getSliderHost(this));
+
+  private readonly handleHostFocusIn = (e: FocusEvent): void => handleHostFocusIn(getSliderHost(this), e);
+
+  private readonly handleHostFocusOut = (e: FocusEvent): void => handleHostFocusOut(getSliderHost(this), e);
+
+  private hasShadowFocusBeforeUpdate = false;
+
+  private unobserveSharedResize: (() => void) | null = null;
+
+  private intersectionObserver: IntersectionObserver | null = null;
+
+  private unobserveSharedIntersection: (() => void) | null = null;
+
+  private lastObservedTrackHeight = 0;
+
+  private lastObservedBaseHeight = 0;
+
+  private skippedHiddenResizes = 0;
+
+  private previousFocusTarget: HTMLElement | null = null;
+
+  private isHostListenersAttached = false;
+
+  private isDestroyed = false;
+
+  private isVisibilityListenerBound = false;
+
+  private readonly handleDocumentVisibilityChange = (): void => handleDocumentVisibilityChange(getSliderHost(this));
+
   override focus(options?: FocusOptions): void {
     if (this.disabled || this.print || !this.isConnected) return;
     const thumb = getActiveRenderRoot(getSliderHost(this))?.querySelector<HTMLElement>('.thumb');
@@ -35,12 +92,6 @@ export class SliderLifecycleBase extends SliderValueApiBase {
       super.blur();
     }
   }
-
-  formResetCallback(): void { handleFormReset(getSliderHost(this)); }
-
-  formDisabledCallback(disabled: boolean): void { handleFormDisabled(getSliderHost(this), disabled); }
-
-  formStateRestoreCallback(state: string | File | FormData | null): void { handleFormStateRestore(getSliderHost(this), state); }
 
   override attributeChangedCallback(
     name: string,
@@ -70,7 +121,7 @@ export class SliderLifecycleBase extends SliderValueApiBase {
   }
 
   override connectedCallback(): void {
-    getSliderHost(this).isDestroyed = false;
+    this.isDestroyed = false;
     syncUpgradePredefinedProperties(getSliderHost(this));
     super.connectedCallback();
     handleConnected(getSliderHost(this));
@@ -90,8 +141,5 @@ export class SliderLifecycleBase extends SliderValueApiBase {
 
   protected override willUpdate(changed: PropertyValues): void { handleWillUpdate(getSliderHost(this), changed); }
 
-  private applyRawChange(candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean { return applyRawChange(getSliderHost(this), candidateRaw, options); }
-
-  /** Returns the serialized form submission value based on `submitAs` (or `null` when disabled or rating untouched). */
-  getFormValue(): string | null { return getFormValue(getSliderHost(this)); }
+  override render() { return renderSlider(getSliderHost(this)); }
 }

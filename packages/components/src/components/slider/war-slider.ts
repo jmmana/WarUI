@@ -4,13 +4,8 @@ import { getSliderSharedObserverStats, type WarSliderSharedObserverStats } from 
 import { en as sliderEnglish } from '@warlockcode/warui-core/i18n/messages/slider';
 import { registerMessages } from '../../base/messages.js';
 import { sliderFeatures } from './slider-features.js';
-import { SliderStaticApiBase } from './slider-base-static-api.js';
-import { sliderProperties } from './slider-properties.js';
+import { SliderLifecycleBase } from './slider-base-lifecycle.js';
 import { sliderStyles } from './slider-styles.js';
-import { getSliderHost } from './slider-host.js';
-import { applySliderValueDefaults, applySliderLocaleDefaults, applySliderInteractionDefaults } from './slider-defaults-value.js';
-import { applySliderScaleDefaults, applySliderAppearanceDefaults } from './slider-defaults-display.js';
-import { applySliderValidationDefaults, applySliderMediaDefaults, applySliderRuntimeDefaults, applySliderStateDefaults } from './slider-defaults-behavior.js';
 
 registerMessages('slider', 'en', sliderEnglish);
 
@@ -197,7 +192,7 @@ import './slider-event-map.js';
  * @cssprop --war-slider-track-tint - Tint color for opacity track image preset.
  */
 
-export class WarSlider extends SliderStaticApiBase {
+export class WarSlider extends SliderLifecycleBase {
 
   /** Enables development warnings for `<war-slider>` instances when true. */
   static development = false;
@@ -223,23 +218,7 @@ export class WarSlider extends SliderStaticApiBase {
 
   static override features = sliderFeatures;
 
-  static override properties = sliderProperties;
-
   static override styles = sliderStyles;
-
-  constructor() {
-    super();
-    const host = getSliderHost(this);
-    applySliderValueDefaults(host);
-    applySliderLocaleDefaults(host);
-    applySliderInteractionDefaults(host);
-    applySliderScaleDefaults(host);
-    applySliderAppearanceDefaults(host);
-    applySliderValidationDefaults(host);
-    applySliderMediaDefaults(host);
-    applySliderRuntimeDefaults(host);
-    applySliderStateDefaults(host);
-  }
 
   /** Scoped custom-element registration helper supporting custom tag names, prefixes, and registries. */
   static registerAs = registerWarSliderAs;

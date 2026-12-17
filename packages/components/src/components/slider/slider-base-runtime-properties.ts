@@ -1,63 +1,56 @@
-import { SliderInteractionPropertiesBase } from './slider-base-interaction-properties.js';
+import { DEFAULT_SLIDER_RENDER_BUDGET_MS, SLIDER_REFERENCE_STATES } from './slider-reliability.js';
+import { defaultTrueConverter } from './slider-model.js';
+import { type PropertyDeclarations } from 'lit';
+import { SliderMediaThemePropertiesBase } from './slider-base-media-theme-properties.js';
 
-/** Declares the popover, validation, media and runtime properties of the slider. */
-export class SliderRuntimePropertiesBase extends SliderInteractionPropertiesBase {
-  declare print: boolean;
-
-  declare floating: boolean;
-
-  declare popoverOpen: boolean;
-
-  declare popoverLabel: string;
-
-  declare popoverPlacement: 'bottom' | 'top' | 'start' | 'end';
-
-  declare submitAs: 'string' | 'number' | 'percentage' | 'json';
-
-  declare required: boolean;
-
-  declare invalid: boolean;
-
-  declare error: string;
-
-  declare validateOn: 'blur' | 'change' | 'input' | 'submit' | 'always';
-
-  declare validators:
-    | readonly ((
-        value: number | string | Date,
-        rawValue: number,
-        element: HTMLElement,
-      ) => unknown)[]
-    | null;
-
-  declare presets:
-    | readonly {
-        label: string;
-        value: number | string | Date;
-        description?: string;
-        disabled?: boolean;
-      }[]
-    | null;
-
-  declare debounce: number;
-
-  declare commitOn: 'change' | 'release' | 'immediate';
-
-  declare warn:
-    | boolean
-    | number
-    | { min?: number; max?: number }
-    | ((
-        value: number | string | Date,
-        rawValue: number,
-      ) => boolean | string | null | undefined)
-    | null;
-
-  declare warnMessage: string;
-
-  declare warnSuggestion: string;
-
-  declare warnConfirmable: boolean;
+/** Declares the link, persistence, performance, data window, lazy-loading and diagnostics properties of the slider. */
+export class SliderRuntimePropertiesBase extends SliderMediaThemePropertiesBase {
+  static override properties: PropertyDeclarations = {
+    link: { reflect: true },
+    total: { type: Number, reflect: true },
+    linkLocked: { type: Boolean, attribute: 'link-locked', reflect: true },
+    busy: { type: Boolean, reflect: true },
+    onSubmit: { attribute: false },
+    persistKey: { attribute: 'persist-key', reflect: true },
+    persistStorage: { attribute: 'persist-storage', reflect: true },
+    persistTtl: { type: Number, attribute: 'persist-ttl' },
+    persistVersion: { type: Number, attribute: 'persist-version' },
+    perf: { type: Boolean, reflect: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { reflect: true },
+    windowing: { type: Boolean, reflect: true },
+    animateChanges: {
+      attribute: 'animate',
+      converter: defaultTrueConverter,
+      reflect: true,
+    },
+    paused: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    sharedObservers: {
+      attribute: 'shared-observers',
+      converter: defaultTrueConverter,
+      reflect: true,
+    },
+    lazy: { type: Boolean, reflect: true },
+    lazyLoader: { attribute: false },
+    errorState: { type: Boolean, attribute: 'error-state', reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    testHooks: {
+      attribute: 'test-hooks',
+      converter: defaultTrueConverter,
+      reflect: true,
+    },
+    clock: { attribute: false },
+    fixedLocale: { attribute: 'fixed-locale', reflect: true },
+    referenceStates: { attribute: false },
+    diagnosticsPanel: {
+      type: Boolean,
+      attribute: 'diagnostics-panel',
+      reflect: true,
+    },
+  };
 
   declare link: string;
 
@@ -82,160 +75,6 @@ export class SliderRuntimePropertiesBase extends SliderInteractionPropertiesBase
   declare persistTtl: number | null;
 
   declare persistVersion: number;
-
-  declare media: HTMLMediaElement | string | null;
-
-  declare volumeCurve: 'linear' | 'perceptual' | 'logarithmic';
-
-  declare muted: boolean;
-
-  declare muteButton: boolean;
-
-  declare seek: boolean;
-
-  declare buffered: number | readonly { start: number; end: number }[] | null;
-
-  declare chapters:
-    | readonly { time: number; label: string; thumbnail?: string }[]
-    | null;
-
-  declare liveStream: boolean;
-
-  declare resetButton: boolean;
-
-  declare zoom:
-    | boolean
-    | {
-        fitValue?: number;
-        defaultValue?: number;
-        snapLevels?: readonly number[];
-        snapRadius?: number;
-        showFit?: boolean;
-        showReset?: boolean;
-      }
-    | null;
-
-  declare throttle: number;
-
-  declare lockWhileDragging: boolean;
-
-  declare pending: boolean;
-
-  declare confirm:
-    | boolean
-    | ((
-        value: number | string | Date,
-        rawValue: number,
-        element: HTMLElement,
-      ) => boolean | Promise<boolean>)
-    | null;
-
-  declare schedule:
-    | {
-        value?: number | string | Date;
-        durationMs?: number;
-        returnTo?: number | string | Date;
-        startAt?: string | number | Date;
-        endAt?: string | number | Date;
-        timeZone?: string;
-        label?: string;
-        autoStart?: boolean;
-      }
-    | readonly {
-        value: number | string | Date;
-        durationMs?: number;
-        returnTo?: number | string | Date;
-        startAt?: string | number | Date;
-        endAt?: string | number | Date;
-        timeZone?: string;
-        label?: string;
-      }[]
-    | null;
-
-  declare compareImages:
-    | boolean
-    | {
-        beforeSrc?: string;
-        afterSrc?: string;
-        beforeAlt?: string;
-        afterAlt?: string;
-        beforeLabel?: string;
-        afterLabel?: string;
-        aspectRatio?: string;
-      }
-    | null;
-
-  declare rating:
-    | boolean
-    | readonly { value: number; label: string; emoji?: string }[]
-    | null;
-
-  declare neutralStart: boolean;
-
-  declare speed:
-    | boolean
-    | {
-        presets?: readonly { label: string; value: number }[];
-        defaultSpeed?: number;
-        allowPause?: boolean;
-        respectReducedMotion?: boolean;
-      }
-    | null;
-
-  declare ssr: boolean;
-
-  declare debug: boolean;
-
-  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
-
-  declare selected: boolean;
-
-  declare tokens: Record<string, string> | null;
-
-  declare brand:
-    | string
-    | {
-        color: string;
-        radius?: string;
-        font?: string;
-        scheme?: 'light' | 'dark';
-      }
-    | null;
-
-  declare palette:
-    | string
-    | {
-        kind: 'sequential' | 'diverging' | 'categorical';
-        colorBlindSafe: boolean;
-        colors: readonly string[];
-      }
-    | null;
-
-  declare fontScale: number | null;
-
-  declare emptyText: string;
-
-  declare emptyMessage: string;
-
-  declare nonce: string;
-
-  declare adapter: {
-    name?: string;
-    fromModel(model: unknown): number | string | Date | null | undefined;
-    toModel(value: number | string | Date, previousModel?: unknown): unknown;
-    extractStops?(
-      model: unknown,
-    ): readonly (string | number | Record<string, unknown>)[] | null;
-    extractBounds?(
-      model: unknown,
-    ): { min?: number; max?: number; step?: number } | null;
-  } | null;
-
-  declare model: unknown;
-
-  declare container: HTMLElement | string | null;
-
-  declare tagPrefix: string;
 
   declare perf: boolean;
 
@@ -287,4 +126,36 @@ export class SliderRuntimePropertiesBase extends SliderInteractionPropertiesBase
   }[];
 
   declare diagnosticsPanel: boolean;
+
+  constructor() {
+    super();
+    this.link = '';
+    this.total = null;
+    this.linkLocked = false;
+    this.busy = false;
+    this.onSubmit = null;
+    this.persistKey = '';
+    this.persistStorage = 'local';
+    this.persistTtl = null;
+    this.persistVersion = 1;
+    this.perf = false;
+    this.renderBudget = DEFAULT_SLIDER_RENDER_BUDGET_MS;
+    this.maxPoints = 200;
+    this.sampling = 'auto';
+    this.windowing = false;
+    this.animateChanges = true;
+    this.paused = false;
+    this.lazyParts = false;
+    this.sharedObservers = true;
+    this.lazy = false;
+    this.lazyLoader = null;
+    this.errorState = false;
+    this.resizeMode = 'auto';
+    this.minSize = 160;
+    this.testHooks = true;
+    this.clock = null;
+    this.fixedLocale = '';
+    this.referenceStates = SLIDER_REFERENCE_STATES;
+    this.diagnosticsPanel = false;
+  }
 }
