@@ -75,24 +75,44 @@ export function loadPersistedValue(host: SliderHost): boolean {
       area.removeItem(key);
       return false;
     }
-    const candidate =
+    const candidate = resolvePersistedRaw(host, parsed);
+    if (candidate === null) return false;
+
+    applyRestoredRaw(host, candidate);
+
+    const savedAt = typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now();
+    emitRestoreNotice(host, key, savedAt);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves the raw candidate stored in a persisted payload. */
+function resolvePersistedRaw(host: SliderHost, parsed: { v?: number; raw?: number; value?: number | string; savedAt?: number; expiresAt?: number | null; }) {
+  const candidate =
       typeof parsed.raw === 'number' && Number.isFinite(parsed.raw)
         ? parsed.raw
         : parsed.value !== undefined
           ? host.parseExternalInput(parsed.value)?.raw ?? null
           : null;
-    if (candidate === null) return false;
+  return candidate;
+}
 
-    host.hasExplicitValue = true;
+/** Applies a restored raw value to the slider state. */
+function applyRestoredRaw(host: SliderHost, candidate: number) {
+  host.hasExplicitValue = true;
     syncReconcileFromRaw(host, candidate, false);
     host.value = host.resolveExternalValue(host.internalRaw);
     host.syncFormValue();
     host.syncValidity();
     host.syncHostAttrs();
     host.requestUpdate();
+}
 
-    const savedAt = typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now();
-    host.dispatchEvent(
+/** Emits the restore event and the announcement after a persisted value was applied. */
+function emitRestoreNotice(host: SliderHost, key: string, savedAt: number) {
+  host.dispatchEvent(
       new CustomEvent<WarSliderRestoreDetail>('war-slider-restore', {
         detail: {
           key,
@@ -113,10 +133,6 @@ export function loadPersistedValue(host: SliderHost): boolean {
         }),
       );
     }
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Executes clearPersistedValue for the slider. */

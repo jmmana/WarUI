@@ -79,6 +79,11 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
       host.scaleFn,
     );
   }
+  return computeRawFromTrack(host, clientY, offsetPx, clientX, min, max);
+}
+
+/** Computes the raw value for a pointer position over the linear track. */
+function computeRawFromTrack(host: SliderHost, clientY: number, offsetPx: number, clientX: number, min: number, max: number): number | null {
   let rect = host.dragTrackRect;
   if (!rect) {
     const track = host.activeRenderRoot?.querySelector<HTMLElement>(
@@ -155,6 +160,15 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
   const cause: WarSliderInteractionCause = onThumb ? 'pointer' : 'track';
 
   // Defer touch value mutation when track allows page scrolling until horizontal/vertical intent is clear.
+  if (handleDeferTouchPress(host, event, onThumb, track, cause)) return;
+
+  const offsetPx = computeThumbOffset(host, onThumb, thumb, event);
+
+  handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, track, offsetPx, cause, !onThumb);
+}
+
+/** Defers a touch press on the track until its scroll intent is clear; true when deferred. */
+function handleDeferTouchPress(host: SliderHost, event: PointerEvent, onThumb: boolean, track: HTMLElement, cause: WarSliderInteractionCause): boolean {
   if (
     event.pointerType === 'touch' &&
     host.effectiveTouchAction !== 'none' &&
@@ -168,9 +182,13 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
       track,
       cause,
     };
-    return;
+    return true;
   }
+  return false;
+}
 
+/** Computes the pixel offset between the pointer and the thumb center. */
+function computeThumbOffset(host: SliderHost, onThumb: boolean, thumb: HTMLElement | null | undefined, event: PointerEvent) {
   let offsetPx = 0;
   if (onThumb && thumb) {
     host.perfLayoutReadCount += 1;
@@ -182,8 +200,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
           : event.clientX - (thumbRect.left + thumbRect.width / 2);
     }
   }
-
-  handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, track, offsetPx, cause, !onThumb);
+  return offsetPx;
 }
 
 /** Executes beginPointerDrag for the slider. */
@@ -208,14 +225,7 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
     host.perfLayoutReadCount += 1;
     host.dragTrackRect = track.getBoundingClientRect();
   }
-  host.dragStartRaw = host.internalRaw;
-  host.dragStartExternal = host.getValue();
-  host.dragStartClientX = clientX;
-  host.dragStartClientY = clientY;
-  host.dragOffsetPx = offsetPx;
-  host.dragCause = cause;
-  host.isDragChanged = false;
-  host.precisionAnchorRaw = null;
+  handleInitDragState(host, clientX, clientY, offsetPx, cause);
 
   if (jumpToPointer) {
     handleTriggerJumpAnimation(host);
@@ -229,6 +239,23 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
     // Synthetic pointer events in test environments may not support capture.
   }
 
+  applyDragStartValue(host, clientX, clientY, offsetPx, cause);
+}
+
+/** Stores the start state of a pointer drag. */
+function handleInitDragState(host: SliderHost, clientX: number, clientY: number, offsetPx: number, cause: WarSliderInteractionCause) {
+  host.dragStartRaw = host.internalRaw;
+  host.dragStartExternal = host.getValue();
+  host.dragStartClientX = clientX;
+  host.dragStartClientY = clientY;
+  host.dragOffsetPx = offsetPx;
+  host.dragCause = cause;
+  host.isDragChanged = false;
+  host.precisionAnchorRaw = null;
+}
+
+/** Moves the value to the pointer position when a drag starts. */
+function applyDragStartValue(host: SliderHost, clientX: number, clientY: number, offsetPx: number, cause: WarSliderInteractionCause) {
   const raw = computeRawFromPointer(host, clientX, clientY, offsetPx);
   if (raw !== null) {
     const candidate = applyPointerMagnet(host, raw);

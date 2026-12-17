@@ -33,18 +33,7 @@ export function handleConnected(host: SliderHost): void {
     host.stamp += 1;
     host.requestUpdate();
   });
-  if (!host.isHostListenersAttached) {
-    host.addEventListener('wheel', host.handleHostWheel, { passive: false });
-    host.addEventListener('pointerenter', host.handleHostPointerEnter);
-    host.addEventListener('pointerleave', host.handleHostPointerLeave);
-    host.addEventListener('focusin', host.handleHostFocusIn);
-    host.addEventListener('focusout', host.handleHostFocusOut);
-    host.isHostListenersAttached = true;
-  }
-  if (!host.isVisibilityListenerBound && typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', host.handleDocumentVisibilityChange);
-    host.isVisibilityListenerBound = true;
-  }
+  handleAttachHostListeners(host);
   syncReducedMotionPreference(host);
   syncForcedColorsPreference(host);
   syncInitialLightDomSlots(host);
@@ -77,6 +66,22 @@ export function handleConnected(host: SliderHost): void {
   }
 }
 
+/** Adds the host and document listeners used while connected. */
+function handleAttachHostListeners(host: SliderHost) {
+  if (!host.isHostListenersAttached) {
+    host.addEventListener('wheel', host.handleHostWheel, { passive: false });
+    host.addEventListener('pointerenter', host.handleHostPointerEnter);
+    host.addEventListener('pointerleave', host.handleHostPointerLeave);
+    host.addEventListener('focusin', host.handleHostFocusIn);
+    host.addEventListener('focusout', host.handleHostFocusOut);
+    host.isHostListenersAttached = true;
+  }
+  if (!host.isVisibilityListenerBound && typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', host.handleDocumentVisibilityChange);
+    host.isVisibilityListenerBound = true;
+  }
+}
+
 /** Handles disconnectedCallback cleanup, invoking superDisconnected at the right point. */
 export function handleDisconnected(host: SliderHost, superDisconnected: () => void): void {
   try {
@@ -84,18 +89,7 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
       host.isFocused || Boolean(getShadowActiveElement(host));
     const restoreTarget = host.previousFocusTarget;
     host.previousFocusTarget = null;
-    if (host.isHostListenersAttached) {
-      host.removeEventListener('wheel', host.handleHostWheel);
-      host.removeEventListener('pointerenter', host.handleHostPointerEnter);
-      host.removeEventListener('pointerleave', host.handleHostPointerLeave);
-      host.removeEventListener('focusin', host.handleHostFocusIn);
-      host.removeEventListener('focusout', host.handleHostFocusOut);
-      host.isHostListenersAttached = false;
-    }
-    if (host.isVisibilityListenerBound && typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', host.handleDocumentVisibilityChange);
-      host.isVisibilityListenerBound = false;
-    }
+    handleDetachHostListeners(host);
     closePopoverOutside(host);
     closePortal(host);
     syncUnregisterLinkGroup(host);
@@ -117,7 +111,35 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
     host.isFocused = false;
     host.isFocusVisible = false;
     superDisconnected();
-    if (
+    handleRestorePreviousFocus(host, hadFocus, restoreTarget);
+  } finally {
+    host.unwatchLocale?.();
+    host.unwatchLocale = undefined;
+    host.unwatchConfig?.();
+    host.unwatchConfig = undefined;
+    host.loadedLocale = undefined;
+  }
+}
+
+/** Removes the host and document listeners added on connect. */
+function handleDetachHostListeners(host: SliderHost) {
+  if (host.isHostListenersAttached) {
+      host.removeEventListener('wheel', host.handleHostWheel);
+      host.removeEventListener('pointerenter', host.handleHostPointerEnter);
+      host.removeEventListener('pointerleave', host.handleHostPointerLeave);
+      host.removeEventListener('focusin', host.handleHostFocusIn);
+      host.removeEventListener('focusout', host.handleHostFocusOut);
+      host.isHostListenersAttached = false;
+    }
+    if (host.isVisibilityListenerBound && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', host.handleDocumentVisibilityChange);
+      host.isVisibilityListenerBound = false;
+    }
+}
+
+/** Returns focus to the element that had it before the slider received it. */
+function handleRestorePreviousFocus(host: SliderHost, hadFocus: boolean, restoreTarget: HTMLElement | null) {
+  if (
       hadFocus &&
       restoreTarget &&
       restoreTarget.isConnected &&
@@ -130,13 +152,6 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
         // Ignore unfocusable previous targets.
       }
     }
-  } finally {
-    host.unwatchLocale?.();
-    host.unwatchLocale = undefined;
-    host.unwatchConfig?.();
-    host.unwatchConfig = undefined;
-    host.loadedLocale = undefined;
-  }
 }
 
 /** Executes firstUpdated for the slider. */
@@ -157,6 +172,18 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
   syncPortal(host);
   syncShadowStyles(host);
   syncNonce(host);
+  updateRenderMeasurement(host);
+  host.perfPendingRequestsInCycle = 0;
+  // Recover focus if a focused sub-control (preset, warning confirm, etc.) was removed.
+  handleRecoverFocus(host);
+
+  handleMissingLabelWarning(host);
+
+  handleLocaleDirectionChange(host);
+}
+
+/** Records the render duration and warns when the frame budget is exceeded. */
+function updateRenderMeasurement(host: SliderHost) {
   if (host.renderMeasureStartMs > 0) {
     const elapsed = Math.max(0, getCurrentTime(host) - host.renderMeasureStartMs);
     host.renderMeasureStartMs = 0;
@@ -175,8 +202,10 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
       updateDiagnosticWarning(host, `Frame budget exceeded: ${elapsed.toFixed(2)}ms > ${budget}ms`);
     }
   }
-  host.perfPendingRequestsInCycle = 0;
-  // Recover focus if a focused sub-control (preset, warning confirm, etc.) was removed.
+}
+
+/** Restores focus when a focused sub-control was removed by the update. */
+function handleRecoverFocus(host: SliderHost) {
   if (
     host.hasShadowFocusBeforeUpdate &&
     !host.disabled &&
@@ -197,7 +226,10 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
     }
   }
   host.hasShadowFocusBeforeUpdate = false;
+}
 
+/** Warns in development when the slider has no accessible name. */
+function handleMissingLabelWarning(host: SliderHost) {
   const hasExplicitName = Boolean(
     host.label ||
       host.isSlottedLabel ||
@@ -216,7 +248,10 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
   } else if (hasExplicitName) {
     host.isMissingLabelWarned = false;
   }
+}
 
+/** Emits the locale-change event and announcement when the resolved locale or direction changed. */
+function handleLocaleDirectionChange(host: SliderHost) {
   const currentLocale = host.resolvedLocale;
   const currentDir = host.resolvedDirection;
   if (

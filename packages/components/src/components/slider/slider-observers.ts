@@ -35,6 +35,34 @@ export function createResizeObserver(host: SliderHost): void {
   const root = host.activeRenderRoot;
   const track = root?.querySelector<HTMLElement>('.track, .compare-stage');
   const base = root?.querySelector<HTMLElement>('.base');
+  syncInitialObserverWidths(host, track, base);
+  if (typeof ResizeObserver === 'undefined' || (!track && !base)) {
+    return;
+  }
+
+  const handleEntry = createResizeEntryHandler(host, track, base);
+
+  if (host.sharedObservers) {
+    const cleanups: Array<() => void> = [];
+    if (track) cleanups.push(observeSharedResize(track, handleEntry));
+    if (base) cleanups.push(observeSharedResize(base, handleEntry));
+    host.unobserveSharedResize = () => {
+      for (const fn of cleanups) fn();
+    };
+    return;
+  }
+
+  host.resizeObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      handleEntry(entry);
+    }
+  });
+  if (track) host.resizeObserver.observe(track);
+  if (base) host.resizeObserver.observe(base);
+}
+
+/** Reads the initial track and container widths before observing. */
+function syncInitialObserverWidths(host: SliderHost, track: HTMLElement | null | undefined, base: HTMLElement | null | undefined) {
   if (track && host.trackWidth === 0 && !host.sharedObservers) {
     host.perfLayoutReadCount += 1;
     const initialW = track.getBoundingClientRect().width;
@@ -45,11 +73,11 @@ export function createResizeObserver(host: SliderHost): void {
     const initialBaseW = base.getBoundingClientRect().width;
     if (initialBaseW > 0) host.containerWidth = initialBaseW;
   }
-  if (typeof ResizeObserver === 'undefined' || (!track && !base)) {
-    return;
-  }
+}
 
-  const handleEntry = (entry: ResizeObserverEntry) => {
+/** Creates the handler that applies a resize entry to the track and container widths. */
+function createResizeEntryHandler(host: SliderHost, track: HTMLElement | null | undefined, base: HTMLElement | null | undefined) {
+  return (entry: ResizeObserverEntry) => {
     if (typeof document !== 'undefined' && document.hidden) {
       host.skippedHiddenResizes += 1;
       return;
@@ -83,24 +111,6 @@ export function createResizeObserver(host: SliderHost): void {
       }
     }
   };
-
-  if (host.sharedObservers) {
-    const cleanups: Array<() => void> = [];
-    if (track) cleanups.push(observeSharedResize(track, handleEntry));
-    if (base) cleanups.push(observeSharedResize(base, handleEntry));
-    host.unobserveSharedResize = () => {
-      for (const fn of cleanups) fn();
-    };
-    return;
-  }
-
-  host.resizeObserver = new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      handleEntry(entry);
-    }
-  });
-  if (track) host.resizeObserver.observe(track);
-  if (base) host.resizeObserver.observe(base);
 }
 
 /** Executes teardownResizeObservers for the slider. */
