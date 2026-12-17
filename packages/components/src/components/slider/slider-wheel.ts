@@ -33,60 +33,20 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   const delta = normalizeWheelDelta(event, host.isVisuallyReversed);
   if (delta === 0) return;
 
-  event.preventDefault();
-
-  host.wheelDeltaAcc += delta;
-  if (host.wheelResetTimer !== null) {
-    handleClearScheduledTimeout(host, host.wheelResetTimer);
-  }
-  host.wheelResetTimer = host.setScheduledTimeout(() => {
-    host.wheelDeltaAcc = 0;
-    host.wheelResetTimer = null;
-  }, 150);
-
-  const threshold = 12;
+  const threshold = handleHostWheelPart3(event, host, delta);
   if (Math.abs(host.wheelDeltaAcc) < threshold) return;
 
-  const steps = Math.trunc(host.wheelDeltaAcc / threshold);
-  host.wheelDeltaAcc -= steps * threshold;
-
-  const useFine = modifier !== 'alt' && event.altKey;
-  const useCoarse = modifier !== 'shift' && !useFine && event.shiftKey;
-  const stepSize = useFine
-    ? host.effectiveFineStep
-    : useCoarse
-      ? host.effectiveCoarseStep
-      : host.effectiveStep;
-
-  const prevExternal = host.getValue();
-  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
-    value: prevExternal,
-    rawValue: host.internalRaw,
-    previousValue: prevExternal,
-    programmatic: false,
-    source: 'user',
-    cause: 'wheel',
-  });
+  const { startAllowed, steps, stepSize, useFine, prevExternal } =
+    handleHostWheelPart1(host, threshold, modifier, event);
   if (!startAllowed) return;
 
-  const moved = host.applyRawChange(host.internalRaw + steps * stepSize, {
-    programmatic: false,
-    source: 'user',
-    cause: 'wheel',
-    emitInput: true,
-    emitChange: false,
-    stepOverride: useFine ? stepSize : undefined,
-    feedback: true,
-  });
-
-  host.emitSliderEvent('war-slider-input-end', {
-    value: host.getValue(),
-    rawValue: host.internalRaw,
-    previousValue: prevExternal,
-    programmatic: false,
-    source: 'user',
-    cause: 'wheel',
-  });
+  const moved = handleHostWheelPart2(
+    host,
+    steps,
+    stepSize,
+    useFine,
+    prevExternal,
+  );
 
   if (moved) {
     const committed = emitOrScheduleChange(host, {
@@ -117,4 +77,84 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     host.pendingStreamRaw = null;
     applyStreamRaw(host, deferred);
   }
+}
+
+/** Runs part 3 of handleHostWheel, split out to keep each function short. */
+function handleHostWheelPart3(
+  event: WheelEvent,
+  host: SliderHost,
+  delta: number,
+) {
+  event.preventDefault();
+
+  host.wheelDeltaAcc += delta;
+  if (host.wheelResetTimer !== null) {
+    handleClearScheduledTimeout(host, host.wheelResetTimer);
+  }
+  host.wheelResetTimer = host.setScheduledTimeout(() => {
+    host.wheelDeltaAcc = 0;
+    host.wheelResetTimer = null;
+  }, 150);
+
+  const threshold = 12;
+  return threshold;
+}
+
+/** Runs part 2 of handleHostWheel, split out to keep each function short. */
+function handleHostWheelPart2(
+  host: SliderHost,
+  steps: number,
+  stepSize: number,
+  useFine: boolean,
+  prevExternal: string | number | Date,
+) {
+  const moved = host.applyRawChange(host.internalRaw + steps * stepSize, {
+    programmatic: false,
+    source: 'user',
+    cause: 'wheel',
+    emitInput: true,
+    emitChange: false,
+    stepOverride: useFine ? stepSize : undefined,
+    feedback: true,
+  });
+
+  host.emitSliderEvent('war-slider-input-end', {
+    value: host.getValue(),
+    rawValue: host.internalRaw,
+    previousValue: prevExternal,
+    programmatic: false,
+    source: 'user',
+    cause: 'wheel',
+  });
+  return moved;
+}
+
+/** Runs part 1 of handleHostWheel, split out to keep each function short. */
+function handleHostWheelPart1(
+  host: SliderHost,
+  threshold: number,
+  modifier: 'alt' | 'shift' | 'none' | 'ctrl' | 'meta',
+  event: WheelEvent,
+) {
+  const steps = Math.trunc(host.wheelDeltaAcc / threshold);
+  host.wheelDeltaAcc -= steps * threshold;
+
+  const useFine = modifier !== 'alt' && event.altKey;
+  const useCoarse = modifier !== 'shift' && !useFine && event.shiftKey;
+  const stepSize = useFine
+    ? host.effectiveFineStep
+    : useCoarse
+      ? host.effectiveCoarseStep
+      : host.effectiveStep;
+
+  const prevExternal = host.getValue();
+  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
+    value: prevExternal,
+    rawValue: host.internalRaw,
+    previousValue: prevExternal,
+    programmatic: false,
+    source: 'user',
+    cause: 'wheel',
+  });
+  return { startAllowed, steps, stepSize, useFine, prevExternal };
 }

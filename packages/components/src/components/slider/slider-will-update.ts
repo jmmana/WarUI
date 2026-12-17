@@ -8,12 +8,19 @@ import { applyModelWithAdapter } from './slider-ssr.js';
 import { syncReducedMotionPreference } from './slider-modes.js';
 import { handleAutoStartSchedule } from './slider-schedule.js';
 import { syncAttachMediaElement, syncMutedToMedia } from './slider-media.js';
-import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
+import {
+  syncBindPopoverOutside,
+  closePopoverOutside,
+} from './slider-popover.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
 import { syncAttachLinkedElement } from './slider-feedback.js';
 import { syncRegisterLinkGroup } from './slider-links.js';
 import { syncReconcileModel, syncReconcileFromRaw } from './slider-change.js';
-import { createResizeObserver, createIntersectionObserver, getShadowActiveElement } from './slider-observers.js';
+import {
+  createResizeObserver,
+  createIntersectionObserver,
+  getShadowActiveElement,
+} from './slider-observers.js';
 import { syncCatalog } from './slider-messages.js';
 import { updateDiagnosticWarning } from './slider-reliability-ops.js';
 import { syncPreviewEffectTarget } from './slider-media-controls.js';
@@ -22,45 +29,11 @@ import { formatRawValue } from './slider-format.js';
 import { getCurrentTime } from './slider-clock.js';
 
 /** Executes willUpdate for the slider. */
-export function handleWillUpdate(host: SliderHost, changed: PropertyValues): void {
-  host.renderMeasureStartMs = getCurrentTime(host);
-  if (changed.has('theme') && host.theme != null) {
-    const valid = SLIDER_THEMES.includes(host.theme);
-    if (!valid) host.theme = 'auto';
-  }
-  if (changed.has('density') && host.density != null) {
-    const valid = SLIDER_DENSITIES.includes(host.density);
-    if (!valid) host.density = 'default';
-  }
-  if (changed.has('sharedObservers') || changed.has('lazyParts')) {
-    createIntersectionObserver(host);
-    if (host.hasUpdated) {
-      createResizeObserver(host);
-    }
-  }
-  if (
-    changed.has('resizeMode') ||
-    changed.has('minSize') ||
-    changed.has('responsive') ||
-    changed.has('compactBreakpoint')
-  ) {
-    host.sizeTier = host.effectiveSizeTier;
-  }
-  if (host.lazy && changed.has('zoom') && host.zoom) {
-    void host.loadFeature('zoom');
-  }
-  if (host.lazy && changed.has('diagnosticsPanel') && host.diagnosticsPanel) {
-    void host.loadFeature('diagnostics');
-  }
-  host.hasShadowFocusBeforeUpdate = host.hasUpdated
-    ? Boolean(getShadowActiveElement(host))
-    : false;
-  if (
-    (host.ssr || host.hasAttribute('data-ssr-value')) &&
-    !host.isHydrated
-  ) {
-    host.hydrateFromSsr(false);
-  }
+export function handleWillUpdate(
+  host: SliderHost,
+  changed: PropertyValues,
+): void {
+  handleWillUpdatePart4(host, changed);
   if (changed.has('motion') && host.effectiveReducedMotion) {
     handleClearJumpAnimation(host);
   }
@@ -99,12 +72,66 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     }
   }
 
-  if ((changed.has('adapter') || changed.has('model')) && host.adapter && host.model !== undefined) {
+  if (
+    (changed.has('adapter') || changed.has('model')) &&
+    host.adapter &&
+    host.model !== undefined
+  ) {
     applyModelWithAdapter(host, host.model, false);
   }
 
+  handleWillUpdatePart3(changed, host);
+  host.syncHostAttrs();
+  host.syncToLinked();
+}
+
+/** Runs part 4 of handleWillUpdate, split out to keep each function short. */
+function handleWillUpdatePart4(host: SliderHost, changed: PropertyValues) {
+  host.renderMeasureStartMs = getCurrentTime(host);
+  if (changed.has('theme') && host.theme != null) {
+    const valid = SLIDER_THEMES.includes(host.theme);
+    if (!valid) host.theme = 'auto';
+  }
+  if (changed.has('density') && host.density != null) {
+    const valid = SLIDER_DENSITIES.includes(host.density);
+    if (!valid) host.density = 'default';
+  }
+  if (changed.has('sharedObservers') || changed.has('lazyParts')) {
+    createIntersectionObserver(host);
+    if (host.hasUpdated) {
+      createResizeObserver(host);
+    }
+  }
+  if (
+    changed.has('resizeMode') ||
+    changed.has('minSize') ||
+    changed.has('responsive') ||
+    changed.has('compactBreakpoint')
+  ) {
+    host.sizeTier = host.effectiveSizeTier;
+  }
+  if (host.lazy && changed.has('zoom') && host.zoom) {
+    void host.loadFeature('zoom');
+  }
+  if (host.lazy && changed.has('diagnosticsPanel') && host.diagnosticsPanel) {
+    void host.loadFeature('diagnostics');
+  }
+  host.hasShadowFocusBeforeUpdate = host.hasUpdated
+    ? Boolean(getShadowActiveElement(host))
+    : false;
+  if ((host.ssr || host.hasAttribute('data-ssr-value')) && !host.isHydrated) {
+    host.hydrateFromSsr(false);
+  }
+}
+
+/** Runs part 3 of handleWillUpdate, split out to keep each function short. */
+function handleWillUpdatePart3(changed: PropertyValues, host: SliderHost) {
   if (changed.has('value')) {
-    if (host.lockWhileDragging && (host.isDragging || host.isHolding) && !host.controlled) {
+    if (
+      host.lockWhileDragging &&
+      (host.isDragging || host.isHolding) &&
+      !host.controlled
+    ) {
       const parsedPending = host.parseExternalInput(host.value);
       if (parsedPending !== null) {
         host.pendingStreamRaw = parsedPending.raw;
@@ -135,57 +162,21 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
           min: formatRawValue(host, min, false),
           max: formatRawValue(host, max, false),
         });
-        updateDiagnosticWarning(host, `Invalid value ignored: ${String(host.value)}`);
+        updateDiagnosticWarning(
+          host,
+          `Invalid value ignored: ${String(host.value)}`,
+        );
       }
     }
   }
 
-  if (
-    changed.has('min') ||
-    changed.has('max') ||
-    changed.has('step') ||
-    changed.has('precision') ||
-    changed.has('type') ||
-    changed.has('axis') ||
-    changed.has('stops') ||
-    changed.has('defaultValue') ||
-    changed.has('zoom') ||
-    changed.has('rating') ||
-    changed.has('neutralStart') ||
-    changed.has('speed')
-  ) {
-    syncReconcileModel(host, false);
-  }
+  handleWillUpdatePart1(changed, host);
 
-  if (changed.has('media') || changed.has('volumeCurve') || changed.has('seek')) {
-    syncAttachMediaElement(host);
-  }
+  handleWillUpdatePart2(changed, host);
+}
 
-  if (changed.has('muted')) {
-    syncMutedToMedia(host);
-  }
-
-  if (changed.has('schedule')) {
-    host.isScheduleAutoStarted = false;
-    handleAutoStartSchedule(host);
-  }
-
-  if (changed.has('speed')) {
-    syncReducedMotionPreference(host);
-  }
-
-  if (changed.has('preview') || changed.has('value')) {
-    syncPreviewEffectTarget(host);
-  }
-
-  if (changed.has('zones')) {
-    host.lastActiveZone = host.activeZone;
-  }
-
-  if (changed.has('syncWith')) {
-    syncAttachLinkedElement(host);
-  }
-
+/** Runs part 2 of handleWillUpdate, split out to keep each function short. */
+function handleWillUpdatePart2(changed: PropertyValues, host: SliderHost) {
   if (changed.has('link') || changed.has('tagPrefix')) {
     syncRegisterLinkGroup(host);
   }
@@ -214,12 +205,17 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
       devWarn(
         'war-slider',
         `Invalid messageFormat template: ${issues.join('; ')}`,
-        isDevMode() || (host.constructor as unknown as { development: boolean }).development,
+        isDevMode() ||
+          (host.constructor as unknown as { development: boolean }).development,
       );
     }
   }
 
-  if (changed.has('collator') && host.normalizedStops.length > 0 && host.hasExplicitValue) {
+  if (
+    changed.has('collator') &&
+    host.normalizedStops.length > 0 &&
+    host.hasExplicitValue
+  ) {
     const currentVal = host.value;
     const reParsed = host.parseExternalInput(currentVal);
     if (reParsed !== null) {
@@ -229,6 +225,57 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
 
   syncCatalog(host);
   host.syncFormValue();
-  host.syncHostAttrs();
-  host.syncToLinked();
+}
+
+/** Runs part 1 of handleWillUpdate, split out to keep each function short. */
+function handleWillUpdatePart1(changed: PropertyValues, host: SliderHost) {
+  if (
+    changed.has('min') ||
+    changed.has('max') ||
+    changed.has('step') ||
+    changed.has('precision') ||
+    changed.has('type') ||
+    changed.has('axis') ||
+    changed.has('stops') ||
+    changed.has('defaultValue') ||
+    changed.has('zoom') ||
+    changed.has('rating') ||
+    changed.has('neutralStart') ||
+    changed.has('speed')
+  ) {
+    syncReconcileModel(host, false);
+  }
+
+  if (
+    changed.has('media') ||
+    changed.has('volumeCurve') ||
+    changed.has('seek')
+  ) {
+    syncAttachMediaElement(host);
+  }
+
+  if (changed.has('muted')) {
+    syncMutedToMedia(host);
+  }
+
+  if (changed.has('schedule')) {
+    host.isScheduleAutoStarted = false;
+    handleAutoStartSchedule(host);
+  }
+
+  if (changed.has('speed')) {
+    syncReducedMotionPreference(host);
+  }
+
+  if (changed.has('preview') || changed.has('value')) {
+    syncPreviewEffectTarget(host);
+  }
+
+  if (changed.has('zones')) {
+    host.lastActiveZone = host.activeZone;
+  }
+
+  if (changed.has('syncWith')) {
+    syncAttachLinkedElement(host);
+  }
 }

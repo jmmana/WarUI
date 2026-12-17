@@ -4,7 +4,10 @@ import type { SliderHost } from './slider-host.js';
 import { updateInteractionStats } from './slider-persistence.js';
 
 /** Executes parseExternalInput for the slider. */
-export function parseExternalInput(host: SliderHost, input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null {
+export function parseExternalInput(
+  host: SliderHost,
+  input: number | string | Date | null | undefined,
+): { raw: number; kind: ValueKind } | null {
   const stops = host.normalizedStops;
   if (stops.length > 0) {
     if (input === null || input === undefined || input === '') return null;
@@ -28,14 +31,16 @@ export function parseExternalInput(host: SliderHost, input: number | string | Da
     else if (typeof input === 'string' && !/^-?\d+(\.\d+)?$/.test(input.trim()))
       kind = 'date-iso';
   } else if (host.effectiveType === 'time') {
-    if (typeof input === 'string' && input.includes(':'))
-      kind = 'time-string';
+    if (typeof input === 'string' && input.includes(':')) kind = 'time-string';
   }
   return { raw: parsed, kind };
 }
 
 /** Executes toExternalValue for the slider. */
-export function formatExternalValue(host: SliderHost, raw: number): number | string | Date {
+export function formatExternalValue(
+  host: SliderHost,
+  raw: number,
+): number | string | Date {
   const stops = host.normalizedStops;
   if (stops.length > 0) {
     const idx = Math.min(stops.length - 1, Math.max(0, Math.round(raw)));
@@ -92,7 +97,11 @@ export function getDefaultValue(host: SliderHost): number | string | Date {
 }
 
 /** Executes setValue for the slider. */
-export function setValue(host: SliderHost, next: number | string | Date, options?: { silent?: boolean },): boolean {
+export function setValue(
+  host: SliderHost,
+  next: number | string | Date,
+  options?: { silent?: boolean },
+): boolean {
   const parsed = host.parseExternalInput(next);
   if (parsed === null) return false;
   host.valueKind = parsed.kind;
@@ -108,35 +117,63 @@ export function setValue(host: SliderHost, next: number | string | Date, options
 /** Executes stepUp for the slider. */
 export function applyStepUp(host: SliderHost, steps = 1): boolean {
   if (!Number.isFinite(steps) || steps === 0) return false;
-  return host.applyRawChange(
-    host.internalRaw + steps * host.effectiveStep,
-    {
-      programmatic: true,
-      source: 'programmatic',
-      cause: 'programmatic',
-      emitInput: true,
-      emitChange: true,
-    },
-  );
+  return host.applyRawChange(host.internalRaw + steps * host.effectiveStep, {
+    programmatic: true,
+    source: 'programmatic',
+    cause: 'programmatic',
+    emitInput: true,
+    emitChange: true,
+  });
 }
 
 /** Executes stepDown for the slider. */
 export function applyStepDown(host: SliderHost, steps = 1): boolean {
   if (!Number.isFinite(steps) || steps === 0) return false;
-  return host.applyRawChange(
-    host.internalRaw - steps * host.effectiveStep,
-    {
-      programmatic: true,
-      source: 'programmatic',
-      cause: 'programmatic',
-      emitInput: true,
-      emitChange: true,
-    },
-  );
+  return host.applyRawChange(host.internalRaw - steps * host.effectiveStep, {
+    programmatic: true,
+    source: 'programmatic',
+    cause: 'programmatic',
+    emitInput: true,
+    emitChange: true,
+  });
 }
 
 /** Executes reset for the slider. */
 export function applyReset(host: SliderHost): boolean {
+  const { changed, defaultRaw, prevExternal, prevRaw } = applyResetPart1(host);
+
+  if (changed) {
+    const nextExternal = host.resolveExternalValue(defaultRaw);
+    updateInteractionStats(
+      host,
+      'reset',
+      nextExternal,
+      defaultRaw,
+      prevExternal,
+      defaultRaw - prevRaw,
+    );
+    host.emitSliderEvent('war-slider-change', {
+      value: nextExternal,
+      rawValue: defaultRaw,
+      previousValue: prevExternal,
+      programmatic: true,
+      source: 'reset',
+      cause: 'reset',
+    });
+    if (host.isConnected) {
+      host.handleAnnouncementEnqueue(
+        'status',
+        host.getMessage('sliderReset', { value: host.getFormattedValue(true) }),
+      );
+    }
+  } else {
+    host.syncHostAttrs();
+  }
+  return changed;
+}
+
+/** Runs part 1 of applyReset, split out to keep each function short. */
+function applyResetPart1(host: SliderHost) {
   const defaultRaw = host.resolveDefaultRaw();
   const prevExternal = host.getValue();
   const prevRaw = host.internalRaw;
@@ -168,26 +205,5 @@ export function applyReset(host: SliderHost): boolean {
     host.syncToLinked();
     host.requestUpdate();
   }
-
-  if (changed) {
-    const nextExternal = host.resolveExternalValue(defaultRaw);
-    updateInteractionStats(host, 'reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
-    host.emitSliderEvent('war-slider-change', {
-      value: nextExternal,
-      rawValue: defaultRaw,
-      previousValue: prevExternal,
-      programmatic: true,
-      source: 'reset',
-      cause: 'reset',
-    });
-    if (host.isConnected) {
-      host.handleAnnouncementEnqueue(
-        'status',
-        host.getMessage('sliderReset', { value: host.getFormattedValue(true) }),
-      );
-    }
-  } else {
-    host.syncHostAttrs();
-  }
-  return changed;
+  return { changed, defaultRaw, prevExternal, prevRaw };
 }

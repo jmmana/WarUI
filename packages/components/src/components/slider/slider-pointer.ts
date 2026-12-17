@@ -1,4 +1,11 @@
-import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, resolveZoomConfig, type NormalizedSliderMark } from './slider-model.js';
+import {
+  applyMagnetSnap,
+  pointerToArcRatio,
+  ratioToValue,
+  resolveArcAngles,
+  resolveZoomConfig,
+  type NormalizedSliderMark,
+} from './slider-model.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleStartHold } from './slider-hold.js';
@@ -52,11 +59,17 @@ export function applyPointerMagnet(host: SliderHost, raw: number): number {
 }
 
 /** Executes rawFromPointer for the slider. */
-export function computeRawFromPointer(host: SliderHost, clientX: number, clientY: number, offsetPx = 0,): number | null {
+export function computeRawFromPointer(
+  host: SliderHost,
+  clientX: number,
+  clientY: number,
+  offsetPx = 0,
+): number | null {
   const { min, max } = host.bounds;
   const shape = host.effectiveShape;
   if (shape === 'arc' || shape === 'circle') {
-    const arcEl = host.activeRenderRoot?.querySelector<HTMLElement>('.arc-wrap');
+    const arcEl =
+      host.activeRenderRoot?.querySelector<HTMLElement>('.arc-wrap');
     if (!arcEl) return null;
     host.perfLayoutReadCount += 1;
     const rect = arcEl.getBoundingClientRect();
@@ -111,7 +124,12 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
 
 /** Executes triggerJumpAnimation for the slider. */
 export function handleTriggerJumpAnimation(host: SliderHost): void {
-  if (!host.animateTrackClick || !host.animateChanges || host.effectiveReducedMotion) return;
+  if (
+    !host.animateTrackClick ||
+    !host.animateChanges ||
+    host.effectiveReducedMotion
+  )
+    return;
   if (host.jumpTimer !== null) {
     handleClearScheduledTimeout(host, host.jumpTimer);
   }
@@ -132,7 +150,10 @@ export function handleClearJumpAnimation(host: SliderHost): void {
 }
 
 /** Executes onTrackPointerDown for the slider. */
-export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): void {
+export function handleTrackPointerDown(
+  host: SliderHost,
+  event: PointerEvent,
+): void {
   if (host.isInteractionLocked || host.pointerDisabled) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
 
@@ -183,11 +204,29 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
     }
   }
 
-  handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, track, offsetPx, cause, !onThumb);
+  handleBeginPointerDrag(
+    host,
+    event.pointerId,
+    event.clientX,
+    event.clientY,
+    track,
+    offsetPx,
+    cause,
+    !onThumb,
+  );
 }
 
 /** Executes beginPointerDrag for the slider. */
-export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clientX: number, clientY: number, track: HTMLElement, offsetPx: number, cause: WarSliderInteractionCause, jumpToPointer: boolean,): void {
+export function handleBeginPointerDrag(
+  host: SliderHost,
+  pointerId: number,
+  clientX: number,
+  clientY: number,
+  track: HTMLElement,
+  offsetPx: number,
+  cause: WarSliderInteractionCause,
+  jumpToPointer: boolean,
+): void {
   const startAllowed = host.emitSliderEvent('war-slider-input-start', {
     value: host.getValue(),
     rawValue: host.internalRaw,

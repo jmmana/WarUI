@@ -1,5 +1,8 @@
 import type { SliderHost } from './slider-host.js';
-import { handleClearScheduledInterval, handleClearScheduledTimeout } from './slider-clock.js';
+import {
+  handleClearScheduledInterval,
+  handleClearScheduledTimeout,
+} from './slider-clock.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
@@ -25,7 +28,11 @@ export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
 }
 
 /** Executes onStepButtonPointerDown for the slider. */
-export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event: PointerEvent): void {
+export function handleStepButtonPointerDown(
+  host: SliderHost,
+  dir: -1 | 1,
+  event: PointerEvent,
+): void {
   if (host.isInteractionLocked) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
 
@@ -47,6 +54,15 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
   });
   if (!startAllowed) return;
 
+  handleStepButtonPointerDownPart1(host, dir, event);
+}
+
+/** Runs part 1 of handleStepButtonPointerDown, split out to keep each function short. */
+function handleStepButtonPointerDownPart1(
+  host: SliderHost,
+  dir: -1 | 1,
+  event: PointerEvent,
+) {
   host.isButtonPointerHandled = true;
   host.buttonActiveDir = dir;
   host.buttonStartRaw = host.internalRaw;
@@ -115,6 +131,16 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
   });
   if (!startAllowed) return;
 
+  handleStepButtonClickPart1(host, dir, prevExternal, prevRaw);
+}
+
+/** Runs part 1 of handleStepButtonClick, split out to keep each function short. */
+function handleStepButtonClickPart1(
+  host: SliderHost,
+  dir: -1 | 1,
+  prevExternal: string | number | Date,
+  prevRaw: number,
+) {
   const moved = applyStepByButton(host, dir);
 
   host.emitSliderEvent('war-slider-input-end', {
