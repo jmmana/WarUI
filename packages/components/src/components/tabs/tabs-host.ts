@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarTabs } from './war-tabs.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import type { WarTabsCause, WarTabsChangeDetail, WarTabsItem } from './types.js';
@@ -128,6 +129,6 @@ export interface TabsInternals {
 export type TabsHost = Pick<WarTabs, keyof WarTabs> & TabsInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getTabsHost(element: WarTabs): TabsHost {
+export function getTabsHost(element: WarElement): TabsHost {
   return element as unknown as TabsHost;
 }
