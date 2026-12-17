@@ -7,6 +7,9 @@ import { anchorStyles } from './anchor-styles.js';
 import { type WarAnchorBehavior, type WarAnchorEasing, type WarAnchorHistoryMode, type WarAnchorRouterMode, type WarAnchorDuplicatePolicy, type WarAnchorOrientation, type WarAnchorVariant, type WarAnchorSize, type WarAnchorDensity, type WarAnchorIndicator, type WarAnchorTheme, type WarAnchorMotion, type WarAnchorPlural, type WarAnchorAdapter, type WarAnchorChangeDetail, type WarAnchorNavigateDetail, type WarAnchorState } from './anchor-types.js';
 import { type WarAnchorMessages } from './anchor-messages.js';
 
+import { getAnchorHost } from './anchor-host.js';
+import { AnchorBaseSourceProperties } from './anchor-base-source-properties.js';
+
 /**
  * Table of contents that scrolls to sections and highlights the one being read.
  * Entries come from `items`, `war-anchor-link` children or the headings of
@@ -27,9 +30,6 @@ import { type WarAnchorMessages } from './anchor-messages.js';
  * @csspart link - One link.
  * @csspart progress - Reading progress bar.
  */
-import { getAnchorHost } from './anchor-host.js';
-import { AnchorBaseSourceProperties } from './anchor-base-source-properties.js';
-
 export class WarAnchor extends AnchorBaseSourceProperties {
   static override styles: CSSResultGroup = [WarElement.styles, anchorStyles];
 

@@ -13,6 +13,9 @@ import { type WarAlertDialogReason, type WarAlertDialogResult, type WarAlertDial
 
 import { defaults } from './alert-dialog-defaults.js';
 
+import { getAlertDialogHost } from './alert-dialog-host.js';
+import { AlertDialogBaseContentProperties } from './alert-dialog-base-content-properties.js';
+
 /**
  * Modal confirmation that interrupts the user until they confirm or cancel.
  * Built on `war-modal`, which provides the native top layer, focus trap,
@@ -60,9 +63,6 @@ import { defaults } from './alert-dialog-defaults.js';
  * @fires war-undo - Undo was chosen during the grace period.
  * @fires war-commit - The undo grace period ended.
  */
-import { getAlertDialogHost } from './alert-dialog-host.js';
-import { AlertDialogBaseContentProperties } from './alert-dialog-base-content-properties.js';
-
 export class WarAlertDialog extends AlertDialogBaseContentProperties {
   static override styles = [WarElement.styles, alertDialogCoreStyles];
 
