@@ -50,11 +50,6 @@ export class AppBarBaseLifecycle extends WarElement {
 
   private applyingProvider = false;
 
-  constructor() {
-    super();
-    this.constructed = true;
-  }
-
   override requestUpdate(
     name?: PropertyKey,
     oldValue?: unknown,

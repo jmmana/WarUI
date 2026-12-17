@@ -1,11 +1,15 @@
 import type { CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import '../dropdown/war-dropdown.js';
+import '../menu-bar/war-menu-bar.js';
+import '../popover/war-popover.js';
 import { appBarStyles } from './app-bar-styles.js';
 import { en as appBarEnglish } from '@warlockcode/warui-core/i18n/messages/app-bar';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
 import type { WarAppBarEntry, WarAppBarAction, WarAppBarCrumb, WarAppBarUser, WarAppBarState } from './app-bar-types.js';
+import { getAppBarHost } from './app-bar-host.js';
 import { clean } from './app-bar-state.js';
 import type { PropertyDeclarations } from 'lit';
 import { AppBarBaseLayoutProperties } from './app-bar-base-layout-properties.js';
@@ -16,39 +20,6 @@ export type { WarAppBarEntry, WarAppBarAction, WarAppBarCrumb, WarAppBarUser, Wa
 
 registerMessages('app-bar', 'en', appBarEnglish);
 
-/**
- * Application header or bottom bar: brand, titles, navigation, search, actions,
- * account menus and scroll behaviour.
- * @tag war-app-bar
- * @slot start - Content before the brand.
- * @slot brand - Replaces the brand block.
- * @slot center - Content in the optical centre.
- * @slot end - Content after the actions.
- * @slot top-bar - Row above the main toolbar.
- * @slot bottom-bar - Row below the main toolbar.
- * @slot selection-actions - Actions shown in selection mode.
- * @slot notifications-panel - Content of the notification popover.
- * @fires {CustomEvent<{id: string, href: string}>} war-nav-select - A navigation entry was chosen.
- * @fires {CustomEvent<{id: string}>} war-action-click - An action button was pressed.
- * @fires {CustomEvent<void>} war-primary-action - The primary action was pressed.
- * @fires {CustomEvent<{href: string}>} war-back - The back button was pressed; cancel it to route yourself.
- * @fires {CustomEvent<{value: string}>} war-search-input - The search text changed.
- * @fires {CustomEvent<{value: string}>} war-search-submit - A search was submitted.
- * @fires {CustomEvent<void>} war-command-open - The command palette was requested.
- * @fires {CustomEvent<{id: string}>} war-user-menu-select - An account menu item was chosen.
- * @fires {CustomEvent<{id: string}>} war-workspace-change - Another workspace was chosen.
- * @fires {CustomEvent<{id: string}>} war-app-select - A product was chosen in the app launcher.
- * @fires {CustomEvent<{theme: string}>} war-theme-change - The theme toggle was used.
- * @fires {CustomEvent<{locale: string}>} war-locale-select - A language was chosen.
- * @fires {CustomEvent<{id: string}>} war-spy-change - The section in view changed.
- * @fires {CustomEvent<void>} war-selection-clear - Selection mode asked to end.
- * @fires {CustomEvent<void>} war-announcement-dismiss - The banner was dismissed.
- * @csspart base - Background surface.
- * @csspart inner - The toolbar grid.
- * @csspart brand - Brand link.
- * @csspart nav - Navigation area.
- * @csspart search - Search form.
- */
 const APP_BAR_DEFAULTS = {
       position: 'static',
       variant: 'standard',
@@ -133,6 +104,39 @@ const APP_BAR_DEFAULTS = {
       active: '',
     } satisfies Partial<Record<string, unknown>>;
 
+/**
+ * Application header or bottom bar: brand, titles, navigation, search, actions,
+ * account menus and scroll behaviour.
+ * @tag war-app-bar
+ * @slot start - Content before the brand.
+ * @slot brand - Replaces the brand block.
+ * @slot center - Content in the optical centre.
+ * @slot end - Content after the actions.
+ * @slot top-bar - Row above the main toolbar.
+ * @slot bottom-bar - Row below the main toolbar.
+ * @slot selection-actions - Actions shown in selection mode.
+ * @slot notifications-panel - Content of the notification popover.
+ * @fires {CustomEvent<{id: string, href: string}>} war-nav-select - A navigation entry was chosen.
+ * @fires {CustomEvent<{id: string}>} war-action-click - An action button was pressed.
+ * @fires {CustomEvent<void>} war-primary-action - The primary action was pressed.
+ * @fires {CustomEvent<{href: string}>} war-back - The back button was pressed; cancel it to route yourself.
+ * @fires {CustomEvent<{value: string}>} war-search-input - The search text changed.
+ * @fires {CustomEvent<{value: string}>} war-search-submit - A search was submitted.
+ * @fires {CustomEvent<void>} war-command-open - The command palette was requested.
+ * @fires {CustomEvent<{id: string}>} war-user-menu-select - An account menu item was chosen.
+ * @fires {CustomEvent<{id: string}>} war-workspace-change - Another workspace was chosen.
+ * @fires {CustomEvent<{id: string}>} war-app-select - A product was chosen in the app launcher.
+ * @fires {CustomEvent<{theme: string}>} war-theme-change - The theme toggle was used.
+ * @fires {CustomEvent<{locale: string}>} war-locale-select - A language was chosen.
+ * @fires {CustomEvent<{id: string}>} war-spy-change - The section in view changed.
+ * @fires {CustomEvent<void>} war-selection-clear - Selection mode asked to end.
+ * @fires {CustomEvent<void>} war-announcement-dismiss - The banner was dismissed.
+ * @csspart base - Background surface.
+ * @csspart inner - The toolbar grid.
+ * @csspart brand - Brand link.
+ * @csspart nav - Navigation area.
+ * @csspart search - Search form.
+ */
 export class WarAppBar extends AppBarBaseActionsProperties {
   static override properties: PropertyDeclarations = {
     ...AppBarBaseLayoutProperties.properties,
@@ -153,6 +157,7 @@ export class WarAppBar extends AppBarBaseActionsProperties {
   constructor() {
     super();
     Object.assign(this, APP_BAR_DEFAULTS);
+    getAppBarHost(this).constructed = true;
   }
 }
 
