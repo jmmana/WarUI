@@ -13,16 +13,14 @@ import type {
 } from './pie-chart-types.js';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
-import { getCenter } from './pie-chart-slices.js';
 import {
   getLegendEntries,
   getLegendKey,
   getMarks,
-  renderCenterContent,
   renderChart,
 } from './pie-chart-marks.js';
 import { getPieChartHost } from './pie-chart-host.js';
-import { getTotal, getWarnings, resolveGroups } from './pie-chart-data.js';
+import { getTotal, getWarnings } from './pie-chart-data.js';
 
 export type {
   WarPieChartType,
