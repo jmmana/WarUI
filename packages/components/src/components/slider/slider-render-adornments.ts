@@ -77,7 +77,7 @@ export function renderAdornments(
     currentZone,
   );
 
-  const endLabelsNode = renderAdornmentsPart7(
+  const endLabelsNode = renderAdornmentsPart5(
     showEndLabels,
     orientation,
     sizeTier,
@@ -98,49 +98,11 @@ export function renderAdornments(
 
 export type AdornmentsResult = ReturnType<typeof renderAdornments>;
 
-/** Runs part 7 of renderAdornments, split out to keep each function short. */
-function renderAdornmentsPart7(
-  showEndLabels: boolean,
-  orientation: "horizontal" | "vertical",
-  sizeTier: "full" | "compact" | "minimal",
-  startEndText: string,
-  host: SliderHost,
-  endEndText: string,
-) {
-  return renderAdornmentsPart6(
-    showEndLabels,
-    orientation,
-    sizeTier,
-    startEndText,
-    host,
-    endEndText,
-  );
-}
-
-/** Runs part 6 of renderAdornments, split out to keep each function short. */
-function renderAdornmentsPart6(
-  showEndLabels: boolean,
-  orientation: "horizontal" | "vertical",
-  sizeTier: "full" | "compact" | "minimal",
-  startEndText: string,
-  host: SliderHost,
-  endEndText: string,
-) {
-  return renderAdornmentsPart5(
-    showEndLabels,
-    orientation,
-    sizeTier,
-    startEndText,
-    host,
-    endEndText,
-  );
-}
-
 /** Runs part 5 of renderAdornments, split out to keep each function short. */
 function renderAdornmentsPart5(
   showEndLabels: boolean,
-  orientation: "horizontal" | "vertical",
-  sizeTier: "full" | "compact" | "minimal",
+  orientation: 'horizontal' | 'vertical',
+  sizeTier: 'full' | 'compact' | 'minimal',
   startEndText: string,
   host: SliderHost,
   endEndText: string,
@@ -189,14 +151,14 @@ function renderAdornmentsPart4(
 /** Runs part 3 of renderAdornments, split out to keep each function short. */
 function renderAdornmentsPart3(
   ticks: WarSliderTick[],
-  orientation: "horizontal" | "vertical",
+  orientation: 'horizontal' | 'vertical',
   host: SliderHost,
   reversed: boolean,
   tickLefts: string[],
   zones: NormalizedSliderZone[],
   min: number,
   max: number,
-  scale: "linear" | "log" | "power" | "custom",
+  scale: 'linear' | 'log' | 'power' | 'custom',
   currentZone: NormalizedSliderZone | null,
 ) {
   const ticksNode =
@@ -245,7 +207,7 @@ function renderAdornmentsPart3(
 /** Runs part 2 of renderAdornments, split out to keep each function short. */
 function renderAdornmentsPart2(
   hasPreview: boolean,
-  previewItems: readonly { label?: string; value?: number; image?: string; }[],
+  previewItems: readonly { label?: string; value?: number; image?: string }[],
   reversed: boolean,
   pct: number,
   previewText: string,
@@ -291,10 +253,10 @@ function renderAdornmentsPart2(
 /** Runs part 1 of renderAdornments, split out to keep each function short. */
 function renderAdornmentsPart1(
   zones: NormalizedSliderZone[],
-  orientation: "horizontal" | "vertical",
+  orientation: 'horizontal' | 'vertical',
   min: number,
   max: number,
-  scale: "linear" | "log" | "power" | "custom",
+  scale: 'linear' | 'log' | 'power' | 'custom',
   host: SliderHost,
   reversed: boolean,
   currentZone: NormalizedSliderZone | null,

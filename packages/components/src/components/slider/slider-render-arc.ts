@@ -52,7 +52,7 @@ export function renderArcSection(
   let arcSizePx = 160;
   let arcThumbStyleMap: Record<string, string> = {};
   if (isArc) {
-    let { railPath, strokeW, fillPath } = renderArcSectionPart5(
+    let { railPath, strokeW, fillPath } = renderArcSectionPart3(
       arcSizePx,
       arcThumbStyleMap,
       shape,
@@ -123,62 +123,16 @@ export function renderArcSection(
 
 export type ArcSectionResult = ReturnType<typeof renderArcSection>;
 
-/** Runs part 5 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart5(
-  arcSizePx: number,
-  arcThumbStyleMap: Record<string, string>,
-  shape: "linear" | "circle" | "arc",
-  host: SliderHost,
-  pct: number,
-  reversed: boolean,
-  fillMode: "none" | "start" | "origin",
-  size: "sm" | "md" | "lg",
-): { railPath: any; strokeW: any; fillPath: any } {
-  return renderArcSectionPart4(
-    arcSizePx,
-    arcThumbStyleMap,
-    shape,
-    host,
-    pct,
-    reversed,
-    fillMode,
-    size,
-  );
-}
-
-/** Runs part 4 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart4(
-  arcSizePx: number,
-  arcThumbStyleMap: Record<string, string>,
-  shape: "linear" | "circle" | "arc",
-  host: SliderHost,
-  pct: number,
-  reversed: boolean,
-  fillMode: "none" | "start" | "origin",
-  size: "sm" | "md" | "lg",
-): { railPath: any; strokeW: any; fillPath: any } {
-  return renderArcSectionPart3(
-    arcSizePx,
-    arcThumbStyleMap,
-    shape,
-    host,
-    pct,
-    reversed,
-    fillMode,
-    size,
-  );
-}
-
 /** Runs part 3 of renderArcSection, split out to keep each function short. */
 function renderArcSectionPart3(
   arcSizePx: number,
   arcThumbStyleMap: Record<string, string>,
-  shape: "linear" | "circle" | "arc",
+  shape: 'linear' | 'circle' | 'arc',
   host: SliderHost,
   pct: number,
   reversed: boolean,
-  fillMode: "none" | "start" | "origin",
-  size: "sm" | "md" | "lg",
+  fillMode: 'none' | 'start' | 'origin',
+  size: 'sm' | 'md' | 'lg',
 ) {
   let railPath;
   let strokeW;
@@ -198,7 +152,7 @@ function renderArcSectionPart3(
 }
 
 /** Runs part 2 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart2(fillPath: any, strokeW: any): any {
+function renderArcSectionPart2(fillPath: string, strokeW: number): any {
   return fillPath
     ? html`<path
         class="arc-fill" part="arc-fill" d=${fillPath} stroke-width=${strokeW}

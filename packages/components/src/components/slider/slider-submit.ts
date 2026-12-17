@@ -33,7 +33,27 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
       await host.onSubmit(value, rawValue, host);
     }
     if (token !== host.submitToken) return false;
-    handleSubmitPart5(host, value, rawValue);
+    host.isSubmitting = false;
+    host.submitStatus = 'success';
+    host.submitMessage = host.getMessage('sliderSubmitSuccess');
+    updateInteractionStats(host, 'submit', value, rawValue, value, 0);
+    host.syncHostAttrs();
+    host.requestUpdate();
+    host.dispatchEvent(
+      new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-success', {
+        detail: {
+          value,
+          rawValue,
+          status: 'success',
+          message: host.submitMessage,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (host.isConnected) {
+      host.handleAnnouncementEnqueue('status', host.submitMessage);
+    }
     return true;
   } catch (err) {
     if (token !== host.submitToken) return false;
@@ -42,35 +62,6 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
       host.handleAnnouncementEnqueue('error', errMsg);
     }
     return false;
-  }
-}
-
-/** Runs part 5 of handleSubmit, split out to keep each function short. */
-function handleSubmitPart5(
-  host: SliderHost,
-  value: string | number | Date,
-  rawValue: number,
-) {
-  host.isSubmitting = false;
-  host.submitStatus = 'success';
-  host.submitMessage = host.getMessage('sliderSubmitSuccess');
-  updateInteractionStats(host, 'submit', value, rawValue, value, 0);
-  host.syncHostAttrs();
-  host.requestUpdate();
-  host.dispatchEvent(
-    new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-success', {
-      detail: {
-        value,
-        rawValue,
-        status: 'success',
-        message: host.submitMessage,
-      },
-      bubbles: true,
-      composed: true,
-    }),
-  );
-  if (host.isConnected) {
-    host.handleAnnouncementEnqueue('status', host.submitMessage);
   }
 }
 

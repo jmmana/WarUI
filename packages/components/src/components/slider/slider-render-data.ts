@@ -57,18 +57,8 @@ export function computeDataAndAriaContext(
         total: sanitizedHist.totalCount,
       })
     : '';
-  const { hasHistogram, hist, dataSummaryText } =
-    computeDataAndAriaContextPart4(
-      sanitizedHist,
-      host,
-      samplingMethod,
-      pct,
-      showHeavyParts,
-      sampledMarksRes,
-      sampledStopsRes,
-    );
-  const { hasPreview, previewText, previewItems } =
-    computeDataAndAriaContextPart5(host, showHeavyParts);
+  const { hasHistogram,hist,dataSummaryText }=computeDataAndAriaContextPart4(sanitizedHist,host,samplingMethod,pct,showHeavyParts,sampledMarksRes,sampledStopsRes);
+  const { hasPreview,previewText,previewItems }=computeDataAndAriaContextPart5(host,showHeavyParts);
 
   const {
     readoutPos,
@@ -107,19 +97,7 @@ export function computeDataAndAriaContext(
     activeReason,
   );
   if (shownErrors.length > 0) describedByIds.push(host.errorId);
-  const describedBy = computeDataAndAriaContextPart6(
-    activeWarnings,
-    describedByIds,
-    host,
-    dataSummaryText,
-    readoutPos,
-    resolvedPreviewSummary,
-    showEndLabels,
-    showBubble,
-    hasEmptyVisible,
-    textAlternativeContent,
-    externalDescText,
-  );
+  const describedBy = computeDataAndAriaContextPart6(activeWarnings,describedByIds,host,dataSummaryText,readoutPos,resolvedPreviewSummary,showEndLabels,showBubble,hasEmptyVisible,textAlternativeContent,externalDescText);
   return {
     previewEffect,
     previewEffectCss,
@@ -151,19 +129,7 @@ export function computeDataAndAriaContext(
 export type DataAndAriaContext = ReturnType<typeof computeDataAndAriaContext>;
 
 /** Runs part 6 of computeDataAndAriaContext, split out to keep each function short. */
-function computeDataAndAriaContextPart6(
-  activeWarnings: string[],
-  describedByIds: string[],
-  host: SliderHost,
-  dataSummaryText: string,
-  readoutPos: string,
-  resolvedPreviewSummary: string,
-  showEndLabels: boolean,
-  showBubble: boolean,
-  hasEmptyVisible: boolean,
-  textAlternativeContent: string,
-  externalDescText: string,
-) {
+function computeDataAndAriaContextPart6(activeWarnings: string[],describedByIds: string[],host: SliderHost,dataSummaryText: string,readoutPos: string,resolvedPreviewSummary: string,showEndLabels: boolean,showBubble: boolean,hasEmptyVisible: boolean,textAlternativeContent: string,externalDescText: string) {
   return computeDataAndAriaContextPart3(
     activeWarnings,
     describedByIds,
@@ -175,90 +141,64 @@ function computeDataAndAriaContextPart6(
     showBubble,
     hasEmptyVisible,
     textAlternativeContent,
-    externalDescText,
+    externalDescText
   );
 }
 
 /** Runs part 5 of computeDataAndAriaContext, split out to keep each function short. */
-function computeDataAndAriaContextPart5(
-  host: SliderHost,
-  showHeavyParts: boolean,
-) {
+function computeDataAndAriaContextPart5(host: SliderHost,showHeavyParts: boolean) {
   const previewItems: readonly {
     label?: string;
     value?: number;
     image?: string;
-  }[] = Array.isArray(host.preview)
-    ? (host.preview as readonly {
+  }[]=Array.isArray(host.preview)
+      ? (host.preview as readonly {
         label?: string;
         value?: number;
         image?: string;
       }[])
-    : [];
-  const previewText =
-    typeof host.preview === 'string' &&
-    host.preview &&
+      :[];
+  const previewText=typeof host.preview==='string'&&
+    host.preview&&
     !isPreviewEffectMode(host.preview)
-      ? host.preview
-      : '';
-  const hasPreview =
-    showHeavyParts && (previewItems.length > 0 || Boolean(previewText));
-  return { hasPreview, previewText, previewItems };
+    ? host.preview
+    :'';
+  const hasPreview=showHeavyParts&&(previewItems.length>0||Boolean(previewText));
+  return { hasPreview,previewText,previewItems };
 }
 
 /** Runs part 4 of computeDataAndAriaContext, split out to keep each function short. */
-function computeDataAndAriaContextPart4(
-  sanitizedHist: {
-    validValues: number[];
-    invalidCount: number;
-    totalCount: number;
-    partial: boolean;
-  },
-  host: SliderHost,
-  samplingMethod: WarSliderSamplingMethod,
-  pct: number,
-  showHeavyParts: boolean,
-  sampledMarksRes: {
-    items: NormalizedSliderMark[];
-    summary: WarSliderDataSummary;
-  },
-  sampledStopsRes: {
-    items: NormalizedSliderStop[];
-    summary: WarSliderDataSummary;
-  },
-) {
-  const sampledHistRes = sampleSliderSeries(
+function computeDataAndAriaContextPart4(sanitizedHist: { validValues: number[]; invalidCount: number; totalCount: number; partial: boolean; },host: SliderHost,samplingMethod: WarSliderSamplingMethod,pct: number,showHeavyParts: boolean,sampledMarksRes: { items: NormalizedSliderMark[]; summary: WarSliderDataSummary; },sampledStopsRes: { items: NormalizedSliderStop[]; summary: WarSliderDataSummary; }) {
+  const sampledHistRes=sampleSliderSeries(
     sanitizedHist.validValues,
     host.maxPoints,
     samplingMethod,
     {
       windowing: host.windowing,
-      focusRatio: pct / 100,
+      focusRatio: pct/100,
       defaultMethod: 'aggregate',
-    },
+    }
   );
-  const hist = normalizeHistogram(
-    sampledHistRes.values.length > 0 ? sampledHistRes.values : null,
+  const hist=normalizeHistogram(
+    sampledHistRes.values.length>0? sampledHistRes.values:null
   );
-  const hasHistogram = showHeavyParts && hist.heights.length > 0;
-  const candidateSummaries = [
+  const hasHistogram=showHeavyParts&&hist.heights.length>0;
+  const candidateSummaries=[
     sampledHistRes.summary,
     sampledMarksRes.summary,
     sampledStopsRes.summary,
   ];
-  host.latestDataSummary = candidateSummaries.reduce((best, curr) =>
-    curr.totalPoints > best.totalPoints ? curr : best,
+  host.latestDataSummary=candidateSummaries.reduce((best,curr) => curr.totalPoints>best.totalPoints? curr:best
   );
-  const dataSummaryText =
-    host.latestDataSummary.hiddenPoints > 0
-      ? host.getMessage('sliderDataSummarized', {
-          shown: host.latestDataSummary.renderedPoints,
-          total: host.latestDataSummary.totalPoints,
-          hidden: host.latestDataSummary.hiddenPoints,
-          method: host.latestDataSummary.method,
-        })
-      : '';
-  return { hasHistogram, hist, dataSummaryText };
+  const dataSummaryText=host.latestDataSummary.hiddenPoints>0
+    ? host.getMessage('sliderDataSummarized',{
+      shown: host.latestDataSummary.renderedPoints,
+      total: host.latestDataSummary.totalPoints,
+      hidden: host.latestDataSummary.hiddenPoints,
+      method: host.latestDataSummary.method,
+    })
+    :'';
+  return { hasHistogram,hist,dataSummaryText };
 }
 
 /** Runs part 3 of computeDataAndAriaContext, split out to keep each function short. */
@@ -355,10 +295,10 @@ function computeDataAndAriaContextPart2(
 function computeDataAndAriaContextPart1(
   host: SliderHost,
   hasHistogram: boolean,
-  hist: { heights: number[]; maxVal: number; peakIndex: number },
+  hist: { heights: number[]; maxVal: number; peakIndex: number; },
   hasPreview: boolean,
   previewText: string,
-  previewItems: readonly { label?: string; value?: number; image?: string }[],
+  previewItems: readonly { label?: string; value?: number; image?: string; }[],
   min: number,
   max: number,
 ) {

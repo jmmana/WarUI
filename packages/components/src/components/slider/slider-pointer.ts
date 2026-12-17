@@ -74,12 +74,14 @@ export function computeRawFromPointer(
     host.perfLayoutReadCount += 1;
     const rect = arcEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
-    const ratio = computeRawFromPointerPart2(
-      shape,
-      host,
+    const angles = resolveArcAngles(shape, host.startAngle, host.endAngle);
+    const ratio = pointerToArcRatio(
       clientX,
       clientY,
       rect,
+      angles.startDeg,
+      angles.endDeg,
+      host.isVisuallyReversed,
     );
     return ratioToValue(
       ratio,
@@ -118,37 +120,6 @@ export function computeRawFromPointer(
     host.scaleExponent,
     host.scaleFn,
   );
-}
-
-/** Runs part 2 of computeRawFromPointer, split out to keep each function short. */
-function computeRawFromPointerPart2(
-  shape: 'linear' | 'arc' | 'circle',
-  host: SliderHost,
-  clientX: number,
-  clientY: number,
-  rect: DOMRect,
-) {
-  return computeRawFromPointerPart1(shape, host, clientX, clientY, rect);
-}
-
-/** Runs part 1 of computeRawFromPointer, split out to keep each function short. */
-function computeRawFromPointerPart1(
-  shape: 'linear' | 'arc' | 'circle',
-  host: SliderHost,
-  clientX: number,
-  clientY: number,
-  rect: DOMRect,
-) {
-  const angles = resolveArcAngles(shape, host.startAngle, host.endAngle);
-  const ratio = pointerToArcRatio(
-    clientX,
-    clientY,
-    rect,
-    angles.startDeg,
-    angles.endDeg,
-    host.isVisuallyReversed,
-  );
-  return ratio;
 }
 
 /** Executes triggerJumpAnimation for the slider. */

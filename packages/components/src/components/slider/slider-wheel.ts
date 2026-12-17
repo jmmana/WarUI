@@ -40,7 +40,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     handleHostWheelPart1(host, threshold, modifier, event);
   if (!startAllowed) return;
 
-  const moved = handleHostWheelPart7(
+  const moved = handleHostWheelPart2(
     host,
     steps,
     stepSize,
@@ -49,9 +49,24 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   );
 
   if (moved) {
-    const committed = handleHostWheelPart5(host, prevExternal);
+    const committed = emitOrScheduleChange(host, {
+      value: host.getValue(),
+      rawValue: host.internalRaw,
+      previousValue: prevExternal,
+      programmatic: false,
+      source: 'user',
+      cause: 'wheel',
+    });
     if (!committed && !host.controlled) {
-      handleHostWheelPart4(host, prevExternal);
+      const parsedPrev = host.parseExternalInput(prevExternal);
+      if (parsedPrev) {
+        host.internalRaw = parsedPrev.raw;
+        host.value = prevExternal;
+        host.syncFormValue();
+        host.syncHostAttrs();
+        host.syncToLinked();
+        host.requestUpdate();
+      }
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
@@ -61,59 +76,6 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     const deferred = host.pendingStreamRaw;
     host.pendingStreamRaw = null;
     applyStreamRaw(host, deferred);
-  }
-}
-
-/** Runs part 7 of handleHostWheel, split out to keep each function short. */
-function handleHostWheelPart7(
-  host: SliderHost,
-  steps: number,
-  stepSize: number,
-  useFine: boolean,
-  prevExternal: string | number | Date,
-) {
-  return handleHostWheelPart6(host, steps, stepSize, useFine, prevExternal);
-}
-
-/** Runs part 6 of handleHostWheel, split out to keep each function short. */
-function handleHostWheelPart6(
-  host: SliderHost,
-  steps: number,
-  stepSize: number,
-  useFine: boolean,
-  prevExternal: string | number | Date,
-) {
-  return handleHostWheelPart2(host, steps, stepSize, useFine, prevExternal);
-}
-
-/** Runs part 5 of handleHostWheel, split out to keep each function short. */
-function handleHostWheelPart5(
-  host: SliderHost,
-  prevExternal: string | number | Date,
-) {
-  return emitOrScheduleChange(host, {
-    value: host.getValue(),
-    rawValue: host.internalRaw,
-    previousValue: prevExternal,
-    programmatic: false,
-    source: 'user',
-    cause: 'wheel',
-  });
-}
-
-/** Runs part 4 of handleHostWheel, split out to keep each function short. */
-function handleHostWheelPart4(
-  host: SliderHost,
-  prevExternal: string | number | Date,
-) {
-  const parsedPrev = host.parseExternalInput(prevExternal);
-  if (parsedPrev) {
-    host.internalRaw = parsedPrev.raw;
-    host.value = prevExternal;
-    host.syncFormValue();
-    host.syncHostAttrs();
-    host.syncToLinked();
-    host.requestUpdate();
   }
 }
 
