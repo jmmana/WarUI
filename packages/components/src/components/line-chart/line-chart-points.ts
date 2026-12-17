@@ -146,7 +146,7 @@ export async function loadChartData(chart: LineChartHost): Promise<void> {
 
 /** Forces a re-read of the data, for `changeDetection: 'manual'` and mutable buffers. */
 export function applyInvalidation(chart: LineChartHost): void {
-  chart.forceResolve = true;
+  chart.isResolveForced = true;
   chart.requestUpdate('data');
 }
 

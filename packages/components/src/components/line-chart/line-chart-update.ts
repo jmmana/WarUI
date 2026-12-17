@@ -26,7 +26,7 @@ function isDataStale(chart: LineChartHost, changed: PropertyValues): boolean {
   return (
     Boolean(chart.hasUpdated) &&
     Boolean(prev) &&
-    !chart.forceResolve &&
+    !chart.isResolveForced &&
     !RESOLVE_KEYS.some((k) => changed.has(k)) &&
     !lineChartChanged(
       { data: prev, version: chart.lastVersion },
@@ -80,7 +80,7 @@ export function applyUpdateChanges(
     chart.lastInput = chart.data;
     chart.lastVersion = chart.dataVersion ?? chart.dataOptions?.version;
     if (isStale) return;
-    chart.forceResolve = false;
+    chart.isResolveForced = false;
     resolveChartData(chart);
     chart.version++;
     chart.active = undefined;

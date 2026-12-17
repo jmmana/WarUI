@@ -1,6 +1,7 @@
 import type { LineMarkerPos } from './line-chart-markers.js';
 import type { LineShaped } from './line-chart-data.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarElement } from '../../base/war-element.js';
 import type { WarLineChart } from './war-line-chart.js';
 
 /** Private members of WarLineChart that the split files use. */
@@ -10,7 +11,7 @@ export interface LineChartInternals {
   areaFeature?: typeof import('./features/area.js');
   areaLoad?: Promise<void>;
   emphasized: string | undefined;
-  forceResolve: boolean;
+  isResolveForced: boolean;
   hiddenIds: ReadonlySet<string>;
   keySeries: string | undefined;
   lastInput: unknown;
@@ -57,6 +58,6 @@ export type LineChartHost = Pick<WarLineChart, keyof WarLineChart> &
   LineChartInternals;
 
 /** Gives the split files typed access to the private members of the line chart. */
-export function getLineChartHost(element: WarLineChart): LineChartHost {
+export function getLineChartHost(element: WarElement): LineChartHost {
   return element as unknown as LineChartHost;
 }
