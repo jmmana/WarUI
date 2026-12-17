@@ -1,6 +1,8 @@
 import { type PropertyDeclarations } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { LAYER_ORDER } from './viewer-render.js';
+import type { WarDocumentViewerLayerName } from './viewer-render-types.js';
 import { viewerStyles } from './viewer-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import type { WarDocumentViewerTemplateResult } from './document-viewer-constants.js';
@@ -55,6 +57,10 @@ export class WarDocumentViewer extends DocumentViewerBaseRenderProperties {
   };
 
   static override styles = [WarElement.styles, viewerStyles];
+
+  /** The built-in layers from the bottom to the top. */
+  static readonly layerOrder: readonly WarDocumentViewerLayerName[] =
+    LAYER_ORDER;
 
   /** Loaded when one of their properties is set; `document-viewer/full` loads all. */
   static override features = defineFeatures({
