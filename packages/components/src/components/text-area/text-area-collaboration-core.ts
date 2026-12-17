@@ -42,6 +42,7 @@ export {
   getNormalizedLineEndings, getNormalizedLineEndings as normalizeLineEndings,
   getTextBytes, getTextBytes as encodeTextBytes,
   parseTextBytes as decodeTextBytes,
+  handleDownloadFile,
   parseRecentValuesStorage,
   applyRecentValue as pushRecentValue,
 } from './text-area-collab-files.js';

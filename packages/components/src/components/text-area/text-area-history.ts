@@ -75,16 +75,7 @@ export function handleRecordHistoryStep(
   const limit = normalizeHistoryLimit(host.historyLimit);
   const now = getNow(host);
   if (limit === 0) {
-    host.historyEntries = [
-      {
-        value,
-        selectionStart,
-        selectionEnd,
-        timestamp: now,
-        groupKind: 'discrete',
-      },
-    ];
-    host.historyIndex = 0;
+    applySingleHistoryEntry(host, value, selectionStart, selectionEnd, now);
     return;
   }
 
@@ -119,6 +110,26 @@ export function handleRecordHistoryStep(
     now,
     groupKind,
   );
+}
+
+/** Replaces the history with one entry for the current value. */
+function applySingleHistoryEntry(
+  host: WarTextAreaHost,
+  value: string,
+  selectionStart: number,
+  selectionEnd: number,
+  now: number,
+) {
+  host.historyEntries = [
+    {
+      value,
+      selectionStart,
+      selectionEnd,
+      timestamp: now,
+      groupKind: 'discrete',
+    },
+  ];
+  host.historyIndex = 0;
 }
 
 /** Says whether a one-character edit continues the previous history entry. */

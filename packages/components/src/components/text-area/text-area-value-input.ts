@@ -44,94 +44,117 @@ export function handleTextareaScroll(host: WarTextAreaHost): void {
   syncScrollCues(host);
 }
 
+/** The text, caret and metadata of a user edit while the input steps rewrite it. */
+type UserInputEdit = {
+  proposed: string;
+  caretStart: number;
+  caretEnd: number;
+  source: WarTextAreaEventSource;
+  groupKind: 'insert' | 'delete' | 'discrete';
+};
+
+/** Applies smart quotes and typographic replacements to a user edit. */
+function applyTypographyStep(
+  host: WarTextAreaHost,
+  previous: string,
+  edit: UserInputEdit,
+  locale: string,
+): void {
+  if (!host.typography || edit.caretStart !== edit.caretEnd) return;
+  const typoLocale = host.typographyLocale || locale;
+  const typo = applySmartTypography(
+    previous,
+    edit.proposed,
+    edit.caretStart,
+    typoLocale,
+  );
+  if (!typo) return;
+  edit.proposed = typo.text;
+  edit.caretStart = typo.caret;
+  edit.caretEnd = typo.caret;
+  host.pendingTypographyRevert = typo;
+  edit.source = 'typography';
+  edit.groupKind = 'discrete';
+}
+
+/** Replaces an :emoji: shortcode at the caret and reports the selection. */
+function applyEmojiStep(host: WarTextAreaHost, edit: UserInputEdit): void {
+  if (!host.emojiPicker || edit.caretStart !== edit.caretEnd) return;
+  const replaced = host
+    .feature<typeof Emoji>('emoji')
+    ?.applyShortcodeAtCaret(edit.proposed, edit.caretStart, host.emojiSkinTone);
+  if (!replaced) return;
+  edit.proposed = replaced.text;
+  edit.caretStart = replaced.caret;
+  edit.caretEnd = replaced.caret;
+  updateRecentEmoji(host, replaced.inserted);
+  edit.source = 'emoji';
+  edit.groupKind = 'discrete';
+  host.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
+    emoji: replaced.inserted,
+    name: replaced.entry.name,
+    shortcode: replaced.entry.shortcodes[0] ?? '',
+  });
+}
+
+/** Adjusts the active snippet placeholders when the user edits inside the current one. */
+function applyPlaceholderStep(
+  host: WarTextAreaHost,
+  previous: string,
+  edit: UserInputEdit,
+): void {
+  if (host.activePlaceholders.length === 0 || host.activePlaceholderIndex < 0) {
+    return;
+  }
+  const delta = edit.proposed.length - previous.length;
+  const currentPh = host.activePlaceholders[host.activePlaceholderIndex];
+  if (
+    currentPh &&
+    edit.caretStart >= currentPh.start &&
+    edit.caretStart <= currentPh.end + Math.max(0, delta)
+  ) {
+    host.activePlaceholders = host.activePlaceholders.map((ph, idx) => {
+      if (idx === host.activePlaceholderIndex) {
+        return { ...ph, end: Math.max(ph.start, ph.end + delta) };
+      }
+      if (idx > host.activePlaceholderIndex) {
+        return { ...ph, start: ph.start + delta, end: ph.end + delta };
+      }
+      return ph;
+    });
+  } else {
+    host.activePlaceholders = [];
+    host.activePlaceholderIndex = -1;
+  }
+}
+
 /** Process user input for the text area. */
 export function handleProcessUserInput(
   host: WarTextAreaHost,
   textarea: HTMLTextAreaElement,
 ): void {
   const locale = getLocale(host);
-  let proposed = textarea.value;
   const previous = host.value;
-  let caretStart = textarea.selectionStart;
-  let caretEnd = textarea.selectionEnd;
-  let source: WarTextAreaEventSource = 'user';
-  let groupKind: 'insert' | 'delete' | 'discrete' =
-    proposed.length < previous.length ? 'delete' : 'insert';
+  const edit: UserInputEdit = {
+    proposed: textarea.value,
+    caretStart: textarea.selectionStart,
+    caretEnd: textarea.selectionEnd,
+    source: 'user',
+    groupKind: textarea.value.length < previous.length ? 'delete' : 'insert',
+  };
 
   host.pendingTypographyRevert = undefined;
-
-  // Smart quotes and typographic replacements
-  if (host.typography && caretStart === caretEnd) {
-    const typoLocale = host.typographyLocale || locale;
-    const typo = applySmartTypography(
-      previous,
-      proposed,
-      caretStart,
-      typoLocale,
-    );
-    if (typo) {
-      proposed = typo.text;
-      caretStart = typo.caret;
-      caretEnd = typo.caret;
-      host.pendingTypographyRevert = typo;
-      source = 'typography';
-      groupKind = 'discrete';
-    }
-  }
-
-  // Emoji shortcode replacement (:name:)
-  if (host.emojiPicker && caretStart === caretEnd) {
-    const replaced = host
-      .feature<typeof Emoji>('emoji')
-      ?.applyShortcodeAtCaret(proposed, caretStart, host.emojiSkinTone);
-    if (replaced) {
-      proposed = replaced.text;
-      caretStart = replaced.caret;
-      caretEnd = replaced.caret;
-      updateRecentEmoji(host, replaced.inserted);
-      source = 'emoji';
-      groupKind = 'discrete';
-      host.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
-        emoji: replaced.inserted,
-        name: replaced.entry.name,
-        shortcode: replaced.entry.shortcodes[0] ?? '',
-      });
-    }
-  }
-
-  // Adjust active snippet placeholders if user edits inside current placeholder
-  if (host.activePlaceholders.length > 0 && host.activePlaceholderIndex >= 0) {
-    const delta = proposed.length - previous.length;
-    const currentPh = host.activePlaceholders[host.activePlaceholderIndex];
-    if (
-      currentPh &&
-      caretStart >= currentPh.start &&
-      caretStart <= currentPh.end + Math.max(0, delta)
-    ) {
-      host.activePlaceholders = host.activePlaceholders.map((ph, idx) => {
-        if (idx === host.activePlaceholderIndex) {
-          return { ...ph, end: Math.max(ph.start, ph.end + delta) };
-        }
-        if (idx > host.activePlaceholderIndex) {
-          return { ...ph, start: ph.start + delta, end: ph.end + delta };
-        }
-        return ph;
-      });
-    } else {
-      host.activePlaceholders = [];
-      host.activePlaceholderIndex = -1;
-    }
-  }
+  applyTypographyStep(host, previous, edit, locale);
+  applyEmojiStep(host, edit);
+  applyPlaceholderStep(host, previous, edit);
 
   const result = applyEditedValue(
     host,
-    proposed,
-    caretStart,
-    caretEnd,
-    source,
-    {
-      groupKind,
-    },
+    edit.proposed,
+    edit.caretStart,
+    edit.caretEnd,
+    edit.source,
+    { groupKind: edit.groupKind },
   );
   updateMentionState(host, result.caretEnd);
 }

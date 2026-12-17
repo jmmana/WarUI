@@ -95,28 +95,7 @@ export async function handleImportFile(
     DEFAULT_LARGE_IMPORT_WARN_BYTES;
 
   try {
-    let decoded: string;
-    if (typeof file.arrayBuffer === 'function') {
-      const buffer = await file.arrayBuffer();
-      decoded = decodeTextBytes(buffer, encoding);
-    } else if (typeof file.text === 'function') {
-      decoded = (await file.text()).replace(/^\uFEFF/, '');
-    } else {
-      decoded = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () =>
-          resolve(
-            reader.result instanceof ArrayBuffer
-              ? decodeTextBytes(reader.result, encoding)
-              : typeof reader.result === 'string'
-                ? reader.result.replace(/^\uFEFF/, '')
-                : '',
-          );
-        reader.onerror = () =>
-          reject(reader.error ?? new Error('File read failed'));
-        reader.readAsArrayBuffer(file);
-      });
-    }
+    let decoded: string = await getDecodedFileText(file, encoding);
 
     const normalized = getNormalizedLineEndings(decoded, lineEnding);
     const warning =
@@ -126,32 +105,9 @@ export async function handleImportFile(
           })
         : undefined;
 
-    if (options?.mode === 'insert') {
-      const range = getActiveSelectionRange(host);
-      const nextVal =
-        host.value.slice(0, range.start) +
-        normalized +
-        host.value.slice(range.end);
-      const caret = range.start + normalized.length;
-      applyEditedValue(host, nextVal, caret, caret, 'programmatic', {
-        groupKind: 'discrete',
-        notice: warning,
-      });
-    } else {
-      host.setValue(normalized);
-      if (warning) host.transientNotice = warning;
-    }
+    applyImportedText(options, host, normalized, warning);
 
-    const announcement =
-      warning || getMessage(host, 'textAreaImportSuccess', { name: file.name });
-    host.announce(announcement);
-    host.emit<WarTextAreaImportDetail>('text-area-import', {
-      fileName: file.name,
-      size: file.size,
-      encoding,
-      lineEnding,
-      ...(warning ? { warning } : {}),
-    });
+    announceImport(warning, host, file, encoding, lineEnding);
     return { ok: true, text: normalized, ...(warning ? { warning } : {}) };
   } catch (err) {
     const msg =
@@ -162,6 +118,73 @@ export async function handleImportFile(
     host.announce(msg);
     return { ok: false, error: msg };
   }
+}
+
+/** Reads a file as text with the given encoding. */
+async function getDecodedFileText(file: File, encoding: string) {
+  let decoded: string;
+  if (typeof file.arrayBuffer === 'function') {
+    const buffer = await file.arrayBuffer();
+    decoded = decodeTextBytes(buffer, encoding);
+  } else if (typeof file.text === 'function') {
+    decoded = (await file.text()).replace(/^\uFEFF/, '');
+  } else {
+    decoded = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(
+        reader.result instanceof ArrayBuffer
+          ? decodeTextBytes(reader.result, encoding)
+          : typeof reader.result === 'string'
+            ? reader.result.replace(/^\uFEFF/, '')
+            : ''
+      );
+      reader.onerror = () => reject(reader.error ?? new Error('File read failed'));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+  return decoded;
+}
+
+/** Inserts the imported text at the selection or replaces the value. */
+function applyImportedText(
+  options: { encoding?: WarTextAreaFileEncoding; lineEnding?: WarTextAreaLineEnding | "preserve"; mode?: "replace" | "insert"; } | undefined,
+  host: WarTextAreaHost,
+  normalized: string,
+  warning: string | undefined,
+) {
+  if (options?.mode === 'insert') {
+    const range = getActiveSelectionRange(host);
+    const nextVal = host.value.slice(0, range.start) +
+      normalized +
+      host.value.slice(range.end);
+    const caret = range.start + normalized.length;
+    applyEditedValue(host, nextVal, caret, caret, 'programmatic', {
+      groupKind: 'discrete',
+      notice: warning,
+    });
+  } else {
+    host.setValue(normalized);
+    if (warning) host.transientNotice = warning;
+  }
+}
+
+/** Announces the import and emits the import event. */
+function announceImport(
+  warning: string | undefined,
+  host: WarTextAreaHost,
+  file: File,
+  encoding: string,
+  lineEnding: string,
+) {
+  const announcement = warning || getMessage(host, 'textAreaImportSuccess', { name: file.name });
+  host.announce(announcement);
+  host.emit<WarTextAreaImportDetail>('text-area-import', {
+    fileName: file.name,
+    size: file.size,
+    encoding,
+    lineEnding,
+    ...(warning ? { warning } : {}),
+  });
 }
 
 /** Exports current text as a local file download with encoding and line-ending options. */

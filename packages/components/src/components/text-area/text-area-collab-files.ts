@@ -97,3 +97,31 @@ export function applyRecentValue(
 export { getNormalizedLineEndings as normalizeLineEndings };
 
 export { getTextBytes as encodeTextBytes };
+
+/** Downloads bytes as a file through a temporary link when the browser can create object URLs. */
+export function handleDownloadFile(
+  doc: Document,
+  bytes: Uint8Array,
+  mimeType: string,
+  fileName: string,
+): void {
+  if (
+    typeof Blob === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return;
+  }
+  const blob = new Blob([bytes as unknown as BlobPart], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = doc.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.style.display = 'none';
+  doc.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  if (typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url);
+  }
+}

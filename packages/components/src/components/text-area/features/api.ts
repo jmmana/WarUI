@@ -1,7 +1,7 @@
 /** api: optional public methods of the text area (versions, annotations, export, reports); loaded on first use. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 
-import { DEFAULT_MAX_VERSIONS, applyRemoteEditToText, getTextBytes, getNormalizedLineEndings, getReconciledAnnotations, getVersionsWithinLimit, type WarTextAreaAnnotation, type WarTextAreaFileEncoding, type WarTextAreaLineEnding, type WarTextAreaRemoteChange, type WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
+import { DEFAULT_MAX_VERSIONS, applyRemoteEditToText, handleDownloadFile, getTextBytes, getNormalizedLineEndings, getReconciledAnnotations, getVersionsWithinLimit, type WarTextAreaAnnotation, type WarTextAreaFileEncoding, type WarTextAreaLineEnding, type WarTextAreaRemoteChange, type WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
 import { createKeyboardAlternatives, getChangesOverTimeSummary, type WarTextAreaKeyboardAlternative } from '../text-area-a11y-helpers.js';
 import { getFormattingShortcutDocs, getNormalizedMentionTriggers, getReconciledMentionTokens, type WarTextAreaShortcutDoc } from '../text-area-editing-helpers.js';
 import { getClampedSelectionIndex, getPositiveLimit, getNormalizedResize } from '../text-area-helpers.js';
@@ -218,56 +218,20 @@ export function handleExportFile(h: Host, options?: { fileName?: string; encodin
   const content = getNormalizedLineEndings(h.value, lineEnding);
   const bytes = getTextBytes(content, encoding);
   const mimeType = options?.mimeType || `text/plain;charset=${encoding}`;
+  const summary = { fileName, encoding, lineEnding, size: bytes.byteLength };
 
   try {
-    if (
-      typeof Blob !== 'undefined' &&
-      typeof URL !== 'undefined' &&
-      typeof URL.createObjectURL === 'function'
-    ) {
-      const blob = new Blob([bytes as unknown as BlobPart], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const anchor = h.ownerDocument.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      anchor.style.display = 'none';
-      h.ownerDocument.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      if (typeof URL.revokeObjectURL === 'function') {
-        URL.revokeObjectURL(url);
-      }
-    }
+    handleDownloadFile(h.ownerDocument, bytes, mimeType, fileName);
     h.announce(h.t('textAreaExportSuccess', { name: fileName }));
-    h.emit('text-area-export', {
-      fileName,
-      encoding,
-      lineEnding,
-      size: bytes.byteLength,
-    });
-    return {
-      ok: true,
-      fileName,
-      encoding,
-      lineEnding,
-      size: bytes.byteLength,
-      content,
-    };
+    h.emit('text-area-export', summary);
+    return { ok: true, ...summary, content };
   } catch (err) {
     const msg =
       err instanceof Error && err.message
         ? err.message
         : h.t('textAreaExportError');
     h.announce(msg);
-    return {
-      ok: false,
-      fileName,
-      encoding,
-      lineEnding,
-      size: bytes.byteLength,
-      content,
-      error: msg,
-    };
+    return { ok: false, ...summary, content, error: msg };
   }
 }
 
@@ -326,11 +290,3 @@ export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boo
   });
   return true;
 }
-
-export { getChangesDescription as describeChanges };
-
-export { createVersion as saveVersion };
-
-export { createAnnotation as addAnnotation };
-
-export { handleExportFile as exportFile };
