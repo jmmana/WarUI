@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarCarousel } from './war-carousel.js';
 import { nothing, type PropertyValues, type TemplateResult } from 'lit';
 import type { WarCarouselCause, WarCarouselItem, WarCarouselLayout } from './carousel-model.js';
@@ -123,6 +124,6 @@ renderExtras(): TemplateResult;
 export type CarouselHost = Pick<WarCarousel, keyof WarCarousel> & CarouselInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getCarouselHost(element: WarCarousel): CarouselHost {
+export function getCarouselHost(element: WarElement): CarouselHost {
   return element as unknown as CarouselHost;
 }
