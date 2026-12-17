@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarCascadingSelect } from './war-cascading-select.js';
 import type { PropertyValues, TemplateResult } from 'lit';
 
@@ -18,6 +19,6 @@ export interface CascadingSelectHostExtras {
 export type CascadingSelectHost = Pick<WarCascadingSelect, keyof WarCascadingSelect> & CascadingSelectHostExtras;
 
 /** Gives the split modules typed access to the element. */
-export function getCascadingSelectHost(element: WarCascadingSelect): CascadingSelectHost {
+export function getCascadingSelectHost(element: WarElement): CascadingSelectHost {
   return element as unknown as CascadingSelectHost;
 }
