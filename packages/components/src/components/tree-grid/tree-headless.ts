@@ -4,20 +4,12 @@
  * the locale, collation and formatting code of the styled grid.
  */
 import { treeFormat } from './tree-a11y.js';
+import {
+  createHeadlessActions,
+  createHeadlessReader,
+} from './tree-headless-api.js';
 import { TREE_MESSAGES, treeLocaleDirection } from './tree-intl.js';
 import { handleHeadlessKey } from './tree-headless-keys.js';
-import {
-  getHeadlessRange,
-  getHeadlessRowProps,
-  getHeadlessToggleProps,
-} from './tree-headless-props.js';
-import {
-  emitChange,
-  getExpandableIds,
-  getExpandedSet,
-  getVisibleList,
-  setExpandedSet,
-} from './tree-headless-rows.js';
 import type {
   HeadlessContext,
   HeadlessOptions,
@@ -52,52 +44,8 @@ export function createTreeGridState<T extends Record<string, unknown>>(
     get direction() {
       return ctx.direction;
     },
-    getVisibleRows: () => getVisibleList(ctx),
-    getVirtualRange: (view) => getHeadlessRange(ctx, view),
-    getGridProps: (extra) => ({
-      role: 'treegrid',
-      'aria-rowcount': getVisibleList(ctx).length,
-      dir: ctx.direction,
-      lang: ctx.locale,
-      ...extra,
-    }),
-    getRowProps: (id, extra) => getHeadlessRowProps(ctx, api, id, extra),
-    getCellProps: (id, column, extra) => ({
-      role: 'gridcell',
-      'data-column': column,
-      'data-row': id,
-      ...extra,
-    }),
-    getToggleProps: (id, extra) => getHeadlessToggleProps(ctx, api, id, extra),
-    expand(id) {
-      const s = new Set(getExpandedSet(ctx));
-      if (!s.has(id)) setExpandedSet(ctx, s.add(id));
-    },
-    collapse(id) {
-      const s = new Set(getExpandedSet(ctx));
-      if (s.delete(id)) setExpandedSet(ctx, s);
-    },
-    toggle(id) {
-      if (getExpandedSet(ctx).has(id)) api.collapse(id);
-      else api.expand(id);
-    },
-    expandAll: () => setExpandedSet(ctx, new Set(getExpandableIds(ctx))),
-    collapseAll: () => setExpandedSet(ctx, new Set()),
-    getExpanded: () => [...getExpandedSet(ctx)],
-    setSort(next) {
-      ctx.sort = next ?? null;
-      emitChange(ctx);
-    },
-    setLocale(next) {
-      if (next === ctx.locale) return;
-      ctx.locale = next;
-      ctx.direction = ctx.opts.direction ?? treeLocaleDirection(next);
-      emitChange(ctx);
-    },
-    setDirection(next) {
-      ctx.direction = next;
-      emitChange(ctx);
-    },
+    ...createHeadlessReader(ctx, () => api),
+    ...createHeadlessActions(ctx),
     handleKeyDown: (id, key) => handleHeadlessKey(ctx, api, id, key),
     getFocusedId: () => ctx.focused,
     getMessage(key, vars = {}) {
