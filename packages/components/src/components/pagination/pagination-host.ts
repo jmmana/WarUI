@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarPagination } from './war-pagination.js';
 import { nothing, type PropertyValues } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -84,6 +85,6 @@ export interface PaginationInternals {
 export type PaginationHost = Pick<WarPagination, keyof WarPagination> & PaginationInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getPaginationHost(element: WarPagination): PaginationHost {
+export function getPaginationHost(element: WarElement): PaginationHost {
   return element as unknown as PaginationHost;
 }
