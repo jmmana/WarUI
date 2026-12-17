@@ -23,6 +23,91 @@ export interface WarStepperHeadless {
   getPanelProps(id: string): Record<string, string | boolean>;
 }
 
+/** The mutable state shared by the headless stepper functions. */
+interface StepperContext {
+  options: WarStepperHeadlessOptions;
+  ids: string[];
+  listeners: Set<() => void>;
+  completed: Set<string>;
+  errors: Record<string, string>;
+  index: number;
+}
+
+/** Calls every subscribed listener. */
+function notifyListeners(ctx: StepperContext): void {
+  for (const listener of [...ctx.listeners]) listener();
+}
+
+/** Tells whether a step can be reached under the linear and disabled rules. */
+function isReachable(ctx: StepperContext, target: number): boolean {
+  const { options, ids, completed } = ctx;
+  if (target < 0 || target >= ids.length) return false;
+  if (options.steps[target]?.disabled) return false;
+  if (!options.linear || target <= ctx.index) return true;
+  return ids
+    .slice(ctx.index, target)
+    .every(
+      (id, i) => completed.has(id) || !!options.steps[ctx.index + i]?.optional,
+    );
+}
+
+/** Moves to a step unless it is unreachable or the guard of the current step refuses. */
+async function moveToStep(
+  ctx: StepperContext,
+  target: number | string,
+): Promise<boolean> {
+  const { options, ids, completed, errors } = ctx;
+  const to = typeof target === 'number' ? target : ids.indexOf(target);
+  if (to === ctx.index || !isReachable(ctx, to)) return false;
+  const leaving = ids[ctx.index]!;
+  const guard = options.guards?.[leaving];
+  if (to > ctx.index && guard && !(await guard())) {
+    errors[leaving] ??= 'This step is not ready';
+    notifyListeners(ctx);
+    return false;
+  }
+  if (to > ctx.index) {
+    completed.add(leaving);
+    delete errors[leaving];
+  }
+  ctx.index = to;
+  options.onChange?.(ctx.index);
+  notifyListeners(ctx);
+  return true;
+}
+
+/** Moves to the previous step. */
+function moveBack(ctx: StepperContext): boolean {
+  if (ctx.index === 0) return false;
+  ctx.index -= 1;
+  ctx.options.onChange?.(ctx.index);
+  notifyListeners(ctx);
+  return true;
+}
+
+/** Builds the attributes of the header of one step. */
+function getHeaderProps(
+  ctx: StepperContext,
+  id: string,
+): Record<string, string | boolean | number> {
+  const at = ctx.ids.indexOf(id);
+  return {
+    id: `step-${id}`,
+    role: 'tab',
+    'aria-selected': at === ctx.index,
+    'aria-controls': `panel-${id}`,
+    'aria-disabled': !isReachable(ctx, at),
+    'data-status': ctx.errors[id]
+      ? 'error'
+      : ctx.completed.has(id)
+        ? 'completed'
+        : at === ctx.index
+          ? 'active'
+          : 'pending',
+    tabindex: at === ctx.index ? 0 : -1,
+  };
+}
+
 /**
  * Stepper navigation, guards, completion, errors and linear rules without
  * markup, for teams that draw their own stepper.
@@ -31,98 +116,46 @@ export function createStepperState(
   options: WarStepperHeadlessOptions,
 ): WarStepperHeadless {
   const ids = options.steps.map((step, i) => step.id ?? String(i));
-  const listeners = new Set<() => void>();
-  const completed = new Set<string>();
-  const errors: Record<string, string> = {};
-  let index = Math.min(Math.max(options.initialIndex ?? 0, 0), ids.length - 1);
-  const notify = (): void => {
-    for (const listener of [...listeners]) listener();
+  const ctx: StepperContext = {
+    options,
+    ids,
+    listeners: new Set<() => void>(),
+    completed: new Set<string>(),
+    errors: {},
+    index: Math.min(Math.max(options.initialIndex ?? 0, 0), ids.length - 1),
   };
-  const reachable = (target: number): boolean => {
-    if (target < 0 || target >= ids.length) return false;
-    if (options.steps[target]?.disabled) return false;
-    if (!options.linear || target <= index) return true;
-    return ids
-      .slice(index, target)
-      .every(
-        (id, i) => completed.has(id) || !!options.steps[index + i]?.optional,
-      );
-  };
-  const resolve = (target: number | string): number =>
-    typeof target === 'number' ? target : ids.indexOf(target);
   const state: WarStepperHeadless = {
     get index() {
-      return index;
+      return ctx.index;
     },
-    completed,
-    errors,
-    async goTo(target) {
-      const to = resolve(target);
-      if (to === index || !reachable(to)) return false;
-      const leaving = ids[index]!;
-      const guard = options.guards?.[leaving];
-      if (to > index && guard && !(await guard())) {
-        errors[leaving] ??= 'This step is not ready';
-        notify();
-        return false;
-      }
-      if (to > index) {
-        completed.add(leaving);
-        delete errors[leaving];
-      }
-      index = to;
-      options.onChange?.(index);
-      notify();
-      return true;
-    },
-    next: () => state.goTo(index + 1),
-    back: () => {
-      if (index === 0) return false;
-      index -= 1;
-      options.onChange?.(index);
-      notify();
-      return true;
-    },
+    completed: ctx.completed,
+    errors: ctx.errors,
+    goTo: (target) => moveToStep(ctx, target),
+    next: () => state.goTo(ctx.index + 1),
+    back: () => moveBack(ctx),
     complete(id, done = true) {
-      if (done) completed.add(id);
-      else completed.delete(id);
-      notify();
+      if (done) ctx.completed.add(id);
+      else ctx.completed.delete(id);
+      notifyListeners(ctx);
     },
     setError(id, message) {
-      if (message === null) delete errors[id];
-      else errors[id] = message;
-      notify();
+      if (message === null) delete ctx.errors[id];
+      else ctx.errors[id] = message;
+      notifyListeners(ctx);
     },
     subscribe(listener) {
-      listeners.add(listener);
+      ctx.listeners.add(listener);
       return () => {
-        listeners.delete(listener);
+        ctx.listeners.delete(listener);
       };
     },
-    getStepProps(id) {
-      const at = ids.indexOf(id);
-      return {
-        id: `step-${id}`,
-        role: 'tab',
-        'aria-selected': at === index,
-        'aria-controls': `panel-${id}`,
-        'aria-disabled': !reachable(at),
-        'data-status': errors[id]
-          ? 'error'
-          : completed.has(id)
-            ? 'completed'
-            : at === index
-              ? 'active'
-              : 'pending',
-        tabindex: at === index ? 0 : -1,
-      };
-    },
+    getStepProps: (id) => getHeaderProps(ctx, id),
     getPanelProps(id) {
       return {
         id: `panel-${id}`,
         role: 'tabpanel',
         'aria-labelledby': `step-${id}`,
-        hidden: ids.indexOf(id) !== index,
+        hidden: ids.indexOf(id) !== ctx.index,
       };
     },
   };
