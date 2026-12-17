@@ -137,10 +137,9 @@ export function end(host: BackdropHost, cause: WarBackdropCause): void {
   enter(host, 'closing', cause);
 }
 
-/** Executes enter for WarBackdrop. */
-export function enter(host: BackdropHost, phase: 'opening' | 'closing', cause: WarBackdropCause): void {
+/** Runs the side effects of starting to open or close. */
+function prepareTransition(host: BackdropHost, phase: 'opening' | 'closing'): void {
   const internals = getBackdropInternals(host);
-  clearTimeout(internals.timer);
   if (phase === 'opening') {
     internals.origin = host.ownerDocument.activeElement;
     if (host.lockScroll && !host.passive && !internals.release)
@@ -157,45 +156,65 @@ export function enter(host: BackdropHost, phase: 'opening' | 'closing', cause: W
     unlock(host);
     statusClose(host);
   }
+}
+
+/** Completes an opening transition. */
+function finishOpening(host: BackdropHost, cause: WarBackdropCause): void {
+  host.phase = 'open';
+  host.emit('shown', { cause });
+  note(host, t(host, 'backdropShown').toLowerCase());
+  if (host.verbosity === 'verbose') say(host, t(host, 'backdropShown'));
+  host.emit('use', { kind: 'show', cause, at: Date.now() });
+  handoff(host);
+  settle(host, true, true);
+}
+
+/** Restores focus to the origin element or the fallback selector. */
+function restoreFocus(host: BackdropHost, cause: WarBackdropCause, origin: Element | null): void {
+  if (
+    cause !== 'property' &&
+    origin instanceof HTMLElement &&
+    origin.isConnected &&
+    origin !== host.ownerDocument.body
+  )
+    origin.focus();
+  else if (host.focusFallback) {
+    try {
+      host.ownerDocument
+        .querySelector<HTMLElement>(host.focusFallback)
+        ?.focus();
+    } catch {
+      /* invalid selector: leave focus alone */
+    }
+  }
+}
+
+/** Completes a closing transition. */
+function finishClosing(host: BackdropHost, cause: WarBackdropCause): void {
+  const internals = getBackdropInternals(host);
+  host.phase = 'hidden';
+  const origin = internals.origin;
+  internals.origin = null;
+  restoreFocus(host, cause, origin);
+  host.emit('hidden', { cause });
+  note(host, t(host, 'backdropHidden').toLowerCase());
+  if (host.verbosity === 'verbose') say(host, t(host, 'backdropHidden'));
+  host.emit('use', { kind: 'hide', cause, at: Date.now() });
+  moveBack(host);
+  settle(host, false, true);
+}
+
+/** Moves the backdrop into an opening or closing phase. */
+export function enter(host: BackdropHost, phase: 'opening' | 'closing', cause: WarBackdropCause): void {
+  const internals = getBackdropInternals(host);
+  clearTimeout(internals.timer);
+  prepareTransition(host, phase);
   host.phase = phase;
   const ms = motionMs(host);
   const finish = () => {
     internals.timer = undefined;
-    if (phase === 'opening') {
-      host.phase = 'open';
-      host.emit('shown', { cause });
-      note(host, t(host, 'backdropShown').toLowerCase());
-      if (host.verbosity === 'verbose') say(host, t(host, 'backdropShown'));
-      host.emit('use', { kind: 'show', cause, at: Date.now() });
-      handoff(host);
-      settle(host, true, true);
-    } else {
-      host.phase = 'hidden';
-      const origin = internals.origin;
-      internals.origin = null;
-      if (
-        cause !== 'property' &&
-        origin instanceof HTMLElement &&
-        origin.isConnected &&
-        origin !== host.ownerDocument.body
-      )
-        origin.focus();
-      else if (host.focusFallback) {
-        try {
-          host.ownerDocument
-            .querySelector<HTMLElement>(host.focusFallback)
-            ?.focus();
-        } catch {
-          /* invalid selector: leave focus alone */
-        }
-      }
-      host.emit('hidden', { cause });
-      note(host, t(host, 'backdropHidden').toLowerCase());
-      if (host.verbosity === 'verbose') say(host, t(host, 'backdropHidden'));
-      host.emit('use', { kind: 'hide', cause, at: Date.now() });
-      moveBack(host);
-      settle(host, false, true);
-    }
+    if (phase === 'opening') finishOpening(host, cause);
+    else finishClosing(host, cause);
   };
   if (ms === 0) finish();
   else internals.timer = setTimeout(finish, ms);

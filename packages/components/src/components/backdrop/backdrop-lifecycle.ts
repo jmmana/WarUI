@@ -41,8 +41,8 @@ export function willUpdate(host: BackdropHost, changed: PropertyValues): void {
   if (changed.has('progress')) throttleProgress(host);
 }
 
-/** Executes updated for WarBackdrop. */
-export function updated(host: BackdropHost, changed: PropertyValues): void {
+/** Syncs state data attributes and test ids onto the host. */
+function syncStateAttributes(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
   host.setAttribute('data-state', host.phase);
   for (const el of host.renderRoot.querySelectorAll('[part]'))
@@ -62,6 +62,10 @@ export function updated(host: BackdropHost, changed: PropertyValues): void {
     'data-empty',
     !host.querySelector(':scope > *') && !(host.textContent ?? '').trim(),
   );
+}
+
+/** Syncs lang, dir and theme attributes onto the host. */
+function syncLocaleTheme(host: BackdropHost): void {
   if (host.locale && host.getAttribute('lang') !== host.locale)
     host.setAttribute('lang', host.locale);
   if (
@@ -76,10 +80,18 @@ export function updated(host: BackdropHost, changed: PropertyValues): void {
     host.getAttribute('data-war-theme')
   )
     host.removeAttribute('data-war-theme');
+}
+
+/** Starts route watching and portal moves after property changes. */
+function syncPortalRoute(host: BackdropHost, changed: PropertyValues): void {
   if (changed.has('routeRule') && host.routeRule === 'close')
     host.feature<typeof Portal>('portal')?.startRouteWatch(host as unknown as WarBackdrop);
   if (changed.has('portal') && host.portal && host.visible)
     host.feature<typeof Portal>('portal')?.moveToBody(host as unknown as WarBackdrop);
+}
+
+/** Holds or releases the container and restarts spotlight tracking. */
+function syncTracking(host: BackdropHost, changed: PropertyValues): void {
   const active = host.visible;
   if (active) holdContainer(host);
   else releaseContainer(host);
@@ -93,4 +105,12 @@ export function updated(host: BackdropHost, changed: PropertyValues): void {
     if (active && host.spotlight) startTracking(host);
     else stopTracking(host);
   }
+}
+
+/** Executes updated for WarBackdrop. */
+export function updated(host: BackdropHost, changed: PropertyValues): void {
+  syncStateAttributes(host);
+  syncLocaleTheme(host);
+  syncPortalRoute(host, changed);
+  syncTracking(host, changed);
 }
