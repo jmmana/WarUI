@@ -89,6 +89,16 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
     )
       void this.hide('blur');
   }
+  private renderAvatar(): unknown {
+    if (!this.avatar) return nothing;
+    return html`<span part="avatar">
+      ${
+        /^(https?:|data:image|\/)/.test(this.avatar)
+          ? html`<img src=${this.avatar} alt="" />`
+          : this.avatar
+      }
+    </span>`;
+  }
   private renderHeader(heading: string | undefined): unknown {
     const host = getPopoverHost(this);
     const custom = !!this.querySelector(':scope > [slot="header"]');
@@ -111,17 +121,7 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
           ? html`<span part="icon" aria-hidden="true">${this.icon}</span>`
           : nothing
       }
-      ${
-        this.avatar
-          ? html`<span part="avatar">
-              ${
-                /^(https?:|data:image|\/)/.test(this.avatar)
-                  ? html`<img src=${this.avatar} alt="" />`
-                  : this.avatar
-              }
-            </span>`
-          : nothing
-      }
+      ${this.renderAvatar()}
       <span part="heading">
         <slot name="header">
           ${this.pseudoLocale && heading ? pseudo(heading) : heading}
