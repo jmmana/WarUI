@@ -9,10 +9,9 @@ import type { AudioPlayerInternals } from './internals.js';
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
 
-export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
-  const self = internal(host);
-  if (where === 'meter') {
-    if (!host.showLevelMeter) return nothing;
+/** Renders the stereo level meter. */
+function renderMeter(host: WarAudioPlayer, self: AudioPlayerInternals) {
+  if (!host.showLevelMeter) return nothing;
     return html`<span
       class=${`meter ${self.clipping ? 'clip' : ''}`}
       part="meter"
@@ -20,9 +19,10 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
       / RMS
       ${Number.isFinite(self.levelRmsDb) ? self.levelRmsDb.toFixed(1) : '-inf'}</span
     >`;
-  }
-  const v = host.visualizer;
-  if (v === 'spectrum' || v === 'oscilloscope') {
+}
+
+/** Renders the live spectrum or oscilloscope bars. */
+function renderLiveBars(self: AudioPlayerInternals, v: string) {
     const data = self.reduced ? [] : self.bars.slice(0, 64);
     return html`<svg
       class="wave"
@@ -36,7 +36,44 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
         (h, i) => html`<rect x=${i} y=${1 - h} width="0.8" height=${h}></rect>`,
       )}
     </svg>`;
-  }
+}
+
+/** Computes the y position of one waveform bar. */
+function barY(host: WarAudioPlayer, mirror: boolean, base: number, h: number) {
+  if (mirror || host.barAlign === 'center') return base + 20 - h / 2;
+  return host.barAlign === 'top' ? base : base + 40 - h;
+}
+
+/** Renders one waveform bar. */
+function renderBar(
+  host: WarAudioPlayer,
+  v: string,
+  w: number,
+  row: number[],
+  r: number,
+  p: number,
+  i: number,
+) {
+  const h = Math.max(1, p * 36);
+  const y = barY(host, v === 'mirror-waveform', r * 40, h);
+  const played =
+    host.duration > 0 &&
+    (i + 0.5) / row.length <= host.currentTime / host.duration;
+  return html`<rect
+    class=${played ? 'played' : 'unplayed'}
+    x=${i * w}
+    y=${y}
+    width=${host.barWidth}
+    height=${h}
+    rx=${host.barRadius}
+  ></rect>`;
+}
+
+export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
+  const self = internal(host);
+  if (where === 'meter') return renderMeter(host, self);
+  const v = host.visualizer;
+  if (v === 'spectrum' || v === 'oscilloscope') return renderLiveBars(self, v);
   const stereo = host.stereoChannels && !Array.isArray(host.peaks);
   const rows = stereo
     ? [
@@ -55,28 +92,7 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
     preserveAspectRatio="none"
   >
     ${rows.map((row, r) =>
-      row.map((p, i) => {
-        const h = Math.max(1, p * 36);
-        const base = r * 40;
-        const mirror = v === 'mirror-waveform';
-        const y =
-          mirror || host.barAlign === 'center'
-            ? base + 20 - h / 2
-            : host.barAlign === 'top'
-              ? base
-              : base + 40 - h;
-        const played =
-          host.duration > 0 &&
-          (i + 0.5) / row.length <= host.currentTime / host.duration;
-        return html`<rect
-          class=${played ? 'played' : 'unplayed'}
-          x=${i * w}
-          y=${y}
-          width=${host.barWidth}
-          height=${h}
-          rx=${host.barRadius}
-        ></rect>`;
-      }),
+      row.map((p, i) => renderBar(host, v, w, row, r, p, i)),
     )}
   </svg>`;
 }
