@@ -56,67 +56,93 @@ function escapeHtmlAttr(value: string): string {
 export function renderSliderSsrMarkup(
   options: WarSliderSsrOptions = {},
 ): string {
-  const min =
-    typeof options.min === 'number' && Number.isFinite(options.min)
-      ? options.min
-      : 0;
-  const max =
-    typeof options.max === 'number' && Number.isFinite(options.max) && options.max > min
-      ? options.max
-      : 100;
-  const step =
-    typeof options.step === 'number' && Number.isFinite(options.step) && options.step > 0
-      ? options.step
-      : 1;
-  const rawCandidate =
-    options.value !== undefined
-      ? Number(options.value)
-      : options.defaultValue !== undefined
-        ? Number(options.defaultValue)
-        : min;
-  const clamped = snapAndClamp(
-    Number.isFinite(rawCandidate) ? rawCandidate : min,
-    min,
-    max,
-    step,
-    resolvePrecision(null, step, min, 'number'),
-  ).value;
+  const { max, min, clamped, step } = resolveSsrBounds(options);
   const pct = max === min ? 0 : ((clamped - min) / (max - min)) * 100;
   const label = options.label ?? 'Slider';
   const unit = options.unit ?? '';
   const locale = options.locale ?? '';
   const timeZone = options.timeZone ?? '';
   const valueType = options.type ?? 'number';
+  const valueText = formatSsrValueText(locale, timeZone, options, valueType, step, min, clamped, max, unit);
+  const orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
+
+  const attrs: string[] = buildSsrAttributes(clamped, min, max, step, options, locale, timeZone, valueType, orientation);
+
+  return [
+    `<war-slider ${attrs.join(' ')}>`,
+    `<div class="war-slider-ssr" data-ssr-fallback role="group" aria-label="${escapeHtmlAttr(label)}">`,
+    `<div class="war-slider-ssr-header"><span>${escapeHtmlAttr(label)}</span><span>${escapeHtmlAttr(valueText)}</span></div>`,
+    `<div class="war-slider-ssr-track" role="slider" tabindex="${options.disabled ? '-1' : '0'}" aria-label="${escapeHtmlAttr(label)}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${clamped}" aria-valuetext="${escapeHtmlAttr(valueText)}" aria-orientation="${orientation}"${options.disabled ? ' aria-disabled="true"' : ''}${options.readOnly ? ' aria-readonly="true"' : ''}>`,
+    `<span class="war-slider-ssr-fill" style="width:${pct.toFixed(4)}%"></span>`,
+    `<span class="war-slider-ssr-thumb" style="left:${pct.toFixed(4)}%"></span>`,
+    `</div>`,
+    `</div>`,
+    `</war-slider>`,
+  ].join('');
+}
+
+
+/** Resolves the clamped value, range and step of the server-rendered slider. */
+function resolveSsrBounds(options: WarSliderSsrOptions) {
+  const min = typeof options.min === 'number' && Number.isFinite(options.min)
+    ? options.min
+    : 0;
+  const max = typeof options.max === 'number' && Number.isFinite(options.max) && options.max > min
+    ? options.max
+    : 100;
+  const step = typeof options.step === 'number' && Number.isFinite(options.step) && options.step > 0
+    ? options.step
+    : 1;
+  const rawCandidate = options.value !== undefined
+    ? Number(options.value)
+    : options.defaultValue !== undefined
+      ? Number(options.defaultValue)
+      : min;
+  const clamped = snapAndClamp(
+    Number.isFinite(rawCandidate) ? rawCandidate : min,
+    min,
+    max,
+    step,
+    resolvePrecision(null, step, min, 'number')
+  ).value;
+  return { max, min, clamped, step };
+}
+
+/** Formats the visible value text of the server-rendered slider. */
+function formatSsrValueText(locale: string, timeZone: string, options: WarSliderSsrOptions, valueType: WarSliderValueType, step: number, min: number, clamped: number, max: number, unit: string) {
   const useIntlFormat = Boolean(
     locale ||
-      timeZone ||
-      options.currency ||
-      valueType !== 'number' ||
-      (options.notation && options.notation !== 'standard'),
+    timeZone ||
+    options.currency ||
+    valueType !== 'number' ||
+    (options.notation && options.notation !== 'standard')
   );
   const precision = resolvePrecision(null, step, min, valueType);
   const valueText = options.empty
     ? ''
     : useIntlFormat
       ? formatSliderValue({
-          rawValue: clamped,
-          min,
-          max,
-          type: valueType,
-          displayAs: 'value',
-          relativeBase: min,
-          precision,
-          locale: locale || 'en-US',
-          timeZone: timeZone || 'UTC',
-          format: null,
-          unit,
-          currency: options.currency ?? '',
-          notation: options.notation ?? 'standard',
-          stops: [],
-        })
+        rawValue: clamped,
+        min,
+        max,
+        type: valueType,
+        displayAs: 'value',
+        relativeBase: min,
+        precision,
+        locale: locale || 'en-US',
+        timeZone: timeZone || 'UTC',
+        format: null,
+        unit,
+        currency: options.currency ?? '',
+        notation: options.notation ?? 'standard',
+        stops: [],
+      })
       : `${clamped}${unit}`;
-  const orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
+  return valueText;
+}
 
+/** Builds the attribute list of the server-rendered slider element. */
+function buildSsrAttributes(clamped: number, min: number, max: number, step: number, options: WarSliderSsrOptions, locale: string, timeZone: string, valueType: WarSliderValueType, orientation: string) {
   const attrs: string[] = [
     `ssr`,
     `value="${escapeHtmlAttr(String(clamped))}"`,
@@ -157,6 +183,14 @@ export function renderSliderSsrMarkup(
   if (options.readOnly) attrs.push('readonly');
   if (options.selected) attrs.push('selected');
   if (options.loading) attrs.push('loading');
+  pushSsrStateAttributes(options, attrs);
+  if (orientation === 'vertical') attrs.push('orientation="vertical"');
+  if (options.reverse) attrs.push('reverse');
+  return attrs;
+}
+
+/** Appends the theme, density and state attributes. */
+function pushSsrStateAttributes(options: WarSliderSsrOptions, attrs: string[]) {
   if (options.theme && options.theme !== 'auto') {
     attrs.push(`theme="${escapeHtmlAttr(options.theme)}"`);
     attrs.push(`data-war-theme="${escapeHtmlAttr(options.theme)}"`);
@@ -174,22 +208,7 @@ export function renderSliderSsrMarkup(
   if (ssrStates.length > 0) {
     attrs.push(`data-state="${escapeHtmlAttr(ssrStates.join(' '))}"`);
   }
-  if (orientation === 'vertical') attrs.push('orientation="vertical"');
-  if (options.reverse) attrs.push('reverse');
-
-  return [
-    `<war-slider ${attrs.join(' ')}>`,
-    `<div class="war-slider-ssr" data-ssr-fallback role="group" aria-label="${escapeHtmlAttr(label)}">`,
-    `<div class="war-slider-ssr-header"><span>${escapeHtmlAttr(label)}</span><span>${escapeHtmlAttr(valueText)}</span></div>`,
-    `<div class="war-slider-ssr-track" role="slider" tabindex="${options.disabled ? '-1' : '0'}" aria-label="${escapeHtmlAttr(label)}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${clamped}" aria-valuetext="${escapeHtmlAttr(valueText)}" aria-orientation="${orientation}"${options.disabled ? ' aria-disabled="true"' : ''}${options.readOnly ? ' aria-readonly="true"' : ''}>`,
-    `<span class="war-slider-ssr-fill" style="width:${pct.toFixed(4)}%"></span>`,
-    `<span class="war-slider-ssr-thumb" style="left:${pct.toFixed(4)}%"></span>`,
-    `</div>`,
-    `</div>`,
-    `</war-slider>`,
-  ].join('');
 }
-
 
 /** Extracts serialized SSR bounds and value from a pre-rendered host element. */
 export function extractSliderSsrState(el: {
