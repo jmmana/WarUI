@@ -4,7 +4,7 @@ import type { WarColorPickerTriggerProps, WarColorPickerPanel, WarColorPickerPos
 import { WarColorPickerBaseInternals } from './war-color-picker-base-internals.js';
 
 /** Value, open state and commit behavior of the color picker. */
-export abstract class WarColorPickerBaseCore extends WarColorPickerBaseInternals {
+export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternals {
   protected get modalLike(): boolean {
     return this.displayMode === 'modal' || this.displayMode === 'bottom-sheet';
   }

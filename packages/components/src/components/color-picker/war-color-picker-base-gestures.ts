@@ -1,10 +1,10 @@
 import type { Surface } from './war-color-picker-base-internals.js';
 import { clamp, normalize } from './color.js';
 import { features, type PickerHost } from './features.js';
-import { WarColorPickerBaseCore } from './war-color-picker-base-core.js';
+import { WarColorPickerBaseValue } from './war-color-picker-base-value.js';
 
 /** Pointer and keyboard gestures of the color picker. */
-export abstract class WarColorPickerBaseGestures extends WarColorPickerBaseCore {
+export abstract class WarColorPickerBaseGestures extends WarColorPickerBaseValue {
   protected begin(event: PointerEvent, panel: Surface): void {
     if (this.disabled || this.readonly || event.button > 0 || this.gesture)
       return;
