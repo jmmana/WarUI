@@ -2,6 +2,9 @@ import { nothing, render } from 'lit';
 import { parseTrackImage, scaledValueToPercent } from './slider-model.js';
 import { sampleSliderItems } from './slider-reliability.js';
 import type { SliderHost } from './slider-host.js';
+import { renderThumbInner } from './slider-render-icons.js';
+import { resolveExternalAriaText } from './slider-announce.js';
+import { getTooltipText } from './slider-format.js';
 
 /** Computes core layout, scale, fill, thumb, and mode values for render. */
 export function computeCoreRenderContext(host: SliderHost) {
@@ -49,7 +52,7 @@ export function computeCoreRenderContext(host: SliderHost) {
   const currentZone = host.activeZone;
   const formatted = host.getFormattedValue(false);
   const spoken = host.getFormattedValue(true);
-  const tooltipText = host.getTooltipText();
+  const tooltipText = getTooltipText(host);
 
   const accessibleName = host.getAccessibleName();
 
@@ -71,7 +74,7 @@ export function computeCoreRenderContext(host: SliderHost) {
       : 'sr-only';
   const textAlternativeContent =
     textAlternativeMode !== 'hidden' ? host.describe() : '';
-  const externalDescText = host.resolveExternalAriaText(host.ariaDescribedby);
+  const externalDescText = resolveExternalAriaText(host, host.ariaDescribedby);
   const thumbPosinset =
     host.ariaPosinset !== null && Number.isFinite(host.ariaPosinset)
       ? Math.max(1, Math.round(host.ariaPosinset))
@@ -176,7 +179,7 @@ export function computeCoreRenderContext(host: SliderHost) {
     host.trackCheckerboard ||
     trackMedia.kind === 'opacity' ||
     trackMedia.kind === 'checkerboard';
-  const thumbInner = host.renderThumbInner(formatted);
+  const thumbInner = renderThumbInner(host, formatted);
   const thumbHasContent =
     thumbInner.hasInner || host.showThumbValue || Boolean(host.thumbTemplate);
   const resolvedLoadingLabel =

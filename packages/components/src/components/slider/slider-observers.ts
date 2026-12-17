@@ -31,7 +31,7 @@ export function syncUpgradePredefinedProperties(host: SliderHost): void {
 
 /** Executes setupResizeObserver for the slider. */
 export function createResizeObserver(host: SliderHost): void {
-  host.closeResizeObservers();
+  closeResizeObservers(host);
   const root = host.activeRenderRoot;
   const track = root?.querySelector<HTMLElement>('.track, .compare-stage');
   const base = root?.querySelector<HTMLElement>('.base');
@@ -113,7 +113,7 @@ export function closeResizeObservers(host: SliderHost): void {
 
 /** Executes setupIntersectionObserver for the slider. */
 export function createIntersectionObserver(host: SliderHost): void {
-  host.closeIntersectionObservers();
+  closeIntersectionObservers(host);
   if (!host.lazyParts) {
     host.isVisibleInViewport = true;
     return;

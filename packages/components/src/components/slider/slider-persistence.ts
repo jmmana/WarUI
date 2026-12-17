@@ -19,7 +19,7 @@ export function getPersistStorageArea(host: SliderHost): Storage | null {
 /** Executes persistCurrentValue for the slider. */
 export function syncPersistedValue(host: SliderHost): void {
   const key = host.persistKey.trim();
-  const area = host.getPersistStorageArea();
+  const area = getPersistStorageArea(host);
   if (!key || !area) return;
   try {
     const now = Date.now();
@@ -48,7 +48,7 @@ export function syncPersistedValue(host: SliderHost): void {
 /** Executes restorePersistedValue for the slider. */
 export function loadPersistedValue(host: SliderHost): boolean {
   const key = host.persistKey.trim();
-  const area = host.getPersistStorageArea();
+  const area = getPersistStorageArea(host);
   if (!key || !area) return false;
   try {
     const rawJson = area.getItem(key);
@@ -121,7 +121,7 @@ export function loadPersistedValue(host: SliderHost): boolean {
 /** Executes clearPersistedValue for the slider. */
 export function handleClearPersistedValue(host: SliderHost): void {
   const key = host.persistKey.trim();
-  const area = host.getPersistStorageArea();
+  const area = getPersistStorageArea(host);
   if (!key || !area) return;
   try {
     area.removeItem(key);

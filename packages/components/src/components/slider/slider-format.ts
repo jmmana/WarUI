@@ -162,7 +162,7 @@ export function formatTemplateVars(host: SliderHost, spoken = false) {
 export function getFormattedValue(host: SliderHost, spoken = false): string {
   let formatted = host.formatRawValue(host.internalRaw, spoken);
   if (host.messageFormat) {
-    const msgVars = host.formatTemplateVars(spoken);
+    const msgVars = formatTemplateVars(host, spoken);
     const formattedMsg = formatSliderMessage(
       host.messageFormat,
       host.resolvedLocale,
@@ -176,7 +176,7 @@ export function getFormattedValue(host: SliderHost, spoken = false): string {
   } else if (host.readoutTemplate) {
     formatted = applyValueTemplate(
       host.readoutTemplate,
-      host.formatTemplateVars(spoken),
+      formatTemplateVars(host, spoken),
     );
   }
   if (spoken) {
@@ -238,7 +238,7 @@ export function getTooltipText(host: SliderHost): string {
   if (typeof host.tooltipFormat === 'string' && host.tooltipFormat) {
     return applyValueTemplate(
       host.tooltipFormat,
-      host.formatTemplateVars(false),
+      formatTemplateVars(host, false),
     );
   }
   return host.getFormattedValue(false);

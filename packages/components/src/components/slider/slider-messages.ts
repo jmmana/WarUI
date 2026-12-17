@@ -114,7 +114,7 @@ export function formatVisualText(host: SliderHost, text: string, options: { tran
   ) {
     out = truncateBidiMiddle(out, host.maxLabelLength, host.resolvedLocale);
   }
-  if (host.isPseudoActive()) {
+  if (isPseudoActive(host)) {
     const mode = host.pseudoLocale;
     out = pseudoLocalizeText(out, {
       expand: mode !== 'accent',
@@ -129,9 +129,9 @@ export function formatVisualText(host: SliderHost, text: string, options: { tran
 /** Executes visualMessage for the slider. */
 export function formatVisualMessage(host: SliderHost, key: string, values: Readonly<Record<string, string | number>> = {},): string {
   const raw = host.getMessage(key, values);
-  if (!host.isPseudoActive()) return raw;
+  if (!isPseudoActive(host)) return raw;
   return host.formatVisualText(raw, {
-    translated: host.hasTranslatedMessage(key),
+    translated: hasTranslatedMessage(host, key),
   });
 }
 

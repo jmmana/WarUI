@@ -1,6 +1,7 @@
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { exportSliderTokens, SLIDER_STATES, sliderColorScale, type WarSliderBrandInput, type WarSliderContrastCheck, type WarSliderExportOptions } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
+import { syncCustomVars } from './slider-custom-vars.js';
 
 /** Executes syncHostAttrs for the slider. */
 export function syncHostAttrs(host: SliderHost): void {
@@ -40,9 +41,9 @@ export function syncHostAttrs(host: SliderHost): void {
   const prefix = host.tagPrefix?.trim();
   if (prefix) set('data-tag-prefix', prefix);
   else host.removeAttribute('data-tag-prefix');
-  host.syncTheme();
-  host.syncStates();
-  host.syncCustomVars();
+  syncTheme(host);
+  syncStates(host);
+  syncCustomVars(host);
 }
 
 /** Executes syncStates for the slider. */

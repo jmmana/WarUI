@@ -1,5 +1,10 @@
 import type { WarSliderRetryDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleClearBoundaryError } from './slider-reliability-ops.js';
+import { applyModelWithAdapter } from './slider-ssr.js';
+import { handleFinishKeyRepeat } from './slider-keyboard-release.js';
+import { emitHoldEvent } from './slider-events.js';
+import { handleClearScheduledInterval } from './slider-clock.js';
 
 /** Executes startHold for the slider. */
 export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement,): void {
@@ -47,7 +52,7 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
       host.holdStartRaw + progress * (max - host.holdStartRaw);
 
     if (progress >= 1) {
-      host.handleCompleteHold(max, elapsed);
+      handleCompleteHold(host, max, elapsed);
       return;
     }
 
@@ -79,7 +84,7 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
 
 /** Executes completeHold for the slider. */
 export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: number): void {
-  host.closeHoldTimer();
+  handleClearHoldTimer(host);
   const startExternal = host.holdStartExternal;
   host.isHolding = false;
   host.isPressed = false;
@@ -114,7 +119,7 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
   });
 
   if (committed || host.controlled) {
-    host.emitHoldEvent('war-slider-hold-complete', {
+    emitHoldEvent(host, 'war-slider-hold-complete', {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -134,7 +139,7 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
 /** Executes cancelHold for the slider. */
 export function handleCancelHold(host: SliderHost, announce: boolean): void {
   if (!host.isHolding) return;
-  host.closeHoldTimer();
+  handleClearHoldTimer(host);
   const elapsed = host.getNow() - host.holdStartedAt;
   const startRaw = host.holdStartRaw;
   const startExternal = host.holdStartExternal;
@@ -153,7 +158,7 @@ export function handleCancelHold(host: SliderHost, announce: boolean): void {
     host.requestUpdate();
   }
 
-  host.emitHoldEvent('war-slider-hold-cancel', {
+  emitHoldEvent(host, 'war-slider-hold-cancel', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -177,7 +182,7 @@ export function handleCancelHold(host: SliderHost, announce: boolean): void {
 /** Executes clearHoldTimer for the slider. */
 export function handleClearHoldTimer(host: SliderHost): void {
   if (host.holdTimer !== null) {
-    host.closeScheduledInterval(host.holdTimer);
+    handleClearScheduledInterval(host, host.holdTimer);
     host.holdTimer = null;
   }
 }
@@ -185,7 +190,7 @@ export function handleClearHoldTimer(host: SliderHost): void {
 /** Executes cancelAllInteractions for the slider. */
 export function handleCancelAllInteractions(host: SliderHost): void {
   host.closeDrag();
-  host.handleFinishKeyRepeat();
+  handleFinishKeyRepeat(host);
   host.closeRepeatTimers();
   host.buttonActiveDir = null;
   host.isButtonChanged = false;
@@ -200,7 +205,7 @@ export function handleCancelAllInteractions(host: SliderHost): void {
 /** Executes retry for the slider. */
 export function handleRetry(host: SliderHost): void {
   const failedSource = host.lastFailedSource;
-  host.closeBoundaryError();
+  handleClearBoundaryError(host);
   host.dispatchEvent(
     new CustomEvent<WarSliderRetryDetail>('war-slider-retry', {
       detail: { value: host.getValue(), rawValue: host.internalRaw },
@@ -213,7 +218,7 @@ export function handleRetry(host: SliderHost): void {
     return;
   }
   if (failedSource === 'adapter' && host.adapter && host.model !== undefined) {
-    host.applyModelWithAdapter(host.model, false);
+    applyModelWithAdapter(host, host.model, false);
   } else {
     host.requestUpdate();
   }

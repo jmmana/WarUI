@@ -4,6 +4,9 @@ import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
 import type { DataAndAriaContext } from './slider-render-data.js';
+import { handleThumbFocus, handleThumbBlur } from './slider-popover.js';
+import { handleThumbKeyUp } from './slider-keyboard-release.js';
+import { handleThumbKeyDown } from './slider-keyboard.js';
 
 /** Renders the interactive slider thumb and computes track overlay metadata. */
 export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
@@ -102,10 +105,10 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
     aria-posinset=${thumbPosinset}
     aria-setsize=${thumbSetsize}
     aria-keyshortcuts=${keyShortcuts || nothing}
-    @focus=${() => host.handleThumbFocus()}
-    @blur=${() => host.handleThumbBlur()}
-    @keydown=${(e: KeyboardEvent) => host.handleThumbKeyDown(e)}
-    @keyup=${(e: KeyboardEvent) => host.handleThumbKeyUp(e)}
+    @focus=${() => handleThumbFocus(host)}
+    @blur=${() => handleThumbBlur(host)}
+    @keydown=${(e: KeyboardEvent) => handleThumbKeyDown(host, e)}
+    @keyup=${(e: KeyboardEvent) => handleThumbKeyUp(host, e)}
   >
     ${thumbInner.node}
     ${showBubble

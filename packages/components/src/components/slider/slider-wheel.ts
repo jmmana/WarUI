@@ -20,7 +20,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     !host.isFocused &&
     !host.isHovering &&
     !host.getShadowActiveElement() &&
-    !host.isEventInsideBase(event)
+    !isEventInsideBase(host, event)
   ) {
     return;
   }

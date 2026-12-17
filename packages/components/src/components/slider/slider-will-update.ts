@@ -3,6 +3,18 @@ import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { validateSliderMessage } from './slider-i18n.js';
 import { SLIDER_DENSITIES, SLIDER_THEMES } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
+import { closePortal } from './slider-portal.js';
+import { applyModelWithAdapter } from './slider-ssr.js';
+import { syncReducedMotionPreference } from './slider-modes.js';
+import { handleAutoStartSchedule } from './slider-schedule.js';
+import { syncAttachMediaElement, syncMutedToMedia } from './slider-media.js';
+import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
+import { handleCancelAllInteractions } from './slider-hold.js';
+import { syncAttachLinkedElement } from './slider-feedback.js';
+import { syncRegisterLinkGroup } from './slider-links.js';
+import { syncReconcileModel } from './slider-change.js';
+import { createResizeObserver, createIntersectionObserver } from './slider-observers.js';
+import { syncCatalog } from './slider-messages.js';
 
 /** Executes willUpdate for the slider. */
 export function handleWillUpdate(host: SliderHost, changed: PropertyValues): void {
@@ -16,9 +28,9 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     if (!valid) host.density = 'default';
   }
   if (changed.has('sharedObservers') || changed.has('lazyParts')) {
-    host.createIntersectionObserver();
+    createIntersectionObserver(host);
     if (host.hasUpdated) {
-      host.createResizeObserver();
+      createResizeObserver(host);
     }
   }
   if (
@@ -55,7 +67,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     changed.has('print')
   ) {
     if (host.isInteractionLocked) {
-      host.closeAllInteractions();
+      handleCancelAllInteractions(host);
       if (host.disabled) host.cancelDebounce();
     }
     if (
@@ -75,15 +87,15 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     changed.has('container')
   ) {
     if (host.popoverOpen && host.floating) {
-      host.applyPopoverOutside();
+      syncBindPopoverOutside(host);
     } else {
-      host.closePopoverOutside();
-      host.closePortal();
+      closePopoverOutside(host);
+      closePortal(host);
     }
   }
 
   if ((changed.has('adapter') || changed.has('model')) && host.adapter && host.model !== undefined) {
-    host.applyModelWithAdapter(host.model, false);
+    applyModelWithAdapter(host, host.model, false);
   }
 
   if (changed.has('value')) {
@@ -137,24 +149,24 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     changed.has('neutralStart') ||
     changed.has('speed')
   ) {
-    host.syncModel(false);
+    syncReconcileModel(host, false);
   }
 
   if (changed.has('media') || changed.has('volumeCurve') || changed.has('seek')) {
-    host.applyMediaElement();
+    syncAttachMediaElement(host);
   }
 
   if (changed.has('muted')) {
-    host.syncMutedToMedia();
+    syncMutedToMedia(host);
   }
 
   if (changed.has('schedule')) {
     host.isScheduleAutoStarted = false;
-    host.handleScheduleAutoStart();
+    handleAutoStartSchedule(host);
   }
 
   if (changed.has('speed')) {
-    host.syncReducedMotionPreference();
+    syncReducedMotionPreference(host);
   }
 
   if (changed.has('preview') || changed.has('value')) {
@@ -166,11 +178,11 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   }
 
   if (changed.has('syncWith')) {
-    host.applyLinkedElement();
+    syncAttachLinkedElement(host);
   }
 
   if (changed.has('link') || changed.has('tagPrefix')) {
-    host.setLinkGroup();
+    syncRegisterLinkGroup(host);
   }
 
   if (
@@ -210,7 +222,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     }
   }
 
-  host.syncCatalog();
+  syncCatalog(host);
   host.syncFormValue();
   host.syncHostAttrs();
   host.syncToLinked();

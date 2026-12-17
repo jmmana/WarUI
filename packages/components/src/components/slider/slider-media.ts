@@ -1,6 +1,7 @@
 import { findActiveChapter, sliderRatioToVolume, volumeToSliderRatio, type WarSliderBufferedRange } from './slider-model.js';
 import type { WarSliderSeekDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { syncReconcileModel } from './slider-change.js';
 
 /** Executes resolveMediaTarget for the slider. */
 export function resolveMediaTarget(host: SliderHost): HTMLMediaElement | null {
@@ -37,15 +38,15 @@ export function resolveMediaTarget(host: SliderHost): HTMLMediaElement | null {
 
 /** Executes attachMediaElement for the slider. */
 export function syncAttachMediaElement(host: SliderHost): void {
-  const next = host.resolveMediaTarget();
+  const next = resolveMediaTarget(host);
   if (next === host.boundMediaEl) {
     if (next) {
       if (host.seek) host.syncFromMediaPlayback();
-      else host.syncToMediaVolume();
+      else syncToMediaVolume(host);
     }
     return;
   }
-  host.closeMediaElement();
+  closeMediaElement(host);
   host.boundMediaEl = next;
   if (!next) return;
   next.addEventListener('volumechange', host.handleMediaVolumeChange);
@@ -57,9 +58,9 @@ export function syncAttachMediaElement(host: SliderHost): void {
   if (host.seek) {
     host.syncFromMediaPlayback();
   } else if (host.hasExplicitValue) {
-    host.syncToMediaVolume();
+    syncToMediaVolume(host);
   } else {
-    host.syncFromMediaVolume();
+    syncFromMediaVolume(host);
   }
 }
 
@@ -77,7 +78,7 @@ export function closeMediaElement(host: SliderHost): void {
 /** Handles onMediaVolumeChange event on the slider host. */
 export function handleMediaVolumeChange(host: SliderHost): void {
   if (host.isMediaSyncing || host.seek) return;
-  host.syncFromMediaVolume();
+  syncFromMediaVolume(host);
 }
 
 /** Handles onMediaTimeUpdate event on the slider host. */
@@ -105,7 +106,7 @@ export function handleMediaProgress(host: SliderHost): void {
 /** Handles onMediaDurationChange event on the slider host. */
 export function handleMediaDurationChange(host: SliderHost): void {
   if (!host.seek) return;
-  host.syncModel(false);
+  syncReconcileModel(host, false);
   host.syncFromMediaPlayback();
   host.requestUpdate();
 }

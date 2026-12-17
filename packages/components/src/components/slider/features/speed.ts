@@ -42,6 +42,7 @@ interface HostInternals {
   getMessage(key: string): string;
 }
 
+/** Renders the speed preset, pause and reset controls. */
 export function renderSpeed(
   host: WarSlider,
   accessibleName: string,

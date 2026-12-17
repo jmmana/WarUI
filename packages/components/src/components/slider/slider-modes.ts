@@ -92,7 +92,7 @@ export function closeTooltip(host: SliderHost, announce = false): void {
 export function toggleTooltipByKey(host: SliderHost): void {
   if (host.effectiveTooltipMode === 'never') return;
   if (host.isTooltipVisible) {
-    host.closeTooltip(true);
+    closeTooltip(host, true);
   } else {
     host.isTooltipDismissed = false;
     host.isTooltipPinnedByKey = true;

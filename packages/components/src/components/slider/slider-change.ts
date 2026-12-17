@@ -1,24 +1,28 @@
 import { resolvePrecision, snapAndClamp } from './slider-model.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { syncToMediaVolume } from './slider-media.js';
+import { handleTriggerFeedback } from './slider-feedback.js';
+import { handleWarnTransition } from './slider-validation.js';
+import { handleZoneTransition, emitClamp } from './slider-events.js';
 
 /** Executes reconcileModel for the slider. */
-export function syncReconcileModel(host: SliderHost, emitClamp: boolean): void {
+export function syncReconcileModel(host: SliderHost, shouldEmitClamp: boolean): void {
   const raw = host.hasExplicitValue
     ? host.internalRaw
     : host.resolveDefaultRaw();
-  host.syncFromRaw(raw, emitClamp);
+  host.syncFromRaw(raw, shouldEmitClamp);
 }
 
 /** Executes reconcileFromRaw for the slider. */
-export function syncReconcileFromRaw(host: SliderHost, raw: number, emitClamp: boolean): void {
+export function syncReconcileFromRaw(host: SliderHost, raw: number, shouldEmitClamp: boolean): void {
   const { min, max } = host.bounds;
   const step = host.effectiveStep;
   const precision = host.effectivePrecision;
   const snapped = snapAndClamp(raw, min, max, step, precision);
   host.internalRaw = snapped.value;
-  if (emitClamp && snapped.clamped && snapped.bound) {
-    host.emitClamp(raw, snapped.value, min, max, snapped.bound);
+  if (shouldEmitClamp && snapped.clamped && snapped.bound) {
+    emitClamp(host, raw, snapped.value, min, max, snapped.bound);
   }
 }
 
@@ -59,7 +63,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     : snapAndClamp(candidateRaw, min, max, step, precision);
 
   if (snapped.clamped && snapped.bound) {
-    host.emitClamp(candidateRaw, snapped.value, min, max, snapped.bound);
+    emitClamp(host, candidateRaw, snapped.value, min, max, snapped.bound);
   }
 
   let finalRaw = snapped.value;
@@ -124,7 +128,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
   if (finalRaw > min && host.muted && !host.seek && (host.muteButton || host.media)) {
     host.setMuted(false, false);
   }
-  host.syncToMediaVolume();
+  syncToMediaVolume(host);
   host.syncPreviewEffectTarget();
   host.syncFormValue();
   host.syncValidity();
@@ -137,11 +141,11 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
   }
 
   if (options.feedback && !options.programmatic) {
-    host.handleFeedbackTrigger(finalRaw, min, max);
+    handleTriggerFeedback(host, finalRaw, min, max);
   }
 
-  host.handleCheckZoneTransition(finalRaw, nextExternal, !options.programmatic);
-  host.handleCheckWarnTransition();
+  handleZoneTransition(host, finalRaw, nextExternal, !options.programmatic);
+  handleWarnTransition(host);
 
   if (
     host.effectiveValidateOn === 'input' ||

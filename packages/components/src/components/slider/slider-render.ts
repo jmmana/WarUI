@@ -11,6 +11,9 @@ import { renderHeaderAndControl } from './slider-render-header.js';
 import { renderModeControls } from './slider-render-controls.js';
 import { renderStatusPanels } from './slider-render-status.js';
 import { renderFooterPanels } from './slider-render-footer.js';
+import { resolvePortalContainer } from './slider-portal.js';
+import { togglePopoverPanel, handlePopoverApply, handlePopoverKeyDown } from './slider-popover.js';
+import { isPseudoActive } from './slider-messages.js';
 
 /** Renders the complete `<war-slider>` shadow DOM template. */
 export function renderSlider(host: SliderHost) {
@@ -57,7 +60,7 @@ export function renderSlider(host: SliderHost) {
       ?data-has-line-height=${host.lineHeight !== null &&
       host.lineHeight !== undefined &&
       String(host.lineHeight).trim() !== ''}
-      data-pseudo-locale=${host.isPseudoActive()
+      data-pseudo-locale=${isPseudoActive(host)
         ? String(host.pseudoLocale)
         : nothing}
       data-orientation=${orientation}
@@ -128,7 +131,7 @@ export function renderSlider(host: SliderHost) {
     const triggerText =
       host.popoverLabel || `${accessibleName}: ${formatted}`;
     const placement = host.effectivePopoverPlacement;
-    const portalTarget = host.popoverOpen ? host.resolvePortalContainer() : null;
+    const portalTarget = host.popoverOpen ? resolvePortalContainer(host) : null;
     const buildPopoverPanel = (isPortal: boolean) => html`<div
       class="popover-panel"
       part="popover-panel"
@@ -139,7 +142,7 @@ export function renderSlider(host: SliderHost) {
       data-placement=${placement}
       ?data-portal=${isPortal}
       dir=${direction}
-      @keydown=${(e: KeyboardEvent) => host.handlePopoverKeyDown(e)}
+      @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
     >
       ${sliderBody}
       <div class="popover-actions">
@@ -156,7 +159,7 @@ export function renderSlider(host: SliderHost) {
           class="popover-btn"
           part="popover-apply"
           data-primary
-          @click=${() => host.handlePopoverApply()}
+          @click=${() => handlePopoverApply(host)}
         >
           ${host.getMessage('sliderPopoverApply')}
         </button>
@@ -170,7 +173,7 @@ export function renderSlider(host: SliderHost) {
       <div
         class="popover-root"
         dir=${direction}
-        @keydown=${(e: KeyboardEvent) => host.handlePopoverKeyDown(e)}
+        @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
       >
         <button
           type="button"
@@ -182,7 +185,7 @@ export function renderSlider(host: SliderHost) {
           aria-label=${host.popoverLabel ||
           host.getMessage('sliderPopoverOpen', { label: accessibleName })}
           ?disabled=${host.disabled}
-          @click=${() => host.togglePopoverPanel()}
+          @click=${() => togglePopoverPanel(host)}
         >
           ${triggerText}
         </button>

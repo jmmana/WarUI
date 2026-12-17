@@ -2,6 +2,8 @@ import { html, nothing, render } from 'lit';
 import type { SliderHost } from './slider-host.js';
 
 import type { ThumbAndOverlaysResult } from './slider-render-thumb.js';
+import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture } from './slider-drag.js';
+import { handleTrackPointerDown } from './slider-pointer.js';
 
 /** Renders the before/after image comparison stage for compareImages mode. */
 export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysResult) {
@@ -19,11 +21,11 @@ export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysR
           @pointerleave=${() => {
             host.isHovering = false;
           }}
-          @pointerdown=${(e: PointerEvent) => host.handleTrackPointerDown(e)}
-          @pointermove=${(e: PointerEvent) => host.handleTrackPointerMove(e)}
-          @pointerup=${(e: PointerEvent) => host.handleTrackPointerUp(e)}
+          @pointerdown=${(e: PointerEvent) => handleTrackPointerDown(host, e)}
+          @pointermove=${(e: PointerEvent) => handleTrackPointerMove(host, e)}
+          @pointerup=${(e: PointerEvent) => handleTrackPointerUp(host, e)}
           @lostpointercapture=${(e: PointerEvent) =>
-            host.handleTrackLostPointerCapture(e)}
+            handleTrackLostPointerCapture(host, e)}
           @pointercancel=${() => {
             host.closeDrag();
             host.closeHold(true);

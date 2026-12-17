@@ -1,5 +1,8 @@
 import type { WarSliderInteractionCause, WarSliderEventDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleTriggerDeviceConfirmation } from './slider-streaming.js';
+import { handleCommitMediaSeek } from './slider-media.js';
+import { syncPersistedValue } from './slider-persistence.js';
 
 /** Executes scheduleOrDispatchChange for the slider. */
 export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDetail): boolean {
@@ -7,7 +10,7 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
   if (delay <= 0) {
     const committed = host.emitSliderEvent('war-slider-change', detail);
     if (committed) {
-      host.handleChangeCommitted(detail);
+      handleChangeCommitted(host, detail);
     }
     return committed;
   }
@@ -34,7 +37,7 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
     if (pending) {
       const committed = host.emitSliderEvent('war-slider-change', pending);
       if (committed) {
-        host.handleChangeCommitted(pending);
+        handleChangeCommitted(host, pending);
         if (host.isConnected) {
           host.emitValueChangeAnnouncement();
         }
@@ -47,13 +50,13 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
 
 /** Executes onChangeCommitted for the slider. */
 export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDetail): void {
-  host.setCurrentValue();
+  syncPersistedValue(host);
   if (detail.source === 'user') {
     const prevRaw =
       typeof detail.previousValue === 'number'
         ? detail.previousValue
         : host.parseExternalInput(detail.previousValue)?.raw ?? detail.rawValue;
-    const interactionType = host.resolveCauseToInteractionType(detail.cause);
+    const interactionType = resolveInteractionType(host, detail.cause);
     host.updateInteraction(
       interactionType,
       detail.value,
@@ -64,10 +67,10 @@ export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDe
   }
   host.stats.changes += 1;
   if (host.seek) {
-    host.applyMediaSeek(detail.rawValue);
+    handleCommitMediaSeek(host, detail.rawValue);
   }
   if (host.confirm && detail.source !== 'reset') {
-    host.handleTriggerDeviceConfirmation(detail);
+    handleTriggerDeviceConfirmation(host, detail);
   } else {
     host.confirmedRaw = detail.rawValue;
   }
@@ -133,7 +136,7 @@ export function handleFlushDebounce(host: SliderHost): boolean {
   host.syncHostAttrs();
   const committed = host.emitSliderEvent('war-slider-change', pending);
   if (committed) {
-    host.handleChangeCommitted(pending);
+    handleChangeCommitted(host, pending);
   }
   return committed;
 }

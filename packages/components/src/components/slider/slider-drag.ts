@@ -1,9 +1,10 @@
 import type { SliderHost } from './slider-host.js';
+import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag } from './slider-pointer.js';
 
 /** Executes onTrackPointerMove for the slider. */
 export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): void {
   if (host.seek && !host.isDragging) {
-    const hoverRaw = host.getRawFromPointer(event.clientX, event.clientY, 0);
+    const hoverRaw = computeRawFromPointer(host, event.clientX, event.clientY, 0);
     if (hoverRaw !== null) {
       host.scrubHoverRaw = hoverRaw;
     }
@@ -19,15 +20,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
     if (primary > 6 && primary >= cross) {
       const pending = host.touchPending;
       host.touchPending = null;
-      host.handleBeginPointerDrag(
-        event.pointerId,
-        event.clientX,
-        event.clientY,
-        pending.track,
-        0,
-        pending.cause,
-        true,
-      );
+      handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, pending.track, 0, pending.cause, true);
     }
     return;
   }
@@ -82,13 +75,9 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
     }
   } else {
     host.precisionAnchorRaw = null;
-    const raw = host.getRawFromPointer(
-      event.clientX,
-      event.clientY,
-      host.dragOffsetPx,
-    );
+    const raw = computeRawFromPointer(host, event.clientX, event.clientY, host.dragOffsetPx);
     if (raw !== null) {
-      candidate = coarseActive ? raw : host.applyPointerMagnet(raw);
+      candidate = coarseActive ? raw : applyPointerMagnet(host, raw);
       if (coarseActive) stepOverride = host.effectiveCoarseStep;
     }
   }
@@ -121,22 +110,14 @@ export function handleTrackPointerUp(host: SliderHost, event: PointerEvent): voi
     host.touchPending = null;
     host.isPressed = false;
     if (host.trackClick) {
-      host.handleBeginPointerDrag(
-        event.pointerId,
-        event.clientX,
-        event.clientY,
-        pending.track,
-        0,
-        'track',
-        true,
-      );
-      host.handleFinishPointerDrag(pending.track, event.pointerId);
+      handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, pending.track, 0, 'track', true);
+      handleFinishPointerDrag(host, pending.track, event.pointerId);
     }
     return;
   }
 
   if (!host.isDragging || host.activePointerId !== event.pointerId) return;
-  host.handleFinishPointerDrag(event.currentTarget as HTMLElement, event.pointerId);
+  handleFinishPointerDrag(host, event.currentTarget as HTMLElement, event.pointerId);
 }
 
 /** Executes onTrackLostPointerCapture for the slider. */
@@ -148,7 +129,7 @@ export function handleTrackLostPointerCapture(host: SliderHost, event: PointerEv
     return;
   }
   if (!host.isDragging || host.activePointerId !== event.pointerId) return;
-  host.handleFinishPointerDrag(event.currentTarget as HTMLElement, event.pointerId);
+  handleFinishPointerDrag(host, event.currentTarget as HTMLElement, event.pointerId);
 }
 
 /** Executes finishPointerDrag for the slider. */

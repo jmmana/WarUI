@@ -6,6 +6,9 @@ import type { CoreRenderContext } from './slider-render-context.js';
 import type { DataAndAriaContext } from './slider-render-data.js';
 import type { TrackSectionResult } from './slider-render-track.js';
 import type { ArcSectionResult } from './slider-render-arc.js';
+import { renderEndIcon } from './slider-render-icons.js';
+import { getMediaIconName } from './slider-media-controls.js';
+import { handleStepButtonPointerDown, handleStepButtonPointerUp, handleStepButtonClick } from './slider-buttons.js';
 
 /** Renders the slider header row, control row (mute, icons, steppers), and print summary text. */
 export function renderHeaderAndControl(
@@ -81,7 +84,7 @@ export function renderHeaderAndControl(
 
   const showMuteControl =
     !isArc && (host.muteButton || (Boolean(host.media) && !host.seek));
-  const mediaIconName = host.getMediaIconName(pct);
+  const mediaIconName = getMediaIconName(host, pct);
   const mediaIconPath = BUILTIN_ICON_PATHS[mediaIconName] ?? '';
 
   const needsControlRow =
@@ -115,11 +118,7 @@ export function renderHeaderAndControl(
                 </svg>
               </button>`
             : nothing}
-          ${host.renderEndIcon(
-            host.startIcon,
-            host.startIconLabel,
-            'start-icon',
-          )}
+          ${renderEndIcon(host, host.startIcon, host.startIconLabel, 'start-icon')}
           ${host.buttons
             ? html`<button
                 type="button"
@@ -130,11 +129,11 @@ export function renderHeaderAndControl(
                 aria-label=${host.getMessage('sliderDecrease')}
                 ?disabled=${decDisabled}
                 @pointerdown=${(e: PointerEvent) =>
-                  host.handleStepButtonPointerDown(-1, e)}
-                @pointerup=${() => host.handleStepButtonPointerUp()}
+                  handleStepButtonPointerDown(host, -1, e)}
+                @pointerup=${() => handleStepButtonPointerUp(host)}
                 @pointercancel=${() => host.handleFinishButtonRepeat()}
                 @lostpointercapture=${() => host.handleFinishButtonRepeat()}
-                @click=${() => host.handleStepButtonClick(-1)}
+                @click=${() => handleStepButtonClick(host, -1)}
               >
                 &minus;
               </button>`
@@ -150,20 +149,16 @@ export function renderHeaderAndControl(
                 aria-label=${host.getMessage('sliderIncrease')}
                 ?disabled=${incDisabled}
                 @pointerdown=${(e: PointerEvent) =>
-                  host.handleStepButtonPointerDown(1, e)}
-                @pointerup=${() => host.handleStepButtonPointerUp()}
+                  handleStepButtonPointerDown(host, 1, e)}
+                @pointerup=${() => handleStepButtonPointerUp(host)}
                 @pointercancel=${() => host.handleFinishButtonRepeat()}
                 @lostpointercapture=${() => host.handleFinishButtonRepeat()}
-                @click=${() => host.handleStepButtonClick(1)}
+                @click=${() => handleStepButtonClick(host, 1)}
               >
                 +
               </button>`
             : nothing}
-          ${host.renderEndIcon(
-            host.endIcon,
-            host.endIconLabel,
-            'end-icon',
-          )}
+          ${renderEndIcon(host, host.endIcon, host.endIconLabel, 'end-icon')}
           ${readoutPos === 'end' ? readoutNode : nothing}
         </div>`
       : trackNode;

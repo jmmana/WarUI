@@ -1,4 +1,5 @@
 import type { SliderHost } from './slider-host.js';
+import { syncKeyboardStepMode } from './slider-keyboard.js';
 
 /** Executes flushPendingKeyRelease for the slider. */
 export function handleFlushPendingKeyRelease(host: SliderHost): void {
@@ -28,7 +29,7 @@ export function handleFlushPendingKeyRelease(host: SliderHost): void {
 
 /** Executes onThumbKeyUp for the slider. */
 export function handleThumbKeyUp(host: SliderHost, event: KeyboardEvent): void {
-  host.syncKeyboardStepMode(event);
+  syncKeyboardStepMode(host, event);
 
   if (
     host.isHolding &&
@@ -40,8 +41,8 @@ export function handleThumbKeyUp(host: SliderHost, event: KeyboardEvent): void {
     return;
   }
 
-  host.emitPendingKeyRelease();
-  host.handleFinishKeyRepeat();
+  handleFlushPendingKeyRelease(host);
+  handleFinishKeyRepeat(host);
 }
 
 /** Executes finishKeyRepeat for the slider. */

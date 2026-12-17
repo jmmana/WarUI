@@ -5,6 +5,19 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { DEFAULT_SLIDER_RENDER_BUDGET_MS } from './slider-reliability.js';
 import type { WarSliderLocaleChangeDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleClearAnnouncementTimers } from './slider-announce.js';
+import { emitHydrateEvent } from './slider-ssr.js';
+import { syncPortal, closePortal } from './slider-portal.js';
+import { syncReducedMotionPreference, syncForcedColorsPreference, closeMediaQueryListeners } from './slider-modes.js';
+import { handleAutoStartSchedule } from './slider-schedule.js';
+import { syncAttachMediaElement, closeMediaElement } from './slider-media.js';
+import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
+import { handleCancelAllInteractions } from './slider-hold.js';
+import { syncAttachLinkedElement, closeLinkedElement } from './slider-feedback.js';
+import { syncRegisterLinkGroup, syncUnregisterLinkGroup } from './slider-links.js';
+import { syncInitialLightDomSlots, syncShadowStyles, syncNonce } from './slider-shadow-dom.js';
+import { syncReconcileModel } from './slider-change.js';
+import { createResizeObserver, closeResizeObservers, createIntersectionObserver, closeIntersectionObservers } from './slider-observers.js';
 
 /** Handles connectedCallback setup after super.connectedCallback(). */
 export function handleConnected(host: SliderHost): void {
@@ -29,11 +42,11 @@ export function handleConnected(host: SliderHost): void {
     document.addEventListener('visibilitychange', host.handleDocumentVisibilityChange);
     host.isVisibilityListenerBound = true;
   }
-  host.syncReducedMotionPreference();
-  host.syncForcedColorsPreference();
-  host.syncInitialLightDomSlots();
+  syncReducedMotionPreference(host);
+  syncForcedColorsPreference(host);
+  syncInitialLightDomSlots(host);
   host.hydrateFromSsr(false);
-  host.syncModel(false);
+  syncReconcileModel(host, false);
   host.confirmedRaw = host.internalRaw;
   host.lastGoodRawValue = host.internalRaw;
   host.lastGoodExternalValue = host.getValue();
@@ -41,23 +54,23 @@ export function handleConnected(host: SliderHost): void {
     host.changeBaselineRaw = host.internalRaw;
     host.isChangeInitialized = true;
   }
-  host.setLinkGroup();
+  syncRegisterLinkGroup(host);
   host.restorePersistedValue();
-  host.applyLinkedElement();
-  host.applyMediaElement();
-  host.handleScheduleAutoStart();
+  syncAttachLinkedElement(host);
+  syncAttachMediaElement(host);
+  handleAutoStartSchedule(host);
   host.syncPreviewEffectTarget();
   host.syncFormValue();
   host.syncValidity();
   host.syncHostAttrs();
   host.lastResolvedLocale = host.resolvedLocale;
   host.lastResolvedDirection = host.resolvedDirection;
-  host.createIntersectionObserver();
+  createIntersectionObserver(host);
   if (host.hasUpdated) {
-    host.createResizeObserver();
+    createResizeObserver(host);
   }
   if (host.popoverOpen && host.floating) {
-    host.applyPopoverOutside();
+    syncBindPopoverOutside(host);
   }
 }
 
@@ -80,20 +93,20 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
       document.removeEventListener('visibilitychange', host.handleDocumentVisibilityChange);
       host.isVisibilityListenerBound = false;
     }
-    host.closePopoverOutside();
-    host.closePortal();
-    host.closeLinkGroup();
-    host.closeAllInteractions();
+    closePopoverOutside(host);
+    closePortal(host);
+    syncUnregisterLinkGroup(host);
+    handleCancelAllInteractions(host);
     host.cancelDebounce();
     host.cancelSubmit();
     host.cancelStreamThrottle();
     host.closeScheduleTimers();
-    host.closeAnnouncementTimers();
-    host.closeMediaQueryListeners();
-    host.closeLinkedElement();
-    host.closeMediaElement();
-    host.closeResizeObservers();
-    host.closeIntersectionObservers();
+    handleClearAnnouncementTimers(host);
+    closeMediaQueryListeners(host);
+    closeLinkedElement(host);
+    closeMediaElement(host);
+    closeResizeObservers(host);
+    closeIntersectionObservers(host);
     host.dragTrackRect = null;
     host.validationToken += 1;
     host.submitToken += 1;
@@ -125,22 +138,22 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
 
 /** Executes firstUpdated for the slider. */
 export function handleFirstUpdated(host: SliderHost): void {
-  host.createResizeObserver();
+  createResizeObserver(host);
   host.lastActiveZone = host.activeZone;
   if (
     (host.ssr || host.hasAttribute('data-ssr-value')) &&
     !host.isSsrHydrateNotified
   ) {
     host.isSsrHydrateNotified = true;
-    host.emitHydrateEvent(host.isSsrHydrateMatched);
+    emitHydrateEvent(host, host.isSsrHydrateMatched);
   }
 }
 
 /** Handles post-update synchronization after super.updated(). */
 export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
-  host.syncPortal();
-  host.syncShadowStyles();
-  host.syncNonce();
+  syncPortal(host);
+  syncShadowStyles(host);
+  syncNonce(host);
   if (host.renderMeasureStartMs > 0) {
     const elapsed = Math.max(0, host.getNow() - host.renderMeasureStartMs);
     host.renderMeasureStartMs = 0;

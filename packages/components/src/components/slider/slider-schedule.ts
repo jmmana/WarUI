@@ -1,6 +1,7 @@
 import { formatRemainingDuration, type WarSliderScheduleRule, type WarSliderScheduleState } from './slider-model.js';
 import type { WarSliderScheduleDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleClearScheduledInterval } from './slider-clock.js';
 
 /** Executes resolveScheduleRule for the slider. */
 export function resolveScheduleRule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number,): WarSliderScheduleRule | null {
@@ -32,7 +33,7 @@ export function handleAutoStartSchedule(host: SliderHost): void {
 
 /** Executes startSchedule for the slider. */
 export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number): boolean {
-  const rule = host.resolveScheduleRule(ruleOrIndex);
+  const rule = resolveScheduleRule(host, ruleOrIndex);
   if (!rule) return false;
   let durationMs =
     typeof rule.durationMs === 'number' && Number.isFinite(rule.durationMs)
@@ -86,12 +87,12 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
     const rem = Math.max(0, host.scheduleEndsAt - host.getNow());
     host.scheduleRemainingMs = rem;
     if (rem <= 0) {
-      host.handleCompleteSchedule();
+      handleCompleteSchedule(host);
     }
   }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
 
   host.scheduleTimer = host.setScheduledTimeout(() => {
-    host.handleCompleteSchedule();
+    handleCompleteSchedule(host);
   }, durationMs);
 
   host.dispatchEvent(
@@ -203,7 +204,7 @@ export function handleCancelSchedule(host: SliderHost, revert = true): boolean {
 
 /** Executes restartSchedule for the slider. */
 export function handleRestartSchedule(host: SliderHost): boolean {
-  const rule = host.activeScheduleRule ?? host.resolveScheduleRule(0);
+  const rule = host.activeScheduleRule ?? resolveScheduleRule(host, 0);
   if (!rule) return false;
   const prevReturn = host.isScheduleActive
     ? host.scheduleReturnExternal
@@ -237,7 +238,7 @@ export function handleClearScheduleTimers(host: SliderHost): void {
     host.scheduleTimer = null;
   }
   if (host.scheduleInterval !== null) {
-    host.closeScheduledInterval(host.scheduleInterval);
+    handleClearScheduledInterval(host, host.scheduleInterval);
     host.scheduleInterval = null;
   }
 }

@@ -85,7 +85,7 @@ export function applyHydrateFromSsr(host: SliderHost, emitEvent = true): boolean
   }
   if (emitEvent) {
     host.isSsrHydrateNotified = true;
-    host.emitHydrateEvent(isMatched);
+    emitHydrateEvent(host, isMatched);
   }
   return isMatched;
 }
@@ -146,7 +146,7 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
 
 /** Executes fromModel for the slider. */
 export function parseFromModel<TModel = unknown>(host: SliderHost, model: TModel): number | string | Date | null {
-  return host.applyModelWithAdapter(model, true);
+  return applyModelWithAdapter(host, model, true);
 }
 
 /** Executes toModel for the slider. */

@@ -24,9 +24,9 @@ export function resolvePortalContainer(host: SliderHost): HTMLElement | null {
 /** Executes syncPortal for the slider. */
 export function syncPortal(host: SliderHost): void {
   const target =
-    host.floating && host.popoverOpen ? host.resolvePortalContainer() : null;
+    host.floating && host.popoverOpen ? resolvePortalContainer(host) : null;
   if (!target || !host.isConnected) {
-    host.closePortal();
+    closePortal(host);
     return;
   }
   const doc = host.ownerDocument;

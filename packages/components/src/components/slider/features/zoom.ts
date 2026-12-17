@@ -17,6 +17,7 @@ interface HostInternals {
   getMessage(key: string): string;
 }
 
+/** Renders the zoom fit and reset buttons. */
 export function renderZoom(
   host: WarSlider,
   min: number,

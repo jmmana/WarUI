@@ -1,6 +1,7 @@
 import { buildSliderTextAlternative, groupAnnouncementMessages, type WarSliderAnnounceLevel, type WarSliderAnnouncementCategory } from './slider-model.js';
 import type { WarSliderAnnounceDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { getTooltipText } from './slider-format.js';
 
 /** Computes the effectiveAnnounceLevel value for the slider. */
 export function getEffectiveAnnounceLevel(host: SliderHost): WarSliderAnnounceLevel {
@@ -54,7 +55,7 @@ export function handleEnqueueAnnouncement(host: SliderHost, category: WarSliderA
     host.closeScheduledTimeout(host.announceBurstTimer);
   }
   host.announceBurstTimer = host.setScheduledTimeout(() => {
-    host.emitAnnouncementBurst();
+    emitAnnouncementBurst(host);
   }, 100);
 }
 
@@ -119,7 +120,7 @@ export function resolveExternalAriaText(host: SliderHost, ids: string | null | u
 /** Executes getAccessibleName for the slider. */
 export function getAccessibleName(host: SliderHost): string {
   if (host.ariaLabel?.trim()) return host.ariaLabel.trim();
-  const externalLabel = host.resolveExternalAriaText(host.ariaLabelledby);
+  const externalLabel = resolveExternalAriaText(host, host.ariaLabelledby);
   if (externalLabel) return externalLabel;
   if (host.slottedLabelText) return host.slottedLabelText;
   if (host.label?.trim()) return host.label.trim();
@@ -145,14 +146,14 @@ export function formatDescription(host: SliderHost): string {
     max: maxText,
   });
   const tooltipText =
-    host.effectiveTooltipMode !== 'never' ? host.getTooltipText() : '';
+    host.effectiveTooltipMode !== 'never' ? getTooltipText(host) : '';
   const extraNotes: string[] = [];
   if (host.activeZone?.label) {
     extraNotes.push(
       host.getMessage('sliderZoneEntered', { zone: host.activeZone.label }),
     );
   }
-  const externalDesc = host.resolveExternalAriaText(host.ariaDescribedby);
+  const externalDesc = resolveExternalAriaText(host, host.ariaDescribedby);
   if (externalDesc) extraNotes.push(externalDesc);
 
   return buildSliderTextAlternative({

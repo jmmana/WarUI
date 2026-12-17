@@ -1,5 +1,6 @@
 import { createSliderTheme, isValidSliderTokenName, isValidSliderTokenValue, pickReadableOnColor, sliderColorScale, sliderFontScale } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
+import { resolveActiveBrandInput } from './slider-theming.js';
 
 /** Executes syncCustomVars for the slider. */
 export function syncCustomVars(host: SliderHost): void {
@@ -18,7 +19,7 @@ export function syncCustomVars(host: SliderHost): void {
     }
   }
 
-  const brandInput = host.resolveActiveBrandInput();
+  const brandInput = resolveActiveBrandInput(host);
   if (brandInput) {
     try {
       const built = createSliderTheme(brandInput);

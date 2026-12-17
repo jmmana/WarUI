@@ -46,7 +46,7 @@ export function isValidityValid(host: SliderHost): boolean {
     host.activeErrorMessages.length === 0 &&
     (host.internals ? host.internals.checkValidity() : true);
   if (!valid) {
-    host.emitInvalidEvent();
+    emitInvalidEvent(host);
   }
   return valid;
 }
@@ -146,7 +146,7 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
   const allErrors = host.activeErrorMessages;
   const valid = !host.invalid && allErrors.length === 0;
   if (!valid) {
-    host.emitInvalidEvent();
+    emitInvalidEvent(host);
     if (!silent && host.isConnected && allErrors[0]) {
       host.handleAnnouncementEnqueue('error', allErrors[0]);
     }

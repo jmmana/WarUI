@@ -1,4 +1,5 @@
 import type { SliderHost } from './slider-host.js';
+import { handleClearScheduledInterval } from './slider-clock.js';
 
 /** Executes stepByButton for the slider. */
 export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
@@ -57,7 +58,7 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
     // Ignore capture errors in synthetic test environments.
   }
 
-  if (host.handleStepByButton(dir)) {
+  if (applyStepByButton(host, dir)) {
     host.isButtonChanged = true;
   }
 
@@ -72,7 +73,7 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
           host.handleFinishButtonRepeat();
           return;
         }
-        if (host.handleStepByButton(dir)) {
+        if (applyStepByButton(host, dir)) {
           host.isButtonChanged = true;
         }
       }, interval);
@@ -112,7 +113,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
   });
   if (!startAllowed) return;
 
-  const moved = host.handleStepByButton(dir);
+  const moved = applyStepByButton(host, dir);
 
   host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
@@ -152,7 +153,7 @@ export function handleClearRepeatTimers(host: SliderHost): void {
     host.repeatDelayTimer = null;
   }
   if (host.repeatIntervalTimer !== null) {
-    host.closeScheduledInterval(host.repeatIntervalTimer);
+    handleClearScheduledInterval(host, host.repeatIntervalTimer);
     host.repeatIntervalTimer = null;
   }
 }

@@ -1,5 +1,6 @@
 import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleCancelAllInteractions } from './slider-hold.js';
 
 /** Computes the dirty value for the slider. */
 export function isDirtyState(host: SliderHost): boolean {
@@ -125,7 +126,7 @@ export function handleFormReset(host: SliderHost): void {
 export function handleFormDisabled(host: SliderHost, disabled: boolean): void {
   host.disabled = disabled;
   if (disabled) {
-    host.closeAllInteractions();
+    handleCancelAllInteractions(host);
     host.cancelDebounce();
   }
   host.syncFormValue();

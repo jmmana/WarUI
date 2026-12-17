@@ -1,6 +1,7 @@
 import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, resolveZoomConfig, type NormalizedSliderMark } from './slider-model.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleStartHold } from './slider-hold.js';
 
 /** Executes applyPointerMagnet for the slider. */
 export function applyPointerMagnet(host: SliderHost, raw: number): number {
@@ -139,7 +140,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
 
   if (host.holdToFill) {
     host.isPressed = true;
-    host.handleStartHold('pointer', event.pointerId, track);
+    handleStartHold(host, 'pointer', event.pointerId, track);
     return;
   }
 
@@ -181,15 +182,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
     }
   }
 
-  host.handleBeginPointerDrag(
-    event.pointerId,
-    event.clientX,
-    event.clientY,
-    track,
-    offsetPx,
-    cause,
-    !onThumb,
-  );
+  handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, track, offsetPx, cause, !onThumb);
 }
 
 /** Executes beginPointerDrag for the slider. */
@@ -224,7 +217,7 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
   host.precisionAnchorRaw = null;
 
   if (jumpToPointer) {
-    host.handleTriggerJumpAnimation();
+    handleTriggerJumpAnimation(host);
   } else {
     host.closeJumpAnimation();
   }
@@ -235,9 +228,9 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
     // Synthetic pointer events in test environments may not support capture.
   }
 
-  const raw = host.getRawFromPointer(clientX, clientY, offsetPx);
+  const raw = computeRawFromPointer(host, clientX, clientY, offsetPx);
   if (raw !== null) {
-    const candidate = host.applyPointerMagnet(raw);
+    const candidate = applyPointerMagnet(host, raw);
     const moved = host.applyRawChange(candidate, {
       programmatic: false,
       source: 'user',

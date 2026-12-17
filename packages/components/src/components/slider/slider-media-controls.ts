@@ -1,6 +1,7 @@
 import { resolvePreviewEffectCss, resolveZoomConfig, sliderRatioToVolume } from './slider-model.js';
 import type { WarSliderMuteDetail, WarSliderZoomDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { syncMutedToMedia } from './slider-media.js';
 
 /** Executes seekTo for the slider. */
 export function applySeekTo(host: SliderHost, timeSeconds: number): boolean {
@@ -24,7 +25,7 @@ export function setMuted(host: SliderHost, nextMuted: boolean, announce = true):
   if (host.disabled) return false;
   const prev = host.muted;
   host.muted = Boolean(nextMuted);
-  host.syncMutedToMedia();
+  syncMutedToMedia(host);
   host.syncHostAttrs();
   host.requestUpdate();
 

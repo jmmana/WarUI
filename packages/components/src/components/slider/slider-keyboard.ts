@@ -1,6 +1,8 @@
 import { ratioToValue, resolveKeyAction, valueToRatio } from './slider-model.js';
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { closeTooltip } from './slider-modes.js';
+import { handleStartHold } from './slider-hold.js';
 
 /** Executes syncKeyboardStepMode for the slider. */
 export function syncKeyboardStepMode(host: SliderHost, event: KeyboardEvent): void {
@@ -22,7 +24,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     event.key === 'Control' ||
     event.key === 'Meta'
   ) {
-    host.syncKeyboardStepMode(event);
+    syncKeyboardStepMode(host, event);
     return;
   }
 
@@ -43,7 +45,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     if (host.isTooltipVisible) {
       event.preventDefault();
       event.stopPropagation();
-      host.closeTooltip(true);
+      closeTooltip(host, true);
       return;
     }
     return;
@@ -53,7 +55,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     event.preventDefault();
     if (!event.repeat) {
       host.isPressed = true;
-      host.handleStartHold('keyboard');
+      handleStartHold(host, 'keyboard');
     }
     return;
   }
@@ -68,7 +70,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
   if (!action) return;
 
   event.preventDefault();
-  host.syncKeyboardStepMode(event);
+  syncKeyboardStepMode(host, event);
   host.dispatchEvent(
     new CustomEvent<WarSliderKeymapActionDetail>('war-slider-keymap-action', {
       detail: { key: event.key, action },
@@ -78,7 +80,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
   );
 
   if (action === 'dismiss') {
-    host.closeTooltip(true);
+    closeTooltip(host, true);
     return;
   }
   if (action === 'tooltip') {

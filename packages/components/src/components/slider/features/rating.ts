@@ -24,6 +24,7 @@ interface HostInternals {
   getMessage(key: string): string;
 }
 
+/** Renders the rating stop buttons. */
 export function renderRating(
   host: WarSlider,
   accessibleName: string,

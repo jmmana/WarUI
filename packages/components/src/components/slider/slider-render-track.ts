@@ -6,6 +6,8 @@ import type { CoreRenderContext } from './slider-render-context.js';
 import type { AdornmentsResult } from './slider-render-adornments.js';
 import type { ThumbAndOverlaysResult } from './slider-render-thumb.js';
 import { renderCompareStage } from './slider-render-compare.js';
+import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture } from './slider-drag.js';
+import { handleTrackPointerDown } from './slider-pointer.js';
 
 /** Renders the linear track, rail, fill, buffered ranges, zones, chapters, marks, and markers. */
 export function renderTrackSection(
@@ -43,11 +45,11 @@ export function renderTrackSection(
           host.isHovering = false;
           host.scrubHoverRaw = null;
         }}
-        @pointerdown=${(e: PointerEvent) => host.handleTrackPointerDown(e)}
-        @pointermove=${(e: PointerEvent) => host.handleTrackPointerMove(e)}
-        @pointerup=${(e: PointerEvent) => host.handleTrackPointerUp(e)}
+        @pointerdown=${(e: PointerEvent) => handleTrackPointerDown(host, e)}
+        @pointermove=${(e: PointerEvent) => handleTrackPointerMove(host, e)}
+        @pointerup=${(e: PointerEvent) => handleTrackPointerUp(host, e)}
         @lostpointercapture=${(e: PointerEvent) =>
-          host.handleTrackLostPointerCapture(e)}
+          handleTrackLostPointerCapture(host, e)}
         @pointercancel=${() => {
           host.closeDrag();
           host.closeHold(true);

@@ -32,7 +32,7 @@ export function handleTriggerFeedback(host: SliderHost, value: number, min: numb
   }
 
   if (host.sound) {
-    host.emitFeedbackTone(kind);
+    emitFeedbackTone(host, kind);
   }
 }
 
@@ -93,12 +93,12 @@ export function resolveLinkedTarget(host: SliderHost): HTMLElement | null {
 
 /** Executes attachLinkedElement for the slider. */
 export function syncAttachLinkedElement(host: SliderHost): void {
-  const next = host.resolveLinkedTarget();
+  const next = resolveLinkedTarget(host);
   if (next === host.linkedEl) {
     host.syncToLinked();
     return;
   }
-  host.closeLinkedElement();
+  closeLinkedElement(host);
   host.linkedEl = next;
   if (host.linkedEl) {
     host.linkedEl.addEventListener('input', host.handleLinkedInput);
@@ -142,12 +142,12 @@ export function syncToLinked(host: SliderHost): void {
 
 /** Handles onLinkedInput event on the slider host. */
 export function handleLinkedInput(host: SliderHost, event: Event): void {
-  host.handleLinkedEvent(event, false);
+  handleLinkedEvent(host, event, false);
 }
 
 /** Handles onLinkedChange event on the slider host. */
 export function handleLinkedChange(host: SliderHost, event: Event): void {
-  host.handleLinkedEvent(event, true);
+  handleLinkedEvent(host, event, true);
 }
 
 /** Executes handleLinkedEvent for the slider. */

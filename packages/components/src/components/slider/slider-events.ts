@@ -55,7 +55,7 @@ export function handleZoneTransition(host: SliderHost, rawValue: number, externa
   if (same) return;
 
   host.lastActiveZone = nextZone;
-  host.emitZoneChange(nextZone, prevZone, externalValue, rawValue);
+  emitZoneChange(host, nextZone, prevZone, externalValue, rawValue);
 
   if (nextZone?.label && host.isConnected) {
     host.handleAnnouncementEnqueue(

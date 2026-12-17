@@ -46,6 +46,7 @@ export interface KeyboardAlternativesArgs {
   keymapEntries: readonly WarSliderKeymapEntry[];
 }
 
+/** Renders the keyboard-alternative buttons and keymap panel. */
 export function renderKeyboardAlternatives(
   host: WarSlider,
   args: KeyboardAlternativesArgs,

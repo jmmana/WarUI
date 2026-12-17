@@ -19,6 +19,7 @@ interface HostInternals {
   formatVisualText(text: string, opts?: { abbreviate?: boolean }): string;
 }
 
+/** Renders the preset quick-value buttons. */
 export function render(host: WarSlider): TemplateResult {
   const self = host as unknown as HostInternals;
   const sortedPresets = self.effectivePresets;

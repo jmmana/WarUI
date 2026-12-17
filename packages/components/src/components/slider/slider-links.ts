@@ -5,7 +5,7 @@ import type { SliderHost } from './slider-host.js';
 
 /** Executes registerLinkGroup for the slider. */
 export function syncRegisterLinkGroup(host: SliderHost): void {
-  host.closeLinkGroup();
+  syncUnregisterLinkGroup(host);
   const rawGroup = host.link.trim();
   if (!rawGroup || !host.isConnected) return;
   const prefix = host.tagPrefix?.trim();
