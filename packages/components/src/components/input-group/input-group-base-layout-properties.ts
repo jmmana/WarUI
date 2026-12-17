@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { WarElement } from '../../base/war-element.js';
+import { WarInputGroupBaseBehaviorProperties } from './input-group-base-behavior-properties.js';
 
 import {
   type WarInputGroupAddon,
@@ -11,7 +11,7 @@ import {
 import { type WarInputGroupStatus } from './input-group-types.js';
 
 /** Declares the label, addon, layout and button properties of the input group. */
-export abstract class WarInputGroupBaseLayoutProperties extends WarElement {
+export abstract class WarInputGroupBaseLayoutProperties extends WarInputGroupBaseBehaviorProperties {
   static override properties: PropertyDeclarations = {
     label: {},
     labelPlacement: { attribute: 'label-placement', reflect: true },

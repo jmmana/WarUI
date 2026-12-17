@@ -1,10 +1,10 @@
-import { WarInputGroupBaseStateProperties } from './input-group-base-state-properties.js';
+import { WarInputGroupBaseLayoutProperties } from './input-group-base-layout-properties.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { pseudo } from './input-group-model.js';
 import { getInputGroupHost } from './input-group-host.js';
 
 /** Localized text and number formatting of the input group. */
-export abstract class WarInputGroupBaseLocale extends WarInputGroupBaseStateProperties {
+export abstract class WarInputGroupBaseLocale extends WarInputGroupBaseLayoutProperties {
   private readonly localize = new LocalizeController(this);
   // ---- i18n ----------------------------------------------------------------
 

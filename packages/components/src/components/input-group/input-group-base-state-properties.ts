@@ -2,10 +2,10 @@ import type { PropertyDeclarations } from 'lit';
 
 import { pseudo, type WarInputGroupSuggestion } from './input-group-model.js';
 
-import { WarInputGroupBaseFormatProperties } from './input-group-base-format-properties.js';
+import { WarElement } from '../../base/war-element.js';
 
 /** Declares the appearance, accessibility, error and private state properties of the input group. */
-export abstract class WarInputGroupBaseStateProperties extends WarInputGroupBaseFormatProperties {
+export abstract class WarInputGroupBaseStateProperties extends WarElement {
   static override properties: PropertyDeclarations = {
     motion: { reflect: true },
     touchTargets: {

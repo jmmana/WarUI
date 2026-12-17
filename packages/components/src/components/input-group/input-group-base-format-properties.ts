@@ -13,10 +13,10 @@ import {
   type WarInputGroupSchema,
 } from './input-group-types.js';
 
-import { WarInputGroupBaseBehaviorProperties } from './input-group-base-behavior-properties.js';
+import { WarInputGroupBaseStateProperties } from './input-group-base-state-properties.js';
 
 /** Declares the format, parse, locale and data properties of the input group. */
-export abstract class WarInputGroupBaseFormatProperties extends WarInputGroupBaseBehaviorProperties {
+export abstract class WarInputGroupBaseFormatProperties extends WarInputGroupBaseStateProperties {
   static override properties: PropertyDeclarations = {
     shortcuts: { attribute: false },
     focusShortcut: { attribute: 'focus-shortcut' },

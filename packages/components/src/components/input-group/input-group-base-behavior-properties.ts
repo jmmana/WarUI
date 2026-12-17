@@ -5,10 +5,10 @@ import {
   type WarInputGroupToggle,
 } from './input-group-model.js';
 
-import { WarInputGroupBaseLayoutProperties } from './input-group-base-layout-properties.js';
+import { WarInputGroupBaseFormatProperties } from './input-group-base-format-properties.js';
 
 /** Declares the keyboard, action, input helper and validation properties of the input group. */
-export abstract class WarInputGroupBaseBehaviorProperties extends WarInputGroupBaseLayoutProperties {
+export abstract class WarInputGroupBaseBehaviorProperties extends WarInputGroupBaseFormatProperties {
   static override properties: PropertyDeclarations = {
     autoAdvance: { type: Boolean, attribute: 'auto-advance' },
     combine: {},
