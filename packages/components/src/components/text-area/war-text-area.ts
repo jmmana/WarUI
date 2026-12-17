@@ -1337,7 +1337,7 @@ export class WarTextArea extends WarElement {
   private declare focused: boolean;
   private declare manualHeight: number | undefined;
   private declare manualWidth: number | undefined;
-  private declare validating: boolean;
+  private declare isValidating: boolean;
   private declare reported: boolean;
   private declare transientNotice: string;
   private declare asyncResult:
@@ -1348,20 +1348,20 @@ export class WarTextArea extends WarElement {
         highlights?: readonly WarTextAreaHighlightRange[];
       }
     | undefined;
-  private declare mentionOpen: boolean;
+  private declare isMentionOpen: boolean;
   private declare mentionActiveIndex: number;
   private declare emojiPickerOpen: boolean;
   private declare emojiSearchQuery: string;
   private declare recentEmojis: readonly string[];
-  private declare snippetsMenuOpen: boolean;
+  private declare isSnippetsMenuOpen: boolean;
   private declare findOpen: boolean;
   private declare findQuery: string;
   private declare findReplaceText: string;
   private declare findCaseSensitive: boolean;
   private declare findWholeWord: boolean;
   private declare findCurrentIndex: number;
-  private declare dragActive: boolean;
-  private declare tabEscaped: boolean;
+  private declare isDragActive: boolean;
+  private declare isTabEscaped: boolean;
   private declare dictationState: WarTextAreaDictationState;
   private declare speakingState: WarTextAreaSpeakingState;
   private declare speechStatusMessage: string;
@@ -1385,7 +1385,7 @@ export class WarTextArea extends WarElement {
   private declare annotationReplyText: string;
   private declare versionsOpen: boolean;
   private declare selectedVersionId: string | null;
-  private declare transformLoading: boolean;
+  private declare isTransformLoading: boolean;
   private declare transformPreview:
     | {
         action?: string;
@@ -1402,9 +1402,9 @@ export class WarTextArea extends WarElement {
   private declare recentValuesOpen: boolean;
   private declare storedRecentValues: readonly string[];
   private declare previewMode: WarTextAreaPreviewMode;
-  private declare includeQuotedReply: boolean;
+  private declare isIncludeQuotedReply: boolean;
   private declare emailGuardError: string;
-  private declare fieldsetDisabled: boolean;
+  private declare isFieldsetDisabled: boolean;
   declare ariaDescribedby: string | null;
   declare hideLabel: boolean;
   declare announceLevel: 'off' | 'brief' | 'verbose';
@@ -1485,15 +1485,15 @@ export class WarTextArea extends WarElement {
   declare fixedLocale: string;
   declare diagnosticsPanel: boolean;
   declare featureLoader: ((feature: string) => Promise<unknown>) | undefined;
-  private declare focusVisible: boolean;
-  private declare tooltipOpen: boolean;
-  private declare systemReducedMotion: boolean;
+  private declare isFocusVisible: boolean;
+  private declare isTooltipOpen: boolean;
+  private declare isSystemReducedMotion: boolean;
   private declare hovered: boolean;
   private declare hasSelection: boolean;
   private declare hasLabelSlot: boolean;
   private declare hasTooltipSlot: boolean;
   private declare hasEmptySlot: boolean;
-  private declare systemDarkScheme: boolean;
+  private declare isSystemDarkScheme: boolean;
   private declare scopedThemeState: WarTextAreaResolvedTheme | undefined;
   private declare scopedDensityState:
     | 'compact'
@@ -1502,11 +1502,11 @@ export class WarTextArea extends WarElement {
     | undefined;
   private declare autoGrowHeightPx: number | undefined;
   private declare autoGrowOverflowY: 'auto' | 'hidden' | undefined;
-  private declare partsActivated: boolean;
+  private declare isPartsActivated: boolean;
   private declare containerTierState: WarTextAreaContainerTier;
   private declare boundaryErrorState: WarTextAreaErrorBoundaryState;
   private declare invalidDataReasonState: string | null;
-  private declare incrementalAnimating: boolean;
+  private declare isIncrementalAnimating: boolean;
   private declare lazyFeatureState: Record<
     WarTextAreaLazyFeature,
     WarTextAreaLazyFeatureStatus
@@ -1834,24 +1834,24 @@ export class WarTextArea extends WarElement {
     this.focused = false;
     this.manualHeight = undefined;
     this.manualWidth = undefined;
-    this.validating = false;
+    this.isValidating = false;
     this.reported = false;
     this.transientNotice = '';
     this.asyncResult = undefined;
-    this.mentionOpen = false;
+    this.isMentionOpen = false;
     this.mentionActiveIndex = 0;
     this.emojiPickerOpen = false;
     this.emojiSearchQuery = '';
     this.recentEmojis = [];
-    this.snippetsMenuOpen = false;
+    this.isSnippetsMenuOpen = false;
     this.findOpen = false;
     this.findQuery = '';
     this.findReplaceText = '';
     this.findCaseSensitive = false;
     this.findWholeWord = false;
     this.findCurrentIndex = -1;
-    this.dragActive = false;
-    this.tabEscaped = false;
+    this.isDragActive = false;
+    this.isTabEscaped = false;
     this.dictationState = 'idle';
     this.speakingState = 'idle';
     this.speechStatusMessage = '';
@@ -1875,7 +1875,7 @@ export class WarTextArea extends WarElement {
     this.annotationReplyText = '';
     this.versionsOpen = false;
     this.selectedVersionId = null;
-    this.transformLoading = false;
+    this.isTransformLoading = false;
     this.transformPreview = undefined;
     this.transformError = '';
     this.canUndoTransform = false;
@@ -1884,9 +1884,9 @@ export class WarTextArea extends WarElement {
     this.recentValuesOpen = false;
     this.storedRecentValues = [];
     this.previewMode = 'write';
-    this.includeQuotedReply = true;
+    this.isIncludeQuotedReply = true;
     this.emailGuardError = '';
-    this.fieldsetDisabled = false;
+    this.isFieldsetDisabled = false;
     this.ariaDescribedby = null;
     this.hideLabel = false;
     this.announceLevel = 'brief';
@@ -1952,7 +1952,7 @@ export class WarTextArea extends WarElement {
     this.fixedLocale = '';
     this.diagnosticsPanel = false;
     this.featureLoader = undefined;
-    this.partsActivated = false;
+    this.isPartsActivated = false;
     this.containerTierState = 'full';
     this.boundaryErrorState = {
       hasError: false,
@@ -1964,7 +1964,7 @@ export class WarTextArea extends WarElement {
       retryCount: 0,
     };
     this.invalidDataReasonState = null;
-    this.incrementalAnimating = false;
+    this.isIncrementalAnimating = false;
     this.lazyFeatureState = {
       editing: { feature: 'editing', status: 'idle' },
       collaboration: { feature: 'collaboration', status: 'idle' },
@@ -1972,15 +1972,15 @@ export class WarTextArea extends WarElement {
       diagnostics: { feature: 'diagnostics', status: 'idle' },
     };
     this.diagnosticsTab = 'timings';
-    this.focusVisible = false;
-    this.tooltipOpen = false;
-    this.systemReducedMotion = false;
+    this.isFocusVisible = false;
+    this.isTooltipOpen = false;
+    this.isSystemReducedMotion = false;
     this.hovered = false;
     this.hasSelection = false;
     this.hasLabelSlot = false;
     this.hasTooltipSlot = false;
     this.hasEmptySlot = false;
-    this.systemDarkScheme = false;
+    this.isSystemDarkScheme = false;
     this.scopedThemeState = undefined;
     this.scopedDensityState = undefined;
     this.autoGrowHeightPx = undefined;
@@ -2392,7 +2392,7 @@ export class WarTextArea extends WarElement {
   /** Pauses incremental updates and animations until `resume()` is called. */
   pause(): void {
     this.paused = true;
-    this.incrementalAnimating = false;
+    this.isIncrementalAnimating = false;
     if (this.incrementalAnimTimer !== undefined) {
       clearTimeout(this.incrementalAnimTimer);
       this.incrementalAnimTimer = undefined;
@@ -2664,13 +2664,13 @@ export class WarTextArea extends WarElement {
   }
 
   private triggerIncrementalAnimation(): void {
-    this.incrementalAnimating = true;
+    this.isIncrementalAnimating = true;
     if (this.incrementalAnimTimer !== undefined) {
       clearTimeout(this.incrementalAnimTimer);
     }
     this.incrementalAnimTimer = setTimeout(() => {
       this.incrementalAnimTimer = undefined;
-      this.incrementalAnimating = false;
+      this.isIncrementalAnimating = false;
     }, 180);
   }
 
@@ -2753,12 +2753,12 @@ export class WarTextArea extends WarElement {
   private attachLazyPartsObserver(): void {
     this.unobserveSharedIntersection?.();
     this.unobserveSharedIntersection = undefined;
-    if (!this.isConnected || !this.lazyParts || this.partsActivated) return;
+    if (!this.isConnected || !this.lazyParts || this.isPartsActivated) return;
     this.unobserveSharedIntersection = observeSharedIntersection(
       this,
       (visible) => {
-        if (visible && !this.partsActivated) {
-          this.partsActivated = true;
+        if (visible && !this.isPartsActivated) {
+          this.isPartsActivated = true;
           this.unobserveSharedIntersection?.();
           this.unobserveSharedIntersection = undefined;
         }
@@ -2941,7 +2941,7 @@ export class WarTextArea extends WarElement {
     const explicit = normalizeTheme(this.theme);
     if (explicit !== 'auto') return explicit;
     if (this.scopedThemeState) return this.scopedThemeState;
-    return this.systemDarkScheme ? 'dark' : 'light';
+    return this.isSystemDarkScheme ? 'dark' : 'light';
   }
 
   /** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. */
@@ -3044,7 +3044,7 @@ export class WarTextArea extends WarElement {
   }
 
   private get isEffectivelyDisabled(): boolean {
-    return this.disabled || this.fieldsetDisabled;
+    return this.disabled || this.isFieldsetDisabled;
   }
 
   /** Whether an undo step is currently available. */
@@ -3185,7 +3185,7 @@ export class WarTextArea extends WarElement {
     const mode = normalizeMotionMode(this.motion);
     if (mode === 'reduce') return true;
     if (mode === 'full') return false;
-    return this.systemReducedMotion || this.checkSystemReducedMotion();
+    return this.isSystemReducedMotion || this.checkSystemReducedMotion();
   }
 
   /** Item-level semantic state for the host and active line. */
@@ -3267,7 +3267,7 @@ export class WarTextArea extends WarElement {
     if (!this.hasTooltipContent() || this.isEffectivelyDisabled) return;
     this.clearTooltipTimers();
     this.isTooltipDismissed = false;
-    this.tooltipOpen = true;
+    this.isTooltipOpen = true;
     this.ownerDocument.dispatchEvent(
       new CustomEvent('war-text-area-tooltip-open', { detail: { source: this } }),
     );
@@ -3277,7 +3277,7 @@ export class WarTextArea extends WarElement {
   hideTooltip(markDismissed = true): void {
     this.clearTooltipTimers();
     if (markDismissed) this.isTooltipDismissed = true;
-    this.tooltipOpen = false;
+    this.isTooltipOpen = false;
   }
 
   protected override emit<T>(
@@ -3636,14 +3636,14 @@ export class WarTextArea extends WarElement {
       clearTimeout(this.tooltipShowTimer);
       this.tooltipShowTimer = undefined;
     }
-    if (!this.tooltipOpen || this.isTooltipHovered) return;
+    if (!this.isTooltipOpen || this.isTooltipHovered) return;
     if (this.tooltipHideTimer !== undefined) {
       clearTimeout(this.tooltipHideTimer);
     }
     this.tooltipHideTimer = setTimeout(() => {
       this.tooltipHideTimer = undefined;
       if (!this.isTooltipHovered && (!this.focused || !this.showOnFocus)) {
-        this.tooltipOpen = false;
+        this.isTooltipOpen = false;
       }
     }, 100);
   }
@@ -3682,19 +3682,19 @@ export class WarTextArea extends WarElement {
 
   private handleGlobalTooltipOpen = (event: Event): void => {
     const custom = event as CustomEvent<{ source?: unknown }>;
-    if (custom.detail?.source !== this && this.tooltipOpen) {
+    if (custom.detail?.source !== this && this.isTooltipOpen) {
       this.hideTooltip(false);
     }
   };
 
   private handleMotionMediaChange = (event: MediaQueryListEvent): void => {
-    this.systemReducedMotion = event.matches;
+    this.isSystemReducedMotion = event.matches;
   };
 
   private handleColorSchemeMediaChange = (
     event: MediaQueryListEvent,
   ): void => {
-    this.systemDarkScheme = event.matches;
+    this.isSystemDarkScheme = event.matches;
     this.syncDynamicStyles();
   };
 
@@ -3804,7 +3804,7 @@ export class WarTextArea extends WarElement {
 
   private handleHostKeyDownCapture = (): void => {
     this.isLastInputMethodKeyboard = true;
-    if (this.focused) this.focusVisible = true;
+    if (this.focused) this.isFocusVisible = true;
   };
 
   private handleHostPointerDownCapture = (): void => {
@@ -3913,13 +3913,13 @@ export class WarTextArea extends WarElement {
     const win = this.ownerDocument.defaultView;
     if (typeof win?.matchMedia === 'function') {
       this.motionMediaQuery = win.matchMedia('(prefers-reduced-motion: reduce)');
-      this.systemReducedMotion = this.motionMediaQuery.matches;
+      this.isSystemReducedMotion = this.motionMediaQuery.matches;
       this.motionMediaQuery.addEventListener?.(
         'change',
         this.handleMotionMediaChange,
       );
       this.colorSchemeMediaQuery = win.matchMedia('(prefers-color-scheme: dark)');
-      this.systemDarkScheme = this.colorSchemeMediaQuery.matches;
+      this.isSystemDarkScheme = this.colorSchemeMediaQuery.matches;
       this.colorSchemeMediaQuery.addEventListener?.(
         'change',
         this.handleColorSchemeMediaChange,
@@ -4083,10 +4083,10 @@ export class WarTextArea extends WarElement {
     if (changed.has('pointerDisabled') && this.pointerDisabled) {
       this.activePointerDrag = undefined;
       this.isTooltipHovered = false;
-      if (!this.focused) this.tooltipOpen = false;
+      if (!this.focused) this.isTooltipOpen = false;
     }
     if (changed.has('tooltip') && !this.hasTooltipContent()) {
-      this.tooltipOpen = false;
+      this.isTooltipOpen = false;
     }
     const activeShadowEl = this.getShadowActiveElement();
     this.lastFocusedPopupId = activeShadowEl
@@ -4248,7 +4248,7 @@ export class WarTextArea extends WarElement {
       this.trimHistoryToLimit();
     }
     if (changed.has('mentions') || changed.has('triggers')) {
-      if (this.mentionOpen && this.activeMention) {
+      if (this.isMentionOpen && this.activeMention) {
         this.refreshActiveMentionItems();
       }
       if (this.hasUpdated) {
@@ -4395,12 +4395,12 @@ export class WarTextArea extends WarElement {
 
     if (
       (changed.has('disabled') ||
-        changed.has('fieldsetDisabled' as keyof WarTextArea)) &&
+        changed.has('isFieldsetDisabled' as keyof WarTextArea)) &&
       this.isEffectivelyDisabled
     ) {
       this.focused = false;
-      this.focusVisible = false;
-      this.tooltipOpen = false;
+      this.isFocusVisible = false;
+      this.isTooltipOpen = false;
     }
 
     if (
@@ -4468,7 +4468,7 @@ export class WarTextArea extends WarElement {
     const emojiTpl = this.renderEmojiPicker();
     const snippetsTpl = this.renderSnippetsMenu();
     const tooltipTpl =
-      this.tooltipOpen && this.hasTooltipContent()
+      this.isTooltipOpen && this.hasTooltipContent()
         ? html`<div
             part="tooltip"
             id=${this.tooltipId}
@@ -4584,7 +4584,7 @@ export class WarTextArea extends WarElement {
 
   /** Native form disabled callback (e.g. `<fieldset disabled>`). */
   formDisabledCallback(disabled: boolean): void {
-    this.fieldsetDisabled = disabled;
+    this.isFieldsetDisabled = disabled;
     this.syncFormValue();
   }
 
@@ -4670,7 +4670,7 @@ export class WarTextArea extends WarElement {
     this.mentionTokens = [];
     this.activeMention = undefined;
     this.mentionResults = [];
-    this.mentionOpen = false;
+    this.isMentionOpen = false;
     this.activePlaceholders = [];
     this.activePlaceholderIndex = -1;
     this.pendingTypographyRevert = undefined;
@@ -4883,7 +4883,7 @@ export class WarTextArea extends WarElement {
   openFind(focusInput = true): void {
     this.findOpen = true;
     this.emojiPickerOpen = false;
-    this.snippetsMenuOpen = false;
+    this.isSnippetsMenuOpen = false;
     if (this.findQuery) {
       this.refreshFindMatches(false);
     }
@@ -5934,7 +5934,7 @@ export class WarTextArea extends WarElement {
     if (!this.transform || this.disabled || this.readOnly) return false;
     const reqId = ++this.transformRequestId;
     const range = this.getActiveSelectionRange();
-    this.transformLoading = true;
+    this.isTransformLoading = true;
     this.transformError = '';
     this.transformPreview = undefined;
 
@@ -5950,7 +5950,7 @@ export class WarTextArea extends WarElement {
       if (reqId !== this.transformRequestId) return false;
       const normalized =
         typeof result === 'string' ? { text: result } : result;
-      this.transformLoading = false;
+      this.isTransformLoading = false;
       this.transformPreview = {
         action: options?.action,
         originalText: this.value,
@@ -5971,7 +5971,7 @@ export class WarTextArea extends WarElement {
         err instanceof Error && err.message
           ? err.message
           : this.t('textAreaTransformError');
-      this.transformLoading = false;
+      this.isTransformLoading = false;
       this.transformError = msg;
       this.announce(msg);
       this.emit<WarTextAreaTransformDetail>('text-area-transform', {
@@ -6011,7 +6011,7 @@ export class WarTextArea extends WarElement {
   /** Discards the active transform preview without altering text. */
   discardTransformPreview(): void {
     this.transformRequestId += 1;
-    this.transformLoading = false;
+    this.isTransformLoading = false;
     this.transformPreview = undefined;
     this.transformError = '';
   }
@@ -6246,7 +6246,7 @@ export class WarTextArea extends WarElement {
     const textarea = this.textareaElement;
     if (!textarea || this.disabled) return;
     const wasAlreadyFocused = this.shadowRoot?.activeElement === textarea;
-    this.focusVisible = true;
+    this.isFocusVisible = true;
     textarea.focus(options);
     if (announce && !wasAlreadyFocused) {
       this.announce(
@@ -6382,14 +6382,14 @@ export class WarTextArea extends WarElement {
     if (this.hovered && !this.isEffectivelyDisabled) active.push('hovered');
     if (this.hasSelection && this.value.length > 0) active.push('selected');
     if (this.focused) active.push('focused');
-    if (this.focusVisible && this.focused) active.push('focus-visible');
+    if (this.isFocusVisible && this.focused) active.push('focus-visible');
     if (this.isEffectivelyDisabled) active.push('disabled');
     if (this.readOnly) active.push('readonly');
     if (this.loading) {
       active.push('loading');
     } else if (
-      this.validating ||
-      this.transformLoading ||
+      this.isValidating ||
+      this.isTransformLoading ||
       this.effectiveSaveState() === 'saving'
     ) {
       active.push('loading');
@@ -6411,7 +6411,7 @@ export class WarTextArea extends WarElement {
     if (this.pristine) active.push('pristine');
     if (this.touched) active.push('touched');
     if (this.fullscreenOpen) active.push('fullscreen');
-    if (this.dragActive) active.push('drag-over');
+    if (this.isDragActive) active.push('drag-over');
     return active;
   }
 
@@ -6750,7 +6750,7 @@ export class WarTextArea extends WarElement {
       snapshot.warnings,
       this.dirty,
       this.touched,
-      this.validating,
+      this.isValidating,
     ]);
     if (key === this.lastValidateKey) return;
     this.lastValidateKey = key;
@@ -6761,7 +6761,7 @@ export class WarTextArea extends WarElement {
       dirty: this.dirty,
       touched: this.touched,
       pristine: this.pristine,
-      validating: this.validating,
+      validating: this.isValidating,
     });
   }
 
@@ -6842,7 +6842,7 @@ export class WarTextArea extends WarElement {
 
       const controller = new AbortController();
       this.asyncController = controller;
-      this.validating = true;
+      this.isValidating = true;
       this.announce(this.t('textAreaValidating'));
 
       void Promise.resolve(activeValidator(targetValue, controller.signal))
@@ -6868,7 +6868,7 @@ export class WarTextArea extends WarElement {
           } else {
             this.asyncResult = outcome;
           }
-          this.validating = false;
+          this.isValidating = false;
         })
         .catch((err: unknown) => {
           if (
@@ -6883,7 +6883,7 @@ export class WarTextArea extends WarElement {
             valid: false,
             message: this.t('textAreaValidationFailed'),
           };
-          this.validating = false;
+          this.isValidating = false;
         });
     }, delay);
   }
@@ -6898,7 +6898,7 @@ export class WarTextArea extends WarElement {
       this.asyncController.abort();
       this.asyncController = undefined;
     }
-    this.validating = false;
+    this.isValidating = false;
     this.asyncResult = undefined;
   }
 
@@ -7566,7 +7566,7 @@ export class WarTextArea extends WarElement {
     if (activeTriggers.length === 0) {
       this.activeMention = undefined;
       this.mentionResults = [];
-      this.mentionOpen = false;
+      this.isMentionOpen = false;
       return;
     }
 
@@ -7574,7 +7574,7 @@ export class WarTextArea extends WarElement {
     if (!match) {
       this.activeMention = undefined;
       this.mentionResults = [];
-      this.mentionOpen = false;
+      this.isMentionOpen = false;
       this.lastMentionQueryKey = '';
       return;
     }
@@ -7595,7 +7595,7 @@ export class WarTextArea extends WarElement {
     const match = this.activeMention;
     if (!match) {
       this.mentionResults = [];
-      this.mentionOpen = false;
+      this.isMentionOpen = false;
       return;
     }
     const pool = match.triggerConfig.items ?? this.mentions;
@@ -7604,10 +7604,10 @@ export class WarTextArea extends WarElement {
       match.query,
       match.triggerConfig.trigger,
     );
-    const wasOpen = this.mentionOpen;
+    const wasOpen = this.isMentionOpen;
     const prevCount = this.mentionResults.length;
     this.mentionResults = filtered;
-    this.mentionOpen = filtered.length > 0;
+    this.isMentionOpen = filtered.length > 0;
     this.mentionActiveIndex =
       filtered.length > 0
         ? Math.max(0, Math.min(this.mentionActiveIndex, filtered.length - 1))
@@ -7646,7 +7646,7 @@ export class WarTextArea extends WarElement {
 
     this.activeMention = undefined;
     this.mentionResults = [];
-    this.mentionOpen = false;
+    this.isMentionOpen = false;
     this.lastMentionQueryKey = '';
     this.mentionTokens = [...this.mentionTokens, token];
 
@@ -7726,7 +7726,7 @@ export class WarTextArea extends WarElement {
       expanded.text +
       this.value.slice(replaceEnd);
 
-    this.snippetsMenuOpen = false;
+    this.isSnippetsMenuOpen = false;
     this.activePlaceholders = expanded.placeholders;
     this.activePlaceholderIndex = expanded.placeholders.length > 0 ? 0 : -1;
 
@@ -8002,12 +8002,12 @@ export class WarTextArea extends WarElement {
       (event.key === 'F1' || (event.altKey && event.key.toLowerCase() === 'h'))
     ) {
       event.preventDefault();
-      if (this.tooltipOpen) this.hideTooltip(true);
+      if (this.isTooltipOpen) this.hideTooltip(true);
       else this.showTooltip();
       emitKey('tooltip', true);
       return;
     }
-    if (event.key === 'Escape' && this.tooltipOpen) {
+    if (event.key === 'Escape' && this.isTooltipOpen) {
       event.preventDefault();
       this.hideTooltip(true);
       emitKey('dismiss', true);
@@ -8044,7 +8044,7 @@ export class WarTextArea extends WarElement {
     }
 
     // 3. Mentions listbox keyboard navigation
-    if (this.mentionOpen && this.mentionResults.length > 0) {
+    if (this.isMentionOpen && this.mentionResults.length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         this.mentionActiveIndex =
@@ -8066,7 +8066,7 @@ export class WarTextArea extends WarElement {
       }
       if (event.key === 'Escape') {
         event.preventDefault();
-        this.mentionOpen = false;
+        this.isMentionOpen = false;
         this.mentionResults = [];
         this.activeMention = undefined;
         return;
@@ -8192,13 +8192,13 @@ export class WarTextArea extends WarElement {
 
     // 6. Tab behavior (`focus` vs `indent`) with Escape to leave
     if (normalizeTabBehavior(box.tabBehavior) === 'indent') {
-      if (event.key === 'Escape' && !this.tabEscaped) {
+      if (event.key === 'Escape' && !this.isTabEscaped) {
         event.preventDefault();
-        this.tabEscaped = true;
+        this.isTabEscaped = true;
         this.announce(this.t('textAreaTabEscapedHint'));
         return;
       }
-      if (event.key === 'Tab' && !this.tabEscaped) {
+      if (event.key === 'Tab' && !this.isTabEscaped) {
         event.preventDefault();
         const indented = indentSelectedLines(
           this.value,
@@ -8392,27 +8392,27 @@ export class WarTextArea extends WarElement {
   private handleDragEnter = (event: DragEvent): void => {
     if (!this.isDropEnabled()) return;
     event.preventDefault();
-    this.dragActive = true;
+    this.isDragActive = true;
   };
 
   private handleDragOver = (event: DragEvent): void => {
     if (!this.isDropEnabled()) return;
     event.preventDefault();
-    if (!this.dragActive) this.dragActive = true;
+    if (!this.isDragActive) this.isDragActive = true;
   };
 
   private handleDragLeave = (event: DragEvent): void => {
-    if (!this.dragActive) return;
+    if (!this.isDragActive) return;
     const current = event.currentTarget as HTMLElement | null;
     const related = event.relatedTarget as Node | null;
     if (current && related && current.contains(related)) return;
-    this.dragActive = false;
+    this.isDragActive = false;
   };
 
   private handleDrop = (event: DragEvent): void => {
     if (!this.isDropEnabled()) return;
     event.preventDefault();
-    this.dragActive = false;
+    this.isDragActive = false;
 
     const dt = event.dataTransfer;
     if (!dt) return;
@@ -8534,13 +8534,13 @@ export class WarTextArea extends WarElement {
         this.previouslyFocusedElement = active;
       }
     }
-    if (this.lazyParts && !this.partsActivated) {
-      this.partsActivated = true;
+    if (this.lazyParts && !this.isPartsActivated) {
+      this.isPartsActivated = true;
     }
     this.focused = true;
     this.syncHostFlags();
     if (this.isLastInputMethodKeyboard) {
-      this.focusVisible = true;
+      this.isFocusVisible = true;
     }
     if (this.showOnFocus && this.hasTooltipContent() && !this.isTooltipDismissed) {
       this.showTooltip();
@@ -8555,15 +8555,15 @@ export class WarTextArea extends WarElement {
 
   private handleBlur = (event: FocusEvent): void => {
     this.focused = false;
-    this.focusVisible = false;
+    this.isFocusVisible = false;
     this.touched = true;
-    this.tabEscaped = false;
+    this.isTabEscaped = false;
     this.isTooltipDismissed = false;
     if (!this.isTooltipHovered) {
       this.hideTooltip(false);
     }
     this.pendingTypographyRevert = undefined;
-    this.mentionOpen = false;
+    this.isMentionOpen = false;
     this.saveRecentValue(this.value);
     this.syncHostFlags();
     this.emit<WarTextAreaFocusDetail>('text-area-blur', {
@@ -8975,8 +8975,8 @@ export class WarTextArea extends WarElement {
       if (
         this.findOpen ||
         this.emojiPickerOpen ||
-        this.snippetsMenuOpen ||
-        this.mentionOpen
+        this.isSnippetsMenuOpen ||
+        this.isMentionOpen
       ) {
         return;
       }
@@ -9745,7 +9745,7 @@ export class WarTextArea extends WarElement {
                   @click=${() => {
                     void this.ensureFeatureAndRun('editing', () => {
                       this.emojiPickerOpen = !this.emojiPickerOpen;
-                      this.snippetsMenuOpen = false;
+                      this.isSnippetsMenuOpen = false;
                     });
                   }}
                 >
@@ -9758,13 +9758,13 @@ export class WarTextArea extends WarElement {
                   part="snippets-button"
                   class="tool-btn"
                   aria-label=${this.t('textAreaSnippetsButton')}
-                  aria-expanded=${this.snippetsMenuOpen ? 'true' : 'false'}
+                  aria-expanded=${this.isSnippetsMenuOpen ? 'true' : 'false'}
                   aria-haspopup="menu"
                   ?disabled=${roOrDis}
                   @mousedown=${(e: MouseEvent) => e.preventDefault()}
                   @click=${() => {
                     void this.ensureFeatureAndRun('editing', () => {
-                      this.snippetsMenuOpen = !this.snippetsMenuOpen;
+                      this.isSnippetsMenuOpen = !this.isSnippetsMenuOpen;
                       this.emojiPickerOpen = false;
                     });
                   }}
@@ -9897,7 +9897,7 @@ export class WarTextArea extends WarElement {
                       type="button"
                       part="transform-button"
                       class="tool-btn"
-                      ?disabled=${roOrDis || this.transformLoading}
+                      ?disabled=${roOrDis || this.isTransformLoading}
                       @click=${() =>
                         void this.runTransform({
                           action: act.id,
@@ -9911,7 +9911,7 @@ export class WarTextArea extends WarElement {
                     type="button"
                     part="transform-button"
                     class="tool-btn"
-                    ?disabled=${roOrDis || this.transformLoading}
+                    ?disabled=${roOrDis || this.isTransformLoading}
                     @click=${() => void this.runTransform()}
                   >
                     ${this.t('textAreaTransformButton')}
@@ -10016,7 +10016,7 @@ export class WarTextArea extends WarElement {
 
   private renderGutter(showLineNumbers: boolean) {
     if (!showLineNumbers) return nothing;
-    if (this.lazyParts && !this.partsActivated) return nothing;
+    if (this.lazyParts && !this.isPartsActivated) return nothing;
     const allLines: WarTextAreaGutterLine[] = computeGutterLines(
       this.value,
       this.gutterMarkers,
@@ -10410,7 +10410,7 @@ export class WarTextArea extends WarElement {
 
   private renderTransformPreview() {
     if (
-      !this.transformLoading &&
+      !this.isTransformLoading &&
       !this.transformPreview &&
       !this.transformError
     ) {
@@ -10422,7 +10422,7 @@ export class WarTextArea extends WarElement {
       role="region"
       aria-label=${this.t('textAreaTransformPreviewTitle')}
     >
-      ${this.transformLoading
+      ${this.isTransformLoading
         ? html`<span class="message message-busy">
             <span class="busy-spinner" aria-hidden="true"></span>
             <span>${this.t('textAreaTransformLoading')}</span>
@@ -10507,7 +10507,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderMentionList() {
-    if (!this.mentionOpen || this.mentionResults.length === 0) return nothing;
+    if (!this.isMentionOpen || this.mentionResults.length === 0) return nothing;
     return html`<div class="popover-panel">
       <ul
         part="mention-list"
@@ -10543,7 +10543,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderSnippetsMenu() {
-    if (!this.snippetsMenuOpen || this.snippets.length === 0) return nothing;
+    if (!this.isSnippetsMenuOpen || this.snippets.length === 0) return nothing;
     return html`<div
       part="snippets-menu"
       class="popover-panel"
@@ -10552,7 +10552,7 @@ export class WarTextArea extends WarElement {
       @keydown=${(e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           e.preventDefault();
-          this.snippetsMenuOpen = false;
+          this.isSnippetsMenuOpen = false;
           this.focusTextarea(undefined, false);
         }
       }}
@@ -10634,7 +10634,7 @@ export class WarTextArea extends WarElement {
   /** Returns the composed email body including quoted reply text when active. */
   getEmailBody(): string {
     const quoted =
-      this.includeQuotedReply && this.quotedText.trim()
+      this.isIncludeQuotedReply && this.quotedText.trim()
         ? formatQuotedEmailReply(this.quotedText)
         : '';
     if (!quoted) return this.value;
@@ -10842,7 +10842,7 @@ export class WarTextArea extends WarElement {
       disabled: this.isEffectivelyDisabled,
       readOnly: this.readOnly,
       valid: validation.valid,
-      validating: this.validating,
+      validating: this.isValidating,
       dirty: this.dirty,
       pristine: this.pristine,
       touched: this.touched,
@@ -11190,16 +11190,16 @@ export class WarTextArea extends WarElement {
           ? html`<button
               type="button"
               class="tool-btn"
-              aria-expanded=${this.includeQuotedReply ? 'true' : 'false'}
+              aria-expanded=${this.isIncludeQuotedReply ? 'true' : 'false'}
               @click=${() => {
-                this.includeQuotedReply = !this.includeQuotedReply;
+                this.isIncludeQuotedReply = !this.isIncludeQuotedReply;
               }}
             >
               ${this.t('textAreaEmailQuotedToggle')}
             </button>`
           : nothing}
       </div>
-      ${hasQuoted && this.includeQuotedReply
+      ${hasQuoted && this.isIncludeQuotedReply
         ? html`<div part="email-quoted" class="email-quoted">
             <pre>${formatQuotedEmailReply(this.quotedText)}</pre>
           </div>`
@@ -11637,7 +11637,7 @@ export class WarTextArea extends WarElement {
       ? placeholderHintText
       : tabIndentActive
         ? this.t(
-            this.tabEscaped ? 'textAreaTabEscapedHint' : 'textAreaTabIndentHint',
+            this.isTabEscaped ? 'textAreaTabEscapedHint' : 'textAreaTabIndentHint',
           )
         : '';
 
@@ -11669,7 +11669,7 @@ export class WarTextArea extends WarElement {
       Boolean(hintText) ||
       Boolean(tabHintText) ||
       Boolean(chatHintText) ||
-      this.validating;
+      this.isValidating;
 
     const containerStateClass = hasVisibleError
       ? 'state-error'
@@ -11819,7 +11819,7 @@ export class WarTextArea extends WarElement {
       Boolean(this.emptyMessage.trim());
     const dataSummary = this.getLargeDataSummary();
     const auxiliaryPartsReady =
-      !this.lazyParts || this.partsActivated || this.focused;
+      !this.lazyParts || this.isPartsActivated || this.focused;
     const includeSummaryDesc =
       hasLimitsSummary || Boolean(this.ariaDescribedby);
     const motionMode = normalizeMotionMode(this.motion);
@@ -11876,7 +11876,7 @@ export class WarTextArea extends WarElement {
       this.pattern === 'review' ? this.reviewHintId : '',
       this.pattern === 'note' || this.deriveTitle ? this.notePreviewId : '',
       box.isBio ? this.bioPreviewId : '',
-      this.validating ? this.busyId : '',
+      this.isValidating ? this.busyId : '',
       hasCounter ? this.counterId : '',
       includeSummaryDesc ? this.a11ySummaryId : '',
       extDescribedbyText
@@ -11916,7 +11916,7 @@ export class WarTextArea extends WarElement {
       normalizeMentionTriggers(this.triggers, this.mentions.length > 0)
         .length > 0;
     const activeDescendantId =
-      this.mentionOpen && this.mentionResults.length > 0
+      this.isMentionOpen && this.mentionResults.length > 0
         ? `${this.mentionListId}-opt-${this.mentionActiveIndex}`
         : undefined;
 
@@ -11984,11 +11984,11 @@ export class WarTextArea extends WarElement {
             `writing-${activeWritingMode}`,
             isFloated ? 'floated' : '',
             this.focused ? 'focused' : '',
-            this.focusVisible && this.focused ? 'focus-visible' : '',
+            this.isFocusVisible && this.focused ? 'focus-visible' : '',
             this.disabled ? 'disabled' : '',
             this.readOnly ? 'readonly' : '',
-            this.dragActive ? 'drag-over' : '',
-            this.incrementalAnimating ? 'is-updating' : '',
+            this.isDragActive ? 'drag-over' : '',
+            this.isIncrementalAnimating ? 'is-updating' : '',
             containerStateClass,
           ]
             .filter(Boolean)
@@ -12146,7 +12146,7 @@ export class WarTextArea extends WarElement {
                 role=${hasMentionFeature ? 'combobox' : nothing}
                 aria-autocomplete=${hasMentionFeature ? 'list' : nothing}
                 aria-expanded=${hasMentionFeature
-                  ? this.mentionOpen
+                  ? this.isMentionOpen
                     ? 'true'
                     : 'false'
                   : nothing}
@@ -12159,7 +12159,7 @@ export class WarTextArea extends WarElement {
                 aria-labelledby=${computedAriaLabelledby}
                 aria-describedby=${describedByIds || nothing}
                 aria-invalid=${hasVisibleError || this.invalid || Boolean(this.invalidDataReasonState) ? 'true' : nothing}
-                aria-busy=${this.validating || this.loading ? 'true' : nothing}
+                aria-busy=${this.isValidating || this.loading ? 'true' : nothing}
                 aria-readonly=${this.readOnly ? 'true' : nothing}
                 aria-multiline="true"
                 .value=${this.value}
@@ -12227,7 +12227,7 @@ export class WarTextArea extends WarElement {
           ? html`<div part="footer" class="footer">
               ${hasFooterMessages
                 ? html`<div part="messages" class="messages">
-                    ${this.validating
+                    ${this.isValidating
                       ? html`<p
                           part="busy"
                           id=${this.busyId}
@@ -12328,7 +12328,7 @@ export class WarTextArea extends WarElement {
               id=${this.tooltipId}
               role="tooltip"
               class="tooltip"
-              ?hidden=${!this.tooltipOpen}
+              ?hidden=${!this.isTooltipOpen}
               @pointerenter=${this.handleTooltipPointerEnter}
               @pointerleave=${this.handleTooltipPointerLeave}
             >
