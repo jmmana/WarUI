@@ -58,72 +58,69 @@ export function decimalPlaces(value: number): number {
 }
 
 
-/** Parses a number, date, time-of-day, or duration into the shared numeric model. */
-export function parseTypedValue(
-  input: number | string | Date | null | undefined,
-  type: WarSliderValueType,
-): number | null {
-  if (input === null || input === undefined) return null;
+/** Parses a numeric slider input. */
+function parseNumberInput(input: number | string | Date): number | null {
+  if (typeof input === 'number') return Number.isFinite(input) ? input : null;
+  if (typeof input === 'string') {
+    const trimmed = normalizeDigits(input)
+      .replace(/\u2212/g, '-')
+      .replace(/\u066B/g, '.')
+      .trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
 
-  if (type === 'number') {
-    if (typeof input === 'number') return Number.isFinite(input) ? input : null;
-    if (typeof input === 'string') {
-      const trimmed = normalizeDigits(input)
-        .replace(/\u2212/g, '-')
-        .replace(/\u066B/g, '.')
-        .trim();
-      if (!trimmed) return null;
+/** Parses a date slider input to milliseconds. */
+function parseDateInput(input: number | string | Date): number | null {
+  if (input instanceof Date) {
+    const ms = input.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof input === 'number') return Number.isFinite(input) ? input : null;
+  if (typeof input === 'string') {
+    const trimmed = normalizeDigits(input).trim();
+    if (!trimmed) return null;
+    if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
       const parsed = Number(trimmed);
       return Number.isFinite(parsed) ? parsed : null;
     }
-    return null;
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
   }
+  return null;
+}
 
-  if (type === 'date') {
-    if (input instanceof Date) {
-      const ms = input.getTime();
-      return Number.isFinite(ms) ? ms : null;
-    }
-    if (typeof input === 'number') return Number.isFinite(input) ? input : null;
-    if (typeof input === 'string') {
-      const trimmed = normalizeDigits(input).trim();
-      if (!trimmed) return null;
-      if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : null;
-      }
-      const parsed = Date.parse(trimmed);
-      return Number.isFinite(parsed) ? parsed : null;
-    }
-    return null;
+/** Parses a time-of-day slider input to seconds. */
+function parseTimeInput(input: number | string | Date): number | null {
+  if (typeof input === 'number') return Number.isFinite(input) ? input : null;
+  if (input instanceof Date) {
+    return (
+      input.getUTCHours() * 3600 +
+      input.getUTCMinutes() * 60 +
+      input.getUTCSeconds()
+    );
   }
-
-  if (type === 'time') {
-    if (typeof input === 'number') return Number.isFinite(input) ? input : null;
-    if (input instanceof Date) {
-      return (
-        input.getUTCHours() * 3600 +
-        input.getUTCMinutes() * 60 +
-        input.getUTCSeconds()
-      );
+  if (typeof input === 'string') {
+    const trimmed = normalizeDigits(input).trim();
+    if (!trimmed) return null;
+    const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
+    if (match) {
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      const s = match[3] ? Number(match[3]) : 0;
+      return h * 3600 + m * 60 + s;
     }
-    if (typeof input === 'string') {
-      const trimmed = normalizeDigits(input).trim();
-      if (!trimmed) return null;
-      const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
-      if (match) {
-        const h = Number(match[1]);
-        const m = Number(match[2]);
-        const s = match[3] ? Number(match[3]) : 0;
-        return h * 3600 + m * 60 + s;
-      }
-      const parsed = Number(trimmed);
-      return Number.isFinite(parsed) ? parsed : null;
-    }
-    return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
   }
+  return null;
+}
 
-  // duration (seconds)
+/** Parses a duration slider input to seconds. */
+function parseDurationInput(input: number | string | Date): number | null {
   if (typeof input === 'number') return Number.isFinite(input) ? input : null;
   if (typeof input === 'string') {
     const trimmed = normalizeDigits(input).trim();
@@ -143,6 +140,24 @@ export function parseTypedValue(
 }
 
 
+/** Parses a number, date, time-of-day, or duration into the shared numeric model. */
+export function parseTypedValue(
+  input: number | string | Date | null | undefined,
+  type: WarSliderValueType,
+): number | null {
+  if (input === null || input === undefined) return null;
+
+  if (type === 'number') return parseNumberInput(input);
+
+  if (type === 'date') return parseDateInput(input);
+
+  if (type === 'time') return parseTimeInput(input);
+
+  // duration (seconds)
+  return parseDurationInput(input);
+}
+
+
 /** Forgiving locale-aware number parser for linked inputs. */
 export function parseLocaleNumber(raw: string, locale: string): number | null {
   const trimmed = normalizeDigits(raw)
@@ -152,17 +167,7 @@ export function parseLocaleNumber(raw: string, locale: string): number | null {
     .trim();
   if (!trimmed) return null;
 
-  let group = ',';
-  let decimal = '.';
-  try {
-    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
-    for (const part of parts) {
-      if (part.type === 'group') group = part.value;
-      if (part.type === 'decimal') decimal = part.value;
-    }
-  } catch {
-    // Fallback to standard separators.
-  }
+  let { group, decimal } = resolveLocaleSeparators(locale);
 
   // Normalize unicode minus and strip whitespace / percent / currency characters.
   let cleaned = trimmed
@@ -197,4 +202,20 @@ export function parseLocaleNumber(raw: string, locale: string): number | null {
   if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Reads the group and decimal separators of a locale. */
+function resolveLocaleSeparators(locale: string) {
+  let group = ',';
+  let decimal = '.';
+  try {
+    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
+    for (const part of parts) {
+      if (part.type === 'group') group = part.value;
+      if (part.type === 'decimal') decimal = part.value;
+    }
+  } catch {
+    // Fallback to standard separators.
+  }
+  return { group, decimal };
 }
