@@ -11,6 +11,7 @@ import { compareBaseline, findDuplicates, shrink } from './component-checks/dupl
 import { findUndeclared } from './component-checks/lazy-declared.mjs';
 import { checkNaming } from './component-checks/naming.mjs';
 import { findOrphans } from './component-checks/orphans.mjs';
+import { reportViolations, runFileSizeCheck } from '../tools/file-size/run.mjs';
 
 const baselinePath = fileURLToPath(new URL('./component-checks/duplicates-baseline.json', import.meta.url));
 const empty = { orphans: [], undeclared: [], duplicates: {} };
@@ -63,6 +64,8 @@ if (bad.length) fail('feature prop defaults must be inline literals', bad.map((d
 
 const naming = checkNaming();
 if (naming.length) fail('naming standard (CONTRIBUTING.md, unbreakable rule 4) in new or changed code', naming, 'rename to an approved verb + object, one function per file under functions/<area>/<kebab-name>.ts, full-word variables, one-line JSDoc');
+
+if (reportViolations(runFileSizeCheck(process.cwd()).violations)) failed++;
 
 const { added, stale } = compareBaseline(current, base.duplicates);
 if (added.length)
