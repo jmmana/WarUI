@@ -8,29 +8,17 @@ import { formatRawValue } from './slider-format.js';
 
 /** Computes histogram, preview, end labels, readout, and aria-describedby context for render. */
 export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderContext) {
-  const { previewEffect, previewEffectCss } = computePreviewEffect(host, core);
-
-  // Histogram & preview data (sanitized, sampled, and windowed for large sets).
   const histogram = computeHistogramContext(host, core);
-  const { hist, hasHistogram, dataSummaryText } = histogram;
   const preview = computePreviewContext(host, core, histogram);
-  const { previewItems, previewText, hasPreview, resolvedPreviewSummary } = preview;
-
-  // End labels (SLID-A03-F11).
   const labels = computeLabelsContext(host, core);
-  const { showEndLabels, resolvedMinLabel, resolvedMaxLabel, startEndText, endEndText, showTimeZone, resolvedTz, readoutPos, readoutNode } = labels;
-
-  // Collect aria-describedby targets.
   const status = computeStatusState(host, core);
-  const { isBusyState, isInvalidState, shownErrors, activeWarnings, effectiveErrorText } = status;
-  const describedBy = computeDescribedBy(host, core, status, histogram, labels, preview);
   return {
-    previewEffect, previewEffectCss, hist, hasHistogram, dataSummaryText,
-    previewItems, previewText, hasPreview, resolvedPreviewSummary,
-    showEndLabels, resolvedMinLabel, resolvedMaxLabel, startEndText,
-    endEndText, showTimeZone, resolvedTz, readoutPos, readoutNode,
-    isBusyState, isInvalidState, shownErrors, activeWarnings,
-    effectiveErrorText, describedBy,
+    ...computePreviewEffect(host, core),
+    ...histogram,
+    ...preview,
+    ...labels,
+    ...status,
+    describedBy: computeDescribedBy(host, core, status, histogram, labels, preview),
   };
 }
 
