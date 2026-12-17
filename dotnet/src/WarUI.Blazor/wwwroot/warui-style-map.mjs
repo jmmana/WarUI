@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit-html.mjs";
 import { n as t, r as n, t as r } from "./warui-directive.mjs";
-// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/style-map.js
+// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/style-map.js
 var i = "important", a = " !" + i, o = r(class extends t {
 	constructor(e) {
 		if (super(e), e.type !== n.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
