@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarListBox } from './war-list-box.js';
 import type { PropertyValues, TemplateResult } from 'lit';
 import type { MessageValues } from '@warlockcode/warui-core';
@@ -111,6 +112,6 @@ export interface ListBoxInternals {
 export type ListBoxHost = Pick<WarListBox, keyof WarListBox> & ListBoxInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getListBoxHost(element: WarListBox): ListBoxHost {
+export function getListBoxHost(element: WarElement): ListBoxHost {
   return element as unknown as ListBoxHost;
 }

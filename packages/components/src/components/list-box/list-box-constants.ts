@@ -13,3 +13,6 @@ export const listConverter = {
           .filter(Boolean)
       : [],
 };
+
+/** Module state shared by the list box behavior classes. */
+export const shared: { sizeObserver: ResizeObserver | undefined; clipboard: string; dragSource: object | null } = { sizeObserver: undefined, clipboard: '', dragSource: null };
