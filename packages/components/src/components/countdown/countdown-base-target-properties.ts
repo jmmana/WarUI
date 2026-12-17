@@ -1,6 +1,8 @@
-import { DEFAULT_INTERVAL } from './countdown-constants.js';
 import type { PropertyDeclarations } from 'lit';
 import { CountdownBaseFormatProperties } from './countdown-base-format-properties.js';
+
+/** Same value as `DEFAULT_INTERVAL` of countdown-constants; kept literal here so the manifest default is the same as before the split. */
+const DEFAULT_INTERVAL = 1000;
 
 /** Target, duration, time zone and clock properties of the countdown.
  *
