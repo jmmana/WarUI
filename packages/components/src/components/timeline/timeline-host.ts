@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarTimeline } from './war-timeline.js';
 import { nothing, type PropertyValues } from 'lit';
 import type { WarTimelineAction, WarTimelineEvent, WarTimelineIssue, WarTimelineItem } from './timeline-core.js';
@@ -90,6 +91,6 @@ export interface TimelineInternals {
 export type TimelineHost = Pick<WarTimeline, keyof WarTimeline> & TimelineInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getTimelineHost(element: WarTimeline): TimelineHost {
+export function getTimelineHost(element: WarElement): TimelineHost {
   return element as unknown as TimelineHost;
 }
