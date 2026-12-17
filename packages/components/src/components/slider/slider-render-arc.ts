@@ -1,9 +1,5 @@
 import { html, nothing, render } from 'lit';
-import {
-  describeArcPath,
-  polarToCartesian,
-  resolveArcAngles,
-} from './slider-model.js';
+import { describeArcPath, polarToCartesian, resolveArcAngles } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
@@ -11,61 +7,48 @@ import type { DataAndAriaContext } from './slider-render-data.js';
 import { handleThumbFocus, handleThumbBlur } from './slider-popover.js';
 import { handleThumbKeyUp } from './slider-keyboard-release.js';
 import { handleThumbKeyDown } from './slider-keyboard.js';
-import {
-  handleTrackPointerMove,
-  handleTrackPointerUp,
-  handleTrackLostPointerCapture,
-  handleCancelDrag,
-} from './slider-drag.js';
+import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture, handleCancelDrag } from './slider-drag.js';
 import { handleTrackPointerDown } from './slider-pointer.js';
 import { getTestId } from './slider-reliability-ops.js';
 import { handleCancelHold } from './slider-hold.js';
 
 /** Renders the circular/arc SVG slider mode when shape is arc or circle. */
-export function renderArcSection(
-  host: SliderHost,
-  core: CoreRenderContext,
-  data: DataAndAriaContext,
-) {
+export function renderArcSection(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
   const {
-    min,
-    max,
-    pct,
-    reversed,
-    formatted,
-    spoken,
-    accessibleName,
-    keyShortcuts,
-    thumbPosinset,
-    thumbSetsize,
-    fillMode,
-    size,
-    thumbShape,
-    shape,
-    isArc,
-    thumbInner,
-    thumbHasContent,
-    thumbLabelledBy,
+    min, max, pct, reversed, formatted, spoken, accessibleName, keyShortcuts,
+    thumbPosinset, thumbSetsize, fillMode, size, thumbShape, shape, isArc,
+    thumbInner, thumbHasContent, thumbLabelledBy,
   } = core;
   const { isBusyState, isInvalidState, describedBy } = data;
   let arcNode: unknown = nothing;
   let arcSizePx = 160;
   let arcThumbStyleMap: Record<string, string> = {};
   if (isArc) {
-    let railPath;
-    let strokeW;
-    let fillPath;
-    ({ railPath, strokeW, fillPath, arcSizePx, arcThumbStyleMap } =
-      renderArcSectionPart1(
-        shape,
-        host,
-        pct,
-        reversed,
-        fillMode,
-        arcSizePx,
-        size,
-        arcThumbStyleMap,
-      ));
+    const angles = resolveArcAngles(shape, host.startAngle, host.endAngle);
+    const ratio = pct / 100;
+    const visualRatio = reversed ? 1 - ratio : ratio;
+    const cx = 50;
+    const cy = 50;
+    const radius = 40;
+    const railPath = describeArcPath(
+      cx,
+      cy,
+      radius,
+      angles.startDeg,
+      angles.endDeg,
+    );
+    const activeDeg = angles.startDeg + visualRatio * angles.sweepDeg;
+    const fillStartDeg = reversed ? activeDeg : angles.startDeg;
+    const fillEndDeg = reversed ? angles.endDeg : activeDeg;
+    const fillPath =
+      fillMode !== 'none'
+        ? describeArcPath(cx, cy, radius, fillStartDeg, fillEndDeg)
+        : '';
+    const thumbPt = polarToCartesian(cx, cy, radius, activeDeg);
+    arcSizePx =
+      Number.isFinite(host.arcSize) && host.arcSize > 0 ? host.arcSize : 160;
+    const strokeW = size === 'sm' ? 5 : size === 'lg' ? 10 : 7;
+    arcThumbStyleMap = { left: `${thumbPt.x}%`, top: `${thumbPt.y}%` };
 
     arcNode = html`
       <div
@@ -87,22 +70,31 @@ export function renderArcSection(
           handleCancelHold(host, true);
         }}
       >
-        <svg class="arc-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <svg
+          class="arc-svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+        >
           <path
             class="arc-rail"
             part="arc-rail"
             d=${railPath}
             stroke-width=${strokeW}
           ></path>
-          ${renderArcSectionPart2(fillPath, strokeW)}
+          ${fillPath
+            ? html`<path
+                class="arc-fill"
+                part="arc-fill"
+                d=${fillPath}
+                stroke-width=${strokeW}
+              ></path>`
+            : nothing}
         </svg>
         <div class="arc-readout" part="arc-readout" aria-hidden="true">
           <span class="arc-value">${formatted}</span>
-          ${
-            host.label
-              ? html`<span class="arc-label">${host.label}</span>`
-              : nothing
-          }
+          ${host.label
+            ? html`<span class="arc-label">${host.label}</span>`
+            : nothing}
         </div>
         <div
           class="thumb"
@@ -141,54 +133,3 @@ export function renderArcSection(
 }
 
 export type ArcSectionResult = ReturnType<typeof renderArcSection>;
-
-/** Runs part 2 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart2(fillPath: any, strokeW: any): any {
-  return fillPath
-    ? html`<path
-        class="arc-fill"
-        part="arc-fill"
-        d=${fillPath}
-        stroke-width=${strokeW}
-      ></path>`
-    : nothing;
-}
-
-/** Runs part 1 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart1(
-  shape: 'linear' | 'circle' | 'arc',
-  host: SliderHost,
-  pct: number,
-  reversed: boolean,
-  fillMode: string,
-  arcSizePx: number,
-  size: 'sm' | 'md' | 'lg',
-  arcThumbStyleMap: Record<string, string>,
-) {
-  const angles = resolveArcAngles(shape, host.startAngle, host.endAngle);
-  const ratio = pct / 100;
-  const visualRatio = reversed ? 1 - ratio : ratio;
-  const cx = 50;
-  const cy = 50;
-  const radius = 40;
-  const railPath = describeArcPath(
-    cx,
-    cy,
-    radius,
-    angles.startDeg,
-    angles.endDeg,
-  );
-  const activeDeg = angles.startDeg + visualRatio * angles.sweepDeg;
-  const fillStartDeg = reversed ? activeDeg : angles.startDeg;
-  const fillEndDeg = reversed ? angles.endDeg : activeDeg;
-  const fillPath =
-    fillMode !== 'none'
-      ? describeArcPath(cx, cy, radius, fillStartDeg, fillEndDeg)
-      : '';
-  const thumbPt = polarToCartesian(cx, cy, radius, activeDeg);
-  arcSizePx =
-    Number.isFinite(host.arcSize) && host.arcSize > 0 ? host.arcSize : 160;
-  const strokeW = size === 'sm' ? 5 : size === 'lg' ? 10 : 7;
-  arcThumbStyleMap = { left: `${thumbPt.x}%`, top: `${thumbPt.y}%` };
-  return { railPath, strokeW, fillPath, arcSizePx, arcThumbStyleMap };
-}

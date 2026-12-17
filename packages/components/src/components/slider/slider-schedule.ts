@@ -1,21 +1,10 @@
-import {
-  formatRemainingDuration,
-  type WarSliderScheduleRule,
-  type WarSliderScheduleState,
-} from './slider-model.js';
+import { formatRemainingDuration, type WarSliderScheduleRule, type WarSliderScheduleState } from './slider-model.js';
 import type { WarSliderScheduleDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import {
-  handleClearScheduledInterval,
-  getCurrentTime,
-  handleClearScheduledTimeout,
-} from './slider-clock.js';
+import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes resolveScheduleRule for the slider. */
-export function resolveScheduleRule(
-  host: SliderHost,
-  ruleOrIndex?: WarSliderScheduleRule | number,
-): WarSliderScheduleRule | null {
+export function resolveScheduleRule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number,): WarSliderScheduleRule | null {
   if (ruleOrIndex && typeof ruleOrIndex === 'object') {
     return ruleOrIndex;
   }
@@ -43,10 +32,7 @@ export function handleAutoStartSchedule(host: SliderHost): void {
 }
 
 /** Executes startSchedule for the slider. */
-export function handleStartSchedule(
-  host: SliderHost,
-  ruleOrIndex?: WarSliderScheduleRule | number,
-): boolean {
+export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number): boolean {
   const rule = resolveScheduleRule(host, ruleOrIndex);
   if (!rule) return false;
   let durationMs =
@@ -74,48 +60,6 @@ export function handleStartSchedule(
   }
   if (durationMs <= 0) return false;
 
-  handleStartSchedulePart2(host, rule, durationMs);
-  return true;
-}
-
-/** Runs part 2 of handleStartSchedule, split out to keep each function short. */
-function handleStartSchedulePart2(
-  host: SliderHost,
-  rule: WarSliderScheduleRule,
-  durationMs: number,
-) {
-  handleStartSchedulePart1(host, rule, durationMs);
-
-  host.dispatchEvent(
-    new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-start', {
-      detail: {
-        active: true,
-        value: host.getValue(),
-        rawValue: host.internalRaw,
-        returnTo: host.scheduleReturnExternal,
-        remainingMs: host.scheduleRemainingMs,
-        label: host.scheduleLabel,
-      },
-      bubbles: true,
-      composed: true,
-    }),
-  );
-  if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
-      'status',
-      host.getMessage('sliderScheduleActive', {
-        remaining: formatRemainingDuration(host.scheduleRemainingMs),
-      }),
-    );
-  }
-}
-
-/** Runs part 1 of handleStartSchedule, split out to keep each function short. */
-function handleStartSchedulePart1(
-  host: SliderHost,
-  rule: WarSliderScheduleRule,
-  durationMs: number,
-) {
   handleClearScheduleTimers(host);
   host.activeScheduleRule = rule;
   host.scheduleReturnExternal =
@@ -139,20 +83,41 @@ function handleStartSchedulePart1(
     }
   }
 
-  host.scheduleInterval = host.setScheduledInterval(
-    () => {
-      const rem = Math.max(0, host.scheduleEndsAt - getCurrentTime(host));
-      host.scheduleRemainingMs = rem;
-      if (rem <= 0) {
-        handleCompleteSchedule(host);
-      }
-    },
-    Math.min(1000, Math.max(100, Math.floor(durationMs / 4))),
-  );
+  host.scheduleInterval = host.setScheduledInterval(() => {
+    const rem = Math.max(0, host.scheduleEndsAt - getCurrentTime(host));
+    host.scheduleRemainingMs = rem;
+    if (rem <= 0) {
+      handleCompleteSchedule(host);
+    }
+  }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
 
   host.scheduleTimer = host.setScheduledTimeout(() => {
     handleCompleteSchedule(host);
   }, durationMs);
+
+  host.dispatchEvent(
+    new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-start', {
+      detail: {
+        active: true,
+        value: host.getValue(),
+        rawValue: host.internalRaw,
+        returnTo: host.scheduleReturnExternal,
+        remainingMs: host.scheduleRemainingMs,
+        label: host.scheduleLabel,
+      },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  if (host.isConnected) {
+    host.handleAnnouncementEnqueue(
+      'status',
+      host.getMessage('sliderScheduleActive', {
+        remaining: formatRemainingDuration(host.scheduleRemainingMs),
+      }),
+    );
+  }
+  return true;
 }
 
 /** Executes completeSchedule for the slider. */

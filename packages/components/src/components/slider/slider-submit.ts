@@ -7,7 +7,14 @@ import { updateInteractionStats } from './slider-persistence.js';
 export async function handleSubmit(host: SliderHost): Promise<boolean> {
   if (host.isSubmitting || host.busy || host.disabled) return false;
 
-  const { token, valid } = await handleSubmitPart3(host);
+  const token = ++host.submitToken;
+  host.isSubmitting = true;
+  host.submitStatus = 'pending';
+  host.submitMessage = '';
+  host.syncHostAttrs();
+  host.requestUpdate();
+
+  const valid = await host.validate({ show: true });
   if (token !== host.submitToken) return false;
   if (!valid) {
     host.isSubmitting = false;
@@ -17,7 +24,17 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     return false;
   }
 
-  const { allowed, value, rawValue } = handleSubmitPart2(host);
+  const value = host.getValue();
+  const rawValue = host.internalRaw;
+
+  const allowed = host.dispatchEvent(
+    new CustomEvent<WarSliderSubmitDetail>('war-slider-submit', {
+      detail: { value, rawValue, status: 'pending' },
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    }),
+  );
   if (!allowed) {
     host.isSubmitting = false;
     host.submitStatus = 'idle';
@@ -26,7 +43,12 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     return false;
   }
 
-  handleSubmitPart4(host);
+  if (host.isConnected) {
+    host.handleAnnouncementEnqueue(
+      'status',
+      host.loadingLabel || host.getMessage('sliderLoading'),
+    );
+  }
 
   try {
     if (typeof host.onSubmit === 'function') {
@@ -57,99 +79,49 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     return true;
   } catch (err) {
     if (token !== host.submitToken) return false;
-    const errMsg = handleSubmitPart1(err, host, value, rawValue);
+    const errMsg =
+      err instanceof Error && err.message
+        ? err.message
+        : host.getMessage('sliderSubmitError');
+    host.isSubmitting = false;
+    host.submitStatus = 'error';
+    host.submitMessage = errMsg;
+    host.lastFailedSource = 'handler';
+    host.syncHostAttrs();
+    host.requestUpdate();
+    host.dispatchEvent(
+      new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-error', {
+        detail: {
+          value,
+          rawValue,
+          status: 'error',
+          message: errMsg,
+          error: err,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    host.dispatchEvent(
+      new CustomEvent<WarSliderErrorDetail>('war-slider-error', {
+        detail: {
+          source: 'handler',
+          message: errMsg,
+          error: err,
+          value,
+          rawValue,
+          attempts: 1,
+          recoverable: true,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
     if (host.isConnected) {
       host.handleAnnouncementEnqueue('error', errMsg);
     }
     return false;
   }
-}
-
-/** Runs part 4 of handleSubmit, split out to keep each function short. */
-function handleSubmitPart4(host: SliderHost) {
-  if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
-      'status',
-      host.loadingLabel || host.getMessage('sliderLoading'),
-    );
-  }
-}
-
-/** Runs part 3 of handleSubmit, split out to keep each function short. */
-async function handleSubmitPart3(host: SliderHost) {
-  const token = ++host.submitToken;
-  host.isSubmitting = true;
-  host.submitStatus = 'pending';
-  host.submitMessage = '';
-  host.syncHostAttrs();
-  host.requestUpdate();
-
-  const valid = await host.validate({ show: true });
-  return { token, valid };
-}
-
-/** Runs part 2 of handleSubmit, split out to keep each function short. */
-function handleSubmitPart2(host: SliderHost) {
-  const value = host.getValue();
-  const rawValue = host.internalRaw;
-
-  const allowed = host.dispatchEvent(
-    new CustomEvent<WarSliderSubmitDetail>('war-slider-submit', {
-      detail: { value, rawValue, status: 'pending' },
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    }),
-  );
-  return { allowed, value, rawValue };
-}
-
-/** Runs part 1 of handleSubmit, split out to keep each function short. */
-function handleSubmitPart1(
-  err: unknown,
-  host: SliderHost,
-  value: string | number | Date,
-  rawValue: number,
-) {
-  const errMsg =
-    err instanceof Error && err.message
-      ? err.message
-      : host.getMessage('sliderSubmitError');
-  host.isSubmitting = false;
-  host.submitStatus = 'error';
-  host.submitMessage = errMsg;
-  host.lastFailedSource = 'handler';
-  host.syncHostAttrs();
-  host.requestUpdate();
-  host.dispatchEvent(
-    new CustomEvent<WarSliderSubmitDetail>('war-slider-submit-error', {
-      detail: {
-        value,
-        rawValue,
-        status: 'error',
-        message: errMsg,
-        error: err,
-      },
-      bubbles: true,
-      composed: true,
-    }),
-  );
-  host.dispatchEvent(
-    new CustomEvent<WarSliderErrorDetail>('war-slider-error', {
-      detail: {
-        source: 'handler',
-        message: errMsg,
-        error: err,
-        value,
-        rawValue,
-        attempts: 1,
-        recoverable: true,
-      },
-      bubbles: true,
-      composed: true,
-    }),
-  );
-  return errMsg;
 }
 
 /** Executes cancelSubmit for the slider. */

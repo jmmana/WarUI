@@ -1,38 +1,17 @@
 import { html, nothing, render } from 'lit';
-import {
-  applyValueTemplate,
-  isPreviewEffectMode,
-  normalizeHistogram,
-  resolvePreviewEffectCss,
-} from './slider-model.js';
-import {
-  sampleSliderSeries,
-  sanitizeSliderSeries,
-} from './slider-reliability.js';
+import { applyValueTemplate, isPreviewEffectMode, normalizeHistogram, resolvePreviewEffectCss } from './slider-model.js';
+import { sampleSliderSeries, sanitizeSliderSeries } from './slider-reliability.js';
 import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
 import { formatRawValue } from './slider-format.js';
 
 /** Computes histogram, preview, end labels, readout, and aria-describedby context for render. */
-export function computeDataAndAriaContext(
-  host: SliderHost,
-  core: CoreRenderContext,
-) {
+export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderContext) {
   const {
-    min,
-    max,
-    pct,
-    showHeavyParts,
-    samplingMethod,
-    formatted,
-    activeReason,
-    showBubble,
-    hasEmptyVisible,
-    textAlternativeContent,
-    externalDescText,
-    sampledMarksRes,
-    sampledStopsRes,
+    min, max, pct, showHeavyParts, samplingMethod, formatted, activeReason,
+    showBubble, hasEmptyVisible, textAlternativeContent, externalDescText,
+    sampledMarksRes, sampledStopsRes,
   } = core;
   const previewEffect = host.effectivePreviewEffect;
   const previewEffectCss = previewEffect
@@ -101,201 +80,8 @@ export function computeDataAndAriaContext(
     !isPreviewEffectMode(host.preview)
       ? host.preview
       : '';
-  const hasPreview =
-    showHeavyParts && (previewItems.length > 0 || Boolean(previewText));
+  const hasPreview = showHeavyParts && (previewItems.length > 0 || Boolean(previewText));
 
-  const {
-    readoutPos,
-    resolvedPreviewSummary,
-    showEndLabels,
-    resolvedMinLabel,
-    resolvedMaxLabel,
-    startEndText,
-    endEndText,
-    showTimeZone,
-    resolvedTz,
-  } = computeDataAndAriaContextPart1(
-    host,
-    hasHistogram,
-    hist,
-    hasPreview,
-    previewText,
-    previewItems,
-    min,
-    max,
-  );
-  const {
-    shownErrors,
-    describedByIds,
-    activeWarnings,
-    readoutNode,
-    isBusyState,
-    isInvalidState,
-    effectiveErrorText,
-  }: {
-    shownErrors: string[];
-    describedByIds: string[];
-    activeWarnings: string[];
-    readoutNode: any;
-    isBusyState: boolean;
-    isInvalidState: boolean;
-    effectiveErrorText: string;
-  } = computeDataAndAriaContextPart2(
-    readoutPos,
-    host,
-    formatted,
-    min,
-    max,
-    activeReason,
-  );
-  if (shownErrors.length > 0) describedByIds.push(host.errorId);
-  const describedBy = computeDataAndAriaContextPart3(
-    activeWarnings,
-    describedByIds,
-    host,
-    dataSummaryText,
-    readoutPos,
-    resolvedPreviewSummary,
-    showEndLabels,
-    showBubble,
-    hasEmptyVisible,
-    textAlternativeContent,
-    externalDescText,
-  );
-  return {
-    previewEffect,
-    previewEffectCss,
-    hist,
-    hasHistogram,
-    dataSummaryText,
-    previewItems,
-    previewText,
-    hasPreview,
-    resolvedPreviewSummary,
-    showEndLabels,
-    resolvedMinLabel,
-    resolvedMaxLabel,
-    startEndText,
-    endEndText,
-    showTimeZone,
-    resolvedTz,
-    readoutPos,
-    readoutNode,
-    isBusyState,
-    isInvalidState,
-    shownErrors,
-    activeWarnings,
-    effectiveErrorText,
-    describedBy,
-  };
-}
-
-export type DataAndAriaContext = ReturnType<typeof computeDataAndAriaContext>;
-
-/** Runs part 3 of computeDataAndAriaContext, split out to keep each function short. */
-function computeDataAndAriaContextPart3(
-  activeWarnings: string[],
-  describedByIds: string[],
-  host: SliderHost,
-  dataSummaryText: string,
-  readoutPos: string,
-  resolvedPreviewSummary: string,
-  showEndLabels: boolean,
-  showBubble: boolean,
-  hasEmptyVisible: boolean,
-  textAlternativeContent: string,
-  externalDescText: string,
-) {
-  if (activeWarnings.length > 0) describedByIds.push(host.warningId);
-  if (host.linkMessage) describedByIds.push(host.linkStatusId);
-  if (dataSummaryText) describedByIds.push(host.dataSummaryId);
-  if (readoutPos !== 'none') describedByIds.push(host.readoutId);
-  if (resolvedPreviewSummary) describedByIds.push(host.previewSummaryId);
-  if (showEndLabels) describedByIds.push(host.endLabelsId);
-  if (showBubble) describedByIds.push(host.tooltipId);
-  if (hasEmptyVisible) describedByIds.push(host.emptyId);
-  if (textAlternativeContent) describedByIds.push(host.textAlternativeId);
-  if (host.showKeymap) describedByIds.push(host.keymapId);
-  if (host.ariaDescribedby && !externalDescText) {
-    describedByIds.push(host.ariaDescribedby);
-  }
-  const describedBy =
-    describedByIds.length > 0 ? describedByIds.join(' ') : nothing;
-  return describedBy;
-}
-
-/** Runs part 2 of computeDataAndAriaContext, split out to keep each function short. */
-function computeDataAndAriaContextPart2(
-  readoutPos: string,
-  host: SliderHost,
-  formatted: string,
-  min: number,
-  max: number,
-  activeReason: string,
-) {
-  const readoutNode =
-    readoutPos !== 'none'
-      ? html`<output
-          class="readout"
-          part="readout"
-          id=${host.readoutId}
-          data-position=${readoutPos}
-          >${host.renderBidi(
-            formatted,
-            host.formatVisualText(formatted, { translated: true }),
-          )}</output
-        >`
-      : nothing;
-
-  // Collect aria-describedby targets.
-  const isBusyState = host.isBusy;
-  const isInvalidState = host.isCurrentlyInvalid;
-  const rawShownErrors = isInvalidState ? host.activeErrorMessages : [];
-  const shownErrors =
-    isInvalidState && rawShownErrors.length === 0
-      ? [
-          host.getMessage('sliderInvalidRangeHint', {
-            min: formatRawValue(host, min, false),
-            max: formatRawValue(host, max, false),
-          }),
-        ]
-      : rawShownErrors;
-  const activeWarnings = !host.isWarningConfirmed
-    ? host.activeWarningMessages
-    : [];
-  const effectiveErrorText =
-    host.boundaryErrorState?.message ||
-    host.loadingError ||
-    host.deviceErrorText ||
-    (host.submitStatus === 'error' ? host.submitMessage : '') ||
-    (host.errorState ? host.getMessage('sliderErrorBoundary') : '');
-  const describedByIds: string[] = [];
-  if (activeReason) describedByIds.push(host.reasonId);
-  if (isBusyState || effectiveErrorText) describedByIds.push(host.loadingId);
-  if (host.isPendingState) describedByIds.push(host.pendingStatusId);
-  if (host.isScheduleActive) describedByIds.push(host.scheduleStatusId);
-  return {
-    shownErrors,
-    describedByIds,
-    activeWarnings,
-    readoutNode,
-    isBusyState,
-    isInvalidState,
-    effectiveErrorText,
-  };
-}
-
-/** Runs part 1 of computeDataAndAriaContext, split out to keep each function short. */
-function computeDataAndAriaContextPart1(
-  host: SliderHost,
-  hasHistogram: boolean,
-  hist: { heights: number[]; maxVal: number; peakIndex: number },
-  hasPreview: boolean,
-  previewText: string,
-  previewItems: readonly { label?: string; value?: number; image?: string }[],
-  min: number,
-  max: number,
-) {
   const resolvedPreviewSummary =
     host.previewSummary ||
     (hasHistogram
@@ -305,9 +91,7 @@ function computeDataAndAriaContextPart1(
         })
       : hasPreview
         ? previewText ||
-          host.getMessage('sliderPreviewSummary', {
-            count: previewItems.length,
-          })
+          host.getMessage('sliderPreviewSummary', { count: previewItems.length })
         : '');
 
   // End labels (SLID-A03-F11).
@@ -339,15 +123,70 @@ function computeDataAndAriaContextPart1(
     host.readout === 'bottom'
       ? host.readout
       : 'none';
+  const readoutNode =
+    readoutPos !== 'none'
+      ? html`<output
+          class="readout"
+          part="readout"
+          id=${host.readoutId}
+          data-position=${readoutPos}
+          >${host.renderBidi(
+            formatted,
+            host.formatVisualText(formatted, { translated: true }),
+          )}</output
+        >`
+      : nothing;
+
+  // Collect aria-describedby targets.
+  const isBusyState = host.isBusy;
+  const isInvalidState = host.isCurrentlyInvalid;
+  const rawShownErrors = isInvalidState ? host.activeErrorMessages : [];
+  const shownErrors =
+    isInvalidState && rawShownErrors.length === 0
+      ? [
+          host.getMessage('sliderInvalidRangeHint', {
+            min: formatRawValue(host, min, false),
+            max: formatRawValue(host, max, false),
+          }),
+        ]
+      : rawShownErrors;
+  const activeWarnings =
+    !host.isWarningConfirmed ? host.activeWarningMessages : [];
+  const effectiveErrorText =
+    host.boundaryErrorState?.message ||
+    host.loadingError ||
+    host.deviceErrorText ||
+    (host.submitStatus === 'error' ? host.submitMessage : '') ||
+    (host.errorState ? host.getMessage('sliderErrorBoundary') : '');
+  const describedByIds: string[] = [];
+  if (activeReason) describedByIds.push(host.reasonId);
+  if (isBusyState || effectiveErrorText) describedByIds.push(host.loadingId);
+  if (host.isPendingState) describedByIds.push(host.pendingStatusId);
+  if (host.isScheduleActive) describedByIds.push(host.scheduleStatusId);
+  if (shownErrors.length > 0) describedByIds.push(host.errorId);
+  if (activeWarnings.length > 0) describedByIds.push(host.warningId);
+  if (host.linkMessage) describedByIds.push(host.linkStatusId);
+  if (dataSummaryText) describedByIds.push(host.dataSummaryId);
+  if (readoutPos !== 'none') describedByIds.push(host.readoutId);
+  if (resolvedPreviewSummary) describedByIds.push(host.previewSummaryId);
+  if (showEndLabels) describedByIds.push(host.endLabelsId);
+  if (showBubble) describedByIds.push(host.tooltipId);
+  if (hasEmptyVisible) describedByIds.push(host.emptyId);
+  if (textAlternativeContent) describedByIds.push(host.textAlternativeId);
+  if (host.showKeymap) describedByIds.push(host.keymapId);
+  if (host.ariaDescribedby && !externalDescText) {
+    describedByIds.push(host.ariaDescribedby);
+  }
+  const describedBy =
+    describedByIds.length > 0 ? describedByIds.join(' ') : nothing;
   return {
-    readoutPos,
-    resolvedPreviewSummary,
-    showEndLabels,
-    resolvedMinLabel,
-    resolvedMaxLabel,
-    startEndText,
-    endEndText,
-    showTimeZone,
-    resolvedTz,
+    previewEffect, previewEffectCss, hist, hasHistogram, dataSummaryText,
+    previewItems, previewText, hasPreview, resolvedPreviewSummary,
+    showEndLabels, resolvedMinLabel, resolvedMaxLabel, startEndText,
+    endEndText, showTimeZone, resolvedTz, readoutPos, readoutNode,
+    isBusyState, isInvalidState, shownErrors, activeWarnings,
+    effectiveErrorText, describedBy,
   };
 }
+
+export type DataAndAriaContext = ReturnType<typeof computeDataAndAriaContext>;

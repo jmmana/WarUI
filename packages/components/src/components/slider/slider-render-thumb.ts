@@ -1,10 +1,5 @@
 import { html, nothing, render } from 'lit';
-import {
-  findActiveChapter,
-  formatMediaTime,
-  scaledValueToPercent,
-  type WarSliderCompareConfig,
-} from './slider-model.js';
+import { findActiveChapter, formatMediaTime, scaledValueToPercent, type WarSliderCompareConfig } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
@@ -16,30 +11,11 @@ import { getTestId } from './slider-reliability-ops.js';
 import { handleSlotChange } from './slider-shadow-dom.js';
 
 /** Renders the interactive slider thumb and computes track overlay metadata. */
-export function renderThumbAndOverlays(
-  host: SliderHost,
-  core: CoreRenderContext,
-  data: DataAndAriaContext,
-) {
+export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
   const {
-    min,
-    max,
-    scale,
-    pct,
-    orientation,
-    reversed,
-    spoken,
-    tooltipText,
-    accessibleName,
-    showBubble,
-    keyShortcuts,
-    thumbPosinset,
-    thumbSetsize,
-    bubbleEdge,
-    thumbShape,
-    thumbInner,
-    thumbHasContent,
-    thumbLabelledBy,
+    min, max, scale, pct, orientation, reversed, spoken, tooltipText,
+    accessibleName, showBubble, keyShortcuts, thumbPosinset, thumbSetsize,
+    bubbleEdge, thumbShape, thumbInner, thumbHasContent, thumbLabelledBy,
   } = core;
   const { isBusyState, isInvalidState, describedBy } = data;
   const bufferedRanges = host.normalizedBuffered;
@@ -53,17 +29,15 @@ export function renderThumbAndOverlays(
     : null;
   const bubbleDisplay =
     host.seek && (host.isHovering || host.isDragging)
-      ? html`${
-          activeChapter?.thumbnail
+      ? html`${activeChapter?.thumbnail
             ? html`<img
                 class="scrub-thumb"
                 src=${activeChapter.thumbnail}
                 alt=""
               />`
-            : nothing
-        }${formatMediaTime(scrubRaw)}${
-          activeChapter?.label ? html` · ${activeChapter.label}` : nothing
-        }`
+            : nothing}${formatMediaTime(scrubRaw)}${activeChapter?.label
+            ? html` · ${activeChapter.label}`
+            : nothing}`
       : host.renderBidi(
           tooltipText,
           host.formatVisualText(tooltipText, { translated: true }),
@@ -73,172 +47,6 @@ export function renderThumbAndOverlays(
     host.isPendingState &&
     host.confirmedRaw !== null &&
     Math.abs(host.confirmedRaw - host.internalRaw) > 1e-6;
-  const {
-    pendingMarkerLeft,
-    isCompare,
-    compareCfg,
-    compareDividerPos,
-    compareAfterClip,
-    compareBeforeAlt,
-    compareAfterAlt,
-    compareBeforeLabel,
-    compareAfterLabel,
-  }: {
-    pendingMarkerLeft: string;
-    isCompare: boolean;
-    compareCfg: WarSliderCompareConfig;
-    compareDividerPos: number;
-    compareAfterClip: string;
-    compareBeforeAlt: string;
-    compareAfterAlt: string;
-    compareBeforeLabel: string;
-    compareAfterLabel: string;
-  } = renderThumbAndOverlaysPart1(
-    showPendingMarker,
-    host,
-    min,
-    max,
-    scale,
-    reversed,
-    pct,
-  );
-
-  const thumbElementNode = renderThumbAndOverlaysPart3(
-    host,
-    thumbShape,
-    thumbHasContent,
-    accessibleName,
-    thumbLabelledBy,
-    describedBy,
-    min,
-    max,
-    spoken,
-    orientation,
-    isInvalidState,
-    isBusyState,
-    thumbPosinset,
-    thumbSetsize,
-    keyShortcuts,
-    thumbInner,
-    showBubble,
-    bubbleEdge,
-    bubbleDisplay,
-  );
-  return {
-    bufferedRanges,
-    chapters,
-    showPendingMarker,
-    pendingMarkerLeft,
-    isCompare,
-    compareCfg,
-    compareDividerPos,
-    compareAfterClip,
-    compareBeforeAlt,
-    compareAfterAlt,
-    compareBeforeLabel,
-    compareAfterLabel,
-    thumbElementNode,
-  };
-}
-
-export type ThumbAndOverlaysResult = ReturnType<typeof renderThumbAndOverlays>;
-
-/** Runs part 3 of renderThumbAndOverlays, split out to keep each function short. */
-function renderThumbAndOverlaysPart3(
-  host: SliderHost,
-  thumbShape: 'circle' | 'square' | 'pill' | 'diamond' | 'bar',
-  thumbHasContent: boolean,
-  accessibleName: string,
-  thumbLabelledBy: any,
-  describedBy: any,
-  min: number,
-  max: number,
-  spoken: string,
-  orientation: 'horizontal' | 'vertical',
-  isInvalidState: boolean,
-  isBusyState: boolean,
-  thumbPosinset: any,
-  thumbSetsize: any,
-  keyShortcuts: string,
-  thumbInner: { hasInner: boolean; node: any },
-  showBubble: boolean,
-  bubbleEdge: string | null,
-  bubbleDisplay: any,
-) {
-  return html`<div
-    class="thumb"
-    part="thumb"
-    data-testid=${getTestId(host, 'thumb')}
-    role="slider"
-    data-shape=${thumbShape}
-    ?data-has-content=${thumbHasContent}
-    tabindex=${host.disabled || host.print ? -1 : 0}
-    aria-label=${host.ariaLabelledby ? nothing : accessibleName}
-    aria-labelledby=${thumbLabelledBy}
-    aria-describedby=${describedBy}
-    aria-valuemin=${min}
-    aria-valuemax=${max}
-    aria-valuenow=${host.internalRaw}
-    aria-valuetext=${spoken}
-    aria-orientation=${orientation}
-    aria-disabled=${host.disabled ? 'true' : nothing}
-    aria-readonly=${host.readOnly ? 'true' : nothing}
-    aria-required=${host.required ? 'true' : nothing}
-    aria-invalid=${isInvalidState ? 'true' : nothing}
-    aria-busy=${isBusyState ? 'true' : nothing}
-    aria-posinset=${thumbPosinset}
-    aria-setsize=${thumbSetsize}
-    aria-keyshortcuts=${keyShortcuts || nothing}
-    @focus=${() => handleThumbFocus(host)}
-    @blur=${() => handleThumbBlur(host)}
-    @keydown=${(e: KeyboardEvent) => handleThumbKeyDown(host, e)}
-    @keyup=${(e: KeyboardEvent) => handleThumbKeyUp(host, e)}
-  >
-    ${thumbInner.node}
-    ${renderThumbAndOverlaysPart2(showBubble, host, bubbleEdge, bubbleDisplay)}
-  </div>`;
-}
-
-/** Runs part 2 of renderThumbAndOverlays, split out to keep each function short. */
-function renderThumbAndOverlaysPart2(
-  showBubble: boolean,
-  host: SliderHost,
-  bubbleEdge: string | null,
-  bubbleDisplay: any,
-): any {
-  return showBubble
-    ? html`<span
-        class="bubble"
-        part="bubble tooltip"
-        data-testid=${getTestId(host, 'tooltip')}
-        id=${host.tooltipId}
-        role="tooltip"
-        data-edge=${bubbleEdge || nothing}
-        @pointerenter=${() => {
-          host.isHoveringTooltip = true;
-        }}
-        @pointerleave=${() => {
-          host.isHoveringTooltip = false;
-        }}
-        ><slot
-          name="tooltip"
-          @slotchange=${(e: Event) => handleSlotChange(host, e)}
-          >${bubbleDisplay}</slot
-        ></span
-      >`
-    : nothing;
-}
-
-/** Runs part 1 of renderThumbAndOverlays, split out to keep each function short. */
-function renderThumbAndOverlaysPart1(
-  showPendingMarker: boolean,
-  host: SliderHost,
-  min: number,
-  max: number,
-  scale: 'linear' | 'log' | 'power' | 'custom',
-  reversed: boolean,
-  pct: number,
-) {
   const confirmedMarkerPct = showPendingMarker
     ? scaledValueToPercent(
         host.confirmedRaw!,
@@ -274,15 +82,63 @@ function renderThumbAndOverlaysPart1(
     compareCfg.beforeLabel ?? host.getMessage('sliderCompareBefore');
   const compareAfterLabel =
     compareCfg.afterLabel ?? host.getMessage('sliderCompareAfter');
+
+  const thumbElementNode = html`<div
+    class="thumb"
+    part="thumb"
+    data-testid=${getTestId(host, 'thumb')}
+    role="slider"
+    data-shape=${thumbShape}
+    ?data-has-content=${thumbHasContent}
+    tabindex=${host.disabled || host.print ? -1 : 0}
+    aria-label=${host.ariaLabelledby ? nothing : accessibleName}
+    aria-labelledby=${thumbLabelledBy}
+    aria-describedby=${describedBy}
+    aria-valuemin=${min}
+    aria-valuemax=${max}
+    aria-valuenow=${host.internalRaw}
+    aria-valuetext=${spoken}
+    aria-orientation=${orientation}
+    aria-disabled=${host.disabled ? 'true' : nothing}
+    aria-readonly=${host.readOnly ? 'true' : nothing}
+    aria-required=${host.required ? 'true' : nothing}
+    aria-invalid=${isInvalidState ? 'true' : nothing}
+    aria-busy=${isBusyState ? 'true' : nothing}
+    aria-posinset=${thumbPosinset}
+    aria-setsize=${thumbSetsize}
+    aria-keyshortcuts=${keyShortcuts || nothing}
+    @focus=${() => handleThumbFocus(host)}
+    @blur=${() => handleThumbBlur(host)}
+    @keydown=${(e: KeyboardEvent) => handleThumbKeyDown(host, e)}
+    @keyup=${(e: KeyboardEvent) => handleThumbKeyUp(host, e)}
+  >
+    ${thumbInner.node}
+    ${showBubble
+      ? html`<span
+          class="bubble"
+          part="bubble tooltip"
+          data-testid=${getTestId(host, 'tooltip')}
+          id=${host.tooltipId}
+          role="tooltip"
+          data-edge=${bubbleEdge || nothing}
+          @pointerenter=${() => {
+            host.isHoveringTooltip = true;
+          }}
+          @pointerleave=${() => {
+            host.isHoveringTooltip = false;
+          }}
+          ><slot name="tooltip" @slotchange=${(e: Event) => handleSlotChange(host, e)}
+            >${bubbleDisplay}</slot
+          ></span
+        >`
+      : nothing}
+  </div>`;
   return {
-    pendingMarkerLeft,
-    isCompare,
-    compareCfg,
-    compareDividerPos,
-    compareAfterClip,
-    compareBeforeAlt,
-    compareAfterAlt,
-    compareBeforeLabel,
-    compareAfterLabel,
+    bufferedRanges, chapters, showPendingMarker, pendingMarkerLeft,
+    isCompare, compareCfg, compareDividerPos, compareAfterClip,
+    compareBeforeAlt, compareAfterAlt, compareBeforeLabel, compareAfterLabel,
+    thumbElementNode,
   };
 }
+
+export type ThumbAndOverlaysResult = ReturnType<typeof renderThumbAndOverlays>;

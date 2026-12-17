@@ -1,8 +1,4 @@
-import {
-  observeSharedIntersection,
-  observeSharedResize,
-  type WarSliderResourceCounts,
-} from './slider-reliability.js';
+import { observeSharedIntersection, observeSharedResize, type WarSliderResourceCounts } from './slider-reliability.js';
 import type { SliderHost } from './slider-host.js';
 import type { WarSlider } from './war-slider.js';
 
@@ -53,34 +49,7 @@ export function createResizeObserver(host: SliderHost): void {
     return;
   }
 
-  const handleEntry = createResizeObserverPart1(host, track, base);
-
-  if (host.sharedObservers) {
-    const cleanups: Array<() => void> = [];
-    if (track) cleanups.push(observeSharedResize(track, handleEntry));
-    if (base) cleanups.push(observeSharedResize(base, handleEntry));
-    host.unobserveSharedResize = () => {
-      for (const fn of cleanups) fn();
-    };
-    return;
-  }
-
-  host.resizeObserver = new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      handleEntry(entry);
-    }
-  });
-  if (track) host.resizeObserver.observe(track);
-  if (base) host.resizeObserver.observe(base);
-}
-
-/** Runs part 1 of createResizeObserver, split out to keep each function short. */
-function createResizeObserverPart1(
-  host: SliderHost,
-  track: HTMLElement | null | undefined,
-  base: HTMLElement | null | undefined,
-) {
-  return (entry: ResizeObserverEntry) => {
+  const handleEntry = (entry: ResizeObserverEntry) => {
     if (typeof document !== 'undefined' && document.hidden) {
       host.skippedHiddenResizes += 1;
       return;
@@ -114,6 +83,24 @@ function createResizeObserverPart1(
       }
     }
   };
+
+  if (host.sharedObservers) {
+    const cleanups: Array<() => void> = [];
+    if (track) cleanups.push(observeSharedResize(track, handleEntry));
+    if (base) cleanups.push(observeSharedResize(base, handleEntry));
+    host.unobserveSharedResize = () => {
+      for (const fn of cleanups) fn();
+    };
+    return;
+  }
+
+  host.resizeObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      handleEntry(entry);
+    }
+  });
+  if (track) host.resizeObserver.observe(track);
+  if (base) host.resizeObserver.observe(base);
 }
 
 /** Executes teardownResizeObservers for the slider. */

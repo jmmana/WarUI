@@ -1,15 +1,7 @@
-import type {
-  WarSliderPreset,
-  WarSliderValidationResult,
-} from './slider-model.js';
-import type {
-  WarSliderInvalidDetail,
-  WarSliderPresetDetail,
-  WarSliderWarningConfirmDetail,
-} from './slider-event-types.js';
+import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
+import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { updateInteractionStats } from './slider-persistence.js';
-import type { ValueKind } from './slider-constants.js';
 
 /** Executes setCustomValidity for the slider. */
 export function setCustomValidity(host: SliderHost, message: string): void {
@@ -26,8 +18,7 @@ export function syncValidity(host: SliderHost): void {
     host.internals.setValidity({});
     return;
   }
-  const anchor =
-    host.shadowRoot?.querySelector<HTMLElement>('.thumb') ?? undefined;
+  const anchor = host.shadowRoot?.querySelector<HTMLElement>('.thumb') ?? undefined;
   if (host.isValueMissing) {
     host.internals.setValidity(
       { valueMissing: true },
@@ -69,8 +60,7 @@ export function handleReportValidity(host: SliderHost): boolean {
   host.requestUpdate();
   const valid = host.checkValidity();
   if (!valid && host.isConnected) {
-    const msg =
-      host.activeErrorMessages[0] || host.getMessage('sliderInvalidInput');
+    const msg = host.activeErrorMessages[0] || host.getMessage('sliderInvalidInput');
     host.handleAnnouncementEnqueue('error', msg);
     host.internals?.reportValidity?.();
   }
@@ -78,31 +68,25 @@ export function handleReportValidity(host: SliderHost): boolean {
 }
 
 /** Executes validate for the slider. */
-export async function computeValidation(
-  host: SliderHost,
-  options?: { show?: boolean; silent?: boolean },
-): Promise<boolean> {
-  const {
-    validators,
-    currentExternal,
-    currentRaw,
-    token,
-    errors,
-    warnings,
-    silent,
-  }: {
-    validators: readonly ((
-      value: number | string | Date,
-      rawValue: number,
-      element: HTMLElement,
-    ) => unknown)[];
-    currentExternal: string | number | Date;
-    currentRaw: number;
-    token: number;
-    errors: string[];
-    warnings: string[];
-    silent: boolean;
-  } = computeValidationPart2(host, options);
+export async function computeValidation(host: SliderHost, options?: { show?: boolean; silent?: boolean }): Promise<boolean> {
+  const token = ++host.validationToken;
+  const show = options?.show ?? true;
+  const silent = options?.silent ?? false;
+  if (show) {
+    host.isValidationShown = true;
+  }
+
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const validators = host.validators ?? [];
+
+  if (validators.length > 0) {
+    host.isValidating = true;
+    host.requestUpdate();
+  }
+
+  const currentExternal = host.getValue();
+  const currentRaw = host.internalRaw;
 
   try {
     const results = await Promise.all(
@@ -124,7 +108,26 @@ export async function computeValidation(
       return host.activeErrorMessages.length === 0 && !host.invalid;
     }
 
-    computeValidationPart1(results, errors, host, warnings);
+    for (const res of results) {
+      if (res === true || res === null || res === undefined || res === '') {
+        continue;
+      }
+      if (res === false) {
+        errors.push(host.getMessage('sliderInvalidInput'));
+      } else if (typeof res === 'string') {
+        errors.push(res);
+      } else if (typeof res === 'object') {
+        const obj = res as Partial<WarSliderValidationResult>;
+        if (obj.valid === false) {
+          const msg = obj.message || host.getMessage('sliderInvalidInput');
+          if (obj.severity === 'warning') {
+            warnings.push(msg);
+          } else {
+            errors.push(msg);
+          }
+        }
+      }
+    }
   } finally {
     if (token === host.validationToken) {
       host.isValidating = false;
@@ -135,17 +138,6 @@ export async function computeValidation(
     return host.activeErrorMessages.length === 0 && !host.invalid;
   }
 
-  const valid = computeValidationPart3(host, errors, warnings, silent);
-  return valid;
-}
-
-/** Runs part 3 of computeValidation, split out to keep each function short. */
-function computeValidationPart3(
-  host: SliderHost,
-  errors: string[],
-  warnings: string[],
-  silent: boolean,
-) {
   host.validationErrorList = errors;
   host.validationWarningList = warnings;
   host.syncValidity();
@@ -161,69 +153,6 @@ function computeValidationPart3(
     }
   }
   return valid;
-}
-
-/** Runs part 2 of computeValidation, split out to keep each function short. */
-function computeValidationPart2(
-  host: SliderHost,
-  options: { show?: boolean; silent?: boolean } | undefined,
-) {
-  const token = ++host.validationToken;
-  const show = options?.show ?? true;
-  const silent = options?.silent ?? false;
-  if (show) {
-    host.isValidationShown = true;
-  }
-
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const validators = host.validators ?? [];
-
-  if (validators.length > 0) {
-    host.isValidating = true;
-    host.requestUpdate();
-  }
-
-  const currentExternal = host.getValue();
-  const currentRaw = host.internalRaw;
-  return {
-    validators,
-    currentExternal,
-    currentRaw,
-    token,
-    errors,
-    warnings,
-    silent,
-  };
-}
-
-/** Runs part 1 of computeValidation, split out to keep each function short. */
-function computeValidationPart1(
-  results: unknown[],
-  errors: string[],
-  host: SliderHost,
-  warnings: string[],
-) {
-  for (const res of results) {
-    if (res === true || res === null || res === undefined || res === '') {
-      continue;
-    }
-    if (res === false) {
-      errors.push(host.getMessage('sliderInvalidInput'));
-    } else if (typeof res === 'string') {
-      errors.push(res);
-    } else if (typeof res === 'object') {
-      const obj = res as Partial<WarSliderValidationResult>;
-      if (obj.valid === false) {
-        const msg = obj.message || host.getMessage('sliderInvalidInput');
-        if (obj.severity === 'warning') {
-          warnings.push(msg);
-        } else {
-          errors.push(msg);
-        }
-      }
-    }
-  }
 }
 
 /** Executes dispatchInvalidEvent for the slider. */
@@ -244,10 +173,7 @@ export function emitInvalidEvent(host: SliderHost): void {
 }
 
 /** Executes applyPreset for the slider. */
-export function applyPreset(
-  host: SliderHost,
-  target: number | string | WarSliderPreset,
-): boolean {
+export function applyPreset(host: SliderHost, target: number | string | WarSliderPreset): boolean {
   if (host.isInteractionLocked) return false;
   const list = host.effectivePresets;
   let preset: WarSliderPreset | undefined;
@@ -268,17 +194,6 @@ export function applyPreset(
   const parsed = host.parseExternalInput(preset.value);
   if (!parsed) return false;
 
-  applyPresetPart1(host, parsed, preset, index);
-  return true;
-}
-
-/** Runs part 1 of applyPreset, split out to keep each function short. */
-function applyPresetPart1(
-  host: SliderHost,
-  parsed: { raw: number; kind: ValueKind },
-  preset: WarSliderPreset,
-  index: number,
-) {
   host.isTouched = true;
   const prevExternal = host.getValue();
   const prevRaw = host.internalRaw;
@@ -292,14 +207,7 @@ function applyPresetPart1(
   });
 
   if (!moved && Math.abs(parsed.raw - prevRaw) < 1e-6) {
-    updateInteractionStats(
-      host,
-      'preset',
-      host.getValue(),
-      host.internalRaw,
-      prevExternal,
-      0,
-    );
+    updateInteractionStats(host, 'preset', host.getValue(), host.internalRaw, prevExternal, 0);
   }
 
   host.dispatchEvent(
@@ -314,6 +222,7 @@ function applyPresetPart1(
       composed: true,
     }),
   );
+  return true;
 }
 
 /** Executes confirmWarning for the slider. */
@@ -338,10 +247,7 @@ export function handleConfirmWarning(host: SliderHost): void {
     ),
   );
   if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
-      'status',
-      host.getMessage('sliderWarningConfirmed'),
-    );
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderWarningConfirmed'));
   }
 }
 

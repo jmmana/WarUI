@@ -4,22 +4,13 @@ import { handleClearBoundaryError } from './slider-reliability-ops.js';
 import { applyModelWithAdapter } from './slider-ssr.js';
 import { handleFinishKeyRepeat } from './slider-keyboard-release.js';
 import { emitHoldEvent } from './slider-events.js';
-import {
-  handleClearScheduledInterval,
-  getCurrentTime,
-  handleClearScheduledTimeout,
-} from './slider-clock.js';
+import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
 import { handleClearRepeatTimers } from './slider-buttons.js';
 import { handleCancelDrag } from './slider-drag.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes startHold for the slider. */
-export function handleStartHold(
-  host: SliderHost,
-  source: 'pointer' | 'keyboard',
-  pointerId?: number,
-  captureEl?: HTMLElement,
-): void {
+export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement,): void {
   if (host.isHolding || host.disabled || host.readOnly) return;
 
   const startAllowed = host.emitSliderEvent('war-slider-input-start', {
@@ -35,16 +26,6 @@ export function handleStartHold(
     return;
   }
 
-  handleStartHoldPart2(source, captureEl, pointerId, host);
-}
-
-/** Runs part 2 of handleStartHold, split out to keep each function short. */
-function handleStartHoldPart2(
-  source: 'pointer' | 'keyboard',
-  captureEl: HTMLElement | undefined,
-  pointerId: number | undefined,
-  host: SliderHost,
-) {
   if (source === 'pointer' && captureEl && pointerId !== undefined) {
     try {
       captureEl.setPointerCapture?.(pointerId);
@@ -70,80 +51,42 @@ function handleStartHoldPart2(
     const { min, max } = host.bounds;
     const elapsed = getCurrentTime(host) - host.holdStartedAt;
     const progress = Math.min(1, Math.max(0, elapsed / duration));
-    const targetRaw = host.holdStartRaw + progress * (max - host.holdStartRaw);
+    const targetRaw =
+      host.holdStartRaw + progress * (max - host.holdStartRaw);
 
     if (progress >= 1) {
       handleCompleteHold(host, max, elapsed);
       return;
     }
 
-    handleStartHoldPart1(max, min, targetRaw, host);
+    const span = max - min;
+    const pct =
+      span > 0 ? Math.round(((targetRaw - min) / span) * 100) : 100;
+    const milestone = Math.floor(pct / 25) * 25;
+    if (milestone >= 25 && milestone > host.holdLastMilestone && milestone < 100) {
+      host.holdLastMilestone = milestone;
+      if (host.isConnected) {
+        host.handleAnnouncementEnqueue(
+          'status',
+          host.getMessage('sliderHoldProgress', { percent: milestone }),
+        );
+      }
+    }
+
+    host.applyRawChange(targetRaw, {
+      programmatic: false,
+      source: 'user',
+      cause: 'hold',
+      emitInput: true,
+      emitChange: false,
+      skipSnap: true,
+      feedback: false,
+    });
   }, 16);
 }
 
-/** Runs part 1 of handleStartHold, split out to keep each function short. */
-function handleStartHoldPart1(
-  max: number,
-  min: number,
-  targetRaw: number,
-  host: SliderHost,
-) {
-  const span = max - min;
-  const pct = span > 0 ? Math.round(((targetRaw - min) / span) * 100) : 100;
-  const milestone = Math.floor(pct / 25) * 25;
-  if (
-    milestone >= 25 &&
-    milestone > host.holdLastMilestone &&
-    milestone < 100
-  ) {
-    host.holdLastMilestone = milestone;
-    if (host.isConnected) {
-      host.handleAnnouncementEnqueue(
-        'status',
-        host.getMessage('sliderHoldProgress', { percent: milestone }),
-      );
-    }
-  }
-
-  host.applyRawChange(targetRaw, {
-    programmatic: false,
-    source: 'user',
-    cause: 'hold',
-    emitInput: true,
-    emitChange: false,
-    skipSnap: true,
-    feedback: false,
-  });
-}
-
 /** Executes completeHold for the slider. */
-export function handleCompleteHold(
-  host: SliderHost,
-  maxRaw: number,
-  elapsed: number,
-): void {
-  const { committed, startExternal } = handleCompleteHoldPart1(host, maxRaw);
-
-  if (committed || host.controlled) {
-    emitHoldEvent(host, 'war-slider-hold-complete', {
-      value: host.getValue(),
-      rawValue: host.internalRaw,
-      previousValue: startExternal,
-      duration: elapsed,
-    });
-    if (host.isConnected) {
-      host.handleAnnouncementEnqueue(
-        'status',
-        host.getMessage('sliderHoldComplete', {
-          value: host.getFormattedValue(true),
-        }),
-      );
-    }
-  }
-}
-
-/** Runs part 1 of handleCompleteHold, split out to keep each function short. */
-function handleCompleteHoldPart1(host: SliderHost, maxRaw: number) {
+export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: number): void {
   handleClearHoldTimer(host);
   const startExternal = host.holdStartExternal;
   host.isHolding = false;
@@ -177,7 +120,23 @@ function handleCompleteHoldPart1(host: SliderHost, maxRaw: number) {
     source: 'user',
     cause: 'hold',
   });
-  return { committed, startExternal };
+
+  if (committed || host.controlled) {
+    emitHoldEvent(host, 'war-slider-hold-complete', {
+      value: host.getValue(),
+      rawValue: host.internalRaw,
+      previousValue: startExternal,
+      duration: elapsed,
+    });
+    if (host.isConnected) {
+      host.handleAnnouncementEnqueue(
+        'status',
+        host.getMessage('sliderHoldComplete', {
+          value: host.getFormattedValue(true),
+        }),
+      );
+    }
+  }
 }
 
 /** Executes cancelHold for the slider. */
@@ -219,10 +178,7 @@ export function handleCancelHold(host: SliderHost, announce: boolean): void {
   });
 
   if (announce && host.isConnected) {
-    host.handleAnnouncementEnqueue(
-      'status',
-      host.getMessage('sliderHoldCanceled'),
-    );
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderHoldCanceled'));
   }
 }
 

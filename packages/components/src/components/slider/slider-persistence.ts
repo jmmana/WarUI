@@ -1,8 +1,5 @@
 import type { WarSliderStats } from './slider-model.js';
-import type {
-  WarSliderRestoreDetail,
-  WarSliderInteractionDetail,
-} from './slider-event-types.js';
+import type { WarSliderRestoreDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { syncReconcileFromRaw } from './slider-change.js';
 
@@ -71,7 +68,10 @@ export function loadPersistedValue(host: SliderHost): boolean {
       area.removeItem(key);
       return false;
     }
-    if (typeof parsed.expiresAt === 'number' && Date.now() > parsed.expiresAt) {
+    if (
+      typeof parsed.expiresAt === 'number' &&
+      Date.now() > parsed.expiresAt
+    ) {
       area.removeItem(key);
       return false;
     }
@@ -79,60 +79,43 @@ export function loadPersistedValue(host: SliderHost): boolean {
       typeof parsed.raw === 'number' && Number.isFinite(parsed.raw)
         ? parsed.raw
         : parsed.value !== undefined
-          ? (host.parseExternalInput(parsed.value)?.raw ?? null)
+          ? host.parseExternalInput(parsed.value)?.raw ?? null
           : null;
     if (candidate === null) return false;
 
-    loadPersistedValuePart1(host, candidate, parsed, key);
+    host.hasExplicitValue = true;
+    syncReconcileFromRaw(host, candidate, false);
+    host.value = host.resolveExternalValue(host.internalRaw);
+    host.syncFormValue();
+    host.syncValidity();
+    host.syncHostAttrs();
+    host.requestUpdate();
+
+    const savedAt = typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now();
+    host.dispatchEvent(
+      new CustomEvent<WarSliderRestoreDetail>('war-slider-restore', {
+        detail: {
+          key,
+          value: host.getValue(),
+          rawValue: host.internalRaw,
+          savedAt,
+        },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    if (host.isConnected && host.restoredPersistKey !== key) {
+      host.restoredPersistKey = key;
+      host.handleAnnouncementEnqueue(
+        'status',
+        host.getMessage('sliderRestored', {
+          value: host.getFormattedValue(true),
+        }),
+      );
+    }
     return true;
   } catch {
     return false;
-  }
-}
-
-/** Runs part 1 of loadPersistedValue, split out to keep each function short. */
-function loadPersistedValuePart1(
-  host: SliderHost,
-  candidate: number,
-  parsed: {
-    v?: number;
-    raw?: number;
-    value?: number | string;
-    savedAt?: number;
-    expiresAt?: number | null;
-  },
-  key: string,
-) {
-  host.hasExplicitValue = true;
-  syncReconcileFromRaw(host, candidate, false);
-  host.value = host.resolveExternalValue(host.internalRaw);
-  host.syncFormValue();
-  host.syncValidity();
-  host.syncHostAttrs();
-  host.requestUpdate();
-
-  const savedAt =
-    typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now();
-  host.dispatchEvent(
-    new CustomEvent<WarSliderRestoreDetail>('war-slider-restore', {
-      detail: {
-        key,
-        value: host.getValue(),
-        rawValue: host.internalRaw,
-        savedAt,
-      },
-      bubbles: true,
-      composed: true,
-    }),
-  );
-  if (host.isConnected && host.restoredPersistKey !== key) {
-    host.restoredPersistKey = key;
-    host.handleAnnouncementEnqueue(
-      'status',
-      host.getMessage('sliderRestored', {
-        value: host.getFormattedValue(true),
-      }),
-    );
   }
 }
 
@@ -152,14 +135,7 @@ export function handleClearPersistedValue(host: SliderHost): void {
 }
 
 /** Executes recordInteraction for the slider. */
-export function updateInteractionStats(
-  host: SliderHost,
-  type: WarSliderInteractionDetail['type'],
-  value: number | string | Date,
-  rawValue: number,
-  previousValue: number | string | Date,
-  delta: number,
-): void {
+export function updateInteractionStats(host: SliderHost, type: WarSliderInteractionDetail['type'], value: number | string | Date, rawValue: number, previousValue: number | string | Date, delta: number,): void {
   if (host.disabled) return;
   const now = Date.now();
   host.stats.interactions += 1;
