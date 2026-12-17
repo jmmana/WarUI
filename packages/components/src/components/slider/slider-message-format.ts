@@ -3,6 +3,22 @@ import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import type { WarSliderMessage, WarSliderPluralRules } from './slider-i18n-types.js';
 
+/** Reads the content up to the closing brace; null when the braces do not balance. */
+function readBraceBlock(
+  body: string,
+  start: number,
+): { content: string; next: number } | null {
+  let i = start;
+  let depth = 1;
+  while (i < body.length && depth > 0) {
+    if (body[i] === '{') depth += 1;
+    else if (body[i] === '}') depth -= 1;
+    i += 1;
+  }
+  if (depth !== 0) return null;
+  return { content: body.slice(start, i - 1), next: i };
+}
+
 /** Parses a single-level ICU `{arg, plural|select, ...}` string into a WarUI `Message`. */
 export function parseIcuMessage(template: string): WarSliderMessage | null {
   const trimmed = template.trim();
@@ -34,16 +50,10 @@ export function parseIcuMessage(template: string): WarSliderMessage | null {
     if (!key || body[i] !== '{') {
       return null;
     }
-    i += 1;
-    const valStart = i;
-    let depth = 1;
-    while (i < body.length && depth > 0) {
-      if (body[i] === '{') depth += 1;
-      else if (body[i] === '}') depth -= 1;
-      i += 1;
-    }
-    if (depth !== 0) return null;
-    const rawVal = body.slice(valStart, i - 1);
+    const block = readBraceBlock(body, i + 1);
+    if (!block) return null;
+    i = block.next;
+    const rawVal = block.content;
     const nested = parseIcuMessage(rawVal);
     variants[key] = nested ?? rawVal;
   }
@@ -97,6 +107,81 @@ export function getSliderPluralCategory(
 }
 
 
+/** Creates a number formatter that falls back to plain text when Intl fails. */
+function createCountFormatter(
+  locale: string,
+  numberingSystem?: string,
+): (n: number) => string {
+  const numOpts: Intl.NumberFormatOptions = numberingSystem
+    ? { numberingSystem }
+    : {};
+  return (n: number): string => {
+    try {
+      return formatNumber(n, locale, numOpts);
+    } catch {
+      return String(n);
+    }
+  };
+}
+
+/** Replaces `{name}` and `#` tokens of a plain message with their values. */
+function fillMessageTokens(
+  message: string,
+  values: MessageValues,
+  numberingSystem: string | undefined,
+  formatCount: (n: number) => string,
+): string {
+  return message.replace(/\{([\w-]+)\}|#/g, (match, key?: string) => {
+    if (key) {
+      const val = Object.hasOwn(values, key) ? values[key] : undefined;
+      if (val === undefined) return match;
+      if (typeof val === 'number' && numberingSystem) {
+        return formatCount(val);
+      }
+      return String(val);
+    }
+    const pluralArg =
+      typeof values.count === 'number'
+        ? values.count
+        : typeof values.raw === 'number'
+          ? values.raw
+          : undefined;
+    return pluralArg === undefined ? match : formatCount(pluralArg);
+  });
+}
+
+/** Formats a plain template, preferring ICU parsing, then the shared formatter. */
+function formatTemplateString(
+  template: string,
+  resolved: string,
+  values: MessageValues,
+  pluralOptions?: WarSliderPluralRules,
+  numberingSystem?: string,
+): string {
+  const parsed = /^\s*\{[^,]+,\s*(plural|select)\s*,/i.test(template)
+    ? parseIcuMessage(template)
+    : null;
+  if (parsed) {
+    return formatMessageWithOptions(
+      parsed,
+      resolved,
+      values,
+      pluralOptions,
+      numberingSystem,
+    );
+  }
+  if (!pluralOptions && !numberingSystem) {
+    return formatMessage(template, resolved, values);
+  }
+  return formatMessageWithOptions(
+    template,
+    resolved,
+    values,
+    pluralOptions,
+    numberingSystem,
+  );
+}
+
 function formatMessageWithOptions(
   message: Message,
   locale: string,
@@ -104,35 +189,10 @@ function formatMessageWithOptions(
   pluralOptions?: WarSliderPluralRules,
   numberingSystem?: string,
 ): string {
-  const numOpts: Intl.NumberFormatOptions = numberingSystem
-    ? { numberingSystem }
-    : {};
-  const formatCount = (n: number): string => {
-    try {
-      return formatNumber(n, locale, numOpts);
-    } catch {
-      return String(n);
-    }
-  };
+  const formatCount = createCountFormatter(locale, numberingSystem);
 
   if (typeof message === 'string') {
-    return message.replace(/\{([\w-]+)\}|#/g, (match, key?: string) => {
-      if (key) {
-        const val = Object.hasOwn(values, key) ? values[key] : undefined;
-        if (val === undefined) return match;
-        if (typeof val === 'number' && numberingSystem) {
-          return formatCount(val);
-        }
-        return String(val);
-      }
-      const pluralArg =
-        typeof values.count === 'number'
-          ? values.count
-          : typeof values.raw === 'number'
-            ? values.raw
-            : undefined;
-      return pluralArg === undefined ? match : formatCount(pluralArg);
-    });
+    return fillMessageTokens(message, values, numberingSystem, formatCount);
   }
 
   const arg = Object.hasOwn(values, message.argument)
@@ -184,22 +244,7 @@ export function formatSliderMessage(
 ): string {
   const resolved = resolveLocale(locale);
   if (typeof template === 'string') {
-    const parsed = /^\s*\{[^,]+,\s*(plural|select)\s*,/i.test(template)
-      ? parseIcuMessage(template)
-      : null;
-    if (parsed) {
-      return formatMessageWithOptions(
-        parsed,
-        resolved,
-        values,
-        pluralOptions,
-        numberingSystem,
-      );
-    }
-    if (!pluralOptions && !numberingSystem) {
-      return formatMessage(template, resolved, values);
-    }
-    return formatMessageWithOptions(
+    return formatTemplateString(
       template,
       resolved,
       values,

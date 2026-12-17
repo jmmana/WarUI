@@ -11,101 +11,112 @@ interface ScheduledTask {
 }
 
 
+interface FakeClockState {
+  now: number;
+  nextId: number;
+  tasks: Map<number, ScheduledTask>;
+}
+
+/** Runs every task that is due, earliest first, and returns how many ran. */
+function flushDueTasks(state: FakeClockState): number {
+  const { tasks } = state;
+  let executed = 0;
+  while (true) {
+    let earliest: ScheduledTask | null = null;
+    for (const task of tasks.values()) {
+      if (task.runAt <= state.now) {
+        if (!earliest || task.runAt < earliest.runAt || (task.runAt === earliest.runAt && task.id < earliest.id)) {
+          earliest = task;
+        }
+      }
+    }
+    if (!earliest) break;
+    if (earliest.intervalMs !== null) {
+      earliest.runAt += earliest.intervalMs;
+    } else {
+      tasks.delete(earliest.id);
+    }
+    executed += 1;
+    earliest.callback();
+  }
+  return executed;
+}
+
+/** Advances to each pending one-shot task in turn and runs what is due. */
+function runAllTasks(state: FakeClockState): number {
+  const { tasks } = state;
+  let total = 0;
+  let guard = 0;
+  while (tasks.size > 0 && guard < 100) {
+    guard += 1;
+    let nextOneShot: ScheduledTask | null = null;
+    for (const task of tasks.values()) {
+      if (task.intervalMs === null) {
+        if (!nextOneShot || task.runAt < nextOneShot.runAt) {
+          nextOneShot = task;
+        }
+      }
+    }
+    if (!nextOneShot) break;
+    if (nextOneShot.runAt > state.now) {
+      state.now = nextOneShot.runAt;
+    }
+    total += flushDueTasks(state);
+  }
+  return total;
+}
+
+/** Registers a one-shot or repeating task and returns its id. */
+function scheduleTask(
+  state: FakeClockState,
+  callback: () => void,
+  delay: number,
+  intervalMs: number | null,
+): number {
+  const id = state.nextId++;
+  state.tasks.set(id, { id, runAt: state.now + delay, intervalMs, callback });
+  return id;
+}
+
 /** Creates a deterministic controllable clock for tests and visual demos. */
 export function createWarSliderFakeClock(
   initialMs = 1_700_000_000_000,
 ): WarSliderFakeClock {
-  let currentNow = Number.isFinite(initialMs) ? initialMs : 0;
-  let nextId = 1;
-  const tasks = new Map<number, ScheduledTask>();
-
-  const flushDue = (): number => {
-    let executed = 0;
-    while (true) {
-      let earliest: ScheduledTask | null = null;
-      for (const task of tasks.values()) {
-        if (task.runAt <= currentNow) {
-          if (!earliest || task.runAt < earliest.runAt || (task.runAt === earliest.runAt && task.id < earliest.id)) {
-            earliest = task;
-          }
-        }
-      }
-      if (!earliest) break;
-      if (earliest.intervalMs !== null) {
-        earliest.runAt += earliest.intervalMs;
-      } else {
-        tasks.delete(earliest.id);
-      }
-      executed += 1;
-      earliest.callback();
-    }
-    return executed;
+  const state: FakeClockState = {
+    now: Number.isFinite(initialMs) ? initialMs : 0,
+    nextId: 1,
+    tasks: new Map<number, ScheduledTask>(),
   };
-
   return {
-    now: () => currentNow,
+    now: () => state.now,
     setTimeout(callback: () => void, ms: number): number {
-      const id = nextId++;
       const delay = Number.isFinite(ms) && ms > 0 ? ms : 0;
-      tasks.set(id, {
-        id,
-        runAt: currentNow + delay,
-        intervalMs: null,
-        callback,
-      });
-      return id;
+      return scheduleTask(state, callback, delay, null);
     },
     clearTimeout(id: unknown): void {
-      if (typeof id === 'number') tasks.delete(id);
+      if (typeof id === 'number') state.tasks.delete(id);
     },
     setInterval(callback: () => void, ms: number): number {
-      const id = nextId++;
       const delay = Number.isFinite(ms) && ms > 0 ? ms : 1;
-      tasks.set(id, {
-        id,
-        runAt: currentNow + delay,
-        intervalMs: delay,
-        callback,
-      });
-      return id;
+      return scheduleTask(state, callback, delay, delay);
     },
     clearInterval(id: unknown): void {
-      if (typeof id === 'number') tasks.delete(id);
+      if (typeof id === 'number') state.tasks.delete(id);
     },
     advanceBy(ms: number): number {
       const delta = Number.isFinite(ms) && ms > 0 ? ms : 0;
-      currentNow += delta;
-      return flushDue();
+      state.now += delta;
+      return flushDueTasks(state);
     },
     setNow(ms: number): void {
       if (Number.isFinite(ms)) {
-        currentNow = ms;
-        flushDue();
+        state.now = ms;
+        flushDueTasks(state);
       }
     },
-    runAll(): number {
-      let total = 0;
-      let guard = 0;
-      while (tasks.size > 0 && guard < 100) {
-        guard += 1;
-        let nextOneShot: ScheduledTask | null = null;
-        for (const task of tasks.values()) {
-          if (task.intervalMs === null) {
-            if (!nextOneShot || task.runAt < nextOneShot.runAt) {
-              nextOneShot = task;
-            }
-          }
-        }
-        if (!nextOneShot) break;
-        if (nextOneShot.runAt > currentNow) {
-          currentNow = nextOneShot.runAt;
-        }
-        total += flushDue();
-      }
-      return total;
-    },
+    runAll: () => runAllTasks(state),
     get pendingTimers(): number {
-      return tasks.size;
+      return state.tasks.size;
     },
   };
 }
