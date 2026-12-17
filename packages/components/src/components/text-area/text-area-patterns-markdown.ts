@@ -76,6 +76,96 @@ function renderInlineLink(
   }
 }
 
+/** Renders a fenced code block starting at the fence line; returns the index after the closing fence. */
+function renderCodeBlock(
+  lines: string[],
+  start: number,
+  doc: Document,
+  fragment: DocumentFragment,
+): number {
+  let i = start;
+  const codeLines: string[] = [];
+  i += 1;
+  while (i < lines.length && !lines[i]!.trim().startsWith('```')) {
+    codeLines.push(lines[i]!);
+    i += 1;
+  }
+  if (i < lines.length) i += 1;
+  const pre = doc.createElement('pre');
+  const code = doc.createElement('code');
+  code.textContent = codeLines.join('\n');
+  pre.appendChild(code);
+  fragment.appendChild(pre);
+  return i;
+}
+
+/** Renders consecutive `> ` lines as one blockquote; returns the index after them. */
+function renderQuoteBlock(
+  lines: string[],
+  start: number,
+  doc: Document,
+  fragment: DocumentFragment,
+): number {
+  let i = start;
+  const quote = doc.createElement('blockquote');
+  const quoteLines: string[] = [];
+  while (i < lines.length && lines[i]!.startsWith('> ')) {
+    quoteLines.push(lines[i]!.slice(2));
+    i += 1;
+  }
+  getAppendInlineMarkdown(quoteLines.join(' '), quote, doc);
+  fragment.appendChild(quote);
+  return i;
+}
+
+/** Renders consecutive lines matching the marker as one list; returns the index after them. */
+function renderListBlock(
+  lines: string[],
+  start: number,
+  doc: Document,
+  fragment: DocumentFragment,
+  tag: 'ul' | 'ol',
+  marker: RegExp,
+): number {
+  let i = start;
+  const list = doc.createElement(tag);
+  while (i < lines.length && marker.test(lines[i]!)) {
+    const li = doc.createElement('li');
+    getAppendInlineMarkdown(lines[i]!.replace(marker, ''), li, doc);
+    list.appendChild(li);
+    i += 1;
+  }
+  fragment.appendChild(list);
+  return i;
+}
+
+/** Renders consecutive plain lines as one paragraph; returns the index after them. */
+function renderParagraphBlock(
+  lines: string[],
+  start: number,
+  doc: Document,
+  fragment: DocumentFragment,
+): number {
+  let i = start;
+  const paraLines: string[] = [];
+  while (
+    i < lines.length &&
+    lines[i]!.trim() &&
+    !lines[i]!.trim().startsWith('```') &&
+    !/^#{1,6}\s+/.test(lines[i]!) &&
+    !lines[i]!.startsWith('> ') &&
+    !/^[-*+]\s+/.test(lines[i]!) &&
+    !/^\d+\.\s+/.test(lines[i]!)
+  ) {
+    paraLines.push(lines[i]!);
+    i += 1;
+  }
+  const p = doc.createElement('p');
+  getAppendInlineMarkdown(paraLines.join(' '), p, doc);
+  fragment.appendChild(p);
+  return i;
+}
+
 /** Renders lightweight plain-text markdown safely into DOM nodes (no raw HTML execution). */
 export function renderSafeMarkdownPreview(
   markdown: string,
@@ -91,87 +181,23 @@ export function renderSafeMarkdownPreview(
     const line = lines[i]!;
     if (!line.trim()) {
       i += 1;
-      continue;
-    }
-
-    if (line.trim().startsWith('```')) {
-      const codeLines: string[] = [];
-      i += 1;
-      while (i < lines.length && !lines[i]!.trim().startsWith('```')) {
-        codeLines.push(lines[i]!);
-        i += 1;
-      }
-      if (i < lines.length) i += 1;
-      const pre = doc.createElement('pre');
-      const code = doc.createElement('code');
-      code.textContent = codeLines.join('\n');
-      pre.appendChild(code);
-      fragment.appendChild(pre);
-      continue;
-    }
-
-    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line);
-    if (headingMatch) {
-      const level = headingMatch[1]!.length;
-      const heading = doc.createElement(`h${level}`);
+    } else if (line.trim().startsWith('```')) {
+      i = renderCodeBlock(lines, i, doc, fragment);
+    } else if (/^(#{1,6})\s+(.+)$/.test(line)) {
+      const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line)!;
+      const heading = doc.createElement(`h${headingMatch[1]!.length}`);
       getAppendInlineMarkdown(headingMatch[2]!, heading, doc);
       fragment.appendChild(heading);
       i += 1;
-      continue;
+    } else if (line.startsWith('> ')) {
+      i = renderQuoteBlock(lines, i, doc, fragment);
+    } else if (/^[-*+]\s+/.test(line)) {
+      i = renderListBlock(lines, i, doc, fragment, 'ul', /^[-*+]\s+/);
+    } else if (/^\d+\.\s+/.test(line)) {
+      i = renderListBlock(lines, i, doc, fragment, 'ol', /^\d+\.\s+/);
+    } else {
+      i = renderParagraphBlock(lines, i, doc, fragment);
     }
-
-    if (line.startsWith('> ')) {
-      const quote = doc.createElement('blockquote');
-      const quoteLines: string[] = [];
-      while (i < lines.length && lines[i]!.startsWith('> ')) {
-        quoteLines.push(lines[i]!.slice(2));
-        i += 1;
-      }
-      getAppendInlineMarkdown(quoteLines.join(' '), quote, doc);
-      fragment.appendChild(quote);
-      continue;
-    }
-
-    if (/^[-*+]\s+/.test(line)) {
-      const ul = doc.createElement('ul');
-      while (i < lines.length && /^[-*+]\s+/.test(lines[i]!)) {
-        const li = doc.createElement('li');
-        getAppendInlineMarkdown(lines[i]!.replace(/^[-*+]\s+/, ''), li, doc);
-        ul.appendChild(li);
-        i += 1;
-      }
-      fragment.appendChild(ul);
-      continue;
-    }
-
-    if (/^\d+\.\s+/.test(line)) {
-      const ol = doc.createElement('ol');
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i]!)) {
-        const li = doc.createElement('li');
-        getAppendInlineMarkdown(lines[i]!.replace(/^\d+\.\s+/, ''), li, doc);
-        ol.appendChild(li);
-        i += 1;
-      }
-      fragment.appendChild(ol);
-      continue;
-    }
-
-    const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i]!.trim() &&
-      !lines[i]!.trim().startsWith('```') &&
-      !/^#{1,6}\s+/.test(lines[i]!) &&
-      !lines[i]!.startsWith('> ') &&
-      !/^[-*+]\s+/.test(lines[i]!) &&
-      !/^\d+\.\s+/.test(lines[i]!)
-    ) {
-      paraLines.push(lines[i]!);
-      i += 1;
-    }
-    const p = doc.createElement('p');
-    getAppendInlineMarkdown(paraLines.join(' '), p, doc);
-    fragment.appendChild(p);
   }
 
   return fragment;
