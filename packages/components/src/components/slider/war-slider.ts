@@ -53,47 +53,7 @@ import { getKeymapEntries, getKeymapHelpText, getFocusedTarget, getItemSemantics
 
 registerMessages('slider', 'en', sliderEnglish);
 
-export type {
-  WarSliderChangeSource,
-  WarSliderInteractionCause,
-  WarSliderEventDetail,
-  WarSliderHoldDetail,
-  WarSliderInteractionStates,
-  WarSliderClampDetail,
-  WarSliderSyncErrorDetail,
-  WarSliderZoneChangeDetail,
-  WarSliderRetryDetail,
-  WarSliderPopoverDetail,
-  WarSliderFocusDetail,
-  WarSliderInvalidDetail,
-  WarSliderPresetDetail,
-  WarSliderWarningConfirmDetail,
-  WarSliderLinkUpdateDetail,
-  WarSliderSubmitDetail,
-  WarSliderRestoreDetail,
-  WarSliderInteractionDetail,
-  WarSliderValidator,
-  WarSliderSubmitHandler,
-  WarSliderMuteDetail,
-  WarSliderSeekDetail,
-  WarSliderZoomDetail,
-} from './slider-event-types.js';
-export type {
-  WarSliderStreamDetail,
-  WarSliderDeviceConfirmDetail,
-  WarSliderDeviceErrorDetail,
-  WarSliderScheduleDetail,
-  WarSliderSpeedDetail,
-  WarSliderHydrateDetail,
-  WarSliderAnnounceDetail,
-  WarSliderChangeSummaryDetail,
-  WarSliderKeymapActionDetail,
-  WarSliderLocaleChangeDetail,
-  WarSliderErrorDetail,
-  WarSliderFeatureDetail,
-  WarSliderPauseDetail,
-} from './slider-feature-event-types.js';
-export type { WarSliderEventMap } from './slider-event-map.js';
+export * from './slider-public-types.js';
 import './slider-event-map.js';
 
 /**
