@@ -31,14 +31,12 @@ export abstract class TreeQueryUiRow extends TreeQueryUiHeader {
     this.grid.requestUpdate();
   }
 
-
   protected schedule(now = false): void {
     clearTimeout(this.timer);
     if (now) this.commitRow();
     else this.timer = setTimeout(() => this.commitRow(), this.debounce);
     this.grid.requestUpdate();
   }
-
 
   protected onRowInput = (event: Event): void => {
     const el = event.target as HTMLInputElement | HTMLSelectElement;
@@ -58,7 +56,6 @@ export abstract class TreeQueryUiRow extends TreeQueryUiHeader {
     this.schedule(el.tagName === 'SELECT' || type === 'boolean');
   };
 
-
   protected clearColumn(id: string): void {
     const q = this.q;
     const columns = q.normalizeFilter(this.grid.filterModel, false).columns;
@@ -68,7 +65,6 @@ export abstract class TreeQueryUiRow extends TreeQueryUiHeader {
     q.applyFilter(columns, this.grid.quickSearch ?? '', 'user');
     this.grid.requestUpdate();
   }
-
 
   setCustom(id: string, model: unknown): void {
     const q = this.q;

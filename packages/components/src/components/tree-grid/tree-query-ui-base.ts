@@ -1,31 +1,30 @@
 import type { WarTreeGrid } from './war-tree-grid.js';
-import type { TreeQuery, TreeColumnFilter, TreeFilterCondition } from './tree-query.js';
+import type {
+  TreeQuery,
+  TreeColumnFilter,
+  TreeFilterCondition,
+} from './tree-query.js';
 import { treeStr } from './tree-model.js';
 
 /** Timers, debounce, filter lookups and condition parsing of the query UI. */
 export abstract class TreeQueryUiBase {
   protected timer: ReturnType<typeof setTimeout> | undefined;
 
-
   protected searchTimer: ReturnType<typeof setTimeout> | undefined;
-
 
   constructor(
     protected readonly grid: WarTreeGrid,
     protected readonly q: TreeQuery,
   ) {}
 
-
   dispose(): void {
     clearTimeout(this.timer);
     clearTimeout(this.searchTimer);
   }
 
-
   protected get debounce(): number {
     return this.grid.filterDebounceMs ?? 200;
   }
-
 
   // ------------------------------------------------------------- header
 
@@ -36,14 +35,12 @@ export abstract class TreeQueryUiBase {
     );
   }
 
-
   // ------------------------------------------------------- filter model
 
   columnFilter(id: string): TreeColumnFilter | undefined {
     const c = this.q.normalizeFilter(this.grid.filterModel, false).columns[id];
     return c;
   }
-
 
   protected show(id: string, value: unknown): string {
     if (value === undefined || value === null) return '';
@@ -59,14 +56,12 @@ export abstract class TreeQueryUiBase {
     return treeStr(value);
   }
 
-
   protected columnFilterRaw(id: string): unknown {
     return (
       this.grid.filterModel as
         { columns?: Record<string, { custom?: unknown }> } | undefined
     )?.columns?.[id]?.custom;
   }
-
 
   /** The conditions a draft makes, or undefined when an input is invalid. */
   protected build(
@@ -94,7 +89,6 @@ export abstract class TreeQueryUiBase {
       invalid: false,
     };
   }
-
 
   /** Parses the draft of a condition into a condition or an invalid flag. */
   protected parseConditionDraft(

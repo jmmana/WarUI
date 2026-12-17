@@ -31,14 +31,12 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
     this.grid.requestUpdate();
   }
 
-
   closeMenu(): void {
     this.q.menuOpen = undefined;
     this.q.menuDraft = {};
     this.q.menuSet = undefined;
     this.grid.requestUpdate();
   }
-
 
   protected applyMenu(): void {
     const q = this.q;
@@ -64,7 +62,6 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
     this.grid.requestUpdate();
   }
 
-
   protected menuChanged(): void {
     if (this.grid.filterApplyMode === 'apply') {
       this.grid.requestUpdate();
@@ -73,7 +70,6 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.applyMenu(), this.debounce);
   }
-
 
   protected distinct(id: string): string[] {
     const def = this.q.columnDef(id);
@@ -86,7 +82,6 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
       a.localeCompare(b, undefined, { numeric: true }),
     );
   }
-
 
   /** Renders the operator and value inputs of the filter tab. */
   protected renderMenuFilter(id: string): TemplateResult {
@@ -128,7 +123,6 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
     </div>`;
   }
 
-
   /** Returns the input handler that stores one field of the menu draft. */
   protected updateMenuDraft(key: string) {
     const d = this.q.menuDraft;
@@ -139,7 +133,6 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
       this.menuChanged();
     };
   }
-
 
   /** Renders the join, second operator and second value inputs. */
   protected renderMenuSecond(id: string): TemplateResult {

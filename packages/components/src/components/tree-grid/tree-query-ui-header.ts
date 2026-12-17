@@ -9,7 +9,6 @@ export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
     this.q.activateHeader(id, this.multiKey(event));
   }
 
-
   onHeaderKey(event: KeyboardEvent, id: string): void {
     if (event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -17,7 +16,6 @@ export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
     event.preventDefault();
     this.q.activateHeader(id, this.multiKey(event));
   }
-
 
   /** Attributes and parts a sortable or filtered header adds. */
   headerAttrs(id: string, label: string) {
@@ -51,7 +49,6 @@ export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
     };
   }
 
-
   renderSortMark(id: string): TemplateResult | typeof nothing {
     const a = this.headerAttrs(id, '');
     if (!a.sortable) return nothing;
@@ -71,7 +68,6 @@ export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
           : nothing
       }`;
   }
-
 
   renderMenuButton(id: string, label: string): TemplateResult | typeof nothing {
     const g = this.grid;

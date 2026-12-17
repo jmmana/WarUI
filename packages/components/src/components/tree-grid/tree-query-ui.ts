@@ -2,10 +2,8 @@ import { type TemplateResult, nothing, html } from 'lit';
 import { nodeState } from './tree-model.js';
 import { TreeQueryUiInputs } from './tree-query-ui-inputs.js';
 
-
 /** Headers, filter row, column menu, search box and status of the query. */
 export class TreeQueryUi extends TreeQueryUiInputs {
-
   // -------------------------------------------------------- search box
 
   renderSearch(): TemplateResult | typeof nothing {
@@ -57,7 +55,6 @@ export class TreeQueryUi extends TreeQueryUiInputs {
     </div>`;
   }
 
-
   // ------------------------------------------------------ status, empty
 
   renderLive(): TemplateResult {
@@ -71,7 +68,6 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       ${this.q.announcement}
     </div>`;
   }
-
 
   renderEmpty(): TemplateResult {
     const g = this.grid;
@@ -92,7 +88,6 @@ export class TreeQueryUi extends TreeQueryUiInputs {
     </div>`;
   }
 
-
   /** The badge of a row: filtered counts or the hidden-match count. */
   badge(id: string, open: boolean): string | undefined {
     const g = this.grid;
@@ -110,4 +105,3 @@ export class TreeQueryUi extends TreeQueryUiInputs {
     return g.countFormatter ? g.countFormatter(c) : `${c.matched}/${c.total}`;
   }
 }
-

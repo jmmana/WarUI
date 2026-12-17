@@ -37,7 +37,6 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
     </div>`;
   }
 
-
   /** Renders the tab buttons of the column menu. */
   protected renderMenuTabs(id: string): TemplateResult {
     const q = this.q;
@@ -62,7 +61,6 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
       </div>
     `;
   }
-
 
   /** Renders the distinct values list of the set tab. */
   protected renderMenuSet(id: string): TemplateResult {
@@ -105,7 +103,6 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
       </ul>
     </div>`;
   }
-
 
   /** Renders the apply, reset and close buttons of the column menu. */
   protected renderMenuFooter(id: string): TemplateResult {

@@ -2,7 +2,11 @@ import type { TreeLeaf, TreeColumnDef } from './tree-columns.js';
 import { type Pin, OP_LABEL } from './tree-query-ui-labels.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
-import type { TreeQuery, TreeQueryColumn, TreeFilterCondition } from './tree-query.js';
+import type {
+  TreeQuery,
+  TreeQueryColumn,
+  TreeFilterCondition,
+} from './tree-query.js';
 import { TreeQueryUiRow } from './tree-query-ui-row.js';
 
 /** Inline filter row rendering: operators, values and clear button. */
@@ -58,7 +62,6 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
     </div>`;
   }
 
-
   /** Operator picker, value inputs and clear button of one column. */
   protected renderInputs(
     id: string,
@@ -105,7 +108,6 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
     }${clear ? this.renderClearButton(id, label) : nothing}`;
   }
 
-
   /** Creates the renderer of the value inputs of a column filter. */
   protected resolveFilterInputs(
     q: TreeQuery,
@@ -131,7 +133,6 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
     return { ops, op, bare, value, invalid, valueTo };
   }
 
-
   /** Renders the button that clears the filter of a column. */
   protected renderClearButton(id: string, label: string): TemplateResult {
     return html`<button
@@ -144,7 +145,6 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
       ×
     </button>`;
   }
-
 
   /** Renders one value input of a column filter. */
   protected renderFilterField(
