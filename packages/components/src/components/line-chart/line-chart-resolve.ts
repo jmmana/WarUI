@@ -9,11 +9,13 @@ import {
 } from './line-chart-core-types.js';
 import { hasField, readField, toNumber } from './line-chart-fields.js';
 
-export const categoryText = (v: unknown): string | undefined =>
+/** Reads the label text of a category value. */
+export const getCategoryText = (v: unknown): string | undefined =>
   typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
     ? String(v) || undefined
     : undefined;
 
+/** Resolves the data, series options, palette and categories into drawable series. */
 export function resolveSeries(input: ResolveInput): Resolved {
   const issues: LineIssue[] = [];
   const defs: LineSeriesOptions[] = input.series.length
@@ -53,7 +55,7 @@ export function resolveSeries(input: ResolveInput): Resolved {
     parses++;
     const list: { category: string; datum: unknown }[] = [];
     rows.forEach((datum) => {
-      const category = categoryText(readField(datum, xField));
+      const category = getCategoryText(readField(datum, xField));
       if (category === undefined) {
         issues.push({
           code: 'missing-category',

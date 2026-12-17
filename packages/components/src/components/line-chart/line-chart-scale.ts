@@ -6,12 +6,12 @@ import {
   type LineStroke,
   type ResolvedSeries,
 } from './line-chart-core-types.js';
-import { f } from './line-chart-paths.js';
+import { formatNumber } from './line-chart-paths.js';
 
 // ---- scales -----------------------------------------------------------------
 
 /** Rounds a raw step to 1, 2 or 5 times a power of ten. */
-export function niceStep(raw: number): number {
+export function getNiceStep(raw: number): number {
   const exp = Math.floor(Math.log10(raw));
   const base = 10 ** exp;
   const f = raw / base;
@@ -19,7 +19,7 @@ export function niceStep(raw: number): number {
 }
 
 /** Automatic linear domain; every finite value fits, equal values still give a non-zero width. */
-export function niceDomain(
+export function getNiceDomain(
   values: readonly number[],
   options: DomainOptions = {},
 ): Domain {
@@ -41,7 +41,7 @@ export function niceDomain(
     if (hi <= lo) hi = lo + 1;
   }
   const count = Math.max(2, options.tickCount ?? 5);
-  const step = niceStep((hi - lo) / count);
+  const step = getNiceStep((hi - lo) / count);
   const min = fixedLo ? lo : Math.floor(lo / step + 1e-9) * step;
   const max = fixedHi ? hi : Math.ceil(hi / step - 1e-9) * step;
   const ticks: number[] = [];
@@ -51,7 +51,8 @@ export function niceDomain(
   return { min, max, step, ticks };
 }
 
-export function stackTops(
+/** Computes the stacked top value of each series at every category. */
+export function getStackTopValues(
   series: readonly ResolvedSeries[],
   count: number,
 ): Map<string, (number | null)[]> {
@@ -125,7 +126,7 @@ export function formatTick(
 }
 
 /** Vertical user-space gradient stops (0 = plot top) for value based stroke colours; undefined when none apply. */
-export function valueStops(
+export function getValueStops(
   stroke: LineStroke,
   domain: { min: number; max: number },
 ): GradientStop[] | undefined {
@@ -160,3 +161,11 @@ export function valueStops(
   }
   return undefined;
 }
+
+export { getNiceStep as niceStep };
+
+export { getNiceDomain as niceDomain };
+
+export { getStackTopValues as stackTops };
+
+export { getValueStops as valueStops };

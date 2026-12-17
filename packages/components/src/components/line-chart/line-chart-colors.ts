@@ -5,39 +5,42 @@ import {
 
 // ---- palettes ---------------------------------------------------------------
 
-export const token = (name: string): string => `var(--war-color-${name})`;
+/** Reads a theme colour token as a CSS variable reference. */
+export const getToken = (name: string): string => `var(--war-color-${name})`;
 
-export const blend = (a: string, share: number, b: string): string =>
-  `color-mix(in srgb, ${token(a)} ${share}%, ${token(b)})`;
+/** Mixes a colour with the surface colour by a percentage. */
+export const getBlend = (a: string, share: number, b: string): string =>
+  `color-mix(in srgb, ${getToken(a)} ${share}%, ${getToken(b)})`;
 
 /** Series colors, all from theme tokens, so they follow the light, dark and brand themes. */
 export const LINE_PALETTES: Record<LinePaletteName, string[]> = {
   default: [
-    token('primary'),
-    token('danger'),
-    token('success'),
-    token('warning'),
-    token('info'),
-    blend('danger', 50, 'primary'),
-    token('secondary'),
-    blend('warning', 50, 'success'),
+    getToken('primary'),
+    getToken('danger'),
+    getToken('success'),
+    getToken('warning'),
+    getToken('info'),
+    getBlend('danger', 50, 'primary'),
+    getToken('secondary'),
+    getBlend('warning', 50, 'success'),
   ],
   cool: [
-    token('primary'),
-    token('info'),
-    token('success'),
-    token('secondary'),
-    blend('primary', 50, 'success'),
-    blend('info', 50, 'secondary'),
-    blend('success', 50, 'info'),
-    blend('primary', 50, 'secondary'),
+    getToken('primary'),
+    getToken('info'),
+    getToken('success'),
+    getToken('secondary'),
+    getBlend('primary', 50, 'success'),
+    getBlend('info', 50, 'secondary'),
+    getBlend('success', 50, 'info'),
+    getBlend('primary', 50, 'secondary'),
   ],
   mono: [100, 85, 70, 55, 40, 25, 10, 0].map((share) =>
-    blend('primary', share, 'on-surface'),
+    getBlend('primary', share, 'on-surface'),
   ),
 };
 
-export const hash = (text: string): number => {
+/** Hashes a text into a stable non-negative number. */
+export const getHash = (text: string): number => {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -50,7 +53,7 @@ export const hash = (text: string): number => {
  * Palette slot of each series (null when it has an explicit color). Slots held by an
  * explicit color are skipped; with `byId` a slot depends on the id only.
  */
-export function assignSlots(
+export function resolveSlots(
   ids: readonly string[],
   explicit: readonly (string | undefined)[],
   palette: LinePaletteName,
@@ -71,7 +74,9 @@ export function assignSlots(
   let next = 0;
   return ids.map((id, i) => {
     if (explicit[i]) return null;
-    if (assignment === 'byId') return pool[hash(id) % pool.length]!;
+    if (assignment === 'byId') return pool[getHash(id) % pool.length]!;
     return pool[next++ % pool.length]!;
   });
 }
+
+export { resolveSlots as assignSlots };

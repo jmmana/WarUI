@@ -4,10 +4,15 @@ import {
   type XY,
 } from './line-chart-core-types.js';
 
-export const f = (n: number): string => String(Math.round(n * 100) / 100);
+/** Formats a coordinate with at most two decimals. */
+export const formatNumber = (n: number): string =>
+  String(Math.round(n * 100) / 100);
 
 /** Splits points into runs; `connect` bridges missing points, otherwise they break the line. */
-export function runs(points: readonly (XY | null)[], connect: boolean): XY[][] {
+export function getRuns(
+  points: readonly (XY | null)[],
+  connect: boolean,
+): XY[][] {
   const out: XY[][] = [];
   let run: XY[] = [];
   for (const p of points) {
@@ -21,14 +26,17 @@ export function runs(points: readonly (XY | null)[], connect: boolean): XY[][] {
   return out;
 }
 
-export function linearPath(run: readonly XY[]): string {
-  return run.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join('');
+/** Builds the straight-segment path of a run of points. */
+export function getLinearPath(run: readonly XY[]): string {
+  return run
+    .map((p, i) => `${i ? 'L' : 'M'}${formatNumber(p.x)} ${formatNumber(p.y)}`)
+    .join('');
 }
 
 /** Monotone cubic (Fritsch-Carlson) in x: never overshoots between adjacent points. */
-export function monotonePath(run: readonly XY[]): string {
+export function getMonotonePath(run: readonly XY[]): string {
   const n = run.length;
-  if (n < 3) return linearPath(run);
+  if (n < 3) return getLinearPath(run);
   const dx: number[] = [];
   const slope: number[] = [];
   for (let i = 0; i < n - 1; i++) {
@@ -57,12 +65,12 @@ export function monotonePath(run: readonly XY[]): string {
       m[i + 1] = t * b * slope[i]!;
     }
   }
-  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
   for (let i = 0; i < n - 1; i++) {
     const p = run[i]!;
     const q = run[i + 1]!;
     const w = dx[i]! / 3;
-    d += `C${f(p.x + w)} ${f(p.y + m[i]! * w)} ${f(q.x - w)} ${f(q.y - m[i + 1]! * w)} ${f(q.x)} ${f(q.y)}`;
+    d += `C${formatNumber(p.x + w)} ${formatNumber(p.y + m[i]! * w)} ${formatNumber(q.x - w)} ${formatNumber(q.y - m[i + 1]! * w)} ${formatNumber(q.x)} ${formatNumber(q.y)}`;
   }
   return d;
 }
@@ -75,37 +83,37 @@ export const DASHES: Record<string, number[]> = {
 };
 
 /** Dash array text of a preset or custom pattern; empty for solid. */
-export function dashArray(dash: LineDash | undefined): string {
+export function formatDashArray(dash: LineDash | undefined): string {
   const list = Array.isArray(dash) ? dash : (DASHES[dash ?? 'solid'] ?? []);
   return list.join(' ');
 }
 
 /** Cardinal spline through the run; tension 0 is Catmull-Rom. */
-export function cardinalPath(
+export function getCardinalPath(
   run: readonly XY[],
   tension = 0,
   clamp = false,
 ): string {
-  if (run.length < 3) return linearPath(run);
+  if (run.length < 3) return getLinearPath(run);
   const lo = Math.min(...run.map((p) => p.y));
   const hi = Math.max(...run.map((p) => p.y));
   const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
   const k = (1 - tension) / 6;
-  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
   for (let i = 0; i < run.length - 1; i++) {
     const p0 = run[Math.max(0, i - 1)]!;
     const p1 = run[i]!;
     const p2 = run[i + 1]!;
     const p3 = run[Math.min(run.length - 1, i + 2)]!;
-    d += `C${f(p1.x + (p2.x - p0.x) * k)} ${f(cy(p1.y + (p2.y - p0.y) * k))} ${f(p2.x - (p3.x - p1.x) * k)} ${f(cy(p2.y - (p3.y - p1.y) * k))} ${f(p2.x)} ${f(p2.y)}`;
+    d += `C${formatNumber(p1.x + (p2.x - p0.x) * k)} ${formatNumber(cy(p1.y + (p2.y - p0.y) * k))} ${formatNumber(p2.x - (p3.x - p1.x) * k)} ${formatNumber(cy(p2.y - (p3.y - p1.y) * k))} ${formatNumber(p2.x)} ${formatNumber(p2.y)}`;
   }
   return d;
 }
 
 /** Natural cubic spline (zero curvature at both ends). */
-export function naturalPath(run: readonly XY[], clamp = false): string {
+export function getNaturalPath(run: readonly XY[], clamp = false): string {
   const n = run.length;
-  if (n < 3) return linearPath(run);
+  if (n < 3) return getLinearPath(run);
   const bez = (get: (p: XY) => number): [number[], number[]] => {
     const a: number[] = [];
     const b: number[] = [];
@@ -140,32 +148,34 @@ export function naturalPath(run: readonly XY[], clamp = false): string {
   const lo = Math.min(...run.map((p) => p.y));
   const hi = Math.max(...run.map((p) => p.y));
   const cy = (y: number) => (clamp ? Math.min(hi, Math.max(lo, y)) : y);
-  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
   for (let i = 0; i < n - 1; i++)
-    d += `C${f(x1[i]!)} ${f(cy(y1[i]!))} ${f(x2[i]!)} ${f(cy(y2[i]!))} ${f(run[i + 1]!.x)} ${f(run[i + 1]!.y)}`;
+    d += `C${formatNumber(x1[i]!)} ${formatNumber(cy(y1[i]!))} ${formatNumber(x2[i]!)} ${formatNumber(cy(y2[i]!))} ${formatNumber(run[i + 1]!.x)} ${formatNumber(run[i + 1]!.y)}`;
   return d;
 }
 
 /** Step path: hold before, after, or jump halfway. */
-export function stepPath(
+export function getStepPath(
   run: readonly XY[],
   mode: 'stepBefore' | 'stepAfter' | 'stepMiddle',
 ): string {
-  let d = `M${f(run[0]!.x)} ${f(run[0]!.y)}`;
+  let d = `M${formatNumber(run[0]!.x)} ${formatNumber(run[0]!.y)}`;
   for (let i = 1; i < run.length; i++) {
     const p = run[i - 1]!;
     const q = run[i]!;
-    if (mode === 'stepAfter') d += `H${f(q.x)}V${f(q.y)}`;
-    else if (mode === 'stepBefore') d += `V${f(q.y)}H${f(q.x)}`;
+    if (mode === 'stepAfter') d += `H${formatNumber(q.x)}V${formatNumber(q.y)}`;
+    else if (mode === 'stepBefore')
+      d += `V${formatNumber(q.y)}H${formatNumber(q.x)}`;
     else {
       const mid = (p.x + q.x) / 2;
-      d += `H${f(mid)}V${f(q.y)}H${f(q.x)}`;
+      d += `H${formatNumber(mid)}V${formatNumber(q.y)}H${formatNumber(q.x)}`;
     }
   }
   return d;
 }
 
-export function seriesPath(
+/** Builds the SVG path of a series for its curve type. */
+export function getSeriesPath(
   runList: readonly XY[][],
   curve: LineCurve,
   options: { tension?: number; clamp?: boolean } = {},
@@ -173,18 +183,18 @@ export function seriesPath(
   return runList
     .map((r) =>
       r.length === 1
-        ? `M${f(r[0]!.x)} ${f(r[0]!.y)}`
+        ? `M${formatNumber(r[0]!.x)} ${formatNumber(r[0]!.y)}`
         : curve === 'monotoneX'
-          ? monotonePath(r)
+          ? getMonotonePath(r)
           : curve === 'cardinal'
-            ? cardinalPath(r, options.tension, options.clamp)
+            ? getCardinalPath(r, options.tension, options.clamp)
             : curve === 'natural'
-              ? naturalPath(r, options.clamp)
+              ? getNaturalPath(r, options.clamp)
               : curve === 'stepBefore' ||
                   curve === 'stepAfter' ||
                   curve === 'stepMiddle'
-                ? stepPath(r, curve)
-                : linearPath(r),
+                ? getStepPath(r, curve)
+                : getLinearPath(r),
     )
     .join('');
 }
@@ -194,19 +204,37 @@ export function seriesPath(
  * A missing point counts as 0 in the stack; negatives either stack on their own baseline or together.
  */
 /** SVG path text of a marker shape centred on x, y. */
-export function markerPath(
+export function getMarkerPath(
   shape: string,
   x: number,
   y: number,
   r: number,
 ): string {
   if (shape === 'cross')
-    return `M${f(x - r)} ${f(y - r)}L${f(x + r)} ${f(y + r)}M${f(x - r)} ${f(y + r)}L${f(x + r)} ${f(y - r)}`;
+    return `M${formatNumber(x - r)} ${formatNumber(y - r)}L${formatNumber(x + r)} ${formatNumber(y + r)}M${formatNumber(x - r)} ${formatNumber(y + r)}L${formatNumber(x + r)} ${formatNumber(y - r)}`;
   if (shape === 'triangleDown')
-    return `M${f(x)} ${f(y + r * 1.2)}L${f(x + r * 1.1)} ${f(y - r * 0.9)}L${f(x - r * 1.1)} ${f(y - r * 0.9)}z`;
+    return `M${formatNumber(x)} ${formatNumber(y + r * 1.2)}L${formatNumber(x + r * 1.1)} ${formatNumber(y - r * 0.9)}L${formatNumber(x - r * 1.1)} ${formatNumber(y - r * 0.9)}z`;
   if (shape === 'square')
-    return `M${f(x - r)} ${f(y - r)}h${f(2 * r)}v${f(2 * r)}h${f(-2 * r)}z`;
+    return `M${formatNumber(x - r)} ${formatNumber(y - r)}h${formatNumber(2 * r)}v${formatNumber(2 * r)}h${formatNumber(-2 * r)}z`;
   if (shape === 'diamond')
-    return `M${f(x)} ${f(y - r * 1.3)}L${f(x + r * 1.3)} ${f(y)}L${f(x)} ${f(y + r * 1.3)}L${f(x - r * 1.3)} ${f(y)}z`;
-  return `M${f(x)} ${f(y - r * 1.2)}L${f(x + r * 1.1)} ${f(y + r * 0.9)}L${f(x - r * 1.1)} ${f(y + r * 0.9)}z`;
+    return `M${formatNumber(x)} ${formatNumber(y - r * 1.3)}L${formatNumber(x + r * 1.3)} ${formatNumber(y)}L${formatNumber(x)} ${formatNumber(y + r * 1.3)}L${formatNumber(x - r * 1.3)} ${formatNumber(y)}z`;
+  return `M${formatNumber(x)} ${formatNumber(y - r * 1.2)}L${formatNumber(x + r * 1.1)} ${formatNumber(y + r * 0.9)}L${formatNumber(x - r * 1.1)} ${formatNumber(y + r * 0.9)}z`;
 }
+
+export { getRuns as runs };
+
+export { getLinearPath as linearPath };
+
+export { getMonotonePath as monotonePath };
+
+export { formatDashArray as dashArray };
+
+export { getCardinalPath as cardinalPath };
+
+export { getNaturalPath as naturalPath };
+
+export { getStepPath as stepPath };
+
+export { getSeriesPath as seriesPath };
+
+export { getMarkerPath as markerPath };
