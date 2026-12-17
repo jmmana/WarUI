@@ -2,16 +2,16 @@ import type { SliderHost } from './slider-host.js';
 
 /** Handles onHostPointerEnter event on the slider host. */
 export function handleHostPointerEnter(host: SliderHost): void {
-  if (!host.hovering) {
-    host.hovering = true;
+  if (!host.isHovering) {
+    host.isHovering = true;
     host.syncHostAttrs();
   }
 }
 
 /** Handles onHostPointerLeave event on the slider host. */
 export function handleHostPointerLeave(host: SliderHost): void {
-  if (host.hovering) {
-    host.hovering = false;
+  if (host.isHovering) {
+    host.isHovering = false;
     host.syncHostAttrs();
   }
 }
@@ -26,8 +26,8 @@ export function handleHostFocusIn(host: SliderHost, e: FocusEvent): void {
   ) {
     host.previousFocusTarget = related;
   }
-  if (!host.focused) {
-    host.focused = true;
+  if (!host.isFocused) {
+    host.isFocused = true;
     host.syncHostAttrs();
   }
 }
@@ -44,8 +44,8 @@ export function handleHostFocusOut(host: SliderHost, e: FocusEvent): void {
   ) {
     return;
   }
-  host.focused = false;
-  host.focusVisible = false;
+  host.isFocused = false;
+  host.isFocusVisible = false;
   host.syncHostAttrs();
 }
 

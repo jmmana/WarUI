@@ -48,11 +48,11 @@ export function setMuted(host: SliderHost, nextMuted: boolean, announce = true):
       }),
     );
     if (announce && host.isConnected) {
-      host.enqueueAnnouncement(
+      host.handleAnnouncementEnqueue(
         'status',
         host.muted
-          ? host.message('sliderMuted')
-          : `${host.message('sliderUnmute')}, ${host.getFormattedValue(true)}`,
+          ? host.getMessage('sliderMuted')
+          : `${host.getMessage('sliderUnmute')}, ${host.getFormattedValue(true)}`,
       );
     }
   }
@@ -129,9 +129,9 @@ export function applyFitZoom(host: SliderHost): boolean {
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.message('sliderZoomLevel', { level: host.getFormattedValue(true) }),
+      host.getMessage('sliderZoomLevel', { level: host.getFormattedValue(true) }),
     );
   }
   return moved;
@@ -161,9 +161,9 @@ export function applyResetZoom(host: SliderHost): boolean {
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.message('sliderZoomLevel', { level: host.getFormattedValue(true) }),
+      host.getMessage('sliderZoomLevel', { level: host.getFormattedValue(true) }),
     );
   }
   return moved;

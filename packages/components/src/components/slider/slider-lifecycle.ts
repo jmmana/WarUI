@@ -17,47 +17,47 @@ export function handleConnected(host: SliderHost): void {
     host.stamp += 1;
     host.requestUpdate();
   });
-  if (!host.hostListenersAttached) {
-    host.addEventListener('wheel', host.onHostWheel, { passive: false });
-    host.addEventListener('pointerenter', host.onHostPointerEnter);
-    host.addEventListener('pointerleave', host.onHostPointerLeave);
-    host.addEventListener('focusin', host.onHostFocusIn);
-    host.addEventListener('focusout', host.onHostFocusOut);
-    host.hostListenersAttached = true;
+  if (!host.isHostListenersAttached) {
+    host.addEventListener('wheel', host.handleHostWheel, { passive: false });
+    host.addEventListener('pointerenter', host.handleHostPointerEnter);
+    host.addEventListener('pointerleave', host.handleHostPointerLeave);
+    host.addEventListener('focusin', host.handleHostFocusIn);
+    host.addEventListener('focusout', host.handleHostFocusOut);
+    host.isHostListenersAttached = true;
   }
-  if (!host.visibilityListenerBound && typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', host.onDocumentVisibilityChange);
-    host.visibilityListenerBound = true;
+  if (!host.isVisibilityListenerBound && typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', host.handleDocumentVisibilityChange);
+    host.isVisibilityListenerBound = true;
   }
   host.syncReducedMotionPreference();
   host.syncForcedColorsPreference();
   host.syncInitialLightDomSlots();
   host.hydrateFromSsr(false);
-  host.reconcileModel(false);
+  host.syncModel(false);
   host.confirmedRaw = host.internalRaw;
   host.lastGoodRawValue = host.internalRaw;
   host.lastGoodExternalValue = host.getValue();
-  if (!host.changeInitialized) {
+  if (!host.isChangeInitialized) {
     host.changeBaselineRaw = host.internalRaw;
-    host.changeInitialized = true;
+    host.isChangeInitialized = true;
   }
-  host.registerLinkGroup();
+  host.setLinkGroup();
   host.restorePersistedValue();
-  host.attachLinkedElement();
-  host.attachMediaElement();
-  host.maybeAutoStartSchedule();
+  host.applyLinkedElement();
+  host.applyMediaElement();
+  host.handleScheduleAutoStart();
   host.syncPreviewEffectTarget();
   host.syncFormValue();
   host.syncValidity();
   host.syncHostAttrs();
   host.lastResolvedLocale = host.resolvedLocale;
   host.lastResolvedDirection = host.resolvedDirection;
-  host.setupIntersectionObserver();
+  host.createIntersectionObserver();
   if (host.hasUpdated) {
-    host.setupResizeObserver();
+    host.createResizeObserver();
   }
   if (host.popoverOpen && host.floating) {
-    host.bindPopoverOutside();
+    host.applyPopoverOutside();
   }
 }
 
@@ -65,41 +65,41 @@ export function handleConnected(host: SliderHost): void {
 export function handleDisconnected(host: SliderHost, superDisconnected: () => void): void {
   try {
     const hadFocus =
-      host.focused || Boolean(host.getShadowActiveElement());
+      host.isFocused || Boolean(host.getShadowActiveElement());
     const restoreTarget = host.previousFocusTarget;
     host.previousFocusTarget = null;
-    if (host.hostListenersAttached) {
-      host.removeEventListener('wheel', host.onHostWheel);
-      host.removeEventListener('pointerenter', host.onHostPointerEnter);
-      host.removeEventListener('pointerleave', host.onHostPointerLeave);
-      host.removeEventListener('focusin', host.onHostFocusIn);
-      host.removeEventListener('focusout', host.onHostFocusOut);
-      host.hostListenersAttached = false;
+    if (host.isHostListenersAttached) {
+      host.removeEventListener('wheel', host.handleHostWheel);
+      host.removeEventListener('pointerenter', host.handleHostPointerEnter);
+      host.removeEventListener('pointerleave', host.handleHostPointerLeave);
+      host.removeEventListener('focusin', host.handleHostFocusIn);
+      host.removeEventListener('focusout', host.handleHostFocusOut);
+      host.isHostListenersAttached = false;
     }
-    if (host.visibilityListenerBound && typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', host.onDocumentVisibilityChange);
-      host.visibilityListenerBound = false;
+    if (host.isVisibilityListenerBound && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', host.handleDocumentVisibilityChange);
+      host.isVisibilityListenerBound = false;
     }
-    host.unbindPopoverOutside();
-    host.cleanupPortal();
-    host.unregisterLinkGroup();
-    host.cancelAllInteractions();
+    host.closePopoverOutside();
+    host.closePortal();
+    host.closeLinkGroup();
+    host.closeAllInteractions();
     host.cancelDebounce();
     host.cancelSubmit();
     host.cancelStreamThrottle();
-    host.clearScheduleTimers();
-    host.clearAnnouncementTimers();
-    host.teardownMediaQueryListeners();
-    host.detachLinkedElement();
-    host.detachMediaElement();
-    host.teardownResizeObservers();
-    host.teardownIntersectionObservers();
+    host.closeScheduleTimers();
+    host.closeAnnouncementTimers();
+    host.closeMediaQueryListeners();
+    host.closeLinkedElement();
+    host.closeMediaElement();
+    host.closeResizeObservers();
+    host.closeIntersectionObservers();
     host.dragTrackRect = null;
     host.validationToken += 1;
     host.submitToken += 1;
     host.deviceToken += 1;
-    host.focused = false;
-    host.focusVisible = false;
+    host.isFocused = false;
+    host.isFocusVisible = false;
     superDisconnected();
     if (
       hadFocus &&
@@ -125,14 +125,14 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
 
 /** Executes firstUpdated for the slider. */
 export function handleFirstUpdated(host: SliderHost): void {
-  host.setupResizeObserver();
+  host.createResizeObserver();
   host.lastActiveZone = host.activeZone;
   if (
     (host.ssr || host.hasAttribute('data-ssr-value')) &&
-    !host.ssrHydrateNotified
+    !host.isSsrHydrateNotified
   ) {
-    host.ssrHydrateNotified = true;
-    host.emitHydrateEvent(host.ssrHydrateMatched);
+    host.isSsrHydrateNotified = true;
+    host.emitHydrateEvent(host.isSsrHydrateMatched);
   }
 }
 
@@ -142,7 +142,7 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
   host.syncShadowStyles();
   host.syncNonce();
   if (host.renderMeasureStartMs > 0) {
-    const elapsed = Math.max(0, host.now() - host.renderMeasureStartMs);
+    const elapsed = Math.max(0, host.getNow() - host.renderMeasureStartMs);
     host.renderMeasureStartMs = 0;
     host.perfRenderCount += 1;
     host.perfLastRenderMs = elapsed;
@@ -156,7 +156,7 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
         : DEFAULT_SLIDER_RENDER_BUDGET_MS;
     if (host.perf && elapsed > budget) {
       host.perfBudgetExceededCount += 1;
-      host.recordDiagnosticWarning(
+      host.updateDiagnosticWarning(
         `Frame budget exceeded: ${elapsed.toFixed(2)}ms > ${budget}ms`,
       );
     }
@@ -164,7 +164,7 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
   host.perfPendingRequestsInCycle = 0;
   // Recover focus if a focused sub-control (preset, warning confirm, etc.) was removed.
   if (
-    host.hadShadowFocusBeforeUpdate &&
+    host.hasShadowFocusBeforeUpdate &&
     !host.disabled &&
     !host.print &&
     host.isConnected &&
@@ -182,25 +182,25 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
       });
     }
   }
-  host.hadShadowFocusBeforeUpdate = false;
+  host.hasShadowFocusBeforeUpdate = false;
 
   const hasExplicitName = Boolean(
     host.label ||
-      host.slottedLabel ||
-      host.slottedHeader ||
+      host.isSlottedLabel ||
+      host.isSlottedHeader ||
       host.ariaLabel ||
       host.ariaLabelledby ||
       host.getAttribute('title'),
   );
-  if (!hasExplicitName && !host.missingLabelWarned) {
+  if (!hasExplicitName && !host.isMissingLabelWarned) {
     devWarn(
       'war-slider',
       'Missing accessible label: provide `label`, `aria-label`, `aria-labelledby`, or `title`.',
       isDevMode() || (host.constructor as unknown as { development: boolean }).development,
     );
-    host.missingLabelWarned = true;
+    host.isMissingLabelWarned = true;
   } else if (hasExplicitName) {
-    host.missingLabelWarned = false;
+    host.isMissingLabelWarned = false;
   }
 
   const currentLocale = host.resolvedLocale;
@@ -229,9 +229,9 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
       }),
     );
     if (currentLocale !== prevLocale) {
-      host.enqueueAnnouncement(
+      host.handleAnnouncementEnqueue(
         'status',
-        host.message('sliderLocaleChanged', { locale: currentLocale }),
+        host.getMessage('sliderLocaleChanged', { locale: currentLocale }),
       );
     }
   } else {

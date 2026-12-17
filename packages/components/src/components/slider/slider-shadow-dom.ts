@@ -4,21 +4,21 @@ import type { SliderHost } from './slider-host.js';
 export function syncInitialLightDomSlots(host: SliderHost): void {
   const labelNode = host.querySelector('[slot="label"]');
   if (labelNode) {
-    host.slottedLabel = true;
+    host.isSlottedLabel = true;
     host.slottedLabelText = (labelNode.textContent ?? '').replace(/\s+/g, ' ').trim();
   }
   const headerNode = host.querySelector('[slot="header"]');
   if (headerNode) {
-    host.slottedHeader = true;
+    host.isSlottedHeader = true;
     host.slottedHeaderText = (headerNode.textContent ?? '').replace(/\s+/g, ' ').trim();
   }
   const tooltipNode = host.querySelector('[slot="tooltip"]');
   if (tooltipNode) {
-    host.slottedTooltip = true;
+    host.isSlottedTooltip = true;
   }
   const emptyNode = host.querySelector('[slot="empty"]');
   if (emptyNode) {
-    host.slottedEmpty = true;
+    host.isSlottedEmpty = true;
   }
 }
 
@@ -35,15 +35,15 @@ export function handleSlotChange(host: SliderHost, event: Event): void {
     (n) => n.nodeType === 1 || (n.textContent?.trim() ?? '') !== '',
   );
   if (slot.name === 'label') {
-    host.slottedLabel = hasNodes;
+    host.isSlottedLabel = hasNodes;
     host.slottedLabelText = text;
   } else if (slot.name === 'header') {
-    host.slottedHeader = hasNodes;
+    host.isSlottedHeader = hasNodes;
     host.slottedHeaderText = text;
   } else if (slot.name === 'tooltip') {
-    host.slottedTooltip = hasNodes;
+    host.isSlottedTooltip = hasNodes;
   } else if (slot.name === 'empty') {
-    host.slottedEmpty = hasNodes;
+    host.isSlottedEmpty = hasNodes;
   }
 }
 

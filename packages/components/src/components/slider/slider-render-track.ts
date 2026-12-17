@@ -35,22 +35,22 @@ export function renderTrackSection(
       <div
         class="track"
         part="track"
-        data-testid=${host.tid('track')}
+        data-testid=${host.getTestId('track')}
         @pointerenter=${() => {
-          host.hovering = true;
+          host.isHovering = true;
         }}
         @pointerleave=${() => {
-          host.hovering = false;
+          host.isHovering = false;
           host.scrubHoverRaw = null;
         }}
-        @pointerdown=${(e: PointerEvent) => host.onTrackPointerDown(e)}
-        @pointermove=${(e: PointerEvent) => host.onTrackPointerMove(e)}
-        @pointerup=${(e: PointerEvent) => host.onTrackPointerUp(e)}
+        @pointerdown=${(e: PointerEvent) => host.handleTrackPointerDown(e)}
+        @pointermove=${(e: PointerEvent) => host.handleTrackPointerMove(e)}
+        @pointerup=${(e: PointerEvent) => host.handleTrackPointerUp(e)}
         @lostpointercapture=${(e: PointerEvent) =>
-          host.onTrackLostPointerCapture(e)}
+          host.handleTrackLostPointerCapture(e)}
         @pointercancel=${() => {
-          host.cancelDrag();
-          host.cancelHold(true);
+          host.closeDrag();
+          host.closeHold(true);
         }}
       >
         <div
@@ -143,7 +143,7 @@ export function renderTrackSection(
             ? html`<div
                 class="fill"
                 part="fill"
-                data-testid=${host.tid('fill')}
+                data-testid=${host.getTestId('fill')}
                 data-gradient=${gradientAttr}
               ></div>`
             : nothing}

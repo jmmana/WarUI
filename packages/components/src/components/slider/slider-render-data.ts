@@ -26,7 +26,7 @@ export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderCont
   // Histogram & preview data (sanitized, sampled, and windowed for large sets).
   const sanitizedHist = sanitizeSliderSeries(host.histogram);
   host.partialDataNotice = sanitizedHist.partial
-    ? host.message('sliderPartialData', {
+    ? host.getMessage('sliderPartialData', {
         invalid: sanitizedHist.invalidCount,
         total: sanitizedHist.totalCount,
       })
@@ -55,7 +55,7 @@ export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderCont
   );
   const dataSummaryText =
     host.latestDataSummary.hiddenPoints > 0
-      ? host.message('sliderDataSummarized', {
+      ? host.getMessage('sliderDataSummarized', {
           shown: host.latestDataSummary.renderedPoints,
           total: host.latestDataSummary.totalPoints,
           hidden: host.latestDataSummary.hiddenPoints,
@@ -84,13 +84,13 @@ export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderCont
   const resolvedPreviewSummary =
     host.previewSummary ||
     (hasHistogram
-      ? host.message('sliderHistogramSummary', {
+      ? host.getMessage('sliderHistogramSummary', {
           count: hist.heights.length,
           peak: hist.peakIndex + 1,
         })
       : hasPreview
         ? previewText ||
-          host.message('sliderPreviewSummary', { count: previewItems.length })
+          host.getMessage('sliderPreviewSummary', { count: previewItems.length })
         : '');
 
   // End labels (SLID-A03-F11).
@@ -143,25 +143,25 @@ export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderCont
   const shownErrors =
     isInvalidState && rawShownErrors.length === 0
       ? [
-          host.message('sliderInvalidRangeHint', {
+          host.getMessage('sliderInvalidRangeHint', {
             min: host.formatRawValue(min, false),
             max: host.formatRawValue(max, false),
           }),
         ]
       : rawShownErrors;
   const activeWarnings =
-    !host.warningConfirmed ? host.activeWarningMessages : [];
+    !host.isWarningConfirmed ? host.activeWarningMessages : [];
   const effectiveErrorText =
     host.boundaryErrorState?.message ||
     host.loadingError ||
     host.deviceErrorText ||
     (host.submitStatus === 'error' ? host.submitMessage : '') ||
-    (host.errorState ? host.message('sliderErrorBoundary') : '');
+    (host.errorState ? host.getMessage('sliderErrorBoundary') : '');
   const describedByIds: string[] = [];
   if (activeReason) describedByIds.push(host.reasonId);
   if (isBusyState || effectiveErrorText) describedByIds.push(host.loadingId);
   if (host.isPendingState) describedByIds.push(host.pendingStatusId);
-  if (host.scheduleActive) describedByIds.push(host.scheduleStatusId);
+  if (host.isScheduleActive) describedByIds.push(host.scheduleStatusId);
   if (shownErrors.length > 0) describedByIds.push(host.errorId);
   if (activeWarnings.length > 0) describedByIds.push(host.warningId);
   if (host.linkMessage) describedByIds.push(host.linkStatusId);

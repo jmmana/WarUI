@@ -48,19 +48,19 @@ export function renderArcSection(host: SliderHost, core: CoreRenderContext, data
         class="arc-wrap"
         part="arc"
         @pointerenter=${() => {
-          host.hovering = true;
+          host.isHovering = true;
         }}
         @pointerleave=${() => {
-          host.hovering = false;
+          host.isHovering = false;
         }}
-        @pointerdown=${(e: PointerEvent) => host.onTrackPointerDown(e)}
-        @pointermove=${(e: PointerEvent) => host.onTrackPointerMove(e)}
-        @pointerup=${(e: PointerEvent) => host.onTrackPointerUp(e)}
+        @pointerdown=${(e: PointerEvent) => host.handleTrackPointerDown(e)}
+        @pointermove=${(e: PointerEvent) => host.handleTrackPointerMove(e)}
+        @pointerup=${(e: PointerEvent) => host.handleTrackPointerUp(e)}
         @lostpointercapture=${(e: PointerEvent) =>
-          host.onTrackLostPointerCapture(e)}
+          host.handleTrackLostPointerCapture(e)}
         @pointercancel=${() => {
-          host.cancelDrag();
-          host.cancelHold(true);
+          host.closeDrag();
+          host.closeHold(true);
         }}
       >
         <svg
@@ -92,7 +92,7 @@ export function renderArcSection(host: SliderHost, core: CoreRenderContext, data
         <div
           class="thumb"
           part="thumb"
-          data-testid=${host.tid('thumb')}
+          data-testid=${host.getTestId('thumb')}
           role="slider"
           data-shape=${thumbShape}
           ?data-has-content=${thumbHasContent}
@@ -112,10 +112,10 @@ export function renderArcSection(host: SliderHost, core: CoreRenderContext, data
           aria-posinset=${thumbPosinset}
           aria-setsize=${thumbSetsize}
           aria-keyshortcuts=${keyShortcuts || nothing}
-          @focus=${() => host.onThumbFocus()}
-          @blur=${() => host.onThumbBlur()}
-          @keydown=${(e: KeyboardEvent) => host.onThumbKeyDown(e)}
-          @keyup=${(e: KeyboardEvent) => host.onThumbKeyUp(e)}
+          @focus=${() => host.handleThumbFocus()}
+          @blur=${() => host.handleThumbBlur()}
+          @keydown=${(e: KeyboardEvent) => host.handleThumbKeyDown(e)}
+          @keyup=${(e: KeyboardEvent) => host.handleThumbKeyUp(e)}
         >
           ${thumbInner.node}
         </div>

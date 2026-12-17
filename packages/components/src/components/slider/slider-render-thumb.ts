@@ -16,14 +16,14 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
   const bufferedRanges = host.normalizedBuffered;
   const chapters = host.normalizedChapters;
   const scrubRaw =
-    host.seek && host.scrubHoverRaw !== null && !host.dragging
+    host.seek && host.scrubHoverRaw !== null && !host.isDragging
       ? host.scrubHoverRaw
       : host.internalRaw;
   const activeChapter = host.seek
     ? findActiveChapter(scrubRaw, chapters)
     : null;
   const bubbleDisplay =
-    host.seek && (host.hovering || host.dragging)
+    host.seek && (host.isHovering || host.isDragging)
       ? html`${activeChapter?.thumbnail
             ? html`<img
                 class="scrub-thumb"
@@ -68,20 +68,20 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
   const compareBeforeAlt =
     compareCfg.beforeAlt ||
     compareCfg.beforeLabel ||
-    host.message('sliderCompareBefore');
+    host.getMessage('sliderCompareBefore');
   const compareAfterAlt =
     compareCfg.afterAlt ||
     compareCfg.afterLabel ||
-    host.message('sliderCompareAfter');
+    host.getMessage('sliderCompareAfter');
   const compareBeforeLabel =
-    compareCfg.beforeLabel ?? host.message('sliderCompareBefore');
+    compareCfg.beforeLabel ?? host.getMessage('sliderCompareBefore');
   const compareAfterLabel =
-    compareCfg.afterLabel ?? host.message('sliderCompareAfter');
+    compareCfg.afterLabel ?? host.getMessage('sliderCompareAfter');
 
   const thumbElementNode = html`<div
     class="thumb"
     part="thumb"
-    data-testid=${host.tid('thumb')}
+    data-testid=${host.getTestId('thumb')}
     role="slider"
     data-shape=${thumbShape}
     ?data-has-content=${thumbHasContent}
@@ -102,27 +102,27 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
     aria-posinset=${thumbPosinset}
     aria-setsize=${thumbSetsize}
     aria-keyshortcuts=${keyShortcuts || nothing}
-    @focus=${() => host.onThumbFocus()}
-    @blur=${() => host.onThumbBlur()}
-    @keydown=${(e: KeyboardEvent) => host.onThumbKeyDown(e)}
-    @keyup=${(e: KeyboardEvent) => host.onThumbKeyUp(e)}
+    @focus=${() => host.handleThumbFocus()}
+    @blur=${() => host.handleThumbBlur()}
+    @keydown=${(e: KeyboardEvent) => host.handleThumbKeyDown(e)}
+    @keyup=${(e: KeyboardEvent) => host.handleThumbKeyUp(e)}
   >
     ${thumbInner.node}
     ${showBubble
       ? html`<span
           class="bubble"
           part="bubble tooltip"
-          data-testid=${host.tid('tooltip')}
+          data-testid=${host.getTestId('tooltip')}
           id=${host.tooltipId}
           role="tooltip"
           data-edge=${bubbleEdge || nothing}
           @pointerenter=${() => {
-            host.hoveringTooltip = true;
+            host.isHoveringTooltip = true;
           }}
           @pointerleave=${() => {
-            host.hoveringTooltip = false;
+            host.isHoveringTooltip = false;
           }}
-          ><slot name="tooltip" @slotchange=${(e: Event) => host.onSlotChange(e)}
+          ><slot name="tooltip" @slotchange=${(e: Event) => host.handleSlotChange(e)}
             >${bubbleDisplay}</slot
           ></span
         >`

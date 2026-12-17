@@ -68,16 +68,16 @@ export function getValidationWarnings(host: SliderHost): readonly string[] {
 
 /** Computes the isBusy value for the slider. */
 export function isBusyState(host: SliderHost): boolean {
-  return host.busy || host.loading || host.submitting || host.debouncing;
+  return host.busy || host.loading || host.isSubmitting || host.isDebouncing;
 }
 
 /** Computes the states value for the slider. */
 export function getInteractionStates(host: SliderHost): WarSliderInteractionStates {
   return {
-    hover: host.hovering,
-    pressed: host.pressed,
-    focused: host.focused,
-    dragging: host.dragging,
+    hover: host.isHovering,
+    pressed: host.isPressed,
+    focused: host.isFocused,
+    dragging: host.isDragging,
   };
 }
 
@@ -125,7 +125,7 @@ export function handleFormReset(host: SliderHost): void {
 export function handleFormDisabled(host: SliderHost, disabled: boolean): void {
   host.disabled = disabled;
   if (disabled) {
-    host.cancelAllInteractions();
+    host.closeAllInteractions();
     host.cancelDebounce();
   }
   host.syncFormValue();
@@ -139,8 +139,8 @@ export function handleFormStateRestore(host: SliderHost, state: string | File | 
   if (parsed !== null) {
     host.hasExplicitValue = true;
     host.valueKind = parsed.kind;
-    host.reconcileFromRaw(parsed.raw, false);
-    host.value = host.toExternalValue(host.internalRaw);
+    host.syncFromRaw(parsed.raw, false);
+    host.value = host.resolveExternalValue(host.internalRaw);
     host.syncFormValue();
     host.syncValidity();
     host.syncHostAttrs();

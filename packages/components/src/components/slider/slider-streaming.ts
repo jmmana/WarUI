@@ -7,9 +7,9 @@ export function handlePushStreamValue(host: SliderHost, next: number | string | 
   const parsed = host.parseExternalInput(next);
   if (parsed === null) return false;
 
-  if (host.paused || (host.lockWhileDragging && host.dragging)) {
+  if (host.paused || (host.lockWhileDragging && host.isDragging)) {
     host.pendingStreamRaw = parsed.raw;
-    if (host.lockWhileDragging && host.dragging) {
+    if (host.lockWhileDragging && host.isDragging) {
       host.streamDroppedWhileDragging += 1;
     } else {
       host.streamBatchedCount += 1;
@@ -28,7 +28,7 @@ export function handlePushStreamValue(host: SliderHost, next: number | string | 
     return host.applyStreamRaw(parsed.raw);
   }
 
-  const now = host.now();
+  const now = host.getNow();
   const elapsed = now - host.lastStreamAppliedAt;
 
   if (!isHidden && elapsed >= throttleMs && host.throttleTimer === null) {
@@ -39,7 +39,7 @@ export function handlePushStreamValue(host: SliderHost, next: number | string | 
   host.streamBatchedCount += 1;
   if (host.throttleTimer === null) {
     const waitMs = Math.max(16, throttleMs - elapsed);
-    host.throttleTimer = host.scheduleTimeout(() => {
+    host.throttleTimer = host.setScheduledTimeout(() => {
       host.throttleTimer = null;
       host.flushStreamUpdates();
     }, waitMs);
@@ -50,7 +50,7 @@ export function handlePushStreamValue(host: SliderHost, next: number | string | 
 /** Executes flushStreamUpdates for the slider. */
 export function handleFlushStreamUpdates(host: SliderHost): boolean {
   if (host.pendingStreamRaw === null) return false;
-  if (host.paused || (host.lockWhileDragging && host.dragging)) return false;
+  if (host.paused || (host.lockWhileDragging && host.isDragging)) return false;
   const nextRaw = host.pendingStreamRaw;
   host.pendingStreamRaw = null;
   return host.applyStreamRaw(nextRaw);
@@ -59,7 +59,7 @@ export function handleFlushStreamUpdates(host: SliderHost): boolean {
 /** Executes cancelStreamThrottle for the slider. */
 export function handleCancelStreamThrottle(host: SliderHost): void {
   if (host.throttleTimer !== null) {
-    host.clearScheduledTimeout(host.throttleTimer);
+    host.closeScheduledTimeout(host.throttleTimer);
     host.throttleTimer = null;
   }
   host.pendingStreamRaw = null;
@@ -72,10 +72,10 @@ export function applyStreamRaw(host: SliderHost, raw: number): boolean {
   const dropped = host.streamDroppedWhileDragging;
   host.streamBatchedCount = 0;
   host.streamDroppedWhileDragging = 0;
-  host.lastStreamAppliedAt = host.now();
+  host.lastStreamAppliedAt = host.getNow();
 
-  host.reconcileFromRaw(raw, false);
-  host.value = host.toExternalValue(host.internalRaw);
+  host.syncFromRaw(raw, false);
+  host.value = host.resolveExternalValue(host.internalRaw);
   host.syncPreviewEffectTarget();
   host.syncFormValue();
   host.syncHostAttrs();
@@ -100,13 +100,13 @@ export function applyStreamRaw(host: SliderHost, raw: number): boolean {
 /** Executes triggerDeviceConfirmation for the slider. */
 export function handleTriggerDeviceConfirmation(host: SliderHost, detail: WarSliderEventDetail): void {
   const token = ++host.deviceToken;
-  host.internalPending = true;
+  host.isInternalPending = true;
   host.pendingTargetRaw = detail.rawValue;
   host.deviceErrorText = '';
   host.syncHostAttrs();
   host.requestUpdate();
   if (host.isConnected) {
-    host.enqueueAnnouncement('status', host.message('sliderPending'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderPending'));
   }
 
   if (typeof host.confirm === 'function') {
@@ -147,12 +147,12 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
   if (confirmedValue !== undefined) {
     const parsed = host.parseExternalInput(confirmedValue);
     if (parsed !== null) {
-      host.reconcileFromRaw(parsed.raw, false);
-      host.value = host.toExternalValue(host.internalRaw);
+      host.syncFromRaw(parsed.raw, false);
+      host.value = host.resolveExternalValue(host.internalRaw);
     }
   }
   host.confirmedRaw = host.internalRaw;
-  host.internalPending = false;
+  host.isInternalPending = false;
   host.pending = false;
   host.pendingTargetRaw = null;
   host.deviceErrorText = '';
@@ -172,7 +172,7 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement('status', host.message('sliderConfirmed'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderConfirmed'));
   }
   return true;
 }
@@ -181,13 +181,13 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
 export function handleRejectPending(host: SliderHost, errorMessage?: string): boolean {
   const revertRaw =
     host.confirmedRaw !== null ? host.confirmedRaw : host.resolveDefaultRaw();
-  host.internalPending = false;
+  host.isInternalPending = false;
   host.pending = false;
   host.pendingTargetRaw = null;
-  host.reconcileFromRaw(revertRaw, false);
-  host.value = host.toExternalValue(host.internalRaw);
+  host.syncFromRaw(revertRaw, false);
+  host.value = host.resolveExternalValue(host.internalRaw);
   host.deviceErrorText =
-    errorMessage?.trim() || host.message('sliderDeviceError');
+    errorMessage?.trim() || host.getMessage('sliderDeviceError');
   host.syncFormValue();
   host.syncHostAttrs();
   host.syncToLinked();
@@ -205,7 +205,7 @@ export function handleRejectPending(host: SliderHost, errorMessage?: string): bo
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement('error', host.deviceErrorText);
+    host.handleAnnouncementEnqueue('error', host.deviceErrorText);
   }
   return true;
 }

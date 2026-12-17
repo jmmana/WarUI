@@ -16,7 +16,7 @@ export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
     (dir === -1 && host.internalRaw <= min) ||
     (dir === 1 && host.internalRaw >= max)
   ) {
-    host.clearRepeatTimers();
+    host.closeRepeatTimers();
   }
   return moved;
 }
@@ -34,7 +34,7 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
     return;
   }
 
-  const startAllowed = host.dispatchSliderEvent('war-slider-input-start', {
+  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: host.getValue(),
@@ -44,11 +44,11 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
   });
   if (!startAllowed) return;
 
-  host.buttonPointerHandled = true;
+  host.isButtonPointerHandled = true;
   host.buttonActiveDir = dir;
   host.buttonStartRaw = host.internalRaw;
   host.buttonStartExternal = host.getValue();
-  host.buttonChanged = false;
+  host.isButtonChanged = false;
 
   const btn = event.currentTarget as HTMLElement;
   try {
@@ -57,23 +57,23 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
     // Ignore capture errors in synthetic test environments.
   }
 
-  if (host.stepByButton(dir)) {
-    host.buttonChanged = true;
+  if (host.handleStepByButton(dir)) {
+    host.isButtonChanged = true;
   }
 
   if (host.repeat) {
     const delay = Math.max(50, Number(host.repeatDelay) || 400);
     const interval = Math.max(16, Number(host.repeatInterval) || 80);
-    host.clearRepeatTimers();
-    host.repeatDelayTimer = host.scheduleTimeout(() => {
+    host.closeRepeatTimers();
+    host.repeatDelayTimer = host.setScheduledTimeout(() => {
       host.repeatDelayTimer = null;
-      host.repeatIntervalTimer = host.scheduleIntervalTimer(() => {
+      host.repeatIntervalTimer = host.setScheduledInterval(() => {
         if (host.isInteractionLocked || host.buttonActiveDir !== dir) {
-          host.finishButtonRepeat();
+          host.handleFinishButtonRepeat();
           return;
         }
-        if (host.stepByButton(dir)) {
-          host.buttonChanged = true;
+        if (host.handleStepByButton(dir)) {
+          host.isButtonChanged = true;
         }
       }, interval);
     }, delay);
@@ -82,13 +82,13 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
 
 /** Executes onStepButtonPointerUp for the slider. */
 export function handleStepButtonPointerUp(host: SliderHost): void {
-  host.finishButtonRepeat();
+  host.handleFinishButtonRepeat();
 }
 
 /** Executes onStepButtonClick for the slider. */
 export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
-  if (host.buttonPointerHandled) {
-    host.buttonPointerHandled = false;
+  if (host.isButtonPointerHandled) {
+    host.isButtonPointerHandled = false;
     return;
   }
   if (host.isInteractionLocked) return;
@@ -102,7 +102,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
 
   const prevRaw = host.internalRaw;
   const prevExternal = host.getValue();
-  const startAllowed = host.dispatchSliderEvent('war-slider-input-start', {
+  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
     value: prevExternal,
     rawValue: prevRaw,
     previousValue: prevExternal,
@@ -112,9 +112,9 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
   });
   if (!startAllowed) return;
 
-  const moved = host.stepByButton(dir);
+  const moved = host.handleStepByButton(dir);
 
-  host.dispatchSliderEvent('war-slider-input-end', {
+  host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -124,7 +124,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
   });
 
   if (moved) {
-    const committed = host.scheduleOrDispatchChange({
+    const committed = host.handleScheduledChange({
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -140,7 +140,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
       host.syncToLinked();
       host.requestUpdate();
     } else if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   }
 }
@@ -148,28 +148,28 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
 /** Executes clearRepeatTimers for the slider. */
 export function handleClearRepeatTimers(host: SliderHost): void {
   if (host.repeatDelayTimer !== null) {
-    host.clearScheduledTimeout(host.repeatDelayTimer);
+    host.closeScheduledTimeout(host.repeatDelayTimer);
     host.repeatDelayTimer = null;
   }
   if (host.repeatIntervalTimer !== null) {
-    host.clearScheduledInterval(host.repeatIntervalTimer);
+    host.closeScheduledInterval(host.repeatIntervalTimer);
     host.repeatIntervalTimer = null;
   }
 }
 
 /** Executes finishButtonRepeat for the slider. */
 export function handleFinishButtonRepeat(host: SliderHost): void {
-  host.clearRepeatTimers();
+  host.closeRepeatTimers();
   if (host.buttonActiveDir === null) return;
 
   const startRaw = host.buttonStartRaw;
   const startExternal = host.buttonStartExternal;
-  const wasChanged = host.buttonChanged || host.internalRaw !== startRaw;
+  const wasChanged = host.isButtonChanged || host.internalRaw !== startRaw;
 
   host.buttonActiveDir = null;
-  host.buttonChanged = false;
+  host.isButtonChanged = false;
 
-  host.dispatchSliderEvent('war-slider-input-end', {
+  host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -179,7 +179,7 @@ export function handleFinishButtonRepeat(host: SliderHost): void {
   });
 
   if (wasChanged) {
-    const committed = host.scheduleOrDispatchChange({
+    const committed = host.handleScheduledChange({
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -195,7 +195,7 @@ export function handleFinishButtonRepeat(host: SliderHost): void {
       host.syncToLinked();
       host.requestUpdate();
     } else if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   }
 }

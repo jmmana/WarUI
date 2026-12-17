@@ -10,18 +10,18 @@ export function getKeymapEntries(host: SliderHost): WarSliderKeymapEntry[] {
     visuallyReversed: host.isVisuallyReversed,
     holdToFill: host.holdToFill,
     descriptions: {
-      increment: host.message('sliderKeyIncrement'),
-      decrement: host.message('sliderKeyDecrement'),
-      pageUp: host.message('sliderKeyPageUp'),
-      pageDown: host.message('sliderKeyPageDown'),
-      min: host.message('sliderKeyMin'),
-      max: host.message('sliderKeyMax'),
-      fine: host.message('sliderKeyFine'),
-      coarse: host.message('sliderKeyCoarse'),
-      hold: host.message('sliderKeyHold'),
-      dismiss: host.message('sliderKeyDismiss'),
-      reset: host.message('sliderKeyReset'),
-      tooltip: host.message('sliderKeyTooltip'),
+      increment: host.getMessage('sliderKeyIncrement'),
+      decrement: host.getMessage('sliderKeyDecrement'),
+      pageUp: host.getMessage('sliderKeyPageUp'),
+      pageDown: host.getMessage('sliderKeyPageDown'),
+      min: host.getMessage('sliderKeyMin'),
+      max: host.getMessage('sliderKeyMax'),
+      fine: host.getMessage('sliderKeyFine'),
+      coarse: host.getMessage('sliderKeyCoarse'),
+      hold: host.getMessage('sliderKeyHold'),
+      dismiss: host.getMessage('sliderKeyDismiss'),
+      reset: host.getMessage('sliderKeyReset'),
+      tooltip: host.getMessage('sliderKeyTooltip'),
     },
   });
 }
@@ -117,7 +117,7 @@ export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
       name: host.getAccessibleName(),
       value: host.getFormattedValue(true),
       rawValue: host.internalRaw,
-      selected: host.focused,
+      selected: host.isFocused,
       disabled: host.disabled,
       hidden: host.hasAttribute('hidden'),
     },
@@ -126,15 +126,15 @@ export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
 
 /** Executes buildChangeSummaryData for the slider. */
 export function computeChangeSummaryData(host: SliderHost): { summary: string; delta: number; from: number | string | Date; to: number | string | Date; updates: number; } {
-  const baseline = host.changeInitialized
+  const baseline = host.isChangeInitialized
     ? host.changeBaselineRaw
     : host.internalRaw;
   const delta = Number((host.internalRaw - baseline).toFixed(6));
-  const fromExt = host.toExternalValue(baseline);
+  const fromExt = host.resolveExternalValue(baseline);
   const toExt = host.getValue();
   if (Math.abs(delta) < 1e-6) {
     return {
-      summary: host.message('sliderChangeNone'),
+      summary: host.getMessage('sliderChangeNone'),
       delta: 0,
       from: fromExt,
       to: toExt,
@@ -147,13 +147,13 @@ export function computeChangeSummaryData(host: SliderHost): { summary: string; d
   const deltaAbs = Math.abs(delta);
   const baseSummary =
     delta > 0
-      ? host.message('sliderChangeIncreased', {
+      ? host.getMessage('sliderChangeIncreased', {
           label,
           delta: String(deltaAbs),
           from: fromText,
           to: toText,
         })
-      : host.message('sliderChangeDecreased', {
+      : host.getMessage('sliderChangeDecreased', {
           label,
           delta: String(deltaAbs),
           from: fromText,
@@ -161,7 +161,7 @@ export function computeChangeSummaryData(host: SliderHost): { summary: string; d
         });
   const summary =
     host.changeUpdateCount > 1
-      ? host.message('sliderChangeUpdatesCount', {
+      ? host.getMessage('sliderChangeUpdatesCount', {
           summary: baseSummary,
           count: host.changeUpdateCount,
         })
@@ -177,12 +177,12 @@ export function computeChangeSummaryData(host: SliderHost): { summary: string; d
 
 /** Computes the changeSummary value for the slider. */
 export function getChangeSummary(host: SliderHost): string {
-  return host.buildChangeSummaryData().summary;
+  return host.createChangeSummaryData().summary;
 }
 
 /** Executes describeChanges for the slider. */
 export function formatChangeSummary(host: SliderHost, announce = true, resetBaseline = false): string {
-  const data = host.buildChangeSummaryData();
+  const data = host.createChangeSummaryData();
   host.dispatchEvent(
     new CustomEvent<WarSliderChangeSummaryDetail>('war-slider-change-summary', {
       detail: data,
@@ -191,12 +191,12 @@ export function formatChangeSummary(host: SliderHost, announce = true, resetBase
     }),
   );
   if (announce && host.isConnected) {
-    host.enqueueAnnouncement('custom', data.summary);
+    host.handleAnnouncementEnqueue('custom', data.summary);
   }
   if (resetBaseline) {
     host.changeBaselineRaw = host.internalRaw;
     host.changeUpdateCount = 0;
-    host.changeInitialized = true;
+    host.isChangeInitialized = true;
   }
   return data.summary;
 }

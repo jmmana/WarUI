@@ -5,38 +5,38 @@ import type { SliderHost } from './slider-host.js';
 export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDetail): boolean {
   const delay = host.effectiveDebounce;
   if (delay <= 0) {
-    const committed = host.dispatchSliderEvent('war-slider-change', detail);
+    const committed = host.emitSliderEvent('war-slider-change', detail);
     if (committed) {
-      host.onChangeCommitted(detail);
+      host.handleChangeCommitted(detail);
     }
     return committed;
   }
 
   if (host.debounceTimer !== null) {
-    host.clearScheduledTimeout(host.debounceTimer);
+    host.closeScheduledTimeout(host.debounceTimer);
     host.debounceTimer = null;
   }
 
-  const wasDebouncing = host.debouncing;
+  const wasDebouncing = host.isDebouncing;
   host.pendingDebouncedDetail = detail;
-  host.debouncing = true;
+  host.isDebouncing = true;
   host.syncHostAttrs();
   if (!wasDebouncing && host.isConnected) {
-    host.enqueueAnnouncement('status', host.message('sliderDebouncing'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderDebouncing'));
   }
 
-  host.debounceTimer = host.scheduleTimeout(() => {
+  host.debounceTimer = host.setScheduledTimeout(() => {
     host.debounceTimer = null;
     const pending = host.pendingDebouncedDetail;
     host.pendingDebouncedDetail = null;
-    host.debouncing = false;
+    host.isDebouncing = false;
     host.syncHostAttrs();
     if (pending) {
-      const committed = host.dispatchSliderEvent('war-slider-change', pending);
+      const committed = host.emitSliderEvent('war-slider-change', pending);
       if (committed) {
-        host.onChangeCommitted(pending);
+        host.handleChangeCommitted(pending);
         if (host.isConnected) {
-          host.announceValueChangeIfEnabled();
+          host.emitValueChangeAnnouncement();
         }
       }
     }
@@ -47,14 +47,14 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
 
 /** Executes onChangeCommitted for the slider. */
 export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDetail): void {
-  host.persistCurrentValue();
+  host.setCurrentValue();
   if (detail.source === 'user') {
     const prevRaw =
       typeof detail.previousValue === 'number'
         ? detail.previousValue
         : host.parseExternalInput(detail.previousValue)?.raw ?? detail.rawValue;
-    const interactionType = host.mapCauseToInteractionType(detail.cause);
-    host.recordInteraction(
+    const interactionType = host.resolveCauseToInteractionType(detail.cause);
+    host.updateInteraction(
       interactionType,
       detail.value,
       detail.rawValue,
@@ -64,15 +64,15 @@ export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDe
   }
   host.stats.changes += 1;
   if (host.seek) {
-    host.commitMediaSeek(detail.rawValue);
+    host.applyMediaSeek(detail.rawValue);
   }
   if (host.confirm && detail.source !== 'reset') {
-    host.triggerDeviceConfirmation(detail);
+    host.handleTriggerDeviceConfirmation(detail);
   } else {
     host.confirmedRaw = detail.rawValue;
   }
   if (host.speed) {
-    host.dispatchSpeedChange();
+    host.emitSpeedChange();
   }
   if (
     host.effectiveValidateOn === 'change' ||
@@ -110,12 +110,12 @@ export function resolveInteractionType(host: SliderHost, cause?: WarSliderIntera
 /** Executes cancelDebounce for the slider. */
 export function handleCancelDebounce(host: SliderHost): void {
   if (host.debounceTimer !== null) {
-    host.clearScheduledTimeout(host.debounceTimer);
+    host.closeScheduledTimeout(host.debounceTimer);
     host.debounceTimer = null;
   }
   host.pendingDebouncedDetail = null;
-  if (host.debouncing) {
-    host.debouncing = false;
+  if (host.isDebouncing) {
+    host.isDebouncing = false;
     host.syncHostAttrs();
   }
 }
@@ -125,15 +125,15 @@ export function handleFlushDebounce(host: SliderHost): boolean {
   if (host.debounceTimer === null || !host.pendingDebouncedDetail) {
     return false;
   }
-  host.clearScheduledTimeout(host.debounceTimer);
+  host.closeScheduledTimeout(host.debounceTimer);
   host.debounceTimer = null;
   const pending = host.pendingDebouncedDetail;
   host.pendingDebouncedDetail = null;
-  host.debouncing = false;
+  host.isDebouncing = false;
   host.syncHostAttrs();
-  const committed = host.dispatchSliderEvent('war-slider-change', pending);
+  const committed = host.emitSliderEvent('war-slider-change', pending);
   if (committed) {
-    host.onChangeCommitted(pending);
+    host.handleChangeCommitted(pending);
   }
   return committed;
 }
@@ -152,6 +152,6 @@ export function setTouchedState(host: SliderHost): void {
 export function setPristineState(host: SliderHost): void {
   host.isDirty = false;
   host.isTouched = false;
-  host.validationShown = false;
+  host.isValidationShown = false;
   host.syncHostAttrs();
 }

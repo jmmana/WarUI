@@ -23,9 +23,9 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
   host.lazyFeatureLoading = feature;
   host.lazyFeatureStatusStamp += 1;
   if (host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.message('sliderLazyLoading', { feature }),
+      host.getMessage('sliderLazyLoading', { feature }),
     );
   }
 
@@ -52,10 +52,10 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
         host.lazyFeatureLoading = null;
       }
       host.lazyFeatureStatusStamp += 1;
-      const msg = host.message('sliderLazyFallback', { feature });
-      host.recordDiagnosticWarning(msg);
+      const msg = host.getMessage('sliderLazyFallback', { feature });
+      host.updateDiagnosticWarning(msg);
       if (host.isConnected) {
-        host.enqueueAnnouncement('status', msg);
+        host.handleAnnouncementEnqueue('status', msg);
       }
       host.dispatchEvent(
         new CustomEvent<WarSliderFeatureDetail>('war-slider-feature-error', {

@@ -2,8 +2,8 @@ import type { SliderHost } from './slider-host.js';
 
 /** Executes onTrackPointerMove for the slider. */
 export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): void {
-  if (host.seek && !host.dragging) {
-    const hoverRaw = host.rawFromPointer(event.clientX, event.clientY, 0);
+  if (host.seek && !host.isDragging) {
+    const hoverRaw = host.getRawFromPointer(event.clientX, event.clientY, 0);
     if (hoverRaw !== null) {
       host.scrubHoverRaw = hoverRaw;
     }
@@ -19,7 +19,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
     if (primary > 6 && primary >= cross) {
       const pending = host.touchPending;
       host.touchPending = null;
-      host.beginPointerDrag(
+      host.handleBeginPointerDrag(
         event.pointerId,
         event.clientX,
         event.clientY,
@@ -32,11 +32,11 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
     return;
   }
 
-  if (!host.dragging || host.activePointerId !== event.pointerId) {
+  if (!host.isDragging || host.activePointerId !== event.pointerId) {
     return;
   }
 
-  host.clearJumpAnimation();
+  host.closeJumpAnimation();
 
   const vertical = host.effectiveOrientation === 'vertical';
   const crossDelta = vertical
@@ -82,7 +82,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
     }
   } else {
     host.precisionAnchorRaw = null;
-    const raw = host.rawFromPointer(
+    const raw = host.getRawFromPointer(
       event.clientX,
       event.clientY,
       host.dragOffsetPx,
@@ -103,15 +103,15 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
       stepOverride,
       feedback: true,
     });
-    if (moved) host.dragChanged = true;
+    if (moved) host.isDragChanged = true;
   }
 }
 
 /** Executes onTrackPointerUp for the slider. */
 export function handleTrackPointerUp(host: SliderHost, event: PointerEvent): void {
-  if (host.holding && host.holdSource === 'pointer') {
+  if (host.isHolding && host.holdSource === 'pointer') {
     if (host.holdPointerId === event.pointerId) {
-      host.cancelHold(true);
+      host.closeHold(true);
     }
     return;
   }
@@ -119,9 +119,9 @@ export function handleTrackPointerUp(host: SliderHost, event: PointerEvent): voi
   if (host.touchPending && host.touchPending.pointerId === event.pointerId) {
     const pending = host.touchPending;
     host.touchPending = null;
-    host.pressed = false;
+    host.isPressed = false;
     if (host.trackClick) {
-      host.beginPointerDrag(
+      host.handleBeginPointerDrag(
         event.pointerId,
         event.clientX,
         event.clientY,
@@ -130,25 +130,25 @@ export function handleTrackPointerUp(host: SliderHost, event: PointerEvent): voi
         'track',
         true,
       );
-      host.finishPointerDrag(pending.track, event.pointerId);
+      host.handleFinishPointerDrag(pending.track, event.pointerId);
     }
     return;
   }
 
-  if (!host.dragging || host.activePointerId !== event.pointerId) return;
-  host.finishPointerDrag(event.currentTarget as HTMLElement, event.pointerId);
+  if (!host.isDragging || host.activePointerId !== event.pointerId) return;
+  host.handleFinishPointerDrag(event.currentTarget as HTMLElement, event.pointerId);
 }
 
 /** Executes onTrackLostPointerCapture for the slider. */
 export function handleTrackLostPointerCapture(host: SliderHost, event: PointerEvent): void {
-  if (host.holding && host.holdSource === 'pointer') {
+  if (host.isHolding && host.holdSource === 'pointer') {
     if (host.holdPointerId === event.pointerId) {
-      host.cancelHold(true);
+      host.closeHold(true);
     }
     return;
   }
-  if (!host.dragging || host.activePointerId !== event.pointerId) return;
-  host.finishPointerDrag(event.currentTarget as HTMLElement, event.pointerId);
+  if (!host.isDragging || host.activePointerId !== event.pointerId) return;
+  host.handleFinishPointerDrag(event.currentTarget as HTMLElement, event.pointerId);
 }
 
 /** Executes finishPointerDrag for the slider. */
@@ -164,20 +164,20 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
   }
 
   const wasChanged =
-    host.dragChanged || host.internalRaw !== host.dragStartRaw;
+    host.isDragChanged || host.internalRaw !== host.dragStartRaw;
   const startRaw = host.dragStartRaw;
   const startExternal = host.dragStartExternal;
   const cause = host.dragCause;
 
-  host.dragging = false;
-  host.pressed = false;
+  host.isDragging = false;
+  host.isPressed = false;
   host.activePointerId = null;
   host.dragTrackRect = null;
-  host.dragChanged = false;
+  host.isDragChanged = false;
   host.precisionAnchorRaw = null;
   host.activeStepMode = 'normal';
 
-  host.dispatchSliderEvent('war-slider-input-end', {
+  host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -187,7 +187,7 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
   });
 
   if (wasChanged) {
-    const committed = host.scheduleOrDispatchChange({
+    const committed = host.handleScheduledChange({
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -205,7 +205,7 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {
     const deferred = host.pendingStreamRaw;
@@ -216,13 +216,13 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
 
 /** Executes cancelDrag for the slider. */
 export function handleCancelDrag(host: SliderHost): void {
-  host.dragging = false;
-  host.pressed = false;
+  host.isDragging = false;
+  host.isPressed = false;
   host.activePointerId = null;
   host.dragTrackRect = null;
-  host.dragChanged = false;
+  host.isDragChanged = false;
   host.touchPending = null;
   host.precisionAnchorRaw = null;
   host.activeStepMode = 'normal';
-  host.clearJumpAnimation();
+  host.closeJumpAnimation();
 }

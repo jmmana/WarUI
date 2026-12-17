@@ -79,11 +79,11 @@ export function getNormalizedRatingStops(host: SliderHost): WarSliderRatingStop[
       }));
   }
   const labels = [
-    host.message('sliderRatingVeryDissatisfied'),
-    host.message('sliderRatingDissatisfied'),
-    host.message('sliderRatingNeutral'),
-    host.message('sliderRatingSatisfied'),
-    host.message('sliderRatingVerySatisfied'),
+    host.getMessage('sliderRatingVeryDissatisfied'),
+    host.getMessage('sliderRatingDissatisfied'),
+    host.getMessage('sliderRatingNeutral'),
+    host.getMessage('sliderRatingSatisfied'),
+    host.getMessage('sliderRatingVerySatisfied'),
   ];
   return labels.map((label, idx) => ({
     value: idx + 1,
@@ -132,7 +132,7 @@ export function getNormalizedChapters(host: SliderHost): WarSliderChapter[] {
 
 /** Computes the isPendingState value for the slider. */
 export function isPendingStatus(host: SliderHost): boolean {
-  return host.pending || host.internalPending;
+  return host.pending || host.isInternalPending;
 }
 
 /** Computes the bounds value for the slider. */

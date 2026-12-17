@@ -2,11 +2,11 @@ import type { SliderHost } from './slider-host.js';
 
 /** Executes flushPendingKeyRelease for the slider. */
 export function handleFlushPendingKeyRelease(host: SliderHost): void {
-  if (!host.keyReleasePending) return;
+  if (!host.isKeyReleasePending) return;
   const startRaw = host.keyReleaseStartRaw;
   const startExternal = host.keyReleaseStartExternal;
-  host.keyReleasePending = false;
-  const committed = host.scheduleOrDispatchChange({
+  host.isKeyReleasePending = false;
+  const committed = host.handleScheduledChange({
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -22,7 +22,7 @@ export function handleFlushPendingKeyRelease(host: SliderHost): void {
     host.syncToLinked();
     host.requestUpdate();
   } else if (host.isConnected && host.effectiveDebounce === 0) {
-    host.announceValueChangeIfEnabled();
+    host.emitValueChangeAnnouncement();
   }
 }
 
@@ -31,31 +31,31 @@ export function handleThumbKeyUp(host: SliderHost, event: KeyboardEvent): void {
   host.syncKeyboardStepMode(event);
 
   if (
-    host.holding &&
+    host.isHolding &&
     host.holdSource === 'keyboard' &&
     (event.key === ' ' || event.key === 'Enter')
   ) {
-    host.pressed = false;
-    host.cancelHold(true);
+    host.isPressed = false;
+    host.closeHold(true);
     return;
   }
 
-  host.flushPendingKeyRelease();
-  host.finishKeyRepeat();
+  host.emitPendingKeyRelease();
+  host.handleFinishKeyRepeat();
 }
 
 /** Executes finishKeyRepeat for the slider. */
 export function handleFinishKeyRepeat(host: SliderHost): void {
-  if (!host.keyRepeating) return;
+  if (!host.isKeyRepeating) return;
   const startRaw = host.keyRepeatStartRaw;
   const startExternal = host.keyRepeatStartExternal;
   const wasChanged =
-    host.keyRepeatChanged || host.internalRaw !== startRaw;
+    host.isKeyRepeatChanged || host.internalRaw !== startRaw;
 
-  host.keyRepeating = false;
-  host.keyRepeatChanged = false;
+  host.isKeyRepeating = false;
+  host.isKeyRepeatChanged = false;
 
-  host.dispatchSliderEvent('war-slider-input-end', {
+  host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -65,7 +65,7 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
   });
 
   if (wasChanged) {
-    const committed = host.scheduleOrDispatchChange({
+    const committed = host.handleScheduledChange({
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -81,7 +81,7 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
       host.syncToLinked();
       host.requestUpdate();
     } else if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   }
 }

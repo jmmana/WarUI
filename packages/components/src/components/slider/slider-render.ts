@@ -40,11 +40,11 @@ export function renderSlider(host: SliderHost) {
     <div
       class="base"
       part="base"
-      data-testid=${host.tid('base')}
+      data-testid=${host.getTestId('base')}
       data-animate=${host.effectiveAnimate ? 'true' : 'false'}
       data-size-tier=${sizeTier}
       data-lazy-parts=${host.lazyParts
-        ? host.visibleInViewport
+        ? host.isVisibleInViewport
           ? 'hydrated'
           : 'pending'
         : nothing}
@@ -76,12 +76,12 @@ export function renderSlider(host: SliderHost) {
       ?data-print=${host.print}
       ?data-responsive=${host.responsive}
       ?data-compact=${compact}
-      ?data-dragging=${host.dragging}
-      ?data-hover=${host.hovering}
-      ?data-pressed=${host.pressed}
-      ?data-focused=${host.focused}
-      ?data-jumping=${host.jumping}
-      ?data-holding=${host.holding}
+      ?data-dragging=${host.isDragging}
+      ?data-hover=${host.isHovering}
+      ?data-pressed=${host.isPressed}
+      ?data-focused=${host.isFocused}
+      ?data-jumping=${host.isJumping}
+      ?data-holding=${host.isHolding}
       data-step-mode=${host.activeStepMode}
       ?data-invalid=${isInvalidState}
       ?data-warning=${activeWarnings.length > 0}
@@ -89,7 +89,7 @@ export function renderSlider(host: SliderHost) {
       ?data-muted=${host.muted}
       ?data-pending=${host.isPendingState}
       ?data-untouched=${host.isNeutralUntouched}
-      ?data-hydrated=${host.hydrated}
+      ?data-hydrated=${host.isHydrated}
       ?data-reduced-motion=${host.effectiveReducedMotion}
       data-motion=${host.motion}
       ?data-forced-colors=${host.effectiveForcedColors}
@@ -106,7 +106,7 @@ export function renderSlider(host: SliderHost) {
           >
             <span
               >${previewEffect.label ||
-              host.message('sliderPreviewEffect', {
+              host.getMessage('sliderPreviewEffect', {
                 effect: previewEffect.mode,
               })}</span
             >
@@ -139,7 +139,7 @@ export function renderSlider(host: SliderHost) {
       data-placement=${placement}
       ?data-portal=${isPortal}
       dir=${direction}
-      @keydown=${(e: KeyboardEvent) => host.onPopoverKeyDown(e)}
+      @keydown=${(e: KeyboardEvent) => host.handlePopoverKeyDown(e)}
     >
       ${sliderBody}
       <div class="popover-actions">
@@ -149,16 +149,16 @@ export function renderSlider(host: SliderHost) {
           part="popover-close"
           @click=${() => host.closePopover(true)}
         >
-          ${host.message('sliderPopoverClose')}
+          ${host.getMessage('sliderPopoverClose')}
         </button>
         <button
           type="button"
           class="popover-btn"
           part="popover-apply"
           data-primary
-          @click=${() => host.onPopoverApply()}
+          @click=${() => host.handlePopoverApply()}
         >
-          ${host.message('sliderPopoverApply')}
+          ${host.getMessage('sliderPopoverApply')}
         </button>
       </div>
     </div>`;
@@ -170,7 +170,7 @@ export function renderSlider(host: SliderHost) {
       <div
         class="popover-root"
         dir=${direction}
-        @keydown=${(e: KeyboardEvent) => host.onPopoverKeyDown(e)}
+        @keydown=${(e: KeyboardEvent) => host.handlePopoverKeyDown(e)}
       >
         <button
           type="button"
@@ -180,7 +180,7 @@ export function renderSlider(host: SliderHost) {
           aria-expanded=${host.popoverOpen ? 'true' : 'false'}
           aria-controls=${host.popoverId}
           aria-label=${host.popoverLabel ||
-          host.message('sliderPopoverOpen', { label: accessibleName })}
+          host.getMessage('sliderPopoverOpen', { label: accessibleName })}
           ?disabled=${host.disabled}
           @click=${() => host.togglePopoverPanel()}
         >

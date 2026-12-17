@@ -6,7 +6,7 @@ import type { SliderHost } from './slider-host.js';
 
 /** Executes willUpdate for the slider. */
 export function handleWillUpdate(host: SliderHost, changed: PropertyValues): void {
-  host.renderMeasureStartMs = host.now();
+  host.renderMeasureStartMs = host.getNow();
   if (changed.has('theme') && host.theme != null) {
     const valid = SLIDER_THEMES.includes(host.theme);
     if (!valid) host.theme = 'auto';
@@ -16,9 +16,9 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     if (!valid) host.density = 'default';
   }
   if (changed.has('sharedObservers') || changed.has('lazyParts')) {
-    host.setupIntersectionObserver();
+    host.createIntersectionObserver();
     if (host.hasUpdated) {
-      host.setupResizeObserver();
+      host.createResizeObserver();
     }
   }
   if (
@@ -35,17 +35,17 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   if (host.lazy && changed.has('diagnosticsPanel') && host.diagnosticsPanel) {
     void host.loadFeature('diagnostics');
   }
-  host.hadShadowFocusBeforeUpdate = host.hasUpdated
+  host.hasShadowFocusBeforeUpdate = host.hasUpdated
     ? Boolean(host.getShadowActiveElement())
     : false;
   if (
     (host.ssr || host.hasAttribute('data-ssr-value')) &&
-    !host.hydrated
+    !host.isHydrated
   ) {
     host.hydrateFromSsr(false);
   }
   if (changed.has('motion') && host.effectiveReducedMotion) {
-    host.clearJumpAnimation();
+    host.closeJumpAnimation();
   }
   if (
     changed.has('disabled') ||
@@ -55,7 +55,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     changed.has('print')
   ) {
     if (host.isInteractionLocked) {
-      host.cancelAllInteractions();
+      host.closeAllInteractions();
       if (host.disabled) host.cancelDebounce();
     }
     if (
@@ -63,9 +63,9 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
         (changed.has('busy') && host.busy)) &&
       host.isConnected
     ) {
-      host.enqueueAnnouncement(
+      host.handleAnnouncementEnqueue(
         'status',
-        host.loadingLabel || host.message('sliderLoading'),
+        host.loadingLabel || host.getMessage('sliderLoading'),
       );
     }
   }
@@ -75,10 +75,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     changed.has('container')
   ) {
     if (host.popoverOpen && host.floating) {
-      host.bindPopoverOutside();
+      host.applyPopoverOutside();
     } else {
-      host.unbindPopoverOutside();
-      host.cleanupPortal();
+      host.closePopoverOutside();
+      host.closePortal();
     }
   }
 
@@ -87,7 +87,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   }
 
   if (changed.has('value')) {
-    if (host.lockWhileDragging && (host.dragging || host.holding) && !host.controlled) {
+    if (host.lockWhileDragging && (host.isDragging || host.isHolding) && !host.controlled) {
       const parsedPending = host.parseExternalInput(host.value);
       if (parsedPending !== null) {
         host.pendingStreamRaw = parsedPending.raw;
@@ -100,7 +100,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
         host.hasExplicitValue = true;
         host.valueKind = parsed.kind;
         if (parsed.raw !== host.internalRaw) {
-          host.reconcileFromRaw(parsed.raw, true);
+          host.syncFromRaw(parsed.raw, true);
         }
         host.lastGoodRawValue = host.internalRaw;
         host.lastGoodExternalValue = host.getValue();
@@ -114,11 +114,11 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
         host.internalRaw = host.resolveDefaultRaw();
       } else {
         const { min, max } = host.bounds;
-        host.invalidDataHint = host.message('sliderInvalidRangeHint', {
+        host.invalidDataHint = host.getMessage('sliderInvalidRangeHint', {
           min: host.formatRawValue(min, false),
           max: host.formatRawValue(max, false),
         });
-        host.recordDiagnosticWarning(`Invalid value ignored: ${String(host.value)}`);
+        host.updateDiagnosticWarning(`Invalid value ignored: ${String(host.value)}`);
       }
     }
   }
@@ -137,11 +137,11 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     changed.has('neutralStart') ||
     changed.has('speed')
   ) {
-    host.reconcileModel(false);
+    host.syncModel(false);
   }
 
   if (changed.has('media') || changed.has('volumeCurve') || changed.has('seek')) {
-    host.attachMediaElement();
+    host.applyMediaElement();
   }
 
   if (changed.has('muted')) {
@@ -149,8 +149,8 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   }
 
   if (changed.has('schedule')) {
-    host.scheduleAutoStarted = false;
-    host.maybeAutoStartSchedule();
+    host.isScheduleAutoStarted = false;
+    host.handleScheduleAutoStart();
   }
 
   if (changed.has('speed')) {
@@ -166,11 +166,11 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   }
 
   if (changed.has('syncWith')) {
-    host.attachLinkedElement();
+    host.applyLinkedElement();
   }
 
   if (changed.has('link') || changed.has('tagPrefix')) {
-    host.registerLinkGroup();
+    host.setLinkGroup();
   }
 
   if (

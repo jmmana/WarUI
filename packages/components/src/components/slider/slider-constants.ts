@@ -35,6 +35,7 @@ export const STROKE_ICONS = new Set([
 
 export type ValueKind = 'number' | 'date-object' | 'date-iso' | 'time-string' | 'stop';
 
+/** Formats a number of seconds as an HH:MM:SS time string. */
 export function formatTimeString(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   const h = Math.floor(total / 3600) % 24;

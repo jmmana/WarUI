@@ -766,50 +766,50 @@ export class WarSlider extends WarElement {
       attribute: 'diagnostics-panel',
       reflect: true,
     },
-    dragging: { state: true },
-    hovering: { state: true },
-    pressed: { state: true },
-    focused: { state: true },
-    jumping: { state: true },
-    holding: { state: true },
+    isDragging: { state: true },
+    isHovering: { state: true },
+    isPressed: { state: true },
+    isFocused: { state: true },
+    isJumping: { state: true },
+    isHolding: { state: true },
     activeStepMode: { state: true },
     trackWidth: { state: true },
     containerWidth: { state: true },
     stamp: { state: true },
-    submitting: { state: true },
-    debouncing: { state: true },
-    validating: { state: true },
-    validationShown: { state: true },
-    warningConfirmed: { state: true },
+    isSubmitting: { state: true },
+    isDebouncing: { state: true },
+    isValidating: { state: true },
+    isValidationShown: { state: true },
+    isWarningConfirmed: { state: true },
     submitStatus: { state: true },
     submitMessage: { state: true },
     linkMessage: { state: true },
-    internalPending: { state: true },
+    isInternalPending: { state: true },
     pendingTargetRaw: { state: true },
     confirmedRaw: { state: true },
     deviceErrorText: { state: true },
-    scheduleActive: { state: true },
+    isScheduleActive: { state: true },
     scheduleRemainingMs: { state: true },
     scheduleTotalMs: { state: true },
     scheduleLabel: { state: true },
     scheduleReturnExternal: { state: true },
     scrubHoverRaw: { state: true },
-    speedPaused: { state: true },
-    reducedMotion: { state: true },
-    hydrated: { state: true },
+    isSpeedPaused: { state: true },
+    isReducedMotion: { state: true },
+    isHydrated: { state: true },
     mediaBuffered: { state: true },
-    tooltipDismissed: { state: true },
-    tooltipPinnedByKey: { state: true },
-    hoveringTooltip: { state: true },
-    forcedColorsMedia: { state: true },
-    slottedLabel: { state: true },
+    isTooltipDismissed: { state: true },
+    isTooltipPinnedByKey: { state: true },
+    isHoveringTooltip: { state: true },
+    isForcedColorsMedia: { state: true },
+    isSlottedLabel: { state: true },
     slottedLabelText: { state: true },
-    slottedHeader: { state: true },
+    isSlottedHeader: { state: true },
     slottedHeaderText: { state: true },
-    slottedTooltip: { state: true },
-    slottedEmpty: { state: true },
-    focusVisible: { state: true },
-    visibleInViewport: { state: true },
+    isSlottedTooltip: { state: true },
+    isSlottedEmpty: { state: true },
+    isFocusVisible: { state: true },
+    isVisibleInViewport: { state: true },
     lazyFeatureLoading: { state: true },
     lazyFeatureStatusStamp: { state: true },
     boundaryErrorState: { state: true },
@@ -1247,50 +1247,50 @@ export class WarSlider extends WarElement {
     readonly theme?: 'light' | 'dark' | 'high-contrast';
   }[];
   declare diagnosticsPanel: boolean;
-  declare private dragging: boolean;
-  declare private hovering: boolean;
-  declare private pressed: boolean;
-  declare private focused: boolean;
-  declare private jumping: boolean;
-  declare private holding: boolean;
+  declare private isDragging: boolean;
+  declare private isHovering: boolean;
+  declare private isPressed: boolean;
+  declare private isFocused: boolean;
+  declare private isJumping: boolean;
+  declare private isHolding: boolean;
   declare private activeStepMode: 'normal' | 'fine' | 'coarse';
   declare private trackWidth: number;
   declare private containerWidth: number;
   declare private stamp: number;
-  declare private submitting: boolean;
-  declare private debouncing: boolean;
-  declare private validating: boolean;
-  declare private validationShown: boolean;
-  declare private warningConfirmed: boolean;
+  declare private isSubmitting: boolean;
+  declare private isDebouncing: boolean;
+  declare private isValidating: boolean;
+  declare private isValidationShown: boolean;
+  declare private isWarningConfirmed: boolean;
   declare private submitStatus: 'idle' | 'pending' | 'success' | 'error';
   declare private submitMessage: string;
   declare private linkMessage: string;
-  declare private internalPending: boolean;
+  declare private isInternalPending: boolean;
   declare private pendingTargetRaw: number | null;
   declare private confirmedRaw: number | null;
   declare private deviceErrorText: string;
-  declare private scheduleActive: boolean;
+  declare private isScheduleActive: boolean;
   declare private scheduleRemainingMs: number;
   declare private scheduleTotalMs: number;
   declare private scheduleLabel: string;
   declare private scheduleReturnExternal: number | string | Date | null;
   declare private scrubHoverRaw: number | null;
-  declare private speedPaused: boolean;
-  declare private reducedMotion: boolean;
-  declare private hydrated: boolean;
+  declare private isSpeedPaused: boolean;
+  declare private isReducedMotion: boolean;
+  declare private isHydrated: boolean;
   declare private mediaBuffered: readonly WarSliderBufferedRange[] | null;
-  declare private tooltipDismissed: boolean;
-  declare private tooltipPinnedByKey: boolean;
-  declare private hoveringTooltip: boolean;
-  declare private forcedColorsMedia: boolean;
-  declare private slottedLabel: boolean;
+  declare private isTooltipDismissed: boolean;
+  declare private isTooltipPinnedByKey: boolean;
+  declare private isHoveringTooltip: boolean;
+  declare private isForcedColorsMedia: boolean;
+  declare private isSlottedLabel: boolean;
   declare private slottedLabelText: string;
-  declare private slottedHeader: boolean;
+  declare private isSlottedHeader: boolean;
   declare private slottedHeaderText: string;
-  declare private slottedTooltip: boolean;
-  declare private slottedEmpty: boolean;
-  declare private focusVisible: boolean;
-  declare private visibleInViewport: boolean;
+  declare private isSlottedTooltip: boolean;
+  declare private isSlottedEmpty: boolean;
+  declare private isFocusVisible: boolean;
+  declare private isVisibleInViewport: boolean;
   declare private lazyFeatureLoading: WarSliderLazyFeature | null;
   declare private lazyFeatureStatusStamp: number;
   declare private boundaryErrorState: WarSliderBoundaryError | null;
@@ -1319,7 +1319,7 @@ export class WarSlider extends WarElement {
   private dragStartClientY = 0;
   private dragOffsetPx = 0;
   private dragCause: WarSliderInteractionCause = 'pointer';
-  private dragChanged = false;
+  private isDragChanged = false;
   private precisionAnchorRaw: number | null = null;
   private precisionAnchorPos = 0;
   private touchPending: {
@@ -1332,17 +1332,17 @@ export class WarSlider extends WarElement {
   private jumpTimer: number | null = null;
   private wheelDeltaAcc = 0;
   private wheelResetTimer: number | null = null;
-  private keyRepeating = false;
+  private isKeyRepeating = false;
   private keyRepeatStartRaw = 0;
   private keyRepeatStartExternal: number | string | Date = 0;
-  private keyRepeatChanged = false;
+  private isKeyRepeatChanged = false;
   private repeatDelayTimer: number | null = null;
   private repeatIntervalTimer: number | null = null;
   private buttonActiveDir: -1 | 1 | null = null;
   private buttonStartRaw = 0;
   private buttonStartExternal: number | string | Date = 0;
-  private buttonChanged = false;
-  private buttonPointerHandled = false;
+  private isButtonChanged = false;
+  private isButtonPointerHandled = false;
   private holdTimer: number | null = null;
   private holdStartedAt = 0;
   private holdStartRaw = 0;
@@ -1352,7 +1352,7 @@ export class WarSlider extends WarElement {
   private holdLastMilestone = 0;
   private lastFeedbackAt = 0;
   private audioCtx: AudioContext | null = null;
-  private syncing = false;
+  private isSyncing = false;
   private linkedEl: HTMLElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private lastActiveZone: NormalizedSliderZone | null = null;
@@ -1367,7 +1367,7 @@ export class WarSlider extends WarElement {
   private readonly errorId = `war-slider-error-${this.uid}`;
   private readonly warningId = `war-slider-warning-${this.uid}`;
   private readonly linkStatusId = `war-slider-link-${this.uid}`;
-  private popoverOutsideBound = false;
+  private isPopoverOutsideBound = false;
   private portalHostEl: HTMLDivElement | null = null;
   private portalShadowRoot: ShadowRoot | null = null;
   private portalCleanupTheme: (() => void) | null = null;
@@ -1380,17 +1380,17 @@ export class WarSlider extends WarElement {
   private validationToken = 0;
   private debounceTimer: number | null = null;
   private pendingDebouncedDetail: WarSliderEventDetail | null = null;
-  private keyReleasePending = false;
+  private isKeyReleasePending = false;
   private keyReleaseStartRaw = 0;
   private keyReleaseStartExternal: number | string | Date = 0;
   private registeredLinkGroup = '';
   private registeredLinkRoot: Node | null = null;
-  private rebalancing = false;
+  private isRebalancing = false;
   private submitToken = 0;
   private restoredPersistKey = '';
-  private lastWarnActive = false;
+  private isLastWarnActive = false;
   private boundMediaEl: HTMLMediaElement | null = null;
-  private mediaSyncing = false;
+  private isMediaSyncing = false;
   private throttleTimer: number | null = null;
   private lastStreamAppliedAt = 0;
   private pendingStreamRaw: number | null = null;
@@ -1401,10 +1401,10 @@ export class WarSlider extends WarElement {
   private scheduleInterval: number | null = null;
   private scheduleEndsAt = 0;
   private activeScheduleRule: WarSliderScheduleRule | null = null;
-  private scheduleAutoStarted = false;
+  private isScheduleAutoStarted = false;
   private lastNonZeroSpeed = 1;
-  private ssrHydrateMatched = true;
-  private ssrHydrateNotified = false;
+  private isSsrHydrateMatched = true;
+  private isSsrHydrateNotified = false;
   private readonly pendingStatusId = `war-slider-pending-${this.uid}`;
   private readonly scheduleStatusId = `war-slider-schedule-${this.uid}`;
   private readonly descriptionId = `war-slider-desc-${this.uid}`;
@@ -1413,7 +1413,7 @@ export class WarSlider extends WarElement {
   private readonly keymapId = `war-slider-keymap-${this.uid}`;
   private readonly headerId = `war-slider-header-${this.uid}`;
   private readonly emptyId = `war-slider-empty-${this.uid}`;
-  private themeApplied = false;
+  private isThemeApplied = false;
   private hostAppliedVars = new Set<string>();
   private brandContrastCache: readonly WarSliderContrastCheck[] | null = null;
   private lastResolvedLocale: string | undefined;
@@ -1441,17 +1441,17 @@ export class WarSlider extends WarElement {
     effectOpacity: string;
     speedDur: string;
   } | null = null;
-  private readonly onHostPointerEnter = (): void => handleHostPointerEnter(getSliderHost(this));
-  private readonly onHostPointerLeave = (): void => handleHostPointerLeave(getSliderHost(this));
-  private readonly onHostFocusIn = (e: FocusEvent): void => handleHostFocusIn(getSliderHost(this), e);
-  private readonly onHostFocusOut = (e: FocusEvent): void => handleHostFocusOut(getSliderHost(this), e);
-  private missingLabelWarned = false;
-  private hadShadowFocusBeforeUpdate = false;
+  private readonly handleHostPointerEnter = (): void => handleHostPointerEnter(getSliderHost(this));
+  private readonly handleHostPointerLeave = (): void => handleHostPointerLeave(getSliderHost(this));
+  private readonly handleHostFocusIn = (e: FocusEvent): void => handleHostFocusIn(getSliderHost(this), e);
+  private readonly handleHostFocusOut = (e: FocusEvent): void => handleHostFocusOut(getSliderHost(this), e);
+  private isMissingLabelWarned = false;
+  private hasShadowFocusBeforeUpdate = false;
   private announceQueue: WarSliderAnnouncementEntry[] = [];
   private announceBurstTimer: number | null = null;
   private changeBaselineRaw = 0;
   private changeUpdateCount = 0;
-  private changeInitialized = false;
+  private isChangeInitialized = false;
   private dragTrackRect: DOMRect | null = null;
   private unobserveSharedResize: (() => void) | null = null;
   private intersectionObserver: IntersectionObserver | null = null;
@@ -1505,16 +1505,16 @@ export class WarSlider extends WarElement {
   private lastDiagnosticsSeed = 'default-seed';
   private lastSeedReplay: WarSliderSeedReplayResult | null = null;
   private previousFocusTarget: HTMLElement | null = null;
-  private hostListenersAttached = false;
-  private destroyed = false;
-  private visibilityListenerBound = false;
-  private readonly onDocumentVisibilityChange = (): void => handleDocumentVisibilityChange(getSliderHost(this));
+  private isHostListenersAttached = false;
+  private isDestroyed = false;
+  private isVisibilityListenerBound = false;
+  private readonly handleDocumentVisibilityChange = (): void => handleDocumentVisibilityChange(getSliderHost(this));
   private readonly dataSummaryId = `war-slider-data-summary-${this.uid}`;
   private readonly diagnosticsId = `war-slider-diagnostics-${this.uid}`;
   private reducedMotionMq: MediaQueryList | null = null;
   private forcedColorsMq: MediaQueryList | null = null;
-  private readonly onReducedMotionChange = (e: MediaQueryListEvent): void => handleReducedMotionChange(getSliderHost(this), e);
-  private readonly onForcedColorsChange = (e: MediaQueryListEvent): void => handleForcedColorsChange(getSliderHost(this), e);
+  private readonly handleReducedMotionChange = (e: MediaQueryListEvent): void => handleReducedMotionChange(getSliderHost(this), e);
+  private readonly handleForcedColorsChange = (e: MediaQueryListEvent): void => handleForcedColorsChange(getSliderHost(this), e);
   private stats: WarSliderStats = {
     interactions: 0,
     changes: 0,
@@ -1666,12 +1666,12 @@ export class WarSlider extends WarElement {
     this.popoverOpen = false;
     this.popoverLabel = '';
     this.popoverPlacement = 'bottom';
-    this.dragging = false;
-    this.hovering = false;
-    this.pressed = false;
-    this.focused = false;
-    this.jumping = false;
-    this.holding = false;
+    this.isDragging = false;
+    this.isHovering = false;
+    this.isPressed = false;
+    this.isFocused = false;
+    this.isJumping = false;
+    this.isHolding = false;
     this.activeStepMode = 'normal';
     this.trackWidth = 0;
     this.containerWidth = 0;
@@ -1698,11 +1698,11 @@ export class WarSlider extends WarElement {
     this.persistStorage = 'local';
     this.persistTtl = null;
     this.persistVersion = 1;
-    this.submitting = false;
-    this.debouncing = false;
-    this.validating = false;
-    this.validationShown = false;
-    this.warningConfirmed = false;
+    this.isSubmitting = false;
+    this.isDebouncing = false;
+    this.isValidating = false;
+    this.isValidationShown = false;
+    this.isWarningConfirmed = false;
     this.submitStatus = 'idle';
     this.submitMessage = '';
     this.linkMessage = '';
@@ -1759,32 +1759,32 @@ export class WarSlider extends WarElement {
     this.fixedLocale = '';
     this.referenceStates = SLIDER_REFERENCE_STATES;
     this.diagnosticsPanel = false;
-    this.internalPending = false;
+    this.isInternalPending = false;
     this.pendingTargetRaw = null;
     this.confirmedRaw = null;
     this.deviceErrorText = '';
-    this.scheduleActive = false;
+    this.isScheduleActive = false;
     this.scheduleRemainingMs = 0;
     this.scheduleTotalMs = 0;
     this.scheduleLabel = '';
     this.scheduleReturnExternal = null;
     this.scrubHoverRaw = null;
-    this.speedPaused = false;
-    this.reducedMotion = false;
-    this.hydrated = false;
+    this.isSpeedPaused = false;
+    this.isReducedMotion = false;
+    this.isHydrated = false;
     this.mediaBuffered = null;
-    this.tooltipDismissed = false;
-    this.tooltipPinnedByKey = false;
-    this.hoveringTooltip = false;
-    this.forcedColorsMedia = false;
-    this.slottedLabel = false;
+    this.isTooltipDismissed = false;
+    this.isTooltipPinnedByKey = false;
+    this.isHoveringTooltip = false;
+    this.isForcedColorsMedia = false;
+    this.isSlottedLabel = false;
     this.slottedLabelText = '';
-    this.slottedHeader = false;
+    this.isSlottedHeader = false;
     this.slottedHeaderText = '';
-    this.slottedTooltip = false;
-    this.slottedEmpty = false;
-    this.focusVisible = false;
-    this.visibleInViewport = true;
+    this.isSlottedTooltip = false;
+    this.isSlottedEmpty = false;
+    this.isFocusVisible = false;
+    this.isVisibleInViewport = true;
     this.lazyFeatureLoading = null;
     this.lazyFeatureStatusStamp = 0;
     this.boundaryErrorState = null;
@@ -1799,15 +1799,15 @@ export class WarSlider extends WarElement {
   /** @private */
   set emptyContent(value: string) { setEmptyContent(getSliderHost(this), value); }
 
-  private now(): number { return getCurrentTime(getSliderHost(this)); }
+  private getNow(): number { return getCurrentTime(getSliderHost(this)); }
 
-  private scheduleTimeout(cb: () => void, ms: number): number { return createScheduledTimeout(getSliderHost(this), cb, ms); }
+  private setScheduledTimeout(cb: () => void, ms: number): number { return createScheduledTimeout(getSliderHost(this), cb, ms); }
 
-  private clearScheduledTimeout(id: number | null): void { handleClearScheduledTimeout(getSliderHost(this), id); }
+  private closeScheduledTimeout(id: number | null): void { handleClearScheduledTimeout(getSliderHost(this), id); }
 
-  private scheduleIntervalTimer(cb: () => void, ms: number): number { return createScheduledInterval(getSliderHost(this), cb, ms); }
+  private setScheduledInterval(cb: () => void, ms: number): number { return createScheduledInterval(getSliderHost(this), cb, ms); }
 
-  private clearScheduledInterval(id: number | null): void { handleClearScheduledInterval(getSliderHost(this), id); }
+  private closeScheduledInterval(id: number | null): void { handleClearScheduledInterval(getSliderHost(this), id); }
 
   /** True after the value has changed away from its initial/default state. */
   get dirty(): boolean { return isDirtyState(getSliderHost(this)); }
@@ -1981,11 +1981,11 @@ export class WarSlider extends WarElement {
 
   private formatVisualText(text: string, options: { translated?: boolean; abbreviate?: boolean } = {},): string { return formatVisualText(getSliderHost(this), text, options); }
 
-  private visualMessage(key: string, values: Readonly<Record<string, string | number>> = {},): string { return formatVisualMessage(getSliderHost(this), key, values); }
+  private getVisualMessage(key: string, values: Readonly<Record<string, string | number>> = {},): string { return formatVisualMessage(getSliderHost(this), key, values); }
 
   private renderBidi(rawText: string, displayText = rawText) { return renderBidi(getSliderHost(this), rawText, displayText); }
 
-  private message(key: string, values: Readonly<Record<string, string | number>> = {},): string { return formatSliderCatalogMessage(getSliderHost(this), key, values); }
+  private getMessage(key: string, values: Readonly<Record<string, string | number>> = {},): string { return formatSliderCatalogMessage(getSliderHost(this), key, values); }
 
   private syncCatalog(): void { syncCatalog(getSliderHost(this)); }
 
@@ -1993,7 +1993,7 @@ export class WarSlider extends WarElement {
   private parseExternalInput(input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null { return parseExternalInput(getSliderHost(this), input); }
 
   /** Converts an internal numeric value back to the caller's preserved external type. */
-  private toExternalValue(raw: number): number | string | Date { return formatExternalValue(getSliderHost(this), raw); }
+  private resolveExternalValue(raw: number): number | string | Date { return formatExternalValue(getSliderHost(this), raw); }
 
   /** Computes the clamped, snapped default numeric value. */
   private resolveDefaultRaw(): number { return resolveDefaultRaw(getSliderHost(this)); }
@@ -2036,15 +2036,15 @@ export class WarSlider extends WarElement {
   /** Returns the scoped ShadowRoot of the active portal host, or `null` when not portalled. */
   getPortalRoot(): ShadowRoot | null { return getPortalRoot(getSliderHost(this)); }
 
-  private upgradePredefinedProperties(): void { syncUpgradePredefinedProperties(getSliderHost(this)); }
+  private applyPredefinedProperties(): void { syncUpgradePredefinedProperties(getSliderHost(this)); }
 
-  private setupResizeObserver(): void { createResizeObserver(getSliderHost(this)); }
+  private createResizeObserver(): void { createResizeObserver(getSliderHost(this)); }
 
-  private teardownResizeObservers(): void { closeResizeObservers(getSliderHost(this)); }
+  private closeResizeObservers(): void { closeResizeObservers(getSliderHost(this)); }
 
-  private setupIntersectionObserver(): void { createIntersectionObserver(getSliderHost(this)); }
+  private createIntersectionObserver(): void { createIntersectionObserver(getSliderHost(this)); }
 
-  private teardownIntersectionObservers(): void { closeIntersectionObservers(getSliderHost(this)); }
+  private closeIntersectionObservers(): void { closeIntersectionObservers(getSliderHost(this)); }
 
   override focus(options?: FocusOptions): void {
     if (this.disabled || this.print || !this.isConnected) return;
@@ -2107,8 +2107,8 @@ export class WarSlider extends WarElement {
   }
 
   override connectedCallback(): void {
-    this.destroyed = false;
-    this.upgradePredefinedProperties();
+    this.isDestroyed = false;
+    this.applyPredefinedProperties();
     super.connectedCallback();
     handleConnected(getSliderHost(this));
   }
@@ -2127,21 +2127,21 @@ export class WarSlider extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void { handleWillUpdate(getSliderHost(this), changed); }
 
-  private reconcileModel(emitClamp: boolean): void { syncReconcileModel(getSliderHost(this), emitClamp); }
+  private syncModel(emitClamp: boolean): void { syncReconcileModel(getSliderHost(this), emitClamp); }
 
-  private reconcileFromRaw(raw: number, emitClamp: boolean): void { syncReconcileFromRaw(getSliderHost(this), raw, emitClamp); }
+  private syncFromRaw(raw: number, emitClamp: boolean): void { syncReconcileFromRaw(getSliderHost(this), raw, emitClamp); }
 
   private applyRawChange(candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean { return applyRawChange(getSliderHost(this), candidateRaw, options); }
 
-  private dispatchSliderEvent(name: | 'war-slider-input-start' | 'war-slider-input' | 'war-slider-input-end' | 'war-slider-change', detail: WarSliderEventDetail,): boolean { return emitSliderEvent(getSliderHost(this), name, detail); }
+  private emitSliderEvent(name: | 'war-slider-input-start' | 'war-slider-input' | 'war-slider-input-end' | 'war-slider-change', detail: WarSliderEventDetail,): boolean { return emitSliderEvent(getSliderHost(this), name, detail); }
 
-  private dispatchHoldEvent(name: 'war-slider-hold-complete' | 'war-slider-hold-cancel', detail: WarSliderHoldDetail,): void { emitHoldEvent(getSliderHost(this), name, detail); }
+  private emitHoldEvent(name: 'war-slider-hold-complete' | 'war-slider-hold-cancel', detail: WarSliderHoldDetail,): void { emitHoldEvent(getSliderHost(this), name, detail); }
 
-  private dispatchZoneChange(zone: NormalizedSliderZone | null, previousZone: NormalizedSliderZone | null, value: number | string | Date, rawValue: number,): void { emitZoneChange(getSliderHost(this), zone, previousZone, value, rawValue); }
+  private emitZoneChange(zone: NormalizedSliderZone | null, previousZone: NormalizedSliderZone | null, value: number | string | Date, rawValue: number,): void { emitZoneChange(getSliderHost(this), zone, previousZone, value, rawValue); }
 
-  private checkZoneTransition(rawValue: number, externalValue: number | string | Date, userTriggered: boolean,): void { handleZoneTransition(getSliderHost(this), rawValue, externalValue, userTriggered); }
+  private handleCheckZoneTransition(rawValue: number, externalValue: number | string | Date, userTriggered: boolean,): void { handleZoneTransition(getSliderHost(this), rawValue, externalValue, userTriggered); }
 
-  private dispatchClamp(attemptedValue: number, clampedValue: number, min: number, max: number, bound: 'min' | 'max',): void { emitClamp(getSliderHost(this), attemptedValue, clampedValue, min, max, bound); }
+  private emitClamp(attemptedValue: number, clampedValue: number, min: number, max: number, bound: 'min' | 'max',): void { emitClamp(getSliderHost(this), attemptedValue, clampedValue, min, max, bound); }
 
   /** Returns the serialized form submission value based on `submitAs` (or `null` when disabled or rating untouched). */
   getFormValue(): string | null { return getFormValue(getSliderHost(this)); }
@@ -2183,7 +2183,7 @@ export class WarSlider extends WarElement {
 
   private syncInitialLightDomSlots(): void { syncInitialLightDomSlots(getSliderHost(this)); }
 
-  private onSlotChange(event: Event): void { handleSlotChange(getSliderHost(this), event); }
+  private handleSlotChange(event: Event): void { handleSlotChange(getSliderHost(this), event); }
 
   private applyCssomMap(el: HTMLElement | null | undefined, props: Record<string, string>, clearKeys: readonly string[],): void { applyCssomMap(getSliderHost(this), el, props, clearKeys); }
 
@@ -2195,11 +2195,11 @@ export class WarSlider extends WarElement {
 
   private get effectiveDebounce(): number { return getEffectiveDebounce(getSliderHost(this)); }
 
-  private scheduleOrDispatchChange(detail: WarSliderEventDetail): boolean { return emitOrScheduleChange(getSliderHost(this), detail); }
+  private handleScheduledChange(detail: WarSliderEventDetail): boolean { return emitOrScheduleChange(getSliderHost(this), detail); }
 
-  private onChangeCommitted(detail: WarSliderEventDetail): void { handleChangeCommitted(getSliderHost(this), detail); }
+  private handleChangeCommitted(detail: WarSliderEventDetail): void { handleChangeCommitted(getSliderHost(this), detail); }
 
-  private mapCauseToInteractionType(cause?: WarSliderInteractionCause,): WarSliderInteractionDetail['type'] { return resolveInteractionType(getSliderHost(this), cause); }
+  private resolveCauseToInteractionType(cause?: WarSliderInteractionCause,): WarSliderInteractionDetail['type'] { return resolveInteractionType(getSliderHost(this), cause); }
 
   /** Cancels any pending debounced `war-slider-change` commit and clears the busy indicator. */
   cancelDebounce(): void { handleCancelDebounce(getSliderHost(this)); }
@@ -2227,7 +2227,7 @@ export class WarSlider extends WarElement {
   /** Runs required + sync/async custom `validators`, updating errors, warnings, and `ElementInternals`. */
   async validate(options?: { show?: boolean; silent?: boolean }): Promise<boolean> { return computeValidation(getSliderHost(this), options); }
 
-  private dispatchInvalidEvent(): void { emitInvalidEvent(getSliderHost(this)); }
+  private emitInvalidEvent(): void { emitInvalidEvent(getSliderHost(this)); }
 
   /** Applies a preset by index, label, or `WarSliderPreset` object. */
   applyPreset(target: number | string | WarSliderPreset): boolean { return applyPreset(getSliderHost(this), target); }
@@ -2235,11 +2235,11 @@ export class WarSlider extends WarElement {
   /** Confirms/acknowledges the active soft-limit warning until the value changes again. */
   confirmWarning(): void { handleConfirmWarning(getSliderHost(this)); }
 
-  private checkWarnTransition(): void { handleWarnTransition(getSliderHost(this)); }
+  private handleCheckWarnTransition(): void { handleWarnTransition(getSliderHost(this)); }
 
-  private registerLinkGroup(): void { syncRegisterLinkGroup(getSliderHost(this)); }
+  private setLinkGroup(): void { syncRegisterLinkGroup(getSliderHost(this)); }
 
-  private unregisterLinkGroup(): void { syncUnregisterLinkGroup(getSliderHost(this)); }
+  private closeLinkGroup(): void { syncUnregisterLinkGroup(getSliderHost(this)); }
 
   private getLinkedPeers(): WarSlider[] { return getLinkedPeers(getSliderHost(this) as never) as never; }
 
@@ -2255,7 +2255,7 @@ export class WarSlider extends WarElement {
 
   private getPersistStorageArea(): Storage | null { return getPersistStorageArea(getSliderHost(this)); }
 
-  private persistCurrentValue(): void { syncPersistedValue(getSliderHost(this)); }
+  private setCurrentValue(): void { syncPersistedValue(getSliderHost(this)); }
 
   /** Restores a previously persisted value under `persistKey`, clamping to current bounds. */
   restorePersistedValue(): boolean { return loadPersistedValue(getSliderHost(this)); }
@@ -2263,7 +2263,7 @@ export class WarSlider extends WarElement {
   /** Removes the persisted value stored under `persistKey`. */
   clearPersistedValue(): void { handleClearPersistedValue(getSliderHost(this)); }
 
-  private recordInteraction(type: WarSliderInteractionDetail['type'], value: number | string | Date, rawValue: number, previousValue: number | string | Date, delta: number,): void { updateInteractionStats(getSliderHost(this), type, value, rawValue, previousValue, delta); }
+  private updateInteraction(type: WarSliderInteractionDetail['type'], value: number | string | Date, rawValue: number, previousValue: number | string | Date, delta: number,): void { updateInteractionStats(getSliderHost(this), type, value, rawValue, previousValue, delta); }
 
   /** Returns a plain clone of local in-memory interaction statistics (nothing is sent anywhere). */
   getStats(): WarSliderStats { return getStats(getSliderHost(this)); }
@@ -2271,81 +2271,81 @@ export class WarSlider extends WarElement {
   /** Resets all local in-memory interaction statistics back to zero. */
   resetStats(): void { handleResetStats(getSliderHost(this)); }
 
-  private maybeTriggerFeedback(value: number, min: number, max: number): void { handleTriggerFeedback(getSliderHost(this), value, min, max); }
+  private handleFeedbackTrigger(value: number, min: number, max: number): void { handleTriggerFeedback(getSliderHost(this), value, min, max); }
 
-  private playFeedbackTone(kind: 'step' | 'limit'): void { emitFeedbackTone(getSliderHost(this), kind); }
+  private emitFeedbackTone(kind: 'step' | 'limit'): void { emitFeedbackTone(getSliderHost(this), kind); }
 
   private resolveLinkedTarget(): HTMLElement | null { return resolveLinkedTarget(getSliderHost(this)); }
 
-  private attachLinkedElement(): void { syncAttachLinkedElement(getSliderHost(this)); }
+  private applyLinkedElement(): void { syncAttachLinkedElement(getSliderHost(this)); }
 
-  private detachLinkedElement(): void { closeLinkedElement(getSliderHost(this)); }
+  private closeLinkedElement(): void { closeLinkedElement(getSliderHost(this)); }
 
   private syncToLinked(): void { syncToLinked(getSliderHost(this)); }
 
-  private readonly onLinkedInput = (event: Event): void => handleLinkedInput(getSliderHost(this), event);
+  private readonly handleLinkedInput = (event: Event): void => handleLinkedInput(getSliderHost(this), event);
 
-  private readonly onLinkedChange = (event: Event): void => handleLinkedChange(getSliderHost(this), event);
+  private readonly handleLinkedChange = (event: Event): void => handleLinkedChange(getSliderHost(this), event);
 
   private handleLinkedEvent(event: Event, commit: boolean): void { handleLinkedEvent(getSliderHost(this), event, commit); }
 
   private applyPointerMagnet(raw: number): number { return applyPointerMagnet(getSliderHost(this), raw); }
 
-  private rawFromPointer(clientX: number, clientY: number, offsetPx = 0,): number | null { return computeRawFromPointer(getSliderHost(this), clientX, clientY, offsetPx); }
+  private getRawFromPointer(clientX: number, clientY: number, offsetPx = 0,): number | null { return computeRawFromPointer(getSliderHost(this), clientX, clientY, offsetPx); }
 
-  private triggerJumpAnimation(): void { handleTriggerJumpAnimation(getSliderHost(this)); }
+  private handleTriggerJumpAnimation(): void { handleTriggerJumpAnimation(getSliderHost(this)); }
 
-  private clearJumpAnimation(): void { handleClearJumpAnimation(getSliderHost(this)); }
+  private closeJumpAnimation(): void { handleClearJumpAnimation(getSliderHost(this)); }
 
-  private onTrackPointerDown(event: PointerEvent): void { handleTrackPointerDown(getSliderHost(this), event); }
+  private handleTrackPointerDown(event: PointerEvent): void { handleTrackPointerDown(getSliderHost(this), event); }
 
-  private beginPointerDrag(pointerId: number, clientX: number, clientY: number, track: HTMLElement, offsetPx: number, cause: WarSliderInteractionCause, jumpToPointer: boolean,): void { handleBeginPointerDrag(getSliderHost(this), pointerId, clientX, clientY, track, offsetPx, cause, jumpToPointer); }
+  private handleBeginPointerDrag(pointerId: number, clientX: number, clientY: number, track: HTMLElement, offsetPx: number, cause: WarSliderInteractionCause, jumpToPointer: boolean,): void { handleBeginPointerDrag(getSliderHost(this), pointerId, clientX, clientY, track, offsetPx, cause, jumpToPointer); }
 
-  private onTrackPointerMove(event: PointerEvent): void { handleTrackPointerMove(getSliderHost(this), event); }
+  private handleTrackPointerMove(event: PointerEvent): void { handleTrackPointerMove(getSliderHost(this), event); }
 
-  private onTrackPointerUp(event: PointerEvent): void { handleTrackPointerUp(getSliderHost(this), event); }
+  private handleTrackPointerUp(event: PointerEvent): void { handleTrackPointerUp(getSliderHost(this), event); }
 
-  private onTrackLostPointerCapture(event: PointerEvent): void { handleTrackLostPointerCapture(getSliderHost(this), event); }
+  private handleTrackLostPointerCapture(event: PointerEvent): void { handleTrackLostPointerCapture(getSliderHost(this), event); }
 
-  private finishPointerDrag(track: HTMLElement, pointerId: number): void { handleFinishPointerDrag(getSliderHost(this), track, pointerId); }
+  private handleFinishPointerDrag(track: HTMLElement, pointerId: number): void { handleFinishPointerDrag(getSliderHost(this), track, pointerId); }
 
-  private cancelDrag(): void { handleCancelDrag(getSliderHost(this)); }
+  private closeDrag(): void { handleCancelDrag(getSliderHost(this)); }
 
   private isEventInsideBase(event: Event): boolean { return isEventInsideBase(getSliderHost(this), event); }
 
-  private readonly onHostWheel = (event: WheelEvent): void => handleHostWheel(getSliderHost(this), event);
+  private readonly handleHostWheel = (event: WheelEvent): void => handleHostWheel(getSliderHost(this), event);
 
   private syncKeyboardStepMode(event: KeyboardEvent): void { syncKeyboardStepMode(getSliderHost(this), event); }
 
-  private onThumbKeyDown(event: KeyboardEvent): void { handleThumbKeyDown(getSliderHost(this), event); }
+  private handleThumbKeyDown(event: KeyboardEvent): void { handleThumbKeyDown(getSliderHost(this), event); }
 
-  private flushPendingKeyRelease(): void { handleFlushPendingKeyRelease(getSliderHost(this)); }
+  private emitPendingKeyRelease(): void { handleFlushPendingKeyRelease(getSliderHost(this)); }
 
-  private onThumbKeyUp(event: KeyboardEvent): void { handleThumbKeyUp(getSliderHost(this), event); }
+  private handleThumbKeyUp(event: KeyboardEvent): void { handleThumbKeyUp(getSliderHost(this), event); }
 
-  private finishKeyRepeat(): void { handleFinishKeyRepeat(getSliderHost(this)); }
+  private handleFinishKeyRepeat(): void { handleFinishKeyRepeat(getSliderHost(this)); }
 
-  private stepByButton(dir: -1 | 1): boolean { return applyStepByButton(getSliderHost(this), dir); }
+  private handleStepByButton(dir: -1 | 1): boolean { return applyStepByButton(getSliderHost(this), dir); }
 
-  private onStepButtonPointerDown(dir: -1 | 1, event: PointerEvent): void { handleStepButtonPointerDown(getSliderHost(this), dir, event); }
+  private handleStepButtonPointerDown(dir: -1 | 1, event: PointerEvent): void { handleStepButtonPointerDown(getSliderHost(this), dir, event); }
 
-  private onStepButtonPointerUp(): void { handleStepButtonPointerUp(getSliderHost(this)); }
+  private handleStepButtonPointerUp(): void { handleStepButtonPointerUp(getSliderHost(this)); }
 
-  private onStepButtonClick(dir: -1 | 1): void { handleStepButtonClick(getSliderHost(this), dir); }
+  private handleStepButtonClick(dir: -1 | 1): void { handleStepButtonClick(getSliderHost(this), dir); }
 
-  private clearRepeatTimers(): void { handleClearRepeatTimers(getSliderHost(this)); }
+  private closeRepeatTimers(): void { handleClearRepeatTimers(getSliderHost(this)); }
 
-  private finishButtonRepeat(): void { handleFinishButtonRepeat(getSliderHost(this)); }
+  private handleFinishButtonRepeat(): void { handleFinishButtonRepeat(getSliderHost(this)); }
 
-  private startHold(source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement,): void { handleStartHold(getSliderHost(this), source, pointerId, captureEl); }
+  private handleStartHold(source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement,): void { handleStartHold(getSliderHost(this), source, pointerId, captureEl); }
 
-  private completeHold(maxRaw: number, elapsed: number): void { handleCompleteHold(getSliderHost(this), maxRaw, elapsed); }
+  private handleCompleteHold(maxRaw: number, elapsed: number): void { handleCompleteHold(getSliderHost(this), maxRaw, elapsed); }
 
-  private cancelHold(announce: boolean): void { handleCancelHold(getSliderHost(this), announce); }
+  private closeHold(announce: boolean): void { handleCancelHold(getSliderHost(this), announce); }
 
-  private clearHoldTimer(): void { handleClearHoldTimer(getSliderHost(this)); }
+  private closeHoldTimer(): void { handleClearHoldTimer(getSliderHost(this)); }
 
-  private cancelAllInteractions(): void { handleCancelAllInteractions(getSliderHost(this)); }
+  private closeAllInteractions(): void { handleCancelAllInteractions(getSliderHost(this)); }
 
   /** Dispatches `war-slider-retry` and recovers from a submission or boundary error. */
   retry(): void { handleRetry(getSliderHost(this)); }
@@ -2358,33 +2358,33 @@ export class WarSlider extends WarElement {
 
   private togglePopoverPanel(): void { togglePopoverPanel(getSliderHost(this)); }
 
-  private onPopoverApply(): void { handlePopoverApply(getSliderHost(this)); }
+  private handlePopoverApply(): void { handlePopoverApply(getSliderHost(this)); }
 
-  private onPopoverKeyDown(event: KeyboardEvent): void { handlePopoverKeyDown(getSliderHost(this), event); }
+  private handlePopoverKeyDown(event: KeyboardEvent): void { handlePopoverKeyDown(getSliderHost(this), event); }
 
-  private readonly onDocumentPointerDown = (event: PointerEvent): void => handleDocumentPointerDown(getSliderHost(this), event);
+  private readonly handleDocumentPointerDown = (event: PointerEvent): void => handleDocumentPointerDown(getSliderHost(this), event);
 
-  private bindPopoverOutside(): void { syncBindPopoverOutside(getSliderHost(this)); }
+  private applyPopoverOutside(): void { syncBindPopoverOutside(getSliderHost(this)); }
 
-  private unbindPopoverOutside(): void { closePopoverOutside(getSliderHost(this)); }
+  private closePopoverOutside(): void { closePopoverOutside(getSliderHost(this)); }
 
-  private onThumbFocus(): void { handleThumbFocus(getSliderHost(this)); }
+  private handleThumbFocus(): void { handleThumbFocus(getSliderHost(this)); }
 
-  private onThumbBlur(): void { handleThumbBlur(getSliderHost(this)); }
+  private handleThumbBlur(): void { handleThumbBlur(getSliderHost(this)); }
 
   private resolveMediaTarget(): HTMLMediaElement | null { return resolveMediaTarget(getSliderHost(this)); }
 
-  private attachMediaElement(): void { syncAttachMediaElement(getSliderHost(this)); }
+  private applyMediaElement(): void { syncAttachMediaElement(getSliderHost(this)); }
 
-  private detachMediaElement(): void { closeMediaElement(getSliderHost(this)); }
+  private closeMediaElement(): void { closeMediaElement(getSliderHost(this)); }
 
-  private readonly onMediaVolumeChange = (): void => handleMediaVolumeChange(getSliderHost(this));
+  private readonly handleMediaVolumeChange = (): void => handleMediaVolumeChange(getSliderHost(this));
 
-  private readonly onMediaTimeUpdate = (): void => handleMediaTimeUpdate(getSliderHost(this));
+  private readonly handleMediaTimeUpdate = (): void => handleMediaTimeUpdate(getSliderHost(this));
 
-  private readonly onMediaProgress = (): void => handleMediaProgress(getSliderHost(this));
+  private readonly handleMediaProgress = (): void => handleMediaProgress(getSliderHost(this));
 
-  private readonly onMediaDurationChange = (): void => handleMediaDurationChange(getSliderHost(this));
+  private readonly handleMediaDurationChange = (): void => handleMediaDurationChange(getSliderHost(this));
 
   private syncFromMediaVolume(): void { syncFromMediaVolume(getSliderHost(this)); }
 
@@ -2394,7 +2394,7 @@ export class WarSlider extends WarElement {
 
   private syncFromMediaPlayback(): void { syncFromMediaPlayback(getSliderHost(this)); }
 
-  private commitMediaSeek(targetSeconds: number): void { handleCommitMediaSeek(getSliderHost(this), targetSeconds); }
+  private applyMediaSeek(targetSeconds: number): void { handleCommitMediaSeek(getSliderHost(this), targetSeconds); }
 
   /** Programmatically seeks to `timeSeconds` when in seek mode. */
   seekTo(timeSeconds: number): boolean { return applySeekTo(getSliderHost(this), timeSeconds); }
@@ -2426,7 +2426,7 @@ export class WarSlider extends WarElement {
 
   private applyStreamRaw(raw: number): boolean { return applyStreamRaw(getSliderHost(this), raw); }
 
-  private triggerDeviceConfirmation(detail: WarSliderEventDetail): void { handleTriggerDeviceConfirmation(getSliderHost(this), detail); }
+  private handleTriggerDeviceConfirmation(detail: WarSliderEventDetail): void { handleTriggerDeviceConfirmation(getSliderHost(this), detail); }
 
   /** Confirms a pending smart-device update and clears the local pending marker. */
   confirmPending(confirmedValue?: number | string | Date): boolean { return handleConfirmPending(getSliderHost(this), confirmedValue); }
@@ -2436,12 +2436,12 @@ export class WarSlider extends WarElement {
 
   private resolveScheduleRule(ruleOrIndex?: WarSliderScheduleRule | number,): WarSliderScheduleRule | null { return resolveScheduleRule(getSliderHost(this), ruleOrIndex); }
 
-  private maybeAutoStartSchedule(): void { handleAutoStartSchedule(getSliderHost(this)); }
+  private handleScheduleAutoStart(): void { handleAutoStartSchedule(getSliderHost(this)); }
 
   /** Activates a time-limited schedule rule and starts the automatic return timer. */
   startSchedule(ruleOrIndex?: WarSliderScheduleRule | number): boolean { return handleStartSchedule(getSliderHost(this), ruleOrIndex); }
 
-  private completeSchedule(): void { handleCompleteSchedule(getSliderHost(this)); }
+  private handleCompleteSchedule(): void { handleCompleteSchedule(getSliderHost(this)); }
 
   /** Cancels the active schedule timer and optionally reverts to the saved return value. */
   cancelSchedule(revert = true): boolean { return handleCancelSchedule(getSliderHost(this), revert); }
@@ -2452,7 +2452,7 @@ export class WarSlider extends WarElement {
   /** Returns the current schedule timer state. */
   getScheduleState(): WarSliderScheduleState { return getScheduleState(getSliderHost(this)); }
 
-  private clearScheduleTimers(): void { handleClearScheduleTimers(getSliderHost(this)); }
+  private closeScheduleTimers(): void { handleClearScheduleTimers(getSliderHost(this)); }
 
   /** Returns the rating as a number once touched/selected, or `null` when `neutralStart` is untouched. */
   getRatingValue(): number | null { return getRatingValue(getSliderHost(this)); }
@@ -2460,7 +2460,7 @@ export class WarSlider extends WarElement {
   /** Clears a selected rating back to the untouched neutral starting state. */
   clearRating(): void { handleClearRating(getSliderHost(this)); }
 
-  private selectRatingStop(val: number): void { handleSelectRatingStop(getSliderHost(this), val); }
+  private setRatingStop(val: number): void { handleSelectRatingStop(getSliderHost(this), val); }
 
   private get effectiveReducedMotion(): boolean { return getEffectiveReducedMotion(getSliderHost(this)); }
 
@@ -2468,7 +2468,7 @@ export class WarSlider extends WarElement {
 
   private get isTooltipVisible(): boolean { return isTooltipVisibleState(getSliderHost(this)); }
 
-  private dismissTooltip(announce = false): void { closeTooltip(getSliderHost(this), announce); }
+  private closeTooltip(announce = false): void { closeTooltip(getSliderHost(this), announce); }
 
   private toggleTooltipByKey(): void { toggleTooltipByKey(getSliderHost(this)); }
 
@@ -2476,7 +2476,7 @@ export class WarSlider extends WarElement {
 
   private syncForcedColorsPreference(): void { syncForcedColorsPreference(getSliderHost(this)); }
 
-  private teardownMediaQueryListeners(): void { closeMediaQueryListeners(getSliderHost(this)); }
+  private closeMediaQueryListeners(): void { closeMediaQueryListeners(getSliderHost(this)); }
 
   /** Toggles pause/resume when `speed` mode is active. */
   togglePause(): boolean { return togglePause(getSliderHost(this)); }
@@ -2484,7 +2484,7 @@ export class WarSlider extends WarElement {
   /** Resets playback speed back to the configured default speed (typically `1x`). */
   resetSpeed(): boolean { return applyResetSpeed(getSliderHost(this)); }
 
-  private dispatchSpeedChange(): void { emitSpeedChange(getSliderHost(this)); }
+  private emitSpeedChange(): void { emitSpeedChange(getSliderHost(this)); }
 
   /** Returns server-safe static HTML markup for SSR pre-rendering. */
   getSsrMarkup(): string { return getSsrMarkup(getSliderHost(this)); }
@@ -2524,7 +2524,7 @@ export class WarSlider extends WarElement {
 
   private syncPortal(): void { syncPortal(getSliderHost(this)); }
 
-  private cleanupPortal(): void { closePortal(getSliderHost(this)); }
+  private closePortal(): void { closePortal(getSliderHost(this)); }
 
   private emitHydrateEvent(matched: boolean): void { emitHydrateEvent(getSliderHost(this), matched); }
 
@@ -2537,7 +2537,7 @@ export class WarSlider extends WarElement {
 
   private get effectiveSamplingMethod(): WarSliderSamplingMethod { return getEffectiveSamplingMethod(getSliderHost(this)); }
 
-  private tid(partName: string): string | typeof nothing { return getTestId(getSliderHost(this), partName); }
+  private getTestId(partName: string): string | typeof nothing { return getTestId(getSliderHost(this), partName); }
 
   override dispatchEvent(event: Event): boolean {
     if (
@@ -2552,7 +2552,7 @@ export class WarSlider extends WarElement {
         seq: this.eventLogSeq,
         name: event.type,
         detail,
-        timestamp: this.now(),
+        timestamp: this.getNow(),
       });
       if (this.eventLogEntries.length > 100) {
         this.eventLogEntries.shift();
@@ -2567,11 +2567,11 @@ export class WarSlider extends WarElement {
   /** Clears the in-memory `eventLog` buffer. */
   clearEventLog(): void { handleClearEventLog(getSliderHost(this)); }
 
-  private recordDiagnosticWarning(warning: string): void { updateDiagnosticWarning(getSliderHost(this), warning); }
+  private updateDiagnosticWarning(warning: string): void { updateDiagnosticWarning(getSliderHost(this), warning); }
 
-  private captureBoundaryError(source: 'renderer' | 'adapter' | 'formatter' | 'handler', err: unknown,): void { handleCaptureBoundaryError(getSliderHost(this), source, err); }
+  private setBoundaryError(source: 'renderer' | 'adapter' | 'formatter' | 'handler', err: unknown,): void { handleCaptureBoundaryError(getSliderHost(this), source, err); }
 
-  private clearBoundaryError(): void { handleClearBoundaryError(getSliderHost(this)); }
+  private closeBoundaryError(): void { handleClearBoundaryError(getSliderHost(this)); }
 
   /** Applies incremental data updates, reusing existing DOM elements and queuing when paused or hidden. */
   applyIncrementalUpdate(patch: WarSliderIncrementalPatch | number | string | Date,): boolean { return applyIncrementalUpdate(getSliderHost(this), patch); }
@@ -2599,13 +2599,13 @@ export class WarSlider extends WarElement {
 
   private get effectiveAnnounceLevel(): WarSliderAnnounceLevel { return getEffectiveAnnounceLevel(getSliderHost(this)); }
 
-  private clearAnnouncementTimers(): void { handleClearAnnouncementTimers(getSliderHost(this)); }
+  private closeAnnouncementTimers(): void { handleClearAnnouncementTimers(getSliderHost(this)); }
 
-  private announceValueChangeIfEnabled(): void { emitValueChangeAnnouncement(getSliderHost(this)); }
+  private emitValueChangeAnnouncement(): void { emitValueChangeAnnouncement(getSliderHost(this)); }
 
-  private enqueueAnnouncement(category: WarSliderAnnouncementCategory, text: string,): void { handleEnqueueAnnouncement(getSliderHost(this), category, text); }
+  private handleAnnouncementEnqueue(category: WarSliderAnnouncementCategory, text: string,): void { handleEnqueueAnnouncement(getSliderHost(this), category, text); }
 
-  private flushAnnouncementBurst(): void { emitAnnouncementBurst(getSliderHost(this)); }
+  private emitAnnouncementBurst(): void { emitAnnouncementBurst(getSliderHost(this)); }
 
   /** Announces a custom message or the current slider state through the single polite live region. */
   announce(message?: string): string { return emitAnnouncement(getSliderHost(this), message); }
@@ -2633,7 +2633,7 @@ export class WarSlider extends WarElement {
   /** Exposes item-level semantic metadata (name, value, position, size, state) in logical order. */
   getItemSemantics(): WarSliderItemSemantics[] { return getItemSemantics(getSliderHost(this)); }
 
-  private buildChangeSummaryData(): { summary: string; delta: number; from: number | string | Date; to: number | string | Date; updates: number; } { return computeChangeSummaryData(getSliderHost(this)); }
+  private createChangeSummaryData(): { summary: string; delta: number; from: number | string | Date; to: number | string | Date; updates: number; } { return computeChangeSummaryData(getSliderHost(this)); }
 
   /** Concise summary of value changes since the initial or last acknowledged state. */
   get changeSummary(): string { return getChangeSummary(getSliderHost(this)); }

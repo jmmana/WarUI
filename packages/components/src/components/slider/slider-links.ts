@@ -5,7 +5,7 @@ import type { SliderHost } from './slider-host.js';
 
 /** Executes registerLinkGroup for the slider. */
 export function syncRegisterLinkGroup(host: SliderHost): void {
-  host.unregisterLinkGroup();
+  host.closeLinkGroup();
   const rawGroup = host.link.trim();
   if (!rawGroup || !host.isConnected) return;
   const prefix = host.tagPrefix?.trim();
@@ -105,25 +105,25 @@ export function computeLinkedRebalance(host: SliderHost, desiredRaw: number): { 
 export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: SliderHost; value: number }>,): void {
   const total = host.total;
   if (total === null || !Number.isFinite(total)) return;
-  let anyChanged = false;
+  let isAnyChanged = false;
   const values: number[] = [host.internalRaw];
 
   for (const { peer, value } of updates) {
     values.push(value);
     if (Math.abs(peer.internalRaw - value) < 1e-9) continue;
-    anyChanged = true;
+    isAnyChanged = true;
     const prevExternal = peer.getValue();
-    peer.rebalancing = true;
+    peer.isRebalancing = true;
     try {
       peer.internalRaw = value;
       peer.hasExplicitValue = true;
-      peer.value = peer.toExternalValue(value);
+      peer.value = peer.resolveExternalValue(value);
       peer.syncFormValue();
       peer.syncValidity();
       peer.syncHostAttrs();
       peer.syncToLinked();
       peer.requestUpdate();
-      peer.dispatchSliderEvent('war-slider-change', {
+      peer.emitSliderEvent('war-slider-change', {
         value: peer.getValue(),
         rawValue: value,
         previousValue: prevExternal,
@@ -132,11 +132,11 @@ export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: 
         cause: 'sync',
       });
     } finally {
-      peer.rebalancing = false;
+      peer.isRebalancing = false;
     }
   }
 
-  if (anyChanged) {
+  if (isAnyChanged) {
     host.dispatchEvent(
       new CustomEvent<WarSliderLinkUpdateDetail>('war-slider-link-update', {
         detail: {
@@ -150,10 +150,10 @@ export function applyLinkedPeerUpdates(host: SliderHost, updates: Array<{ peer: 
       }),
     );
     if (host.isConnected) {
-      host.enqueueAnnouncement(
+      host.handleAnnouncementEnqueue(
         'status',
         host.linkMessage ||
-          host.message('sliderLinkAdjusted', { total: String(total) }),
+          host.getMessage('sliderLinkAdjusted', { total: String(total) }),
       );
     }
   }

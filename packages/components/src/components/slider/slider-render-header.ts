@@ -27,22 +27,22 @@ export function renderHeaderAndControl(
   const { arcNode } = arc;
   const headerNode =
     hasLabelSlotOrText ||
-    host.slottedHeader ||
+    host.isSlottedHeader ||
     host.showValue ||
     showHint ||
     showTimeZone
       ? html`<div class="header" part="header" id=${host.headerId}>
-          <slot name="header" @slotchange=${(e: Event) => host.onSlotChange(e)}>
+          <slot name="header" @slotchange=${(e: Event) => host.handleSlotChange(e)}>
             ${hasLabelSlotOrText
               ? html`<span
                   class="label"
                   part="label"
-                  data-testid=${host.tid('label')}
+                  data-testid=${host.getTestId('label')}
                   id=${host.labelId}
                   title=${host.label || nothing}
                   ><slot
                     name="label"
-                    @slotchange=${(e: Event) => host.onSlotChange(e)}
+                    @slotchange=${(e: Event) => host.handleSlotChange(e)}
                     >${host.renderBidi(
                       host.label,
                       host.formatVisualText(host.label),
@@ -55,7 +55,7 @@ export function renderHeaderAndControl(
                 ? html`<span
                     class="timezone"
                     part="timezone"
-                    title=${host.message('sliderTimeZone', {
+                    title=${host.getMessage('sliderTimeZone', {
                       timeZone: resolvedTz,
                     })}
                     >${resolvedTz}</span
@@ -67,7 +67,7 @@ export function renderHeaderAndControl(
                   >`
                 : nothing}
               ${host.showValue
-                ? html`<span class="value" part="value" data-testid=${host.tid('value')}
+                ? html`<span class="value" part="value" data-testid=${host.getTestId('value')}
                     >${host.renderBidi(
                       formatted,
                       host.formatVisualText(formatted, { translated: true }),
@@ -105,8 +105,8 @@ export function renderHeaderAndControl(
                 part="mute-button"
                 aria-pressed=${host.muted ? 'true' : 'false'}
                 aria-label=${host.muted
-                  ? host.message('sliderUnmute')
-                  : host.message('sliderMute')}
+                  ? host.getMessage('sliderUnmute')
+                  : host.getMessage('sliderMute')}
                 ?disabled=${host.disabled}
                 @click=${() => host.toggleMute()}
               >
@@ -125,16 +125,16 @@ export function renderHeaderAndControl(
                 type="button"
                 class="step-btn"
                 part="decrement-button"
-                data-testid=${host.tid('decrement')}
+                data-testid=${host.getTestId('decrement')}
                 tabindex=${host.keyboardAlternatives ? '0' : '-1'}
-                aria-label=${host.message('sliderDecrease')}
+                aria-label=${host.getMessage('sliderDecrease')}
                 ?disabled=${decDisabled}
                 @pointerdown=${(e: PointerEvent) =>
-                  host.onStepButtonPointerDown(-1, e)}
-                @pointerup=${() => host.onStepButtonPointerUp()}
-                @pointercancel=${() => host.finishButtonRepeat()}
-                @lostpointercapture=${() => host.finishButtonRepeat()}
-                @click=${() => host.onStepButtonClick(-1)}
+                  host.handleStepButtonPointerDown(-1, e)}
+                @pointerup=${() => host.handleStepButtonPointerUp()}
+                @pointercancel=${() => host.handleFinishButtonRepeat()}
+                @lostpointercapture=${() => host.handleFinishButtonRepeat()}
+                @click=${() => host.handleStepButtonClick(-1)}
               >
                 &minus;
               </button>`
@@ -145,16 +145,16 @@ export function renderHeaderAndControl(
                 type="button"
                 class="step-btn"
                 part="increment-button"
-                data-testid=${host.tid('increment')}
+                data-testid=${host.getTestId('increment')}
                 tabindex=${host.keyboardAlternatives ? '0' : '-1'}
-                aria-label=${host.message('sliderIncrease')}
+                aria-label=${host.getMessage('sliderIncrease')}
                 ?disabled=${incDisabled}
                 @pointerdown=${(e: PointerEvent) =>
-                  host.onStepButtonPointerDown(1, e)}
-                @pointerup=${() => host.onStepButtonPointerUp()}
-                @pointercancel=${() => host.finishButtonRepeat()}
-                @lostpointercapture=${() => host.finishButtonRepeat()}
-                @click=${() => host.onStepButtonClick(1)}
+                  host.handleStepButtonPointerDown(1, e)}
+                @pointerup=${() => host.handleStepButtonPointerUp()}
+                @pointercancel=${() => host.handleFinishButtonRepeat()}
+                @lostpointercapture=${() => host.handleFinishButtonRepeat()}
+                @click=${() => host.handleStepButtonClick(1)}
               >
                 +
               </button>`
@@ -168,7 +168,7 @@ export function renderHeaderAndControl(
         </div>`
       : trackNode;
 
-  const printSummaryText = host.message('sliderPrintSummary', {
+  const printSummaryText = host.getMessage('sliderPrintSummary', {
     label: accessibleName,
     value: formatted,
     min: resolvedMinLabel,

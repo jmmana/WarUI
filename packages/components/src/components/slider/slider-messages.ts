@@ -128,7 +128,7 @@ export function formatVisualText(host: SliderHost, text: string, options: { tran
 
 /** Executes visualMessage for the slider. */
 export function formatVisualMessage(host: SliderHost, key: string, values: Readonly<Record<string, string | number>> = {},): string {
-  const raw = host.message(key, values);
+  const raw = host.getMessage(key, values);
   if (!host.isPseudoActive()) return raw;
   return host.formatVisualText(raw, {
     translated: host.hasTranslatedMessage(key),

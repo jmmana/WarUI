@@ -55,12 +55,12 @@ export function handleZoneTransition(host: SliderHost, rawValue: number, externa
   if (same) return;
 
   host.lastActiveZone = nextZone;
-  host.dispatchZoneChange(nextZone, prevZone, externalValue, rawValue);
+  host.emitZoneChange(nextZone, prevZone, externalValue, rawValue);
 
   if (nextZone?.label && host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.message('sliderZoneEntered', { zone: nextZone.label }),
+      host.getMessage('sliderZoneEntered', { zone: nextZone.label }),
     );
   }
   if (userTriggered && host.haptics && nextZone) {

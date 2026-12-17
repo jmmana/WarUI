@@ -30,10 +30,10 @@ interface HostInternals {
       emitChange: boolean;
     },
   ): void;
-  enqueueAnnouncement(category: 'value' | 'status', text: string): void;
+  handleAnnouncementEnqueue(category: 'value' | 'status', text: string): void;
   getFormattedValue(spoken?: boolean): string;
   toggleTooltipByKey(): void;
-  message(key: string, vars?: Record<string, unknown>): string;
+  getMessage(key: string, vars?: Record<string, unknown>): string;
 }
 
 export interface KeyboardAlternativesArgs {
@@ -83,16 +83,16 @@ export function renderKeyboardAlternatives(
                   emitInput: true,
                   emitChange: true,
                 });
-                self.enqueueAnnouncement('value', self.getFormattedValue(true));
+                self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
               }}
             >
-              ${self.message('sliderAltJumpMin')}
+              ${self.getMessage('sliderAltJumpMin')}
             </button>
             <button
               type="button"
               class="action-btn"
               part="alt-decrement"
-              aria-label=${self.message('sliderDecrease')}
+              aria-label=${self.getMessage('sliderDecrease')}
               ?disabled=${decDisabled}
               @click=${() => {
                 self.applyRawChange(self.internalRaw - self.effectiveStep, {
@@ -102,16 +102,16 @@ export function renderKeyboardAlternatives(
                   emitInput: true,
                   emitChange: true,
                 });
-                self.enqueueAnnouncement('value', self.getFormattedValue(true));
+                self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
               }}
             >
-              ${self.message('sliderDecrease')}
+              ${self.getMessage('sliderDecrease')}
             </button>
             <button
               type="button"
               class="action-btn"
               part="alt-increment"
-              aria-label=${self.message('sliderIncrease')}
+              aria-label=${self.getMessage('sliderIncrease')}
               ?disabled=${incDisabled}
               @click=${() => {
                 self.applyRawChange(self.internalRaw + self.effectiveStep, {
@@ -121,10 +121,10 @@ export function renderKeyboardAlternatives(
                   emitInput: true,
                   emitChange: true,
                 });
-                self.enqueueAnnouncement('value', self.getFormattedValue(true));
+                self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
               }}
             >
-              ${self.message('sliderIncrease')}
+              ${self.getMessage('sliderIncrease')}
             </button>
             <button
               type="button"
@@ -139,10 +139,10 @@ export function renderKeyboardAlternatives(
                   emitInput: true,
                   emitChange: true,
                 });
-                self.enqueueAnnouncement('value', self.getFormattedValue(true));
+                self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
               }}
             >
-              ${self.message('sliderAltJumpMax')}
+              ${self.getMessage('sliderAltJumpMax')}
             </button>
             ${
               self.holdToFill
@@ -159,15 +159,15 @@ export function renderKeyboardAlternatives(
                         emitInput: true,
                         emitChange: true,
                       });
-                      self.enqueueAnnouncement(
+                      self.handleAnnouncementEnqueue(
                         'status',
-                        self.message('sliderHoldComplete', {
+                        self.getMessage('sliderHoldComplete', {
                           value: self.getFormattedValue(true),
                         }),
                       );
                     }}
                   >
-                    ${self.message('sliderAltHoldConfirm')}
+                    ${self.getMessage('sliderAltHoldConfirm')}
                   </button>`
                 : nothing
             }
@@ -181,7 +181,7 @@ export function renderKeyboardAlternatives(
                     ?disabled=${self.disabled}
                     @click=${() => self.toggleTooltipByKey()}
                   >
-                    ${self.message('sliderAltTooltip')}
+                    ${self.getMessage('sliderAltTooltip')}
                   </button>`
                 : nothing
             }
@@ -195,9 +195,9 @@ export function renderKeyboardAlternatives(
             part="keymap"
             id=${self.keymapId}
             role="region"
-            aria-label=${self.message('sliderKeymapTitle')}
+            aria-label=${self.getMessage('sliderKeymapTitle')}
           >
-            <p class="keymap-title">${self.message('sliderKeymapTitle')}</p>
+            <p class="keymap-title">${self.getMessage('sliderKeymapTitle')}</p>
             <ul class="keymap-list">
               ${keymapEntries.map(
                 (entry) =>

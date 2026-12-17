@@ -10,7 +10,7 @@ export function isInteractionLockedState(host: SliderHost): boolean {
     host.readOnly ||
     host.loading ||
     host.busy ||
-    host.submitting ||
+    host.isSubmitting ||
     host.print
   );
 }
@@ -73,7 +73,7 @@ export function getActiveErrorMessages(host: SliderHost): string[] {
     errors.push(host.invalidDataHint);
   }
   if (host.isValueMissing) {
-    errors.push(host.message('sliderRequired'));
+    errors.push(host.getMessage('sliderRequired'));
   }
   for (const msg of host.validationErrorList) {
     if (msg && !errors.includes(msg)) errors.push(msg);
@@ -88,7 +88,7 @@ export function getActiveWarningMessages(host: SliderHost): string[] {
     host.warn,
     host.getValue(),
     host.internalRaw,
-    host.warnMessage.trim() || host.message('sliderWarningDefault'),
+    host.warnMessage.trim() || host.getMessage('sliderWarningDefault'),
   );
   if (evalWarn.active && evalWarn.message) {
     warnings.push(evalWarn.message);
@@ -102,7 +102,7 @@ export function getActiveWarningMessages(host: SliderHost): string[] {
 /** Computes the shouldShowValidationErrors value for the slider. */
 export function canShowValidationErrors(host: SliderHost): boolean {
   if (host.invalid || host.error.trim().length > 0) return true;
-  if (host.validationShown) return true;
+  if (host.isValidationShown) return true;
   const timing = host.effectiveValidateOn;
   if (timing === 'always') return true;
   if (timing === 'blur') return host.isTouched;
@@ -213,14 +213,14 @@ export function isEmptyStateCheck(host: SliderHost): boolean {
 /** Computes the activeStates value for the slider. */
 export function getActiveStates(host: SliderHost): readonly WarSliderState[] {
   const active: Record<WarSliderState, boolean> = {
-    hovered: host.hovering,
-    focused: host.focused,
+    hovered: host.isHovering,
+    focused: host.isFocused,
     selected: host.selected,
     disabled: host.disabled,
-    loading: host.loading || host.busy || host.submitting || host.validating,
+    loading: host.loading || host.busy || host.isSubmitting || host.isValidating,
     empty: host.isEmptyState,
-    pressed: host.pressed,
-    dragging: host.dragging,
+    pressed: host.isPressed,
+    dragging: host.isDragging,
     readonly: host.readOnly,
     invalid: host.isCurrentlyInvalid,
   };

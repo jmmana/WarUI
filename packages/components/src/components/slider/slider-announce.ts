@@ -18,7 +18,7 @@ export function getEffectiveAnnounceLevel(host: SliderHost): WarSliderAnnounceLe
 /** Executes clearAnnouncementTimers for the slider. */
 export function handleClearAnnouncementTimers(host: SliderHost): void {
   if (host.announceBurstTimer !== null) {
-    host.clearScheduledTimeout(host.announceBurstTimer);
+    host.closeScheduledTimeout(host.announceBurstTimer);
     host.announceBurstTimer = null;
   }
   host.announceQueue = [];
@@ -29,11 +29,11 @@ export function emitValueChangeAnnouncement(host: SliderHost): void {
   const level = host.effectiveAnnounceLevel;
   if (level === 'off') return;
   if (level === 'verbose') {
-    host.enqueueAnnouncement('value', host.describe());
+    host.handleAnnouncementEnqueue('value', host.describe());
     return;
   }
   if (host.announceChange) {
-    host.enqueueAnnouncement('value', host.getFormattedValue(true));
+    host.handleAnnouncementEnqueue('value', host.getFormattedValue(true));
   }
 }
 
@@ -51,10 +51,10 @@ export function handleEnqueueAnnouncement(host: SliderHost, category: WarSliderA
 
   host.announceQueue.push({ category, text: clean });
   if (host.announceBurstTimer !== null) {
-    host.clearScheduledTimeout(host.announceBurstTimer);
+    host.closeScheduledTimeout(host.announceBurstTimer);
   }
-  host.announceBurstTimer = host.scheduleTimeout(() => {
-    host.flushAnnouncementBurst();
+  host.announceBurstTimer = host.setScheduledTimeout(() => {
+    host.emitAnnouncementBurst();
   }, 100);
 }
 
@@ -93,7 +93,7 @@ export function emitAnnouncement(host: SliderHost, message?: string): string {
         ? host.describe()
         : host.getFormattedValue(true);
   if (!text) return '';
-  host.enqueueAnnouncement('custom', text);
+  host.handleAnnouncementEnqueue('custom', text);
   return text;
 }
 
@@ -126,7 +126,7 @@ export function getAccessibleName(host: SliderHost): string {
   if (host.slottedHeaderText) return host.slottedHeaderText;
   const titleAttr = host.getAttribute('title')?.trim();
   if (titleAttr) return titleAttr;
-  return host.message('sliderField');
+  return host.getMessage('sliderField');
 }
 
 /** Executes describe for the slider. */
@@ -134,11 +134,11 @@ export function formatDescription(host: SliderHost): string {
   const { min, max } = host.bounds;
   const name = host.getAccessibleName();
   const valueText = host.isNeutralUntouched
-    ? host.message('sliderRatingUnselected')
+    ? host.getMessage('sliderRatingUnselected')
     : host.getFormattedValue(true);
   const minText = host.formatRawValue(min, true);
   const maxText = host.formatRawValue(max, true);
-  const summary = host.message('sliderDescriptionSummary', {
+  const summary = host.getMessage('sliderDescriptionSummary', {
     name,
     value: valueText,
     min: minText,
@@ -149,7 +149,7 @@ export function formatDescription(host: SliderHost): string {
   const extraNotes: string[] = [];
   if (host.activeZone?.label) {
     extraNotes.push(
-      host.message('sliderZoneEntered', { zone: host.activeZone.label }),
+      host.getMessage('sliderZoneEntered', { zone: host.activeZone.label }),
     );
   }
   const externalDesc = host.resolveExternalAriaText(host.ariaDescribedby);
@@ -160,13 +160,13 @@ export function formatDescription(host: SliderHost): string {
     marks: host.normalizedMarks,
     formatMarkValue: (raw) => host.formatRawValue(raw, false),
     marksTemplate: (marks) =>
-      host.message('sliderDescriptionMarks', { marks }),
+      host.getMessage('sliderDescriptionMarks', { marks }),
     moreMarksTemplate: (marks, count) =>
-      host.message('sliderDescriptionMoreMarks', { marks, count }),
-    noMarksLabel: host.message('sliderDescriptionNoMarks'),
+      host.getMessage('sliderDescriptionMoreMarks', { marks, count }),
+    noMarksLabel: host.getMessage('sliderDescriptionNoMarks'),
     tooltipText,
     tooltipTemplate: (tooltip) =>
-      host.message('sliderDescriptionTooltip', { tooltip }),
+      host.getMessage('sliderDescriptionTooltip', { tooltip }),
     extraNotes,
   });
 }

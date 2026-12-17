@@ -12,7 +12,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
   ) {
     const { max } = host.bounds;
     if (host.liveStream && Math.abs(rawValue - max) < 1e-6) {
-      return host.message('sliderLive');
+      return host.getMessage('sliderLive');
     }
     return formatMediaTime(rawValue);
   }
@@ -23,8 +23,8 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     host.normalizedStops.length === 0
   ) {
     return formatSpeedValue(
-      host.speedPaused ? 0 : rawValue,
-      host.message('sliderSpeedPaused'),
+      host.isSpeedPaused ? 0 : rawValue,
+      host.getMessage('sliderSpeedPaused'),
     );
   }
   if (
@@ -34,7 +34,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     host.normalizedStops.length === 0
   ) {
     if (host.isNeutralUntouched) {
-      return host.message('sliderRatingUnselected');
+      return host.getMessage('sliderRatingUnselected');
     }
     const stop = host.normalizedRatingStops.find(
       (s) => Math.abs(s.value - rawValue) < 1e-6,
@@ -59,7 +59,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
         return customRes;
       }
     } catch (err) {
-      host.captureBoundaryError('formatter', err);
+      host.setBoundaryError('formatter', err);
       if (host.lastGoodFormatted) {
         return host.lastGoodFormatted;
       }
@@ -89,7 +89,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     axis: host.effectiveAxis,
     stops: host.normalizedStops,
     spoken,
-    nowMs: host.now(),
+    nowMs: host.getNow(),
     durationUnit: (unit, count) => {
       const key =
         unit === 'hour'
@@ -103,7 +103,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
             : count === 1
               ? 'sliderSecond'
               : 'sliderSeconds';
-      return host.message(key, { count });
+      return host.getMessage(key, { count });
     },
   });
   if (!spoken) {
@@ -196,20 +196,20 @@ export function getFormattedValue(host: SliderHost, spoken = false): string {
       extras.push(zone.label);
     }
     if (host.muted) {
-      extras.push(host.message('sliderMuted'));
+      extras.push(host.getMessage('sliderMuted'));
     }
     if (host.seek && host.normalizedChapters.length > 0) {
       const ch = findActiveChapter(host.internalRaw, host.normalizedChapters);
       if (ch?.label) {
-        extras.push(host.message('sliderChapter', { label: ch.label }));
+        extras.push(host.getMessage('sliderChapter', { label: ch.label }));
       }
     }
     if (host.isPendingState) {
-      extras.push(host.message('sliderPending'));
+      extras.push(host.getMessage('sliderPending'));
     }
-    if (host.scheduleActive && host.scheduleRemainingMs > 0) {
+    if (host.isScheduleActive && host.scheduleRemainingMs > 0) {
       extras.push(
-        host.message('sliderScheduleActive', {
+        host.getMessage('sliderScheduleActive', {
           remaining: formatRemainingDuration(host.scheduleRemainingMs),
         }),
       );
@@ -232,7 +232,7 @@ export function getTooltipText(host: SliderHost): string {
       const result = host.tooltipFormat(arg, host.resolvedLocale);
       if (typeof result === 'string' && result.length > 0) return result;
     } catch (err) {
-      host.captureBoundaryError('formatter', err);
+      host.setBoundaryError('formatter', err);
     }
   }
   if (typeof host.tooltipFormat === 'string' && host.tooltipFormat) {

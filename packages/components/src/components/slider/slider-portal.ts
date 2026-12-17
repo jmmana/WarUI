@@ -26,7 +26,7 @@ export function syncPortal(host: SliderHost): void {
   const target =
     host.floating && host.popoverOpen ? host.resolvePortalContainer() : null;
   if (!target || !host.isConnected) {
-    host.cleanupPortal();
+    host.closePortal();
     return;
   }
   const doc = host.ownerDocument;
@@ -109,12 +109,12 @@ export function getState(host: SliderHost): WarSliderDebugState {
     invalid: host.isCurrentlyInvalid,
     busy: host.isBusy,
     pending: host.isPendingState,
-    dragging: host.dragging,
-    hovering: host.hovering,
-    pressed: host.pressed,
-    focused: host.focused,
+    dragging: host.isDragging,
+    hovering: host.isHovering,
+    pressed: host.isPressed,
+    focused: host.isFocused,
     muted: host.muted,
-    scheduleActive: host.scheduleActive,
+    scheduleActive: host.isScheduleActive,
     stats: host.getStats(),
     loading: host.loading,
     errorState: host.errorState || host.boundaryErrorState !== null,
@@ -122,7 +122,7 @@ export function getState(host: SliderHost): WarSliderDebugState {
     paused: host.paused,
     animate: host.effectiveAnimate,
     locale: host.resolvedLocale,
-    clockTime: host.now(),
+    clockTime: host.getNow(),
     eventLogCount: host.eventLogEntries.length,
     perf: host.getPerfMetrics(),
     dataSummary: host.getDataSummary(),

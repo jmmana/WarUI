@@ -5,7 +5,7 @@ import type { SliderHost } from './slider-host.js';
 /** Executes maybeTriggerFeedback for the slider. */
 export function handleTriggerFeedback(host: SliderHost, value: number, min: number, max: number): void {
   if (!host.haptics && !host.sound) return;
-  const now = host.now();
+  const now = host.getNow();
   if (now - host.lastFeedbackAt < 30) return;
 
   const atLimit = value <= min || value >= max;
@@ -32,7 +32,7 @@ export function handleTriggerFeedback(host: SliderHost, value: number, min: numb
   }
 
   if (host.sound) {
-    host.playFeedbackTone(kind);
+    host.emitFeedbackTone(kind);
   }
 }
 
@@ -98,11 +98,11 @@ export function syncAttachLinkedElement(host: SliderHost): void {
     host.syncToLinked();
     return;
   }
-  host.detachLinkedElement();
+  host.closeLinkedElement();
   host.linkedEl = next;
   if (host.linkedEl) {
-    host.linkedEl.addEventListener('input', host.onLinkedInput);
-    host.linkedEl.addEventListener('change', host.onLinkedChange);
+    host.linkedEl.addEventListener('input', host.handleLinkedInput);
+    host.linkedEl.addEventListener('change', host.handleLinkedChange);
     host.syncToLinked();
   }
 }
@@ -110,15 +110,15 @@ export function syncAttachLinkedElement(host: SliderHost): void {
 /** Executes detachLinkedElement for the slider. */
 export function closeLinkedElement(host: SliderHost): void {
   if (!host.linkedEl) return;
-  host.linkedEl.removeEventListener('input', host.onLinkedInput);
-  host.linkedEl.removeEventListener('change', host.onLinkedChange);
+  host.linkedEl.removeEventListener('input', host.handleLinkedInput);
+  host.linkedEl.removeEventListener('change', host.handleLinkedChange);
   host.linkedEl = null;
 }
 
 /** Executes syncToLinked for the slider. */
 export function syncToLinked(host: SliderHost): void {
-  if (!host.linkedEl || host.syncing) return;
-  host.syncing = true;
+  if (!host.linkedEl || host.isSyncing) return;
+  host.isSyncing = true;
   try {
     if (host.linkedEl instanceof HTMLInputElement) {
       const nextText =
@@ -136,7 +136,7 @@ export function syncToLinked(host: SliderHost): void {
       }
     }
   } finally {
-    host.syncing = false;
+    host.isSyncing = false;
   }
 }
 
@@ -152,7 +152,7 @@ export function handleLinkedChange(host: SliderHost, event: Event): void {
 
 /** Executes handleLinkedEvent for the slider. */
 export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolean): void {
-  if (host.syncing || host.disabled || host.readOnly) return;
+  if (host.isSyncing || host.disabled || host.readOnly) return;
   const target = event.target;
   if (!(target instanceof HTMLInputElement)) return;
   const rawText = target.value;
@@ -168,7 +168,7 @@ export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolea
       new CustomEvent<WarSliderSyncErrorDetail>('war-slider-sync-error', {
         detail: {
           rawInput: rawText,
-          message: host.message('sliderInvalidInput'),
+          message: host.getMessage('sliderInvalidInput'),
         },
         bubbles: true,
         composed: true,
@@ -178,7 +178,7 @@ export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolea
   }
 
   target.removeAttribute('aria-invalid');
-  host.syncing = true;
+  host.isSyncing = true;
   try {
     host.applyRawChange(parsed, {
       programmatic: false,
@@ -188,7 +188,7 @@ export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolea
       emitChange: commit,
     });
   } finally {
-    host.syncing = false;
+    host.isSyncing = false;
   }
   if (commit) {
     host.syncToLinked();

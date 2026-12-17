@@ -21,7 +21,7 @@ export function syncValidity(host: SliderHost): void {
   if (host.isValueMissing) {
     host.internals.setValidity(
       { valueMissing: true },
-      host.error.trim() || host.message('sliderRequired'),
+      host.error.trim() || host.getMessage('sliderRequired'),
       anchor,
     );
     return;
@@ -30,7 +30,7 @@ export function syncValidity(host: SliderHost): void {
     host.error.trim() ||
     host.customValidityMessage.trim() ||
     host.validationErrorList[0] ||
-    (host.invalid ? host.message('sliderInvalidInput') : '');
+    (host.invalid ? host.getMessage('sliderInvalidInput') : '');
   if (customMsg) {
     host.internals.setValidity({ customError: true }, customMsg, anchor);
     return;
@@ -46,21 +46,21 @@ export function isValidityValid(host: SliderHost): boolean {
     host.activeErrorMessages.length === 0 &&
     (host.internals ? host.internals.checkValidity() : true);
   if (!valid) {
-    host.dispatchInvalidEvent();
+    host.emitInvalidEvent();
   }
   return valid;
 }
 
 /** Executes reportValidity for the slider. */
 export function handleReportValidity(host: SliderHost): boolean {
-  host.validationShown = true;
+  host.isValidationShown = true;
   host.syncValidity();
   host.syncHostAttrs();
   host.requestUpdate();
   const valid = host.checkValidity();
   if (!valid && host.isConnected) {
-    const msg = host.activeErrorMessages[0] || host.message('sliderInvalidInput');
-    host.enqueueAnnouncement('error', msg);
+    const msg = host.activeErrorMessages[0] || host.getMessage('sliderInvalidInput');
+    host.handleAnnouncementEnqueue('error', msg);
     host.internals?.reportValidity?.();
   }
   return valid;
@@ -72,7 +72,7 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
   const show = options?.show ?? true;
   const silent = options?.silent ?? false;
   if (show) {
-    host.validationShown = true;
+    host.isValidationShown = true;
   }
 
   const errors: string[] = [];
@@ -80,7 +80,7 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
   const validators = host.validators ?? [];
 
   if (validators.length > 0) {
-    host.validating = true;
+    host.isValidating = true;
     host.requestUpdate();
   }
 
@@ -96,7 +96,7 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
           const msg =
             err instanceof Error && err.message
               ? err.message
-              : host.message('sliderInvalidInput');
+              : host.getMessage('sliderInvalidInput');
           return { valid: false, message: msg, severity: 'error' as const };
         }
       }),
@@ -112,13 +112,13 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
         continue;
       }
       if (res === false) {
-        errors.push(host.message('sliderInvalidInput'));
+        errors.push(host.getMessage('sliderInvalidInput'));
       } else if (typeof res === 'string') {
         errors.push(res);
       } else if (typeof res === 'object') {
         const obj = res as Partial<WarSliderValidationResult>;
         if (obj.valid === false) {
-          const msg = obj.message || host.message('sliderInvalidInput');
+          const msg = obj.message || host.getMessage('sliderInvalidInput');
           if (obj.severity === 'warning') {
             warnings.push(msg);
           } else {
@@ -129,7 +129,7 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
     }
   } finally {
     if (token === host.validationToken) {
-      host.validating = false;
+      host.isValidating = false;
     }
   }
 
@@ -146,9 +146,9 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
   const allErrors = host.activeErrorMessages;
   const valid = !host.invalid && allErrors.length === 0;
   if (!valid) {
-    host.dispatchInvalidEvent();
+    host.emitInvalidEvent();
     if (!silent && host.isConnected && allErrors[0]) {
-      host.enqueueAnnouncement('error', allErrors[0]);
+      host.handleAnnouncementEnqueue('error', allErrors[0]);
     }
   }
   return valid;
@@ -163,7 +163,7 @@ export function emitInvalidEvent(host: SliderHost): void {
         value: host.getValue(),
         rawValue: host.internalRaw,
         errors,
-        message: errors[0] || host.message('sliderInvalidInput'),
+        message: errors[0] || host.getMessage('sliderInvalidInput'),
       },
       bubbles: true,
       composed: true,
@@ -206,7 +206,7 @@ export function applyPreset(host: SliderHost, target: number | string | WarSlide
   });
 
   if (!moved && Math.abs(parsed.raw - prevRaw) < 1e-6) {
-    host.recordInteraction(
+    host.updateInteraction(
       'preset',
       host.getValue(),
       host.internalRaw,
@@ -234,7 +234,7 @@ export function applyPreset(host: SliderHost, target: number | string | WarSlide
 export function handleConfirmWarning(host: SliderHost): void {
   const warnings = host.activeWarningMessages;
   if (warnings.length === 0) return;
-  host.warningConfirmed = true;
+  host.isWarningConfirmed = true;
   host.syncHostAttrs();
   host.requestUpdate();
   host.dispatchEvent(
@@ -252,16 +252,16 @@ export function handleConfirmWarning(host: SliderHost): void {
     ),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement('status', host.message('sliderWarningConfirmed'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderWarningConfirmed'));
   }
 }
 
 /** Executes checkWarnTransition for the slider. */
 export function handleWarnTransition(host: SliderHost): void {
   const warnings = host.activeWarningMessages;
-  const active = warnings.length > 0 && !host.warningConfirmed;
-  if (active && !host.lastWarnActive && host.isConnected && warnings[0]) {
-    host.enqueueAnnouncement('error', warnings[0]);
+  const active = warnings.length > 0 && !host.isWarningConfirmed;
+  if (active && !host.isLastWarnActive && host.isConnected && warnings[0]) {
+    host.handleAnnouncementEnqueue('error', warnings[0]);
   }
-  host.lastWarnActive = active;
+  host.isLastWarnActive = active;
 }

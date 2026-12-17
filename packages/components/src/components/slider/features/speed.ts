@@ -22,10 +22,10 @@ interface SpeedConfig {
 
 interface HostInternals {
   effectiveSpeedConfig: SpeedConfig;
-  speedPaused: boolean;
+  isSpeedPaused: boolean;
   internalRaw: number;
   motion: string;
-  reducedMotion: boolean;
+  isReducedMotion: boolean;
   isInteractionLocked: boolean;
   applyRawChange(
     raw: number,
@@ -39,7 +39,7 @@ interface HostInternals {
   ): void;
   togglePause(): boolean;
   resetSpeed(): boolean;
-  message(key: string): string;
+  getMessage(key: string): string;
 }
 
 export function renderSpeed(
@@ -48,11 +48,11 @@ export function renderSpeed(
 ): { node: TemplateResult; speedDur: string } {
   const self = host as unknown as HostInternals;
   const sCfg = self.effectiveSpeedConfig;
-  const currentSpeed = self.speedPaused ? 0 : self.internalRaw;
-  const isPaused = self.speedPaused || currentSpeed <= 0;
+  const currentSpeed = self.isSpeedPaused ? 0 : self.internalRaw;
+  const isPaused = self.isSpeedPaused || currentSpeed <= 0;
   const isReduced =
     self.motion === 'reduce' ||
-    (self.motion !== 'full' && sCfg.respectReducedMotion && self.reducedMotion);
+    (self.motion !== 'full' && sCfg.respectReducedMotion && self.isReducedMotion);
   const speedDur =
     !isPaused && currentSpeed > 0
       ? `${Math.max(0.15, 1 / currentSpeed).toFixed(2)}s`
@@ -74,7 +74,7 @@ export function renderSpeed(
         ?data-active=${active}
         ?disabled=${self.isInteractionLocked}
         @click=${() => {
-          self.speedPaused = false;
+          self.isSpeedPaused = false;
           self.applyRawChange(p.value, {
             programmatic: false,
             source: 'user',
@@ -99,8 +99,8 @@ export function renderSpeed(
           >
             ${
               isPaused
-                ? self.message('sliderSpeedResume')
-                : self.message('sliderSpeedPause')
+                ? self.getMessage('sliderSpeedResume')
+                : self.getMessage('sliderSpeedPause')
             }
           </button>`
         : nothing
@@ -112,7 +112,7 @@ export function renderSpeed(
       ?disabled=${self.isInteractionLocked}
       @click=${() => self.resetSpeed()}
     >
-      ${self.message('sliderResetButton')}
+      ${self.getMessage('sliderResetButton')}
     </button>
     <span
       class="speed-preview"
@@ -124,8 +124,8 @@ export function renderSpeed(
       <span
         >${
           isReduced
-            ? self.message('sliderReducedMotion')
-            : formatSpeedValue(currentSpeed, self.message('sliderSpeedPaused'))
+            ? self.getMessage('sliderReducedMotion')
+            : formatSpeedValue(currentSpeed, self.getMessage('sliderSpeedPaused'))
         }</span
       >
     </span>

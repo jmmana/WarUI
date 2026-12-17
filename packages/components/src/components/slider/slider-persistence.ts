@@ -83,8 +83,8 @@ export function loadPersistedValue(host: SliderHost): boolean {
     if (candidate === null) return false;
 
     host.hasExplicitValue = true;
-    host.reconcileFromRaw(candidate, false);
-    host.value = host.toExternalValue(host.internalRaw);
+    host.syncFromRaw(candidate, false);
+    host.value = host.resolveExternalValue(host.internalRaw);
     host.syncFormValue();
     host.syncValidity();
     host.syncHostAttrs();
@@ -105,9 +105,9 @@ export function loadPersistedValue(host: SliderHost): boolean {
     );
     if (host.isConnected && host.restoredPersistKey !== key) {
       host.restoredPersistKey = key;
-      host.enqueueAnnouncement(
+      host.handleAnnouncementEnqueue(
         'status',
-        host.message('sliderRestored', {
+        host.getMessage('sliderRestored', {
           value: host.getFormattedValue(true),
         }),
       );

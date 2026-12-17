@@ -45,14 +45,14 @@ export function syncAttachMediaElement(host: SliderHost): void {
     }
     return;
   }
-  host.detachMediaElement();
+  host.closeMediaElement();
   host.boundMediaEl = next;
   if (!next) return;
-  next.addEventListener('volumechange', host.onMediaVolumeChange);
-  next.addEventListener('timeupdate', host.onMediaTimeUpdate);
-  next.addEventListener('progress', host.onMediaProgress);
-  next.addEventListener('loadedmetadata', host.onMediaDurationChange);
-  next.addEventListener('durationchange', host.onMediaDurationChange);
+  next.addEventListener('volumechange', host.handleMediaVolumeChange);
+  next.addEventListener('timeupdate', host.handleMediaTimeUpdate);
+  next.addEventListener('progress', host.handleMediaProgress);
+  next.addEventListener('loadedmetadata', host.handleMediaDurationChange);
+  next.addEventListener('durationchange', host.handleMediaDurationChange);
 
   if (host.seek) {
     host.syncFromMediaPlayback();
@@ -66,23 +66,23 @@ export function syncAttachMediaElement(host: SliderHost): void {
 /** Executes detachMediaElement for the slider. */
 export function closeMediaElement(host: SliderHost): void {
   if (!host.boundMediaEl) return;
-  host.boundMediaEl.removeEventListener('volumechange', host.onMediaVolumeChange);
-  host.boundMediaEl.removeEventListener('timeupdate', host.onMediaTimeUpdate);
-  host.boundMediaEl.removeEventListener('progress', host.onMediaProgress);
-  host.boundMediaEl.removeEventListener('loadedmetadata', host.onMediaDurationChange);
-  host.boundMediaEl.removeEventListener('durationchange', host.onMediaDurationChange);
+  host.boundMediaEl.removeEventListener('volumechange', host.handleMediaVolumeChange);
+  host.boundMediaEl.removeEventListener('timeupdate', host.handleMediaTimeUpdate);
+  host.boundMediaEl.removeEventListener('progress', host.handleMediaProgress);
+  host.boundMediaEl.removeEventListener('loadedmetadata', host.handleMediaDurationChange);
+  host.boundMediaEl.removeEventListener('durationchange', host.handleMediaDurationChange);
   host.boundMediaEl = null;
 }
 
 /** Handles onMediaVolumeChange event on the slider host. */
 export function handleMediaVolumeChange(host: SliderHost): void {
-  if (host.mediaSyncing || host.seek) return;
+  if (host.isMediaSyncing || host.seek) return;
   host.syncFromMediaVolume();
 }
 
 /** Handles onMediaTimeUpdate event on the slider host. */
 export function handleMediaTimeUpdate(host: SliderHost): void {
-  if (host.mediaSyncing || !host.seek || host.dragging) return;
+  if (host.isMediaSyncing || !host.seek || host.isDragging) return;
   host.syncFromMediaPlayback();
 }
 
@@ -105,7 +105,7 @@ export function handleMediaProgress(host: SliderHost): void {
 /** Handles onMediaDurationChange event on the slider host. */
 export function handleMediaDurationChange(host: SliderHost): void {
   if (!host.seek) return;
-  host.reconcileModel(false);
+  host.syncModel(false);
   host.syncFromMediaPlayback();
   host.requestUpdate();
 }
@@ -113,29 +113,29 @@ export function handleMediaDurationChange(host: SliderHost): void {
 /** Executes syncFromMediaVolume for the slider. */
 export function syncFromMediaVolume(host: SliderHost): void {
   const media = host.boundMediaEl;
-  if (!media || host.mediaSyncing) return;
-  host.mediaSyncing = true;
+  if (!media || host.isMediaSyncing) return;
+  host.isMediaSyncing = true;
   try {
     const { min, max } = host.bounds;
     const vol = typeof media.volume === 'number' ? media.volume : 1;
     const ratio = volumeToSliderRatio(vol, host.effectiveVolumeCurve);
     const raw = min + ratio * (max - min);
-    host.reconcileFromRaw(raw, false);
-    host.value = host.toExternalValue(host.internalRaw);
+    host.syncFromRaw(raw, false);
+    host.value = host.resolveExternalValue(host.internalRaw);
     host.muted = Boolean(media.muted);
     host.syncFormValue();
     host.syncHostAttrs();
     host.requestUpdate();
   } finally {
-    host.mediaSyncing = false;
+    host.isMediaSyncing = false;
   }
 }
 
 /** Executes syncToMediaVolume for the slider. */
 export function syncToMediaVolume(host: SliderHost): void {
   const media = host.boundMediaEl;
-  if (!media || host.seek || host.mediaSyncing) return;
-  host.mediaSyncing = true;
+  if (!media || host.seek || host.isMediaSyncing) return;
+  host.isMediaSyncing = true;
   try {
     const { min, max } = host.bounds;
     const span = max - min;
@@ -148,15 +148,15 @@ export function syncToMediaVolume(host: SliderHost): void {
       // Guard against read-only or autoplay-restricted media errors.
     }
   } finally {
-    host.mediaSyncing = false;
+    host.isMediaSyncing = false;
   }
 }
 
 /** Executes syncMutedToMedia for the slider. */
 export function syncMutedToMedia(host: SliderHost): void {
   const media = host.boundMediaEl;
-  if (!media || host.mediaSyncing) return;
-  host.mediaSyncing = true;
+  if (!media || host.isMediaSyncing) return;
+  host.isMediaSyncing = true;
   try {
     try {
       media.muted = host.muted;
@@ -164,34 +164,34 @@ export function syncMutedToMedia(host: SliderHost): void {
       // Ignore restricted media errors.
     }
   } finally {
-    host.mediaSyncing = false;
+    host.isMediaSyncing = false;
   }
 }
 
 /** Executes syncFromMediaPlayback for the slider. */
 export function syncFromMediaPlayback(host: SliderHost): void {
   const media = host.boundMediaEl;
-  if (!media || host.dragging || host.mediaSyncing) return;
-  host.mediaSyncing = true;
+  if (!media || host.isDragging || host.isMediaSyncing) return;
+  host.isMediaSyncing = true;
   try {
-    host.onMediaProgress();
+    host.handleMediaProgress();
     if (typeof media.currentTime === 'number' && Number.isFinite(media.currentTime)) {
-      host.reconcileFromRaw(media.currentTime, false);
-      host.value = host.toExternalValue(host.internalRaw);
+      host.syncFromRaw(media.currentTime, false);
+      host.value = host.resolveExternalValue(host.internalRaw);
       host.syncFormValue();
       host.syncHostAttrs();
       host.requestUpdate();
     }
   } finally {
-    host.mediaSyncing = false;
+    host.isMediaSyncing = false;
   }
 }
 
 /** Executes commitMediaSeek for the slider. */
 export function handleCommitMediaSeek(host: SliderHost, targetSeconds: number): void {
   const media = host.boundMediaEl;
-  if (media && !host.mediaSyncing) {
-    host.mediaSyncing = true;
+  if (media && !host.isMediaSyncing) {
+    host.isMediaSyncing = true;
     try {
       const canSeek =
         Number.isFinite(media.duration) ||
@@ -202,7 +202,7 @@ export function handleCommitMediaSeek(host: SliderHost, targetSeconds: number): 
     } catch {
       // Ignore seek errors on unbuffered/live media.
     } finally {
-      host.mediaSyncing = false;
+      host.isMediaSyncing = false;
     }
   }
   const chapter = findActiveChapter(targetSeconds, host.normalizedChapters);

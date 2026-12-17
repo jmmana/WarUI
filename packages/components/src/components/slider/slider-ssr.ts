@@ -49,7 +49,7 @@ export function applyHydrateFromSsr(host: SliderHost, emitEvent = true): boolean
     host.ssr ||
     host.hasAttribute('data-ssr-value') ||
     Boolean(host.querySelector('[data-ssr-fallback]'));
-  let matched = true;
+  let isMatched = true;
   if (ssrState) {
     if (ssrState.locale && !host.locale) {
       host.locale = ssrState.locale;
@@ -68,26 +68,26 @@ export function applyHydrateFromSsr(host: SliderHost, emitEvent = true): boolean
     }
     if (ssrState.value !== null && !host.hasExplicitValue) {
       host.hasExplicitValue = true;
-      host.reconcileFromRaw(ssrState.value, false);
-      host.value = host.toExternalValue(host.internalRaw);
+      host.syncFromRaw(ssrState.value, false);
+      host.value = host.resolveExternalValue(host.internalRaw);
     } else if (ssrState.value !== null) {
-      matched = Math.abs(ssrState.value - host.internalRaw) < 1e-6;
+      isMatched = Math.abs(ssrState.value - host.internalRaw) < 1e-6;
     }
   }
-  host.ssrHydrateMatched = matched;
+  host.isSsrHydrateMatched = isMatched;
   const fallback = host.querySelector('[data-ssr-fallback]');
   if (fallback) {
     fallback.remove();
   }
   if (isSsrElement) {
-    host.hydrated = true;
+    host.isHydrated = true;
     host.syncHostAttrs();
   }
   if (emitEvent) {
-    host.ssrHydrateNotified = true;
-    host.emitHydrateEvent(matched);
+    host.isSsrHydrateNotified = true;
+    host.emitHydrateEvent(isMatched);
   }
-  return matched;
+  return isMatched;
 }
 
 /** Executes applyModelWithAdapter for the slider. */
@@ -129,8 +129,8 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
     if (parsed === null) return null;
     host.hasExplicitValue = true;
     host.valueKind = parsed.kind;
-    host.reconcileFromRaw(parsed.raw, false);
-    host.value = host.toExternalValue(host.internalRaw);
+    host.syncFromRaw(parsed.raw, false);
+    host.value = host.resolveExternalValue(host.internalRaw);
     host.lastGoodRawValue = host.internalRaw;
     host.lastGoodExternalValue = host.getValue();
     host.syncFormValue();
@@ -139,7 +139,7 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
     host.requestUpdate();
     return host.getValue();
   } catch (err) {
-    host.captureBoundaryError('adapter', err);
+    host.setBoundaryError('adapter', err);
     return host.lastGoodExternalValue;
   }
 }

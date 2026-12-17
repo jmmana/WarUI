@@ -18,7 +18,7 @@ export function computeCoreRenderContext(host: SliderHost) {
   const direction = host.resolvedDirection;
   const orientation = host.effectiveOrientation;
   const reversed = host.isVisuallyReversed;
-  const showHeavyParts = !host.lazyParts || host.visibleInViewport;
+  const showHeavyParts = !host.lazyParts || host.isVisibleInViewport;
   const sizeTier = host.effectiveSizeTier;
   const allStops = host.normalizedStops;
   const allMarks = host.normalizedMarks;
@@ -103,11 +103,11 @@ export function computeCoreRenderContext(host: SliderHost) {
   };
   const hintText =
     host.activeStepMode === 'fine'
-      ? host.visualMessage('sliderFineStep', {
+      ? host.getVisualMessage('sliderFineStep', {
           step: formatStepNum(host.effectiveFineStep),
         })
       : host.activeStepMode === 'coarse'
-        ? host.visualMessage('sliderCoarseStep', {
+        ? host.getVisualMessage('sliderCoarseStep', {
             step: formatStepNum(host.effectiveCoarseStep),
           })
         : formatStepNum(host.effectiveStep);
@@ -180,13 +180,13 @@ export function computeCoreRenderContext(host: SliderHost) {
   const thumbHasContent =
     thumbInner.hasInner || host.showThumbValue || Boolean(host.thumbTemplate);
   const resolvedLoadingLabel =
-    host.loadingLabel || host.message('sliderLoading');
-  const hasLabelSlotOrText = Boolean(host.label || host.slottedLabel);
+    host.loadingLabel || host.getMessage('sliderLoading');
+  const hasLabelSlotOrText = Boolean(host.label || host.isSlottedLabel);
   const thumbLabelledBy =
     host.ariaLabelledby ||
-    (hasLabelSlotOrText && !host.slottedHeader
+    (hasLabelSlotOrText && !host.isSlottedHeader
       ? host.labelId
-      : host.slottedHeader
+      : host.isSlottedHeader
         ? host.headerId
         : nothing);
   const resolvedTheme = host.resolvedTheme;

@@ -12,7 +12,7 @@ export function renderThumbInner(host: SliderHost, formatted: string) {
     try {
       text = String(host.thumbTemplate(host.getValue(), formatted) ?? '');
     } catch (err) {
-      host.captureBoundaryError('renderer', err);
+      host.setBoundaryError('renderer', err);
       text = formatted;
     }
   } else if (typeof host.thumbTemplate === 'string' && host.thumbTemplate) {

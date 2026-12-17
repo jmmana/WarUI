@@ -23,14 +23,14 @@ export function syncHostAttrs(host: SliderHost): void {
   toggle('data-invalid', host.isCurrentlyInvalid);
   toggle(
     'data-warning',
-    host.activeWarningMessages.length > 0 && !host.warningConfirmed,
+    host.activeWarningMessages.length > 0 && !host.isWarningConfirmed,
   );
   toggle('data-busy', host.isBusy);
   toggle('data-pending', host.isPendingState);
   toggle('data-muted', host.muted);
   toggle('data-untouched', host.isNeutralUntouched);
-  toggle('data-hydrated', host.hydrated);
-  toggle('data-focus-visible', host.focusVisible);
+  toggle('data-hydrated', host.isHydrated);
+  toggle('data-focus-visible', host.isFocusVisible);
   toggle('data-error-state', host.errorState || host.boundaryErrorState !== null);
   set('data-animate', host.effectiveAnimate ? 'true' : 'false');
   toggle('data-paused', host.paused);
@@ -74,10 +74,10 @@ export function syncTheme(host: SliderHost): void {
     if (host.getAttribute('data-war-theme') !== host.theme) {
       host.setAttribute('data-war-theme', host.theme);
     }
-    host.themeApplied = true;
-  } else if (host.themeApplied) {
+    host.isThemeApplied = true;
+  } else if (host.isThemeApplied) {
     host.removeAttribute('data-war-theme');
-    host.themeApplied = false;
+    host.isThemeApplied = false;
   }
   const density = host.effectiveDensity;
   if (density && density !== 'default') {

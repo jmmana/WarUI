@@ -77,7 +77,7 @@ export function resolveDefaultRaw(host: SliderHost): number {
 
 /** Executes getValue for the slider. */
 export function getValue(host: SliderHost): number | string | Date {
-  return host.toExternalValue(host.internalRaw);
+  return host.resolveExternalValue(host.internalRaw);
 }
 
 /** Executes getRawValue for the slider. */
@@ -87,7 +87,7 @@ export function getRawValue(host: SliderHost): number {
 
 /** Executes getDefaultValue for the slider. */
 export function getDefaultValue(host: SliderHost): number | string | Date {
-  return host.toExternalValue(host.resolveDefaultRaw());
+  return host.resolveExternalValue(host.resolveDefaultRaw());
 }
 
 /** Executes setValue for the slider. */
@@ -144,10 +144,10 @@ export function applyReset(host: SliderHost): boolean {
   host.isDirty = false;
   host.isTouched = false;
   host.hasExplicitValue = false;
-  host.validationShown = false;
+  host.isValidationShown = false;
   host.validationErrorList = [];
   host.validationWarningList = [];
-  host.warningConfirmed = false;
+  host.isWarningConfirmed = false;
   host.submitStatus = 'idle';
   host.submitMessage = '';
   host.linkMessage = '';
@@ -159,7 +159,7 @@ export function applyReset(host: SliderHost): boolean {
       host.defaultValue !== null &&
       host.defaultValue !== undefined &&
       host.defaultValue !== ''
-        ? host.toExternalValue(defaultRaw)
+        ? host.resolveExternalValue(defaultRaw)
         : null;
     host.syncFormValue();
     host.syncValidity();
@@ -169,9 +169,9 @@ export function applyReset(host: SliderHost): boolean {
   }
 
   if (changed) {
-    const nextExternal = host.toExternalValue(defaultRaw);
-    host.recordInteraction('reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
-    host.dispatchSliderEvent('war-slider-change', {
+    const nextExternal = host.resolveExternalValue(defaultRaw);
+    host.updateInteraction('reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
+    host.emitSliderEvent('war-slider-change', {
       value: nextExternal,
       rawValue: defaultRaw,
       previousValue: prevExternal,
@@ -180,9 +180,9 @@ export function applyReset(host: SliderHost): boolean {
       cause: 'reset',
     });
     if (host.isConnected) {
-      host.enqueueAnnouncement(
+      host.handleAnnouncementEnqueue(
         'status',
-        host.message('sliderReset', { value: host.getFormattedValue(true) }),
+        host.getMessage('sliderReset', { value: host.getFormattedValue(true) }),
       );
     }
   } else {

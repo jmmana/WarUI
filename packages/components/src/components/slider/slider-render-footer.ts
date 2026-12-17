@@ -36,7 +36,7 @@ export function renderFooterPanels(
 
       ${showEndLabels
         ? html`<span class="sr-only" id=${host.endLabelsId}
-            >${host.message('sliderRangeSummary', {
+            >${host.getMessage('sliderRangeSummary', {
               min: resolvedMinLabel,
               max: resolvedMaxLabel,
             })}</span
@@ -47,7 +47,7 @@ export function renderFooterPanels(
         ? html`<pre
             class="debug-panel"
             part="debug"
-            aria-label=${host.message('sliderDebugTitle')}
+            aria-label=${host.getMessage('sliderDebugTitle')}
           >${JSON.stringify(host.getState(), null, 2)}</pre>`
         : nothing}
 
@@ -81,7 +81,7 @@ export function renderFooterPanels(
             role="status"
             aria-live="polite"
           >
-            ${host.message('sliderLazyLoading', {
+            ${host.getMessage('sliderLazyLoading', {
               feature: host.lazyFeatureLoading,
             })}
           </p>`
@@ -93,28 +93,28 @@ export function renderFooterPanels(
             return html`<section
               class="diagnostics-panel"
               part="diagnostics"
-              data-testid=${host.tid('diagnostics')}
+              data-testid=${host.getTestId('diagnostics')}
               id=${host.diagnosticsId}
               tabindex="0"
               role="region"
-              aria-label=${host.message('sliderDiagnosticsTitle')}
+              aria-label=${host.getMessage('sliderDiagnosticsTitle')}
             >
               <div class="diagnostics-header">
-                <strong>${host.message('sliderDiagnosticsTitle')}</strong>
+                <strong>${host.getMessage('sliderDiagnosticsTitle')}</strong>
                 <div class="diagnostics-actions">
                   <button
                     type="button"
                     class="action-btn"
                     @click=${() => host.replaySeed(host.lastDiagnosticsSeed)}
                   >
-                    ${host.message('sliderDiagnosticsReplay')}
+                    ${host.getMessage('sliderDiagnosticsReplay')}
                   </button>
                   <button
                     type="button"
                     class="action-btn"
                     @click=${() => host.clearEventLog()}
                   >
-                    ${host.message('sliderDiagnosticsClear')}
+                    ${host.getMessage('sliderDiagnosticsClear')}
                   </button>
                 </div>
               </div>
@@ -139,25 +139,25 @@ export function renderFooterPanels(
       <div
         class="empty-state"
         part="empty"
-        data-testid=${host.tid('empty')}
+        data-testid=${host.getTestId('empty')}
         id=${host.emptyId}
         ?hidden=${!hasEmptyVisible}
       >
-        <slot name="empty" @slotchange=${(e: Event) => host.onSlotChange(e)}>
+        <slot name="empty" @slotchange=${(e: Event) => host.handleSlotChange(e)}>
           ${host.emptyMessage || host.emptyText
             ? html`<span>${host.renderBidi(
                 host.emptyMessage || host.emptyText,
                 host.formatVisualText(host.emptyMessage || host.emptyText),
               )}</span>`
             : html`<span>${host.renderBidi(
-                host.message('sliderEmpty'),
-                host.visualMessage('sliderEmpty'),
+                host.getMessage('sliderEmpty'),
+                host.getVisualMessage('sliderEmpty'),
               )}</span>`}
         </slot>
       </div>
-      ${hasEmptyVisible && !host.slottedEmpty
+      ${hasEmptyVisible && !host.isSlottedEmpty
         ? html`<p class="empty-hint" part="empty-hint">
-            ${host.message('sliderEmptyAction')}
+            ${host.getMessage('sliderEmptyAction')}
           </p>`
         : nothing}
 

@@ -59,18 +59,18 @@ export function handleCaptureBoundaryError(host: SliderHost, source: 'renderer' 
   const message =
     err instanceof Error && err.message
       ? err.message
-      : host.message('sliderErrorBoundary');
+      : host.getMessage('sliderErrorBoundary');
   const attempts = (host.boundaryErrorState?.attempts ?? 0) + 1;
   host.boundaryErrorState = {
     source,
     message,
     attempts,
-    timestamp: host.now(),
+    timestamp: host.getNow(),
     recovered: false,
   };
   host.lastFailedSource = source;
   host.errorState = true;
-  host.recordDiagnosticWarning(`[${source}] ${message}`);
+  host.updateDiagnosticWarning(`[${source}] ${message}`);
   host.syncHostAttrs();
   host.dispatchEvent(
     new CustomEvent<WarSliderErrorDetail>('war-slider-error', {
@@ -88,7 +88,7 @@ export function handleCaptureBoundaryError(host: SliderHost, source: 'renderer' 
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement('error', message);
+    host.handleAnnouncementEnqueue('error', message);
   }
 }
 
@@ -119,47 +119,47 @@ export function applyIncrementalUpdate(host: SliderHost, patch: WarSliderIncreme
     return false;
   }
 
-  let changed = false;
+  let isChanged = false;
   if (normalizedPatch.min !== undefined && normalizedPatch.min !== host.min) {
     host.min = normalizedPatch.min;
-    changed = true;
+    isChanged = true;
   }
   if (normalizedPatch.max !== undefined && normalizedPatch.max !== host.max) {
     host.max = normalizedPatch.max;
-    changed = true;
+    isChanged = true;
   }
   if (normalizedPatch.step !== undefined && normalizedPatch.step !== host.step) {
     host.step = normalizedPatch.step;
-    changed = true;
+    isChanged = true;
   }
   if (normalizedPatch.histogram !== undefined && normalizedPatch.histogram !== host.histogram) {
     host.histogram = normalizedPatch.histogram;
-    changed = true;
+    isChanged = true;
   }
   if (normalizedPatch.marks !== undefined && normalizedPatch.marks !== host.marks) {
     host.marks = normalizedPatch.marks;
-    changed = true;
+    isChanged = true;
   }
   if (normalizedPatch.stops !== undefined && normalizedPatch.stops !== host.stops) {
     host.stops = normalizedPatch.stops;
-    changed = true;
+    isChanged = true;
   }
   if (normalizedPatch.value !== undefined) {
     const parsed = host.parseExternalInput(normalizedPatch.value);
     if (parsed !== null && parsed.raw !== host.internalRaw) {
       host.hasExplicitValue = true;
       host.valueKind = parsed.kind;
-      host.reconcileFromRaw(parsed.raw, false);
-      host.value = host.toExternalValue(host.internalRaw);
+      host.syncFromRaw(parsed.raw, false);
+      host.value = host.resolveExternalValue(host.internalRaw);
       host.lastGoodRawValue = host.internalRaw;
       host.lastGoodExternalValue = host.getValue();
       host.syncFormValue();
       host.syncValidity();
       host.syncHostAttrs();
-      changed = true;
+      isChanged = true;
     }
   }
-  if (!changed) {
+  if (!isChanged) {
     host.skippedNoopUpdates += 1;
     return false;
   }

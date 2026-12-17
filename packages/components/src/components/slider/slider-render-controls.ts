@@ -122,11 +122,11 @@ export function renderModeControls(
               type="button"
               class="action-btn"
               part="reset-button"
-              data-testid=${host.tid('reset')}
+              data-testid=${host.getTestId('reset')}
               ?disabled=${host.isInteractionLocked}
               @click=${() => host.reset()}
             >
-              ${host.message('sliderResetButton')}
+              ${host.getMessage('sliderResetButton')}
             </button>
           </div>`
         : nothing}

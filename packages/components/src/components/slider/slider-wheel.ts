@@ -17,8 +17,8 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     return;
   }
   if (
-    !host.focused &&
-    !host.hovering &&
+    !host.isFocused &&
+    !host.isHovering &&
     !host.getShadowActiveElement() &&
     !host.isEventInsideBase(event)
   ) {
@@ -32,9 +32,9 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
 
   host.wheelDeltaAcc += delta;
   if (host.wheelResetTimer !== null) {
-    host.clearScheduledTimeout(host.wheelResetTimer);
+    host.closeScheduledTimeout(host.wheelResetTimer);
   }
-  host.wheelResetTimer = host.scheduleTimeout(() => {
+  host.wheelResetTimer = host.setScheduledTimeout(() => {
     host.wheelDeltaAcc = 0;
     host.wheelResetTimer = null;
   }, 150);
@@ -54,7 +54,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
       : host.effectiveStep;
 
   const prevExternal = host.getValue();
-  const startAllowed = host.dispatchSliderEvent('war-slider-input-start', {
+  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
     value: prevExternal,
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -74,7 +74,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     feedback: true,
   });
 
-  host.dispatchSliderEvent('war-slider-input-end', {
+  host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -84,7 +84,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   });
 
   if (moved) {
-    const committed = host.scheduleOrDispatchChange({
+    const committed = host.handleScheduledChange({
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -105,7 +105,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {
     const deferred = host.pendingStreamRaw;

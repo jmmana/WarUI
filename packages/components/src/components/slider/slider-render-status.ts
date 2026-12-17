@@ -18,7 +18,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
         ? html`<div
             class="validation-error"
             part="validation-error"
-            data-testid=${host.tid('validation-error')}
+            data-testid=${host.getTestId('validation-error')}
             id=${host.errorId}
             role="alert"
           >
@@ -47,13 +47,13 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
                   part="warning-confirm"
                   @click=${() => host.confirmWarning()}
                 >
-                  ${host.message('sliderWarningConfirm')}
+                  ${host.getMessage('sliderWarningConfirm')}
                 </button>`
               : nothing}
           </div>`
         : nothing}
 
-      ${isBusyState || host.validating
+      ${isBusyState || host.isValidating
         ? html`<div
             class="loader-row"
             id=${host.loadingId}
@@ -61,11 +61,11 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
             aria-live="polite"
           >
             <span class="loader" part="loader" aria-hidden="true"></span>
-            <span part="loading-status" data-testid=${host.tid('loading')}
-              >${host.validating
-                ? host.message('sliderValidating')
-                : host.debouncing && !host.loading && !host.busy && !host.submitting
-                  ? host.message('sliderDebouncing')
+            <span part="loading-status" data-testid=${host.getTestId('loading')}
+              >${host.isValidating
+                ? host.getMessage('sliderValidating')
+                : host.isDebouncing && !host.loading && !host.busy && !host.isSubmitting
+                  ? host.getMessage('sliderDebouncing')
                   : resolvedLoadingLabel}</span
             >
           </div>`
@@ -73,7 +73,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
           ? html`<div
               class="error-row"
               part="error"
-              data-testid=${host.tid('error')}
+              data-testid=${host.getTestId('error')}
               id=${host.loadingId}
               role="alert"
             >
@@ -82,10 +82,10 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
                 type="button"
                 class="retry-btn"
                 part="retry-button"
-                data-testid=${host.tid('retry')}
+                data-testid=${host.getTestId('retry')}
                 @click=${() => host.retry()}
               >
-                ${host.message('sliderRetry')}
+                ${host.getMessage('sliderRetry')}
               </button>
             </div>`
           : host.submitStatus === 'success' && host.submitMessage
@@ -107,11 +107,11 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
             role="status"
             aria-live="polite"
           >
-            ${host.message('sliderPending')}
+            ${host.getMessage('sliderPending')}
           </div>`
         : nothing}
 
-      ${host.scheduleActive
+      ${host.isScheduleActive
         ? html`<div
             class="schedule-row"
             part="schedule-status"
@@ -120,7 +120,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
             aria-live="polite"
           >
             <span
-              >${host.scheduleLabel ? `${host.scheduleLabel}: ` : ''}${host.message(
+              >${host.scheduleLabel ? `${host.scheduleLabel}: ` : ''}${host.getMessage(
                 'sliderScheduleActive',
                 { remaining: formatRemainingDuration(host.scheduleRemainingMs) },
               )}</span
@@ -131,7 +131,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
               part="schedule-cancel"
               @click=${() => host.cancelSchedule(true)}
             >
-              ${host.message('sliderScheduleCancel')}
+              ${host.getMessage('sliderScheduleCancel')}
             </button>
           </div>`
         : nothing}
@@ -152,11 +152,11 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
             role="status"
             aria-live="polite"
           >
-            ${host.message('sliderPending')}
+            ${host.getMessage('sliderPending')}
           </div>`
         : nothing}
 
-      ${host.scheduleActive
+      ${host.isScheduleActive
         ? html`<div
             class="schedule-row"
             part="schedule-status"
@@ -165,7 +165,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
             aria-live="polite"
           >
             <span
-              >${host.scheduleLabel ? `${host.scheduleLabel}: ` : ''}${host.message(
+              >${host.scheduleLabel ? `${host.scheduleLabel}: ` : ''}${host.getMessage(
                 'sliderScheduleActive',
                 { remaining: formatRemainingDuration(host.scheduleRemainingMs) },
               )}</span
@@ -176,7 +176,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
               part="schedule-cancel"
               @click=${() => host.cancelSchedule(true)}
             >
-              ${host.message('sliderScheduleCancel')}
+              ${host.getMessage('sliderScheduleCancel')}
             </button>
           </div>`
         : nothing}

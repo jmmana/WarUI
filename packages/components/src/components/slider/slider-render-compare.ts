@@ -14,19 +14,19 @@ export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysR
           class="compare-stage"
           part="compare"
           @pointerenter=${() => {
-            host.hovering = true;
+            host.isHovering = true;
           }}
           @pointerleave=${() => {
-            host.hovering = false;
+            host.isHovering = false;
           }}
-          @pointerdown=${(e: PointerEvent) => host.onTrackPointerDown(e)}
-          @pointermove=${(e: PointerEvent) => host.onTrackPointerMove(e)}
-          @pointerup=${(e: PointerEvent) => host.onTrackPointerUp(e)}
+          @pointerdown=${(e: PointerEvent) => host.handleTrackPointerDown(e)}
+          @pointermove=${(e: PointerEvent) => host.handleTrackPointerMove(e)}
+          @pointerup=${(e: PointerEvent) => host.handleTrackPointerUp(e)}
           @lostpointercapture=${(e: PointerEvent) =>
-            host.onTrackLostPointerCapture(e)}
+            host.handleTrackLostPointerCapture(e)}
           @pointercancel=${() => {
-            host.cancelDrag();
-            host.cancelHold(true);
+            host.closeDrag();
+            host.closeHold(true);
           }}
         >
           <div class="compare-layer" part="compare-before">

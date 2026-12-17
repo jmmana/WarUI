@@ -19,13 +19,13 @@ export function resolveScheduleRule(host: SliderHost, ruleOrIndex?: WarSliderSch
 
 /** Executes maybeAutoStartSchedule for the slider. */
 export function handleAutoStartSchedule(host: SliderHost): void {
-  if (host.scheduleAutoStarted || !host.schedule) return;
+  if (host.isScheduleAutoStarted || !host.schedule) return;
   if (
     !Array.isArray(host.schedule) &&
     typeof host.schedule === 'object' &&
     (host.schedule as WarSliderScheduleRule).autoStart
   ) {
-    host.scheduleAutoStarted = true;
+    host.isScheduleAutoStarted = true;
     host.startSchedule(host.schedule as WarSliderScheduleRule);
   }
 }
@@ -52,22 +52,22 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
           : typeof rule.startAt === 'number'
             ? rule.startAt
             : Date.parse(String(rule.startAt))
-        : host.now();
+        : host.getNow();
     if (Number.isFinite(endMs) && Number.isFinite(startMs)) {
       durationMs = Math.max(0, endMs - startMs);
     }
   }
   if (durationMs <= 0) return false;
 
-  host.clearScheduleTimers();
+  host.closeScheduleTimers();
   host.activeScheduleRule = rule;
   host.scheduleReturnExternal =
     rule.returnTo !== undefined ? rule.returnTo : host.getValue();
   host.scheduleLabel = rule.label ?? '';
   host.scheduleTotalMs = durationMs;
   host.scheduleRemainingMs = durationMs;
-  host.scheduleEndsAt = host.now() + durationMs;
-  host.scheduleActive = true;
+  host.scheduleEndsAt = host.getNow() + durationMs;
+  host.isScheduleActive = true;
 
   if (rule.value !== undefined) {
     const parsed = host.parseExternalInput(rule.value);
@@ -82,16 +82,16 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
     }
   }
 
-  host.scheduleInterval = host.scheduleIntervalTimer(() => {
-    const rem = Math.max(0, host.scheduleEndsAt - host.now());
+  host.scheduleInterval = host.setScheduledInterval(() => {
+    const rem = Math.max(0, host.scheduleEndsAt - host.getNow());
     host.scheduleRemainingMs = rem;
     if (rem <= 0) {
-      host.completeSchedule();
+      host.handleCompleteSchedule();
     }
   }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
 
-  host.scheduleTimer = host.scheduleTimeout(() => {
-    host.completeSchedule();
+  host.scheduleTimer = host.setScheduledTimeout(() => {
+    host.handleCompleteSchedule();
   }, durationMs);
 
   host.dispatchEvent(
@@ -109,9 +109,9 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.message('sliderScheduleActive', {
+      host.getMessage('sliderScheduleActive', {
         remaining: formatRemainingDuration(host.scheduleRemainingMs),
       }),
     );
@@ -121,11 +121,11 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
 
 /** Executes completeSchedule for the slider. */
 export function handleCompleteSchedule(host: SliderHost): void {
-  if (!host.scheduleActive) return;
-  host.clearScheduleTimers();
+  if (!host.isScheduleActive) return;
+  host.closeScheduleTimers();
   const returnVal = host.scheduleReturnExternal;
   const label = host.scheduleLabel;
-  host.scheduleActive = false;
+  host.isScheduleActive = false;
   host.scheduleRemainingMs = 0;
 
   if (returnVal !== null && returnVal !== undefined) {
@@ -155,9 +155,9 @@ export function handleCompleteSchedule(host: SliderHost): void {
     }),
   );
   if (host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.message('sliderScheduleEnded', {
+      host.getMessage('sliderScheduleEnded', {
         value: host.getFormattedValue(true),
       }),
     );
@@ -166,11 +166,11 @@ export function handleCompleteSchedule(host: SliderHost): void {
 
 /** Executes cancelSchedule for the slider. */
 export function handleCancelSchedule(host: SliderHost, revert = true): boolean {
-  if (!host.scheduleActive) return false;
-  host.clearScheduleTimers();
+  if (!host.isScheduleActive) return false;
+  host.closeScheduleTimers();
   const returnVal = host.scheduleReturnExternal;
   const label = host.scheduleLabel;
-  host.scheduleActive = false;
+  host.isScheduleActive = false;
   host.scheduleRemainingMs = 0;
   if (revert && returnVal !== null && returnVal !== undefined) {
     const parsed = host.parseExternalInput(returnVal);
@@ -205,7 +205,7 @@ export function handleCancelSchedule(host: SliderHost, revert = true): boolean {
 export function handleRestartSchedule(host: SliderHost): boolean {
   const rule = host.activeScheduleRule ?? host.resolveScheduleRule(0);
   if (!rule) return false;
-  const prevReturn = host.scheduleActive
+  const prevReturn = host.isScheduleActive
     ? host.scheduleReturnExternal
     : rule.returnTo;
   const nextRule: WarSliderScheduleRule = {
@@ -217,11 +217,11 @@ export function handleRestartSchedule(host: SliderHost): boolean {
 
 /** Executes getScheduleState for the slider. */
 export function getScheduleState(host: SliderHost): WarSliderScheduleState {
-  const remaining = host.scheduleActive
-    ? Math.max(0, host.scheduleEndsAt - host.now())
+  const remaining = host.isScheduleActive
+    ? Math.max(0, host.scheduleEndsAt - host.getNow())
     : 0;
   return {
-    active: host.scheduleActive,
+    active: host.isScheduleActive,
     remainingMs: remaining,
     totalMs: host.scheduleTotalMs,
     returnTo: host.scheduleReturnExternal,
@@ -233,11 +233,11 @@ export function getScheduleState(host: SliderHost): WarSliderScheduleState {
 /** Executes clearScheduleTimers for the slider. */
 export function handleClearScheduleTimers(host: SliderHost): void {
   if (host.scheduleTimer !== null) {
-    host.clearScheduledTimeout(host.scheduleTimer);
+    host.closeScheduledTimeout(host.scheduleTimer);
     host.scheduleTimer = null;
   }
   if (host.scheduleInterval !== null) {
-    host.clearScheduledInterval(host.scheduleInterval);
+    host.closeScheduledInterval(host.scheduleInterval);
     host.scheduleInterval = null;
   }
 }

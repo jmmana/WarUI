@@ -33,17 +33,17 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
   }
 
   if (event.key === 'Escape' && !hasCustomBinding) {
-    if (host.holding && host.holdSource === 'keyboard') {
+    if (host.isHolding && host.holdSource === 'keyboard') {
       event.preventDefault();
       event.stopPropagation();
-      host.pressed = false;
-      host.cancelHold(true);
+      host.isPressed = false;
+      host.closeHold(true);
       return;
     }
     if (host.isTooltipVisible) {
       event.preventDefault();
       event.stopPropagation();
-      host.dismissTooltip(true);
+      host.closeTooltip(true);
       return;
     }
     return;
@@ -52,8 +52,8 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
   if (host.holdToFill && (event.key === ' ' || event.key === 'Enter')) {
     event.preventDefault();
     if (!event.repeat) {
-      host.pressed = true;
-      host.startHold('keyboard');
+      host.isPressed = true;
+      host.handleStartHold('keyboard');
     }
     return;
   }
@@ -78,7 +78,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
   );
 
   if (action === 'dismiss') {
-    host.dismissTooltip(true);
+    host.closeTooltip(true);
     return;
   }
   if (action === 'tooltip') {
@@ -139,9 +139,9 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     }
   }
 
-  if (!event.repeat && !host.keyRepeating) {
+  if (!event.repeat && !host.isKeyRepeating) {
     const prevExternal = host.getValue();
-    const startAllowed = host.dispatchSliderEvent('war-slider-input-start', {
+    const startAllowed = host.emitSliderEvent('war-slider-input-start', {
       value: prevExternal,
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -153,11 +153,11 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
 
     host.keyRepeatStartRaw = host.internalRaw;
     host.keyRepeatStartExternal = prevExternal;
-    host.keyRepeatChanged = false;
+    host.isKeyRepeatChanged = false;
   }
 
   if (event.repeat) {
-    host.keyRepeating = true;
+    host.isKeyRepeating = true;
     const moved = host.applyRawChange(nextRaw, {
       programmatic: false,
       source: 'user',
@@ -167,7 +167,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       stepOverride: useFine ? stepSize : undefined,
       feedback: true,
     });
-    if (moved) host.keyRepeatChanged = true;
+    if (moved) host.isKeyRepeatChanged = true;
     return;
   }
 
@@ -183,7 +183,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     feedback: true,
   });
 
-  host.dispatchSliderEvent('war-slider-input-end', {
+  host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: prevExternal,
@@ -194,14 +194,14 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
 
   if (moved) {
     if (host.effectiveCommitOn === 'release') {
-      if (!host.keyReleasePending) {
-        host.keyReleasePending = true;
+      if (!host.isKeyReleasePending) {
+        host.isKeyReleasePending = true;
         host.keyReleaseStartRaw = prevRaw;
         host.keyReleaseStartExternal = prevExternal;
       }
       return;
     }
-    const committed = host.scheduleOrDispatchChange({
+    const committed = host.handleScheduledChange({
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -219,7 +219,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {
     const deferred = host.pendingStreamRaw;

@@ -111,11 +111,11 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
 export function handleTriggerJumpAnimation(host: SliderHost): void {
   if (!host.animateTrackClick || !host.animateChanges || host.effectiveReducedMotion) return;
   if (host.jumpTimer !== null) {
-    host.clearScheduledTimeout(host.jumpTimer);
+    host.closeScheduledTimeout(host.jumpTimer);
   }
-  host.jumping = true;
-  host.jumpTimer = host.scheduleTimeout(() => {
-    host.jumping = false;
+  host.isJumping = true;
+  host.jumpTimer = host.setScheduledTimeout(() => {
+    host.isJumping = false;
     host.jumpTimer = null;
   }, 180);
 }
@@ -123,10 +123,10 @@ export function handleTriggerJumpAnimation(host: SliderHost): void {
 /** Executes clearJumpAnimation for the slider. */
 export function handleClearJumpAnimation(host: SliderHost): void {
   if (host.jumpTimer !== null) {
-    host.clearScheduledTimeout(host.jumpTimer);
+    host.closeScheduledTimeout(host.jumpTimer);
     host.jumpTimer = null;
   }
-  host.jumping = false;
+  host.isJumping = false;
 }
 
 /** Executes onTrackPointerDown for the slider. */
@@ -138,8 +138,8 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
   host.focus();
 
   if (host.holdToFill) {
-    host.pressed = true;
-    host.startHold('pointer', event.pointerId, track);
+    host.isPressed = true;
+    host.handleStartHold('pointer', event.pointerId, track);
     return;
   }
 
@@ -158,7 +158,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
     host.effectiveTouchAction !== 'none' &&
     !onThumb
   ) {
-    host.pressed = true;
+    host.isPressed = true;
     host.touchPending = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -181,7 +181,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
     }
   }
 
-  host.beginPointerDrag(
+  host.handleBeginPointerDrag(
     event.pointerId,
     event.clientX,
     event.clientY,
@@ -194,7 +194,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
 
 /** Executes beginPointerDrag for the slider. */
 export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clientX: number, clientY: number, track: HTMLElement, offsetPx: number, cause: WarSliderInteractionCause, jumpToPointer: boolean,): void {
-  const startAllowed = host.dispatchSliderEvent('war-slider-input-start', {
+  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: host.getValue(),
@@ -205,8 +205,8 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
   if (!startAllowed) return;
 
   host.activePointerId = pointerId;
-  host.dragging = true;
-  host.pressed = true;
+  host.isDragging = true;
+  host.isPressed = true;
   if (host.perf && host.perfPendingRequestsInCycle > 0) {
     host.perfYieldedToInputCount += 1;
   }
@@ -220,13 +220,13 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
   host.dragStartClientY = clientY;
   host.dragOffsetPx = offsetPx;
   host.dragCause = cause;
-  host.dragChanged = false;
+  host.isDragChanged = false;
   host.precisionAnchorRaw = null;
 
   if (jumpToPointer) {
-    host.triggerJumpAnimation();
+    host.handleTriggerJumpAnimation();
   } else {
-    host.clearJumpAnimation();
+    host.closeJumpAnimation();
   }
 
   try {
@@ -235,7 +235,7 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
     // Synthetic pointer events in test environments may not support capture.
   }
 
-  const raw = host.rawFromPointer(clientX, clientY, offsetPx);
+  const raw = host.getRawFromPointer(clientX, clientY, offsetPx);
   if (raw !== null) {
     const candidate = host.applyPointerMagnet(raw);
     const moved = host.applyRawChange(candidate, {
@@ -246,6 +246,6 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
       emitChange: false,
       feedback: true,
     });
-    if (moved) host.dragChanged = true;
+    if (moved) host.isDragChanged = true;
   }
 }

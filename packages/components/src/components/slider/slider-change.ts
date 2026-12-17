@@ -7,7 +7,7 @@ export function syncReconcileModel(host: SliderHost, emitClamp: boolean): void {
   const raw = host.hasExplicitValue
     ? host.internalRaw
     : host.resolveDefaultRaw();
-  host.reconcileFromRaw(raw, emitClamp);
+  host.syncFromRaw(raw, emitClamp);
 }
 
 /** Executes reconcileFromRaw for the slider. */
@@ -18,7 +18,7 @@ export function syncReconcileFromRaw(host: SliderHost, raw: number, emitClamp: b
   const snapped = snapAndClamp(raw, min, max, step, precision);
   host.internalRaw = snapped.value;
   if (emitClamp && snapped.clamped && snapped.bound) {
-    host.dispatchClamp(raw, snapped.value, min, max, snapped.bound);
+    host.emitClamp(raw, snapped.value, min, max, snapped.bound);
   }
 }
 
@@ -59,14 +59,14 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     : snapAndClamp(candidateRaw, min, max, step, precision);
 
   if (snapped.clamped && snapped.bound) {
-    host.dispatchClamp(candidateRaw, snapped.value, min, max, snapped.bound);
+    host.emitClamp(candidateRaw, snapped.value, min, max, snapped.bound);
   }
 
   let finalRaw = snapped.value;
   let linkedPeersToSync: Array<{ peer: SliderHost; value: number }> | null =
     null;
   if (
-    !host.rebalancing &&
+    !host.isRebalancing &&
     host.link.trim() &&
     host.total !== null &&
     Number.isFinite(host.total)
@@ -76,14 +76,14 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
       finalRaw = rebalanced.activeValue;
       linkedPeersToSync = rebalanced.peerUpdates;
       host.linkMessage = rebalanced.constrained
-        ? host.message('sliderLinkLocked')
+        ? host.getMessage('sliderLinkLocked')
         : '';
     }
   }
 
   if (finalRaw === prevRaw) return false;
 
-  const nextExternal = host.toExternalValue(finalRaw);
+  const nextExternal = host.resolveExternalValue(finalRaw);
   const detail: WarSliderEventDetail = {
     value: nextExternal,
     rawValue: finalRaw,
@@ -95,30 +95,30 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
 
   if (host.controlled) {
     if (options.emitInput) {
-      host.dispatchSliderEvent('war-slider-input', detail);
+      host.emitSliderEvent('war-slider-input', detail);
     }
     if (options.emitChange || (host.effectiveCommitOn === 'immediate' && options.source === 'user')) {
-      host.scheduleOrDispatchChange(detail);
+      host.handleScheduledChange(detail);
     }
     return true;
   }
 
   if (options.emitInput) {
-    const allowed = host.dispatchSliderEvent('war-slider-input', detail);
+    const allowed = host.emitSliderEvent('war-slider-input', detail);
     if (!allowed) return false;
   }
 
   host.internalRaw = finalRaw;
   host.hasExplicitValue = true;
   host.isDirty = true;
-  host.warningConfirmed = false;
+  host.isWarningConfirmed = false;
   host.value = nextExternal;
-  if (host.speed && finalRaw > 0 && host.speedPaused) {
-    host.speedPaused = false;
+  if (host.speed && finalRaw > 0 && host.isSpeedPaused) {
+    host.isSpeedPaused = false;
   }
-  if (!host.changeInitialized) {
+  if (!host.isChangeInitialized) {
     host.changeBaselineRaw = prevRaw;
-    host.changeInitialized = true;
+    host.isChangeInitialized = true;
   }
   host.changeUpdateCount += 1;
   if (finalRaw > min && host.muted && !host.seek && (host.muteButton || host.media)) {
@@ -137,11 +137,11 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
   }
 
   if (options.feedback && !options.programmatic) {
-    host.maybeTriggerFeedback(finalRaw, min, max);
+    host.handleFeedbackTrigger(finalRaw, min, max);
   }
 
-  host.checkZoneTransition(finalRaw, nextExternal, !options.programmatic);
-  host.checkWarnTransition();
+  host.handleCheckZoneTransition(finalRaw, nextExternal, !options.programmatic);
+  host.handleCheckWarnTransition();
 
   if (
     host.effectiveValidateOn === 'input' ||
@@ -155,7 +155,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     (host.effectiveCommitOn === 'immediate' && options.source === 'user');
 
   if (shouldEmitChange) {
-    const committed = host.scheduleOrDispatchChange(detail);
+    const committed = host.handleScheduledChange(detail);
     if (!committed) {
       host.internalRaw = prevRaw;
       host.hasExplicitValue = prevHasExplicit;
@@ -169,7 +169,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
       return false;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.announceValueChangeIfEnabled();
+      host.emitValueChangeAnnouncement();
     }
   }
   return true;

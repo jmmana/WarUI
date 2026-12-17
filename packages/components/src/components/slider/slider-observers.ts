@@ -31,7 +31,7 @@ export function syncUpgradePredefinedProperties(host: SliderHost): void {
 
 /** Executes setupResizeObserver for the slider. */
 export function createResizeObserver(host: SliderHost): void {
-  host.teardownResizeObservers();
+  host.closeResizeObservers();
   const root = host.activeRenderRoot;
   const track = root?.querySelector<HTMLElement>('.track, .compare-stage');
   const base = root?.querySelector<HTMLElement>('.base');
@@ -113,15 +113,15 @@ export function closeResizeObservers(host: SliderHost): void {
 
 /** Executes setupIntersectionObserver for the slider. */
 export function createIntersectionObserver(host: SliderHost): void {
-  host.teardownIntersectionObservers();
+  host.closeIntersectionObservers();
   if (!host.lazyParts) {
-    host.visibleInViewport = true;
+    host.isVisibleInViewport = true;
     return;
   }
-  host.visibleInViewport = false;
+  host.isVisibleInViewport = false;
   const handleVisibility = (intersecting: boolean) => {
-    if (host.visibleInViewport !== intersecting) {
-      host.visibleInViewport = intersecting;
+    if (host.isVisibleInViewport !== intersecting) {
+      host.isVisibleInViewport = intersecting;
     }
   };
   if (host.sharedObservers) {
@@ -132,7 +132,7 @@ export function createIntersectionObserver(host: SliderHost): void {
     return;
   }
   if (typeof IntersectionObserver === 'undefined') {
-    host.visibleInViewport = true;
+    host.isVisibleInViewport = true;
     return;
   }
   host.intersectionObserver = new IntersectionObserver((entries) => {
@@ -180,9 +180,9 @@ export function getResourceCounts(host: SliderHost): WarSliderResourceCounts {
     (host.repeatIntervalTimer !== null ? 1 : 0) +
     (host.holdTimer !== null ? 1 : 0);
   const listeners =
-    (host.hostListenersAttached ? 5 : 0) +
-    (host.visibilityListenerBound ? 1 : 0) +
-    (host.popoverOutsideBound ? 1 : 0) +
+    (host.isHostListenersAttached ? 5 : 0) +
+    (host.isVisibilityListenerBound ? 1 : 0) +
+    (host.isPopoverOutsideBound ? 1 : 0) +
     (host.linkedEl ? 2 : 0) +
     (host.boundMediaEl ? 5 : 0) +
     (host.reducedMotionMq ? 1 : 0) +
@@ -203,7 +203,7 @@ export function getResourceCounts(host: SliderHost): WarSliderResourceCounts {
 
 /** Executes destroy for the slider. */
 export function handleDestroy(host: SliderHost): void {
-  host.destroyed = true;
+  host.isDestroyed = true;
   host.disconnectedCallback();
   if (host.audioCtx) {
     try {

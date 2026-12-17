@@ -94,33 +94,33 @@ export function handleDocumentPointerDown(host: SliderHost, event: PointerEvent)
 
 /** Executes bindPopoverOutside for the slider. */
 export function syncBindPopoverOutside(host: SliderHost): void {
-  if (host.popoverOutsideBound) return;
+  if (host.isPopoverOutsideBound) return;
   const doc = host.ownerDocument;
   if (!doc) return;
-  doc.addEventListener('pointerdown', host.onDocumentPointerDown, true);
-  host.popoverOutsideBound = true;
+  doc.addEventListener('pointerdown', host.handleDocumentPointerDown, true);
+  host.isPopoverOutsideBound = true;
 }
 
 /** Executes unbindPopoverOutside for the slider. */
 export function closePopoverOutside(host: SliderHost): void {
-  if (!host.popoverOutsideBound) return;
+  if (!host.isPopoverOutsideBound) return;
   const doc = host.ownerDocument;
-  doc?.removeEventListener('pointerdown', host.onDocumentPointerDown, true);
-  host.popoverOutsideBound = false;
+  doc?.removeEventListener('pointerdown', host.handleDocumentPointerDown, true);
+  host.isPopoverOutsideBound = false;
 }
 
 /** Executes onThumbFocus for the slider. */
 export function handleThumbFocus(host: SliderHost): void {
-  host.focused = true;
-  host.tooltipDismissed = false;
+  host.isFocused = true;
+  host.isTooltipDismissed = false;
   const thumb = host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
-  let fv = false;
+  let isFocusVisible = false;
   try {
-    fv = Boolean(thumb?.matches(':focus-visible'));
+    isFocusVisible = Boolean(thumb?.matches(':focus-visible'));
   } catch {
-    fv = true;
+    isFocusVisible = true;
   }
-  host.focusVisible = fv;
+  host.isFocusVisible = isFocusVisible;
   host.syncHostAttrs();
   host.dispatchEvent(
     new CustomEvent<WarSliderFocusDetail>('war-slider-focus', {
@@ -133,15 +133,15 @@ export function handleThumbFocus(host: SliderHost): void {
 
 /** Executes onThumbBlur for the slider. */
 export function handleThumbBlur(host: SliderHost): void {
-  host.focused = false;
-  host.focusVisible = false;
-  host.tooltipDismissed = false;
-  host.tooltipPinnedByKey = false;
+  host.isFocused = false;
+  host.isFocusVisible = false;
+  host.isTooltipDismissed = false;
+  host.isTooltipPinnedByKey = false;
   host.activeStepMode = 'normal';
-  host.flushPendingKeyRelease();
-  host.finishKeyRepeat();
-  if (host.holding && host.holdSource === 'keyboard') {
-    host.cancelHold(true);
+  host.emitPendingKeyRelease();
+  host.handleFinishKeyRepeat();
+  if (host.isHolding && host.holdSource === 'keyboard') {
+    host.closeHold(true);
   }
   host.markTouched();
   host.syncHostAttrs();

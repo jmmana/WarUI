@@ -4,10 +4,10 @@ import type { SliderHost } from './slider-host.js';
 
 /** Executes submit for the slider. */
 export async function handleSubmit(host: SliderHost): Promise<boolean> {
-  if (host.submitting || host.busy || host.disabled) return false;
+  if (host.isSubmitting || host.busy || host.disabled) return false;
 
   const token = ++host.submitToken;
-  host.submitting = true;
+  host.isSubmitting = true;
   host.submitStatus = 'pending';
   host.submitMessage = '';
   host.syncHostAttrs();
@@ -16,7 +16,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
   const valid = await host.validate({ show: true });
   if (token !== host.submitToken) return false;
   if (!valid) {
-    host.submitting = false;
+    host.isSubmitting = false;
     host.submitStatus = 'idle';
     host.syncHostAttrs();
     host.requestUpdate();
@@ -35,7 +35,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     }),
   );
   if (!allowed) {
-    host.submitting = false;
+    host.isSubmitting = false;
     host.submitStatus = 'idle';
     host.syncHostAttrs();
     host.requestUpdate();
@@ -43,9 +43,9 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
   }
 
   if (host.isConnected) {
-    host.enqueueAnnouncement(
+    host.handleAnnouncementEnqueue(
       'status',
-      host.loadingLabel || host.message('sliderLoading'),
+      host.loadingLabel || host.getMessage('sliderLoading'),
     );
   }
 
@@ -54,10 +54,10 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
       await host.onSubmit(value, rawValue, host);
     }
     if (token !== host.submitToken) return false;
-    host.submitting = false;
+    host.isSubmitting = false;
     host.submitStatus = 'success';
-    host.submitMessage = host.message('sliderSubmitSuccess');
-    host.recordInteraction('submit', value, rawValue, value, 0);
+    host.submitMessage = host.getMessage('sliderSubmitSuccess');
+    host.updateInteraction('submit', value, rawValue, value, 0);
     host.syncHostAttrs();
     host.requestUpdate();
     host.dispatchEvent(
@@ -73,7 +73,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
       }),
     );
     if (host.isConnected) {
-      host.enqueueAnnouncement('status', host.submitMessage);
+      host.handleAnnouncementEnqueue('status', host.submitMessage);
     }
     return true;
   } catch (err) {
@@ -81,8 +81,8 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     const errMsg =
       err instanceof Error && err.message
         ? err.message
-        : host.message('sliderSubmitError');
-    host.submitting = false;
+        : host.getMessage('sliderSubmitError');
+    host.isSubmitting = false;
     host.submitStatus = 'error';
     host.submitMessage = errMsg;
     host.lastFailedSource = 'handler';
@@ -117,7 +117,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
       }),
     );
     if (host.isConnected) {
-      host.enqueueAnnouncement('error', errMsg);
+      host.handleAnnouncementEnqueue('error', errMsg);
     }
     return false;
   }
@@ -125,9 +125,9 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
 
 /** Executes cancelSubmit for the slider. */
 export function handleCancelSubmit(host: SliderHost): void {
-  if (!host.submitting) return;
+  if (!host.isSubmitting) return;
   host.submitToken += 1;
-  host.submitting = false;
+  host.isSubmitting = false;
   host.submitStatus = 'idle';
   host.submitMessage = '';
   host.syncHostAttrs();
