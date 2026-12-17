@@ -1,83 +1,55 @@
-import { html, nothing, type PropertyValues } from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { styleMap } from 'lit/directives/style-map.js';
+import type * as Actions from './features/actions.js';
+import type { PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
-import {
-  clamp,
-  enumOr,
-  WAR_APPEARANCES,
-  type WarAppearance,
-} from '../../base/variants.js';
+import type { WarAppearance } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarAlertAction, WarAlertFormControl } from './actions.js';
-import type * as Actions from './features/actions.js';
 import { alertFeatureStyles, alertStyles } from './alert-styles.js';
-import {
-  formatAlertDate,
-  formatAlertNumber,
-  pluralMessage,
-  type WarAlertPluralForms,
-} from './format.js';
+import type { WarAlertPluralForms } from './format.js';
 import type { PlacementController } from './placement.js';
-import type * as Placement from './features/placement.js';
-import type * as Rules from './features/rules.js';
-import {
-  type RulesController,
-  type WarAlertSelection,
-  type WarAlertStore,
-} from './rules.js';
-import {
-  releaseOpenSlot,
-  reportMissing,
-  requestOpenSlot,
-} from './scheduler.js';
-import {
-  inspectAlertTokens,
-  setTokens,
-  severityTokenPackage,
-  type WarAlertTheme,
-} from './tokens.js';
+import type { RulesController, WarAlertSelection, WarAlertStore } from './rules.js';
+import { releaseOpenSlot } from './scheduler.js';
 import { SeverityContext } from './severity-context.js';
-import {
-  ALERT_ICONS,
-  ALERT_POLITENESS,
-  defineSeverity,
-  knownSeverities,
-  resolvedName,
-  severityChanges,
-  severityFor,
-  type WarAlertBuiltinSeverity,
-  type WarAlertSeverity,
-} from './severity.js';
+import { defineSeverity, knownSeverities, severityChanges, type WarAlertBuiltinSeverity, type WarAlertSeverity } from './severity.js';
 import { en as alertEnglish } from '@warlockcode/warui-core/i18n/messages/alert';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { defaultTrue } from './alert-constants.js';
+import { getAlertHost } from './alert-host.js';
+import { getAlertInternals } from './alert-internals.js';
+
+import { rules, placer, showCount, resetShowCount, suppress, clearSuppression, isSuppressed, showNow, cancelEscalation, replace, emitRule } from './alert-rules-api.js';
+import { reannounce, getAccessibilitySnapshot, focusables, onKeyDown, onCompositionStart, onCompositionEnd, focusOnOpen, focusOnClose } from './alert-accessibility.js';
+import { applyBrandTokens, inspectTokens, formatNumber, formatDate, locale, syncTokens, partTestId, effectiveSeverity, requestedSeverity, severityLabel, moreLabel, lessLabel, clamped } from './alert-theming.js';
+import { state, close, hide, show, toggle, setLifecycle, dismiss, onDismiss, target } from './alert-visibility.js';
+import { remainingTime, effectiveDuration, armTimer, runTimer, syncPause, onEnter, onLeave, onFocusIn, onFocusOut } from './alert-timer.js';
+import { onValidity, syncValidation, syncSizeObserver, releaseResources, report, reportContentError, onSlottedError, willUpdate } from './alert-observers.js';
+import { onSeverityRegistered, onIconError, onIconLoad, clearIconListeners, syncIconListeners, onIconSlot, syncIndicator, renderIcon } from './alert-icons.js';
+import { renderBody, renderMessages, renderSecondary } from './alert-render.js';
+import { render } from './alert-render-shell.js';
+
+export type { WarAlertDensity, WarAlertAccentPosition, WarAlertSurface, WarAlertEventMap } from './alert-types.js';
 
 registerMessages('alert', 'en', alertEnglish);
 
-const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
-const POSITIONS = ['start', 'end', 'top', 'bottom'] as const;
-const SURFACES = ['flat', 'gradient'] as const;
-const severityMessages = {
-  info: 'alertInfo',
-  success: 'alertSuccess',
-  warning: 'alertWarning',
-  error: 'alertError',
-  neutral: 'alertNeutral',
-} as const;
-const defaultTrue = {
-  fromAttribute: (value: string | null) => value !== 'false',
-  toAttribute: (value: boolean) => (value ? null : 'false'),
-};
-
-export type WarAlertDensity = (typeof DENSITIES)[number];
-export type WarAlertAccentPosition = (typeof POSITIONS)[number];
-export type WarAlertSurface = (typeof SURFACES)[number];
-
 const queues = new Map<string, Set<WarAlert>>();
+
 const dismissedHistory: WarAlert[] = [];
+
 let historyLimit = 10;
+
+export type { WarAlertAction, WarAlertFormControl } from './actions.js';
+
+export type { WarAlertPluralForms } from './format.js';
+
+export type { WarAlertSelection, WarAlertStore } from './rules.js';
+
+export type {
+  WarAlertBuiltinSeverity,
+  WarAlertPoliteness,
+  WarAlertSeverity,
+} from './severity.js';
 
 /**
  * Shows a severity-colored message with an icon and an accessible announcement.
@@ -384,202 +356,363 @@ export class WarAlert extends WarElement {
   }
 
   declare severity: string | undefined;
+
   declare inheritSeverity: boolean;
+
   declare appearance: WarAppearance | undefined;
+
   declare variant: WarAppearance | undefined;
+
   declare icon: string | undefined;
+
   declare iconLabel: string | undefined;
+
   declare showIcon: boolean;
+
   declare density: 'compact' | 'comfortable' | 'spacious';
+
   declare accent: boolean;
+
   declare accentPosition: 'start' | 'end' | 'top' | 'bottom';
+
   declare elevation: number;
+
   declare shadow: boolean;
+
   declare monochrome: boolean;
+
   declare inverse: boolean;
+
   declare politeness: 'polite' | 'assertive' | 'off' | undefined;
+
   declare surface: 'flat' | 'gradient' | undefined;
+
   declare gradient: boolean;
+
   declare statusIndicator: boolean;
+
   declare indicatorTarget: string | Element | undefined;
+
   declare indicatorLabel: string | undefined;
+
   declare collapsed: boolean;
+
   declare dismissible: boolean;
+
   declare open: boolean;
+
   declare heading: string;
+
   declare description: string;
+
   declare media: string;
+
   declare mediaAlt: string;
+
   declare mediaPosition: 'start' | 'end' | 'top' | 'bottom';
+
   declare closable: boolean;
+
   declare closeButton: boolean;
+
   declare singleLine: boolean;
+
   declare compact: boolean;
+
   declare maxLines: number;
+
   declare expandable: boolean;
+
   declare expanded: boolean;
+
   declare showMoreLabel: string;
+
   declare showLessLabel: string;
+
   declare timestamp: string;
+
   declare meta: string;
+
   declare code: boolean;
+
   declare loading: boolean;
+
   declare messages: string[] | undefined;
+
   declare priority: 'all' | 'primary' | 'auto';
+
   declare detailsOpen: boolean;
+
   declare autoClose: boolean;
+
   declare duration: number;
+
   declare durationBySeverity: { [severity: string]: number } | undefined;
+
   declare pauseOnHover: boolean;
+
   declare pauseOnFocus: boolean;
+
   declare transitionDuration: number;
+
   declare persistent: boolean;
+
   declare queue: string;
+
   declare queuePriority: number;
+
   declare showProgress: boolean;
+
   declare progressType: 'bar' | 'thin';
+
   declare historySize: number;
+
   declare primaryAction: WarAlertAction | undefined;
+
   declare secondaryActions: WarAlertAction[] | undefined;
+
   declare undoAction: WarAlertAction | undefined;
+
   declare actionOrder: 'auto' | 'primary-first' | 'primary-last';
+
   declare formControls: WarAlertFormControl[] | undefined;
+
   declare actionLoading: string[] | undefined;
+
   declare actionDisabled: string[] | undefined;
+
   declare confirmDestructive: boolean;
+
   declare maxVisibleActions: number;
+
   declare busy: boolean;
+
   declare actionsDisabled: boolean;
+
   declare updateOnAction: boolean;
+
   declare actionCallback: ((actionId: string) => unknown) | undefined;
+
   declare undoCallback: ((actionId: string) => void) | undefined;
+
   declare placement: 'inline' | 'banner' | 'toast' | 'contextual';
+
   declare placementBreakpoints:
     { [minWidth: number]: 'inline' | 'banner' | 'toast' } | undefined;
+
   declare position:
     'top-start' | 'top' | 'top-end' | 'bottom-start' | 'bottom' | 'bottom-end';
+
   declare bannerTarget: string | Element | undefined;
+
   declare sticky: boolean;
+
   declare fixed: boolean;
+
   declare offset: number;
+
   declare stack: string;
+
   declare stackGap: number;
+
   declare stackOffset: number;
+
   declare avoidCollisions: string;
+
   declare collisionPadding: number;
+
   declare portal: boolean;
+
   declare portalHost: string | Element | undefined;
+
   declare maxWidth: string;
+
   declare measure: number;
+
   declare align: 'start' | 'center' | 'end';
+
   declare contentAlign: 'start' | 'center' | 'end' | undefined;
+
   declare safeArea: boolean;
+
   declare safeAreaPadding: number;
+
   declare anchor: string | Element | undefined;
+
   declare side: 'top' | 'bottom' | 'start' | 'end';
+
   declare when: boolean | undefined;
+
   declare visible: boolean | undefined;
+
   declare suppressible: boolean;
+
   declare suppressionKey: string;
+
   declare visibleFrom: string;
+
   declare visibleUntil: string;
+
   declare now: (() => number) | undefined;
+
   declare maxShows: number;
+
   declare frequency: number;
+
   declare escalateAfter: number;
+
   declare escalatedSeverity: string;
+
   declare store: WarAlertStore | undefined;
+
   declare select: ((state: unknown) => WarAlertSelection) | undefined;
+
   declare group: string;
+
   declare groupPolicy: 'all' | 'first' | 'highest-severity';
+
   declare deferUntil: 'none' | 'idle' | 'interaction' | 'custom';
+
   declare deferCondition: (() => boolean) | undefined;
+
   declare morph: boolean;
+
   declare syncAcrossTabs: boolean;
+
   declare broadcastKey: string;
+
   declare featureFlag: string;
+
   declare experimentVariant: string;
+
   declare flagProvider:
     | ((flag: string) => boolean | string | Promise<boolean | string>)
     | undefined;
+
   declare flagFallback: boolean;
+
   declare closeOnEscape: boolean;
+
   declare autoFocus: boolean;
+
   declare restoreFocus: boolean;
+
   declare initialFocus: string;
+
   declare statusText: string;
+
   declare respectReducedMotion: boolean;
+
   declare minTouchTarget: number;
+
   declare testId: string;
+
   declare stripTestIds: boolean;
+
   declare colorScheme: 'light' | 'dark' | 'system' | undefined;
+
   declare highContrast: boolean;
+
   declare severityTokens:
     { [severity: string]: { [token: string]: string } } | undefined;
+
   declare theme: { [token: string]: string } | undefined;
+
   declare tokenMap: { [componentToken: string]: string } | undefined;
+
   declare formatTimestamp: boolean;
+
   declare timeZone: string;
+
   declare calendar: string;
+
   declare count: number | undefined;
+
   declare countMessages: WarAlertPluralForms | undefined;
+
   declare directionalIcon: boolean;
+
   declare defaultOpen: boolean | undefined;
+
   declare ssrOpen: boolean;
+
   declare validationFor: string;
+
   declare lazyContent: boolean;
+
   declare releaseContent: boolean;
+
   declare observeSize: boolean;
+
   declare fallback: string;
+
   declare contentErrorCallback: ((error: unknown) => void) | undefined;
+
   declare virtualizeMessages: boolean;
+
   declare overscan: number;
+
   declare onMetrics:
     ((metric: { name: string; duration: number }) => void) | undefined;
+
   declare maxConcurrentOpen: number;
+
   declare testMode: boolean;
+
   declare private confirming: WarAlertAction | undefined;
+
   declare private overflowOpen: boolean;
+
   declare private failed: boolean;
+
   declare private firstMessage: number;
+
   declare private composing: boolean;
+
   declare private validationText: string;
+
   declare private rateLimited: boolean;
+
   declare private expiredActions: string[];
+
   declare private waiting: boolean;
+
   declare private paused: boolean;
+
   declare private lifecycle: 'closed' | 'entering' | 'open' | 'exiting';
-  #timer: ReturnType<typeof setTimeout> | undefined;
-  #exitTimer: ReturnType<typeof setTimeout> | undefined;
-  #remaining = 0;
-  #startedAt = 0;
-  #armed = false;
-  #hover = false;
-  #focus = false;
-  #ready = false;
-  #queueName = '';
 
   private readonly localize = new LocalizeController(this);
+
   private readonly severityContext = new SeverityContext(this, () =>
     this.requestUpdate(),
   );
+
   private readonly iconImages = new Set<HTMLImageElement>();
+
   private readonly failedImages = new WeakSet<HTMLImageElement>();
+
   private externalIndicator?: HTMLElement;
-  private get rules(): RulesController | undefined {
-    return this.feature<typeof Rules>('rules')?.controller(this);
-  }
-  private get placer(): PlacementController | undefined {
-    return this.feature<typeof Placement>('placement')?.controller(this);
-  }
+
+  private get rules(): RulesController | undefined { return rules(getAlertHost(this)); }
+
+  private get placer(): PlacementController | undefined { return placer(getAlertHost(this)); }
+
   private appliedTokens: string[] = [];
+
   private returnFocus: HTMLElement | null = null;
+
   private sizeObserver?: ResizeObserver;
+
   private sizeFrame = 0;
+
   private validated?: Element;
+
   private pendingClose = false;
+
   private wasVisible = false;
+
   private realized = false;
+
   private announceCount = 0;
 
   constructor() {
@@ -707,328 +840,80 @@ export class WarAlert extends WarElement {
     this.expiredActions = [];
   }
 
-  // ---- features -------------------------------------------------------------------
-
   /** Times this alert was displayed (stored per suppression key or id). */
-  get showCount(): number {
-    return this.rules?.showCount ?? 0;
-  }
-  resetShowCount(): void {
-    this.rules?.resetShowCount();
-  }
+  get showCount(): number { return showCount(getAlertHost(this)); }
+
+  resetShowCount(): void { resetShowCount(getAlertHost(this)); }
+
   /** Remembers that the user does not want to see this alert again. */
-  suppress(): void {
-    this.rules?.suppress(true);
-  }
-  clearSuppression(): void {
-    this.rules?.suppress(false);
-  }
-  isSuppressed(): boolean {
-    return this.rules?.isSuppressed() ?? false;
-  }
+  suppress(): void { suppress(getAlertHost(this)); }
+
+  clearSuppression(): void { clearSuppression(getAlertHost(this)); }
+
+  isSuppressed(): boolean { return isSuppressed(getAlertHost(this)); }
+
   /** Ends a deferral and shows immediately. */
-  showNow(): void {
-    this.rules?.showNow();
-  }
-  cancelEscalation(): void {
-    this.rules?.cancelEscalation();
-  }
+  showNow(): void { showNow(getAlertHost(this)); }
+
+  cancelEscalation(): void { cancelEscalation(getAlertHost(this)); }
+
   /** Updates this alert in place, keeping its position and stack slot. */
-  replace(content: {
-    severity?: string;
-    heading?: string;
-    description?: string;
-    message?: string;
-  }): void {
-    const { message, ...rest } = content;
-    Object.assign(this, rest);
-    if (message !== undefined) this.textContent = message;
-    this.open = true;
-    if (this.morph && typeof this.animate === 'function')
-      this.animate([{ opacity: 0.3 }, { opacity: 1 }], 200);
-    this.emit('replace', content);
-  }
+  replace(content: { severity?: string; heading?: string; description?: string; message?: string; }): void { replace(getAlertHost(this), content); }
+
   /** @internal Used by the visibility rules. */
-  emitRule(name: 'escalate', detail: { severity: string }): void {
-    this.emit(name, detail);
-  }
+  emitRule(name: 'escalate', detail: { severity: string }): void { emitRule(getAlertHost(this), name, detail); }
 
   /** Forces screen readers to announce the current content again. */
-  reannounce(): void {
-    const live = this.renderRoot.querySelector('[data-announce]');
-    if (!live) return;
-    live.setAttribute('aria-live', 'polite');
-    this.announceCount += 1;
-    const text = [
-      this.statusText,
-      this.heading,
-      this.description,
-      this.textContent,
-    ]
-      .map((value) => value?.trim())
-      .filter(Boolean)
-      .join('. ');
-    live.textContent = '';
-    queueMicrotask(() => {
-      live.textContent = this.announceCount % 2 ? text : `${text}\u00a0`;
-    });
-  }
+  reannounce(): void { reannounce(getAlertHost(this)); }
 
   /** Serializable description of what assistive technology gets. */
-  getAccessibilitySnapshot(): {
-    role: string;
-    name: string;
-    description: string;
-    politeness: string;
-    focusable: string[];
-  } {
-    const message = this.renderRoot.querySelector('[part="message"]');
-    return {
-      role: message?.getAttribute('role') ?? '',
-      name: this.getAttribute('aria-label') ?? this.heading,
-      description: this.description,
-      politeness: message?.getAttribute('aria-live') ?? '',
-      focusable: this.focusables().map(
-        (element) =>
-          element.getAttribute('aria-label') ??
-          element.getAttribute('data-id') ??
-          element.textContent?.trim() ??
-          element.localName,
-      ),
-    };
-  }
+  getAccessibilitySnapshot(): { role: string; name: string; description: string; politeness: string; focusable: string[]; } { return getAccessibilitySnapshot(getAlertHost(this)); }
 
-  private focusables(): HTMLElement[] {
-    return [
-      ...this.renderRoot.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), a[href], input:not(:disabled)',
-      ),
-      ...this.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), a[href], input:not(:disabled)',
-      ),
-    ];
-  }
+  private focusables(): HTMLElement[] { return focusables(getAlertHost(this)); }
 
   /** Applies a whole token package in one call. */
-  applyBrandTokens(theme: { [token: string]: string }): void {
-    this.theme = theme;
-  }
+  applyBrandTokens(theme: { [token: string]: string }): void { applyBrandTokens(getAlertHost(this), theme); }
+
   /** Public tokens with their description and computed value. */
-  inspectTokens(): { name: string; description: string; value: string }[] {
-    return inspectAlertTokens(this);
-  }
+  inspectTokens(): { name: string; description: string; value: string }[] { return inspectTokens(getAlertHost(this)); }
 
-  formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-    return formatAlertNumber(value, this.locale, options);
-  }
-  formatDate(value: string): string {
-    return formatAlertDate(value, this.locale, this.timeZone, this.calendar);
-  }
+  formatNumber(value: number, options?: Intl.NumberFormatOptions): string { return formatNumber(getAlertHost(this), value, options); }
 
-  private get locale(): string {
-    return (
-      this.closest('[lang]')?.getAttribute('lang') ??
-      this.ownerDocument.documentElement.lang
-    );
-  }
+  formatDate(value: string): string { return formatDate(getAlertHost(this), value); }
 
-  private syncTokens(): void {
-    const severity = this.effectiveSeverity;
-    const mapped: WarAlertTheme = {};
-    for (const [name, semantic] of Object.entries(this.tokenMap ?? {}))
-      mapped[name] = semantic.startsWith('--') ? `var(${semantic})` : semantic;
-    const own = this.severityTokens?.[severity];
-    const next: WarAlertTheme = {
-      ...mapped,
-      ...this.theme,
-      ...severityTokenPackage(severity, own),
-    };
-    for (const [key, value] of Object.entries(own ?? {}))
-      next[`--war-alert-${key}`] = value;
-    if (this.minTouchTarget > 0)
-      next['touch-target'] = `${this.minTouchTarget}px`;
-    if (!Object.keys(next).length && !this.appliedTokens.length) return;
-    this.appliedTokens = setTokens(this, next, this.appliedTokens);
-  }
+  private get locale(): string { return locale(getAlertHost(this)); }
 
-  private partTestId(suffix: string): string | undefined {
-    return this.testId && !this.stripTestIds
-      ? `${this.testId}-${suffix}`
-      : undefined;
-  }
+  private syncTokens(): void { syncTokens(getAlertHost(this)); }
 
-  private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.isComposing || this.composing) return;
-    if (event.key === 'Escape') {
-      if (this.confirming) this.confirming = undefined;
-      else if (this.overflowOpen) this.overflowOpen = false;
-      else if (this.closeOnEscape) this.dismiss();
-      else return;
-      event.stopPropagation();
-      return;
-    }
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const origin = event.composedPath()[0];
-    if (origin instanceof HTMLInputElement) return;
-    this.feature<typeof Actions>('actions')?.shortcut(this, event);
-  };
+  private partTestId(suffix: string): string | undefined { return partTestId(getAlertHost(this), suffix); }
 
-  private readonly onCompositionStart = (): void => {
-    this.composing = true;
-  };
-  private readonly onCompositionEnd = (): void => {
-    this.composing = false;
-    if (this.pendingClose) {
-      this.pendingClose = false;
-      this.dismiss();
-    }
-  };
+  private readonly onKeyDown = (event: KeyboardEvent): void => onKeyDown(getAlertHost(this), event);
 
-  private focusOnOpen(): void {
-    const active = this.ownerDocument.activeElement;
-    this.returnFocus = active instanceof HTMLElement ? active : null;
-    if (!this.autoFocus) return;
-    void this.updateComplete.then(() => {
-      const list = this.focusables();
-      const wanted = list.find(
-        (element) => element.dataset.id === this.initialFocus,
-      );
-      const target = wanted ?? list[0];
-      if (target) target.focus();
-      else {
-        this.tabIndex = -1;
-        this.focus();
-      }
-    });
-  }
+  private readonly onCompositionStart = (): void => onCompositionStart(getAlertHost(this));
 
-  private focusOnClose(): void {
-    const inside =
-      Boolean(this.shadowRoot?.activeElement) ||
-      this.contains(this.ownerDocument.activeElement);
-    if (!this.restoreFocus || !inside) return;
-    const target = this.returnFocus?.isConnected
-      ? this.returnFocus
-      : this.ownerDocument.body;
-    target.focus();
-  }
+  private readonly onCompositionEnd = (): void => onCompositionEnd(getAlertHost(this));
 
-  private readonly onValidity = (event: Event): void => {
-    const control = event.currentTarget as Element;
-    const invalid = [
-      control,
-      ...control.querySelectorAll('input, select, textarea'),
-    ].find(
-      (element) =>
-        'validity' in element && !(element as HTMLInputElement).validity.valid,
-    ) as HTMLInputElement | undefined;
-    this.validationText = invalid?.validationMessage ?? '';
-  };
+  private focusOnOpen(): void { focusOnOpen(getAlertHost(this)); }
 
-  private syncValidation(): void {
-    const next = this.validationFor
-      ? ((this.getRootNode() as Document).getElementById?.(
-          this.validationFor,
-        ) ?? undefined)
-      : undefined;
-    if (next === this.validated) return;
-    for (const name of ['input', 'change', 'invalid']) {
-      this.validated?.removeEventListener(name, this.onValidity, true);
-      next?.addEventListener(name, this.onValidity, true);
-    }
-    this.validated = next;
-  }
+  private focusOnClose(): void { focusOnClose(getAlertHost(this)); }
 
-  private syncSizeObserver(): void {
-    const wanted = this.observeSize && this.open && this.isConnected;
-    if (!wanted) {
-      this.sizeObserver?.disconnect();
-      this.sizeObserver = undefined;
-      return;
-    }
-    if (this.sizeObserver) return;
-    if (typeof ResizeObserver === 'undefined') {
-      reportMissing('ResizeObserver');
-      return;
-    }
-    this.sizeObserver = new ResizeObserver((entries) => {
-      const rect = entries.at(-1)?.contentRect;
-      if (!rect || this.sizeFrame) return;
-      this.sizeFrame = requestAnimationFrame(() => {
-        this.sizeFrame = 0;
-        this.emit('resize', { width: rect.width, height: rect.height });
-      });
-    });
-    this.sizeObserver.observe(this);
-  }
+  private readonly onValidity = (event: Event): void => onValidity(getAlertHost(this), event);
 
-  private releaseResources(): void {
-    this.feature<typeof Actions>('actions')?.release(this);
-    this.sizeObserver?.disconnect();
-    this.sizeObserver = undefined;
-    if (this.sizeFrame) cancelAnimationFrame(this.sizeFrame);
-    this.sizeFrame = 0;
-    for (const name of ['input', 'change', 'invalid'])
-      this.validated?.removeEventListener(name, this.onValidity, true);
-    this.validated = undefined;
-    releaseOpenSlot(this);
-  }
+  private syncValidation(): void { syncValidation(getAlertHost(this)); }
 
-  private report(name: string, since: number): void {
-    this.onMetrics?.({ name, duration: performance.now() - since });
-  }
+  private syncSizeObserver(): void { syncSizeObserver(getAlertHost(this)); }
 
-  private renderBody() {
-    const list = Array.isArray(this.messages) ? this.messages : [];
-    if (!this.virtualizeMessages || list.length <= 20)
-      return this.renderMessages();
-    const size = 10 + Math.max(0, this.overscan) * 2;
-    const start = Math.min(
-      Math.max(0, this.firstMessage - this.overscan),
-      Math.max(0, list.length - size),
-    );
-    return html`<div
-      part="virtual"
-      tabindex="0"
-      @scroll=${(event: Event) => {
-        this.firstMessage = Math.floor(
-          (event.currentTarget as HTMLElement).scrollTop / 24,
-        );
-      }}
-    >
-      <ul
-        part="messages"
-        style=${`padding-block:${start * 24}px ${Math.max(0, list.length - start - size) * 24}px;margin:0`}
-      >
-        ${list
-          .slice(start, start + size)
-          .map(
-            (text, index) =>
-              html`<li
-                style="block-size:24px"
-                aria-setsize=${list.length}
-                aria-posinset=${start + index + 1}
-              >
-                ${text}
-              </li>`,
-          )}
-      </ul>
-    </div>`;
-  }
+  private releaseResources(): void { releaseResources(getAlertHost(this)); }
 
-  // ---- lifecycle ------------------------------------------------------------------
+  private report(name: string, since: number): void { report(getAlertHost(this), name, since); }
+
+  private renderBody() { return renderBody(getAlertHost(this)); }
 
   /** `closed`, `entering`, `open` or `exiting`. */
-  get state(): 'closed' | 'entering' | 'open' | 'exiting' {
-    return this.lifecycle;
-  }
+  get state(): 'closed' | 'entering' | 'open' | 'exiting' { return state(getAlertHost(this)); }
 
   /** Milliseconds left before auto-close (0 when no timer runs). */
-  get remainingTime(): number {
-    if (!this.#armed) return 0;
-    if (this.paused || !this.#timer) return Math.max(0, this.#remaining);
-    return Math.max(0, this.#remaining - (Date.now() - this.#startedAt));
-  }
+  get remainingTime(): number { return remainingTime(getAlertHost(this)); }
 
   /** Alerts dismissed in this page, newest last (capped by `historySize`). */
   get history(): readonly WarAlert[] {
@@ -1036,26 +921,14 @@ export class WarAlert extends WarElement {
   }
 
   /** Closes the alert (alias of `dismiss()`). */
-  close(): boolean {
-    return this.dismiss();
-  }
-  hide(): boolean {
-    return this.dismiss();
-  }
-  show(): void {
-    if (this.persistent && this.id) {
-      try {
-        localStorage.removeItem(`war-alert:dismissed:${this.id}`);
-      } catch {
-        /* storage may be unavailable */
-      }
-    }
-    this.open = true;
-  }
-  toggle(): void {
-    if (this.open) this.dismiss();
-    else this.show();
-  }
+  close(): boolean { return close(getAlertHost(this)); }
+
+  hide(): boolean { return hide(getAlertHost(this)); }
+
+  show(): void { show(getAlertHost(this)); }
+
+  toggle(): void { toggle(getAlertHost(this)); }
+
   /** Reopens the most recently dismissed alert; returns it. */
   restoreLast(): WarAlert | undefined {
     const last = dismissedHistory.pop();
@@ -1063,69 +936,23 @@ export class WarAlert extends WarElement {
     return last;
   }
 
-  private effectiveDuration(): number {
-    const own = this.durationBySeverity?.[this.effectiveSeverity];
-    return typeof own === 'number' ? own : this.duration;
-  }
+  private effectiveDuration(): number { return effectiveDuration(getAlertHost(this)); }
 
-  private armTimer(): void {
-    clearTimeout(this.#timer);
-    this.#timer = undefined;
-    const ms = this.autoClose ? this.effectiveDuration() : 0;
-    if (ms <= 0) {
-      this.#armed = false;
-      return;
-    }
-    this.#armed = true;
-    this.#remaining = ms;
-    this.#startedAt = Date.now();
-    this.syncPause();
-    if (!this.paused) this.runTimer();
-  }
+  private armTimer(): void { armTimer(getAlertHost(this)); }
 
-  private runTimer(): void {
-    this.#startedAt = Date.now();
-    this.#timer = setTimeout(() => {
-      this.#timer = undefined;
-      this.dismiss();
-    }, this.#remaining);
-  }
+  private runTimer(): void { runTimer(getAlertHost(this)); }
 
-  private syncPause(): void {
-    const paused =
-      (this.#hover && this.pauseOnHover) || (this.#focus && this.pauseOnFocus);
-    if (paused === this.paused) return;
-    if (paused && this.#timer) {
-      this.#remaining -= Date.now() - this.#startedAt;
-      clearTimeout(this.#timer);
-      this.#timer = undefined;
-    } else if (!paused && this.#armed && !this.#timer) this.runTimer();
-    this.paused = paused;
-  }
+  private syncPause(): void { syncPause(getAlertHost(this)); }
 
-  private readonly onEnter = (): void => {
-    this.#hover = true;
-    this.syncPause();
-  };
-  private readonly onLeave = (): void => {
-    this.#hover = false;
-    this.syncPause();
-  };
-  private readonly onFocusIn = (): void => {
-    this.#focus = true;
-    this.syncPause();
-  };
-  private readonly onFocusOut = (): void => {
-    this.#focus = false;
-    this.syncPause();
-  };
+  private readonly onEnter = (): void => onEnter(getAlertHost(this));
 
-  private setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void {
-    if (next === this.lifecycle) return;
-    const from = this.lifecycle;
-    this.lifecycle = next;
-    if (this.#ready) this.emit('state-change', { from, to: next });
-  }
+  private readonly onLeave = (): void => onLeave(getAlertHost(this));
+
+  private readonly onFocusIn = (): void => onFocusIn(getAlertHost(this));
+
+  private readonly onFocusOut = (): void => onFocusOut(getAlertHost(this));
+
+  private setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void { setLifecycle(getAlertHost(this), next); }
 
   private static refreshQueue(name: string): void {
     const set = queues.get(name);
@@ -1139,12 +966,13 @@ export class WarAlert extends WarElement {
   }
 
   private syncQueue(): void {
-    if (this.#queueName !== this.queue) {
-      if (this.#queueName) {
-        queues.get(this.#queueName)?.delete(this);
-        WarAlert.refreshQueue(this.#queueName);
+    const internals = getAlertInternals(this);
+    if (internals.queueName !== this.queue) {
+      if (internals.queueName) {
+        queues.get(internals.queueName)?.delete(this);
+        WarAlert.refreshQueue(internals.queueName);
       }
-      this.#queueName = this.queue;
+      internals.queueName = this.queue;
       if (this.queue) {
         if (!queues.has(this.queue)) queues.set(this.queue, new Set());
         queues.get(this.queue)?.add(this);
@@ -1154,16 +982,9 @@ export class WarAlert extends WarElement {
   }
 
   /** Resolved name after severity registration, optional inheritance and fallback. */
-  get effectiveSeverity(): string {
-    return resolvedName(this.requestedSeverity);
-  }
+  get effectiveSeverity(): string { return effectiveSeverity(getAlertHost(this)); }
 
-  private get requestedSeverity(): string | undefined {
-    const local = typeof this.severity === 'string' ? this.severity.trim() : '';
-    return (
-      local || (this.inheritSeverity ? this.severityContext.value : undefined)
-    );
-  }
+  private get requestedSeverity(): string | undefined { return requestedSeverity(getAlertHost(this)); }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -1190,19 +1011,12 @@ export class WarAlert extends WarElement {
   }
 
   /** Reports a failure of slotted content and shows the fallback. */
-  reportContentError(error: unknown): void {
-    this.failed = true;
-    this.contentErrorCallback?.(error);
-    this.emit('content-error', { error });
-  }
+  reportContentError(error: unknown): void { reportContentError(getAlertHost(this), error); }
 
-  private readonly onSlottedError = (event: Event): void => {
-    if (!this.fallback || event.target === this) return;
-    if ((event.target as Element).getAttribute?.('slot') === 'icon') return;
-    this.reportContentError((event as ErrorEvent).error ?? event.type);
-  };
+  private readonly onSlottedError = (event: Event): void => onSlottedError(getAlertHost(this), event);
 
   override disconnectedCallback(): void {
+    const internals = getAlertInternals(this);
     if (this.placer?.isMoving) {
       super.disconnectedCallback();
       return;
@@ -1218,14 +1032,14 @@ export class WarAlert extends WarElement {
     this.removeEventListener('pointerleave', this.onLeave);
     this.removeEventListener('focusin', this.onFocusIn);
     this.removeEventListener('focusout', this.onFocusOut);
-    clearTimeout(this.#timer);
-    clearTimeout(this.#exitTimer);
-    this.#timer = undefined;
-    this.#armed = false;
-    if (this.#queueName) {
-      queues.get(this.#queueName)?.delete(this);
-      WarAlert.refreshQueue(this.#queueName);
-      this.#queueName = '';
+    clearTimeout(internals.timer);
+    clearTimeout(internals.exitTimer);
+    internals.timer = undefined;
+    internals.armed = false;
+    if (internals.queueName) {
+      queues.get(internals.queueName)?.delete(this);
+      WarAlert.refreshQueue(internals.queueName);
+      internals.queueName = '';
     }
     this.clearIconListeners();
     this.externalIndicator?.remove();
@@ -1235,25 +1049,10 @@ export class WarAlert extends WarElement {
 
   private renderStarted = 0;
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    // Attach the loaded controllers before this update runs their hooks.
-    void this.rules;
-    void this.placer;
-    if (this.onMetrics) this.renderStarted = performance.now();
-    if (changed.has('open') && this.open) {
-      const slot = requestOpenSlot(this, this.maxConcurrentOpen, () => {
-        this.rateLimited = false;
-      });
-      this.rateLimited = !slot;
-    }
-    if (changed.has('open') && !this.open) releaseOpenSlot(this);
-    if (changed.has('inheritSeverity')) {
-      if (this.inheritSeverity) this.severityContext.start();
-      else this.severityContext.stop();
-    }
-  }
+  protected override willUpdate(changed: PropertyValues<this>): void { willUpdate(getAlertHost(this), changed); }
 
   protected override updated(changed: PropertyValues<this>): void {
+    const internals = getAlertInternals(this);
     this.syncTokens();
     this.feature<typeof Actions>('actions')?.syncExpiry(this);
     this.syncValidation();
@@ -1288,7 +1087,7 @@ export class WarAlert extends WarElement {
     )
       this.syncQueue();
     if (changed.has('open')) this.emit('open-change', { open: this.open });
-    if (changed.has('open') && this.#ready) {
+    if (changed.has('open') && internals.ready) {
       if (this.open) {
         if (this.syncAcrossTabs && this.effectiveSeverity === 'error')
           this.rules?.broadcast('show');
@@ -1299,10 +1098,10 @@ export class WarAlert extends WarElement {
           this.emit('enter-end', {});
         };
         if (this.transitionDuration > 0)
-          this.#exitTimer = setTimeout(done, this.transitionDuration);
+          internals.exitTimer = setTimeout(done, this.transitionDuration);
         else done();
       } else {
-        clearTimeout(this.#exitTimer);
+        clearTimeout(internals.exitTimer);
         this.setLifecycle('closed');
         this.emit('exit-end', {});
         this.emit('close', { severity: this.effectiveSeverity });
@@ -1320,517 +1119,59 @@ export class WarAlert extends WarElement {
     const running = this.open && !this.waiting && visibleNow;
     if (
       running &&
-      (!this.#armed ||
+      (!internals.armed ||
         changed.has('duration') ||
         changed.has('autoClose') ||
         changed.has('durationBySeverity'))
     )
       this.armTimer();
-    else if (!running && this.#armed) {
-      clearTimeout(this.#timer);
-      this.#timer = undefined;
-      this.#armed = false;
+    else if (!running && internals.armed) {
+      clearTimeout(internals.timer);
+      internals.timer = undefined;
+      internals.armed = false;
     }
-    if (!this.#ready) {
-      this.#ready = true;
+    if (!internals.ready) {
+      internals.ready = true;
       this.lifecycle = this.open ? 'open' : 'closed';
     }
   }
 
   /** Dismisses the message and its indicator. Returns false when closed or canceled. */
-  dismiss(): boolean {
-    if (this.composing) {
-      this.pendingClose = true;
-      return false;
-    }
-    if (
-      !this.open ||
-      !this.emit(
-        'dismiss',
-        { severity: this.effectiveSeverity },
-        { cancelable: true },
-      )
-    )
-      return false;
-    this.emit('exit-start', {});
-    this.focusOnClose();
-    if (this.syncAcrossTabs) this.rules?.broadcast('dismiss');
-    if (this.transitionDuration > 0 && !this.testMode) {
-      this.setLifecycle('exiting');
-      this.#exitTimer = setTimeout(() => {
-        this.open = false;
-      }, this.transitionDuration);
-    } else this.open = false;
-    return true;
-  }
+  dismiss(): boolean { return dismiss(getAlertHost(this)); }
 
-  private readonly onDismiss = (): void => {
-    this.dismiss();
-  };
-  private readonly onSeverityRegistered = (event: Event): void => {
-    if ((event as CustomEvent<string>).detail === this.requestedSeverity)
-      this.requestUpdate();
-  };
+  private readonly onDismiss = (): void => onDismiss(getAlertHost(this));
 
-  private readonly onIconError = (event: Event): void => {
-    this.failedImages.add(event.currentTarget as HTMLImageElement);
-    this.requestUpdate();
-  };
+  private readonly onSeverityRegistered = (event: Event): void => onSeverityRegistered(getAlertHost(this), event);
 
-  private readonly onIconLoad = (event: Event): void => {
-    if (this.failedImages.delete(event.currentTarget as HTMLImageElement))
-      this.requestUpdate();
-  };
+  private readonly onIconError = (event: Event): void => onIconError(getAlertHost(this), event);
 
-  private clearIconListeners(): void {
-    for (const image of this.iconImages) {
-      image.removeEventListener('error', this.onIconError);
-      image.removeEventListener('load', this.onIconLoad);
-    }
-    this.iconImages.clear();
-  }
+  private readonly onIconLoad = (event: Event): void => onIconLoad(getAlertHost(this), event);
 
-  private syncIconListeners(): void {
-    const assigned =
-      this.renderRoot
-        .querySelector<HTMLSlotElement>('slot[name="icon"]')
-        ?.assignedElements() ?? [];
-    const images = assigned.filter(
-      (element): element is HTMLImageElement =>
-        element instanceof HTMLImageElement,
-    );
-    if (
-      images.length === this.iconImages.size &&
-      images.every((image) => this.iconImages.has(image))
-    )
-      return;
-    this.clearIconListeners();
-    for (const image of images) {
-      image.addEventListener('error', this.onIconError);
-      image.addEventListener('load', this.onIconLoad);
-      this.iconImages.add(image);
-      if (
-        image.complete &&
-        (image.currentSrc || image.getAttribute('src')) &&
-        !image.naturalWidth
-      ) {
-        this.failedImages.add(image);
-      }
-    }
-    this.requestUpdate();
-  }
+  private clearIconListeners(): void { clearIconListeners(getAlertHost(this)); }
 
-  private readonly onIconSlot = (): void => {
-    this.requestUpdate();
-  };
+  private syncIconListeners(): void { syncIconListeners(getAlertHost(this)); }
 
-  private get target(): Element | null {
-    const target = this.indicatorTarget;
-    let found: Element | null | undefined;
-    if (typeof target === 'string' && target.trim()) {
-      try {
-        const root = this.getRootNode();
-        found =
-          root instanceof Document || root instanceof ShadowRoot
-            ? root.querySelector(target)
-            : null;
-        found ??= this.ownerDocument.querySelector(target);
-      } catch {
-        return null;
-      }
-    } else if (target instanceof Element) {
-      found = target;
-    }
-    return found && found !== this && !this.contains(found) ? found : null;
-  }
+  private readonly onIconSlot = (): void => onIconSlot(getAlertHost(this));
 
-  private syncIndicator(): void {
-    const target =
-      this.isConnected && this.open && this.statusIndicator
-        ? this.target
-        : null;
-    if (!target) {
-      this.externalIndicator?.remove();
-      this.externalIndicator = undefined;
-      return;
-    }
-    if (!this.externalIndicator) {
-      const dot = target.ownerDocument.createElement('span');
-      dot.dataset.warAlertIndicator = '';
-      dot.style.cssText =
-        'display:inline-block;box-sizing:border-box;inline-size:.75rem;block-size:.75rem;border:1px solid currentColor;border-radius:50%;background:currentColor';
-      this.externalIndicator = dot;
-    }
-    const dot = this.externalIndicator;
-    const label =
-      typeof this.indicatorLabel === 'string' ? this.indicatorLabel.trim() : '';
-    dot.dataset.severity = this.effectiveSeverity;
-    dot.style.color = `var(--war-color-${severityFor(this.effectiveSeverity).tone})`;
-    dot.style.filter = this.monochrome ? 'grayscale(1)' : '';
-    if (label) {
-      dot.setAttribute('role', 'img');
-      dot.setAttribute('aria-label', label);
-      dot.removeAttribute('aria-hidden');
-    } else {
-      dot.removeAttribute('role');
-      dot.removeAttribute('aria-label');
-      dot.setAttribute('aria-hidden', 'true');
-    }
-    if (dot.parentNode !== target) target.append(dot);
-  }
+  private get target(): Element | null { return target(getAlertHost(this)); }
 
-  private renderIcon(defaultIcon: string) {
-    const custom = typeof this.icon === 'string' ? this.icon.trim() : '';
-    const name = custom || defaultIcon;
-    const path = ALERT_ICONS.get(name);
-    const label =
-      this.showIcon && typeof this.iconLabel === 'string'
-        ? this.iconLabel.trim()
-        : '';
-    const assigned =
-      this.renderRoot
-        .querySelector<HTMLSlotElement>('slot[name="icon"]')
-        ?.assignedElements() ?? [];
-    const failed =
-      assigned.length > 0 &&
-      assigned.every(
-        (element) =>
-          element instanceof HTMLImageElement && this.failedImages.has(element),
-      );
-    const graphic = path
-      ? html`<svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d=${path}></path>
-        </svg>`
-      : name;
-    return html`<span
-      part="icon"
-      ?data-hidden=${!this.showIcon}
-      ?data-directional=${this.directionalIcon}
-      role=${ifDefined(label ? 'img' : undefined)}
-      aria-label=${ifDefined(label || undefined)}
-      aria-hidden=${ifDefined(label ? undefined : 'true')}
-    >
-      <slot name="icon" ?hidden=${failed} @slotchange=${this.onIconSlot}
-        >${graphic}</slot
-      >
-      ${failed ? graphic : nothing}
-    </span>`;
-  }
+  private syncIndicator(): void { syncIndicator(getAlertHost(this)); }
 
-  private severityLabel(
-    name: string,
-    definition: Readonly<WarAlertSeverity>,
-  ): string {
-    return Object.hasOwn(severityMessages, name)
-      ? this.localize.message(severityMessages[name as WarAlertBuiltinSeverity])
-      : (definition.label ?? name);
-  }
+  private renderIcon(defaultIcon: string) { return renderIcon(getAlertHost(this), defaultIcon); }
 
-  private moreLabel(): string {
-    return this.showMoreLabel || this.localize.message('alertShowMore');
-  }
+  private severityLabel(name: string, definition: Readonly<WarAlertSeverity>,): string { return severityLabel(getAlertHost(this), name, definition); }
 
-  private lessLabel(): string {
-    return this.showLessLabel || this.localize.message('alertShowLess');
-  }
+  private moreLabel(): string { return moreLabel(getAlertHost(this)); }
 
-  private clamped(): boolean {
-    return this.maxLines > 0 && !(this.expandable && this.expanded);
-  }
+  private lessLabel(): string { return lessLabel(getAlertHost(this)); }
 
-  private renderMessages() {
-    const list = Array.isArray(this.messages) ? this.messages : [];
-    return list.length
-      ? html`<ul part="messages">
-          ${list.map((text) => html`<li>${text}</li>`)}
-        </ul>`
-      : nothing;
-  }
+  private clamped(): boolean { return clamped(getAlertHost(this)); }
 
-  private renderSecondary() {
-    const hidden = this.priority !== 'all' && !this.detailsOpen;
-    return html`<span
-        part="secondary"
-        data-priority=${this.priority}
-        ?data-collapsed=${hidden}
-        ><slot name="secondary"></slot></span
-      >${
-        this.priority !== 'all'
-          ? html`<button
-              type="button"
-              part="details"
-              aria-expanded=${String(this.detailsOpen)}
-              @click=${() => {
-                this.detailsOpen = !this.detailsOpen;
-              }}
-            >
-              ${this.detailsOpen ? this.lessLabel() : this.moreLabel()}
-            </button>`
-          : nothing
-      }`;
-  }
+  private renderMessages() { return renderMessages(getAlertHost(this)); }
 
-  override render() {
-    const visible =
-      this.open &&
-      !this.collapsed &&
-      !this.waiting &&
-      !this.rateLimited &&
-      !this.rules?.blocked;
-    if (visible) this.realized = true;
-    else if (this.releaseContent) this.realized = false;
-    const name = this.effectiveSeverity;
-    const definition = severityFor(name);
-    const { tone } = definition;
-    const appearance = enumOr(
-      this.appearance,
-      WAR_APPEARANCES,
-      enumOr(this.variant, WAR_APPEARANCES, 'soft'),
-    );
-    const density = this.compact
-      ? 'compact'
-      : enumOr(this.density, DENSITIES, 'comfortable');
-    const politeness = enumOr(
-      this.politeness,
-      ALERT_POLITENESS,
-      definition.politeness,
-    );
-    const surface = enumOr(
-      this.surface,
-      SURFACES,
-      this.gradient ? 'gradient' : 'flat',
-    );
-    const indicatorLabel =
-      typeof this.indicatorLabel === 'string' ? this.indicatorLabel.trim() : '';
-    const color = `var(--war-color-${tone})`;
-    return html`
-      <span class="sr-only" data-announce></span>
-      <div
-        data-testid=${this.partTestId('base') ?? nothing}
-        ?data-inactive=${!visible}
-        part="base"
-        data-severity=${name}
-        data-state=${this.lifecycle}
-        data-appearance=${appearance}
-        data-density=${density}
-        data-elevation=${Math.round(clamp(this.elevation, 0, 2))}
-        data-shadow=${String(this.shadow)}
-        ?data-monochrome=${this.monochrome}
-        ?data-inverse=${this.inverse}
-        data-surface=${surface}
-        style=${styleMap({
-          '--alert-tone': color,
-          '--alert-on-tone': `var(--war-color-on-${tone})`,
-          '--alert-soft': `var(--war-color-${tone}-container)`,
-          '--alert-on-soft': `var(--war-color-on-${tone}-container)`,
-        })}
-      >
-        ${visible && this.accent ? html`<span part="accent" aria-hidden="true" data-position=${enumOr(this.accentPosition, POSITIONS, 'start')}></span>` : nothing}
-        <div
-          part="message"
-          role=${ifDefined(politeness === 'assertive' ? 'alert' : politeness === 'polite' ? 'status' : undefined)}
-          aria-live=${politeness}
-          aria-atomic="true"
-          aria-label=${this.getAttribute('aria-label') ?? nothing}
-        >
-          ${
-            visible
-              ? html`${this.renderIcon(definition.icon)}
-                  <div
-                    part="content"
-                    data-media-position=${this.media ? this.mediaPosition : nothing}
-                    ?data-single-line=${this.singleLine}
-                    ?data-code=${this.code}
-                    aria-busy=${this.loading ? 'true' : nothing}
-                  >
-                    ${
-                      this.media
-                        ? html`<img
-                            part="media"
-                            src=${this.media}
-                            alt=${this.mediaAlt}
-                          />`
-                        : nothing
-                    }
-                    <div part="text">
-                      <span class="sr-only"
-                        >${this.severityLabel(name, definition)}.
-                        ${this.statusText}</span
-                      >${
-                        this.loading
-                          ? html`<span part="skeleton" aria-hidden="true"
-                              ><i></i><i></i
-                            ></span>`
-                          : html`${
-                                this.heading
-                                  ? html`<strong part="title" id="title"
-                                      >${this.heading}</strong
-                                    >`
-                                  : nothing
-                              }${
-                                this.description
-                                  ? html`<span
-                                      part="description"
-                                      id="description"
-                                      >${this.description}</span
-                                    >`
-                                  : nothing
-                              }<span
-                                part="body"
-                                data-clamped=${this.clamped() ? 'true' : nothing}
-                                style=${this.clamped() ? `--alert-lines:${this.maxLines}` : nothing}
-                                ><span ?hidden=${this.failed}
-                                  >${
-                                    this.lazyContent && !this.realized
-                                      ? nothing
-                                      : html`<slot></slot>`
-                                  }</span
-                                >${
-                                  this.failed
-                                    ? html`<span part="fallback"
-                                        >${
-                                          this.fallback ||
-                                          this.localize.message('alertFallback')
-                                        }</span
-                                      >`
-                                    : nothing
-                                }${
-                                  this.count !== undefined && this.countMessages
-                                    ? html`<span part="count"
-                                        >${pluralMessage(
-                                          this.count,
-                                          this.countMessages,
-                                          this.locale,
-                                        )}</span
-                                      >`
-                                    : nothing
-                                }${
-                                  this.validationText
-                                    ? html`<span part="validation"
-                                        >${this.validationText}</span
-                                      >`
-                                    : nothing
-                                }${this.renderBody()}</span
-                              >${
-                                this.expandable && this.maxLines > 0
-                                  ? html`<button
-                                      type="button"
-                                      part="expand"
-                                      aria-expanded=${String(this.expanded)}
-                                      @click=${() => {
-                                        this.expanded = !this.expanded;
-                                      }}
-                                    >
-                                      ${this.expanded ? this.lessLabel() : this.moreLabel()}
-                                    </button>`
-                                  : nothing
-                              }${this.renderSecondary()}${
-                                this.timestamp || this.meta
-                                  ? html`<span part="meta"
-                                      >${
-                                        this.timestamp
-                                          ? html`<time
-                                              datetime=${this.timestamp}
-                                              >${
-                                                this.formatTimestamp
-                                                  ? this.formatDate(
-                                                      this.timestamp,
-                                                    )
-                                                  : this.timestamp
-                                              }</time
-                                            >`
-                                          : nothing
-                                      }${this.timestamp && this.meta ? ' · ' : ''}${this.meta}</span
-                                    >`
-                                  : nothing
-                              }`
-                      }
-                    </div>
-                  </div>`
-              : nothing
-          }
-        </div>
-        ${
-          visible
-            ? html`<span part="actions"><slot name="actions"></slot></span
-                >${this.renderFeature('actions')}`
-            : nothing
-        }
-        ${
-          visible && (this.dismissible || this.closable) && this.closeButton
-            ? html`<button
-                part="close"
-                type="button"
-                data-testid=${this.partTestId('close') ?? nothing}
-                @click=${this.onDismiss}
-                aria-label=${this.localize.message('alertDismiss')}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 6 12 12M18 6 6 18"></path>
-                </svg>
-              </button>`
-            : nothing
-        }
-      </div>
-      ${
-        visible &&
-        this.showProgress &&
-        this.autoClose &&
-        this.effectiveDuration() > 0
-          ? html`<span
-              part="progress"
-              data-type=${this.progressType}
-              ?data-paused=${this.paused}
-              style=${`--alert-duration:${this.testMode ? 0 : this.effectiveDuration()}ms`}
-              role="progressbar"
-              aria-label=${this.localize.message('alertDismiss')}
-              aria-valuemin="0"
-              aria-valuemax=${this.effectiveDuration()}
-              aria-valuenow=${
-                this.testMode
-                  ? this.effectiveDuration()
-                  : this.remainingTime || this.effectiveDuration()
-              }
-              aria-valuetext=${`${this.formatNumber(
-                Math.ceil(
-                  (this.testMode
-                    ? this.effectiveDuration()
-                    : this.remainingTime || this.effectiveDuration()) / 1000,
-                ),
-                { style: 'unit', unit: 'second' },
-              )}`}
-            ></span>`
-          : nothing
-      }
-      ${
-        this.open && this.statusIndicator && !this.target
-          ? html` <span
-              part="indicator"
-              data-severity=${name}
-              ?data-monochrome=${this.monochrome}
-              style=${styleMap({ '--alert-tone': color })}
-              role=${ifDefined(indicatorLabel ? 'img' : undefined)}
-              aria-label=${ifDefined(indicatorLabel || undefined)}
-              aria-hidden=${ifDefined(indicatorLabel ? undefined : 'true')}
-            ></span>`
-          : nothing
-      }
-    `;
-  }
+  private renderSecondary() { return renderSecondary(getAlertHost(this)); }
+
+  override render() { return render(getAlertHost(this)); }
 }
 
 defineWarElement('alert', WarAlert);
@@ -1840,26 +1181,3 @@ declare global {
     'war-alert': WarAlert;
   }
 }
-
-/** Detail types of the public events. */
-export interface WarAlertEventMap {
-  'war-dismiss': CustomEvent<{ severity: string }>;
-  'war-close': CustomEvent<{ severity: string }>;
-  'war-open-change': CustomEvent<{ open: boolean }>;
-  'war-action': CustomEvent<{ actionId: string }>;
-  'war-undo': CustomEvent<{ actionId: string }>;
-  'war-form-submit': CustomEvent<{ values: { [name: string]: string } }>;
-  'war-state-change': CustomEvent<{ from: string; to: string }>;
-  'war-escalate': CustomEvent<{ severity: string }>;
-  'war-resize': CustomEvent<{ width: number; height: number }>;
-  'war-content-error': CustomEvent<{ error: unknown }>;
-}
-
-export type { WarAlertAction, WarAlertFormControl } from './actions.js';
-export type { WarAlertPluralForms } from './format.js';
-export type { WarAlertSelection, WarAlertStore } from './rules.js';
-export type {
-  WarAlertBuiltinSeverity,
-  WarAlertPoliteness,
-  WarAlertSeverity,
-} from './severity.js';
