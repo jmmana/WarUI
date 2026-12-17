@@ -4,7 +4,7 @@ import type { WarMarkdownEditorMode } from './markdown-editor-types.js';
 import { applyCommit } from './markdown-editor-source.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { getRenderOptions } from './markdown-editor-preview.js';
-import { htmlToMarkdown } from './md-html.js';
+import type { htmlToMarkdown as HtmlToMarkdown } from './md-html.js';
 import { mdEscape } from './md-sanitize.js';
 import { mdRenderDoc } from './md-render.js';
 
@@ -15,6 +15,7 @@ export function renderRich(
 ): void {
   const internals = getMarkdownEditorInternals(editor);
   const host = editor.richElement;
+  if (mode === 'wysiwyg') void loadToMarkdown();
   if (!host || mode !== 'wysiwyg') {
     internals.richText = undefined;
     return;
@@ -59,7 +60,30 @@ export function handleRichInput(editor: MarkdownEditorHost): void {
   const internals = getMarkdownEditorInternals(editor);
   const host = editor.richElement;
   if (!host || editor.readOnly) return;
-  const next = getRichMarkdown(editor, host);
+  if (toMarkdownLoaded) commitRichInput(editor, host, toMarkdownLoaded);
+  else
+    void loadToMarkdown().then((convert) =>
+      commitRichInput(editor, host, convert),
+    );
+}
+
+let toMarkdownLoaded: typeof HtmlToMarkdown | undefined;
+
+/** Loads the HTML-to-markdown converter once, when rich mode first renders or is edited. */
+function loadToMarkdown(): Promise<typeof HtmlToMarkdown> {
+  return import('./md-html.js').then(
+    (m) => (toMarkdownLoaded = m.htmlToMarkdown),
+  );
+}
+
+/** Commits one rich edit once the converter is loaded. */
+function commitRichInput(
+  editor: MarkdownEditorHost,
+  host: HTMLElement,
+  toMarkdown: typeof HtmlToMarkdown,
+): void {
+  const internals = getMarkdownEditorInternals(editor);
+  const next = getRichMarkdown(editor, host, toMarkdown);
   internals.richText = next;
   for (const c of host.children) {
     if (
@@ -78,6 +102,7 @@ export function handleRichInput(editor: MarkdownEditorHost): void {
 export function getRichMarkdown(
   editor: MarkdownEditorHost,
   host: HTMLElement,
+  toMarkdown: typeof HtmlToMarkdown,
 ): string {
   const source = editor.text.split('\n');
   const chunks: string[] = [];
@@ -102,7 +127,7 @@ export function getRichMarkdown(
           ? (el.textContent ?? '')
           : source.slice(line ?? 0, end ?? 0).join('\n');
     else if (untouched) piece = source.slice(line, end).join('\n');
-    else piece = htmlToMarkdown(el);
+    else piece = toMarkdown(el);
     if (isFirst) {
       if (line !== undefined && line > 0)
         chunks.push(source.slice(0, line).join('\n'), '\n');
