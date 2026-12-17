@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarEmptyState } from './war-empty-state.js';
 import type { WarEmptyStateMessageKey } from './empty-state-messages.js';
 import type { WarEmptyStateContent, WarEmptyStateEventName, WarEmptyStatePerf, WarEmptyStateProducer } from './reliability.js';
@@ -104,6 +105,6 @@ export interface EmptyStateInternals {
 export type EmptyStateHost = Pick<WarEmptyState, keyof WarEmptyState> & EmptyStateInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getEmptyStateHost(element: WarEmptyState): EmptyStateHost {
+export function getEmptyStateHost(element: WarElement): EmptyStateHost {
   return element as unknown as EmptyStateHost;
 }
