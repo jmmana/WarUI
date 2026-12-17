@@ -3,12 +3,7 @@ import type {
   WarMarkdownEditorMode,
 } from './markdown-editor-types.js';
 
-export const warMarkdownEditorModes: readonly WarMarkdownEditorMode[] = [
-  'source',
-  'wysiwyg',
-  'split',
-  'preview',
-];
+export { warMarkdownEditorModes } from './markdown-editor-base-content-properties.js';
 
 export const warMarkdownEditorDefaultBindings: WarMarkdownEditorKeyBindings = {
   modeSource: 'Mod+Alt+1',

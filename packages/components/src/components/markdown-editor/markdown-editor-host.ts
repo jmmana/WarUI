@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
 import type { WarMarkdownEditorLayout } from './markdown-editor-types.js';
 
@@ -5,7 +6,7 @@ import type { WarMarkdownEditorLayout } from './markdown-editor-types.js';
 export interface MarkdownEditorInternals {
   activeTab: 'source' | 'preview';
   layout: WarMarkdownEditorLayout;
-  staleState: boolean;
+  isStale: boolean;
   direction: 'ltr' | 'rtl';
   emit: <T>(
     name: string,
@@ -25,7 +26,7 @@ export type MarkdownEditorHost = Pick<
 
 /** Gives the split files typed access to the private members of the markdown editor. */
 export function getMarkdownEditorHost(
-  element: WarMarkdownEditor,
+  element: WarElement,
 ): MarkdownEditorHost {
   return element as unknown as MarkdownEditorHost;
 }

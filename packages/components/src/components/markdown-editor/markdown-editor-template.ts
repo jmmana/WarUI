@@ -224,7 +224,7 @@ export function render(editor: MarkdownEditorHost) {
                     </p>`
                   : nothing
               }
-              ${editor.staleState ? html`<span class="stale" role="status">${getMessage(editor, 'stale')}</span>` : nothing}
+              ${editor.isStale ? html`<span class="stale" role="status">${getMessage(editor, 'stale')}</span>` : nothing}
             </div>`
           : nothing
       }

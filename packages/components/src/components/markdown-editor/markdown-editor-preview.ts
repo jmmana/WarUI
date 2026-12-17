@@ -93,7 +93,7 @@ export function renderPreview(
 
 /** Set stale for the markdown editor. */
 export function setStale(editor: MarkdownEditorHost, value: boolean): void {
-  if (editor.staleState !== value) editor.staleState = value;
+  if (editor.isStale !== value) editor.isStale = value;
 }
 
 /** Do render preview for the markdown editor. */
