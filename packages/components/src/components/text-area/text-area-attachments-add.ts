@@ -1,8 +1,10 @@
 import type { WarTextAreaAttachment } from './text-area-presentation-helpers.js';
+import { normalizeNonNegativeLimit } from './text-area-helpers.js';
 import {
-  getPositiveLimit,
-  normalizeNonNegativeLimit,
-} from './text-area-helpers.js';
+  getAttachmentLimits,
+  getAttachmentRejection,
+  handleAttachmentRejection,
+} from './text-area-attachments-rejection.js';
 import type {
   WarTextAreaAttachmentErrorDetail,
   WarTextAreaAttachmentsChangeDetail,
@@ -15,167 +17,120 @@ import { getNow } from './text-area-host-utilities.js';
 import { getMessage } from './text-area-i18n-messages.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
+/** The files or attachment descriptors that can be added to the field. */
+type AttachmentInput =
+  | FileList
+  | readonly {
+      id?: string;
+      name: string;
+      size: number;
+      type?: string;
+      file?: File;
+      previewUrl?: string;
+      alt?: string;
+      status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+      error?: string;
+      inlineMarker?: string;
+    }[];
+
+/** Creates an object URL preview for an image file and remembers it for cleanup. */
+function createPreviewUrl(
+  host: WarTextAreaHost,
+  rawFile: File,
+): string | undefined {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return undefined;
+  }
+  try {
+    const url = URL.createObjectURL(rawFile);
+    host.createdObjectUrls.add(url);
+    return url;
+  } catch {
+    // Ignore object URL errors in restricted test environments.
+    return undefined;
+  }
+}
+
+/** Creates the attachment record for an accepted file or attachment descriptor. */
+function createAttachment(
+  host: WarTextAreaHost,
+  raw: File | WarTextAreaAttachment,
+  index: number,
+  rawFile: File | undefined,
+  isImage: boolean,
+): WarTextAreaAttachment {
+  const isFile = typeof File !== 'undefined' && raw instanceof File;
+  const obj = isFile ? undefined : (raw as WarTextAreaAttachment);
+  let previewUrl = obj?.previewUrl;
+  if (!previewUrl && isImage && rawFile) {
+    previewUrl = createPreviewUrl(host, rawFile);
+  }
+  const id = obj?.id ?? `att-${getNow(host)}-${index}-${raw.name}`;
+  return {
+    id,
+    name: raw.name,
+    size: raw.size,
+    type: raw.type,
+    file: rawFile,
+    ...(previewUrl ? { previewUrl } : {}),
+    ...(obj?.alt !== undefined
+      ? { alt: obj.alt }
+      : isImage
+        ? { alt: raw.name }
+        : {}),
+    ...(obj?.status
+      ? { status: obj.status }
+      : host.uploadHandler
+        ? { status: 'uploading' as const }
+        : {}),
+    ...(obj?.error ? { error: obj.error } : {}),
+    ...(obj?.inlineMarker ? { inlineMarker: obj.inlineMarker } : {}),
+  };
+}
+
 /** Appends attachments (enforcing `maxFiles`, `maxImages`, `maxFileSize`, `acceptFiles`) and emits `war-text-area-attach... */
 export function handleAddAttachments(
   host: WarTextAreaHost,
-  files:
-    | FileList
-    | readonly {
-        id?: string;
-        name: string;
-        size: number;
-        type?: string;
-        file?: File;
-        previewUrl?: string;
-        alt?: string;
-        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
-        error?: string;
-        inlineMarker?: string;
-      }[],
+  files: AttachmentInput,
 ): void {
   const list = Array.from(files as Iterable<File | WarTextAreaAttachment>);
   if (list.length === 0) return;
 
-  const maxFilesLim = getPositiveLimit(host.maxFiles);
-  const maxImagesLim = getPositiveLimit(host.maxImages);
-  const maxSizeLim = normalizeNonNegativeLimit(host.maxFileSize);
-  const acceptRule = host.acceptFiles.trim();
-
+  const limits = getAttachmentLimits(
+    host,
+    normalizeNonNegativeLimit(host.maxFileSize),
+  );
+  const counts = {
+    total: host.attachments.length,
+    images: host.attachments.filter((a) =>
+      Boolean(a.type?.startsWith('image/')),
+    ).length,
+  };
   const added: WarTextAreaAttachment[] = [];
-  let currentTotal = host.attachments.length;
-  let currentImages = host.attachments.filter((a) =>
-    Boolean(a.type?.startsWith('image/')),
-  ).length;
 
   for (let idx = 0; idx < list.length; idx += 1) {
     const raw = list[idx]!;
     const isFile = typeof File !== 'undefined' && raw instanceof File;
-    const attName = raw.name;
-    const attSize = raw.size;
-    const attType = raw.type;
     const rawFile = isFile ? raw : (raw as WarTextAreaAttachment).file;
-    const isImg = Boolean(attType?.startsWith('image/'));
-
-    if (maxFilesLim !== undefined && currentTotal >= maxFilesLim) {
-      const msg = getMessage(host, 'textAreaAttachmentsLimitReached', {
-        max: maxFilesLim,
-      });
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'max-files',
-          fileName: attName,
-          size: attSize,
-          limit: maxFilesLim,
-          message: msg,
-        },
-      );
+    const isImg = Boolean(raw.type?.startsWith('image/'));
+    const rejection = getAttachmentRejection(
+      host,
+      {
+        name: raw.name,
+        size: raw.size,
+        isImage: isImg,
+        acceptTarget: rawFile ?? { name: raw.name, type: raw.type ?? '' },
+      },
+      limits,
+      counts,
+    );
+    if (rejection) {
+      handleAttachmentRejection(host, rejection);
       continue;
     }
-
-    if (isImg && maxImagesLim !== undefined && currentImages >= maxImagesLim) {
-      const msg = getMessage(host, 'textAreaAttachmentsLimitReached', {
-        max: maxImagesLim,
-      });
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'max-files',
-          fileName: attName,
-          size: attSize,
-          limit: maxImagesLim,
-          message: msg,
-        },
-      );
-      continue;
-    }
-
-    if (
-      acceptRule &&
-      !isAcceptedDropFile(
-        rawFile ?? { name: attName, type: attType ?? '' },
-        acceptRule,
-      )
-    ) {
-      const msg = getMessage(host, 'textAreaAttachmentUnsupportedType');
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'unsupported-type',
-          fileName: attName,
-          size: attSize,
-          message: msg,
-        },
-      );
-      continue;
-    }
-
-    if (maxSizeLim !== undefined && attSize > maxSizeLim) {
-      const msg = getMessage(host, 'textAreaAttachmentTooLarge', {
-        max: formatByteSize(maxSizeLim),
-      });
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'too-large',
-          fileName: attName,
-          size: attSize,
-          limit: maxSizeLim,
-          message: msg,
-        },
-      );
-      continue;
-    }
-
-    const obj = isFile ? undefined : (raw as WarTextAreaAttachment);
-    let previewUrl = obj?.previewUrl;
-    if (
-      !previewUrl &&
-      isImg &&
-      rawFile &&
-      typeof URL !== 'undefined' &&
-      typeof URL.createObjectURL === 'function'
-    ) {
-      try {
-        previewUrl = URL.createObjectURL(rawFile);
-        host.createdObjectUrls.add(previewUrl);
-      } catch {
-        // Ignore object URL errors in restricted test environments.
-      }
-    }
-
-    const id = obj?.id ?? `att-${getNow(host)}-${idx}-${attName}`;
-    const nextAtt: WarTextAreaAttachment = {
-      id,
-      name: attName,
-      size: attSize,
-      type: attType,
-      file: rawFile,
-      ...(previewUrl ? { previewUrl } : {}),
-      ...(obj?.alt !== undefined
-        ? { alt: obj.alt }
-        : isImg
-          ? { alt: attName }
-          : {}),
-      ...(obj?.status
-        ? { status: obj.status }
-        : host.uploadHandler
-          ? { status: 'uploading' as const }
-          : {}),
-      ...(obj?.error ? { error: obj.error } : {}),
-      ...(obj?.inlineMarker ? { inlineMarker: obj.inlineMarker } : {}),
-    };
-    added.push(nextAtt);
-    currentTotal += 1;
-    if (isImg) currentImages += 1;
+    added.push(createAttachment(host, raw, idx, rawFile, isImg));
+    counts.total += 1;
+    if (isImg) counts.images += 1;
   }
 
   if (added.length === 0) return;

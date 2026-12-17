@@ -9,10 +9,12 @@ import type {
   WarTextAreaImagePasteDetail,
   WarTextAreaAttachmentsChangeDetail,
 } from './text-area-event-types.js';
+import { normalizeNonNegativeLimit } from './text-area-helpers.js';
 import {
-  getPositiveLimit,
-  normalizeNonNegativeLimit,
-} from './text-area-helpers.js';
+  getAttachmentLimits,
+  getAttachmentRejection,
+  handleAttachmentRejection,
+} from './text-area-attachments-rejection.js';
 import type { WarTextAreaAttachment } from './text-area-presentation-helpers.js';
 import { getNow } from './text-area-host-utilities.js';
 import { getMessage } from './text-area-i18n-messages.js';
@@ -82,6 +84,130 @@ function getPasteNotice(
     : '';
 }
 
+/** The values a pasted image attachment gathers before it is stored. */
+type PastedImageState = {
+  alt: string;
+  previewUrl: string | undefined;
+  inlineMarker: string | undefined;
+  status: WarTextAreaAttachment['status'];
+  errorMsg: string | undefined;
+};
+
+/** Creates an object URL preview for a pasted file and remembers it for cleanup. */
+function createPastePreviewUrl(
+  host: WarTextAreaHost,
+  file: File,
+): string | undefined {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return undefined;
+  }
+  try {
+    const url = URL.createObjectURL(file);
+    host.createdObjectUrls.add(url);
+    return url;
+  } catch {
+    // Ignore object URL failures in restricted contexts.
+    return undefined;
+  }
+}
+
+/** Records the alt text, address and marker a host image paste hook returned. */
+function applyImagePasteResult(
+  hookRes: Awaited<ReturnType<NonNullable<WarTextAreaHost['imagePasteHandler']>>>,
+  baseAtt: WarTextAreaAttachment,
+  mode: 'attachment' | 'inline',
+  state: PastedImageState,
+): void {
+  if (hookRes) {
+    if (hookRes.alt) state.alt = hookRes.alt;
+    if (hookRes.url) {
+      state.previewUrl = hookRes.url;
+    }
+    if (hookRes.inlineMarker) {
+      state.inlineMarker = hookRes.inlineMarker;
+    } else if (mode === 'inline') {
+      state.inlineMarker = `![${state.alt}](${hookRes.url ?? `attachment:${baseAtt.id}`})`;
+    }
+  }
+  state.status = 'uploaded';
+}
+
+/** Records a failed image paste hook and emits the upload error event. */
+function applyImagePasteError(
+  host: WarTextAreaHost,
+  file: File,
+  baseAtt: WarTextAreaAttachment,
+  err: unknown,
+  state: PastedImageState,
+): void {
+  state.status = 'error';
+  state.errorMsg =
+    err instanceof Error && err.message
+      ? err.message
+      : getMessage(host, 'textAreaAttachmentUploadFailed');
+  host.emit<WarTextAreaAttachmentErrorDetail>('text-area-attachment-error', {
+    reason: 'upload-failed',
+    fileName: baseAtt.name,
+    size: file.size,
+    message: state.errorMsg,
+  });
+}
+
+/** Creates the base attachment of a pasted image and the state the paste hook may change. */
+function createPastedDraft(
+  host: WarTextAreaHost,
+  file: File,
+  index: number,
+  mode: 'attachment' | 'inline',
+): { baseAtt: WarTextAreaAttachment; state: PastedImageState } {
+  const id = `img-${getNow(host)}-${index}-${file.name || 'image'}`;
+  const alt = file.name || getMessage(host, 'textAreaImageDefaultAlt');
+  const state: PastedImageState = {
+    alt,
+    previewUrl: createPastePreviewUrl(host, file),
+    inlineMarker: mode === 'inline' ? `![${alt}](attachment:${id})` : undefined,
+    status: 'pending',
+    errorMsg: undefined,
+  };
+  const baseAtt: WarTextAreaAttachment = {
+    id,
+    name: file.name || 'pasted-image.png',
+    size: file.size,
+    type: file.type,
+    file,
+    ...(state.previewUrl ? { previewUrl: state.previewUrl } : {}),
+    alt,
+    ...(state.inlineMarker ? { inlineMarker: state.inlineMarker } : {}),
+  };
+  return { baseAtt, state };
+}
+
+/** Builds the stored attachment from the base attachment and the final paste state. */
+function getFinalAttachment(
+  baseAtt: WarTextAreaAttachment,
+  state: PastedImageState,
+): WarTextAreaAttachment {
+  return {
+    ...baseAtt,
+    alt: state.alt,
+    ...(state.previewUrl ? { previewUrl: state.previewUrl } : {}),
+    ...(state.inlineMarker ? { inlineMarker: state.inlineMarker } : {}),
+    ...(state.status !== 'pending' ? { status: state.status } : {}),
+    ...(state.errorMsg ? { error: state.errorMsg } : {}),
+  };
+}
+
+/** Inserts the inline marker of a pasted image at the selection. */
+function applyInlineImageMarker(host: WarTextAreaHost, marker: string): void {
+  const range = getActiveSelectionRange(host);
+  const nextVal =
+    host.value.slice(0, range.start) + marker + host.value.slice(range.end);
+  const caret = range.start + marker.length;
+  applyEditedValue(host, nextVal, caret, caret, 'paste', {
+    groupKind: 'discrete',
+  });
+}
+
 /** Process pasted images for the text area. */
 export async function handleProcessPastedImages(
   host: WarTextAreaHost,
@@ -89,177 +215,47 @@ export async function handleProcessPastedImages(
 ): Promise<void> {
   const mode: 'attachment' | 'inline' =
     host.pasteImages === 'inline' ? 'inline' : 'attachment';
-  const maxFilesLim = getPositiveLimit(host.maxFiles);
-  const maxImagesLim = getPositiveLimit(host.maxImages);
-  const maxSizeLim =
+  const limits = getAttachmentLimits(
+    host,
     normalizeNonNegativeLimit(host.maxFileSize) ??
-    normalizeNonNegativeLimit(host.maxDropFileSize);
-  const acceptRule = host.acceptFiles.trim();
-
-  let totalCount = host.attachments.length;
-  let imageCount = host.attachments.filter((a) =>
-    Boolean(a.type?.startsWith('image/')),
-  ).length;
+      normalizeNonNegativeLimit(host.maxDropFileSize),
+  );
+  const counts = {
+    total: host.attachments.length,
+    images: host.attachments.filter((a) =>
+      Boolean(a.type?.startsWith('image/')),
+    ).length,
+  };
 
   for (let i = 0; i < files.length; i += 1) {
     const file = files[i]!;
-    if (maxFilesLim !== undefined && totalCount >= maxFilesLim) {
-      const msg = getMessage(host, 'textAreaAttachmentsLimitReached', {
-        max: maxFilesLim,
-      });
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'max-files',
-          fileName: file.name,
-          size: file.size,
-          limit: maxFilesLim,
-          message: msg,
-        },
-      );
-      continue;
-    }
-    if (maxImagesLim !== undefined && imageCount >= maxImagesLim) {
-      const msg = getMessage(host, 'textAreaAttachmentsLimitReached', {
-        max: maxImagesLim,
-      });
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'max-files',
-          fileName: file.name,
-          size: file.size,
-          limit: maxImagesLim,
-          message: msg,
-        },
-      );
-      continue;
-    }
-    if (acceptRule && !isAcceptedDropFile(file, acceptRule)) {
-      const msg = getMessage(host, 'textAreaAttachmentUnsupportedType');
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'unsupported-type',
-          fileName: file.name,
-          size: file.size,
-          message: msg,
-        },
-      );
-      continue;
-    }
-    if (maxSizeLim !== undefined && file.size > maxSizeLim) {
-      const msg = getMessage(host, 'textAreaAttachmentTooLarge', {
-        max: formatByteSize(maxSizeLim),
-      });
-      host.transientNotice = msg;
-      host.announce(msg);
-      host.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'too-large',
-          fileName: file.name,
-          size: file.size,
-          limit: maxSizeLim,
-          message: msg,
-        },
-      );
+    const rejection = getAttachmentRejection(
+      host,
+      { name: file.name, size: file.size, isImage: true, acceptTarget: file },
+      limits,
+      counts,
+    );
+    if (rejection) {
+      handleAttachmentRejection(host, rejection);
       continue;
     }
 
-    let previewUrl: string | undefined;
-    if (
-      typeof URL !== 'undefined' &&
-      typeof URL.createObjectURL === 'function'
-    ) {
-      try {
-        previewUrl = URL.createObjectURL(file);
-        host.createdObjectUrls.add(previewUrl);
-      } catch {
-        // Ignore object URL failures in restricted contexts.
-      }
-    }
-
-    const id = `img-${getNow(host)}-${i}-${file.name || 'image'}`;
-    let alt = file.name || getMessage(host, 'textAreaImageDefaultAlt');
-    let inlineMarker =
-      mode === 'inline' ? `![${alt}](attachment:${id})` : undefined;
-    let status: WarTextAreaAttachment['status'] = 'pending';
-    let errorMsg: string | undefined;
-
-    const baseAtt: WarTextAreaAttachment = {
-      id,
-      name: file.name || 'pasted-image.png',
-      size: file.size,
-      type: file.type,
-      file,
-      ...(previewUrl ? { previewUrl } : {}),
-      alt,
-      ...(inlineMarker ? { inlineMarker } : {}),
-    };
-
+    const { baseAtt, state } = createPastedDraft(host, file, i, mode);
     if (host.imagePasteHandler) {
       try {
         const hookRes = await host.imagePasteHandler(file, baseAtt);
-        if (hookRes) {
-          if (hookRes.alt) alt = hookRes.alt;
-          if (hookRes.url) {
-            previewUrl = hookRes.url;
-          }
-          if (hookRes.inlineMarker) {
-            inlineMarker = hookRes.inlineMarker;
-          } else if (mode === 'inline') {
-            inlineMarker = `![${alt}](${hookRes.url ?? `attachment:${id}`})`;
-          }
-        }
-        status = 'uploaded';
+        applyImagePasteResult(hookRes, baseAtt, mode, state);
       } catch (err) {
-        status = 'error';
-        errorMsg =
-          err instanceof Error && err.message
-            ? err.message
-            : getMessage(host, 'textAreaAttachmentUploadFailed');
-        host.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'upload-failed',
-            fileName: baseAtt.name,
-            size: file.size,
-            message: errorMsg,
-          },
-        );
+        applyImagePasteError(host, file, baseAtt, err, state);
       }
     }
-
-    const finalAtt: WarTextAreaAttachment = {
-      ...baseAtt,
-      alt,
-      ...(previewUrl ? { previewUrl } : {}),
-      ...(inlineMarker ? { inlineMarker } : {}),
-      ...(status !== 'pending' ? { status } : {}),
-      ...(errorMsg ? { error: errorMsg } : {}),
-    };
-
+    const finalAtt = getFinalAttachment(baseAtt, state);
     host.attachments = [...host.attachments, finalAtt];
-    totalCount += 1;
-    imageCount += 1;
+    counts.total += 1;
+    counts.images += 1;
 
-    if (mode === 'inline' && inlineMarker) {
-      const range = getActiveSelectionRange(host);
-      const nextVal =
-        host.value.slice(0, range.start) +
-        inlineMarker +
-        host.value.slice(range.end);
-      const caret = range.start + inlineMarker.length;
-      applyEditedValue(host, nextVal, caret, caret, 'paste', {
-        groupKind: 'discrete',
-      });
+    if (mode === 'inline' && finalAtt.inlineMarker) {
+      applyInlineImageMarker(host, finalAtt.inlineMarker);
     }
 
     host.announce(
@@ -268,7 +264,7 @@ export async function handleProcessPastedImages(
     host.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
       attachment: finalAtt,
       mode,
-      ...(inlineMarker ? { inlineMarker } : {}),
+      ...(finalAtt.inlineMarker ? { inlineMarker: finalAtt.inlineMarker } : {}),
     });
     host.emit<WarTextAreaAttachmentsChangeDetail>(
       'text-area-attachments-change',
