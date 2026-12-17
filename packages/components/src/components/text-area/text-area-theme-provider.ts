@@ -117,11 +117,11 @@ export function applyTextAreaTokens(
   }
 
   if (!doc) return () => {};
-  return mountTokenStyleElement(doc, root, cssText, options.nonce);
+  return setTokenStyleElement(doc, root, cssText, options.nonce);
 }
 
 /** Mounts the token CSS in a style element and returns the function that removes it. */
-function mountTokenStyleElement(
+function setTokenStyleElement(
   doc: Document,
   root: Document | ShadowRoot,
   cssText: string,

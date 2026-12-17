@@ -199,7 +199,7 @@ function getFinalAttachment(
 }
 
 /** Announces a pasted image and emits the paste and attachment change events. */
-function announcePastedImage(
+function emitPastedImageAnnouncement(
   host: WarTextAreaHost,
   finalAtt: WarTextAreaAttachment,
   mode: 'attachment' | 'inline',
@@ -274,6 +274,6 @@ export async function handleProcessPastedImages(
       applyInlineImageMarker(host, finalAtt.inlineMarker);
     }
 
-    announcePastedImage(host, finalAtt, mode);
+    emitPastedImageAnnouncement(host, finalAtt, mode);
   }
 }

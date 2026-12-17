@@ -64,11 +64,11 @@ export function handleDestroy(host: WarTextAreaHost): void {
 
 /** Cleanup resources for the text area. */
 export function handleCleanupResources(host: WarTextAreaHost): void {
-  disconnectHostObservers(host);
+  closeHostObservers(host);
   host.layoutSyncPendingReasons.clear();
   handleCleanupPortal(host);
   handleCancelAsyncValidation(host);
-  clearHostTimers(host);
+  closeHostTimers(host);
   host.announceQueue = [];
   handleClearTooltipTimers(host);
   host.ownerDocument.removeEventListener(
@@ -102,7 +102,7 @@ export function handleCleanupResources(host: WarTextAreaHost): void {
 }
 
 /** Disconnects the resize, intersection and layout observers. */
-function disconnectHostObservers(host: WarTextAreaHost) {
+function closeHostObservers(host: WarTextAreaHost) {
   textAreaInstances.delete(host as unknown as WarTextArea);
   host.unobserveSharedResize?.();
   host.unobserveSharedResize = undefined;
@@ -119,7 +119,7 @@ function disconnectHostObservers(host: WarTextAreaHost) {
 }
 
 /** Clears the autosave, save-time, copy, announce and animation timers. */
-function clearHostTimers(host: WarTextAreaHost) {
+function closeHostTimers(host: WarTextAreaHost) {
   if (host.autosaveTimer !== undefined) {
     clearTimeout(host.autosaveTimer);
     host.autosaveTimer = undefined;

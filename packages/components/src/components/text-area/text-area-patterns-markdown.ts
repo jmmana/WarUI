@@ -17,9 +17,9 @@ function getAppendInlineMarkdown(
       );
     }
     if (match[1] !== undefined && match[2] !== undefined) {
-      appendInlineImage(match[1], match[2], doc, parent);
+      renderInlineImage(match[1], match[2], doc, parent);
     } else if (match[3] !== undefined && match[4] !== undefined) {
-      appendInlineLink(match[3], match[4], doc, parent);
+      renderInlineLink(match[3], match[4], doc, parent);
     } else if (match[5] !== undefined) {
       const code = doc.createElement('code');
       code.textContent = match[5];
@@ -41,7 +41,7 @@ function getAppendInlineMarkdown(
 }
 
 /** Appends a safe image, or its alt text when the address is unsafe. */
-function appendInlineImage(
+function renderInlineImage(
   alt: string,
   src: string,
   doc: Document,
@@ -58,7 +58,7 @@ function appendInlineImage(
 }
 
 /** Appends a safe link, or its label when the address is unsafe. */
-function appendInlineLink(
+function renderInlineLink(
   label: string,
   href: string,
   doc: Document,

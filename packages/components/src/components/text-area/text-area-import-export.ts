@@ -107,7 +107,7 @@ export async function handleImportFile(
 
     applyImportedText(options, host, normalized, warning);
 
-    announceImport(warning, host, file, encoding, lineEnding);
+    emitImportAnnouncement(warning, host, file, encoding, lineEnding);
     return { ok: true, text: normalized, ...(warning ? { warning } : {}) };
   } catch (err) {
     const msg =
@@ -169,7 +169,7 @@ function applyImportedText(
 }
 
 /** Announces the import and emits the import event. */
-function announceImport(
+function emitImportAnnouncement(
   warning: string | undefined,
   host: WarTextAreaHost,
   file: File,
