@@ -33,118 +33,14 @@ import { handleScheduleAutosave } from './text-area-drafts.js';
 import { emitMentionsIfChanged } from './text-area-mentions.js';
 import { syncActiveLanguageTranslation } from './text-area-patterns-language.js';
 import type { WarTextAreaHost } from './text-area-host.js';
-
-/** The edited text, caret and notice while the enforcement steps rewrite them. */
-type EditedValue = {
-  proposed: string;
-  caretStart: number;
-  caretEnd: number;
-  notice: string;
-};
-
-/** The optional settings of an edit. */
-type EditedValueOptions = {
-  groupKind?: 'insert' | 'delete' | 'discrete';
-  notice?: string;
-  skipEnforce?: boolean;
-};
-
-/** The outcome of an edit: whether it was applied, the final value and the caret. */
-type EditedValueResult = {
-  applied: boolean;
-  value: string;
-  caretStart: number;
-  caretEnd: number;
-};
-
-/** Truncates the text to the line count and line length limits when they block. */
-function applyLineLimitStep(
-  host: WarTextAreaHost,
-  edit: EditedValue,
-  mode: ReturnType<typeof normalizeCountMode>,
-  locale: string,
-): void {
-  const maxLinesLim = getPositiveLimit(host.maxLines);
-  const maxLineLenLim = getPositiveLimit(host.maxLineLength);
-  if (
-    normalizeLineLimitMode(host.lineLimitMode) === 'block' &&
-    (maxLinesLim !== undefined || maxLineLenLim !== undefined)
-  ) {
-    const enforced = enforceLineLimitsOnText(
-      edit.proposed,
-      maxLinesLim,
-      maxLineLenLim,
-      mode,
-      locale,
-    );
-    if (enforced.linesTruncated && maxLinesLim !== undefined) {
-      edit.proposed = enforced.text;
-      edit.notice = getMessage(host, 'textAreaMaxLines', { max: maxLinesLim });
-    } else if (enforced.lineLengthTruncated && maxLineLenLim !== undefined) {
-      edit.proposed = enforced.text;
-      edit.notice = getMessage(host, 'textAreaMaxLineLength', {
-        max: maxLineLenLim,
-      });
-    }
-  }
-}
-
-/** Removes blocklisted terms from the text and moves the caret accordingly. */
-function applyBlocklistStep(
-  host: WarTextAreaHost,
-  edit: EditedValue,
-  locale: string,
-): void {
-  const blockTerms = normalizeBlocklist(host.blocklist);
-  if (host.sanitizeBlocklist && blockTerms.length > 0) {
-    const matches = findBlocklistMatches(edit.proposed, blockTerms, locale);
-    if (matches.length > 0) {
-      edit.proposed = sanitizeBlocklistMatches(edit.proposed, matches);
-      let removedBeforeStart = 0;
-      let removedBeforeEnd = 0;
-      for (const m of matches) {
-        if (m.end <= edit.caretStart) removedBeforeStart += m.end - m.start;
-        else if (m.start < edit.caretStart)
-          removedBeforeStart += edit.caretStart - m.start;
-        if (m.end <= edit.caretEnd) removedBeforeEnd += m.end - m.start;
-        else if (m.start < edit.caretEnd) removedBeforeEnd += edit.caretEnd - m.start;
-      }
-      edit.caretStart = Math.max(0, edit.caretStart - removedBeforeStart);
-      edit.caretEnd = Math.max(edit.caretStart, edit.caretEnd - removedBeforeEnd);
-      edit.notice = getMessage(host, 'textAreaBlocklistRemoved', {
-        count: matches.length,
-      });
-    }
-  }
-}
-
-/** Truncates the text to the hard limit and announces it. */
-function applyHardLimitStep(
-  host: WarTextAreaHost,
-  edit: EditedValue,
-  mode: ReturnType<typeof normalizeCountMode>,
-  locale: string,
-): void {
-  const effectiveHardLimit =
-    normalizeNonNegativeLimit(host.hardLimit) ??
-    normalizeNonNegativeLimit(resolveEffectiveBoxConfig(host).maxLength);
-  if (
-    effectiveHardLimit !== undefined &&
-    countText(edit.proposed, mode, locale) > effectiveHardLimit
-  ) {
-    edit.proposed = sliceTextByUnits(
-      edit.proposed,
-      effectiveHardLimit,
-      mode,
-      locale,
-    ).sliced;
-    edit.caretStart = getClampedSelectionIndex(edit.caretStart, edit.proposed.length);
-    edit.caretEnd = getClampedSelectionIndex(edit.caretEnd, edit.proposed.length);
-    host.announce(
-      getMessage(host, 'textAreaLimitReached', { max: effectiveHardLimit }),
-    );
-  }
-}
+import {
+  applyBlocklistStep,
+  applyHardLimitStep,
+  applyLineLimitStep,
+  type EditedValue,
+  type EditedValueOptions,
+  type EditedValueResult,
+} from './text-area-value-enforcement.js';
 
 /** Applies an edit to a controlled field: it emits the request and keeps the host value. */
 function applyControlledEdit(
@@ -226,6 +122,28 @@ function applyRejectedEdit(
   };
 }
 
+/** Pushes an accepted edit to the textarea, form value, validation, find bar, autosave and mentions. */
+function applyAcceptedHostSync(
+  host: WarTextAreaHost,
+  edit: EditedValue,
+): void {
+  const textarea = host.textareaElement;
+  if (textarea && textarea.value !== edit.proposed) {
+    textarea.value = edit.proposed;
+  }
+  host.savedSelection = { start: edit.caretStart, end: edit.caretEnd };
+  applySelectionToElement(host, edit.caretStart, edit.caretEnd);
+  syncFormValue(host);
+  syncHostFlags(host);
+  if (resolveEffectiveBoxConfig(host).autoGrow) syncAutoGrow(host);
+  if (host.asyncValidator) handleScheduleAsyncValidation(host, edit.proposed);
+  if (host.findOpen && host.findQuery) {
+    updateFindMatches(host, false);
+  }
+  handleScheduleAutosave(host);
+  emitMentionsIfChanged(host);
+}
+
 /** Stores an accepted edit: history, mentions, annotations, form value and change event. */
 function applyAcceptedEdit(
   host: WarTextAreaHost,
@@ -252,21 +170,7 @@ function applyAcceptedEdit(
   host.mentionTokens = getReconciledMentionTokens(host.mentionTokens, edit.proposed);
   host.annotations = getReconciledAnnotations(host.annotations, previous, edit.proposed);
 
-  const textarea = host.textareaElement;
-  if (textarea && textarea.value !== edit.proposed) {
-    textarea.value = edit.proposed;
-  }
-  host.savedSelection = { start: edit.caretStart, end: edit.caretEnd };
-  applySelectionToElement(host, edit.caretStart, edit.caretEnd);
-  syncFormValue(host);
-  syncHostFlags(host);
-  if (resolveEffectiveBoxConfig(host).autoGrow) syncAutoGrow(host);
-  if (host.asyncValidator) handleScheduleAsyncValidation(host, edit.proposed);
-  if (host.findOpen && host.findQuery) {
-    updateFindMatches(host, false);
-  }
-  handleScheduleAutosave(host);
-  emitMentionsIfChanged(host);
+  applyAcceptedHostSync(host, edit);
   if (edit.proposed !== previous) {
     emitWarChange(host, {
       value: edit.proposed,
@@ -282,6 +186,27 @@ function applyAcceptedEdit(
     caretStart: edit.caretStart,
     caretEnd: edit.caretEnd,
   };
+}
+
+/** Runs the line limit, blocklist and hard limit steps on an edit. */
+function applyEnforcement(
+  host: WarTextAreaHost,
+  edit: EditedValue,
+  mode: ReturnType<typeof normalizeCountMode>,
+  locale: string,
+): void {
+  applyLineLimitStep(host, edit, mode, locale);
+  applyBlocklistStep(host, edit, locale);
+  applyHardLimitStep(host, edit, mode, locale);
+}
+
+/** Keeps the caret inside the edited text. */
+function applyCaretClamp(edit: EditedValue): void {
+  edit.caretStart = getClampedSelectionIndex(
+    edit.caretStart,
+    edit.proposed.length,
+  );
+  edit.caretEnd = getClampedSelectionIndex(edit.caretEnd, edit.proposed.length);
 }
 
 /** Commit edited value for the text area. */
@@ -303,17 +228,8 @@ export function applyEditedValue(
     notice: options.notice ?? '',
   };
 
-  if (!options.skipEnforce) {
-    applyLineLimitStep(host, edit, mode, locale);
-    applyBlocklistStep(host, edit, locale);
-    applyHardLimitStep(host, edit, mode, locale);
-  }
-
-  edit.caretStart = getClampedSelectionIndex(
-    edit.caretStart,
-    edit.proposed.length,
-  );
-  edit.caretEnd = getClampedSelectionIndex(edit.caretEnd, edit.proposed.length);
+  if (!options.skipEnforce) applyEnforcement(host, edit, mode, locale);
+  applyCaretClamp(edit);
 
   if (host.controlled) return applyControlledEdit(host, edit, previous, source);
 
