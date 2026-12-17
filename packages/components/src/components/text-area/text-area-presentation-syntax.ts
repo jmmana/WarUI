@@ -137,6 +137,16 @@ export function getSyntaxHighlightSpans(
     rules = PRESET_HIGHLIGHT_RULES[key] ?? PRESET_HIGHLIGHT_RULES.markdown!;
   }
 
+  const spans: WarTextAreaSyntaxSpan[] = getRuleSpans(rules, target);
+
+  return { active: true, spans };
+}
+
+/** Collects the syntax spans matched by the highlight rules. */
+function getRuleSpans(
+  rules: readonly WarTextAreaHighlightRule[],
+  target: string,
+) {
   const spans: WarTextAreaSyntaxSpan[] = [];
   for (const rule of rules) {
     if (!rule || rule.pattern === undefined) continue;
@@ -168,8 +178,7 @@ export function getSyntaxHighlightSpans(
     }
     if (spans.length >= MAX_SYNTAX_MATCHES) break;
   }
-
-  return { active: true, spans };
+  return spans;
 }
 
 /** Splits `text` into ordered non-overlapping syntax highlight segments. */

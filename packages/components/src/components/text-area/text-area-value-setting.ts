@@ -42,6 +42,35 @@ export function handleReset(host: WarTextAreaHost): void {
   );
   if (!resetAllowed) return;
 
+  applyResetState(host, next);
+  host.pendingInternalValue = next;
+  host.value = next;
+  host.committedValue = next;
+  applyResetHistory(host, next);
+
+  const textarea = host.textareaElement;
+  if (textarea) textarea.value = next;
+  syncFormValue(host);
+  syncHostFlags(host);
+  if (resolveEffectiveBoxConfig(host).autoGrow) syncAutoGrow(host);
+  emitMentionsIfChanged(host);
+
+  if (changed) {
+    const detail: WarTextAreaChangeDetail = {
+      value: next,
+      previousValue: previous,
+      programmatic: true,
+      source: 'reset',
+    };
+    host.emit<WarTextAreaChangeDetail>('text-area-change', detail);
+    emitWarChange(host, detail);
+  }
+
+  host.announce(getMessage(host, 'textAreaReset'));
+}
+
+/** Clears the transient state, mentions and pattern data on reset. */
+function applyResetState(host: WarTextAreaHost, next: string) {
   handleCancelAsyncValidation(host);
   host.touched = false;
   host.reported = false;
@@ -68,9 +97,10 @@ export function handleReset(host: WarTextAreaHost): void {
     host.editing = false;
     host.inlineOriginalValue = next;
   }
-  host.pendingInternalValue = next;
-  host.value = next;
-  host.committedValue = next;
+}
+
+/** Restarts the history with the reset value. */
+function applyResetHistory(host: WarTextAreaHost, next: string) {
   host.historyEntries = [
     {
       value: next,
@@ -81,26 +111,6 @@ export function handleReset(host: WarTextAreaHost): void {
     },
   ];
   host.historyIndex = 0;
-
-  const textarea = host.textareaElement;
-  if (textarea) textarea.value = next;
-  syncFormValue(host);
-  syncHostFlags(host);
-  if (resolveEffectiveBoxConfig(host).autoGrow) syncAutoGrow(host);
-  emitMentionsIfChanged(host);
-
-  if (changed) {
-    const detail: WarTextAreaChangeDetail = {
-      value: next,
-      previousValue: previous,
-      programmatic: true,
-      source: 'reset',
-    };
-    host.emit<WarTextAreaChangeDetail>('text-area-change', detail);
-    emitWarChange(host, detail);
-  }
-
-  host.announce(getMessage(host, 'textAreaReset'));
 }
 
 /** Sets the value programmatically. Non-string inputs are ignored safely. */

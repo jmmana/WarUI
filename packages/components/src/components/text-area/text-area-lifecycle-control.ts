@@ -64,42 +64,11 @@ export function handleDestroy(host: WarTextAreaHost): void {
 
 /** Cleanup resources for the text area. */
 export function handleCleanupResources(host: WarTextAreaHost): void {
-  textAreaInstances.delete(host as unknown as WarTextArea);
-  host.unobserveSharedResize?.();
-  host.unobserveSharedResize = undefined;
-  host.unobserveSharedIntersection?.();
-  host.unobserveSharedIntersection = undefined;
-  host.resizeObserver?.disconnect();
-  host.resizeObserver = undefined;
-  if (host.layoutSyncFrameId !== undefined) {
-    host.ownerDocument.defaultView?.cancelAnimationFrame?.(
-      host.layoutSyncFrameId,
-    );
-    host.layoutSyncFrameId = undefined;
-  }
+  disconnectHostObservers(host);
   host.layoutSyncPendingReasons.clear();
   handleCleanupPortal(host);
   handleCancelAsyncValidation(host);
-  if (host.autosaveTimer !== undefined) {
-    clearTimeout(host.autosaveTimer);
-    host.autosaveTimer = undefined;
-  }
-  if (host.saveTimeInterval !== undefined) {
-    clearInterval(host.saveTimeInterval);
-    host.saveTimeInterval = undefined;
-  }
-  if (host.copyResetTimer !== undefined) {
-    clearTimeout(host.copyResetTimer);
-    host.copyResetTimer = undefined;
-  }
-  if (host.announceTimer !== undefined) {
-    clearTimeout(host.announceTimer);
-    host.announceTimer = undefined;
-  }
-  if (host.incrementalAnimTimer !== undefined) {
-    clearTimeout(host.incrementalAnimTimer);
-    host.incrementalAnimTimer = undefined;
-  }
+  clearHostTimers(host);
   host.announceQueue = [];
   handleClearTooltipTimers(host);
   host.ownerDocument.removeEventListener(
@@ -130,6 +99,47 @@ export function handleCleanupResources(host: WarTextAreaHost): void {
   host.gutterMirror = undefined;
   host.stopDictation();
   host.stopSpeaking();
+}
+
+/** Disconnects the resize, intersection and layout observers. */
+function disconnectHostObservers(host: WarTextAreaHost) {
+  textAreaInstances.delete(host as unknown as WarTextArea);
+  host.unobserveSharedResize?.();
+  host.unobserveSharedResize = undefined;
+  host.unobserveSharedIntersection?.();
+  host.unobserveSharedIntersection = undefined;
+  host.resizeObserver?.disconnect();
+  host.resizeObserver = undefined;
+  if (host.layoutSyncFrameId !== undefined) {
+    host.ownerDocument.defaultView?.cancelAnimationFrame?.(
+      host.layoutSyncFrameId
+    );
+    host.layoutSyncFrameId = undefined;
+  }
+}
+
+/** Clears the autosave, save-time, copy, announce and animation timers. */
+function clearHostTimers(host: WarTextAreaHost) {
+  if (host.autosaveTimer !== undefined) {
+    clearTimeout(host.autosaveTimer);
+    host.autosaveTimer = undefined;
+  }
+  if (host.saveTimeInterval !== undefined) {
+    clearInterval(host.saveTimeInterval);
+    host.saveTimeInterval = undefined;
+  }
+  if (host.copyResetTimer !== undefined) {
+    clearTimeout(host.copyResetTimer);
+    host.copyResetTimer = undefined;
+  }
+  if (host.announceTimer !== undefined) {
+    clearTimeout(host.announceTimer);
+    host.announceTimer = undefined;
+  }
+  if (host.incrementalAnimTimer !== undefined) {
+    clearTimeout(host.incrementalAnimTimer);
+    host.incrementalAnimTimer = undefined;
+  }
 }
 
 /** Cleanup portal for the text area. */

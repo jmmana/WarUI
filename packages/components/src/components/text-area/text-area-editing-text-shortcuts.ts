@@ -203,39 +203,7 @@ export function getCleanPastedText(
 ): { text: string; changed: boolean; truncated: boolean } {
   let text = raw;
 
-  if (rules.stripHtml) {
-    text = text.replace(/<[^>]+>/g, '');
-  }
-
-  if (rules.stripControlChars !== false) {
-    // Remove zero-width chars, BOM, bidi overrides, and non-printable control chars except \r \n \t.
-    text = text.replace(
-      /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\uFEFF]/g,
-      '',
-    );
-  }
-
-  if (rules.normalizeLineEndings) {
-    const ending = rules.normalizeLineEndings === 'crlf' ? '\r\n' : '\n';
-    text = text.replace(/\r\n|\r|\n/g, ending);
-  }
-
-  if (rules.smartQuotesToPlain) {
-    text = text
-      .replace(/[\u201C\u201D\u00AB\u00BB\u201E]/g, '"')
-      .replace(/[\u2018\u2019]/g, "'")
-      .replace(/\u2014/g, '--')
-      .replace(/\u2013/g, '-')
-      .replace(/\u2026/g, '...');
-  }
-
-  if (rules.collapseWhitespace) {
-    text = text.replace(/[^\S\r\n]+/g, ' ').replace(/(\r?\n){3,}/g, '$1$1');
-  }
-
-  if (rules.trim) {
-    text = text.trim();
-  }
+  text = getRuleCleanedText(rules, text);
 
   let isTruncated = false;
   if (
@@ -266,4 +234,42 @@ export function getCleanPastedText(
     changed: text !== raw,
     truncated: isTruncated,
   };
+}
+
+/** Applies the paste cleaning rules that do not truncate. */
+function getRuleCleanedText(rules: WarTextAreaPasteRules, text: string) {
+  if (rules.stripHtml) {
+    text = text.replace(/<[^>]+>/g, '');
+  }
+
+  if (rules.stripControlChars !== false) {
+    // Remove zero-width chars, BOM, bidi overrides, and non-printable control chars except \r \n \t.
+    text = text.replace(
+      /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\uFEFF]/g,
+      ''
+    );
+  }
+
+  if (rules.normalizeLineEndings) {
+    const ending = rules.normalizeLineEndings === 'crlf' ? '\r\n' : '\n';
+    text = text.replace(/\r\n|\r|\n/g, ending);
+  }
+
+  if (rules.smartQuotesToPlain) {
+    text = text
+      .replace(/[\u201C\u201D\u00AB\u00BB\u201E]/g, '"')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/\u2014/g, '--')
+      .replace(/\u2013/g, '-')
+      .replace(/\u2026/g, '...');
+  }
+
+  if (rules.collapseWhitespace) {
+    text = text.replace(/[^\S\r\n]+/g, ' ').replace(/(\r?\n){3,}/g, '$1$1');
+  }
+
+  if (rules.trim) {
+    text = text.trim();
+  }
+  return text;
 }

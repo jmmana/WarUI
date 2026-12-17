@@ -48,60 +48,83 @@ export function computeText(
   }
 }
 
+/** The two halves of a text sliced after a number of units, and where the cut fell. */
+type TextUnitSlice = { sliced: string; overflow: string; splitIndex: number };
+
 /** Splits `text` at `maxUnits` according to `countMode` without breaking clusters or surrogates. */
 export function getTextByUnits(
   text: string,
   maxUnits: number,
   mode: WarTextAreaCountMode,
   locale = 'en',
-): { sliced: string; overflow: string; splitIndex: number } {
+): TextUnitSlice {
   if (!text || maxUnits <= 0) {
     return { sliced: '', overflow: text, splitIndex: 0 };
   }
 
   if (mode === 'grapheme') {
-    const segments = getSegmentGraphemes(text, locale);
-    if (segments.length <= maxUnits) {
-      return { sliced: text, overflow: '', splitIndex: text.length };
-    }
-    const splitIndex = segments[maxUnits]!.index;
-    return {
-      sliced: text.slice(0, splitIndex),
-      overflow: text.slice(splitIndex),
-      splitIndex,
-    };
+    return getTextByGraphemes(text, maxUnits, locale);
   }
 
   if (mode === 'codepoint') {
-    const cps = Array.from(text);
-    if (cps.length <= maxUnits) {
-      return { sliced: text, overflow: '', splitIndex: text.length };
-    }
-    const sliced = cps.slice(0, maxUnits).join('');
-    return {
-      sliced,
-      overflow: text.slice(sliced.length),
-      splitIndex: sliced.length,
-    };
+    return getTextByCodepoints(text, maxUnits);
   }
 
   if (mode === 'utf16') {
-    if (text.length <= maxUnits) {
-      return { sliced: text, overflow: '', splitIndex: text.length };
-    }
-    let splitIndex = maxUnits;
-    const prev = text.charCodeAt(splitIndex - 1);
-    const next = text.charCodeAt(splitIndex);
-    if (prev >= 0xd800 && prev <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
-      splitIndex -= 1;
-    }
-    return {
-      sliced: text.slice(0, splitIndex),
-      overflow: text.slice(splitIndex),
-      splitIndex,
-    };
+    return getTextByUtf16Units(text, maxUnits);
   }
 
+  return getTextByBytes(text, maxUnits, locale);
+}
+
+/** Slices text after the given number of grapheme clusters. */
+function getTextByGraphemes(text: string, maxUnits: number, locale: string): TextUnitSlice {
+  const segments = getSegmentGraphemes(text, locale);
+  if (segments.length <= maxUnits) {
+    return { sliced: text, overflow: '', splitIndex: text.length };
+  }
+  const splitIndex = segments[maxUnits]!.index;
+  return {
+    sliced: text.slice(0, splitIndex),
+    overflow: text.slice(splitIndex),
+    splitIndex,
+  };
+}
+
+/** Slices text after the given number of code points. */
+function getTextByCodepoints(text: string, maxUnits: number): TextUnitSlice {
+  const cps = Array.from(text);
+  if (cps.length <= maxUnits) {
+    return { sliced: text, overflow: '', splitIndex: text.length };
+  }
+  const sliced = cps.slice(0, maxUnits).join('');
+  return {
+    sliced,
+    overflow: text.slice(sliced.length),
+    splitIndex: sliced.length,
+  };
+}
+
+/** Slices text after the given number of UTF-16 units without tearing a surrogate pair. */
+function getTextByUtf16Units(text: string, maxUnits: number): TextUnitSlice {
+  if (text.length <= maxUnits) {
+    return { sliced: text, overflow: '', splitIndex: text.length };
+  }
+  let splitIndex = maxUnits;
+  const prev = text.charCodeAt(splitIndex - 1);
+  const next = text.charCodeAt(splitIndex);
+  if (prev >= 0xd800 && prev <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
+    splitIndex -= 1;
+  }
+  return {
+    sliced: text.slice(0, splitIndex),
+    overflow: text.slice(splitIndex),
+    splitIndex,
+  };
+}
+
+/** Slices text after the given number of UTF-8 bytes along grapheme boundaries. */
+function getTextByBytes(text: string, maxUnits: number, locale: string): TextUnitSlice {
   // 'byte': accumulate along grapheme boundaries so multi-byte / cluster glyphs never tear.
   const segments = getSegmentGraphemes(text, locale);
   let byteCount = 0;

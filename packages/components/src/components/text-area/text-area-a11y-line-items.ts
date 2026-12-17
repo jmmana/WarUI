@@ -150,6 +150,19 @@ function resolveLineLevelAndGroup(line: string): {
   return { level: 1 };
 }
 
+/** Lists the lines that are not hidden, each with its original index. */
+function getVisibleRawLines(
+  rawLines: readonly string[],
+  hiddenLineIndices: ReadonlySet<number> | undefined,
+): { index: number; text: string }[] {
+  const visibleRaw: { index: number; text: string }[] = [];
+  for (let i = 0; i < rawLines.length; i += 1) {
+    if (hiddenLineIndices?.has(i)) continue;
+    visibleRaw.push({ index: i, text: rawLines[i] ?? '' });
+  }
+  return visibleRaw;
+}
+
 /** Exposes semantic metadata (name, value, position, size, group, level, state) for each line. */
 export function createLineItems(options: {
   value: string;
@@ -160,21 +173,9 @@ export function createLineItems(options: {
   hiddenLineIndices?: ReadonlySet<number>;
 }): readonly WarTextAreaLineItem[] {
   const rawLines = options.value.split('\n');
-  const markerMap = new Map<number, WarTextAreaGutterMarker>();
-  if (options.gutterMarkers && typeof options.gutterMarkers === 'object') {
-    for (const [key, m] of Object.entries(options.gutterMarkers)) {
-      const lineNum = Number(key);
-      if (m && Number.isInteger(lineNum) && lineNum > 0) {
-        markerMap.set(lineNum, m);
-      }
-    }
-  }
+  const markerMap = createMarkerMap(options);
 
-  const visibleRaw: { index: number; text: string }[] = [];
-  for (let i = 0; i < rawLines.length; i += 1) {
-    if (options.hiddenLineIndices?.has(i)) continue;
-    visibleRaw.push({ index: i, text: rawLines[i] ?? '' });
-  }
+  const visibleRaw = getVisibleRawLines(rawLines, options.hiddenLineIndices);
 
   const setSize = visibleRaw.length;
   return visibleRaw.map((entry, posIndex) => {
@@ -211,6 +212,22 @@ export function createLineItems(options: {
       hidden: false,
     };
   });
+}
+
+/** Maps line numbers to their valid gutter markers. */
+function createMarkerMap(
+  options: { value: string; activeLineIndex: number; maxLineLength?: number; maxLines?: number; gutterMarkers?: Readonly<Record<number, WarTextAreaGutterMarker>>; hiddenLineIndices?: ReadonlySet<number>; },
+) {
+  const markerMap = new Map<number, WarTextAreaGutterMarker>();
+  if (options.gutterMarkers && typeof options.gutterMarkers === 'object') {
+    for (const [key, m] of Object.entries(options.gutterMarkers)) {
+      const lineNum = Number(key);
+      if (m && Number.isInteger(lineNum) && lineNum > 0) {
+        markerMap.set(lineNum, m);
+      }
+    }
+  }
+  return markerMap;
 }
 
 /** Windows large line item lists around the active line while keeping exact `position`/`setSize`. */

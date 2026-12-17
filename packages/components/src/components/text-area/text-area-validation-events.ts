@@ -124,9 +124,7 @@ export function handleScheduleAsyncValidation(
 
   const reqId = ++host.asyncRequestId;
   const delay =
-    typeof host.debounce === 'number' && Number.isFinite(host.debounce)
-      ? Math.max(0, host.debounce)
-      : DEFAULT_DEBOUNCE_MS;
+    getAsyncValidationDelay(host);
 
   host.asyncTimer = setTimeout(() => {
     host.asyncTimer = undefined;
@@ -148,20 +146,7 @@ export function handleScheduleAsyncValidation(
         ) {
           return;
         }
-        if (outcome === true || outcome === null || outcome === undefined) {
-          host.asyncResult = { valid: true };
-        } else if (outcome === false) {
-          host.asyncResult = {
-            valid: false,
-            message: getMessage(host, 'textAreaPatternMismatch'),
-          };
-        } else if (typeof outcome === 'string') {
-          host.asyncResult = outcome.trim()
-            ? { valid: false, message: outcome }
-            : { valid: true };
-        } else {
-          host.asyncResult = outcome;
-        }
+        applyAsyncValidationOutcome(outcome, host);
         host.isValidating = false;
       })
       .catch((err: unknown) => {
@@ -173,13 +158,46 @@ export function handleScheduleAsyncValidation(
           return;
         }
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        host.asyncResult = {
-          valid: false,
-          message: getMessage(host, 'textAreaValidationFailed'),
-        };
-        host.isValidating = false;
+        applyAsyncValidationFailure(host);
       });
   }, delay);
+}
+
+/** Resolves the debounce delay before the async validator runs. */
+function getAsyncValidationDelay(host: WarTextAreaHost) {
+  return typeof host.debounce === 'number' && Number.isFinite(host.debounce)
+    ? Math.max(0, host.debounce)
+    : DEFAULT_DEBOUNCE_MS;
+}
+
+/** Converts an async validator outcome into the stored validation result. */
+function applyAsyncValidationOutcome(
+  outcome: string | boolean | { valid: boolean; message?: string; suggestion?: string; highlights?: readonly { start: number; end: number; label?: string; }[]; } | null | undefined,
+  host: WarTextAreaHost,
+) {
+  if (outcome === true || outcome === null || outcome === undefined) {
+    host.asyncResult = { valid: true };
+  } else if (outcome === false) {
+    host.asyncResult = {
+      valid: false,
+      message: getMessage(host, 'textAreaPatternMismatch'),
+    };
+  } else if (typeof outcome === 'string') {
+    host.asyncResult = outcome.trim()
+      ? { valid: false, message: outcome }
+      : { valid: true };
+  } else {
+    host.asyncResult = outcome;
+  }
+}
+
+/** Stores the failed async validation result and ends the validating state. */
+function applyAsyncValidationFailure(host: WarTextAreaHost) {
+  host.asyncResult = {
+    valid: false,
+    message: getMessage(host, 'textAreaValidationFailed'),
+  };
+  host.isValidating = false;
 }
 
 /** Cancel async validation for the text area. */

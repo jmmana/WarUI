@@ -106,17 +106,11 @@ export async function handleTextAreaInteraction(
 
   switch (action.type) {
     case 'focus': {
-      element.focus();
-      const ta = element.shadowRoot?.querySelector('textarea');
-      ta?.dispatchEvent(new FocusEvent('focus', { bubbles: true, composed: true }));
+      applyFocusInteraction(element);
       break;
     }
     case 'blur': {
-      const ta = element.shadowRoot?.querySelector('textarea');
-      if (ta) {
-        ta.blur();
-        ta.dispatchEvent(new FocusEvent('blur', { bubbles: true, composed: true }));
-      }
+      applyBlurInteraction(element);
       break;
     }
     case 'type':
@@ -135,43 +129,11 @@ export async function handleTextAreaInteraction(
       element.reset();
       break;
     case 'select-option': {
-      const target = action.label.trim().toLowerCase();
-      const portalRoot = element.getPortalElement?.()?.shadowRoot;
-      const roots = [element.shadowRoot, portalRoot].filter(
-        (r): r is ShadowRoot => Boolean(r),
-      );
-      let matched: HTMLElement | undefined;
-      for (const root of roots) {
-        const options = root.querySelectorAll<HTMLElement>(
-          '[role="option"], [role="menuitem"]',
-        );
-        matched = Array.from(options).find((opt) =>
-          (opt.textContent ?? '').toLowerCase().includes(target),
-        );
-        if (matched) break;
-      }
-      if (!matched) {
-        throw new Error(
-          `interactWithTextArea: no popup option matching "${action.label}"`,
-        );
-      }
-      matched.click();
+      applyOptionInteraction(action, element);
       break;
     }
     case 'key': {
-      const ta = element.shadowRoot?.querySelector('textarea') ?? element;
-      ta.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: action.key,
-          ctrlKey: Boolean(action.ctrlKey),
-          metaKey: Boolean(action.metaKey),
-          shiftKey: Boolean(action.shiftKey),
-          altKey: Boolean(action.altKey),
-          bubbles: true,
-          composed: true,
-          cancelable: true,
-        }),
-      );
+      applyKeyInteraction(element, action);
       break;
     }
   }
@@ -299,3 +261,66 @@ export const setData = setTextAreaData;
 export const interact = handleTextAreaInteraction;
 
 export { handleTextAreaInteraction as interactWithTextArea };
+
+/** Focuses the element and dispatches the focus event. */
+function applyFocusInteraction(element: WarTextArea) {
+  element.focus();
+  const ta = element.shadowRoot?.querySelector('textarea');
+  ta?.dispatchEvent(new FocusEvent('focus', { bubbles: true, composed: true }));
+}
+
+/** Blurs the textarea and dispatches the blur event. */
+function applyBlurInteraction(element: WarTextArea) {
+  const ta = element.shadowRoot?.querySelector('textarea');
+  if (ta) {
+    ta.blur();
+    ta.dispatchEvent(new FocusEvent('blur', { bubbles: true, composed: true }));
+  }
+}
+
+/** Clicks the popup option whose label matches the request. */
+function applyOptionInteraction(
+  action: { type: "select-option"; label: string; },
+  element: WarTextArea,
+) {
+  const target = action.label.trim().toLowerCase();
+  const portalRoot = element.getPortalElement?.()?.shadowRoot;
+  const roots = [element.shadowRoot, portalRoot].filter(
+    (r): r is ShadowRoot => Boolean(r)
+  );
+  let matched: HTMLElement | undefined;
+  for (const root of roots) {
+    const options = root.querySelectorAll<HTMLElement>(
+      '[role="option"], [role="menuitem"]'
+    );
+    matched = Array.from(options).find((opt) => (opt.textContent ?? '').toLowerCase().includes(target)
+    );
+    if (matched) break;
+  }
+  if (!matched) {
+    throw new Error(
+      `interactWithTextArea: no popup option matching "${action.label}"`
+    );
+  }
+  matched.click();
+}
+
+/** Dispatches the requested key press on the textarea. */
+function applyKeyInteraction(
+  element: WarTextArea,
+  action: { type: "key"; key: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean; },
+) {
+  const ta = element.shadowRoot?.querySelector('textarea') ?? element;
+  ta.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: action.key,
+      ctrlKey: Boolean(action.ctrlKey),
+      metaKey: Boolean(action.metaKey),
+      shiftKey: Boolean(action.shiftKey),
+      altKey: Boolean(action.altKey),
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    })
+  );
+}

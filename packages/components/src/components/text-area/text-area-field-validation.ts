@@ -4,6 +4,8 @@ import {
   type WarTextAreaHighlightRange,
   type WarTextAreaHighlightSegment,
   type WarTextAreaValidator,
+  type WarTextAreaValidatorFn,
+  type WarTextAreaValidatorRule,
 } from './text-area-field-types.js';
 import { getClampedSelectionIndex } from './text-area-field-normalize.js';
 
@@ -46,92 +48,124 @@ function getRegexMatches(
   return ranges;
 }
 
+/** The messages, suggestions and highlight ranges collected from validator rules. */
+type ValidatorResult = {
+  messages: string[];
+  suggestions: string[];
+  highlights: WarTextAreaHighlightRange[];
+};
+
+/** Applies a function rule and records what it reports. */
+function applyFunctionValidator(
+  rule: WarTextAreaValidatorFn,
+  value: string,
+  fallbackMessage: string,
+  result: ValidatorResult,
+): void {
+  const outcome = rule(value);
+  if (outcome === true || outcome === null || outcome === undefined) return;
+  if (outcome === false) {
+    result.messages.push(fallbackMessage);
+    return;
+  }
+  if (typeof outcome === 'string') {
+    if (outcome.trim()) result.messages.push(outcome);
+    return;
+  }
+  if (!outcome.valid) {
+    result.messages.push(outcome.message || fallbackMessage);
+    if (outcome.suggestion) result.suggestions.push(outcome.suggestion);
+    if (outcome.highlights) result.highlights.push(...outcome.highlights);
+  }
+}
+
+/** Applies a pattern rule in forbid, require or match mode and records what it reports. */
+function applyPatternValidator(
+  rule: WarTextAreaValidatorRule & { pattern: string | RegExp },
+  value: string,
+  fallbackMessage: string,
+  result: ValidatorResult,
+): void {
+  const mode = rule.mode ?? 'match';
+  if (mode === 'forbid') {
+    const regex = getCompileRegex(rule.pattern, 'gu');
+    if (!regex) return;
+    const matches = getRegexMatches(value, regex);
+    if (matches.length > 0) {
+      result.messages.push(rule.message || fallbackMessage);
+      if (rule.suggestion) result.suggestions.push(rule.suggestion);
+      result.highlights.push(...matches);
+    }
+  } else if (mode === 'require') {
+    const regex = getCompileRegex(rule.pattern, 'u');
+    if (!regex) return;
+    if (!regex.test(value)) {
+      result.messages.push(rule.message || fallbackMessage);
+      if (rule.suggestion) result.suggestions.push(rule.suggestion);
+    }
+  } else {
+    if (!value) return;
+    const source =
+      rule.pattern instanceof RegExp ? rule.pattern.source : rule.pattern;
+    const regex = getCompileRegex(`^(?:${source})$`, 'su');
+    if (regex && !regex.test(value)) {
+      result.messages.push(rule.message || fallbackMessage);
+      if (rule.suggestion) result.suggestions.push(rule.suggestion);
+    }
+  }
+}
+
+/** Applies a rule object: its validate callback first, otherwise its pattern. */
+function applyRuleValidator(
+  rule: WarTextAreaValidatorRule,
+  value: string,
+  fallbackMessage: string,
+  result: ValidatorResult,
+): void {
+  if (typeof rule.validate === 'function') {
+    const outcome = rule.validate(value);
+    if (outcome === true) return;
+    if (outcome === false) {
+      result.messages.push(rule.message || fallbackMessage);
+      if (rule.suggestion) result.suggestions.push(rule.suggestion);
+      return;
+    }
+    if (!outcome.valid) {
+      result.messages.push(rule.message || fallbackMessage);
+      if (rule.suggestion) result.suggestions.push(rule.suggestion);
+      if (outcome.highlights) result.highlights.push(...outcome.highlights);
+    }
+    return;
+  }
+  if (rule.pattern !== undefined) {
+    applyPatternValidator(
+      rule as WarTextAreaValidatorRule & { pattern: string | RegExp },
+      value,
+      fallbackMessage,
+      result,
+    );
+  }
+}
+
 /** Evaluates declarative or functional rules against `value`. */
 export function computeValidatorList(
   value: string,
   rules: readonly WarTextAreaValidator[],
   fallbackMessage: string,
-): {
-  messages: string[];
-  suggestions: string[];
-  highlights: WarTextAreaHighlightRange[];
-} {
-  const messages: string[] = [];
-  const suggestions: string[] = [];
-  const highlights: WarTextAreaHighlightRange[] = [];
-
+): ValidatorResult {
+  const result: ValidatorResult = {
+    messages: [],
+    suggestions: [],
+    highlights: [],
+  };
   for (const rule of rules) {
     if (typeof rule === 'function') {
-      const outcome = rule(value);
-      if (outcome === true || outcome === null || outcome === undefined) {
-        continue;
-      }
-      if (outcome === false) {
-        messages.push(fallbackMessage);
-        continue;
-      }
-      if (typeof outcome === 'string') {
-        if (outcome.trim()) messages.push(outcome);
-        continue;
-      }
-      if (!outcome.valid) {
-        messages.push(outcome.message || fallbackMessage);
-        if (outcome.suggestion) suggestions.push(outcome.suggestion);
-        if (outcome.highlights) highlights.push(...outcome.highlights);
-      }
-      continue;
-    }
-
-    if (!rule || typeof rule !== 'object') continue;
-
-    if (typeof rule.validate === 'function') {
-      const outcome = rule.validate(value);
-      if (outcome === true) continue;
-      if (outcome === false) {
-        messages.push(rule.message || fallbackMessage);
-        if (rule.suggestion) suggestions.push(rule.suggestion);
-        continue;
-      }
-      if (!outcome.valid) {
-        messages.push(rule.message || fallbackMessage);
-        if (rule.suggestion) suggestions.push(rule.suggestion);
-        if (outcome.highlights) highlights.push(...outcome.highlights);
-      }
-      continue;
-    }
-
-    if (rule.pattern !== undefined) {
-      const mode = rule.mode ?? 'match';
-      if (mode === 'forbid') {
-        const regex = getCompileRegex(rule.pattern, 'gu');
-        if (!regex) continue;
-        const matches = getRegexMatches(value, regex);
-        if (matches.length > 0) {
-          messages.push(rule.message || fallbackMessage);
-          if (rule.suggestion) suggestions.push(rule.suggestion);
-          highlights.push(...matches);
-        }
-      } else if (mode === 'require') {
-        const regex = getCompileRegex(rule.pattern, 'u');
-        if (!regex) continue;
-        if (!regex.test(value)) {
-          messages.push(rule.message || fallbackMessage);
-          if (rule.suggestion) suggestions.push(rule.suggestion);
-        }
-      } else {
-        if (!value) continue;
-        const source =
-          rule.pattern instanceof RegExp ? rule.pattern.source : rule.pattern;
-        const regex = getCompileRegex(`^(?:${source})$`, 'su');
-        if (regex && !regex.test(value)) {
-          messages.push(rule.message || fallbackMessage);
-          if (rule.suggestion) suggestions.push(rule.suggestion);
-        }
-      }
+      applyFunctionValidator(rule, value, fallbackMessage, result);
+    } else if (rule && typeof rule === 'object') {
+      applyRuleValidator(rule, value, fallbackMessage, result);
     }
   }
-
-  return { messages, suggestions, highlights };
+  return result;
 }
 
 /** Tests the `pattern` attribute against `value` (empty string is valid unless `required`). */

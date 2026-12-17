@@ -102,24 +102,61 @@ export function handleRecordHistoryStep(
     return;
   }
 
+  const coalesce = isHistoryStepCoalesced(
+    value,
+    prev,
+    groupKind,
+    now,
+    selectionEnd,
+  );
+
+  applyHistoryStep(
+    coalesce,
+    host,
+    value,
+    selectionStart,
+    selectionEnd,
+    now,
+    groupKind,
+  );
+}
+
+/** Says whether a one-character edit continues the previous history entry. */
+function isHistoryStepCoalesced(
+  value: string,
+  prev: WarTextAreaHistoryEntry | undefined,
+  groupKind: 'insert' | 'delete' | 'discrete',
+  now: number,
+  selectionEnd: number,
+): boolean {
   const insertedLen = Math.abs(value.length - (prev?.value.length ?? 0));
-  const prevEndedWithSpace =
-    prev !== undefined &&
+  const prevEndedWithSpace = prev !== undefined &&
     prev.selectionEnd > 0 &&
     /\s/.test(prev.value.slice(prev.selectionEnd - 1, prev.selectionEnd));
-  const coalesce =
-    groupKind !== 'discrete' &&
+  const coalesce = groupKind !== 'discrete' &&
     prev !== undefined &&
     prev.groupKind === groupKind &&
     now - prev.timestamp <= 600 &&
     insertedLen === 1 &&
     (groupKind === 'insert'
       ? !prevEndedWithSpace &&
-        !/\s/.test(value.slice(Math.max(0, selectionEnd - 1), selectionEnd)) &&
-        selectionEnd === prev.selectionEnd + 1
+      !/\s/.test(value.slice(Math.max(0, selectionEnd - 1), selectionEnd)) &&
+      selectionEnd === prev.selectionEnd + 1
       : selectionEnd === prev.selectionStart - 1 ||
-        selectionEnd === prev.selectionStart);
+      selectionEnd === prev.selectionStart);
+  return coalesce;
+}
 
+/** Merges the step into the last history entry or appends a new entry. */
+function applyHistoryStep(
+  coalesce: boolean,
+  host: WarTextAreaHost,
+  value: string,
+  selectionStart: number,
+  selectionEnd: number,
+  now: number,
+  groupKind: 'insert' | 'delete' | 'discrete',
+): void {
   if (coalesce) {
     host.historyEntries[host.historyIndex] = {
       value,
