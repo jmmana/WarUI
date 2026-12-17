@@ -90,6 +90,18 @@ export async function computeValidation(
     errors,
     warnings,
     silent,
+  }: {
+    validators: readonly ((
+      value: number | string | Date,
+      rawValue: number,
+      element: HTMLElement,
+    ) => unknown)[];
+    currentExternal: string | number | Date;
+    currentRaw: number;
+    token: number;
+    errors: string[];
+    warnings: string[];
+    silent: boolean;
   } = computeValidationPart2(host, options);
 
   try {

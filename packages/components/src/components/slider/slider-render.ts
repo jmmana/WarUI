@@ -59,8 +59,11 @@ export function renderSlider(host: SliderHost) {
 
   const sliderBody = html`
     <div
-      class="base" part="base" data-testid=${getTestId(host, 'base')}
-      data-animate=${host.effectiveAnimate ? 'true' : 'false'} data-size-tier=${sizeTier}
+      class="base"
+      part="base"
+      data-testid=${getTestId(host, 'base')}
+      data-animate=${host.effectiveAnimate ? 'true' : 'false'}
+      data-size-tier=${sizeTier}
       data-lazy-parts=${
         host.lazyParts
           ? host.isVisibleInViewport
@@ -69,8 +72,10 @@ export function renderSlider(host: SliderHost) {
           : nothing
       }
       ?data-paused=${host.paused}
-      ?data-error-state=${host.errorState || host.boundaryErrorState !== null} dir=${direction}
-      data-dir=${direction} data-bidi=${host.effectiveBidi}
+      ?data-error-state=${host.errorState || host.boundaryErrorState !== null}
+      dir=${direction}
+      data-dir=${direction}
+      data-bidi=${host.effectiveBidi}
       data-writing-mode=${host.effectiveWritingMode}
       ?data-has-line-height=${
         host.lineHeight !== null &&
@@ -80,20 +85,41 @@ export function renderSlider(host: SliderHost) {
       data-pseudo-locale=${
         isPseudoActive(host) ? String(host.pseudoLocale) : nothing
       }
-      data-orientation=${orientation} data-scale=${scale} data-size=${size} data-density=${density}
-      data-variant=${variant} data-label-position=${labelPos} data-shape=${shape}
-      data-theme=${resolvedTheme} data-palette=${paletteAttr} ?data-reverse=${host.reverse}
-      ?data-disabled=${host.disabled} ?data-readonly=${host.readOnly} ?data-loading=${host.loading}
-      ?data-print=${host.print} ?data-responsive=${host.responsive} ?data-compact=${compact}
-      ?data-dragging=${host.isDragging} ?data-hover=${host.isHovering}
-      ?data-pressed=${host.isPressed} ?data-focused=${host.isFocused}
-      ?data-jumping=${host.isJumping} ?data-holding=${host.isHolding}
-      data-step-mode=${host.activeStepMode} ?data-invalid=${isInvalidState}
-      ?data-warning=${activeWarnings.length > 0} ?data-busy=${isBusyState} ?data-muted=${host.muted}
-      ?data-pending=${host.isPendingState} ?data-untouched=${host.isNeutralUntouched}
-      ?data-hydrated=${host.isHydrated} ?data-reduced-motion=${host.effectiveReducedMotion}
-      data-motion=${host.motion} ?data-forced-colors=${host.effectiveForcedColors}
-      data-forced-colors-mode=${host.forcedColors} data-touch-targets=${host.touchTargets}
+      data-orientation=${orientation}
+      data-scale=${scale}
+      data-size=${size}
+      data-density=${density}
+      data-variant=${variant}
+      data-label-position=${labelPos}
+      data-shape=${shape}
+      data-theme=${resolvedTheme}
+      data-palette=${paletteAttr}
+      ?data-reverse=${host.reverse}
+      ?data-disabled=${host.disabled}
+      ?data-readonly=${host.readOnly}
+      ?data-loading=${host.loading}
+      ?data-print=${host.print}
+      ?data-responsive=${host.responsive}
+      ?data-compact=${compact}
+      ?data-dragging=${host.isDragging}
+      ?data-hover=${host.isHovering}
+      ?data-pressed=${host.isPressed}
+      ?data-focused=${host.isFocused}
+      ?data-jumping=${host.isJumping}
+      ?data-holding=${host.isHolding}
+      data-step-mode=${host.activeStepMode}
+      ?data-invalid=${isInvalidState}
+      ?data-warning=${activeWarnings.length > 0}
+      ?data-busy=${isBusyState}
+      ?data-muted=${host.muted}
+      ?data-pending=${host.isPendingState}
+      ?data-untouched=${host.isNeutralUntouched}
+      ?data-hydrated=${host.isHydrated}
+      ?data-reduced-motion=${host.effectiveReducedMotion}
+      data-motion=${host.motion}
+      ?data-forced-colors=${host.effectiveForcedColors}
+      data-forced-colors-mode=${host.forcedColors}
+      data-touch-targets=${host.touchTargets}
       aria-busy=${isBusyState ? 'true' : nothing}
     >
       ${labelPos !== 'bottom' ? headerNode : nothing}
@@ -120,17 +146,23 @@ export function renderSlider(host: SliderHost) {
 
     return html`
       <div
-        class="popover-root" dir=${direction}
+        class="popover-root"
+        dir=${direction}
         @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
       >
         <button
-          type="button" class="popover-trigger" part="popover-trigger" aria-haspopup="dialog"
-          aria-expanded=${host.popoverOpen ? 'true' : 'false'} aria-controls=${host.popoverId}
+          type="button"
+          class="popover-trigger"
+          part="popover-trigger"
+          aria-haspopup="dialog"
+          aria-expanded=${host.popoverOpen ? 'true' : 'false'}
+          aria-controls=${host.popoverId}
           aria-label=${
             host.popoverLabel ||
             host.getMessage('sliderPopoverOpen', { label: accessibleName })
           }
-          ?disabled=${host.disabled} @click=${() => togglePopoverPanel(host)}
+          ?disabled=${host.disabled}
+          @click=${() => togglePopoverPanel(host)}
         >
           ${triggerText}
         </button>
@@ -178,21 +210,32 @@ function renderSliderPart1(
   const portalTarget = host.popoverOpen ? resolvePortalContainer(host) : null;
   const buildPopoverPanel = (isPortal: boolean) =>
     html`<div
-      class="popover-panel" part="popover-panel" id=${host.popoverId} role="dialog"
-      aria-modal="false" aria-label=${accessibleName} data-placement=${placement}
-      ?data-portal=${isPortal} dir=${direction}
+      class="popover-panel"
+      part="popover-panel"
+      id=${host.popoverId}
+      role="dialog"
+      aria-modal="false"
+      aria-label=${accessibleName}
+      data-placement=${placement}
+      ?data-portal=${isPortal}
+      dir=${direction}
       @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
     >
       ${sliderBody}
       <div class="popover-actions">
         <button
-          type="button" class="popover-btn" part="popover-close"
+          type="button"
+          class="popover-btn"
+          part="popover-close"
           @click=${() => host.closePopover(true)}
         >
           ${host.getMessage('sliderPopoverClose')}
         </button>
         <button
-          type="button" class="popover-btn" part="popover-apply" data-primary
+          type="button"
+          class="popover-btn"
+          part="popover-apply"
+          data-primary
           @click=${() => handlePopoverApply(host)}
         >
           ${host.getMessage('sliderPopoverApply')}

@@ -112,13 +112,33 @@ function handleTrackPointerMovePart1(
   coarseActive: boolean,
 ) {
   if (fineActive) {
-    ({ candidate, stepOverride } = handleTrackPointerMovePart3(
-      vertical,
-      event,
-      host,
-      candidate,
-      stepOverride,
-    ));
+    const pos = vertical ? event.clientY : event.clientX;
+    if (host.precisionAnchorRaw === null) {
+      host.precisionAnchorRaw = host.internalRaw;
+      host.precisionAnchorPos = pos;
+    }
+    const track = event.currentTarget as HTMLElement;
+    const rect =
+      host.dragTrackRect ??
+      (() => {
+        host.perfLayoutReadCount += 1;
+        return track.getBoundingClientRect();
+      })();
+    const trackLen = vertical ? rect.height : rect.width;
+    if (trackLen > 0) {
+      const { min, max } = host.bounds;
+      const deltaPx = pos - host.precisionAnchorPos;
+      const signedPx =
+        (vertical
+          ? host.isVisuallyReversed
+            ? deltaPx
+            : -deltaPx
+          : host.isVisuallyReversed
+            ? -deltaPx
+            : deltaPx) * 0.25;
+      candidate = host.precisionAnchorRaw + (signedPx / trackLen) * (max - min);
+      stepOverride = host.effectiveFineStep;
+    }
   } else {
     host.precisionAnchorRaw = null;
     const raw = computeRawFromPointer(
@@ -131,44 +151,6 @@ function handleTrackPointerMovePart1(
       candidate = coarseActive ? raw : applyPointerMagnet(host, raw);
       if (coarseActive) stepOverride = host.effectiveCoarseStep;
     }
-  }
-  return { candidate, stepOverride };
-}
-
-/** Runs part 3 of handleTrackPointerMove, split out to keep each function short. */
-function handleTrackPointerMovePart3(
-  vertical: boolean,
-  event: PointerEvent,
-  host: SliderHost,
-  candidate: number | null,
-  stepOverride: number | undefined,
-) {
-  const pos = vertical ? event.clientY : event.clientX;
-  if (host.precisionAnchorRaw === null) {
-    host.precisionAnchorRaw = host.internalRaw;
-    host.precisionAnchorPos = pos;
-  }
-  const track = event.currentTarget as HTMLElement;
-  const rect =
-    host.dragTrackRect ??
-    (() => {
-      host.perfLayoutReadCount += 1;
-      return track.getBoundingClientRect();
-    })();
-  const trackLen = vertical ? rect.height : rect.width;
-  if (trackLen > 0) {
-    const { min, max } = host.bounds;
-    const deltaPx = pos - host.precisionAnchorPos;
-    const signedPx =
-      (vertical
-        ? host.isVisuallyReversed
-          ? deltaPx
-          : -deltaPx
-        : host.isVisuallyReversed
-          ? -deltaPx
-          : deltaPx) * 0.25;
-    candidate = host.precisionAnchorRaw + (signedPx / trackLen) * (max - min);
-    stepOverride = host.effectiveFineStep;
   }
   return { candidate, stepOverride };
 }

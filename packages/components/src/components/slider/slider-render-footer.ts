@@ -44,7 +44,9 @@ export function renderFooterPanels(
       ${
         host.debug
           ? html`<pre
-              class="debug-panel" part="debug" aria-label=${host.getMessage('sliderDebugTitle')}
+              class="debug-panel"
+              part="debug"
+              aria-label=${host.getMessage('sliderDebugTitle')}
             >
 ${JSON.stringify(host.getState(), null, 2)}</pre>`
           : nothing
@@ -59,7 +61,10 @@ ${JSON.stringify(host.getState(), null, 2)}</pre>`
       ${renderFooterPanelsPart1(host)}
 
       <div
-        class="empty-state" part="empty" data-testid=${getTestId(host, 'empty')} id=${host.emptyId}
+        class="empty-state"
+        part="empty"
+        data-testid=${getTestId(host, 'empty')}
+        id=${host.emptyId}
         ?hidden=${!hasEmptyVisible}
       >
         <slot name="empty" @slotchange=${(e: Event) => handleSlotChange(host, e)}>
@@ -123,7 +128,10 @@ function renderFooterPanelsPart6(host: SliderHost): any {
 function renderFooterPanelsPart5(host: SliderHost): any {
   return host.partialDataNotice
     ? html`<p
-        class="partial-status" part="partial-status" role="status" aria-live="polite"
+        class="partial-status"
+        part="partial-status"
+        role="status"
+        aria-live="polite"
       >
         ${host.partialDataNotice}
       </p>`
@@ -137,7 +145,10 @@ function renderFooterPanelsPart4(
 ): any {
   return dataSummaryText
     ? html`<p
-        class="data-summary" part="data-summary" id=${host.dataSummaryId} role="status"
+        class="data-summary"
+        part="data-summary"
+        id=${host.dataSummaryId}
+        role="status"
         aria-live="polite"
       >
         ${dataSummaryText}
@@ -156,7 +167,8 @@ function renderFooterPanelsPart3(
         class=${
           textAlternativeMode === 'visible' ? 'text-alternative' : 'sr-only'
         }
-        part="text-alternative" id=${host.textAlternativeId}
+        part="text-alternative"
+        id=${host.textAlternativeId}
       >
         ${textAlternativeContent}
       </p>`
@@ -167,7 +179,10 @@ function renderFooterPanelsPart3(
 function renderFooterPanelsPart2(host: SliderHost): any {
   return host.lazyFeatureLoading
     ? html`<p
-        class="lazy-placeholder" part="lazy-placeholder" role="status" aria-live="polite"
+        class="lazy-placeholder"
+        part="lazy-placeholder"
+        role="status"
+        aria-live="polite"
       >
         ${host.getMessage('sliderLazyLoading', {
           feature: host.lazyFeatureLoading,
@@ -182,21 +197,28 @@ function renderFooterPanelsPart1(host: SliderHost): any {
     ? (() => {
         const report = host.diagnostics();
         return html`<section
-          class="diagnostics-panel" part="diagnostics" data-testid=${getTestId(host, 'diagnostics')}
-          id=${host.diagnosticsId} tabindex="0" role="region"
+          class="diagnostics-panel"
+          part="diagnostics"
+          data-testid=${getTestId(host, 'diagnostics')}
+          id=${host.diagnosticsId}
+          tabindex="0"
+          role="region"
           aria-label=${host.getMessage('sliderDiagnosticsTitle')}
         >
           <div class="diagnostics-header">
             <strong>${host.getMessage('sliderDiagnosticsTitle')}</strong>
             <div class="diagnostics-actions">
               <button
-                type="button" class="action-btn"
+                type="button"
+                class="action-btn"
                 @click=${() => host.replaySeed(host.lastDiagnosticsSeed)}
               >
                 ${host.getMessage('sliderDiagnosticsReplay')}
               </button>
               <button
-                type="button" class="action-btn" @click=${() => host.clearEventLog()}
+                type="button"
+                class="action-btn"
+                @click=${() => host.clearEventLog()}
               >
                 ${host.getMessage('sliderDiagnosticsClear')}
               </button>

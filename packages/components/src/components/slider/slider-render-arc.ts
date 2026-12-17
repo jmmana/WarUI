@@ -52,20 +52,25 @@ export function renderArcSection(
   let arcSizePx = 160;
   let arcThumbStyleMap: Record<string, string> = {};
   if (isArc) {
-    let { railPath, strokeW, fillPath } = renderArcSectionPart3(
-      arcSizePx,
-      arcThumbStyleMap,
-      shape,
-      host,
-      pct,
-      reversed,
-      fillMode,
-      size,
-    );
+    let railPath;
+    let strokeW;
+    let fillPath;
+    ({ railPath, strokeW, fillPath, arcSizePx, arcThumbStyleMap } =
+      renderArcSectionPart1(
+        shape,
+        host,
+        pct,
+        reversed,
+        fillMode,
+        arcSizePx,
+        size,
+        arcThumbStyleMap,
+      ));
 
     arcNode = html`
       <div
-        class="arc-wrap" part="arc"
+        class="arc-wrap"
+        part="arc"
         @pointerenter=${() => {
           host.isHovering = true;
         }}
@@ -84,7 +89,10 @@ export function renderArcSection(
       >
         <svg class="arc-svg" viewBox="0 0 100 100" aria-hidden="true">
           <path
-            class="arc-rail" part="arc-rail" d=${railPath} stroke-width=${strokeW}
+            class="arc-rail"
+            part="arc-rail"
+            d=${railPath}
+            stroke-width=${strokeW}
           ></path>
           ${renderArcSectionPart2(fillPath, strokeW)}
         </svg>
@@ -97,19 +105,30 @@ export function renderArcSection(
           }
         </div>
         <div
-          class="thumb" part="thumb" data-testid=${getTestId(host, 'thumb')} role="slider"
-          data-shape=${thumbShape} ?data-has-content=${thumbHasContent}
+          class="thumb"
+          part="thumb"
+          data-testid=${getTestId(host, 'thumb')}
+          role="slider"
+          data-shape=${thumbShape}
+          ?data-has-content=${thumbHasContent}
           tabindex=${host.disabled || host.print ? -1 : 0}
           aria-label=${host.ariaLabelledby ? nothing : accessibleName}
-          aria-labelledby=${thumbLabelledBy} aria-describedby=${describedBy} aria-valuemin=${min}
-          aria-valuemax=${max} aria-valuenow=${host.internalRaw} aria-valuetext=${spoken}
+          aria-labelledby=${thumbLabelledBy}
+          aria-describedby=${describedBy}
+          aria-valuemin=${min}
+          aria-valuemax=${max}
+          aria-valuenow=${host.internalRaw}
+          aria-valuetext=${spoken}
           aria-disabled=${host.disabled ? 'true' : nothing}
           aria-readonly=${host.readOnly ? 'true' : nothing}
           aria-required=${host.required ? 'true' : nothing}
           aria-invalid=${isInvalidState ? 'true' : nothing}
-          aria-busy=${isBusyState ? 'true' : nothing} aria-posinset=${thumbPosinset}
-          aria-setsize=${thumbSetsize} aria-keyshortcuts=${keyShortcuts || nothing}
-          @focus=${() => handleThumbFocus(host)} @blur=${() => handleThumbBlur(host)}
+          aria-busy=${isBusyState ? 'true' : nothing}
+          aria-posinset=${thumbPosinset}
+          aria-setsize=${thumbSetsize}
+          aria-keyshortcuts=${keyShortcuts || nothing}
+          @focus=${() => handleThumbFocus(host)}
+          @blur=${() => handleThumbBlur(host)}
           @keydown=${(e: KeyboardEvent) => handleThumbKeyDown(host, e)}
           @keyup=${(e: KeyboardEvent) => handleThumbKeyUp(host, e)}
         >
@@ -123,39 +142,14 @@ export function renderArcSection(
 
 export type ArcSectionResult = ReturnType<typeof renderArcSection>;
 
-/** Runs part 3 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart3(
-  arcSizePx: number,
-  arcThumbStyleMap: Record<string, string>,
-  shape: 'linear' | 'circle' | 'arc',
-  host: SliderHost,
-  pct: number,
-  reversed: boolean,
-  fillMode: 'none' | 'start' | 'origin',
-  size: 'sm' | 'md' | 'lg',
-) {
-  let railPath;
-  let strokeW;
-  let fillPath;
-  ({ railPath, strokeW, fillPath, arcSizePx, arcThumbStyleMap } =
-    renderArcSectionPart1(
-      shape,
-      host,
-      pct,
-      reversed,
-      fillMode,
-      arcSizePx,
-      size,
-      arcThumbStyleMap,
-    ));
-  return { railPath, strokeW, fillPath };
-}
-
 /** Runs part 2 of renderArcSection, split out to keep each function short. */
-function renderArcSectionPart2(fillPath: string, strokeW: number): any {
+function renderArcSectionPart2(fillPath: any, strokeW: any): any {
   return fillPath
     ? html`<path
-        class="arc-fill" part="arc-fill" d=${fillPath} stroke-width=${strokeW}
+        class="arc-fill"
+        part="arc-fill"
+        d=${fillPath}
+        stroke-width=${strokeW}
       ></path>`
     : nothing;
 }
@@ -166,7 +160,7 @@ function renderArcSectionPart1(
   host: SliderHost,
   pct: number,
   reversed: boolean,
-  fillMode: 'none' | 'start' | 'origin',
+  fillMode: string,
   arcSizePx: number,
   size: 'sm' | 'md' | 'lg',
   arcThumbStyleMap: Record<string, string>,

@@ -73,7 +73,9 @@ export function renderTrackSection(
           ${histogramNode} ${previewNode}
           ${host.tickPosition === 'above' ? ticksNode : nothing}
           <div
-            class="track" part="track" data-testid=${getTestId(host, 'track')}
+            class="track"
+            part="track"
+            data-testid=${getTestId(host, 'track')}
             @pointerenter=${() => {
               host.isHovering = true;
             }}
@@ -92,12 +94,16 @@ export function renderTrackSection(
             }}
           >
             <div
-              class="rail" part="rail" ?data-checkerboard=${showCheckerboard}
+              class="rail"
+              part="rail"
+              ?data-checkerboard=${showCheckerboard}
             >
               ${
                 trackMedia.kind !== 'none' && trackMedia.kind !== 'checkerboard'
                   ? html`<div
-                      class="rail-media" data-kind=${trackMedia.kind} aria-hidden="true"
+                      class="rail-media"
+                      data-kind=${trackMedia.kind}
+                      aria-hidden="true"
                     ></div>`
                   : nothing
               }
@@ -111,7 +117,9 @@ export function renderTrackSection(
             ${
               showPendingMarker
                 ? html`<span
-                    class="pending-marker" part="pending-marker" aria-hidden="true"
+                    class="pending-marker"
+                    part="pending-marker"
+                    aria-hidden="true"
                   ></span>`
                 : nothing
             }
@@ -136,13 +144,15 @@ export type TrackSectionResult = ReturnType<typeof renderTrackSection>;
 
 /** Runs part 6 of renderTrackSection, split out to keep each function short. */
 function renderTrackSectionPart6(
-  fillMode: 'none' | 'start' | 'origin',
+  fillMode: string,
   host: SliderHost,
   gradientAttr: any,
 ): any {
   return fillMode !== 'none'
     ? html`<div
-        class="fill" part="fill" data-testid=${getTestId(host, 'fill')}
+        class="fill"
+        part="fill"
+        data-testid=${getTestId(host, 'fill')}
         data-gradient=${gradientAttr}
       ></div>`
     : nothing;
@@ -172,7 +182,9 @@ function renderTrackSectionPart5(
           const pos = reversed ? 100 - cPct : cPct;
           chapterLefts.push(`${pos}%`);
           return html`<span
-            class="chapter" part="chapter" title=${ch.label}
+            class="chapter"
+            part="chapter"
+            title=${ch.label}
           ></span>`;
         })}
       </div>`
@@ -211,7 +223,8 @@ function renderTrackSectionPart4(
                 : { left: `${mPct}%` };
           markStyles.push(markStyleMap);
           return html`<span
-            class="mark" part="mark"
+            class="mark"
+            part="mark"
             title=${mark.label || formatRawValue(host, mark.rawValue, false)}
           ></span>`;
         })}
@@ -260,7 +273,8 @@ function renderTrackSectionPart3(
                 : { left: `${startPct}%`, width: `${spanPct}%` };
           bufferedStyles.push(bStyleMap);
           return html`<span
-            class="buffered-range" part="buffered-range"
+            class="buffered-range"
+            part="buffered-range"
           ></span>`;
         })}
       </div>`
@@ -308,7 +322,10 @@ function renderTrackSectionPart2(
                 : { left: `${fromPct}%`, width: `${spanPct}%` };
           zoneStyles.push(zStyleMap);
           return html`<span
-            class="zone" part="zone" data-tone=${z.tone} title=${z.label}
+            class="zone"
+            part="zone"
+            data-tone=${z.tone}
+            title=${z.label}
           ></span>`;
         })}
       </div>`
@@ -347,14 +364,18 @@ function renderTrackSectionPart1(
                 : { left: `${mPct}%` };
           markerStyles.push(markerStyleMap);
           return html`<span
-            class="marker" part="marker" data-kind=${marker.kind}
+            class="marker"
+            part="marker"
+            data-kind=${marker.kind}
             title=${marker.label || String(marker.rawValue)}
           >
             <span class="marker-pin"></span>
             ${
               marker.label
                 ? html`<span
-                    class="marker-label" part="marker-label" title=${marker.label}
+                    class="marker-label"
+                    part="marker-label"
+                    title=${marker.label}
                     >${host.renderBidi(
                       marker.label,
                       host.formatVisualText(marker.label, {

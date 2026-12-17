@@ -33,23 +33,6 @@ export function handleWillUpdate(
   host: SliderHost,
   changed: PropertyValues,
 ): void {
-  handleWillUpdatePart5(host, changed);
-
-  if (
-    (changed.has('adapter') || changed.has('model')) &&
-    host.adapter &&
-    host.model !== undefined
-  ) {
-    applyModelWithAdapter(host, host.model, false);
-  }
-
-  handleWillUpdatePart3(changed, host);
-  host.syncHostAttrs();
-  host.syncToLinked();
-}
-
-/** Runs part 5 of handleWillUpdate, split out to keep each function short. */
-function handleWillUpdatePart5(host: SliderHost, changed: PropertyValues) {
   handleWillUpdatePart4(host, changed);
   if (changed.has('motion') && host.effectiveReducedMotion) {
     handleClearJumpAnimation(host);
@@ -88,6 +71,18 @@ function handleWillUpdatePart5(host: SliderHost, changed: PropertyValues) {
       closePortal(host);
     }
   }
+
+  if (
+    (changed.has('adapter') || changed.has('model')) &&
+    host.adapter &&
+    host.model !== undefined
+  ) {
+    applyModelWithAdapter(host, host.model, false);
+  }
+
+  handleWillUpdatePart3(changed, host);
+  host.syncHostAttrs();
+  host.syncToLinked();
 }
 
 /** Runs part 4 of handleWillUpdate, split out to keep each function short. */
@@ -143,7 +138,35 @@ function handleWillUpdatePart3(changed: PropertyValues, host: SliderHost) {
         host.streamDroppedWhileDragging += 1;
       }
     } else {
-      handleWillUpdatePart8(host);
+      const parsed = host.parseExternalInput(host.value);
+      if (parsed !== null) {
+        host.invalidDataHint = '';
+        host.hasExplicitValue = true;
+        host.valueKind = parsed.kind;
+        if (parsed.raw !== host.internalRaw) {
+          syncReconcileFromRaw(host, parsed.raw, true);
+        }
+        host.lastGoodRawValue = host.internalRaw;
+        host.lastGoodExternalValue = host.getValue();
+      } else if (
+        host.value === null ||
+        host.value === undefined ||
+        host.value === ''
+      ) {
+        host.invalidDataHint = '';
+        host.hasExplicitValue = false;
+        host.internalRaw = host.resolveDefaultRaw();
+      } else {
+        const { min, max } = host.bounds;
+        host.invalidDataHint = host.getMessage('sliderInvalidRangeHint', {
+          min: formatRawValue(host, min, false),
+          max: formatRawValue(host, max, false),
+        });
+        updateDiagnosticWarning(
+          host,
+          `Invalid value ignored: ${String(host.value)}`,
+        );
+      }
     }
   }
 
@@ -152,61 +175,8 @@ function handleWillUpdatePart3(changed: PropertyValues, host: SliderHost) {
   handleWillUpdatePart2(changed, host);
 }
 
-/** Runs part 8 of handleWillUpdate, split out to keep each function short. */
-function handleWillUpdatePart8(host: SliderHost) {
-  const parsed = host.parseExternalInput(host.value);
-  if (parsed !== null) {
-    host.invalidDataHint = '';
-    host.hasExplicitValue = true;
-    host.valueKind = parsed.kind;
-    if (parsed.raw !== host.internalRaw) {
-      syncReconcileFromRaw(host, parsed.raw, true);
-    }
-    host.lastGoodRawValue = host.internalRaw;
-    host.lastGoodExternalValue = host.getValue();
-  } else if (
-    host.value === null ||
-    host.value === undefined ||
-    host.value === ''
-  ) {
-    host.invalidDataHint = '';
-    host.hasExplicitValue = false;
-    host.internalRaw = host.resolveDefaultRaw();
-  } else {
-    const { min, max } = host.bounds;
-    host.invalidDataHint = host.getMessage('sliderInvalidRangeHint', {
-      min: formatRawValue(host, min, false),
-      max: formatRawValue(host, max, false),
-    });
-    updateDiagnosticWarning(
-      host,
-      `Invalid value ignored: ${String(host.value)}`,
-    );
-  }
-}
-
 /** Runs part 2 of handleWillUpdate, split out to keep each function short. */
 function handleWillUpdatePart2(changed: PropertyValues, host: SliderHost) {
-  handleWillUpdatePart7(changed, host);
-
-  if (
-    changed.has('collator') &&
-    host.normalizedStops.length > 0 &&
-    host.hasExplicitValue
-  ) {
-    const currentVal = host.value;
-    const reParsed = host.parseExternalInput(currentVal);
-    if (reParsed !== null) {
-      host.internalRaw = reParsed.raw;
-    }
-  }
-
-  syncCatalog(host);
-  host.syncFormValue();
-}
-
-/** Runs part 7 of handleWillUpdate, split out to keep each function short. */
-function handleWillUpdatePart7(changed: PropertyValues, host: SliderHost) {
   if (changed.has('link') || changed.has('tagPrefix')) {
     syncRegisterLinkGroup(host);
   }
@@ -240,23 +210,25 @@ function handleWillUpdatePart7(changed: PropertyValues, host: SliderHost) {
       );
     }
   }
+
+  if (
+    changed.has('collator') &&
+    host.normalizedStops.length > 0 &&
+    host.hasExplicitValue
+  ) {
+    const currentVal = host.value;
+    const reParsed = host.parseExternalInput(currentVal);
+    if (reParsed !== null) {
+      host.internalRaw = reParsed.raw;
+    }
+  }
+
+  syncCatalog(host);
+  host.syncFormValue();
 }
 
 /** Runs part 1 of handleWillUpdate, split out to keep each function short. */
 function handleWillUpdatePart1(changed: PropertyValues, host: SliderHost) {
-  handleWillUpdatePart6(changed, host);
-
-  if (changed.has('zones')) {
-    host.lastActiveZone = host.activeZone;
-  }
-
-  if (changed.has('syncWith')) {
-    syncAttachLinkedElement(host);
-  }
-}
-
-/** Runs part 6 of handleWillUpdate, split out to keep each function short. */
-function handleWillUpdatePart6(changed: PropertyValues, host: SliderHost) {
   if (
     changed.has('min') ||
     changed.has('max') ||
@@ -297,5 +269,13 @@ function handleWillUpdatePart6(changed: PropertyValues, host: SliderHost) {
 
   if (changed.has('preview') || changed.has('value')) {
     syncPreviewEffectTarget(host);
+  }
+
+  if (changed.has('zones')) {
+    host.lastActiveZone = host.activeZone;
+  }
+
+  if (changed.has('syncWith')) {
+    syncAttachLinkedElement(host);
   }
 }

@@ -26,7 +26,8 @@ export function renderCompareStage(
   } = overlays;
   return html`<div class="track-column">
     <div
-      class="compare-stage" part="compare"
+      class="compare-stage"
+      part="compare"
       @pointerenter=${() => {
         host.isHovering = true;
       }}
@@ -48,7 +49,8 @@ export function renderCompareStage(
           ${
             compareCfg.beforeSrc
               ? html`<img
-                  src=${compareCfg.beforeSrc} alt=${compareBeforeAlt}
+                  src=${compareCfg.beforeSrc}
+                  alt=${compareBeforeAlt}
                 />`
               : nothing
           }

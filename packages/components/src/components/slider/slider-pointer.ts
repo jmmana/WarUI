@@ -192,18 +192,6 @@ export function handleTrackPointerDown(
     return;
   }
 
-  handleTrackPointerDownPart1(onThumb, thumb, host, event, track, cause);
-}
-
-/** Runs part 1 of handleTrackPointerDown, split out to keep each function short. */
-function handleTrackPointerDownPart1(
-  onThumb: boolean,
-  thumb: HTMLElement | null | undefined,
-  host: SliderHost,
-  event: PointerEvent,
-  track: HTMLElement,
-  cause: WarSliderInteractionCause,
-) {
   let offsetPx = 0;
   if (onThumb && thumb) {
     host.perfLayoutReadCount += 1;
@@ -249,41 +237,6 @@ export function handleBeginPointerDrag(
   });
   if (!startAllowed) return;
 
-  const raw = handleBeginPointerDragPart1(
-    host,
-    pointerId,
-    track,
-    clientX,
-    clientY,
-    offsetPx,
-    cause,
-    jumpToPointer,
-  );
-  if (raw !== null) {
-    const candidate = applyPointerMagnet(host, raw);
-    const moved = host.applyRawChange(candidate, {
-      programmatic: false,
-      source: 'user',
-      cause,
-      emitInput: true,
-      emitChange: false,
-      feedback: true,
-    });
-    if (moved) host.isDragChanged = true;
-  }
-}
-
-/** Runs part 1 of handleBeginPointerDrag, split out to keep each function short. */
-function handleBeginPointerDragPart1(
-  host: SliderHost,
-  pointerId: number,
-  track: HTMLElement,
-  clientX: number,
-  clientY: number,
-  offsetPx: number,
-  cause: WarSliderInteractionCause,
-  jumpToPointer: boolean,
-) {
   host.activePointerId = pointerId;
   host.isDragging = true;
   host.isPressed = true;
@@ -316,5 +269,16 @@ function handleBeginPointerDragPart1(
   }
 
   const raw = computeRawFromPointer(host, clientX, clientY, offsetPx);
-  return raw;
+  if (raw !== null) {
+    const candidate = applyPointerMagnet(host, raw);
+    const moved = host.applyRawChange(candidate, {
+      programmatic: false,
+      source: 'user',
+      cause,
+      emitInput: true,
+      emitChange: false,
+      feedback: true,
+    });
+    if (moved) host.isDragChanged = true;
+  }
 }

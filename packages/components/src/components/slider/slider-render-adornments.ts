@@ -49,35 +49,41 @@ export function renderAdornments(
             const active = reversed ? 100 - barPct <= pct : barPct <= pct;
             const barH = Math.max(2, Math.round(h * 34));
             return html`<rect
-              class="histogram-bar" part="histogram-bar" x=${idx * 10 + 1} y=${36 - barH} width="8"
-              height=${barH} rx="1" ?data-active=${active}
+              class="histogram-bar"
+              part="histogram-bar"
+              x=${idx * 10 + 1}
+              y=${36 - barH}
+              width="8"
+              height=${barH}
+              rx="1"
+              ?data-active=${active}
             ></rect>`;
           })}
         </svg>
       </div>`
     : nothing;
 
-  const { tickLefts, previewNode } = renderAdornmentsPart2(
-    hasPreview,
-    previewItems,
-    reversed,
-    pct,
-    previewText,
-  );
-  const { ticksNode, zoneLabelLefts, zoneLabelsNode } = renderAdornmentsPart3(
-    ticks,
-    orientation,
-    host,
-    reversed,
-    tickLefts,
-    zones,
-    min,
-    max,
-    scale,
-    currentZone,
-  );
+  const { tickLefts, previewNode }: { tickLefts: string[]; previewNode: any } =
+    renderAdornmentsPart2(hasPreview, previewItems, reversed, pct, previewText);
+  const {
+    ticksNode,
+    zoneLabelLefts,
+    zoneLabelsNode,
+  }: { ticksNode: any; zoneLabelLefts: string[]; zoneLabelsNode: any } =
+    renderAdornmentsPart3(
+      ticks,
+      orientation,
+      host,
+      reversed,
+      tickLefts,
+      zones,
+      min,
+      max,
+      scale,
+      currentZone,
+    );
 
-  const endLabelsNode = renderAdornmentsPart5(
+  const endLabelsNode = renderAdornmentsPart4(
     showEndLabels,
     orientation,
     sizeTier,
@@ -97,25 +103,6 @@ export function renderAdornments(
 }
 
 export type AdornmentsResult = ReturnType<typeof renderAdornments>;
-
-/** Runs part 5 of renderAdornments, split out to keep each function short. */
-function renderAdornmentsPart5(
-  showEndLabels: boolean,
-  orientation: 'horizontal' | 'vertical',
-  sizeTier: 'full' | 'compact' | 'minimal',
-  startEndText: string,
-  host: SliderHost,
-  endEndText: string,
-) {
-  return renderAdornmentsPart4(
-    showEndLabels,
-    orientation,
-    sizeTier,
-    startEndText,
-    host,
-    endEndText,
-  );
-}
 
 /** Runs part 4 of renderAdornments, split out to keep each function short. */
 function renderAdornmentsPart4(
@@ -164,14 +151,18 @@ function renderAdornmentsPart3(
   const ticksNode =
     ticks.length > 0 && orientation === 'horizontal'
       ? html`<div
-          class="ticks" part="ticks"
-          data-position=${host.tickPosition === 'above' ? 'above' : 'below'} aria-hidden="true"
+          class="ticks"
+          part="ticks"
+          data-position=${host.tickPosition === 'above' ? 'above' : 'below'}
+          aria-hidden="true"
         >
           ${ticks.map((tick) => {
             const pos = reversed ? 100 - tick.percent : tick.percent;
             tickLefts.push(`${pos}%`);
             return html`<span
-              class="tick" part="tick" ?data-minor=${!tick.major}
+              class="tick"
+              part="tick"
+              ?data-minor=${!tick.major}
             >
               <span class="tick-line"></span>
               ${
@@ -225,13 +216,17 @@ function renderAdornmentsPart2(
                   (posPct < segEnd ||
                     (idx === previewItems.length - 1 && posPct <= 100));
                 return html`<span
-                  class="preview-item" part="preview-item" ?data-active=${active}
+                  class="preview-item"
+                  part="preview-item"
+                  ?data-active=${active}
                   title=${item.label || ''}
                 >
                   ${
                     item.image
                       ? html`<img
-                          class="preview-img" src=${item.image} alt=""
+                          class="preview-img"
+                          src=${item.image}
+                          alt=""
                         />`
                       : html`<span class="preview-text"
                           >${item.label ?? ''}</span
@@ -287,7 +282,10 @@ function renderAdornmentsPart1(
           const active = currentZone === z;
           zoneLabelLefts.push(`${pos}%`);
           return html`<span
-            class="zone-label" part="zone-label" title=${z.label} ?data-active=${active}
+            class="zone-label"
+            part="zone-label"
+            title=${z.label}
+            ?data-active=${active}
             >${host.renderBidi(
               z.label,
               host.formatVisualText(z.label, { abbreviate: true }),
