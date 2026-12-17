@@ -13,28 +13,8 @@ import type { WarTextAreaResizeDetail } from './text-area-event-types.js';
 import { isStrictCspActive, syncDynamicStyles } from './text-area-theming.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Resolve effective box config for the text area. */
-export function resolveEffectiveBoxConfig(host: WarTextAreaHost): {
-  autoGrow: boolean;
-  rows: number;
-  maxRows: number | undefined;
-  isChat: boolean;
-  isCode: boolean;
-  isTicket: boolean;
-  isEmail: boolean;
-  isBio: boolean;
-  isInline: boolean;
-  isCommentPreview: boolean;
-  lineNumbers: boolean;
-  wrap: 'soft' | 'hard' | 'off';
-  copyButton: boolean;
-  tabBehavior: 'focus' | 'indent';
-  showCount: boolean;
-  attachable: boolean;
-  fontFamily: string;
-  maxLength: number | undefined;
-  sendMode: ReturnType<typeof resolveSendOnEnter>;
-} {
+/** Tells which built-in pattern the text area uses. */
+function resolvePatternFlags(host: WarTextAreaHost) {
   const isChat = host.pattern === 'chat';
   const isCode = host.pattern === 'code';
   const isTicket = host.pattern === 'ticket';
@@ -44,6 +24,15 @@ export function resolveEffectiveBoxConfig(host: WarTextAreaHost): {
   const isCommentPreview =
     (host.pattern === 'comment' && host.preview !== false) ||
     Boolean(host.preview);
+  return { isChat, isCode, isTicket, isEmail, isBio, isInline, isCommentPreview };
+}
+
+/** Resolves the sizing, wrap and limit defaults that each pattern applies unless the author set them. */
+function resolveBoxDefaults(
+  host: WarTextAreaHost,
+  flags: ReturnType<typeof resolvePatternFlags>,
+) {
+  const { isChat, isCode, isTicket, isEmail, isBio } = flags;
   const autoGrow = host.autoGrow || (isChat && !host.isAutoGrowExplicitlySet);
   const rows = isChat && !host.isRowsExplicitlySet ? 1 : host.rows;
   const maxRows =
@@ -53,6 +42,21 @@ export function resolveEffectiveBoxConfig(host: WarTextAreaHost): {
   const sendMode = resolveSendOnEnter(host.sendOnEnter, isChat);
   const effectiveSendMode =
     isEmail && host.sendOnEnter === undefined ? 'mod-enter' : sendMode;
+  return {
+    autoGrow,
+    rows,
+    maxRows,
+    sendMode: effectiveSendMode,
+    ...resolveFieldDefaults(host, flags),
+  };
+}
+
+/** Resolves the editor, counter, attachment and font defaults that each pattern applies. */
+function resolveFieldDefaults(
+  host: WarTextAreaHost,
+  flags: ReturnType<typeof resolvePatternFlags>,
+) {
+  const { isCode, isTicket, isBio } = flags;
   const lineNumbers =
     host.lineNumbers || (isCode && !host.isLineNumbersExplicitlySet);
   const wrap =
@@ -77,27 +81,75 @@ export function resolveEffectiveBoxConfig(host: WarTextAreaHost): {
     host.softLimit === undefined
       ? 160
       : host.maxLength;
-  return {
-    autoGrow,
-    rows,
-    maxRows,
-    isChat,
-    isCode,
-    isTicket,
-    isEmail,
-    isBio,
-    isInline,
-    isCommentPreview,
-    lineNumbers,
-    wrap,
-    copyButton,
-    tabBehavior,
-    showCount,
-    attachable,
-    fontFamily,
-    maxLength,
-    sendMode: effectiveSendMode,
-  };
+  return { lineNumbers, wrap, copyButton, tabBehavior, showCount, attachable, fontFamily, maxLength };
+}
+
+/** Resolve effective box config for the text area. */
+export function resolveEffectiveBoxConfig(host: WarTextAreaHost): {
+  autoGrow: boolean;
+  rows: number;
+  maxRows: number | undefined;
+  isChat: boolean;
+  isCode: boolean;
+  isTicket: boolean;
+  isEmail: boolean;
+  isBio: boolean;
+  isInline: boolean;
+  isCommentPreview: boolean;
+  lineNumbers: boolean;
+  wrap: 'soft' | 'hard' | 'off';
+  copyButton: boolean;
+  tabBehavior: 'focus' | 'indent';
+  showCount: boolean;
+  attachable: boolean;
+  fontFamily: string;
+  maxLength: number | undefined;
+  sendMode: ReturnType<typeof resolveSendOnEnter>;
+} {
+  const flags = resolvePatternFlags(host);
+  return { ...flags, ...resolveBoxDefaults(host, flags) };
+}
+
+/** Creates the hidden mirror element used to measure wrapped line heights. */
+function ensureGutterMirror(host: WarTextAreaHost): HTMLElement {
+  if (!host.gutterMirror) {
+    const mirror = host.ownerDocument.createElement('div');
+    mirror.setAttribute('aria-hidden', 'true');
+    mirror.style.position = 'fixed';
+    mirror.style.insetBlockStart = '-9999px';
+    mirror.style.insetInlineStart = '-9999px';
+    mirror.style.visibility = 'hidden';
+    mirror.style.pointerEvents = 'none';
+    mirror.style.whiteSpace = 'pre-wrap';
+    mirror.style.overflowWrap = 'anywhere';
+    mirror.style.wordBreak = 'break-word';
+    mirror.style.boxSizing = 'content-box'; host.shadowRoot?.append(mirror); host.gutterMirror = mirror;
+  }
+  return host.gutterMirror!;
+}
+
+/** Fills the mirror with one probe per visible line and returns the probes. */
+function fillGutterProbes(
+  host: WarTextAreaHost,
+  mirror: HTMLElement,
+  rowCount: number,
+): HTMLElement[] {
+  const summary = host.getLargeDataSummary();
+  const rawLines = summary.summarized
+    ? summary.previewText.split(/\r\n|\r|\n/)
+    : host.value
+      ? host.value.split(/\r\n|\r|\n/)
+      : [''];
+  const lines = rawLines.slice(0, rowCount);
+  mirror.textContent = '';
+  const probes: HTMLElement[] = [];
+  for (const line of lines) {
+    const div = host.ownerDocument.createElement('div');
+    div.textContent = line || '\u200b';
+    mirror.append(div);
+    probes.push(div);
+  }
+  return probes;
 }
 
 /** Sync gutter heights for the text area. */
@@ -127,41 +179,13 @@ export function syncGutterHeights(host: WarTextAreaHost): void {
     return;
   }
 
-  if (!host.gutterMirror) {
-    const mirror = host.ownerDocument.createElement('div');
-    mirror.setAttribute('aria-hidden', 'true');
-    mirror.style.position = 'fixed';
-    mirror.style.insetBlockStart = '-9999px';
-    mirror.style.insetInlineStart = '-9999px';
-    mirror.style.visibility = 'hidden';
-    mirror.style.pointerEvents = 'none';
-    mirror.style.whiteSpace = 'pre-wrap';
-    mirror.style.overflowWrap = 'anywhere';
-    mirror.style.wordBreak = 'break-word';
-    mirror.style.boxSizing = 'content-box'; host.shadowRoot?.append(mirror); host.gutterMirror = mirror;
-  }
-
-  const mirror = host.gutterMirror;
+  const mirror = ensureGutterMirror(host);
   mirror.style.inlineSize = `${innerWidth}px`;
   mirror.style.fontFamily = computed?.fontFamily || resolveFontFamily(host.fontFamily);
   mirror.style.fontSize = computed?.fontSize || resolveFontSize(host.fontSize || host.size);
   mirror.style.lineHeight = computed?.lineHeight || resolveLineHeight(host.lineHeight);
 
-  const summary = host.getLargeDataSummary();
-  const rawLines = summary.summarized
-    ? summary.previewText.split(/\r\n|\r|\n/)
-    : host.value
-      ? host.value.split(/\r\n|\r|\n/)
-      : [''];
-  const lines = rawLines.slice(0, rows.length);
-  mirror.textContent = '';
-  const probes: HTMLElement[] = [];
-  for (const line of lines) {
-    const div = host.ownerDocument.createElement('div');
-    div.textContent = line || '\u200b';
-    mirror.append(div);
-    probes.push(div);
-  }
+  const probes = fillGutterProbes(host, mirror, rows.length);
 
   const measuredHeights: number[] = [];
   for (let i = 0; i < rows.length; i += 1) {
@@ -173,17 +197,11 @@ export function syncGutterHeights(host: WarTextAreaHost): void {
   }
 }
 
-/** Sync auto grow for the text area. */
-export function syncAutoGrow(host: WarTextAreaHost): void {
-  const textarea = host.textareaElement;
-  const box = resolveEffectiveBoxConfig(host);
-  if (!textarea || !box.autoGrow) return;
-
-  const visibleRows = resolveVisibleRows(box.rows, host.minRows);
-  const maxRows = resolveMaxRows(visibleRows, box.maxRows);
-
-  const view = host.ownerDocument.defaultView;
-  const computed = view ? view.getComputedStyle(textarea) : undefined;
+/** Reads the line height and vertical padding in pixels from computed styles, with fallbacks. */
+function measureTextMetrics(computed: CSSStyleDeclaration | undefined): {
+  lineHeightPx: number;
+  verticalPadding: number;
+} {
   const rawLineHeight = computed?.lineHeight ?? '';
   const rawFontSize = computed?.fontSize ?? '';
   const fontSizePx =
@@ -201,6 +219,21 @@ export function syncAutoGrow(host: WarTextAreaHost): void {
     ? Number.parseFloat(computed.paddingBottom) || 0
     : 8;
   const verticalPadding = padTop + padBottom;
+  return { lineHeightPx, verticalPadding };
+}
+
+/** Sync auto grow for the text area. */
+export function syncAutoGrow(host: WarTextAreaHost): void {
+  const textarea = host.textareaElement;
+  const box = resolveEffectiveBoxConfig(host);
+  if (!textarea || !box.autoGrow) return;
+
+  const visibleRows = resolveVisibleRows(box.rows, host.minRows);
+  const maxRows = resolveMaxRows(visibleRows, box.maxRows);
+
+  const view = host.ownerDocument.defaultView;
+  const computed = view ? view.getComputedStyle(textarea) : undefined;
+  const { lineHeightPx, verticalPadding } = measureTextMetrics(computed);
 
   const minHeightPx = Math.ceil(visibleRows * lineHeightPx + verticalPadding);
   const maxHeightPx =
