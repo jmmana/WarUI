@@ -1,87 +1,23 @@
-import { html,nothing,render,type PropertyValues } from 'lit';
+import { type PropertyValues } from 'lit';
 import { palettes } from '@warlockcode/warui-themes';
 import {
-detectDirection,
-resolveDirection,
-resolveLocale,
-} from '@warlockcode/warui-core/i18n/locale';
-import {
-validateMessage,
 type Message,
 type MessageValues
 } from '@warlockcode/warui-core';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
-import { devWarn,isDevMode,WarUITestMode } from '../../base/dev-warn.js';
-import { closestAttribute,watchLocale } from '../../base/locale-watch.js';
+import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { defineFeatures,loadFeature } from '../../base/features.js';
+import { defineFeatures } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import {
-buildHighlightSegments,
-checkLineLimits,
-clampDimension,
-clampSelectionIndex,
-countLines,
-countText,
-countWords,
 DEFAULT_DEBOUNCE_MS,
 DEFAULT_ROWS,
-DEFAULT_WARN_THRESHOLD,
-enforceLineLimitsOnText,
-estimateReadingTime,
-evaluateValidatorList,
-findBlocklistMatches,
-KEYBOARD_RESIZE_STEP_PX,
-normalizeBlocklist,
-normalizeCols,
-normalizeCountMode,
-normalizeLineLimitMode,
-normalizeNonNegativeLimit,
-normalizePositiveLimit,
-normalizeResize,
-normalizeValidateOn,
-normalizeWarnThreshold,
-normalizeWrap,
-parseCssPixels,
-resolveFontFamily,
-resolveFontSize,
-resolveLabelPlacement,
-resolveLineHeight,
-resolveMaxRows,
-resolveVisibleRows,
-safeString,
-sanitizeBlocklistMatches,
-sliceTextByUnits,
-testPatternAttribute,
-type WarTextAreaEventSource,
-type WarTextAreaHighlightKind,
-type WarTextAreaHighlightRange,
+DEFAULT_WARN_THRESHOLD,safeString,type WarTextAreaHighlightRange
 } from './text-area-helpers.js';
 import {
-applySmartTypography,
-applyWrapShortcut,
-cleanPastedText,
-continueListOnEnter,
 DEFAULT_DROP_MAX_BYTES,
-DEFAULT_HISTORY_LIMIT,
-detectMentionTrigger,
-EMOJI_SKIN_TONES,
-expandSnippetBody,
-filterMentionItems,
-findTextMatches,
-formatByteSize,
-indentSelectedLines,
-isAcceptedDropFile,
-matchSnippetShortcut,
-MAX_EMOJI_RECENTS,
-normalizeHistoryLimit,
-normalizeHistoryProgrammatic,
-normalizeMentionTriggers,
-normalizeTabBehavior,
-reconcileMentionTokens,
-replaceAllTextMatches,
-type ActiveMentionMatch,
+DEFAULT_HISTORY_LIMIT,type ActiveMentionMatch,
 type TypographyReplacement,
 type WarTextAreaDictationState,
 type WarTextAreaFindMatch,
@@ -93,43 +29,15 @@ type WarTextAreaMentionToken,
 type WarTextAreaShortcutDoc,
 type WarTextAreaSnippet,
 type WarTextAreaSnippetPlaceholder,
-type WarTextAreaSpeakingState,
+type WarTextAreaSpeakingState
 } from './text-area-editing-helpers.js';
 import {
-buildSyntaxHighlightSegments,
-collectSyntaxHighlightSpans,
-computeGutterLines,
-matchesSendKey,
-normalizeDensity,
-normalizeScrollbar,
-normalizeSize,
-normalizeToolbarPosition,
-normalizeVariant,
-resolveSendOnEnter,
-resolveToolbarItems,
-type WarTextAreaAttachment,
-type WarTextAreaGutterLine,
-type WarTextAreaHighlightInput,
-type WarTextAreaSyntaxSegment,
-type WarTextAreaToolbarItem,
+collectSyntaxHighlightSpans,resolveSendOnEnter,type WarTextAreaHighlightInput
 } from './text-area-presentation-helpers.js';
 import {
-buildAnnotationSegments,
-buildRemoteCursorSegments,
-computeTextDiff,
-decodeTextBytes,
 DEFAULT_LARGE_IMPORT_WARN_BYTES,
 DEFAULT_MAX_RECENT_VALUES,
-DEFAULT_MAX_VERSIONS,
-formatSavedTimestamp,
-normalizeAutosaveInterval,
-normalizeLineEndings,
-parseDraftRecord,
-parseRecentValuesStorage,
-pushRecentValue,
-reconcileAnnotations,
-resolveMentionsFromText,
-type WarTextAreaAnnotation,
+DEFAULT_MAX_VERSIONS,type WarTextAreaAnnotation,
 type WarTextAreaAnnotationReply,
 type WarTextAreaDiffResult,
 type WarTextAreaDraftRecord,
@@ -138,43 +46,14 @@ type WarTextAreaLineEnding,
 type WarTextAreaRemoteChange,
 type WarTextAreaResolvedMention,
 type WarTextAreaSaveState,
-type WarTextAreaVersion,
+type WarTextAreaVersion
 } from './text-area-collaboration-helpers.js';
 import {
-analyzeSmsText,
-deriveNoteParts,
-evaluateTicketPrompts,
-extractEmailBodyWithoutSignature,
-formatEmailSignatureBlock,
-formatQuotedEmailReply,
-isBuiltinPattern,
-normalizeLanguageItems,
-normalizeSubmitAs,
-parseBioSegments,
-renderSafeMarkdownPreview,
-sanitizePreviewContent,
-type WarTextAreaDebugState,
-type WarTextAreaLanguageItem,
-type WarTextAreaNoteParts,
-type WarTextAreaPreviewMode,
-type WarTextAreaPromptItem,
-type WarTextAreaPromptStatus,
-type WarTextAreaReviewValue
+type WarTextAreaDebugState,type WarTextAreaNoteParts,
+type WarTextAreaPreviewMode,type WarTextAreaReviewValue
 } from './text-area-patterns-helpers.js';
 import {
-ANNOUNCE_GROUP_MS,
-buildKeymap,
-buildLineItems,
-buildTextAreaDescription,
-computeActiveLineIndex,
-computeLineStartOffset,
-createChangeSnapshot,
-normalizeAnnounceLevel,
-normalizeMotionMode,
-normalizeTextAlternativeMode,
-resolveComputedAccessibleName,
-resolveElementTextByIds,
-windowLineItems,type WarTextAreaChangeSnapshot,
+type WarTextAreaChangeSnapshot,
 type WarTextAreaKeyboardAlternative,
 type WarTextAreaKeyBinding,
 type WarTextAreaLineItem
@@ -182,16 +61,7 @@ type WarTextAreaLineItem
 import {
 createTextAreaTheme,
 createTextAreaThemeProvider,
-exportTextAreaTokens,
-getTextAreaFontScaleTokens,
-getTextAreaPaletteColors,
-getTextAreaPaletteTokens,
-normalizeColorScale,
-normalizeTheme,
-normalizeTokenMap,
-resolveScopedDensity,
-resolveScopedTheme,
-textAreaParts,
+exportTextAreaTokens,textAreaParts,
 textAreaStates,
 textAreaTokens,
 type WarTextAreaBrandInput,
@@ -200,53 +70,11 @@ type WarTextAreaResolvedTheme,
 type WarTextAreaStateName
 } from './text-area-theming-helpers.js';
 import {
-abbreviateTextAreaLabel,
-formatTextAreaDate,
-formatTextAreaMessage,
-formatTextAreaNumber,
-formatTextAreaQuantity,
-getLocaleWeekStart,
-hasTallScript,
-normalizeBidi,
-normalizeUnitSystem,
-normalizeWritingMode,
-parseLocalizedNumber,
-sortTextAreaLabels,
-toPseudoLocaleText,
-truncateBidiMiddle,
-validBcp47Locale,
-type WarTextAreaBidi,
-type WarTextAreaLocaleChangeDetail,
+getLocaleWeekStart,sortTextAreaLabels,type WarTextAreaLocaleChangeDetail
 } from './text-area-i18n-helpers.js';
-import { resolvePortalContainer } from './text-area-framework-helpers.js';
 import {
-DEFAULT_LARGE_DATA_THRESHOLD,
-DEFAULT_RENDER_BUDGET_MS,
-MAX_EVENT_LOG_ENTRIES,
-WAR_TEXT_AREA_ENGINE_NOTES,
-WAR_TEXT_AREA_REFERENCE_STATES,
-applyIncrementalPatch,
-computeIncrementalDiff,
-createPerfTracker,
-formatBoundaryError,
-getSharedNumberFormatter,
-getSharedObserverStats,
-getSharedPluralRules,
-loadTextAreaFeatureModule,
-normalizeRenderBudget,
-normalizeResizeMode,
-normalizeSamplingMode,
-observeSharedIntersection,
-observeSharedResize,
-parseMinSizeConstraint,
-recordRenderSample,
-resolveContainerTier,
-sanitizeNumericConstraint,
-sanitizeTextAreaValueInput,
-snapshotPerfMetrics,
-summarizeLargeText,
-windowLineSlice,
-type WarTextAreaContainerSize,
+DEFAULT_RENDER_BUDGET_MS,WAR_TEXT_AREA_ENGINE_NOTES,
+WAR_TEXT_AREA_REFERENCE_STATES,createPerfTracker,snapshotPerfMetrics,type WarTextAreaContainerSize,
 type WarTextAreaContainerTier,
 type WarTextAreaDiagnosticSeed,
 type WarTextAreaDiagnosticsReport,
@@ -257,77 +85,11 @@ type WarTextAreaLargeDataSummary,
 type WarTextAreaLazyFeature,
 type WarTextAreaLazyFeatureStatus,
 type WarTextAreaPerfMetrics,
-type WarTextAreaReferenceStateSpec,
+type WarTextAreaReferenceStateSpec
 } from './text-area-reliability-helpers.js';
 import { en as textAreaEnglish } from '@warlockcode/warui-core/i18n/messages/text-area';
 import { registerMessages } from '../../base/messages.js';
-import type * as Api from './features/api.js';
-import type * as Emoji from './features/emoji.js';
-import type * as RecentValues from './features/recent-values.js';
-import type * as Annotations from './features/annotations.js';
-import type * as Versions from './features/versions.js';
-import type * as Find from './features/find.js';
-import type * as Diagnostics from './features/diagnostics.js';
 
-import type {
-  WarTextAreaInputDetail,
-  WarTextAreaChangeDetail,
-  WarTextAreaFocusDetail,
-  WarTextAreaSelectDetail,
-  WarTextAreaResetDetail,
-  WarTextAreaResizeDetail,
-  WarTextAreaValidateDetail,
-  WarTextAreaHistoryDetail,
-  WarTextAreaMentionQueryDetail,
-  WarTextAreaMentionSelectDetail,
-  WarTextAreaEmojiSelectDetail,
-  WarTextAreaSnippetInsertDetail,
-  WarTextAreaFindDetail,
-  WarTextAreaReplaceDetail,
-  WarTextAreaPasteDetail,
-  WarTextAreaDropDetail,
-  WarTextAreaDictationDetail,
-  WarTextAreaSpeakDetail,
-  WarTextAreaClearDetail,
-  WarTextAreaCopyDetail,
-  WarTextAreaFullscreenDetail,
-  WarTextAreaToolbarActionDetail,
-  WarTextAreaSendDetail,
-  WarTextAreaAttachmentsChangeDetail,
-  WarTextAreaDraftSaveDetail,
-  WarTextAreaDraftRestoreDetail,
-  WarTextAreaDraftClearDetail,
-  WarTextAreaSaveRetryDetail,
-  WarTextAreaAttachmentErrorDetail,
-  WarTextAreaImagePasteDetail,
-} from './text-area-event-types.js';
-import type {
-  WarTextAreaAnnotationsChangeDetail,
-  WarTextAreaAnnotationSelectDetail,
-  WarTextAreaAnnotationReplyDetail,
-  WarTextAreaMentionsChangeDetail,
-  WarTextAreaTransformDetail,
-  WarTextAreaImportDetail,
-  WarTextAreaRecentClearDetail,
-  WarTextAreaPreviewChangeDetail,
-  WarTextAreaSmsChangeDetail,
-  WarTextAreaSendBlockedDetail,
-  WarTextAreaReviewChangeDetail,
-  WarTextAreaNoteChangeDetail,
-  WarTextAreaLanguageChangeDetail,
-  WarTextAreaTranslationsChangeDetail,
-  WarTextAreaInlineSaveDetail,
-  WarTextAreaInlineCancelDetail,
-  WarTextAreaKeydownDetail,
-  WarTextAreaAnnounceDetail,
-  WarTextAreaPerfDetail,
-  WarTextAreaIncrementalUpdateDetail,
-  WarTextAreaFeatureLoadDetail,
-  WarTextAreaErrorDetail,
-  WarTextAreaRetryDetail,
-  WarTextAreaContainerResizeDetail,
-  WarTextAreaInvalidDetail,
-} from './text-area-feature-event-types.js';
 import type { WarTextAreaStrings } from './text-area-strings-type.js';
 import type { ValidationSnapshot } from './text-area-validation-snapshot.js';
 import { catalog } from './text-area-catalog.js';
@@ -341,6 +103,56 @@ import { textAreaThemeProperties } from './text-area-properties-theme.js';
 import { textAreaRuntimeProperties } from './text-area-properties-runtime.js';
 import { textAreaStateProperties } from './text-area-properties-state.js';
 import { TEXT_AREA_STYLES } from './text-area-styles.js';
+import { getTextAreaHost,type WithoutHost } from './text-area-host.js';
+import { textAreaInstances } from './text-area-instances.js';
+import type { TemplateResult } from 'lit';
+import { handleApiFeature,loadFeatureForTextArea,getLazyStatus,applyLazyPartsObserver } from './text-area-lazy-features.js';
+import { getResolvedTagPrefix,applyExternalUpdate,handleFlushExternalUpdate,emit,getNow } from './text-area-host-utilities.js';
+import { getResolvedDirection,getFormattedDate,formatNumber,formatQuantity,formatDateValue,formatMessageTemplate,handlePluralCategory,handleAbbreviateLabel } from './text-area-i18n-formatting.js';
+import { getContainerSize,applyResizeObservation,applyBatchedLayoutSync,syncScrollCues } from './text-area-layout-observation.js';
+import { getLargeDataSummary,getResourceStats,handleDiagnostics,getTestIdAttr,getState } from './text-area-diagnostics.js';
+import { applyIncrementalUpdate } from './text-area-incremental-updates.js';
+import { handlePause,handleResume,handleDestroy,handleCleanupResources } from './text-area-lifecycle-control.js';
+import { handleClearError,handleRetry,applyReferenceState,handleReplaySeed,handleCaptureBoundaryError } from './text-area-reliability.js';
+import { handleExportTokens,getResolvedTheme,getResolvedDensity,getBrandTheme,getPaletteColors,getPaletteTokens,getTokens,syncScopedInheritance,syncDynamicStyles,applyThemeMutationObserver } from './text-area-theming.js';
+import { getForm,handleFormStateRestoreCallback,handleCheckValidity,handleReportValidity,syncFormFallbackBinding,handleExternalFormData,handleExternalFormReset,handleBuildFormSubmissionValue,syncFormValue,computeActiveStates,syncHostFlags,syncFormValidity } from './text-area-form-integration.js';
+import { getAccessibleName,getAccessibleDescription,getKeymap,getKeyHelp,isMotionReduced,getShadowActiveElement,handleSlotChange } from './text-area-accessibility.js';
+import { getItemState,getLineItems,handleSelectLine,handleAnnounce,getChangeSnapshot } from './text-area-announcements.js';
+import { handleShowTooltip,handleHideTooltip,handleTooltipPointerEnter,handleTooltipPointerLeave,handleGlobalTooltipOpen } from './text-area-tooltip.js';
+import { resolveEffectiveBoxConfig,syncGutterHeights,syncAutoGrow } from './text-area-layout-sizing.js';
+import { getLocale,handlePreloadCatalogFor,syncLocaleChange,getMessage } from './text-area-i18n-messages.js';
+import { handleHostPointerEnter,handleHostPointerLeave,handleMotionMediaChange,handleColorSchemeMediaChange,handleHostKeyDownCapture,handleHostPointerDownCapture,handleSelectionActivity } from './text-area-host-events.js';
+import { handleWillUpdate } from './text-area-lifecycle-will-update.js';
+import { handleUpdated } from './text-area-lifecycle-updated.js';
+import { handleReset,setValue,handleClear } from './text-area-value-setting.js';
+import { focus,handleSelect,setSelectionRange,handleScrollToPosition,focusTextarea,applySelectionToElement,getActiveSelectionRange,handleFocus,handleBlur } from './text-area-selection.js';
+import { handleUndo,handleRedo } from './text-area-history.js';
+import { openFind,closeFind,handleFind,handleFindNext,handleFindPrevious,handleReplaceNext,handleReplaceAll,updateFindMatches } from './text-area-find-replace.js';
+import { handleInsertSnippet,loadEmojiPreferences,updateEmojiPreferences,updateRecentEmoji } from './text-area-emoji-snippets.js';
+import { handleSpeak,handleStopSpeaking } from './text-area-speech-synthesis.js';
+import { handleStartDictation,handleStopDictation,toggleDictation } from './text-area-speech-dictation.js';
+import { handleCopy,handleImportFile,handleExportFile,handleSend } from './text-area-import-export.js';
+import { openFullscreen,closeFullscreen,toggleFullscreen,handleFullscreenDialogKeyDown } from './text-area-fullscreen.js';
+import { handleAddAttachments } from './text-area-attachments-add.js';
+import { setAttachmentAlt,handleRemoveAttachment,handleClearAttachments } from './text-area-attachments-edit.js';
+import { handleSaveDraft,handleRestoreDraft,handleClearDraft,handleCheckAndRestoreDraft,syncSaveTimeTicker } from './text-area-drafts.js';
+import { handleAddAnnotation,handleReplyToAnnotation,resolveAnnotation,openAnnotation,handleDiff,openVersions } from './text-area-collaboration.js';
+import { resolveMentions,emitMentionsIfChanged } from './text-area-mentions.js';
+import { handleRunTransform,applyTransformPreview,handleDiscardTransformPreview } from './text-area-transforms.js';
+import { getRecentValues,handleSaveRecentValue,handleClearRecentValues,loadRecentValues } from './text-area-recent-values.js';
+import { computeValidationState } from './text-area-validation-state.js';
+import { handleCompositionStart,handleCompositionEnd,handleInput,handleTextareaScroll,handleChange } from './text-area-value-input.js';
+import { applyEditedValue } from './text-area-value-commit.js';
+import { handleTextareaKeyDown } from './text-area-keyboard.js';
+import { handlePaste } from './text-area-attachments-paste.js';
+import { handleDragEnter,handleDragOver,handleDragLeave,handleDrop,handleFileInputChange,handleChatAttachChange } from './text-area-attachments-drop.js';
+import { handleResizePointerDown,handleResizePointerMove,handleResizePointerUp,handleResizeKeyDown } from './text-area-resize-handles.js';
+import { handleToolbarKeyDown } from './text-area-toolbar-actions.js';
+import { setPreviewMode,togglePreview } from './text-area-patterns-comment.js';
+import { handleInsertSignature,getEmailBody,getReviewValue,getNoteParts } from './text-area-patterns-email-review.js';
+import { getTranslations,setTranslations,handleSelectLanguage } from './text-area-patterns-language.js';
+import { getDetectedLinks,handleEnterInlineEdit,handleSaveInlineEdit,handleCancelInlineEdit,getStructuredValue } from './text-area-patterns-inline.js';
+import { renderTextArea } from './text-area-render.js';
 registerMessages('text-area', 'en', textAreaEnglish);
 
 export type { WarTextAreaInputDetail, WarTextAreaChangeDetail, WarTextAreaFocusDetail, WarTextAreaSelectDetail, WarTextAreaResetDetail, WarTextAreaResizeDetail, WarTextAreaValidateDetail, WarTextAreaHistoryDetail, WarTextAreaMentionQueryDetail, WarTextAreaMentionSelectDetail, WarTextAreaEmojiSelectDetail, WarTextAreaSnippetInsertDetail, WarTextAreaFindDetail, WarTextAreaReplaceDetail, WarTextAreaPasteDetail, WarTextAreaDropDetail, WarTextAreaDictationDetail, WarTextAreaSpeakDetail, WarTextAreaClearDetail, WarTextAreaCopyDetail, WarTextAreaFullscreenDetail, WarTextAreaToolbarActionDetail, WarTextAreaSendDetail, WarTextAreaAttachmentsChangeDetail, WarTextAreaDraftSaveDetail, WarTextAreaDraftRestoreDetail, WarTextAreaDraftClearDetail, WarTextAreaSaveRetryDetail, WarTextAreaAttachmentErrorDetail, WarTextAreaImagePasteDetail } from './text-area-event-types.js';
@@ -781,14 +593,6 @@ export class WarTextArea extends WarElement {
       load: () => import('./features/api.js'),
     },
   });
-
-  /** Loads the `api` feature (once) and returns its module. */
-  private async apiFeature(): Promise<typeof Api> {
-    return (
-      this.feature<typeof Api>('api') ??
-      (await loadFeature<typeof Api>(this, 'api'))!
-    );
-  }
 
   static formAssociated = true;
   static development = false;
@@ -1611,7 +1415,7 @@ export class WarTextArea extends WarElement {
   private lastLimitState: 'ok' | 'near' | 'at' | 'over' = 'ok';
   private lastAnnouncedError = '';
   private lastAnnouncedWarning = '';
-  private static readonly instances = new Set<WarTextArea>();
+  private static readonly instances = textAreaInstances;
   private lastNotifiedLocale: string | undefined;
   private lastLoadedLocale: string | undefined;
   private lastValidateKey = '';
@@ -2039,10 +1843,7 @@ export class WarTextArea extends WarElement {
 
   /** Effective tag prefix for this instance (explicit `tagPrefix`, tag name prefix, or `'war'`). */
   get resolvedTagPrefix(): string {
-    if (this.tagPrefix) return this.tagPrefix;
-    return this.localName.endsWith('-text-area')
-      ? this.localName.slice(0, -'-text-area'.length)
-      : 'war';
+    return getResolvedTagPrefix(getTextAreaHost(this));
   }
 
   /** Whether an external update is waiting until the user finishes editing. */
@@ -2065,37 +1866,12 @@ export class WarTextArea extends WarElement {
    * `deferExternalUpdates` is enabled and the textarea is focused or composing.
    */
   applyExternalUpdate(nextValue: string): boolean {
-    const valid = safeString(nextValue);
-    if (valid === undefined) return false;
-    if (
-      this.deferExternalUpdates &&
-      !this.controlled &&
-      (this.focused || this.isComposing)
-    ) {
-      this.pendingExternalValue = valid;
-      const notice = this.t('textAreaExternalUpdateDeferred');
-      this.transientNotice = notice;
-      this.announce(notice);
-      return false;
-    }
-    this.pendingExternalValue = undefined;
-    this.setValue(valid);
-    const notice = this.t('textAreaExternalUpdateApplied');
-    this.transientNotice = notice;
-    this.announce(notice);
-    return true;
+    return applyExternalUpdate(getTextAreaHost(this), nextValue);
   }
 
   /** Flushes any deferred external update immediately. */
   flushExternalUpdate(): boolean {
-    if (this.pendingExternalValue === undefined) return false;
-    const nextValue = this.pendingExternalValue;
-    this.pendingExternalValue = undefined;
-    this.setValue(nextValue);
-    const notice = this.t('textAreaExternalUpdateApplied');
-    this.transientNotice = notice;
-    this.announce(notice);
-    return true;
+    return handleFlushExternalUpdate(getTextAreaHost(this));
   }
 
   /**
@@ -2120,124 +1896,50 @@ export class WarTextArea extends WarElement {
 
   /** Active canonical BCP 47 locale resolved from `locale`, ancestor `lang`, or document `lang`. */
   get effectiveLocale(): string {
-    return this.activeLocale();
+    return getLocale(getTextAreaHost(this));
   }
 
   /** Active writing direction (`ltr` or `rtl`) resolved from `dir`, `auto`, ancestor `dir`, or `locale`. */
   get resolvedDirection(): 'ltr' | 'rtl' {
-    const explicit = this.getAttribute('dir')?.trim().toLowerCase();
-    if (explicit === 'ltr' || explicit === 'rtl') return explicit;
-    if (explicit === 'auto') {
-      const detected = detectDirection(
-        this.value || this.label || this.placeholder || '',
-      );
-      if (detected) return detected;
-    }
-    const inherited = closestAttribute(
-      this,
-      'dir',
-      (v) => {
-        const norm = v.trim().toLowerCase();
-        return norm === 'ltr' || norm === 'rtl';
-      },
-      false,
-    )?.toLowerCase();
-    if (inherited === 'ltr' || inherited === 'rtl') return inherited;
-    const ownLocale =
-      validBcp47Locale(this.locale) ??
-      validBcp47Locale(this.getAttribute('lang'));
-    if (ownLocale) return resolveDirection(ownLocale);
-    return this.direction;
+    return getResolvedDirection(getTextAreaHost(this));
   }
 
   /** Formatted date string derived from `date`, `dateFormat`, `calendar`, `timeZone`, and `locale`. */
   get formattedDate(): string | undefined {
-    return formatTextAreaDate(this.date, {
-      locale: this.activeLocale(),
-      dateFormat: this.dateFormat,
-      calendar: this.calendar,
-      timeZone: this.timeZone,
-      numberingSystem: this.numberingSystem,
-    });
+    return getFormattedDate(getTextAreaHost(this));
   }
 
   /** First day of the week (`1` = Monday .. `7` = Sunday) for the active locale region. */
   get weekStart(): number {
-    return getLocaleWeekStart(this.activeLocale());
+    return getLocaleWeekStart(getLocale(getTextAreaHost(this)));
   }
 
   /** Formats a number using the active locale, `numberingSystem`, and `numberFormat`. */
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-    try {
-      if (!this.numberingSystem && !this.numberFormat && !options) {
-        return getSharedNumberFormatter(this.activeLocale()).format(value);
-      }
-      return formatTextAreaNumber(value, {
-        locale: this.activeLocale(),
-        numberingSystem: this.numberingSystem,
-        numberFormat: options ?? this.numberFormat,
-      });
-    } catch (err) {
-      this.captureBoundaryError('formatNumber', err);
-      return String(value);
-    }
+    return formatNumber(getTextAreaHost(this), value, options);
   }
 
   /** Formats an amount with configured `currency`, `unit`, `unitSystem`, and `numberingSystem`. */
-  formatQuantity(
-    amount: number,
-    options?: {
+  formatQuantity(amount: number, options?: {
       unitDisplay?: 'short' | 'narrow' | 'long';
       currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code' | 'name';
-    },
-  ): string {
-    return formatTextAreaQuantity(amount, {
-      locale: this.activeLocale(),
-      currency: this.currency,
-      unit: this.unit,
-      unitSystem: normalizeUnitSystem(this.unitSystem),
-      numberingSystem: this.numberingSystem,
-      numberFormat: this.numberFormat,
-      unitDisplay: options?.unitDisplay,
-      currencyDisplay: options?.currencyDisplay,
-    });
+    }): string {
+    return formatQuantity(getTextAreaHost(this), amount, options);
   }
 
   /** Formats a date or timestamp using the active locale, `calendar`, `timeZone`, and `dateFormat`. */
-  formatDateValue(
-    value: Date | number | string,
-    options?: Intl.DateTimeFormatOptions,
-  ): string | undefined {
-    return formatTextAreaDate(value, {
-      locale: this.activeLocale(),
-      dateFormat: options ?? this.dateFormat,
-      calendar: this.calendar,
-      timeZone: this.timeZone,
-      numberingSystem: this.numberingSystem,
-    });
+  formatDateValue(value: Date | number | string, options?: Intl.DateTimeFormatOptions): string | undefined {
+    return formatDateValue(getTextAreaHost(this), value, options);
   }
 
   /** Formats a plain, plural, or select message template using the active locale and `pluralRules`. */
-  formatMessageTemplate(
-    template: Message,
-    values: MessageValues = {},
-  ): string {
-    return formatTextAreaMessage(template, this.activeLocale(), values, {
-      numberingSystem: this.numberingSystem,
-      numberFormat: this.numberFormat,
-      pluralRules: this.pluralRules,
-    });
+  formatMessageTemplate(template: Message, values: MessageValues = {}): string {
+    return formatMessageTemplate(getTextAreaHost(this), template, values);
   }
 
   /** Returns the LDML plural category (`zero`, `one`, `two`, `few`, `many`, `other`) for `count`. */
   pluralCategory(count: number): Intl.LDMLPluralRule {
-    try {
-      return getSharedPluralRules(this.activeLocale(), this.pluralRules).select(
-        count,
-      );
-    } catch {
-      return getSharedPluralRules(this.activeLocale()).select(count);
-    }
+    return handlePluralCategory(getTextAreaHost(this), count);
   }
 
   /**
@@ -2274,15 +1976,7 @@ export class WarTextArea extends WarElement {
 
   /** Current measured container dimensions and responsive tier. */
   get containerSize(): WarTextAreaContainerSize {
-    const mode = normalizeResizeMode(this.resizeMode);
-    const tier =
-      mode === 'compact' ? 'compact' : this.containerTierState;
-    return {
-      width: this.containerWidthPx,
-      height: this.containerHeightPx,
-      tier,
-      hidden: this.isContainerHidden,
-    };
+    return getContainerSize(getTextAreaHost(this));
   }
 
   /** Bounded ring buffer of recent `war-*` events emitted by this instance. */
@@ -2298,256 +1992,62 @@ export class WarTextArea extends WarElement {
 
   /** Returns active large-data summarisation, sampling, or windowing status. */
   getLargeDataSummary(): WarTextAreaLargeDataSummary {
-    const anchorOffset =
-      this.selectionStart ?? this.savedSelection?.start ?? 0;
-    return summarizeLargeText(this.value, {
-      maxPoints: this.maxPoints,
-      sampling: normalizeSamplingMode(this.sampling),
-      windowing: this.windowing,
-      anchorOffset,
-    });
+    return getLargeDataSummary(getTextAreaHost(this));
   }
 
   /**
    * Applies an incremental text patch while reusing existing DOM elements.
    * Queues the patch without doing layout/DOM work while `paused` is true.
    */
-  applyIncrementalUpdate(
-    patch: string | WarTextAreaIncrementalUpdate,
-  ): boolean {
-    const previousValue = this.value;
-    if (this.paused) {
-      const base = this.pendingIncrementalPatch
-        ? applyIncrementalPatch(this.value, this.pendingIncrementalPatch)
-        : this.value;
-      const merged = applyIncrementalPatch(base, patch);
-      this.pendingIncrementalPatch = {
-        value: merged,
-        source:
-          typeof patch === 'object' && patch?.source
-            ? patch.source
-            : 'programmatic',
-      };
-      this.emit<WarTextAreaIncrementalUpdateDetail>(
-        'text-area-incremental-update',
-        {
-          value: merged,
-          previousValue,
-          changedStart: 0,
-          changedEnd: 0,
-          reusedElements: true,
-          animated: false,
-          paused: true,
-        },
-      );
-      return false;
-    }
-
-    const nextValue = applyIncrementalPatch(previousValue, patch);
-    const diff = computeIncrementalDiff(previousValue, nextValue);
-    if (!diff.changed) return false;
-
-    const source: WarTextAreaEventSource =
-      typeof patch === 'object' && patch?.source ? patch.source : 'programmatic';
-
-    this.pendingInternalValue = nextValue;
-    this.value = nextValue;
-    this.committedValue = nextValue;
-    const ta = this.textareaElement;
-    if (ta && ta.value !== nextValue) {
-      ta.value = nextValue;
-    }
-    this.syncFormValue();
-
-    const shouldAnimate = Boolean(this.animated) && !this.isMotionReduced;
-    if (shouldAnimate) {
-      this.triggerIncrementalAnimation();
-    }
-
-    this.emit<WarTextAreaIncrementalUpdateDetail>(
-      'text-area-incremental-update',
-      {
-        value: nextValue,
-        previousValue,
-        changedStart: diff.start,
-        changedEnd: diff.end,
-        reusedElements: true,
-        animated: shouldAnimate,
-        paused: false,
-      },
-    );
-    const detail: WarTextAreaChangeDetail = {
-      value: nextValue,
-      previousValue,
-      programmatic: true,
-      source,
-    };
-    this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
-    if (this.lastWarChangeValue !== nextValue) {
-      this.emitWarChange(detail);
-    }
-    return true;
+  applyIncrementalUpdate(patch: string | WarTextAreaIncrementalUpdate): boolean {
+    return applyIncrementalUpdate(getTextAreaHost(this), patch);
   }
 
   /** Pauses incremental updates and animations until `resume()` is called. */
   pause(): void {
-    this.paused = true;
-    this.isIncrementalAnimating = false;
-    if (this.incrementalAnimTimer !== undefined) {
-      clearTimeout(this.incrementalAnimTimer);
-      this.incrementalAnimTimer = undefined;
-    }
+    return handlePause(getTextAreaHost(this));
   }
 
   /** Resumes incremental updates and flushes any coalesced pending patch. */
   resume(): void {
-    this.paused = false;
-    if (this.pendingIncrementalPatch) {
-      const pending = this.pendingIncrementalPatch;
-      this.pendingIncrementalPatch = undefined;
-      this.applyIncrementalUpdate(pending);
-    }
+    return handleResume(getTextAreaHost(this));
   }
 
   /** Releases all listeners, timers, observers, caches, and restores focus if needed. */
   destroy(): void {
-    const activeShadowEl = this.getShadowActiveElement();
-    const shouldRestore =
-      this.focused ||
-      Boolean(activeShadowEl) ||
-      this.ownerDocument.activeElement === this;
-    const restoreTarget = this.previouslyFocusedElement;
-    this.isDestroyedState = true;
-    this.cleanupResources();
-    this.historyEntries = [];
-    this.historyIndex = 0;
-    this.syntaxCache = undefined;
-    this.eventLogEntries = [];
-    this.pendingIncrementalPatch = undefined;
-    this.lastGoodPreviewNode = undefined;
-    this.perfTracker = createPerfTracker();
-    if (shouldRestore && restoreTarget && restoreTarget.isConnected) {
-      restoreTarget.focus();
-    }
+    return handleDestroy(getTextAreaHost(this));
   }
 
   /** Lazily loads an optional feature module on demand, falling back cleanly on error. */
-  async loadFeature(feature: WarTextAreaLazyFeature): Promise<boolean> {
-    const current = this.lazyFeatureState[feature];
-    if (current?.status === 'loaded') return true;
-    this.lazyFeatureState = {
-      ...this.lazyFeatureState,
-      [feature]: { feature, status: 'loading' },
-    };
-    this.announce(this.t('textAreaLazyLoading', { feature }));
-    this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
-      feature,
-      status: 'loading',
-    });
-    try {
-      await loadTextAreaFeatureModule(feature, this.featureLoader);
-      this.lazyFeatureState = {
-        ...this.lazyFeatureState,
-        [feature]: { feature, status: 'loaded' },
-      };
-      this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
-        feature,
-        status: 'loaded',
-      });
-      return true;
-    } catch (err) {
-      const msg = formatBoundaryError(err);
-      this.lazyFeatureState = {
-        ...this.lazyFeatureState,
-        [feature]: { feature, status: 'error', error: msg },
-      };
-      this.announce(this.t('textAreaLazyFallback', { feature }));
-      this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
-        feature,
-        status: 'error',
-        error: msg,
-      });
-      return false;
-    }
+  loadFeature(feature: WarTextAreaLazyFeature): Promise<boolean> {
+    return loadFeatureForTextArea(getTextAreaHost(this), feature);
   }
 
   /** Returns the load status of every lazy feature module. */
   getLazyStatus(): Readonly<
     Record<WarTextAreaLazyFeature, WarTextAreaLazyFeatureStatus>
   > {
-    return { ...this.lazyFeatureState };
+    return getLazyStatus(getTextAreaHost(this));
   }
 
   /** Reports an error into the component error boundary without breaking the UI. */
   reportError(source: string, error: unknown): void {
-    this.captureBoundaryError(source, error);
+    handleCaptureBoundaryError(getTextAreaHost(this), source, error);
   }
 
   /** Clears the active error boundary state. */
   clearError(): void {
-    this.boundaryErrorState = {
-      ...this.boundaryErrorState,
-      hasError: false,
-      source: '',
-      message: '',
-    };
+    return handleClearError(getTextAreaHost(this));
   }
 
   /** Attempts recovery from the current error boundary failure and re-renders. */
-  async retry(): Promise<boolean> {
-    const prevSource = this.boundaryErrorState.source || 'component';
-    const nextRetry = this.boundaryErrorState.retryCount + 1;
-    this.boundaryErrorState = {
-      ...this.boundaryErrorState,
-      hasError: false,
-      message: '',
-      retryCount: nextRetry,
-    };
-    this.lastPreviewRenderKey = '';
-    this.syntaxCache = undefined;
-    this.requestUpdate();
-    await this.updateComplete;
-    const recovered = !this.boundaryErrorState.hasError;
-    if (recovered) {
-      this.announce(this.t('textAreaBoundaryRecovered'));
-    }
-    this.emit<WarTextAreaRetryDetail>('text-area-retry', {
-      source: prevSource,
-      retryCount: nextRetry,
-      recovered,
-    });
-    return recovered;
+  retry(): Promise<boolean> {
+    return handleRetry(getTextAreaHost(this));
   }
 
   /** Applies one of `referenceStates` by ID for visual/a11y testing. */
   applyReferenceState(id: string): boolean {
-    const spec = WAR_TEXT_AREA_REFERENCE_STATES.find((s) => s.id === id);
-    if (!spec) return false;
-    this.disabled = false;
-    this.readOnly = false;
-    this.loading = false;
-    this.partial = false;
-    this.invalid = false;
-    this.error = '';
-    this.warn = '';
-    this.success = '';
-    this.emptyMessage = '';
-    this.invalidMessage = '';
-    this.disabledReason = '';
-    this.forcedColors = false;
-    this.theme = 'auto';
-    this.resizeMode = 'auto';
-    this.removeAttribute('dir');
-    this.removeAttribute('lang');
-    for (const [attr, val] of Object.entries(spec.attributes)) {
-      if (val === true) this.setAttribute(attr, '');
-      else if (val === false) this.removeAttribute(attr);
-      else this.setAttribute(attr, val);
-    }
-    if (spec.value !== undefined) {
-      this.setValue(spec.value);
-    }
-    return true;
+    return applyReferenceState(getTextAreaHost(this), id);
   }
 
   /** Returns active resource counts for memory/leak verification. */
@@ -2558,343 +2058,38 @@ export class WarTextArea extends WarElement {
     cachedFormatters: number;
     activeInstances: number;
   } {
-    const shared = getSharedObserverStats(this.ownerDocument);
-    const timers =
-      (this.asyncTimer !== undefined ? 1 : 0) +
-      (this.autosaveTimer !== undefined ? 1 : 0) +
-      (this.saveTimeInterval !== undefined ? 1 : 0) +
-      (this.copyResetTimer !== undefined ? 1 : 0) +
-      (this.announceTimer !== undefined ? 1 : 0) +
-      (this.tooltipShowTimer !== undefined ? 1 : 0) +
-      (this.tooltipHideTimer !== undefined ? 1 : 0) +
-      (this.incrementalAnimTimer !== undefined ? 1 : 0) +
-      (this.layoutSyncFrameId !== undefined ? 1 : 0);
-    const observers =
-      (this.resizeObserver ? 1 : 0) +
-      (this.themeMutationObserver ? 1 : 0) +
-      (this.unobserveSharedResize ? 1 : 0) +
-      (this.unobserveSharedIntersection ? 1 : 0);
-    const listeners = this.isConnected ? 3 : 0;
-    return {
-      listeners,
-      timers,
-      observers,
-      cachedFormatters: shared.cachedFormatterCount,
-      activeInstances: WarTextArea.instances.size,
-    };
+    return getResourceStats(getTextAreaHost(this));
   }
 
   /** Returns a local-only diagnostics report with timings, warnings, and replay seed. */
   diagnostics(): WarTextAreaDiagnosticsReport {
-    const perf = this.perf;
-    const dataSummary = this.getLargeDataSummary();
-    const warnings: string[] = [];
-    if (perf.overBudgetCount > 0) {
-      warnings.push(
-        `Exceeded ${perf.renderBudgetMs}ms frame budget ${perf.overBudgetCount} time(s) (max ${perf.maxRenderMs}ms).`,
-      );
-    }
-    if (dataSummary.summarized) {
-      warnings.push(
-        `Large data reduction active (${dataSummary.method}): ${dataSummary.hiddenChars} chars hidden.`,
-      );
-    }
-    if (this.boundaryErrorState.hasError) {
-      warnings.push(
-        `Boundary error in ${this.boundaryErrorState.source}: ${this.boundaryErrorState.message}`,
-      );
-    }
-    if (this.hasWarnedMissingLabel) {
-      warnings.push('Missing accessible label.');
-    }
-    return {
-      perf,
-      warnings,
-      activeStates: this.computeActiveStates(),
-      referenceStateCount: WAR_TEXT_AREA_REFERENCE_STATES.length,
-      resources: this.getResourceStats(),
-      errorState: this.errorState,
-      dataSummary,
-      eventLog: this.eventLog,
-      seed: {
-        value: this.value,
-        locale: this.locale,
-        fixedLocale: this.fixedLocale,
-        pattern: this.pattern,
-        timestamp: this.now(),
-      },
-    };
+    return handleDiagnostics(getTextAreaHost(this));
   }
 
   /** Replays a captured diagnostic seed locally for deterministic debugging. */
   replaySeed(seed: WarTextAreaDiagnosticSeed): boolean {
-    if (!seed || typeof seed !== 'object') return false;
-    if (seed.stateId) {
-      this.applyReferenceState(seed.stateId);
-    }
-    this.locale = seed.locale ?? '';
-    this.fixedLocale = seed.fixedLocale ?? '';
-    this.pattern = seed.pattern ?? '';
-    this.setValue(seed.value ?? '');
-    return true;
+    return handleReplaySeed(getTextAreaHost(this), seed);
   }
 
   /** Documented engine differences for deterministic testing. */
   static readonly engineNotes = WAR_TEXT_AREA_ENGINE_NOTES;
 
-  private captureBoundaryError(source: string, err: unknown): void {
-    const message = formatBoundaryError(err);
-    this.boundaryErrorState = {
-      hasError: true,
-      source,
-      message,
-      recoverable: true,
-      timestamp: this.now(),
-      lastGoodValue: this.lastGoodValue,
-      retryCount: this.boundaryErrorState.retryCount,
-    };
-    this.announce(this.t('textAreaBoundaryErrorTitle', { source }));
-    this.emit<WarTextAreaErrorDetail>('text-area-error', {
-      source,
-      message,
-      recoverable: true,
-      retryCount: this.boundaryErrorState.retryCount,
-      lastGoodValue: this.lastGoodValue,
-    });
+  private get testIdAttr(): WithoutHost<typeof getTestIdAttr> {
+    return (...args) => getTestIdAttr(getTextAreaHost(this), ...args);
   }
 
-  private triggerIncrementalAnimation(): void {
-    this.isIncrementalAnimating = true;
-    if (this.incrementalAnimTimer !== undefined) {
-      clearTimeout(this.incrementalAnimTimer);
-    }
-    this.incrementalAnimTimer = setTimeout(() => {
-      this.incrementalAnimTimer = undefined;
-      this.isIncrementalAnimating = false;
-    }, 180);
-  }
-
-  private async ensureFeatureAndRun(
-    feature: WarTextAreaLazyFeature,
-    action: () => void,
-  ): Promise<void> {
-    if (!this.lazy || this.lazyFeatureState[feature]?.status === 'loaded') {
-      action();
-      return;
-    }
-    const loaded = await this.loadFeature(feature);
-    if (loaded && this.isConnected) {
-      action();
-    }
-  }
-
-  private testIdAttr(suffix: string): string | typeof nothing {
-    if (!this.testHooks) return nothing;
-    const base = this.getAttribute('data-testid')?.trim();
-    return base ? `${base}-${suffix}` : nothing;
-  }
-
-  private attachResizeObservation(): void {
-    this.unobserveSharedResize?.();
-    this.unobserveSharedResize = undefined;
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = undefined;
-
-    if (!this.isConnected) return;
-    const mode = normalizeResizeMode(this.resizeMode);
-    if (mode === 'none') return;
-
-    const handleMeasurement = (entry?: ResizeObserverEntry): void => {
-      if (!this.isConnected) return;
-      const rect = entry?.contentRect;
-      const width = rect
-        ? Math.round(rect.width)
-        : Math.round(this.getBoundingClientRect().width);
-      const height = rect
-        ? Math.round(rect.height)
-        : Math.round(this.getBoundingClientRect().height);
-      const hidden = width === 0 || height === 0;
-      this.containerWidthPx = width;
-      this.containerHeightPx = height;
-      this.isContainerHidden = hidden;
-      if (hidden) return;
-
-      const { minWidthPx } = parseMinSizeConstraint(this.minSize);
-      const nextTier =
-        mode === 'compact'
-          ? 'compact'
-          : resolveContainerTier(width, minWidthPx);
-      const sizeKey = `${width}x${height}:${nextTier}`;
-      if (sizeKey === this.lastReportedSizeKey) return;
-      this.lastReportedSizeKey = sizeKey;
-
-      if (this.containerTierState !== nextTier) {
-        this.containerTierState = nextTier;
-      }
-      this.emit<WarTextAreaContainerResizeDetail>(
-        'text-area-container-resize',
-        { width, height, tier: nextTier, hidden: false },
-      );
-      this.scheduleBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
-    };
-
-    if (this.sharedObservers) {
-      this.unobserveSharedResize = observeSharedResize(this, handleMeasurement);
-      return;
-    }
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver((entries) => {
-        handleMeasurement(entries[0]);
-      });
-      this.resizeObserver.observe(this);
-    }
-  }
-
-  private attachLazyPartsObserver(): void {
-    this.unobserveSharedIntersection?.();
-    this.unobserveSharedIntersection = undefined;
-    if (!this.isConnected || !this.lazyParts || this.isPartsActivated) return;
-    this.unobserveSharedIntersection = observeSharedIntersection(
-      this,
-      (visible) => {
-        if (visible && !this.isPartsActivated) {
-          this.isPartsActivated = true;
-          this.unobserveSharedIntersection?.();
-          this.unobserveSharedIntersection = undefined;
-        }
-      },
-    );
-  }
-
-  private scheduleBatchedLayoutSync(
-    reasons: readonly ('autogrow' | 'scroll' | 'gutter')[],
-  ): void {
-    for (const r of reasons) this.layoutSyncPendingReasons.add(r);
-    if (
-      this.layoutSyncFrameId !== undefined ||
-      this.isLayoutSyncMicrotaskPending
-    ) {
-      return;
-    }
-    this.perfTracker.batchedUpdates += 1;
-    const win = this.ownerDocument.defaultView;
-    if (
-      win &&
-      typeof win.requestAnimationFrame === 'function' &&
-      !WarUITestMode.instantTransitions
-    ) {
-      this.layoutSyncFrameId = win.requestAnimationFrame(() => {
-        this.layoutSyncFrameId = undefined;
-        this.flushBatchedLayoutSync();
-      });
-      return;
-    }
-    this.isLayoutSyncMicrotaskPending = true;
-    queueMicrotask(() => {
-      this.isLayoutSyncMicrotaskPending = false;
-      this.flushBatchedLayoutSync();
-    });
-  }
-
-  private flushBatchedLayoutSync(): void {
-    if (!this.isConnected) {
-      this.layoutSyncPendingReasons.clear();
-      return;
-    }
-    const reasons = new Set(this.layoutSyncPendingReasons);
-    this.layoutSyncPendingReasons.clear();
-    if (reasons.has('autogrow') && this.resolveEffectiveBoxConfig().autoGrow) {
-      this.syncAutoGrow();
-    }
-    if (reasons.has('scroll')) this.syncScrollCues();
-    if (reasons.has('gutter')) this.syncGutterHeights();
-  }
-
-  private cleanupResources(): void {
-    WarTextArea.instances.delete(this);
-    this.unobserveSharedResize?.();
-    this.unobserveSharedResize = undefined;
-    this.unobserveSharedIntersection?.();
-    this.unobserveSharedIntersection = undefined;
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = undefined;
-    if (this.layoutSyncFrameId !== undefined) {
-      this.ownerDocument.defaultView?.cancelAnimationFrame?.(
-        this.layoutSyncFrameId,
-      );
-      this.layoutSyncFrameId = undefined;
-    }
-    this.layoutSyncPendingReasons.clear();
-    this.cleanupPortal();
-    this.cancelAsyncValidation();
-    if (this.autosaveTimer !== undefined) {
-      clearTimeout(this.autosaveTimer);
-      this.autosaveTimer = undefined;
-    }
-    if (this.saveTimeInterval !== undefined) {
-      clearInterval(this.saveTimeInterval);
-      this.saveTimeInterval = undefined;
-    }
-    if (this.copyResetTimer !== undefined) {
-      clearTimeout(this.copyResetTimer);
-      this.copyResetTimer = undefined;
-    }
-    if (this.announceTimer !== undefined) {
-      clearTimeout(this.announceTimer);
-      this.announceTimer = undefined;
-    }
-    if (this.incrementalAnimTimer !== undefined) {
-      clearTimeout(this.incrementalAnimTimer);
-      this.incrementalAnimTimer = undefined;
-    }
-    this.announceQueue = [];
-    this.clearTooltipTimers();
-    this.ownerDocument.removeEventListener(
-      'war-text-area-tooltip-open',
-      this.handleGlobalTooltipOpen,
-    );
-    this.removeEventListener('keydown', this.handleHostKeyDownCapture, true);
-    this.removeEventListener(
-      'pointerdown',
-      this.handleHostPointerDownCapture,
-      true,
-    );
-    this.motionMediaQuery?.removeEventListener?.(
-      'change',
-      this.handleMotionMediaChange,
-    );
-    this.motionMediaQuery = undefined;
-    this.colorSchemeMediaQuery?.removeEventListener?.(
-      'change',
-      this.handleColorSchemeMediaChange,
-    );
-    this.colorSchemeMediaQuery = undefined;
-    this.themeMutationObserver?.disconnect();
-    this.themeMutationObserver = undefined;
-    this.revokeCreatedObjectUrls();
-    this.unbindExternalForm();
-    this.gutterMirror?.remove();
-    this.gutterMirror = undefined;
-    this.stopDictation();
-    this.stopSpeaking();
+  private get scheduleBatchedLayoutSync(): WithoutHost<typeof applyBatchedLayoutSync> {
+    return (...args) => applyBatchedLayoutSync(getTextAreaHost(this), ...args);
   }
 
   /** Sorts labels by the active locale's collation rules and `collator` options without mutating input. */
   sortLabels(labels: readonly (string | null | undefined)[]): string[] {
-    return sortTextAreaLabels(labels, this.activeLocale(), this.collator);
+    return sortTextAreaLabels(labels, getLocale(getTextAreaHost(this)), this.collator);
   }
 
   /** Shortens a label grapheme-safely using end or bidi-safe middle truncation. */
-  abbreviateLabel(
-    label: string,
-    maxLength = this.abbreviate ?? 0,
-    middle = false,
-  ): string {
-    if (!maxLength || maxLength <= 0) return label;
-    const locale = this.activeLocale();
-    return middle
-      ? truncateBidiMiddle(label, maxLength, locale)
-      : abbreviateTextAreaLabel(label, maxLength, locale);
+  abbreviateLabel(label: string, maxLength = this.abbreviate ?? 0, middle = false): string {
+    return handleAbbreviateLabel(getTextAreaHost(this), label, maxLength, middle);
   }
 
   /** Normalizes native or mixed decimal digits (Arabic-Indic, Devanagari, etc.) to ASCII digits. */
@@ -2917,18 +2112,8 @@ export class WarTextArea extends WarElement {
   }
 
   /** Exports all tokens including this instance's resolved theme, brand, palette, and overrides. */
-  exportTokens(
-    options: WarTextAreaExportTokensOptions = {},
-  ): string {
-    const resolvedTheme = options.theme ?? this.resolvedTheme;
-    return exportTextAreaTokens({
-      ...options,
-      theme: resolvedTheme,
-      overrides: {
-        ...this.getTokens(),
-        ...(options.overrides ?? {}),
-      },
-    });
+  exportTokens(options: WarTextAreaExportTokensOptions = {}): string {
+    return handleExportTokens(getTextAreaHost(this), options);
   }
 
   /** Theme currently inherited from the nearest `data-theme` region or `data-theme-owner`. */
@@ -2938,73 +2123,37 @@ export class WarTextArea extends WarElement {
 
   /** Active resolved theme (`light`, `dark`, or `high-contrast`). */
   get resolvedTheme(): WarTextAreaResolvedTheme {
-    const explicit = normalizeTheme(this.theme);
-    if (explicit !== 'auto') return explicit;
-    if (this.scopedThemeState) return this.scopedThemeState;
-    return this.isSystemDarkScheme ? 'dark' : 'light';
+    return getResolvedTheme(getTextAreaHost(this));
   }
 
   /** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. */
   get resolvedDensity(): 'compact' | 'comfortable' | 'spacious' {
-    if (this.isDensityExplicitlySet) return normalizeDensity(this.density);
-    if (this.scopedDensityState) return this.scopedDensityState;
-    return normalizeDensity(this.density);
+    return getResolvedDensity(getTextAreaHost(this));
   }
 
   /** Active reflected state tokens (`hovered`, `selected`, `focused`, `disabled`, `loading`, `empty`, etc.). */
   get activeStates(): readonly WarTextAreaStateName[] {
-    return this.computeActiveStates();
+    return computeActiveStates(getTextAreaHost(this));
   }
 
   /** Returns the generated brand theme for the current `brand` setting, or `null` if unset. */
   getBrandTheme(): WarTextAreaBrandTheme | null {
-    if (!this.brand) return null;
-    if (typeof this.brand === 'string') {
-      const trimmed = this.brand.trim();
-      if (!trimmed) return null;
-      return createTextAreaTheme({
-        color: trimmed,
-        scheme: this.resolvedTheme === 'dark' ? 'dark' : 'light',
-      });
-    }
-    return createTextAreaTheme({
-      ...this.brand,
-      scheme:
-        this.brand.scheme ??
-        (this.resolvedTheme === 'dark' ? 'dark' : 'light'),
-    });
+    return getBrandTheme(getTextAreaHost(this));
   }
 
   /** Returns interpolated/cycled colors for the active `palette` and `colorScale`. */
   getPaletteColors(count = 5): string[] {
-    return getTextAreaPaletteColors(
-      this.palette,
-      normalizeColorScale(this.colorScale),
-      count,
-    );
+    return getPaletteColors(getTextAreaHost(this), count);
   }
 
   /** Returns `--war-palette-*` and limit tokens for the active `palette` and `colorScale`. */
   getPaletteTokens(count = 5): Record<string, string> {
-    return getTextAreaPaletteTokens(
-      this.palette,
-      normalizeColorScale(this.colorScale),
-      count,
-    );
+    return getPaletteTokens(getTextAreaHost(this), count);
   }
 
   /** Returns the combined active custom-property overrides from `brand`, `palette`, `fontScale`, and `tokens`. */
   getTokens(): Record<string, string> {
-    const brandTheme = this.getBrandTheme();
-    const paletteMap = this.getPaletteTokens(5);
-    const fontMap = getTextAreaFontScaleTokens(this.fontScale);
-    const customMap = normalizeTokenMap(this.tokens);
-    return {
-      ...(brandTheme?.tokens ?? {}),
-      ...paletteMap,
-      ...fontMap,
-      ...customMap,
-    };
+    return getTokens(getTextAreaHost(this));
   }
 
   /** Whether the current value differs from `defaultValue`. */
@@ -3029,18 +2178,7 @@ export class WarTextArea extends WarElement {
 
   /** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). */
   get form(): HTMLFormElement | null {
-    if (this.internals?.form) return this.internals.form;
-    const formAttr = this.getAttribute('form');
-    if (formAttr) {
-      const root = this.getRootNode();
-      if (root instanceof Document || root instanceof ShadowRoot) {
-        const el = root.getElementById(formAttr);
-        if (el instanceof HTMLFormElement) return el;
-      }
-      const docEl = this.ownerDocument.getElementById(formAttr);
-      if (docEl instanceof HTMLFormElement) return docEl;
-    }
-    return this.closest('form');
+    return getForm(getTextAreaHost(this));
   }
 
   private get isEffectivelyDisabled(): boolean {
@@ -3069,7 +2207,7 @@ export class WarTextArea extends WarElement {
 
   /** Returns documented quick formatting and interaction shortcuts. */
   async getShortcutReference(): Promise<readonly WarTextAreaShortcutDoc[]> {
-    return (await this.apiFeature()).getShortcutReference(this);
+    return (await handleApiFeature(getTextAreaHost(this))).getShortcutReference(this);
   }
 
   /** Current dictation state (`idle`, `listening`, or `error`). */
@@ -3082,114 +2220,38 @@ export class WarTextArea extends WarElement {
     return this.speakingState;
   }
 
-  private getSlottedText(name: string): string {
-    const parts: string[] = [];
-    for (const child of Array.from(this.children)) {
-      if (child.getAttribute('slot') === name) {
-        const txt = child.textContent?.trim();
-        if (txt) parts.push(txt);
-      }
-    }
-    return parts.join(' ').trim();
-  }
-
-  private hasTooltipContent(): boolean {
-    return (
-      Boolean(this.tooltip.trim()) ||
-      this.hasTooltipSlot ||
-      this.slotHasLightChild('tooltip')
-    );
-  }
-
   /** Computed accessible name from `aria-labelledby`, `label` (prop or slot), `aria-label`, or `title`. */
   get accessibleName(): string {
-    const labelledbyText = resolveElementTextByIds(
-      this.getRootNode(),
-      this.ariaLabelledby,
-      this.ownerDocument,
-    );
-    const labelText = this.label.trim() || this.getSlottedText('label');
-    return resolveComputedAccessibleName({
-      label: labelText,
-      ariaLabel: this.ariaLabel,
-      ariaLabelledbyText: labelledbyText,
-      title: this.getAttribute('title'),
-      fallback: this.t('textAreaField'),
-    });
+    return getAccessibleName(getTextAreaHost(this));
   }
 
   /** Computed accessible description summarising purpose, text, limits, and validation state. */
   get accessibleDescription(): string {
-    const mode = normalizeCountMode(this.countMode);
-    const snapshot = this.computeValidationState();
-    const externalDesc = resolveElementTextByIds(
-      this.getRootNode(),
-      this.ariaDescribedby,
-      this.ownerDocument,
-    );
-    return buildTextAreaDescription({
-      name: this.accessibleName,
-      value: this.value,
-      charCount: countText(this.value, mode),
-      lineCount: countLines(this.value),
-      minLength: this.minLength,
-      maxLength: this.maxLength,
-      softLimit: this.softLimit,
-      hardLimit: this.hardLimit,
-      maxLines: this.maxLines,
-      maxLineLength: this.maxLineLength,
-      required: this.required,
-      disabled: this.isEffectivelyDisabled,
-      readOnly: this.readOnly,
-      error: snapshot.visibleErrors[0] ?? '',
-      warning: snapshot.warnings[0] ?? '',
-      success: !snapshot.visibleErrors.length ? this.success.trim() : '',
-      hint: this.hint.trim(),
-      externalDescription: externalDesc,
-    });
+    return getAccessibleDescription(getTextAreaHost(this));
   }
 
   /** Complete keyboard binding map for the current configuration. */
   get keymap(): readonly WarTextAreaKeyBinding[] {
-    const box = this.resolveEffectiveBoxConfig();
-    return buildKeymap({
-      historyEnabled: this.historyLimit > 0,
-      findEnabled: this.findEnabled,
-      shortcutsEnabled: this.shortcuts,
-      tabBehavior: box.tabBehavior,
-      sendMode: box.sendMode,
-      resizeEnabled: normalizeResize(this.resize) !== 'none',
-      emojiPicker: this.emojiPicker,
-      snippetsEnabled: this.snippets.length > 0,
-      fullscreenEnabled: this.fullscreen,
-      hasTooltip: Boolean(this.tooltip.trim()),
-      inlineEditing: this.pattern === 'inline' && this.editing,
-    });
+    return getKeymap(getTextAreaHost(this));
   }
 
   /** Formatted help text listing every active keyboard binding. */
   get keyHelp(): string {
-    return this.keymap
-      .map((entry) => `${entry.keys.join(' / ')}: ${entry.action} — ${entry.description}`)
-      .join('. ');
+    return getKeyHelp(getTextAreaHost(this));
   }
 
   /** Keyboard and button alternatives for every pointer-only interaction. */
   async getKeyboardAlternatives(): Promise<readonly WarTextAreaKeyboardAlternative[]> {
-    return (await this.apiFeature()).getKeyboardAlternatives(this);
+    return (await handleApiFeature(getTextAreaHost(this))).getKeyboardAlternatives(this);
   }
 
   /** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. */
   get isMotionReduced(): boolean {
-    if (WarUITestMode.instantTransitions) return true;
-    const mode = normalizeMotionMode(this.motion);
-    if (mode === 'reduce') return true;
-    if (mode === 'full') return false;
-    return this.isSystemReducedMotion || this.checkSystemReducedMotion();
+    return isMotionReduced(getTextAreaHost(this));
   }
 
   /** Item-level semantic state for the host and active line. */
-  async getItemState(): Promise<{
+  getItemState(): Promise<{
     name: string;
     value: string;
     role: string;
@@ -3201,39 +2263,17 @@ export class WarTextArea extends WarElement {
     readonly: boolean;
     invalid: boolean;
   }> {
-    return (await this.apiFeature()).getItemState(this);
+    return getItemState(getTextAreaHost(this));
   }
 
   /** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). */
   getLineItems(): readonly WarTextAreaLineItem[] {
-    const start = this.selectionStart ?? this.savedSelection?.start ?? 0;
-    const activeLineIndex = computeActiveLineIndex(this.value, start);
-    return buildLineItems({
-      value: this.value,
-      activeLineIndex,
-      maxLineLength: this.maxLineLength,
-      maxLines: this.maxLines,
-      gutterMarkers: this.gutterMarkers,
-    });
+    return getLineItems(getTextAreaHost(this));
   }
 
   /** Moves selection/caret to the start of the 1-based `lineNumber`. */
   selectLine(lineNumber: number): boolean {
-    if (!Number.isInteger(lineNumber) || lineNumber < 1) return false;
-    const lines = this.value.split('\n');
-    if (lineNumber > lines.length) return false;
-    const offset = computeLineStartOffset(this.value, lineNumber - 1);
-    this.setSelectionRange(offset, offset);
-    if (this.isConnected && !this.isEffectivelyDisabled) {
-      this.focusTextarea(undefined, false);
-    }
-    const item = this.getLineItems()[lineNumber - 1];
-    if (item && this.announceLevel !== 'off') {
-      this.announce(
-        `${item.name} of ${item.setSize}: ${item.value || this.t('textAreaEmpty')}`,
-      );
-    }
-    return true;
+    return handleSelectLine(getTextAreaHost(this), lineNumber);
   }
 
   /** Returns a full readable text alternative matching the visual state and limits. */
@@ -3243,7 +2283,7 @@ export class WarTextArea extends WarElement {
 
   /** Summarises what changed since the last update in concise words and announces politely. */
   async describeChanges(options: { announce?: boolean } = {}): Promise<string> {
-    return (await this.apiFeature()).describeChanges(this, options);
+    return (await handleApiFeature(getTextAreaHost(this))).describeChanges(this, options);
   }
 
   /**
@@ -3251,89 +2291,25 @@ export class WarTextArea extends WarElement {
    * are grouped into a single message. Does nothing when `announce-level="off"`.
    */
   announce(message: string): void {
-    const text = message.trim().replace(/\.$/, '');
-    if (!text || this.announceLevel === 'off') return;
-    this.announceQueue.push(text);
-    if (this.announceTimer !== undefined) {
-      clearTimeout(this.announceTimer);
-    }
-    this.announceTimer = setTimeout(() => {
-      this.flushAnnouncements();
-    }, ANNOUNCE_GROUP_MS);
+    return handleAnnounce(getTextAreaHost(this), message);
   }
 
   /** Opens the tooltip if `tooltip` text or `slot="tooltip"` is configured. */
   showTooltip(): void {
-    if (!this.hasTooltipContent() || this.isEffectivelyDisabled) return;
-    this.clearTooltipTimers();
-    this.isTooltipDismissed = false;
-    this.isTooltipOpen = true;
-    this.ownerDocument.dispatchEvent(
-      new CustomEvent('war-text-area-tooltip-open', { detail: { source: this } }),
-    );
+    return handleShowTooltip(getTextAreaHost(this));
   }
 
   /** Dismisses the tooltip without moving focus away from the text area. */
   hideTooltip(markDismissed = true): void {
-    this.clearTooltipTimers();
-    if (markDismissed) this.isTooltipDismissed = true;
-    this.isTooltipOpen = false;
+    return handleHideTooltip(getTextAreaHost(this), markDismissed);
   }
 
-  protected override emit<T>(
-    name: string,
-    detail: T,
-    options: { cancelable?: boolean } = {},
-  ): boolean {
-    const event = new CustomEvent<T>(`war-${name}`, {
-      detail,
-      bubbles: true,
-      composed: true,
-      cancelable: options.cancelable ?? false,
-    });
-    if (this.testHooks && !this.isDestroyedState) {
-      this.eventLogSeq += 1;
-      this.eventLogEntries.push({
-        seq: this.eventLogSeq,
-        name: `war-${name}`,
-        detail,
-        timestamp: this.now(),
-      });
-      if (this.eventLogEntries.length > MAX_EVENT_LOG_ENTRIES) {
-        this.eventLogEntries.shift();
-      }
-    }
-    try {
-      this.dispatchEvent(event);
-    } catch {
-      // Isolate throwing host event listeners like native DOM dispatchEvent.
-    }
-    return !event.defaultPrevented;
+  protected override emit<T>(name: string, detail: T, options: { cancelable?: boolean } = {}): boolean {
+    return emit(getTextAreaHost(this), name, detail, options);
   }
 
-  private now(): number {
-    if (typeof this.clock === 'function') {
-      try {
-        const val = this.clock();
-        if (typeof val === 'number' && Number.isFinite(val)) return val;
-      } catch {
-        // Fall back to system clock.
-      }
-    }
-    return Date.now();
-  }
-
-  private perfNow(): number {
-    if (typeof this.clock === 'function') return this.now();
-    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
-      return performance.now();
-    }
-    return this.now();
-  }
-
-  private nextLocalId(prefix: string): string {
-    this.idCounter += 1;
-    return `${prefix}-${this.now()}-${this.idCounter}`;
+  private get now(): WithoutHost<typeof getNow> {
+    return (...args) => getNow(getTextAreaHost(this), ...args);
   }
 
   private get textareaElement(): HTMLTextAreaElement | null {
@@ -3369,447 +2345,43 @@ export class WarTextArea extends WarElement {
     maxLength: number | undefined;
     sendMode: ReturnType<typeof resolveSendOnEnter>;
   } {
-    const isChat = this.pattern === 'chat';
-    const isCode = this.pattern === 'code';
-    const isTicket = this.pattern === 'ticket';
-    const isEmail = this.pattern === 'email';
-    const isBio = this.pattern === 'bio';
-    const isInline = this.pattern === 'inline';
-    const isCommentPreview =
-      (this.pattern === 'comment' && this.preview !== false) ||
-      Boolean(this.preview);
-    const autoGrow = this.autoGrow || (isChat && !this.isAutoGrowExplicitlySet);
-    const rows =
-      isChat && !this.isRowsExplicitlySet ? 1 : this.rows;
-    const maxRows =
-      isChat && !this.isMaxRowsExplicitlySet && this.maxRows === undefined
-        ? 6
-        : this.maxRows;
-    const sendMode = resolveSendOnEnter(
-      this.sendOnEnter,
-      isChat,
-    );
-    const effectiveSendMode =
-      isEmail && this.sendOnEnter === undefined ? 'mod-enter' : sendMode;
-    const lineNumbers =
-      this.lineNumbers || (isCode && !this.isLineNumbersExplicitlySet);
-    const wrap =
-      isCode && !this.isWrapExplicitlySet ? 'off' : normalizeWrap(this.wrap);
-    const copyButton =
-      this.copyButton || (isCode && !this.isCopyButtonExplicitlySet);
-    const tabBehavior =
-      isCode && !this.isTabBehaviorExplicitlySet ? 'indent' : this.tabBehavior;
-    const showCount =
-      this.showCount ||
-      ((isTicket || isBio) && !this.isShowCountExplicitlySet);
-    const attachable =
-      this.attachable || (isTicket && !this.isAttachableExplicitlySet);
-    const fontFamily =
-      isCode && !this.isFontFamilyExplicitlySet && !this.fontFamily
-        ? 'mono'
-        : this.fontFamily;
-    const maxLength =
-      isBio &&
-      !this.isMaxLengthExplicitlySet &&
-      this.maxLength === undefined &&
-      this.hardLimit === undefined &&
-      this.softLimit === undefined
-        ? 160
-        : this.maxLength;
-    return {
-      autoGrow,
-      rows,
-      maxRows,
-      isChat,
-      isCode,
-      isTicket,
-      isEmail,
-      isBio,
-      isInline,
-      isCommentPreview,
-      lineNumbers,
-      wrap,
-      copyButton,
-      tabBehavior,
-      showCount,
-      attachable,
-      fontFamily,
-      maxLength,
-      sendMode: effectiveSendMode,
-    };
+    return resolveEffectiveBoxConfig(getTextAreaHost(this));
   }
 
-  private activeLocale(): string {
-    const fixed = validBcp47Locale(this.fixedLocale);
-    if (fixed) return fixed;
-    return resolveLocale(
-      validBcp47Locale(this.locale) ??
-        validBcp47Locale(closestAttribute(this, 'lang', () => true, true)),
-      validBcp47Locale(this.ownerDocument.documentElement.lang),
-    );
+  private get t(): WithoutHost<typeof getMessage> {
+    return (...args) => getMessage(getTextAreaHost(this), ...args);
   }
 
-  private preloadCatalogFor(locale: string): void {
-    if (locale === this.lastLoadedLocale) return;
-    this.lastLoadedLocale = locale;
-    if (catalog.has('textAreaField', locale)) return;
-    void catalog.load(locale).then(() => {
-      if (
-        this.isConnected &&
-        this.activeLocale() === locale &&
-        catalog.has('textAreaField', locale)
-      ) {
-        this.requestUpdate();
-      }
-    });
+  private get captureChangeSnapshot(): WithoutHost<typeof getChangeSnapshot> {
+    return (...args) => getChangeSnapshot(getTextAreaHost(this), ...args);
   }
 
-  private syncLocaleChange(): void {
-    const nextLocale = this.activeLocale();
-    this.preloadCatalogFor(nextLocale);
-    if (this.lastNotifiedLocale === undefined) {
-      this.lastNotifiedLocale = nextLocale;
-      return;
-    }
-    if (nextLocale === this.lastNotifiedLocale) return;
-    const previous = this.lastNotifiedLocale;
-    this.lastNotifiedLocale = nextLocale;
-    this.emit<WarTextAreaLocaleChangeDetail>('text-area-localechange', {
-      locale: nextLocale,
-      previous,
-      direction: this.resolvedDirection,
-    });
-    if (this.announceLevel === 'verbose') {
-      this.announce(this.t('textAreaLocaleChanged', { locale: nextLocale }));
-    }
-  }
+  private handleHostPointerEnter = (): void =>
+    handleHostPointerEnter(getTextAreaHost(this));
 
-  private resolveMessageTemplate(
-    key: keyof WarTextAreaStrings,
-    locale: string,
-  ): { template?: Message; untranslated: boolean } {
-    const msgOverride = this.messages?.[key];
-    if (msgOverride !== undefined && validateMessage(msgOverride).length === 0) {
-      return { template: msgOverride, untranslated: false };
-    }
-    const i18nOverride = this.i18n?.[key];
-    if (i18nOverride !== undefined && validateMessage(i18nOverride).length === 0) {
-      return { template: i18nOverride, untranslated: false };
-    }
-    const hasLocaleEntry = catalog.has(key, locale);
-    if (!hasLocaleEntry) {
-      void catalog.load(locale).then(() => {
-        if (this.isConnected && catalog.has(key, locale)) this.requestUpdate();
-      });
-    }
-    const isNonEnglish = !locale.toLowerCase().startsWith('en');
-    return { untranslated: isNonEnglish && !hasLocaleEntry };
-  }
+  private handleHostPointerLeave = (): void =>
+    handleHostPointerLeave(getTextAreaHost(this));
 
-  private t(
-    key: keyof WarTextAreaStrings,
-    values: Readonly<Record<string, string | number>> = {},
-  ): string {
-    const locale = this.activeLocale();
-    const { template } = this.resolveMessageTemplate(key, locale);
-    if (template !== undefined) {
-      return formatTextAreaMessage(template, locale, values, {
-        numberingSystem: this.numberingSystem,
-        numberFormat: this.numberFormat,
-        pluralRules: this.pluralRules,
-      });
-    }
-    let result = catalog.format(key, locale, values);
-    const numericEntries = Object.entries(values)
-      .filter((entry): entry is [string, number] => typeof entry[1] === 'number')
-      .sort((a, b) => String(b[1]).length - String(a[1]).length);
-    for (const [, numVal] of numericEntries) {
-      const formatted = this.formatNumber(numVal);
-      const raw = String(numVal);
-      if (formatted && formatted !== raw) {
-        const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        result = result.replace(
-          new RegExp(`(?<!\\d)${escaped}(?!\\d)`, 'g'),
-          formatted,
-        );
-      }
-    }
-    return result;
-  }
+  private handleTooltipPointerEnter = (): void =>
+    handleTooltipPointerEnter(getTextAreaHost(this));
 
-  private tVisual(
-    key: keyof WarTextAreaStrings,
-    values: Readonly<Record<string, string | number>> = {},
-  ): string {
-    const base = this.t(key, values);
-    if (!this.pseudoLocale) return base;
-    const { untranslated } = this.resolveMessageTemplate(
-      key,
-      this.activeLocale(),
-    );
-    return toPseudoLocaleText(base, untranslated);
-  }
+  private handleTooltipPointerLeave = (): void =>
+    handleTooltipPointerLeave(getTextAreaHost(this));
 
-  private pseudoDisplay(text: string): string {
-    return this.pseudoLocale && text ? toPseudoLocaleText(text, false) : text;
-  }
+  private handleGlobalTooltipOpen = (event: Event): void =>
+    handleGlobalTooltipOpen(getTextAreaHost(this), event);
 
-  private getShadowActiveElement(): Element | null {
-    if (!this.hasUpdated || !this.isConnected) return null;
-    try {
-      return this.shadowRoot?.activeElement ?? null;
-    } catch {
-      return null;
-    }
-  }
+  private handleMotionMediaChange = (event: MediaQueryListEvent): void =>
+    handleMotionMediaChange(getTextAreaHost(this), event);
 
-  private resolvedAccessibleName(): string {
-    return this.accessibleName;
-  }
+  private handleColorSchemeMediaChange = (event: MediaQueryListEvent): void =>
+    handleColorSchemeMediaChange(getTextAreaHost(this), event);
 
-  private checkSystemReducedMotion(): boolean {
-    const win = this.ownerDocument.defaultView;
-    return (
-      typeof win?.matchMedia === 'function' &&
-      win.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
-  }
+  private handleHostKeyDownCapture = (): void =>
+    handleHostKeyDownCapture(getTextAreaHost(this));
 
-  private captureChangeSnapshot(): WarTextAreaChangeSnapshot {
-    return createChangeSnapshot({
-      value: this.value,
-      countMode: normalizeCountMode(this.countMode),
-      error: this.computeValidationState().visibleErrors[0] ?? '',
-      disabled: this.isEffectivelyDisabled,
-      readOnly: this.readOnly,
-      attachmentsCount: this.attachments.length,
-    });
-  }
-
-  private flushAnnouncements(): void {
-    if (this.announceTimer !== undefined) {
-      clearTimeout(this.announceTimer);
-      this.announceTimer = undefined;
-    }
-    const grouped = [...new Set(this.announceQueue)].join('. ');
-    this.announceQueue = [];
-    if (!grouped || this.announceLevel === 'off') return;
-    if (this.isConnected) {
-      this.live.announce(grouped);
-    }
-    this.emit<WarTextAreaAnnounceDetail>('text-area-announce', {
-      message: grouped,
-      level: this.announceLevel,
-    });
-  }
-
-  private clearTooltipTimers(): void {
-    if (this.tooltipShowTimer !== undefined) {
-      clearTimeout(this.tooltipShowTimer);
-      this.tooltipShowTimer = undefined;
-    }
-    if (this.tooltipHideTimer !== undefined) {
-      clearTimeout(this.tooltipHideTimer);
-      this.tooltipHideTimer = undefined;
-    }
-  }
-
-  private scheduleTooltipShow(): void {
-    if (!this.hasTooltipContent() || this.isTooltipDismissed) return;
-    this.clearTooltipTimers();
-    const delay =
-      typeof this.tooltipDelay === 'number' && Number.isFinite(this.tooltipDelay)
-        ? Math.max(0, this.tooltipDelay)
-        : 200;
-    if (delay === 0) {
-      this.showTooltip();
-      return;
-    }
-    this.tooltipShowTimer = setTimeout(() => {
-      this.tooltipShowTimer = undefined;
-      this.showTooltip();
-    }, delay);
-  }
-
-  private scheduleTooltipHide(): void {
-    if (this.tooltipShowTimer !== undefined) {
-      clearTimeout(this.tooltipShowTimer);
-      this.tooltipShowTimer = undefined;
-    }
-    if (!this.isTooltipOpen || this.isTooltipHovered) return;
-    if (this.tooltipHideTimer !== undefined) {
-      clearTimeout(this.tooltipHideTimer);
-    }
-    this.tooltipHideTimer = setTimeout(() => {
-      this.tooltipHideTimer = undefined;
-      if (!this.isTooltipHovered && (!this.focused || !this.showOnFocus)) {
-        this.isTooltipOpen = false;
-      }
-    }, 100);
-  }
-
-  private handleHostPointerEnter = (): void => {
-    if (this.pointerDisabled) return;
-    if (!this.isEffectivelyDisabled) {
-      this.hovered = true;
-      this.syncHostFlags();
-    }
-    if (!this.showOnHover || !this.hasTooltipContent()) return;
-    this.isTooltipDismissed = false;
-    this.scheduleTooltipShow();
-  };
-
-  private handleHostPointerLeave = (): void => {
-    if (this.hovered) {
-      this.hovered = false;
-      this.syncHostFlags();
-    }
-    if (this.pointerDisabled) return;
-    this.isTooltipDismissed = false;
-    this.scheduleTooltipHide();
-  };
-
-  private handleTooltipPointerEnter = (): void => {
-    if (this.pointerDisabled) return;
-    this.isTooltipHovered = true;
-    this.clearTooltipTimers();
-  };
-
-  private handleTooltipPointerLeave = (): void => {
-    this.isTooltipHovered = false;
-    this.scheduleTooltipHide();
-  };
-
-  private handleGlobalTooltipOpen = (event: Event): void => {
-    const custom = event as CustomEvent<{ source?: unknown }>;
-    if (custom.detail?.source !== this && this.isTooltipOpen) {
-      this.hideTooltip(false);
-    }
-  };
-
-  private handleMotionMediaChange = (event: MediaQueryListEvent): void => {
-    this.isSystemReducedMotion = event.matches;
-  };
-
-  private handleColorSchemeMediaChange = (
-    event: MediaQueryListEvent,
-  ): void => {
-    this.isSystemDarkScheme = event.matches;
-    this.syncDynamicStyles();
-  };
-
-  private syncScopedInheritance(): void {
-    const nextTheme = resolveScopedTheme(this);
-    const nextDensity = resolveScopedDensity(this);
-    if (nextTheme !== this.scopedThemeState) {
-      this.scopedThemeState = nextTheme;
-    }
-    if (nextTheme && normalizeTheme(this.theme) === 'auto') {
-      this.setAttribute('scoped-theme', nextTheme);
-    } else {
-      this.removeAttribute('scoped-theme');
-    }
-    if (nextDensity !== this.scopedDensityState) {
-      this.scopedDensityState = nextDensity;
-    }
-  }
-
-  private getEffectiveNonce(): string {
-    return (this.nonce || this.getAttribute('nonce') || '').trim();
-  }
-
-  private isStrictCspActive(): boolean {
-    return this.strictCsp || Boolean(this.getEffectiveNonce());
-  }
-
-  private syncDynamicStyles(): void {
-    const root = this.shadowRoot;
-    if (!root) return;
-    const tokenOverrides = this.getTokens();
-    const tokenLines = Object.entries(tokenOverrides)
-      .map(([name, val]) => `  ${name}: ${val};`)
-      .join('\n');
-
-    const rules: string[] = [];
-    if (tokenLines) {
-      rules.push(`:host {\n${tokenLines}\n}`);
-    }
-    if (this.isStrictCspActive() && this.lastCspStyleText) {
-      rules.push(this.lastCspStyleText);
-    }
-    const cssText = rules.join('\n');
-    const nonce = this.getEffectiveNonce();
-    const doc = this.ownerDocument;
-    const Sheet = doc?.defaultView?.CSSStyleSheet ?? globalThis.CSSStyleSheet;
-
-    const canAdopt =
-      !nonce &&
-      typeof Sheet === 'function' &&
-      'adoptedStyleSheets' in root;
-
-    if (canAdopt) {
-      try {
-        if (!this.dynamicStyleSheet) {
-          this.dynamicStyleSheet = new Sheet();
-        }
-        this.dynamicStyleSheet.replaceSync(cssText);
-        if (!root.adoptedStyleSheets.includes(this.dynamicStyleSheet)) {
-          root.adoptedStyleSheets = [
-            ...root.adoptedStyleSheets,
-            this.dynamicStyleSheet,
-          ];
-        }
-        if (this.dynamicStyleElement) {
-          this.dynamicStyleElement.remove();
-          this.dynamicStyleElement = undefined;
-        }
-        return;
-      } catch {
-        // Fall through to <style> element fallback when adoptedStyleSheets rejects.
-      }
-    }
-
-    if (this.dynamicStyleSheet && 'adoptedStyleSheets' in root) {
-      root.adoptedStyleSheets = root.adoptedStyleSheets.filter(
-        (s) => s !== this.dynamicStyleSheet,
-      );
-      this.dynamicStyleSheet = undefined;
-    }
-
-    if (!cssText) {
-      if (this.dynamicStyleElement) {
-        this.dynamicStyleElement.remove();
-        this.dynamicStyleElement = undefined;
-      }
-      return;
-    }
-
-    if (!this.dynamicStyleElement && doc) {
-      this.dynamicStyleElement = doc.createElement('style');
-      this.dynamicStyleElement.setAttribute('data-war-text-area-dynamic', '');
-      root.append(this.dynamicStyleElement);
-    }
-    if (this.dynamicStyleElement) {
-      if (nonce) {
-        this.dynamicStyleElement.nonce = nonce;
-        this.dynamicStyleElement.setAttribute('nonce', nonce);
-      } else {
-        this.dynamicStyleElement.removeAttribute('nonce');
-      }
-      if (this.dynamicStyleElement.textContent !== cssText) {
-        this.dynamicStyleElement.textContent = cssText;
-      }
-    }
-  }
-
-  private handleHostKeyDownCapture = (): void => {
-    this.isLastInputMethodKeyboard = true;
-    if (this.focused) this.isFocusVisible = true;
-  };
-
-  private handleHostPointerDownCapture = (): void => {
-    this.isLastInputMethodKeyboard = false;
-  };
+  private handleHostPointerDownCapture = (): void =>
+    handleHostPointerDownCapture(getTextAreaHost(this));
 
   override attributeChangedCallback(
     name: string,
@@ -3835,15 +2407,15 @@ export class WarTextArea extends WarElement {
       this.isDensityExplicitlySet = newValue !== null;
     }
     if (name === 'data-theme-owner' && this.isConnected) {
-      this.syncScopedInheritance();
-      this.attachThemeMutationObserver();
+      syncScopedInheritance(getTextAreaHost(this));
+      applyThemeMutationObserver(getTextAreaHost(this));
     }
     if ((name === 'theme' || name === 'nonce') && this.isConnected) {
-      this.syncScopedInheritance();
-      this.syncDynamicStyles();
+      syncScopedInheritance(getTextAreaHost(this));
+      syncDynamicStyles(getTextAreaHost(this));
     }
     if (name === 'form' && this.isConnected) {
-      this.syncFormFallbackBinding();
+      syncFormFallbackBinding(getTextAreaHost(this));
     }
     super.attributeChangedCallback(name, oldValue, newValue);
   }
@@ -3862,8 +2434,8 @@ export class WarTextArea extends WarElement {
     super.connectedCallback();
     this.isDestroyedState = false;
     WarTextArea.instances.add(this);
-    this.lastNotifiedLocale = this.activeLocale();
-    this.preloadCatalogFor(this.lastNotifiedLocale);
+    this.lastNotifiedLocale = getLocale(getTextAreaHost(this));
+    handlePreloadCatalogFor(getTextAreaHost(this), this.lastNotifiedLocale);
     if (!this.isInitializedDefault) {
       this.isInitializedDefault = true;
       const initialDefault = safeString(this.defaultValue) ?? '';
@@ -3876,26 +2448,26 @@ export class WarTextArea extends WarElement {
           value: this.value,
           selectionStart: 0,
           selectionEnd: 0,
-          timestamp: this.now(),
+          timestamp: getNow(getTextAreaHost(this)),
           groupKind: 'discrete',
         },
       ];
       this.historyIndex = 0;
     }
-    this.loadEmojiPreferences();
+    loadEmojiPreferences(getTextAreaHost(this));
     this.selectedEncoding = this.defaultEncoding;
     this.selectedLineEnding = this.defaultLineEnding;
-    this.loadRecentValues();
-    this.syncSaveTimeTicker();
+    loadRecentValues(getTextAreaHost(this));
+    syncSaveTimeTicker(getTextAreaHost(this));
     if (!this.isDraftRestoreChecked && (this.draftKey || this.draftStorage)) {
-      void this.checkAndRestoreDraft();
+      void handleCheckAndRestoreDraft(getTextAreaHost(this));
     }
-    this.syncFormValue();
-    this.syncHostFlags();
-    this.syncFormFallbackBinding();
+    syncFormValue(getTextAreaHost(this));
+    syncHostFlags(getTextAreaHost(this));
+    syncFormFallbackBinding(getTextAreaHost(this));
     this.disposables.add(
       watchLocale(this, () => {
-        this.syncLocaleChange();
+        syncLocaleChange(getTextAreaHost(this));
         this.requestUpdate();
       }),
     );
@@ -3925,30 +2497,30 @@ export class WarTextArea extends WarElement {
         this.handleColorSchemeMediaChange,
       );
     }
-    this.syncScopedInheritance();
-    this.attachThemeMutationObserver();
-    this.syncDynamicStyles();
+    syncScopedInheritance(getTextAreaHost(this));
+    applyThemeMutationObserver(getTextAreaHost(this));
+    syncDynamicStyles(getTextAreaHost(this));
 
-    this.attachResizeObservation();
-    this.attachLazyPartsObserver();
+    applyResizeObservation(getTextAreaHost(this));
+    applyLazyPartsObserver(getTextAreaHost(this));
 
     const fonts = this.ownerDocument.fonts as FontFaceSet | undefined;
     if (fonts) {
       void fonts.ready.then(() => {
         if (!this.isConnected) return;
-        this.scheduleBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
+        applyBatchedLayoutSync(getTextAreaHost(this), ['autogrow', 'scroll', 'gutter']);
       });
     }
   }
 
   override disconnectedCallback(): void {
-    const activeShadowEl = this.getShadowActiveElement();
+    const activeShadowEl = getShadowActiveElement(getTextAreaHost(this));
     this.hasHadFocusOnDisconnect =
       this.focused ||
       Boolean(activeShadowEl) ||
       this.ownerDocument.activeElement === this;
     const restoreTarget = this.previouslyFocusedElement;
-    this.cleanupResources();
+    handleCleanupResources(getTextAreaHost(this));
     super.disconnectedCallback();
     if (this.hasHadFocusOnDisconnect && restoreTarget) {
       queueMicrotask(() => {
@@ -3964,617 +2536,31 @@ export class WarTextArea extends WarElement {
     if (textarea) {
       textarea.value = this.value;
       if (this.selectionStart !== undefined || this.selectionEnd !== undefined) {
-        this.applySelectionToElement(
+        applySelectionToElement(getTextAreaHost(this), 
           this.selectionStart ?? 0,
           this.selectionEnd ?? this.selectionStart ?? 0,
         );
       }
     }
-    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-    this.syncScrollCues();
-    this.syncGutterHeights();
-    this.syncFormValidity(this.computeValidationState());
+    if (resolveEffectiveBoxConfig(getTextAreaHost(this)).autoGrow) syncAutoGrow(getTextAreaHost(this));
+    syncScrollCues(getTextAreaHost(this));
+    syncGutterHeights(getTextAreaHost(this));
+    syncFormValidity(getTextAreaHost(this), computeValidationState(getTextAreaHost(this)));
     if (this.pendingFocus && !this.disabled) {
       const opts = this.pendingFocus;
       this.pendingFocus = undefined;
-      this.focusTextarea(opts, true);
+      focusTextarea(getTextAreaHost(this), opts, true);
     } else if (this.autofocus && !this.disabled) {
-      this.focusTextarea(undefined, false);
+      focusTextarea(getTextAreaHost(this), undefined, false);
     }
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
-    this.renderStartTimeMs = this.perfNow();
-    if (changed.has('value')) {
-      const sanitized = sanitizeTextAreaValueInput(this.value);
-      if (typeof this.value !== 'string') {
-        this.value = sanitized.value;
-      }
-      this.invalidDataReasonState = sanitized.invalidReason;
-    }
-    if (changed.has('maxPoints') && this.maxPoints !== undefined) {
-      const checked = sanitizeNumericConstraint(this.maxPoints);
-      if (checked.invalidReason) {
-        this.invalidDataReasonState = checked.invalidReason;
-        this.maxPoints = undefined;
-      } else {
-        this.maxPoints = checked.value;
-      }
-    }
-    if (changed.has('renderBudget')) {
-      this.renderBudget = normalizeRenderBudget(this.renderBudget);
-    }
-    if (changed.has('sampling')) {
-      this.sampling = normalizeSamplingMode(this.sampling);
-    }
-    if (changed.has('resizeMode')) {
-      this.resizeMode = normalizeResizeMode(this.resizeMode);
-      if (this.resizeMode === 'compact') {
-        this.containerTierState = 'compact';
-      } else if (this.isConnected) {
-        this.attachResizeObservation();
-      }
-    }
-    if (changed.has('sharedObservers') && this.isConnected) {
-      this.attachResizeObservation();
-      this.attachLazyPartsObserver();
-    }
-    if (changed.has('lazyParts') && this.isConnected) {
-      this.attachLazyPartsObserver();
-    }
-    if (changed.has('fixedLocale')) {
-      this.preloadCatalogFor(this.activeLocale());
-    }
-    if (changed.has('bidi')) {
-      this.bidi = normalizeBidi(this.bidi);
-    }
-    if (changed.has('unitSystem') && this.unitSystem !== undefined) {
-      this.unitSystem = normalizeUnitSystem(this.unitSystem);
-    }
-    if (changed.has('writingMode')) {
-      this.writingMode = normalizeWritingMode(this.writingMode);
-    }
-    if (changed.has('messageFormat') && this.messageFormat != null) {
-      if (validateMessage(this.messageFormat).length > 0) {
-        this.messageFormat = undefined;
-      }
-    }
-    if (changed.has('abbreviate') && typeof this.abbreviate === 'string') {
-      this.abbreviate = parseLocalizedNumber(this.abbreviate);
-    }
-    if (changed.has('maxLength') && typeof this.maxLength === 'string') {
-      this.maxLength = parseLocalizedNumber(this.maxLength);
-    }
-    if (changed.has('minLength') && typeof this.minLength === 'string') {
-      this.minLength = parseLocalizedNumber(this.minLength);
-    }
-    if (changed.has('locale')) {
-      this.preloadCatalogFor(this.activeLocale());
-    }
-    if (changed.has('announceLevel')) {
-      this.announceLevel = normalizeAnnounceLevel(this.announceLevel);
-      if (this.announceLevel === 'off') {
-        if (this.announceTimer !== undefined) {
-          clearTimeout(this.announceTimer);
-          this.announceTimer = undefined;
-        }
-        this.announceQueue = [];
-      }
-    }
-    if (changed.has('textAlternative')) {
-      this.textAlternative = normalizeTextAlternativeMode(this.textAlternative);
-    }
-    if (changed.has('motion')) {
-      this.motion = normalizeMotionMode(this.motion);
-    }
-    if (changed.has('theme')) {
-      this.theme = normalizeTheme(this.theme);
-      this.syncScopedInheritance();
-    }
-    if (changed.has('colorScale')) {
-      this.colorScale = normalizeColorScale(this.colorScale);
-    }
-    if (changed.has('density') && this.hasUpdated) {
-      this.isDensityExplicitlySet = true;
-    }
-    if (changed.has('value') && this.value.length === 0) {
-      this.hasSelection = false;
-    }
-    if (changed.has('pointerDisabled') && this.pointerDisabled) {
-      this.activePointerDrag = undefined;
-      this.isTooltipHovered = false;
-      if (!this.focused) this.isTooltipOpen = false;
-    }
-    if (changed.has('tooltip') && !this.hasTooltipContent()) {
-      this.isTooltipOpen = false;
-    }
-    const activeShadowEl = this.getShadowActiveElement();
-    this.lastFocusedPopupId = activeShadowEl
-      ? activeShadowEl.closest('[part="emoji-picker"]')
-        ? 'emoji'
-        : activeShadowEl.closest('[part="snippets-menu"]')
-          ? 'snippets'
-          : activeShadowEl.closest('[part="find-bar"]')
-            ? 'find'
-            : activeShadowEl.closest('[part="versions-panel"]')
-              ? 'versions'
-              : activeShadowEl.closest('[part="recent-values-menu"]')
-                ? 'recent'
-                : activeShadowEl.closest('[part="annotations"]')
-                  ? 'annotation'
-                  : null
-      : null;
-
-    const textarea = this.textareaElement;
-    if (textarea && activeShadowEl === textarea && !this.savedSelection) {
-      this.savedSelection = {
-        start: textarea.selectionStart,
-        end: textarea.selectionEnd,
-      };
-    }
-    if (this.hasUpdated) {
-      if (changed.has('spellcheck')) this.isSpellcheckSet = true;
-      if (changed.has('autocorrect')) this.isAutocorrectSet = true;
-      if (changed.has('autocapitalize')) this.isAutocapitalizeSet = true;
-      if (changed.has('autocomplete')) this.isAutocompleteSet = true;
-      if (changed.has('rows')) this.isRowsExplicitlySet = true;
-      if (changed.has('autoGrow')) this.isAutoGrowExplicitlySet = true;
-      if (changed.has('maxRows')) this.isMaxRowsExplicitlySet = true;
-      if (changed.has('wrap')) this.isWrapExplicitlySet = true;
-      if (changed.has('lineNumbers')) this.isLineNumbersExplicitlySet = true;
-      if (changed.has('copyButton')) this.isCopyButtonExplicitlySet = true;
-      if (changed.has('tabBehavior')) this.isTabBehaviorExplicitlySet = true;
-      if (changed.has('showCount')) this.isShowCountExplicitlySet = true;
-      if (changed.has('attachable')) this.isAttachableExplicitlySet = true;
-      if (changed.has('fontFamily')) this.isFontFamilyExplicitlySet = true;
-      if (changed.has('maxLength')) this.isMaxLengthExplicitlySet = true;
-    }
-    if (changed.has('translations')) {
-      this.internalTranslations = { ...this.translations };
-      const langItems = normalizeLanguageItems(this.languages);
-      const activeLang = this.resolveActiveLanguageCode(langItems);
-      if (activeLang && this.internalTranslations[activeLang] !== undefined) {
-        this.pendingInternalValue = this.internalTranslations[activeLang];
-        this.value = this.internalTranslations[activeLang]!;
-      }
-    }
-    if (changed.has('languages') || changed.has('activeLanguage')) {
-      const langItems = normalizeLanguageItems(this.languages);
-      const activeLang = this.resolveActiveLanguageCode(langItems);
-      if (activeLang) {
-        if (
-          this.internalTranslations[activeLang] === undefined &&
-          this.value.length > 0 &&
-          Object.keys(this.internalTranslations).length === 0
-        ) {
-          this.internalTranslations = {
-            ...this.internalTranslations,
-            [activeLang]: this.value,
-          };
-        } else if (
-          changed.has('activeLanguage') &&
-          this.internalTranslations[activeLang] !== undefined &&
-          this.value !== this.internalTranslations[activeLang]
-        ) {
-          const nextVal = this.internalTranslations[activeLang];
-          this.pendingInternalValue = nextVal;
-          this.value = nextVal;
-        }
-      }
-    }
-    if (changed.has('codeMode') || changed.has('fontFamily')) {
-      const isCode =
-        this.codeMode ||
-        this.fontFamily === 'mono' ||
-        this.fontFamily === 'monospace';
-      if (!this.isSpellcheckSet) this.spellcheck = !isCode;
-      if (!this.isAutocorrectSet) this.autocorrect = !isCode;
-      if (!this.isAutocapitalizeSet) {
-        this.autocapitalize = isCode ? 'off' : 'sentences';
-      }
-      if (!this.isAutocompleteSet) {
-        this.autocomplete = isCode ? 'off' : '';
-      }
-    }
-    if (
-      changed.has('value') &&
-      this.hasUpdated &&
-      this.deferExternalUpdates &&
-      !this.controlled &&
-      this.pendingInternalValue !== this.value &&
-      (this.focused || this.isComposing)
-    ) {
-      const prevVal = changed.get('value');
-      if (typeof prevVal === 'string' && prevVal !== this.value) {
-        this.pendingExternalValue = this.value;
-        this.pendingInternalValue = prevVal;
-        this.value = prevVal;
-        const notice = this.t('textAreaExternalUpdateDeferred');
-        this.transientNotice = notice;
-        this.announce(notice);
-      }
-    }
-    if (changed.has('value') && this.hasUpdated) {
-      if (this.pendingInternalValue === this.value) {
-        this.pendingInternalValue = undefined;
-      } else {
-        const previousVal = this.committedValue;
-        this.pendingInternalValue = undefined;
-        this.applyProgrammaticHistoryRule(this.value);
-        this.mentionTokens = reconcileMentionTokens(this.mentionTokens, this.value);
-        this.annotations = reconcileAnnotations(
-          this.annotations,
-          previousVal,
-          this.value,
-        );
-        this.committedValue = this.value;
-        if (this.findOpen && this.findQuery) {
-          this.refreshFindMatches(false);
-        }
-        this.emitMentionsIfChanged();
-      }
-    }
-    if (changed.has('remoteChange') && this.remoteChange) {
-      void this.applyRemoteChange(this.remoteChange);
-    }
-    if (changed.has('saveState') || changed.has('savedAt')) {
-      if (this.saveState === 'saved' && this.savedAt === undefined) {
-        this.internalSavedAt = this.now();
-      }
-      this.syncSaveTimeTicker();
-      this.announceSaveStateIfChanged();
-    }
-    if (changed.has('defaultEncoding')) {
-      this.selectedEncoding = this.defaultEncoding;
-    }
-    if (changed.has('defaultLineEnding')) {
-      this.selectedLineEnding = this.defaultLineEnding;
-    }
-    if (
-      (changed.has('draftKey') || changed.has('draftStorage')) &&
-      !this.isDraftRestoreChecked &&
-      (this.draftKey || this.draftStorage)
-    ) {
-      void this.checkAndRestoreDraft();
-    }
-    if (
-      changed.has('recentValues') ||
-      changed.has('name') ||
-      changed.has('sensitive')
-    ) {
-      this.loadRecentValues();
-    }
-    if (changed.has('historyLimit')) {
-      this.trimHistoryToLimit();
-    }
-    if (changed.has('mentions') || changed.has('triggers')) {
-      if (this.isMentionOpen && this.activeMention) {
-        this.refreshActiveMentionItems();
-      }
-      if (this.hasUpdated) {
-        this.emitMentionsIfChanged();
-      }
-    }
-    if (
-      changed.has('value') ||
-      changed.has('disabled') ||
-      changed.has('submitAs') ||
-      changed.has('name') ||
-      changed.has('rating') ||
-      changed.has('selectedTags') ||
-      changed.has('translations') ||
-      changed.has('pattern')
-    ) {
-      this.syncFormValue();
-    }
-    if (changed.has('asyncValidator') && !this.asyncValidator) {
-      this.cancelAsyncValidation();
-    }
+    return handleWillUpdate(getTextAreaHost(this), changed);
   }
 
   override updated(changed: PropertyValues<this>): void {
-    const textarea = this.textareaElement;
-    if (textarea) {
-      if (textarea.value !== this.value && !this.isComposing) {
-        textarea.value = this.value;
-      }
-
-      if (changed.has('selectionStart') || changed.has('selectionEnd')) {
-        if (
-          this.selectionStart !== undefined ||
-          this.selectionEnd !== undefined
-        ) {
-          this.applySelectionToElement(
-            this.selectionStart ?? 0,
-            this.selectionEnd ?? this.selectionStart ?? 0,
-          );
-        }
-      } else if (
-        this.savedSelection &&
-        this.shadowRoot?.activeElement === textarea
-      ) {
-        this.applySelectionToElement(
-          this.savedSelection.start,
-          this.savedSelection.end,
-        );
-      }
-    }
-    this.savedSelection = undefined;
-    this.syncBackdropScroll();
-
-    const box = this.resolveEffectiveBoxConfig();
-    if (
-      changed.has('value') ||
-      changed.has('autoGrow') ||
-      changed.has('pattern') ||
-      changed.has('rows') ||
-      changed.has('minRows') ||
-      changed.has('maxRows') ||
-      changed.has('fontFamily') ||
-      changed.has('fontSize') ||
-      changed.has('lineHeight') ||
-      changed.has('size') ||
-      changed.has('density') ||
-      changed.has('cols')
-    ) {
-      if (box.autoGrow) {
-        this.syncAutoGrow();
-      } else if ((changed.has('autoGrow') || changed.has('pattern')) && textarea) {
-        this.autoGrowHeightPx = undefined;
-        this.autoGrowOverflowY = undefined;
-        textarea.style.height = '';
-        textarea.style.overflowY = '';
-      }
-    }
-
-    this.syncScrollCues();
-    if (
-      box.lineNumbers &&
-      (changed.has('value') ||
-        changed.has('lineNumbers') ||
-        changed.has('pattern') ||
-        changed.has('wrap') ||
-        changed.has('fontFamily') ||
-        changed.has('fontSize') ||
-        changed.has('lineHeight') ||
-        changed.has('size') ||
-        changed.has('density') ||
-        changed.has('fullscreenOpen'))
-    ) {
-      this.syncGutterHeights();
-    }
-
-    if (this.isInlinePendingFocusTextarea && this.editing && textarea) {
-      this.isInlinePendingFocusTextarea = false;
-      queueMicrotask(() => {
-        if (!this.isConnected || !this.editing) return;
-        const ta = this.textareaElement;
-        if (!ta) return;
-        ta.focus();
-        const end = this.value.length;
-        ta.setSelectionRange(end, end);
-      });
-    }
-
-    this.syncCommentPreviewDom(box.isCommentPreview);
-    this.syncPatternChangeNotifications(changed);
-
-    const hasMissingLabel =
-      !this.label.trim() &&
-      !this.hasLabelSlot &&
-      !this.slotHasLightChild('label') &&
-      !(this.ariaLabel?.trim() ?? '') &&
-      !(this.ariaLabelledby?.trim() ?? '') &&
-      !(this.getAttribute('title')?.trim() ?? '');
-    if (hasMissingLabel && !this.hasWarnedMissingLabel) {
-      this.hasWarnedMissingLabel = true;
-      devWarn(
-        'war-text-area',
-        'missing accessible label; provide label, aria-label, or aria-labelledby.',
-        isDevMode() || WarTextArea.development,
-      );
-    } else if (!hasMissingLabel) {
-      this.hasWarnedMissingLabel = false;
-    }
-
-    if (!this.changeBaseline) {
-      this.changeBaseline = this.captureChangeSnapshot();
-    }
-
-    const nextLineCount = countLines(this.value);
-    if (
-      this.hasUpdated &&
-      changed.has('value') &&
-      this.announceLevel === 'verbose' &&
-      this.lastAnnouncedLineCount !== undefined &&
-      nextLineCount !== this.lastAnnouncedLineCount
-    ) {
-      this.announce(this.t('textAreaLinesCount', { count: nextLineCount }));
-    }
-    this.lastAnnouncedLineCount = nextLineCount;
-
-    if (
-      (changed.has('disabled') ||
-        changed.has('isFieldsetDisabled' as keyof WarTextArea)) &&
-      this.isEffectivelyDisabled
-    ) {
-      this.focused = false;
-      this.isFocusVisible = false;
-      this.isTooltipOpen = false;
-    }
-
-    if (
-      this.lastFocusedPopupId &&
-      !this.getShadowActiveElement() &&
-      !this.isEffectivelyDisabled &&
-      this.isConnected
-    ) {
-      this.lastFocusedPopupId = null;
-      this.focusTextarea(undefined, false);
-    }
-    this.lastFocusedPopupId = null;
-
-    const validation = this.computeValidationState();
-    this.syncHostFlags(validation);
-    this.syncFormValidity(validation);
-    this.emitValidationIfChanged(validation);
-    this.announceValidationChanges(validation);
-    this.syncDynamicStyles();
-    this.syncPortal();
-    this.syncLocaleChange();
-
-    if (!this.boundaryErrorState.hasError) {
-      this.lastGoodValue = this.value;
-    }
-
-    const elapsedMs = Math.max(0, this.perfNow() - this.renderStartTimeMs);
-    const budgetMs = normalizeRenderBudget(this.renderBudget);
-    const withinBudget = recordRenderSample(
-      this.perfTracker,
-      elapsedMs,
-      budgetMs,
-    );
-    if (!withinBudget) {
-      this.perfTracker.yieldedFrames += 1;
-      this.emit<WarTextAreaPerfDetail>('text-area-perf', {
-        metrics: this.perf,
-        overBudget: true,
-      });
-    }
-  }
-
-  private cleanupPortal(): void {
-    if (this.portalShadow) {
-      render(nothing, this.portalShadow);
-    }
-    if (this.portalHost) {
-      this.portalHost.remove();
-    }
-    this.portalHost = null;
-    this.portalShadow = null;
-  }
-
-  private syncPortal(): void {
-    if (!this.isConnected || !this.container) {
-      this.cleanupPortal();
-      return;
-    }
-    const target = resolvePortalContainer(this.container, this.ownerDocument);
-    if (!target) {
-      this.cleanupPortal();
-      return;
-    }
-    const mentionTpl = this.renderMentionList();
-    const emojiTpl = this.renderEmojiPicker();
-    const snippetsTpl = this.renderSnippetsMenu();
-    const tooltipTpl =
-      this.isTooltipOpen && this.hasTooltipContent()
-        ? html`<div
-            part="tooltip"
-            id=${this.tooltipId}
-            role="tooltip"
-            class="tooltip"
-            @pointerenter=${this.handleTooltipPointerEnter}
-            @pointerleave=${this.handleTooltipPointerLeave}
-          >
-            ${this.tooltip}
-          </div>`
-        : nothing;
-    const hasPopup =
-      mentionTpl !== nothing ||
-      emojiTpl !== nothing ||
-      snippetsTpl !== nothing ||
-      tooltipTpl !== nothing;
-    if (!hasPopup) {
-      this.cleanupPortal();
-      return;
-    }
-    if (!this.portalHost || !this.portalShadow) {
-      const host = this.ownerDocument.createElement('div');
-      host.setAttribute(
-        'data-war-text-area-portal',
-        String(this.portalInstanceId),
-      );
-      host.setAttribute('data-tag-prefix', this.resolvedTagPrefix);
-      host.setAttribute('role', 'region');
-      host.setAttribute('aria-label', this.t('textAreaPortalLabel'));
-      if (this.theme && this.theme !== 'auto') {
-        host.setAttribute('data-theme', this.theme);
-      }
-      const shadow = host.attachShadow({ mode: 'open' });
-      this.portalHost = host;
-      this.portalShadow = shadow;
-    } else {
-      this.portalHost.setAttribute('data-tag-prefix', this.resolvedTagPrefix);
-      this.portalHost.setAttribute('aria-label', this.t('textAreaPortalLabel'));
-      if (this.theme && this.theme !== 'auto') {
-        this.portalHost.setAttribute('data-theme', this.theme);
-      } else {
-        this.portalHost.removeAttribute('data-theme');
-      }
-    }
-    if (this.portalHost.parentNode !== target) {
-      target.append(this.portalHost);
-    }
-    const baseCss = WarTextArea.styles
-      .map((s) => ('cssText' in s ? s.cssText : ''))
-      .join('\n');
-    const tokenOverrides = this.getTokens();
-    const tokenLines = Object.entries(tokenOverrides)
-      .map(([name, val]) => `${name}: ${val};`)
-      .join(' ');
-    const nonce = this.getEffectiveNonce();
-    render(
-      html`<style nonce=${nonce || nothing}>
-          :host { display: block; ${tokenLines} }
-          ${baseCss}
-        </style>
-        <div class="portal-content" dir=${this.resolvedDirection}>
-          ${mentionTpl}${emojiTpl}${snippetsTpl}${tooltipTpl}
-        </div>`,
-      this.portalShadow,
-    );
-  }
-
-  private attachThemeMutationObserver(): void {
-    this.themeMutationObserver?.disconnect();
-    this.themeMutationObserver = undefined;
-    if (typeof MutationObserver === 'undefined' || !this.isConnected) return;
-    const observer = new MutationObserver(() => {
-      this.syncScopedInheritance();
-      this.syncDynamicStyles();
-    });
-    const opts: MutationObserverInit = {
-      attributes: true,
-      attributeFilter: [
-        'data-theme',
-        'data-war-theme',
-        'data-density',
-        'data-war-density',
-        'data-theme-owner',
-      ],
-    };
-    const ownerId = this.getAttribute('data-theme-owner')?.trim();
-    if (ownerId) {
-      const owner = this.ownerDocument?.getElementById(ownerId);
-      if (owner) observer.observe(owner, opts);
-    }
-    observer.observe(this, opts);
-    const root = this.getRootNode();
-    let cursor: Node | null =
-      this.parentNode ?? (root instanceof ShadowRoot ? root.host : null);
-    while (cursor) {
-      if (cursor instanceof Element) {
-        observer.observe(cursor, opts);
-      }
-      if (cursor.parentNode) {
-        cursor = cursor.parentNode;
-      } else {
-        const nextRoot = cursor.getRootNode();
-        cursor = nextRoot instanceof ShadowRoot ? nextRoot.host : null;
-      }
-    }
-    this.themeMutationObserver = observer;
+    return handleUpdated(getTextAreaHost(this), changed);
   }
 
   /** Native form reset callback. */
@@ -4585,59 +2571,22 @@ export class WarTextArea extends WarElement {
   /** Native form disabled callback (e.g. `<fieldset disabled>`). */
   formDisabledCallback(disabled: boolean): void {
     this.isFieldsetDisabled = disabled;
-    this.syncFormValue();
+    syncFormValue(getTextAreaHost(this));
   }
 
   /** Native form state restore callback (autofill & history navigation). */
-  formStateRestoreCallback(
-    state: string | File | FormData | null,
-    mode?: 'restore' | 'autocomplete',
-  ): void {
-    void mode;
-    if (typeof state === 'string') {
-      this.setValue(state);
-      return;
-    }
-    if (state instanceof FormData) {
-      const entries = this.name ? state.getAll(this.name) : [];
-      const text = entries
-        .filter((entry): entry is string => typeof entry === 'string')
-        .join('\n');
-      if (text || entries.length > 0) {
-        this.setValue(text);
-      }
-      return;
-    }
-    if (state instanceof File && typeof state.text === 'function') {
-      void state.text().then((txt) => {
-        if (this.isConnected) this.setValue(txt);
-      });
-    }
+  formStateRestoreCallback(state: string | File | FormData | null, mode?: 'restore' | 'autocomplete'): void {
+    return handleFormStateRestoreCallback(getTextAreaHost(this), state, mode);
   }
 
   /** Checks validity against all validation rules without showing UI feedback. */
   checkValidity(): boolean {
-    const snapshot = this.computeValidationState();
-    this.syncFormValidity(snapshot);
-    if (!snapshot.valid) {
-      this.emitInvalidEvent(snapshot, 'check');
-    }
-    return snapshot.valid;
+    return handleCheckValidity(getTextAreaHost(this));
   }
 
   /** Checks validity, reveals error messages immediately, and focuses if invalid unless canceled. */
   reportValidity(): boolean {
-    this.reported = true;
-    const snapshot = this.computeValidationState();
-    this.syncFormValidity(snapshot);
-    this.announceValidationChanges(snapshot);
-    if (!snapshot.valid) {
-      const allowed = this.emitInvalidEvent(snapshot, 'report');
-      if (allowed && !this.disabled) {
-        this.focusTextarea(undefined, false);
-      }
-    }
-    return snapshot.valid;
+    return handleReportValidity(getTextAreaHost(this));
   }
 
   /**
@@ -4646,79 +2595,7 @@ export class WarTextArea extends WarElement {
    * changes, and announces the reset to assistive technology.
    */
   reset(): void {
-    const next = safeString(this.defaultValue) ?? '';
-    const previous = this.value;
-    const changed = next !== previous;
-
-    const resetAllowed = this.emit<WarTextAreaResetDetail>(
-      'text-area-reset',
-      {
-        value: next,
-        previousValue: previous,
-      },
-      { cancelable: true },
-    );
-    if (!resetAllowed) return;
-
-    this.cancelAsyncValidation();
-    this.touched = false;
-    this.reported = false;
-    this.transientNotice = '';
-    this.lastLimitState = 'ok';
-    this.lastAnnouncedError = '';
-    this.lastAnnouncedWarning = '';
-    this.mentionTokens = [];
-    this.activeMention = undefined;
-    this.mentionResults = [];
-    this.isMentionOpen = false;
-    this.activePlaceholders = [];
-    this.activePlaceholderIndex = -1;
-    this.pendingTypographyRevert = undefined;
-    this.emailGuardError = '';
-    this.rating = 0;
-    this.selectedTags = [];
-    this.previewMode = 'write';
-    this.internalTranslations = {};
-    this.lastSmsKey = '';
-    this.lastNoteKey = '';
-    this.lastReviewKey = '';
-    if (this.pattern === 'inline') {
-      this.editing = false;
-      this.inlineOriginalValue = next;
-    }
-    this.pendingInternalValue = next;
-    this.value = next;
-    this.committedValue = next;
-    this.historyEntries = [
-      {
-        value: next,
-        selectionStart: 0,
-        selectionEnd: 0,
-        timestamp: this.now(),
-        groupKind: 'discrete',
-      },
-    ];
-    this.historyIndex = 0;
-
-    const textarea = this.textareaElement;
-    if (textarea) textarea.value = next;
-    this.syncFormValue();
-    this.syncHostFlags();
-    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-    this.emitMentionsIfChanged();
-
-    if (changed) {
-      const detail: WarTextAreaChangeDetail = {
-        value: next,
-        previousValue: previous,
-        programmatic: true,
-        source: 'reset',
-      };
-      this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
-      this.emitWarChange(detail);
-    }
-
-    this.announce(this.t('textAreaReset'));
+    return handleReset(getTextAreaHost(this));
   }
 
   /**
@@ -4726,659 +2603,131 @@ export class WarTextArea extends WarElement {
    * Events emitted from this method carry `programmatic: true`.
    */
   setValue(nextValue: string): void {
-    const valid = safeString(nextValue);
-    if (valid === undefined) return;
-    const previous = this.value;
-
-    if (this.controlled) {
-      const allowed = this.emit<WarTextAreaInputDetail>(
-        'text-area-input',
-        {
-          value: valid,
-          previousValue: previous,
-          programmatic: true,
-          source: 'programmatic',
-        },
-        { cancelable: true },
-      );
-      if (allowed && valid !== previous) {
-        this.emitWarChange({
-          value: valid,
-          previousValue: previous,
-          programmatic: true,
-          source: 'programmatic',
-        });
-      }
-      return;
-    }
-
-    this.pendingInternalValue = valid;
-    this.value = valid;
-    const allowed = this.emit<WarTextAreaInputDetail>(
-      'text-area-input',
-      {
-        value: valid,
-        previousValue: previous,
-        programmatic: true,
-        source: 'programmatic',
-      },
-      { cancelable: true },
-    );
-
-    if (!allowed) {
-      this.pendingInternalValue = previous;
-      this.value = previous;
-      const textarea = this.textareaElement;
-      if (textarea) textarea.value = previous;
-      this.syncFormValue();
-      this.syncHostFlags();
-      return;
-    }
-
-    this.transientNotice = '';
-    this.pendingTypographyRevert = undefined;
-    this.activePlaceholders = [];
-    this.activePlaceholderIndex = -1;
-    this.committedValue = valid;
-    this.applyProgrammaticHistoryRule(valid);
-    this.mentionTokens = reconcileMentionTokens(this.mentionTokens, valid);
-    this.annotations = reconcileAnnotations(this.annotations, previous, valid);
-    if (this.findOpen && this.findQuery) {
-      this.refreshFindMatches(false);
-    }
-
-    const textarea = this.textareaElement;
-    if (textarea) textarea.value = valid;
-    this.syncFormValue();
-    this.syncHostFlags();
-    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-    if (this.asyncValidator) this.scheduleAsyncValidation(valid);
-    this.emitMentionsIfChanged();
-
-    if (valid !== previous) {
-      const detail: WarTextAreaChangeDetail = {
-        value: valid,
-        previousValue: previous,
-        programmatic: true,
-        source: 'programmatic',
-      };
-      this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
-      this.emitWarChange(detail);
-    }
-  }
-
-  private emitWarChange(detail: WarTextAreaChangeDetail): void {
-    this.lastWarChangeValue = detail.value;
-    this.emit<WarTextAreaChangeDetail>('change', detail);
+    return setValue(getTextAreaHost(this), nextValue);
   }
 
   /** Focuses the inner textarea safely; announces programmatic focus. */
   override focus(options?: FocusOptions): void {
-    if (!this.isConnected || this.disabled) return;
-    const active = this.ownerDocument.activeElement;
-    if (active instanceof HTMLElement && active !== this) {
-      this.previouslyFocusedElement = active;
-    }
-    if (!this.textareaElement) {
-      this.pendingFocus = options ?? {};
-      return;
-    }
-    this.focusTextarea(options, true);
+    return focus(getTextAreaHost(this), options);
   }
 
   /** Selects all text in the textarea. */
   select(): void {
-    if (!this.isConnected || this.disabled) return;
-    const length = this.value.length;
-    this.setSelectionRange(0, length);
+    return handleSelect(getTextAreaHost(this));
   }
 
   /** Sets the caret or selection range safely, clamping to `[0, value.length]`. */
-  setSelectionRange(
-    start: number,
-    end: number,
-    direction?: 'forward' | 'backward' | 'none',
-  ): void {
-    const length = this.value.length;
-    const clampedStart = clampSelectionIndex(start, length);
-    const clampedEnd = Math.max(clampedStart, clampSelectionIndex(end, length));
-    this.selectionStart = clampedStart;
-    this.selectionEnd = clampedEnd;
-    this.savedSelection = { start: clampedStart, end: clampedEnd };
-    this.applySelectionToElement(clampedStart, clampedEnd, direction);
-    this.reportSelection(clampedStart, clampedEnd);
+  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none'): void {
+    return setSelectionRange(getTextAreaHost(this), start, end, direction);
   }
 
   /** Scrolls the inner textarea to the given offsets safely. */
   scrollToPosition(top: number, left = 0): void {
-    if (!this.isConnected) return;
-    const textarea = this.textareaElement;
-    if (!textarea) return;
-    if (Number.isFinite(top)) textarea.scrollTop = Math.max(0, top);
-    if (Number.isFinite(left)) textarea.scrollLeft = Math.max(0, left);
-    this.syncBackdropScroll();
+    return handleScrollToPosition(getTextAreaHost(this), top, left);
   }
 
   /** Reverts to the previous edit in the undo history stack. */
   undo(): boolean {
-    if (this.disabled || this.readOnly || !this.canUndo) return false;
-    this.historyIndex -= 1;
-    const entry = this.historyEntries[this.historyIndex];
-    if (!entry) return false;
-    this.applyHistoryEntry(entry, 'undo');
-    return true;
+    return handleUndo(getTextAreaHost(this));
   }
 
   /** Reapplies a previously undone edit from the history stack. */
   redo(): boolean {
-    if (this.disabled || this.readOnly || !this.canRedo) return false;
-    this.historyIndex += 1;
-    const entry = this.historyEntries[this.historyIndex];
-    if (!entry) return false;
-    this.applyHistoryEntry(entry, 'redo');
-    return true;
+    return handleRedo(getTextAreaHost(this));
   }
 
   /** Opens the find and replace bar and optionally focuses its search input. */
   openFind(focusInput = true): void {
-    this.findOpen = true;
-    this.emojiPickerOpen = false;
-    this.isSnippetsMenuOpen = false;
-    if (this.findQuery) {
-      this.refreshFindMatches(false);
-    }
-    if (focusInput) {
-      void this.updateComplete.then(() => {
-        const input = this.shadowRoot?.querySelector<HTMLInputElement>(
-          '[part="find-input"]',
-        );
-        input?.focus();
-        input?.select();
-      });
-    }
+    return openFind(getTextAreaHost(this), focusInput);
   }
 
   /** Closes the find and replace bar and clears find highlights. */
   closeFind(): void {
-    if (!this.findOpen) return;
-    this.findOpen = false;
-    this.findMatches = [];
-    this.findCurrentIndex = -1;
-    this.focusTextarea(undefined, false);
+    return closeFind(getTextAreaHost(this));
   }
 
   /** Searches inside the text, highlights matches, and returns match summary. */
-  find(
-    query?: string,
-    options?: WarTextAreaFindOptions,
-  ): WarTextAreaFindResult {
-    if (query !== undefined) {
-      this.findQuery = query;
-      this.findOpen = true;
-    }
-    if (options) {
-      if (options.caseSensitive !== undefined) {
-        this.findCaseSensitive = options.caseSensitive;
-      }
-      if (options.wholeWord !== undefined) {
-        this.findWholeWord = options.wholeWord;
-      }
-      if (options.regex !== undefined) {
-        this.isFindRegex = options.regex;
-      }
-    }
-    return this.refreshFindMatches(true);
+  find(query?: string, options?: WarTextAreaFindOptions): WarTextAreaFindResult {
+    return handleFind(getTextAreaHost(this), query, options);
   }
 
   /** Moves to the next search match. */
   findNext(): WarTextAreaFindResult {
-    if (this.findMatches.length === 0) {
-      return this.refreshFindMatches(true);
-    }
-    this.findCurrentIndex =
-      (this.findCurrentIndex + 1) % this.findMatches.length;
-    return this.reportCurrentFindResult(true);
+    return handleFindNext(getTextAreaHost(this));
   }
 
   /** Moves to the previous search match. */
   findPrevious(): WarTextAreaFindResult {
-    if (this.findMatches.length === 0) {
-      return this.refreshFindMatches(true);
-    }
-    this.findCurrentIndex =
-      (this.findCurrentIndex - 1 + this.findMatches.length) %
-      this.findMatches.length;
-    return this.reportCurrentFindResult(true);
+    return handleFindPrevious(getTextAreaHost(this));
   }
 
   /** Replaces the currently active match and advances to the next one. */
   replaceNext(replacement?: string): boolean {
-    if (this.disabled || this.readOnly) return false;
-    if (replacement !== undefined) this.findReplaceText = replacement;
-    if (!this.findQuery || this.findMatches.length === 0) return false;
-    const index = Math.max(0, this.findCurrentIndex);
-    const match = this.findMatches[index];
-    if (!match) return false;
-
-    const nextText =
-      this.value.slice(0, match.start) +
-      this.findReplaceText +
-      this.value.slice(match.end);
-    const caret = match.start + this.findReplaceText.length;
-
-    this.commitEditedValue(nextText, caret, caret, 'find-replace', {
-      groupKind: 'discrete',
-    });
-    this.emit<WarTextAreaReplaceDetail>('text-area-replace', {
-      query: this.findQuery,
-      replacement: this.findReplaceText,
-      count: 1,
-    });
-    this.announce(this.t('textAreaReplacedCount', { count: 1 }));
-    this.refreshFindMatches(false);
-    return true;
+    return handleReplaceNext(getTextAreaHost(this), replacement);
   }
 
   /** Replaces all matches of `query` with `replacement` and returns replacement count. */
-  replaceAll(
-    query?: string,
-    replacement?: string,
-    options?: WarTextAreaFindOptions,
-  ): number {
-    if (this.disabled || this.readOnly) return 0;
-    const targetQuery = query ?? this.findQuery;
-    const targetReplacement = replacement ?? this.findReplaceText;
-    if (query !== undefined) this.findQuery = query;
-    if (replacement !== undefined) this.findReplaceText = replacement;
-    if (options) {
-      if (options.caseSensitive !== undefined) {
-        this.findCaseSensitive = options.caseSensitive;
-      }
-      if (options.wholeWord !== undefined) {
-        this.findWholeWord = options.wholeWord;
-      }
-      if (options.regex !== undefined) {
-        this.isFindRegex = options.regex;
-      }
-    }
-    if (!targetQuery) return 0;
-
-    const result = replaceAllTextMatches(
-      this.value,
-      targetQuery,
-      targetReplacement,
-      {
-        caseSensitive: this.findCaseSensitive,
-        wholeWord: this.findWholeWord,
-        regex: this.isFindRegex,
-      },
-    );
-    if (result.count === 0) return 0;
-
-    const caret = Math.min(result.text.length, this.selectionEnd ?? result.text.length);
-    this.commitEditedValue(result.text, caret, caret, 'find-replace', {
-      groupKind: 'discrete',
-    });
-    this.emit<WarTextAreaReplaceDetail>('text-area-replace', {
-      query: targetQuery,
-      replacement: targetReplacement,
-      count: result.count,
-    });
-    this.announce(
-      this.t('textAreaReplacedCount', { count: result.count }),
-    );
-    this.refreshFindMatches(false);
-    return result.count;
+  replaceAll(query?: string, replacement?: string, options?: WarTextAreaFindOptions): number {
+    return handleReplaceAll(getTextAreaHost(this), query, replacement, options);
   }
 
   /** Inserts a snippet by ID or object at the current selection and activates placeholders. */
   insertSnippet(snippetOrId: string | WarTextAreaSnippet): boolean {
-    if (this.disabled || this.readOnly) return false;
-    const snippet =
-      typeof snippetOrId === 'string'
-        ? this.snippets.find((item) => item.id === snippetOrId)
-        : snippetOrId;
-    if (!snippet) return false;
-
-    const range = this.getActiveSelectionRange();
-    this.insertExpandedSnippet(snippet, range.start, range.end);
-    return true;
+    return handleInsertSnippet(getTextAreaHost(this), snippetOrId);
   }
 
   /** Reads the field text (or provided text) aloud via browser speech synthesis when supported. */
   speak(text?: string): boolean {
-    const synth = this.getSpeechSynthesis();
-    const UtteranceCtor = this.getSpeechSynthesisUtteranceCtor();
-    const target = (text ?? this.value).trim();
-    if (!synth || !UtteranceCtor) {
-      this.speakingState = 'error';
-      this.speechStatusMessage = this.t('textAreaSpeakError');
-      this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-        state: 'error',
-      });
-      return false;
-    }
-    if (!target) {
-      this.stopSpeaking();
-      return false;
-    }
-
-    try {
-      synth.cancel();
-      const utterance = new UtteranceCtor(target);
-      utterance.lang = this.activeLocale();
-      utterance.onstart = () => {
-        this.speakingState = 'speaking';
-        this.speechStatusMessage = this.t('textAreaSpeakSpeaking');
-        this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-          state: 'speaking',
-        });
-      };
-      utterance.onend = () => {
-        this.speakingState = 'idle';
-        if (this.dictationState === 'idle') this.speechStatusMessage = '';
-        this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-          state: 'idle',
-        });
-      };
-      utterance.onerror = () => {
-        this.speakingState = 'error';
-        this.speechStatusMessage = this.t('textAreaSpeakError');
-        this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-          state: 'error',
-        });
-      };
-      this.speakingState = 'speaking';
-      this.speechStatusMessage = this.t('textAreaSpeakSpeaking');
-      synth.speak(utterance);
-      this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
-        state: 'speaking',
-      });
-      return true;
-    } catch {
-      this.speakingState = 'error';
-      this.speechStatusMessage = this.t('textAreaSpeakError');
-      return false;
-    }
+    return handleSpeak(getTextAreaHost(this), text);
   }
 
   /** Stops active speech synthesis playback. */
   stopSpeaking(): void {
-    const synth = this.getSpeechSynthesis();
-    if (synth) {
-      try {
-        synth.cancel();
-      } catch {
-        // Ignore cancellation errors in mocked environments.
-      }
-    }
-    if (this.speakingState !== 'idle') {
-      this.speakingState = 'idle';
-      if (this.dictationState === 'idle') this.speechStatusMessage = '';
-      this.emit<WarTextAreaSpeakDetail>('text-area-speak', { state: 'idle' });
-    }
+    return handleStopSpeaking(getTextAreaHost(this));
   }
 
   /** Starts browser speech recognition dictation when supported. */
   startDictation(): boolean {
-    if (this.disabled || this.readOnly) return false;
-    const RecognitionCtor = this.getSpeechRecognitionCtor();
-    if (!RecognitionCtor) {
-      this.dictationState = 'error';
-      this.speechStatusMessage = this.t('textAreaDictationError');
-      this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-        state: 'error',
-        error: 'unsupported',
-      });
-      return false;
-    }
-
-    this.stopDictation();
-
-    try {
-      const recognition = new RecognitionCtor();
-      recognition.lang = this.activeLocale();
-      recognition.interimResults = false;
-      recognition.continuous = false;
-
-      recognition.onstart = () => {
-        this.dictationState = 'listening';
-        this.speechStatusMessage = this.t('textAreaDictationListening');
-        this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-          state: 'listening',
-        });
-      };
-
-      recognition.onresult = (event: {
-        results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
-      }) => {
-        const chunks: string[] = [];
-        const results = event.results;
-        if (results) {
-          for (let i = 0; i < results.length; i += 1) {
-            const item = results[i]?.[0]?.transcript?.trim();
-            if (item) chunks.push(item);
-          }
-        }
-        const transcript = chunks.join(' ').trim();
-        if (transcript) {
-          const range = this.getActiveSelectionRange();
-          const before = this.value.slice(0, range.start);
-          const after = this.value.slice(range.end);
-          const spacer = before && !/\s$/.test(before) ? ' ' : '';
-          const inserted = `${spacer}${transcript}`;
-          const nextValue = `${before}${inserted}${after}`;
-          const caret = before.length + inserted.length;
-          this.commitEditedValue(nextValue, caret, caret, 'dictation', {
-            groupKind: 'discrete',
-          });
-          this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-            state: this.dictationState,
-            transcript,
-          });
-        }
-      };
-
-      recognition.onerror = (event: { error?: string }) => {
-        const code = event.error ?? 'unknown';
-        const messageKey =
-          code === 'not-allowed' || code === 'service-not-allowed'
-            ? 'textAreaDictationPermissionDenied'
-            : code === 'no-speech'
-              ? 'textAreaDictationNoSpeech'
-              : code === 'audio-capture'
-                ? 'textAreaDictationNoMic'
-                : 'textAreaDictationError';
-        const message = this.t(messageKey);
-        this.dictationState = 'error';
-        this.speechStatusMessage = message;
-        this.activeRecognition = undefined;
-        this.announce(message);
-        this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-          state: 'error',
-          error: code,
-        });
-      };
-
-      recognition.onend = () => {
-        this.activeRecognition = undefined;
-        if (this.dictationState === 'listening') {
-          this.dictationState = 'idle';
-          this.speechStatusMessage = '';
-          this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-            state: 'idle',
-          });
-        }
-      };
-
-      this.activeRecognition = recognition;
-      this.dictationState = 'listening';
-      this.speechStatusMessage = this.t('textAreaDictationListening');
-      recognition.start();
-      this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-        state: 'listening',
-      });
-      return true;
-    } catch {
-      this.dictationState = 'error';
-      this.speechStatusMessage = this.t('textAreaDictationError');
-      this.activeRecognition = undefined;
-      return false;
-    }
+    return handleStartDictation(getTextAreaHost(this));
   }
 
   /** Stops active speech recognition dictation. */
   stopDictation(): void {
-    if (this.activeRecognition) {
-      try {
-        this.activeRecognition.stop?.();
-      } catch {
-        try {
-          this.activeRecognition.abort?.();
-        } catch {
-          // Ignore cleanup errors.
-        }
-      }
-      this.activeRecognition = undefined;
-    }
-    if (this.dictationState === 'listening') {
-      this.dictationState = 'idle';
-      this.speechStatusMessage = '';
-      this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
-        state: 'idle',
-      });
-    }
+    return handleStopDictation(getTextAreaHost(this));
   }
 
   /** Toggles dictation between listening and idle. */
   toggleDictation(): boolean {
-    if (this.dictationState === 'listening') {
-      this.stopDictation();
-      return false;
-    }
-    return this.startDictation();
+    return toggleDictation(getTextAreaHost(this));
   }
 
   /** Clears the current text value when editable and non-empty. */
   clear(): boolean {
-    if (this.disabled || this.readOnly || this.value.length === 0) return false;
-    const previousValue = this.value;
-    const allowed = this.emit<WarTextAreaClearDetail>(
-      'text-area-clear',
-      { previousValue },
-      { cancelable: true },
-    );
-    if (!allowed) return false;
-    this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
-    this.announce(this.t('textAreaCleared'));
-    this.focusTextarea(undefined, false);
-    return true;
+    return handleClear(getTextAreaHost(this));
   }
 
   /** Copies the current text value to the clipboard and shows feedback. */
-  async copy(): Promise<boolean> {
-    if (this.disabled || this.value.length === 0) return false;
-    const text = this.value;
-    let copied = false;
-    let errMsg: string | undefined;
-
-    try {
-      const clipboard = this.ownerDocument.defaultView?.navigator?.clipboard;
-      if (clipboard && typeof clipboard.writeText === 'function') {
-        await clipboard.writeText(text);
-        copied = true;
-      } else if (typeof this.ownerDocument.execCommand === 'function') {
-        const ta = this.textareaElement;
-        if (ta) {
-          const prevStart = ta.selectionStart;
-          const prevEnd = ta.selectionEnd;
-          ta.focus();
-          ta.select();
-          copied = this.ownerDocument.execCommand('copy');
-          this.applySelectionToElement(prevStart, prevEnd);
-        }
-      }
-    } catch (err) {
-      errMsg = err instanceof Error ? err.message : String(err);
-      copied = false;
-    }
-
-    if (this.copyResetTimer !== undefined) {
-      clearTimeout(this.copyResetTimer);
-    }
-    this.copyState = copied ? 'copied' : 'error';
-    this.copyResetTimer = setTimeout(() => {
-      this.copyResetTimer = undefined;
-      this.copyState = 'idle';
-    }, 2000);
-
-    this.announce(
-      this.t(copied ? 'textAreaCopied' : 'textAreaCopyFailed'),
-    );
-    this.emit<WarTextAreaCopyDetail>('text-area-copy', {
-      value: text,
-      success: copied,
-      ...(errMsg ? { error: errMsg } : {}),
-    });
-    return copied;
+  copy(): Promise<boolean> {
+    return handleCopy(getTextAreaHost(this));
   }
 
   /** Opens the expanded fullscreen focus editor dialog. */
   openFullscreen(): void {
-    if (this.disabled || this.fullscreenOpen) return;
-    const active = this.shadowRoot?.activeElement;
-    const fsBtn = this.shadowRoot?.querySelector('[part="fullscreen-button"]');
-    this.fullscreenReturnTarget =
-      active && fsBtn && active === fsBtn ? 'button' : 'textarea';
-    this.fullscreenOpen = true;
-    this.emit<WarTextAreaFullscreenDetail>('text-area-fullscreen', {
-      open: true,
-    });
-    void this.updateComplete.then(() => {
-      if (this.isConnected && this.fullscreenOpen) {
-        this.focusTextarea(undefined, false);
-        this.syncGutterHeights();
-      }
-    });
+    return openFullscreen(getTextAreaHost(this));
   }
 
   /** Closes the expanded fullscreen editor dialog and restores focus. */
   closeFullscreen(): void {
-    if (!this.fullscreenOpen) return;
-    const returnTarget = this.fullscreenReturnTarget;
-    this.fullscreenReturnTarget = null;
-    this.fullscreenOpen = false;
-    this.emit<WarTextAreaFullscreenDetail>('text-area-fullscreen', {
-      open: false,
-    });
-    void this.updateComplete.then(() => {
-      if (!this.isConnected) return;
-      if (returnTarget === 'button') {
-        const fsBtn = this.shadowRoot?.querySelector<HTMLButtonElement>(
-          '[part="fullscreen-button"]',
-        );
-        if (fsBtn) {
-          fsBtn.focus();
-          return;
-        }
-      }
-      this.focusTextarea(undefined, false);
-    });
+    return closeFullscreen(getTextAreaHost(this));
   }
 
   /** Toggles fullscreen editor mode and returns the new open state. */
   toggleFullscreen(): boolean {
-    if (this.fullscreenOpen) {
-      this.closeFullscreen();
-      return false;
-    }
-    this.openFullscreen();
-    return this.fullscreenOpen;
+    return toggleFullscreen(getTextAreaHost(this));
   }
 
   /** Appends attachments (enforcing `maxFiles`, `maxImages`, `maxFileSize`, `acceptFiles`) and emits `war-text-area-attachments-change`. */
-  addAttachments(
-    files:
+  addAttachments(files:
       | FileList
       | readonly {
           id?: string;
@@ -5391,510 +2740,84 @@ export class WarTextArea extends WarElement {
           status?: 'pending' | 'uploading' | 'uploaded' | 'error';
           error?: string;
           inlineMarker?: string;
-        }[],
-  ): void {
-    const list = Array.from(files as Iterable<File | WarTextAreaAttachment>);
-    if (list.length === 0) return;
-
-    const maxFilesLim = normalizePositiveLimit(this.maxFiles);
-    const maxImagesLim = normalizePositiveLimit(this.maxImages);
-    const maxSizeLim = normalizeNonNegativeLimit(this.maxFileSize);
-    const acceptRule = this.acceptFiles.trim();
-
-    const added: WarTextAreaAttachment[] = [];
-    let currentTotal = this.attachments.length;
-    let currentImages = this.attachments.filter((a) =>
-      Boolean(a.type?.startsWith('image/')),
-    ).length;
-
-    for (let idx = 0; idx < list.length; idx += 1) {
-      const raw = list[idx]!;
-      const isFile = typeof File !== 'undefined' && raw instanceof File;
-      const attName = raw.name;
-      const attSize = raw.size;
-      const attType = raw.type;
-      const rawFile = isFile ? raw : (raw as WarTextAreaAttachment).file;
-      const isImg = Boolean(attType?.startsWith('image/'));
-
-      if (maxFilesLim !== undefined && currentTotal >= maxFilesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
-          max: maxFilesLim,
-        });
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'max-files',
-            fileName: attName,
-            size: attSize,
-            limit: maxFilesLim,
-            message: msg,
-          },
-        );
-        continue;
-      }
-
-      if (isImg && maxImagesLim !== undefined && currentImages >= maxImagesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
-          max: maxImagesLim,
-        });
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'max-files',
-            fileName: attName,
-            size: attSize,
-            limit: maxImagesLim,
-            message: msg,
-          },
-        );
-        continue;
-      }
-
-      if (
-        acceptRule &&
-        !isAcceptedDropFile(
-          rawFile ?? { name: attName, type: attType ?? '' },
-          acceptRule,
-        )
-      ) {
-        const msg = this.t('textAreaAttachmentUnsupportedType');
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'unsupported-type',
-            fileName: attName,
-            size: attSize,
-            message: msg,
-          },
-        );
-        continue;
-      }
-
-      if (maxSizeLim !== undefined && attSize > maxSizeLim) {
-        const msg = this.t('textAreaAttachmentTooLarge', {
-          max: formatByteSize(maxSizeLim),
-        });
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'too-large',
-            fileName: attName,
-            size: attSize,
-            limit: maxSizeLim,
-            message: msg,
-          },
-        );
-        continue;
-      }
-
-      const obj = isFile ? undefined : (raw as WarTextAreaAttachment);
-      let previewUrl = obj?.previewUrl;
-      if (
-        !previewUrl &&
-        isImg &&
-        rawFile &&
-        typeof URL !== 'undefined' &&
-        typeof URL.createObjectURL === 'function'
-      ) {
-        try {
-          previewUrl = URL.createObjectURL(rawFile);
-          this.createdObjectUrls.add(previewUrl);
-        } catch {
-          // Ignore object URL errors in restricted test environments.
-        }
-      }
-
-      const id = obj?.id ?? `att-${this.now()}-${idx}-${attName}`;
-      const nextAtt: WarTextAreaAttachment = {
-        id,
-        name: attName,
-        size: attSize,
-        type: attType,
-        file: rawFile,
-        ...(previewUrl ? { previewUrl } : {}),
-        ...(obj?.alt !== undefined
-          ? { alt: obj.alt }
-          : isImg
-            ? { alt: attName }
-            : {}),
-        ...(obj?.status
-          ? { status: obj.status }
-          : this.uploadHandler
-            ? { status: 'uploading' as const }
-            : {}),
-        ...(obj?.error ? { error: obj.error } : {}),
-        ...(obj?.inlineMarker ? { inlineMarker: obj.inlineMarker } : {}),
-      };
-      added.push(nextAtt);
-      currentTotal += 1;
-      if (isImg) currentImages += 1;
-    }
-
-    if (added.length === 0) return;
-
-    this.attachments = [...this.attachments, ...added];
-    this.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [...this.attachments] },
-    );
-
-    if (this.uploadHandler) {
-      for (const att of added) {
-        void this.runAttachmentUpload(att);
-      }
-    }
-  }
-
-  private async runAttachmentUpload(att: WarTextAreaAttachment): Promise<void> {
-    if (!this.uploadHandler) return;
-    try {
-      const res = await this.uploadHandler(att);
-      this.attachments = this.attachments.map((item) =>
-        item.id === att.id
-          ? {
-              ...item,
-              status: res?.status ?? 'uploaded',
-              ...(res?.previewUrl ? { previewUrl: res.previewUrl } : {}),
-              ...(res?.error ? { error: res.error } : {}),
-            }
-          : item,
-      );
-      this.emit<WarTextAreaAttachmentsChangeDetail>(
-        'text-area-attachments-change',
-        { attachments: [...this.attachments] },
-      );
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : this.t('textAreaAttachmentUploadFailed');
-      this.attachments = this.attachments.map((item) =>
-        item.id === att.id ? { ...item, status: 'error', error: msg } : item,
-      );
-      this.announce(msg);
-      this.emit<WarTextAreaAttachmentErrorDetail>(
-        'text-area-attachment-error',
-        {
-          reason: 'upload-failed',
-          fileName: att.name,
-          size: att.size,
-          message: msg,
-        },
-      );
-      this.emit<WarTextAreaAttachmentsChangeDetail>(
-        'text-area-attachments-change',
-        { attachments: [...this.attachments] },
-      );
-    }
+        }[]): void {
+    return handleAddAttachments(getTextAreaHost(this), files);
   }
 
   /** Updates alternative text for an image attachment (and syncs inline marker if any). */
   setAttachmentAlt(id: string, alt: string): boolean {
-    const idx = this.attachments.findIndex((item) => item.id === id);
-    if (idx === -1) return false;
-    const prev = this.attachments[idx]!;
-    const cleanAlt = alt.trim();
-    const updatedMarker = prev.inlineMarker
-      ? prev.inlineMarker.replace(/^!\[[^\]]*\]/, `![${cleanAlt || prev.name}]`)
-      : undefined;
-
-    this.attachments = this.attachments.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            alt: cleanAlt,
-            ...(updatedMarker ? { inlineMarker: updatedMarker } : {}),
-          }
-        : item,
-    );
-
-    if (
-      prev.inlineMarker &&
-      updatedMarker &&
-      this.value.includes(prev.inlineMarker)
-    ) {
-      const nextVal = this.value.replace(prev.inlineMarker, updatedMarker);
-      this.commitEditedValue(nextVal, nextVal.length, nextVal.length, 'programmatic', {
-        groupKind: 'discrete',
-      });
-    }
-
-    this.editingAltAttachmentId = null;
-    this.altDraftText = '';
-    this.announce(this.t('textAreaAttachmentAltSaved'));
-    this.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [...this.attachments] },
-    );
-    return true;
+    return setAttachmentAlt(getTextAreaHost(this), id, alt);
   }
 
   /** Removes a pending attachment by ID and revokes any generated preview URL. */
   removeAttachment(id: string): void {
-    const target = this.attachments.find((item) => item.id === id);
-    if (!target) return;
-    if (target.previewUrl && this.createdObjectUrls.has(target.previewUrl)) {
-      try {
-        URL.revokeObjectURL(target.previewUrl);
-      } catch {
-        // Ignore cleanup errors.
-      }
-      this.createdObjectUrls.delete(target.previewUrl);
-    }
-    this.attachments = this.attachments.filter((item) => item.id !== id);
-    if (this.editingAltAttachmentId === id) {
-      this.editingAltAttachmentId = null;
-      this.altDraftText = '';
-    }
-    this.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [...this.attachments] },
-    );
+    return handleRemoveAttachment(getTextAreaHost(this), id);
   }
 
   /** Clears all pending attachments and revokes generated preview URLs. */
   clearAttachments(): void {
-    if (this.attachments.length === 0) return;
-    this.revokeCreatedObjectUrls();
-    this.attachments = [];
-    this.editingAltAttachmentId = null;
-    this.altDraftText = '';
-    this.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [] },
-    );
+    return handleClearAttachments(getTextAreaHost(this));
   }
 
   /** Saves the current text as a local draft immediately. */
-  async saveDraft(): Promise<boolean> {
-    const key = this.resolvedDraftStorageKey();
-    const savedAt = this.now();
-    if (!key && !this.draftStorage) {
-      return false;
-    }
-    if (this.sensitive) {
-      return false;
-    }
-    this.internalSaveState = 'saving';
-    const payload = JSON.stringify({ value: this.value, updatedAt: savedAt });
-    try {
-      if (this.draftStorage) {
-        await this.draftStorage.setItem(key || 'default', payload);
-      } else {
-        const storage = this.ownerDocument.defaultView?.localStorage;
-        if (!storage) throw new Error('Storage unavailable');
-        storage.setItem(key, payload);
-      }
-      this.internalSavedAt = savedAt;
-      this.internalSaveState = 'saved';
-      this.syncSaveTimeTicker();
-      this.emit<WarTextAreaDraftSaveDetail>('text-area-draft-save', {
-        key: this.draftKey || key,
-        value: this.value,
-        savedAt,
-        success: true,
-      });
-      return true;
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : this.t('textAreaDraftSaveFailed');
-      this.internalSaveState = 'error';
-      this.syncSaveTimeTicker();
-      this.announce(this.t('textAreaDraftSaveFailed'));
-      this.emit<WarTextAreaDraftSaveDetail>('text-area-draft-save', {
-        key: this.draftKey || key,
-        value: this.value,
-        savedAt,
-        success: false,
-        error: msg,
-      });
-      return false;
-    }
+  saveDraft(): Promise<boolean> {
+    return handleSaveDraft(getTextAreaHost(this));
   }
 
   /** Restores a stored or conflicting draft into the editor and announces once. */
-  async restoreDraft(): Promise<boolean> {
-    if (this.draftConflictRecord) {
-      const record = this.draftConflictRecord;
-      this.draftConflictRecord = undefined;
-      this.draftBannerState = 'restored';
-      this.internalSavedAt = record.updatedAt;
-      this.setValue(record.value);
-      this.announce(this.t('textAreaDraftRestored'));
-      this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
-        key: this.draftKey || this.resolvedDraftStorageKey(),
-        value: record.value,
-        savedAt: record.updatedAt,
-        conflict: true,
-      });
-      return true;
-    }
-    const record = await this.readStoredDraft();
-    if (!record) return false;
-    this.draftBannerState = 'restored';
-    this.internalSavedAt = record.updatedAt;
-    this.setValue(record.value);
-    this.announce(this.t('textAreaDraftRestored'));
-    this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
-      key: this.draftKey || this.resolvedDraftStorageKey(),
-      value: record.value,
-      savedAt: record.updatedAt,
-      conflict: false,
-    });
-    return true;
+  restoreDraft(): Promise<boolean> {
+    return handleRestoreDraft(getTextAreaHost(this));
   }
 
   /** Clears any stored draft from local/custom storage and dismisses the draft bar. */
-  async clearDraft(): Promise<void> {
-    const key = this.resolvedDraftStorageKey();
-    this.draftBannerState = 'none';
-    this.draftConflictRecord = undefined;
-    if (this.autosaveTimer !== undefined) {
-      clearTimeout(this.autosaveTimer);
-      this.autosaveTimer = undefined;
-    }
-    try {
-      if (this.draftStorage) {
-        await this.draftStorage.removeItem(key || 'default');
-      } else if (key) {
-        this.ownerDocument.defaultView?.localStorage?.removeItem(key);
-      }
-    } catch {
-      // Ignore storage errors in private mode.
-    }
-    if (this.saveState === 'idle') {
-      this.internalSaveState = 'idle';
-      this.internalSavedAt = undefined;
-      this.syncSaveTimeTicker();
-    }
-    this.announce(this.t('textAreaDraftCleared'));
-    this.emit<WarTextAreaDraftClearDetail>('text-area-draft-clear', {
-      key: this.draftKey || key,
-    });
+  clearDraft(): Promise<void> {
+    return handleClearDraft(getTextAreaHost(this));
   }
 
   /** Adds a comment/annotation on the current selection or provided range. */
-  async addAnnotation(input: {
+  addAnnotation(input: {
     start?: number;
     end?: number;
     body: string;
     author?: string;
     id?: string;
   }): Promise<WarTextAreaAnnotation | undefined> {
-    return (await this.apiFeature()).addAnnotation(this, input);
+    return handleAddAnnotation(getTextAreaHost(this), input);
   }
 
   /** Adds a reply to an existing annotation thread. */
-  replyToAnnotation(
-    id: string,
-    body: string,
-    author?: string,
-  ): WarTextAreaAnnotationReply | undefined {
-    const clean = body.trim();
-    if (!clean) return undefined;
-    const target = this.annotations.find((item) => item.id === id);
-    if (!target) return undefined;
-    const reply: WarTextAreaAnnotationReply = {
-      id: `reply-${this.now()}-${(target.replies?.length ?? 0) + 1}`,
-      author,
-      body: clean,
-      createdAt: this.now(),
-    };
-    this.annotations = this.annotations.map((item) =>
-      item.id === id
-        ? { ...item, replies: [...(item.replies ?? []), reply] }
-        : item,
-    );
-    this.annotationReplyText = '';
-    this.emit<WarTextAreaAnnotationReplyDetail>('text-area-annotation-reply', {
-      annotationId: id,
-      reply,
-      annotations: [...this.annotations],
-    });
-    this.emit<WarTextAreaAnnotationsChangeDetail>(
-      'text-area-annotations-change',
-      { annotations: [...this.annotations] },
-    );
-    return reply;
+  replyToAnnotation(id: string, body: string, author?: string): WarTextAreaAnnotationReply | undefined {
+    return handleReplyToAnnotation(getTextAreaHost(this), id, body, author);
   }
 
   /** Marks an annotation thread resolved or reopened. */
   resolveAnnotation(id: string, resolved = true): boolean {
-    const exists = this.annotations.some((item) => item.id === id);
-    if (!exists) return false;
-    this.annotations = this.annotations.map((item) =>
-      item.id === id ? { ...item, resolved } : item,
-    );
-    this.emit<WarTextAreaAnnotationsChangeDetail>(
-      'text-area-annotations-change',
-      { annotations: [...this.annotations] },
-    );
-    return true;
+    return resolveAnnotation(getTextAreaHost(this), id, resolved);
   }
 
   /** Opens or closes an annotation thread by ID. */
   openAnnotation(id: string | null): void {
-    this.activeAnnotationId = id;
-    if (id) {
-      const found = this.annotations.find((item) => item.id === id);
-      if (found) {
-        this.emit<WarTextAreaAnnotationSelectDetail>(
-          'text-area-annotation-select',
-          { annotation: found },
-        );
-      }
-    }
+    return openAnnotation(getTextAreaHost(this), id);
   }
 
   /** Saves a revision snapshot locally, enforcing `maxVersions`. */
   async saveVersion(label?: string, author?: string): Promise<WarTextAreaVersion> {
-    return (await this.apiFeature()).saveVersion(this, label, author);
+    return (await handleApiFeature(getTextAreaHost(this))).saveVersion(this, label, author);
   }
 
   /** Computes a local diff between two versions or raw text strings. */
-  diff(
-    fromValueOrVersionId?: string,
-    toValueOrVersionId?: string,
-  ): WarTextAreaDiffResult {
-    const resolveInput = (input: string | undefined, fallback: string): string => {
-      if (input === undefined) return fallback;
-      const found = this.versions.find((v) => v.id === input);
-      return found ? found.value : input;
-    };
-    const latest = this.versions.at(-1)?.value ?? '';
-    const fromText = resolveInput(fromValueOrVersionId, latest);
-    const toText = resolveInput(toValueOrVersionId, this.value);
-    const result = computeTextDiff(fromText, toText);
-    return {
-      ...result,
-      summary: this.t('textAreaDiffSummary', {
-        added: result.addedCount,
-        removed: result.removedCount,
-      }),
-    };
+  diff(fromValueOrVersionId?: string, toValueOrVersionId?: string): WarTextAreaDiffResult {
+    return handleDiff(getTextAreaHost(this), fromValueOrVersionId, toValueOrVersionId);
   }
 
   /** Restores a previously saved revision version by ID. */
   async restoreVersion(versionId: string): Promise<boolean> {
-    return (await this.apiFeature()).restoreVersion(this, versionId);
+    return (await handleApiFeature(getTextAreaHost(this))).restoreVersion(this, versionId);
   }
 
   /** Opens the revision history and diff panel. */
   openVersions(): void {
-    this.versionsOpen = true;
-    if (!this.selectedVersionId && this.versions.length > 0) {
-      this.selectedVersionId = this.versions.at(-1)!.id;
-    }
+    return openVersions(getTextAreaHost(this));
   }
 
   /** Closes the revision history and diff panel. */
@@ -5904,21 +2827,12 @@ export class WarTextArea extends WarElement {
 
   /** Applies a remote collaborator edit while keeping the local caret stable. */
   async applyRemoteChange(change: WarTextAreaRemoteChange): Promise<boolean> {
-    return (await this.apiFeature()).applyRemoteChange(this, change);
+    return (await handleApiFeature(getTextAreaHost(this))).applyRemoteChange(this, change);
   }
 
   /** Resolves all mentions present in the text into stable IDs and display metadata. */
   resolveMentions(): readonly WarTextAreaResolvedMention[] {
-    const activeTriggers = normalizeMentionTriggers(
-      this.triggers,
-      this.mentions.length > 0,
-    );
-    return resolveMentionsFromText(
-      this.value,
-      this.mentionTokens,
-      this.mentions,
-      activeTriggers,
-    );
+    return resolveMentions(getTextAreaHost(this));
   }
 
   /** Returns unique stable IDs of mentions currently present in the text. */
@@ -5927,185 +2841,34 @@ export class WarTextArea extends WarElement {
   }
 
   /** Invokes the host-supplied transform/translate hook and opens a preview with undo support. */
-  async runTransform(options?: {
+  runTransform(options?: {
     action?: string;
     targetLanguage?: string;
   }): Promise<boolean> {
-    if (!this.transform || this.disabled || this.readOnly) return false;
-    const reqId = ++this.transformRequestId;
-    const range = this.getActiveSelectionRange();
-    this.isTransformLoading = true;
-    this.transformError = '';
-    this.transformPreview = undefined;
-
-    try {
-      const result = await this.transform({
-        text: this.value,
-        selectionStart: range.start,
-        selectionEnd: range.end,
-        selectedText: this.value.slice(range.start, range.end),
-        action: options?.action,
-        targetLanguage: options?.targetLanguage,
-      });
-      if (reqId !== this.transformRequestId) return false;
-      const normalized =
-        typeof result === 'string' ? { text: result } : result;
-      this.isTransformLoading = false;
-      this.transformPreview = {
-        action: options?.action,
-        originalText: this.value,
-        text: normalized.text,
-        summary: normalized.summary,
-        language: normalized.language,
-      };
-      this.emit<WarTextAreaTransformDetail>('text-area-transform', {
-        action: options?.action,
-        originalText: this.value,
-        transformedText: normalized.text,
-        applied: false,
-      });
-      return true;
-    } catch (err) {
-      if (reqId !== this.transformRequestId) return false;
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : this.t('textAreaTransformError');
-      this.isTransformLoading = false;
-      this.transformError = msg;
-      this.announce(msg);
-      this.emit<WarTextAreaTransformDetail>('text-area-transform', {
-        action: options?.action,
-        originalText: this.value,
-        applied: false,
-        error: msg,
-      });
-      return false;
-    }
+    return handleRunTransform(getTextAreaHost(this), options);
   }
 
   /** Applies the active transform preview text and supports undo via `undo()`. */
   applyTransformPreview(): boolean {
-    if (!this.transformPreview || this.disabled || this.readOnly) return false;
-    const preview = this.transformPreview;
-    this.transformPreview = undefined;
-    this.transformError = '';
-    this.canUndoTransform = true;
-    this.commitEditedValue(
-      preview.text,
-      preview.text.length,
-      preview.text.length,
-      'programmatic',
-      { groupKind: 'discrete' },
-    );
-    this.announce(this.t('textAreaTransformApplied'));
-    this.emit<WarTextAreaTransformDetail>('text-area-transform', {
-      action: preview.action,
-      originalText: preview.originalText,
-      transformedText: preview.text,
-      applied: true,
-    });
-    return true;
+    return applyTransformPreview(getTextAreaHost(this));
   }
 
   /** Discards the active transform preview without altering text. */
   discardTransformPreview(): void {
-    this.transformRequestId += 1;
-    this.isTransformLoading = false;
-    this.transformPreview = undefined;
-    this.transformError = '';
+    return handleDiscardTransformPreview(getTextAreaHost(this));
   }
 
   /** Imports text from a local File with encoding and line-ending options, warning on large files. */
-  async importFile(
-    file: File,
-    options?: {
+  importFile(file: File, options?: {
       encoding?: WarTextAreaFileEncoding;
       lineEnding?: WarTextAreaLineEnding | 'preserve';
       mode?: 'replace' | 'insert';
-    },
-  ): Promise<{ ok: boolean; text?: string; warning?: string; error?: string }> {
-    if (!file || this.disabled || this.readOnly) {
-      return { ok: false, error: this.t('textAreaImportError') };
-    }
-    const encoding = options?.encoding ?? this.selectedEncoding ?? this.defaultEncoding;
-    const lineEnding = options?.lineEnding ?? this.selectedLineEnding ?? 'lf';
-    const warnLimit =
-      normalizePositiveLimit(this.importLargeFileWarnBytes) ??
-      DEFAULT_LARGE_IMPORT_WARN_BYTES;
-
-    try {
-      let decoded: string;
-      if (typeof file.arrayBuffer === 'function') {
-        const buffer = await file.arrayBuffer();
-        decoded = decodeTextBytes(buffer, encoding);
-      } else if (typeof file.text === 'function') {
-        decoded = (await file.text()).replace(/^\uFEFF/, '');
-      } else {
-        decoded = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () =>
-            resolve(
-              reader.result instanceof ArrayBuffer
-                ? decodeTextBytes(reader.result, encoding)
-                : typeof reader.result === 'string'
-                  ? reader.result.replace(/^\uFEFF/, '')
-                  : '',
-            );
-          reader.onerror = () =>
-            reject(reader.error ?? new Error('File read failed'));
-          reader.readAsArrayBuffer(file);
-        });
-      }
-
-      const normalized = normalizeLineEndings(decoded, lineEnding);
-      const warning =
-        file.size > warnLimit
-          ? this.t('textAreaImportLargeWarning', {
-              size: formatByteSize(file.size),
-            })
-          : undefined;
-
-      if (options?.mode === 'insert') {
-        const range = this.getActiveSelectionRange();
-        const nextVal =
-          this.value.slice(0, range.start) +
-          normalized +
-          this.value.slice(range.end);
-        const caret = range.start + normalized.length;
-        this.commitEditedValue(nextVal, caret, caret, 'programmatic', {
-          groupKind: 'discrete',
-          notice: warning,
-        });
-      } else {
-        this.setValue(normalized);
-        if (warning) this.transientNotice = warning;
-      }
-
-      const announcement =
-        warning || this.t('textAreaImportSuccess', { name: file.name });
-      this.announce(announcement);
-      this.emit<WarTextAreaImportDetail>('text-area-import', {
-        fileName: file.name,
-        size: file.size,
-        encoding,
-        lineEnding,
-        ...(warning ? { warning } : {}),
-      });
-      return { ok: true, text: normalized, ...(warning ? { warning } : {}) };
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : this.t('textAreaImportError');
-      this.transientNotice = msg;
-      this.announce(msg);
-      return { ok: false, error: msg };
-    }
+    }): Promise<{ ok: boolean; text?: string; warning?: string; error?: string }> {
+    return handleImportFile(getTextAreaHost(this), file, options);
   }
 
   /** Exports current text as a local file download with encoding and line-ending options. */
-  async exportFile(options?: {
+  exportFile(options?: {
     fileName?: string;
     encoding?: WarTextAreaFileEncoding;
     lineEnding?: WarTextAreaLineEnding;
@@ -6119,56 +2882,22 @@ export class WarTextArea extends WarElement {
     content: string;
     error?: string;
   }> {
-    return (await this.apiFeature()).exportFile(this, options);
+    return handleExportFile(getTextAreaHost(this), options);
   }
 
   /** Returns the current per-field list of recent values. */
   getRecentValues(): readonly string[] {
-    if (typeof this.recentValues === 'object' && this.recentValues !== null) {
-      return [...this.recentValues];
-    }
-    if (this.recentValues === true) {
-      return [...this.storedRecentValues];
-    }
-    return [];
+    return getRecentValues(getTextAreaHost(this));
   }
 
   /** Saves a value into the per-field recent values list when enabled and not sensitive. */
   saveRecentValue(value = this.value): void {
-    if (this.recentValues !== true || this.sensitive) return;
-    if (this.autocomplete === 'off') return;
-    const limit =
-      normalizePositiveLimit(this.maxRecentValues) ?? DEFAULT_MAX_RECENT_VALUES;
-    const next = pushRecentValue(this.storedRecentValues, value, limit);
-    this.storedRecentValues = next;
-    const key = this.resolvedRecentValuesKey();
-    if (!key) return;
-    try {
-      this.ownerDocument.defaultView?.localStorage?.setItem(
-        key,
-        JSON.stringify(next),
-      );
-    } catch {
-      // Ignore storage failures in private mode.
-    }
+    return handleSaveRecentValue(getTextAreaHost(this), value);
   }
 
   /** Clears per-field recent values from local storage and state. */
   clearRecentValues(): void {
-    const key = this.resolvedRecentValuesKey();
-    this.storedRecentValues = [];
-    this.recentValuesOpen = false;
-    try {
-      if (key) {
-        this.ownerDocument.defaultView?.localStorage?.removeItem(key);
-      }
-    } catch {
-      // Ignore storage errors safely.
-    }
-    this.announce(this.t('textAreaRecentValuesCleared'));
-    this.emit<WarTextAreaRecentClearDetail>('text-area-recent-clear', {
-      key: this.name || this.draftKey || 'default',
-    });
+    return handleClearRecentValues(getTextAreaHost(this));
   }
 
   /** Opens the per-field recent values menu. */
@@ -6184,2762 +2913,127 @@ export class WarTextArea extends WarElement {
 
   /** Returns the documented lifecycle event order for user edits and validation. */
   async getEventOrderReference(): Promise<readonly string[]> {
-    return (await this.apiFeature()).getEventOrderReference();
+    return (await handleApiFeature(getTextAreaHost(this))).getEventOrderReference();
   }
 
   /** Emits a chat or email send event and clears the draft when `clearOnSend` is enabled. */
-  send(
-    trigger: 'enter' | 'shortcut' | 'button' | 'method' = 'method',
-  ): boolean {
-    if (this.isEffectivelyDisabled || this.readOnly) return false;
-    if (this.pattern === 'email' && this.sendGuard) {
-      const bodyOnly = extractEmailBodyWithoutSignature(
-        this.value,
-        this.signature,
-      );
-      if (!bodyOnly) {
-        const msg = this.t('textAreaEmailEmptyGuard');
-        this.emailGuardError = msg;
-        this.reported = true;
-        this.announce(msg);
-        this.emit<WarTextAreaSendBlockedDetail>('text-area-send-blocked', {
-          reason: 'empty-body',
-          message: msg,
-        });
-        this.focusTextarea(undefined, false);
-        return false;
-      }
-      this.emailGuardError = '';
-    }
-    const trimmed = this.value.trim();
-    if (!trimmed && this.attachments.length === 0) return false;
-
-    const currentAttachments = [...this.attachments];
-    const payloadValue =
-      this.pattern === 'email' ? this.getEmailBody() : this.value;
-    const allowed = this.emit<WarTextAreaSendDetail>(
-      'text-area-send',
-      {
-        value: payloadValue,
-        attachments: currentAttachments,
-        trigger,
-      },
-      { cancelable: true },
-    );
-
-    if (!allowed) return false;
-    this.announce(this.t('textAreaChatSent'));
-    if (this.clearOnSend && !this.controlled) {
-      this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
-      this.committedValue = '';
-      if (this.attachments.length > 0) {
-        this.clearAttachments();
-      }
-    }
-    return true;
+  send(trigger: 'enter' | 'shortcut' | 'button' | 'method' = 'method'): boolean {
+    return handleSend(getTextAreaHost(this), trigger);
   }
 
-  private focusTextarea(
-    options: FocusOptions | undefined,
-    announce: boolean,
-  ): void {
-    const textarea = this.textareaElement;
-    if (!textarea || this.disabled) return;
-    const wasAlreadyFocused = this.shadowRoot?.activeElement === textarea;
-    this.isFocusVisible = true;
-    textarea.focus(options);
-    if (announce && !wasAlreadyFocused) {
-      this.announce(
-        this.t('textAreaFocused', {
-          label: this.resolvedAccessibleName(),
-        }),
-      );
-    }
+  private focusTextarea(options: FocusOptions | undefined, announce: boolean): void {
+    return focusTextarea(getTextAreaHost(this), options, announce);
   }
 
-  private applySelectionToElement(
-    start: number,
-    end: number,
-    direction?: 'forward' | 'backward' | 'none',
-  ): void {
-    const textarea = this.textareaElement;
-    if (!textarea) return;
-    const length = textarea.value.length;
-    const s = clampSelectionIndex(start, length);
-    const e = Math.max(s, clampSelectionIndex(end, length));
-    try {
-      textarea.setSelectionRange(s, e, direction);
-    } catch {
-      // Some environments disallow setSelectionRange on detached elements.
-    }
+  private applySelectionToElement(start: number, end: number, direction?: 'forward' | 'backward' | 'none'): void {
+    return applySelectionToElement(getTextAreaHost(this), start, end, direction);
   }
 
-  private reportSelection(start: number, end: number): void {
-    const nextHasSelection = start !== end && this.value.length > 0;
-    if (nextHasSelection !== this.hasSelection) {
-      this.hasSelection = nextHasSelection;
-      this.syncHostFlags();
-    }
-    if (
-      this.lastReportedSelection?.start === start &&
-      this.lastReportedSelection?.end === end
-    ) {
-      return;
-    }
-    this.lastReportedSelection = { start, end };
-    this.selectionStart = start;
-    this.selectionEnd = end;
-    this.emit<WarTextAreaSelectDetail>('text-area-select', {
-      selectionStart: start,
-      selectionEnd: end,
-      selectedText: this.value.slice(start, end),
-    });
-  }
+  private handleExternalFormData = (event: FormDataEvent): void =>
+    handleExternalFormData(getTextAreaHost(this), event);
 
-  private syncFormFallbackBinding(): void {
-    this.unbindExternalForm();
-    if (this.internals?.form) return;
-    const target = this.form;
-    if (!target) return;
-    this.boundExternalForm = target;
-    target.addEventListener('formdata', this.handleExternalFormData);
-    target.addEventListener('reset', this.handleExternalFormReset);
-  }
-
-  private unbindExternalForm(): void {
-    if (!this.boundExternalForm) return;
-    this.boundExternalForm.removeEventListener(
-      'formdata',
-      this.handleExternalFormData,
-    );
-    this.boundExternalForm.removeEventListener(
-      'reset',
-      this.handleExternalFormReset,
-    );
-    this.boundExternalForm = null;
-  }
-
-  private handleExternalFormData = (event: FormDataEvent): void => {
-    if (this.isEffectivelyDisabled || !this.name) return;
-    const payload = this.buildFormSubmissionValue();
-    if (payload === null) return;
-    if (payload instanceof FormData) {
-      for (const [k, v] of payload.entries()) {
-        event.formData.append(k, v);
-      }
-    } else {
-      event.formData.set(this.name, payload);
-    }
-  };
-
-  private handleExternalFormReset = (): void => {
-    this.reset();
-  };
-
-  private buildFormSubmissionValue(): string | File | FormData | null {
-    if (this.isEffectivelyDisabled) return null;
-    const mode = normalizeSubmitAs(this.submitAs);
-    switch (mode) {
-      case 'trimmed':
-        return this.value.trim();
-      case 'json':
-        return JSON.stringify(this.getStructuredValue());
-      case 'lines': {
-        if (!this.name) return this.value;
-        const fd = new FormData();
-        const lines =
-          this.value === '' ? [] : this.value.replace(/\r\n?/g, '\n').split('\n');
-        for (const line of lines) {
-          fd.append(this.name, line);
-        }
-        return fd;
-      }
-      case 'file':
-        return new File([this.value], `${this.name || 'text'}.txt`, {
-          type: 'text/plain',
-        });
-      case 'text':
-      default:
-        return this.value;
-    }
-  }
+  private handleExternalFormReset = (): void =>
+    handleExternalFormReset(getTextAreaHost(this));
 
   private syncFormValue(): void {
-    if (!this.internals) return;
-    this.internals.setFormValue(this.buildFormSubmissionValue());
+    return syncFormValue(getTextAreaHost(this));
   }
 
   /** Returns the current payload submitted to a parent or associated form. */
   getFormValue(): string | File | FormData | null {
-    return this.buildFormSubmissionValue();
-  }
-
-  private computeActiveStates(
-    snapshot?: ValidationSnapshot,
-  ): WarTextAreaStateName[] {
-    const validation = snapshot ?? this.computeValidationState();
-    const active: WarTextAreaStateName[] = [];
-    if (this.hovered && !this.isEffectivelyDisabled) active.push('hovered');
-    if (this.hasSelection && this.value.length > 0) active.push('selected');
-    if (this.focused) active.push('focused');
-    if (this.isFocusVisible && this.focused) active.push('focus-visible');
-    if (this.isEffectivelyDisabled) active.push('disabled');
-    if (this.readOnly) active.push('readonly');
-    if (this.loading) {
-      active.push('loading');
-    } else if (
-      this.isValidating ||
-      this.isTransformLoading ||
-      this.effectiveSaveState() === 'saving'
-    ) {
-      active.push('loading');
-    }
-    if (this.value.length === 0) active.push('empty');
-    if (
-      validation.visibleErrors.length > 0 ||
-      this.invalid ||
-      Boolean(this.invalidDataReasonState) ||
-      this.boundaryErrorState.hasError
-    ) {
-      active.push('invalid');
-    }
-    if (validation.warnings.length > 0) active.push('warning');
-    if (validation.visibleErrors.length === 0 && this.success.trim()) {
-      active.push('success');
-    }
-    if (this.dirty) active.push('dirty');
-    if (this.pristine) active.push('pristine');
-    if (this.touched) active.push('touched');
-    if (this.fullscreenOpen) active.push('fullscreen');
-    if (this.isDragActive) active.push('drag-over');
-    return active;
+    return handleBuildFormSubmissionValue(getTextAreaHost(this));
   }
 
   private syncHostFlags(snapshot?: ValidationSnapshot): void {
-    const active = this.computeActiveStates(snapshot);
-    const activeSet = new Set<string>(active);
-    this.toggleAttribute('data-dirty', this.dirty);
-    this.toggleAttribute('data-pristine', this.pristine);
-    this.toggleAttribute('data-touched', this.touched);
-    this.toggleAttribute('data-boundary-error', this.boundaryErrorState.hasError);
-    this.toggleAttribute('data-paused', this.paused);
-    const effectiveTier =
-      normalizeResizeMode(this.resizeMode) === 'compact'
-        ? 'compact'
-        : this.containerTierState;
-    this.setAttribute('data-layout-tier', effectiveTier);
-    this.setAttribute('data-state', active.join(' '));
-    const states = this.internals?.states;
-    if (!states) return;
-    try {
-      for (const entry of textAreaStates) {
-        if (activeSet.has(entry.name)) states.add(entry.name);
-        else states.delete(entry.name);
-      }
-    } catch {
-      // Some environments do not support CustomStateSet mutations.
-    }
-  }
-
-  private syncFormValidity(snapshot: ValidationSnapshot): void {
-    if (!this.internals) return;
-    if (this.isEffectivelyDisabled) {
-      this.internals.setValidity({});
-      return;
-    }
-    const anchor = this.textareaElement ?? undefined;
-    if (snapshot.valid) {
-      this.internals.setValidity({});
-      return;
-    }
-    const message =
-      snapshot.ruleErrors[0] ?? this.t('textAreaPatternMismatch');
-    this.internals.setValidity(
-      {
-        valueMissing: snapshot.valueMissing,
-        tooShort: snapshot.tooShort,
-        tooLong: snapshot.tooLong,
-        patternMismatch: snapshot.patternMismatch,
-        customError: snapshot.customError,
-      },
-      message,
-      anchor,
-    );
+    return syncHostFlags(getTextAreaHost(this), snapshot);
   }
 
   private computeValidationState(): ValidationSnapshot {
-    const locale = this.activeLocale();
-    const mode = normalizeCountMode(this.countMode);
-    const charCount = countText(this.value, mode, locale);
-    const wordCount = this.showWords ? countWords(this.value, locale) : 0;
-    const lineCount =
-      this.showLines || this.maxLines !== undefined
-        ? countLines(this.value)
-        : 0;
-
-    const box = this.resolveEffectiveBoxConfig();
-    const softLim = normalizeNonNegativeLimit(this.softLimit);
-    const hardLim =
-      normalizeNonNegativeLimit(this.hardLimit) ??
-      normalizeNonNegativeLimit(box.maxLength);
-    const minLen = normalizeNonNegativeLimit(this.minLength);
-    const maxLinesLim = normalizePositiveLimit(this.maxLines);
-    const maxLineLenLim = normalizePositiveLimit(this.maxLineLength);
-    const lineMode = normalizeLineLimitMode(this.lineLimitMode);
-    const threshold = normalizeWarnThreshold(this.warnThreshold);
-
-    const ruleErrors: string[] = [];
-    const warnings: string[] = [];
-    const highlights: {
-      start: number;
-      end: number;
-      kind: WarTextAreaHighlightKind;
-    }[] = [];
-
-    let valueMissing = false;
-    let tooShort = false;
-    let tooLong = false;
-    let patternMismatch = false;
-    let customError = false;
-
-    const externalError = this.error.trim();
-    if (externalError) {
-      ruleErrors.push(externalError);
-      customError = true;
-    }
-
-    if (this.emailGuardError) {
-      ruleErrors.push(this.emailGuardError);
-      customError = true;
-    }
-
-    if (this.required && this.value.trim().length === 0) {
-      valueMissing = true;
-      ruleErrors.push(this.t('textAreaRequired'));
-    } else if (
-      minLen !== undefined &&
-      minLen > 0 &&
-      this.value.length > 0 &&
-      (this.value.trim().length === 0 || charCount < minLen)
-    ) {
-      tooShort = true;
-      const effectiveCount =
-        this.value.trim().length === 0 ? 0 : charCount;
-      ruleErrors.push(
-        this.t('textAreaMinLength', { min: minLen, count: effectiveCount }),
-      );
-    }
-
-    if (hardLim !== undefined && charCount > hardLim) {
-      tooLong = true;
-      ruleErrors.push(this.t('textAreaLimitReached', { max: hardLim }));
-    }
-
-    if (maxLinesLim !== undefined || maxLineLenLim !== undefined) {
-      const lineCheck = checkLineLimits(
-        this.value,
-        maxLinesLim,
-        maxLineLenLim,
-        mode,
-        locale,
-      );
-      if (lineCheck.exceededLines && maxLinesLim !== undefined) {
-        const msg = this.t('textAreaMaxLinesExceeded', {
-          max: maxLinesLim,
-          count: lineCheck.lineCount,
-        });
-        if (lineMode === 'flag') {
-          customError = true;
-          ruleErrors.push(msg);
-        }
-      }
-      if (
-        lineCheck.firstOverlongLine !== undefined &&
-        maxLineLenLim !== undefined
-      ) {
-        const msg = this.t('textAreaMaxLineLengthExceeded', {
-          line: lineCheck.firstOverlongLine,
-          max: maxLineLenLim,
-        });
-        if (lineMode === 'flag') {
-          customError = true;
-          ruleErrors.push(msg);
-        }
-      }
-    }
-
-    if (
-      this.pattern &&
-      !isBuiltinPattern(this.pattern) &&
-      this.value.length > 0 &&
-      !testPatternAttribute(this.value, this.pattern)
-    ) {
-      patternMismatch = true;
-      ruleErrors.push(
-        this.patternMessage.trim() || this.t('textAreaPatternMismatch'),
-      );
-    }
-
-    if (Array.isArray(this.validators) && this.validators.length > 0) {
-      try {
-        const evaluated = evaluateValidatorList(
-          this.value,
-          this.validators,
-          this.t('textAreaPatternMismatch'),
-        );
-        if (evaluated.messages.length > 0) {
-          customError = true;
-          ruleErrors.push(...evaluated.messages);
-        }
-        for (const range of evaluated.highlights) {
-          highlights.push({ ...range, kind: 'error' });
-        }
-      } catch (err) {
-        this.captureBoundaryError('validators', err);
-      }
-    }
-
-    const blockTerms = normalizeBlocklist(this.blocklist);
-    if (blockTerms.length > 0 && !this.sanitizeBlocklist) {
-      const matches = findBlocklistMatches(this.value, blockTerms, locale);
-      if (matches.length > 0) {
-        customError = true;
-        ruleErrors.push(
-          this.blocklistMessage.trim() ||
-            this.t('textAreaBlocklistFlagged', { count: matches.length }),
-        );
-        for (const match of matches) {
-          highlights.push({
-            start: match.start,
-            end: match.end,
-            kind: 'blocklist',
-          });
-        }
-      }
-    }
-
-    if (this.asyncResult && !this.asyncResult.valid) {
-      customError = true;
-      ruleErrors.push(
-        this.asyncResult.message?.trim() || this.t('textAreaPatternMismatch'),
-      );
-      for (const range of this.asyncResult.highlights ?? []) {
-        highlights.push({ ...range, kind: 'error' });
-      }
-    }
-
-    // Warnings & soft checks (never block validity)
-    if (this.warn.trim()) {
-      warnings.push(this.warn.trim());
-    }
-
-    const overSoftLimit = softLim !== undefined && charCount > softLim;
-    if (overSoftLimit && softLim !== undefined) {
-      warnings.push(
-        this.t('textAreaSoftLimitExceeded', {
-          over: charCount - softLim,
-          count: charCount,
-          max: softLim,
-        }),
-      );
-      const { splitIndex } = sliceTextByUnits(
-        this.value,
-        softLim,
-        mode,
-        locale,
-      );
-      if (splitIndex < this.value.length) {
-        highlights.push({
-          start: splitIndex,
-          end: this.value.length,
-          kind: 'overflow',
-        });
-      }
-    }
-
-    if (Array.isArray(this.warnRules) && this.warnRules.length > 0) {
-      try {
-        const evaluatedWarns = evaluateValidatorList(
-          this.value,
-          this.warnRules,
-          '',
-        );
-        for (let i = 0; i < evaluatedWarns.messages.length; i += 1) {
-          const msg = evaluatedWarns.messages[i]!;
-          const sug = evaluatedWarns.suggestions[i];
-          warnings.push(sug ? `${msg} ${sug}` : msg);
-        }
-      } catch (err) {
-        this.captureBoundaryError('warnRules', err);
-      }
-    }
-
-    if (this.transientNotice) {
-      warnings.push(this.transientNotice);
-    }
-
-    if (this.findOpen && this.findQuery && this.findMatches.length > 0) {
-      const capped = this.findMatches.slice(0, 200);
-      for (let i = 0; i < capped.length; i += 1) {
-        const match = capped[i]!;
-        highlights.push({
-          start: match.start,
-          end: match.end,
-          kind: i === this.findCurrentIndex ? 'find-current' : 'find',
-        });
-      }
-    }
-
-    const timing = normalizeValidateOn(this.validateOn);
-    const shouldShowRuleErrors =
-      timing === 'always' ||
-      this.reported ||
-      (timing === 'blur' && this.touched) ||
-      (timing === 'input' && (this.dirty || this.touched));
-
-    const visibleErrors: string[] = [];
-    if (externalError) visibleErrors.push(externalError);
-    if (this.asyncResult && !this.asyncResult.valid) {
-      const asyncMsg =
-        this.asyncResult.message?.trim() || this.t('textAreaPatternMismatch');
-      if (!visibleErrors.includes(asyncMsg)) visibleErrors.push(asyncMsg);
-    }
-    if (shouldShowRuleErrors) {
-      for (const err of ruleErrors) {
-        if (!visibleErrors.includes(err)) visibleErrors.push(err);
-      }
-    }
-
-    const activeLimit = softLim ?? hardLim;
-    const remainingToLimit =
-      activeLimit !== undefined ? activeLimit - charCount : undefined;
-    const atHardLimit = hardLim !== undefined && charCount >= hardLim;
-    const nearLimit =
-      activeLimit !== undefined &&
-      activeLimit > 0 &&
-      charCount >= Math.ceil(activeLimit * threshold) &&
-      charCount <= activeLimit &&
-      !overSoftLimit;
-
-    return {
-      charCount,
-      wordCount,
-      lineCount,
-      ruleErrors,
-      visibleErrors,
-      warnings,
-      highlights,
-      valueMissing,
-      tooShort,
-      tooLong,
-      patternMismatch,
-      customError,
-      valid: ruleErrors.length === 0,
-      nearLimit,
-      atHardLimit,
-      overSoftLimit,
-      remainingToLimit,
-      activeLimit,
-    };
-  }
-
-  private emitValidationIfChanged(snapshot: ValidationSnapshot): void {
-    const key = JSON.stringify([
-      snapshot.valid,
-      snapshot.visibleErrors,
-      snapshot.warnings,
-      this.dirty,
-      this.touched,
-      this.isValidating,
-    ]);
-    if (key === this.lastValidateKey) return;
-    this.lastValidateKey = key;
-    this.emit<WarTextAreaValidateDetail>('text-area-validate', {
-      valid: snapshot.valid,
-      errors: snapshot.visibleErrors,
-      warnings: snapshot.warnings,
-      dirty: this.dirty,
-      touched: this.touched,
-      pristine: this.pristine,
-      validating: this.isValidating,
-    });
-  }
-
-  private announceValidationChanges(snapshot: ValidationSnapshot): void {
-    if (!this.isConnected) return;
-
-    const nextLimitState: 'ok' | 'near' | 'at' | 'over' = snapshot.overSoftLimit
-      ? 'over'
-      : snapshot.atHardLimit
-        ? 'at'
-        : snapshot.nearLimit
-          ? 'near'
-          : 'ok';
-
-    if (
-      nextLimitState !== this.lastLimitState &&
-      snapshot.activeLimit !== undefined
-    ) {
-      this.lastLimitState = nextLimitState;
-      if (nextLimitState === 'over' && this.softLimit !== undefined) {
-        this.announce(
-          this.t('textAreaSoftLimitExceeded', {
-            over: snapshot.charCount - this.softLimit,
-            count: snapshot.charCount,
-            max: this.softLimit,
-          }),
-        );
-      } else if (nextLimitState === 'at') {
-        this.announce(
-          this.t('textAreaLimitReached', { max: snapshot.activeLimit }),
-        );
-      } else if (
-        nextLimitState === 'near' &&
-        snapshot.remainingToLimit !== undefined
-      ) {
-        this.announce(
-          this.t('textAreaLimitNear', {
-            remaining: Math.max(0, snapshot.remainingToLimit),
-            max: snapshot.activeLimit,
-          }),
-        );
-      }
-    }
-
-    const currentError = snapshot.visibleErrors[0] ?? '';
-    if (currentError && currentError !== this.lastAnnouncedError) {
-      this.lastAnnouncedError = currentError;
-      this.announce(currentError);
-    } else if (!currentError) {
-      this.lastAnnouncedError = '';
-    }
-
-    const currentWarning = snapshot.warnings[0] ?? '';
-    if (currentWarning && currentWarning !== this.lastAnnouncedWarning) {
-      this.lastAnnouncedWarning = currentWarning;
-      if (!currentError) this.announce(currentWarning);
-    } else if (!currentWarning) {
-      this.lastAnnouncedWarning = '';
-    }
-  }
-
-  private scheduleAsyncValidation(targetValue: string): void {
-    this.cancelAsyncValidation();
-    const validator = this.asyncValidator;
-    if (!validator) return;
-
-    const reqId = ++this.asyncRequestId;
-    const delay =
-      typeof this.debounce === 'number' && Number.isFinite(this.debounce)
-        ? Math.max(0, this.debounce)
-        : DEFAULT_DEBOUNCE_MS;
-
-    this.asyncTimer = setTimeout(() => {
-      this.asyncTimer = undefined;
-      if (!this.isConnected || reqId !== this.asyncRequestId) return;
-      const activeValidator = this.asyncValidator;
-      if (!activeValidator) return;
-
-      const controller = new AbortController();
-      this.asyncController = controller;
-      this.isValidating = true;
-      this.announce(this.t('textAreaValidating'));
-
-      void Promise.resolve(activeValidator(targetValue, controller.signal))
-        .then((outcome) => {
-          if (
-            !this.isConnected ||
-            reqId !== this.asyncRequestId ||
-            controller.signal.aborted
-          ) {
-            return;
-          }
-          if (outcome === true || outcome === null || outcome === undefined) {
-            this.asyncResult = { valid: true };
-          } else if (outcome === false) {
-            this.asyncResult = {
-              valid: false,
-              message: this.t('textAreaPatternMismatch'),
-            };
-          } else if (typeof outcome === 'string') {
-            this.asyncResult = outcome.trim()
-              ? { valid: false, message: outcome }
-              : { valid: true };
-          } else {
-            this.asyncResult = outcome;
-          }
-          this.isValidating = false;
-        })
-        .catch((err: unknown) => {
-          if (
-            !this.isConnected ||
-            reqId !== this.asyncRequestId ||
-            controller.signal.aborted
-          ) {
-            return;
-          }
-          if (err instanceof DOMException && err.name === 'AbortError') return;
-          this.asyncResult = {
-            valid: false,
-            message: this.t('textAreaValidationFailed'),
-          };
-          this.isValidating = false;
-        });
-    }, delay);
-  }
-
-  private cancelAsyncValidation(): void {
-    this.asyncRequestId += 1;
-    if (this.asyncTimer !== undefined) {
-      clearTimeout(this.asyncTimer);
-      this.asyncTimer = undefined;
-    }
-    if (this.asyncController) {
-      this.asyncController.abort();
-      this.asyncController = undefined;
-    }
-    this.isValidating = false;
-    this.asyncResult = undefined;
-  }
-
-  private syncBackdropScroll(): void {
-    const textarea = this.textareaElement;
-    if (!textarea) return;
-    const backdrop = this.backdropElement;
-    if (backdrop) {
-      backdrop.scrollTop = textarea.scrollTop;
-      backdrop.scrollLeft = textarea.scrollLeft;
-    }
-    const cursorLayer = this.shadowRoot?.querySelector<HTMLElement>(
-      '[part="remote-cursors"]',
-    );
-    if (cursorLayer) {
-      cursorLayer.scrollTop = textarea.scrollTop;
-      cursorLayer.scrollLeft = textarea.scrollLeft;
-    }
-    const gutter = this.gutterElement;
-    if (gutter) {
-      gutter.scrollTop = textarea.scrollTop;
-    }
-  }
-
-  private syncScrollCues(): void {
-    const textarea = this.textareaElement;
-    const wrapper = this.shadowRoot?.querySelector<HTMLElement>(
-      '[part="textarea-wrapper"]',
-    );
-    if (!textarea || !wrapper) return;
-    const mode = normalizeScrollbar(this.scrollbar);
-    if (mode === 'native' || mode === 'hidden') {
-      wrapper.classList.remove('can-scroll-top', 'can-scroll-bottom');
-      return;
-    }
-    this.perfTracker.layoutReadCount += 1;
-    const maxScroll = textarea.scrollHeight - textarea.clientHeight;
-    const scrollTop = textarea.scrollTop;
-    const canTop = scrollTop > 1;
-    const canBottom = maxScroll > 1 && scrollTop < maxScroll - 1;
-    wrapper.classList.toggle('can-scroll-top', canTop);
-    wrapper.classList.toggle('can-scroll-bottom', canBottom);
-  }
-
-  private syncGutterHeights(): void {
-    if (!this.lineNumbers) return;
-    const textarea = this.textareaElement;
-    const gutter = this.gutterElement;
-    if (!textarea || !gutter) return;
-    const rows = Array.from(
-      gutter.querySelectorAll<HTMLElement>('.gutter-line'),
-    );
-    if (rows.length === 0) return;
-
-    const wrapMode = normalizeWrap(this.wrap);
-    this.perfTracker.layoutReadCount += 1;
-    const taWidth = textarea.clientWidth;
-    if (wrapMode === 'off' || taWidth <= 0) {
-      for (const row of rows) row.style.blockSize = '';
-      return;
-    }
-
-    const view = this.ownerDocument.defaultView;
-    const computed = view ? view.getComputedStyle(textarea) : undefined;
-    const padLeft = computed ? Number.parseFloat(computed.paddingLeft) || 0 : 0;
-    const padRight = computed ? Number.parseFloat(computed.paddingRight) || 0 : 0;
-    const innerWidth = taWidth - padLeft - padRight;
-    if (innerWidth <= 0) {
-      for (const row of rows) row.style.blockSize = '';
-      return;
-    }
-
-    if (!this.gutterMirror) {
-      const mirror = this.ownerDocument.createElement('div');
-      mirror.setAttribute('aria-hidden', 'true');
-      mirror.style.position = 'fixed';
-      mirror.style.insetBlockStart = '-9999px';
-      mirror.style.insetInlineStart = '-9999px';
-      mirror.style.visibility = 'hidden';
-      mirror.style.pointerEvents = 'none';
-      mirror.style.whiteSpace = 'pre-wrap';
-      mirror.style.overflowWrap = 'anywhere';
-      mirror.style.wordBreak = 'break-word';
-      mirror.style.boxSizing = 'content-box';
-      this.shadowRoot?.append(mirror);
-      this.gutterMirror = mirror;
-    }
-
-    const mirror = this.gutterMirror;
-    mirror.style.inlineSize = `${innerWidth}px`;
-    mirror.style.fontFamily = computed?.fontFamily || resolveFontFamily(this.fontFamily);
-    mirror.style.fontSize = computed?.fontSize || resolveFontSize(this.fontSize || this.size);
-    mirror.style.lineHeight = computed?.lineHeight || resolveLineHeight(this.lineHeight);
-
-    const summary = this.getLargeDataSummary();
-    const rawLines = summary.summarized
-      ? summary.previewText.split(/\r\n|\r|\n/)
-      : this.value
-        ? this.value.split(/\r\n|\r|\n/)
-        : [''];
-    const lines = rawLines.slice(0, rows.length);
-    mirror.textContent = '';
-    const probes: HTMLElement[] = [];
-    for (const line of lines) {
-      const div = this.ownerDocument.createElement('div');
-      div.textContent = line || '\u200b';
-      mirror.append(div);
-      probes.push(div);
-    }
-
-    const measuredHeights: number[] = [];
-    for (let i = 0; i < rows.length; i += 1) {
-      measuredHeights.push(probes[i]?.getBoundingClientRect().height ?? 0);
-    }
-    this.perfTracker.layoutReadCount += 1;
-    for (let i = 0; i < rows.length; i += 1) {
-      const h = measuredHeights[i] ?? 0;
-      rows[i]!.style.blockSize = h > 0 ? `${h}px` : '';
-    }
-  }
-
-  private getSyntaxHighlightData(): {
-    active: boolean;
-    spans: ReturnType<typeof collectSyntaxHighlightSpans>['spans'];
-  } {
-    const summary = this.getLargeDataSummary();
-    if (summary.summarized && summary.totalChars > DEFAULT_LARGE_DATA_THRESHOLD) {
-      return { active: false, spans: [] };
-    }
-    const targetText = summary.summarized ? summary.previewText : this.value;
-    if (
-      this.syntaxCache &&
-      this.syntaxCache.text === targetText &&
-      this.syntaxCache.highlight === this.highlight
-    ) {
-      return {
-        active: this.syntaxCache.active,
-        spans: this.syntaxCache.spans,
-      };
-    }
-    try {
-      const result = collectSyntaxHighlightSpans(targetText, this.highlight);
-      this.syntaxCache = {
-        text: targetText,
-        highlight: this.highlight,
-        active: result.active,
-        spans: result.spans,
-      };
-      return result;
-    } catch (err) {
-      this.captureBoundaryError('highlight', err);
-      return { active: false, spans: [] };
-    }
+    return computeValidationState(getTextAreaHost(this));
   }
 
   private syncAutoGrow(): void {
-    const textarea = this.textareaElement;
-    const box = this.resolveEffectiveBoxConfig();
-    if (!textarea || !box.autoGrow) return;
-
-    const visibleRows = resolveVisibleRows(box.rows, this.minRows);
-    const maxRows = resolveMaxRows(visibleRows, box.maxRows);
-
-    const view = this.ownerDocument.defaultView;
-    const computed = view ? view.getComputedStyle(textarea) : undefined;
-    const rawLineHeight = computed?.lineHeight ?? '';
-    const rawFontSize = computed?.fontSize ?? '';
-    const fontSizePx =
-      rawFontSize.endsWith('px') && Number.parseFloat(rawFontSize) > 0
-        ? Number.parseFloat(rawFontSize)
-        : 16;
-    const lineHeightPx =
-      rawLineHeight.endsWith('px') && Number.parseFloat(rawLineHeight) > 0
-        ? Number.parseFloat(rawLineHeight)
-        : Number.parseFloat(rawLineHeight) > 0
-          ? Number.parseFloat(rawLineHeight) * fontSizePx
-          : fontSizePx * 1.5;
-    const padTop = computed
-      ? Number.parseFloat(computed.paddingTop) || 0
-      : 8;
-    const padBottom = computed
-      ? Number.parseFloat(computed.paddingBottom) || 0
-      : 8;
-    const verticalPadding = padTop + padBottom;
-
-    const minHeightPx = Math.ceil(visibleRows * lineHeightPx + verticalPadding);
-    const maxHeightPx =
-      maxRows !== undefined
-        ? Math.ceil(maxRows * lineHeightPx + verticalPadding)
-        : undefined;
-
-    const scrollX = view?.scrollX ?? 0;
-    const scrollY = view?.scrollY ?? 0;
-    const strictCsp = this.isStrictCspActive();
-
-    if (!strictCsp) {
-      textarea.style.height = 'auto';
-    }
-    this.perfTracker.layoutReadCount += 1;
-    const contentHeight = Math.max(textarea.scrollHeight, minHeightPx);
-    const nextHeight =
-      maxHeightPx !== undefined
-        ? Math.min(contentHeight, maxHeightPx)
-        : contentHeight;
-    const nextOverflowY: 'auto' | 'hidden' =
-      maxHeightPx !== undefined && contentHeight > maxHeightPx
-        ? 'auto'
-        : 'hidden';
-
-    this.autoGrowHeightPx = nextHeight;
-    this.autoGrowOverflowY = nextOverflowY;
-
-    if (strictCsp) {
-      textarea.style.removeProperty('height');
-      textarea.style.removeProperty('overflow-y');
-      this.syncDynamicStyles();
-    } else {
-      textarea.style.height = `${nextHeight}px`;
-      textarea.style.overflowY = nextOverflowY;
-    }
-
-    if (view && (view.scrollX !== scrollX || view.scrollY !== scrollY)) {
-      view.scrollTo(scrollX, scrollY);
-    }
+    return syncAutoGrow(getTextAreaHost(this));
   }
 
-  private handleCompositionStart = (): void => {
-    this.isComposing = true;
-  };
+  private handleCompositionStart = (): void =>
+    handleCompositionStart(getTextAreaHost(this));
 
-  private handleCompositionEnd = (event: CompositionEvent): void => {
-    this.isComposing = false;
-    const textarea = event.target as HTMLTextAreaElement;
-    this.processUserInput(textarea);
-  };
+  private handleCompositionEnd = (event: CompositionEvent): void =>
+    handleCompositionEnd(getTextAreaHost(this), event);
 
-  private handleInput = (event: Event): void => {
-    const textarea = event.target as HTMLTextAreaElement;
-    if (this.isComposing) return;
-    this.processUserInput(textarea);
-  };
+  private handleInput = (event: Event): void =>
+    handleInput(getTextAreaHost(this), event);
 
-  private handleTextareaScroll = (): void => {
-    this.syncBackdropScroll();
-    this.syncScrollCues();
-  };
+  private handleTextareaScroll = (): void =>
+    handleTextareaScroll(getTextAreaHost(this));
 
   private getActiveSelectionRange(): { start: number; end: number } {
-    const textarea = this.textareaElement;
-    if (textarea) {
-      return {
-        start: clampSelectionIndex(textarea.selectionStart, this.value.length),
-        end: clampSelectionIndex(textarea.selectionEnd, this.value.length),
-      };
-    }
-    const start = clampSelectionIndex(
-      this.selectionStart ?? this.value.length,
-      this.value.length,
-    );
-    const end = clampSelectionIndex(
-      this.selectionEnd ?? start,
-      this.value.length,
-    );
-    return { start, end: Math.max(start, end) };
+    return getActiveSelectionRange(getTextAreaHost(this));
   }
 
-  private trimHistoryToLimit(): void {
-    const limit = normalizeHistoryLimit(this.historyLimit);
-    if (limit === 0) {
-      const current = this.historyEntries[this.historyIndex] ?? {
-        value: this.value,
-        selectionStart: 0,
-        selectionEnd: 0,
-        timestamp: this.now(),
-        groupKind: 'discrete' as const,
-      };
-      this.historyEntries = [current];
-      this.historyIndex = 0;
-      return;
-    }
-    const maxEntries = limit + 1;
-    if (this.historyEntries.length > maxEntries) {
-      const drop = this.historyEntries.length - maxEntries;
-      this.historyEntries = this.historyEntries.slice(drop);
-      this.historyIndex = Math.max(0, this.historyIndex - drop);
-    }
+  private get commitEditedValue(): WithoutHost<typeof applyEditedValue> {
+    return (...args) => applyEditedValue(getTextAreaHost(this), ...args);
   }
 
-  private recordHistoryStep(
-    value: string,
-    selectionStart: number,
-    selectionEnd: number,
-    groupKind: 'insert' | 'delete' | 'discrete',
-  ): void {
-    const limit = normalizeHistoryLimit(this.historyLimit);
-    const now = this.now();
-    if (limit === 0) {
-      this.historyEntries = [
-        { value, selectionStart, selectionEnd, timestamp: now, groupKind: 'discrete' },
-      ];
-      this.historyIndex = 0;
-      return;
-    }
-
-    if (this.historyIndex < this.historyEntries.length - 1) {
-      this.historyEntries = this.historyEntries.slice(0, this.historyIndex + 1);
-    }
-
-    const prev = this.historyEntries[this.historyIndex];
-    if (prev && prev.value === value) {
-      this.historyEntries[this.historyIndex] = {
-        ...prev,
-        selectionStart,
-        selectionEnd,
-      };
-      return;
-    }
-
-    const insertedLen = Math.abs(value.length - (prev?.value.length ?? 0));
-    const prevEndedWithSpace =
-      prev !== undefined &&
-      prev.selectionEnd > 0 &&
-      /\s/.test(prev.value.slice(prev.selectionEnd - 1, prev.selectionEnd));
-    const coalesce =
-      groupKind !== 'discrete' &&
-      prev !== undefined &&
-      prev.groupKind === groupKind &&
-      now - prev.timestamp <= 600 &&
-      insertedLen === 1 &&
-      (groupKind === 'insert'
-        ? !prevEndedWithSpace &&
-          !/\s/.test(value.slice(Math.max(0, selectionEnd - 1), selectionEnd)) &&
-          selectionEnd === prev.selectionEnd + 1
-        : selectionEnd === prev.selectionStart - 1 ||
-          selectionEnd === prev.selectionStart);
-
-    if (coalesce) {
-      this.historyEntries[this.historyIndex] = {
-        value,
-        selectionStart,
-        selectionEnd,
-        timestamp: now,
-        groupKind,
-      };
-    } else {
-      this.historyEntries.push({
-        value,
-        selectionStart,
-        selectionEnd,
-        timestamp: now,
-        groupKind,
-      });
-      this.historyIndex = this.historyEntries.length - 1;
-      this.trimHistoryToLimit();
-    }
+  private get saveEmojiPreferences(): WithoutHost<typeof updateEmojiPreferences> {
+    return (...args) => updateEmojiPreferences(getTextAreaHost(this), ...args);
   }
 
-  private applyProgrammaticHistoryRule(nextValue: string): void {
-    const rule = normalizeHistoryProgrammatic(this.historyProgrammatic);
-    if (rule === 'reset') {
-      this.historyEntries = [
-        {
-          value: nextValue,
-          selectionStart: nextValue.length,
-          selectionEnd: nextValue.length,
-          timestamp: this.now(),
-          groupKind: 'discrete',
-        },
-      ];
-      this.historyIndex = 0;
-      return;
-    }
-    if (rule === 'preserve') {
-      if (this.historyEntries.length === 0) {
-        this.historyEntries = [
-          {
-            value: nextValue,
-            selectionStart: nextValue.length,
-            selectionEnd: nextValue.length,
-            timestamp: this.now(),
-            groupKind: 'discrete',
-          },
-        ];
-        this.historyIndex = 0;
-      } else {
-        this.historyEntries[this.historyIndex] = {
-          value: nextValue,
-          selectionStart: nextValue.length,
-          selectionEnd: nextValue.length,
-          timestamp: this.now(),
-          groupKind: 'discrete',
-        };
-      }
-      return;
-    }
-    this.recordHistoryStep(
-      nextValue,
-      nextValue.length,
-      nextValue.length,
-      'discrete',
-    );
+  private get recordRecentEmoji(): WithoutHost<typeof updateRecentEmoji> {
+    return (...args) => updateRecentEmoji(getTextAreaHost(this), ...args);
   }
 
-  private applyHistoryEntry(
-    entry: WarTextAreaHistoryEntry,
-    action: 'undo' | 'redo',
-  ): void {
-    const previous = this.value;
-    this.pendingTypographyRevert = undefined;
-    this.activePlaceholders = [];
-    this.activePlaceholderIndex = -1;
-    this.pendingInternalValue = entry.value;
-    this.value = entry.value;
-    this.transientNotice = '';
-    this.mentionTokens = reconcileMentionTokens(this.mentionTokens, entry.value);
-    if (this.findOpen && this.findQuery) {
-      this.refreshFindMatches(false);
-    }
-
-    const textarea = this.textareaElement;
-    if (textarea) textarea.value = entry.value;
-    const s = clampSelectionIndex(entry.selectionStart, entry.value.length);
-    const e = clampSelectionIndex(entry.selectionEnd, entry.value.length);
-    this.savedSelection = { start: s, end: e };
-    this.applySelectionToElement(s, e);
-    this.selectionStart = s;
-    this.selectionEnd = e;
-    this.syncFormValue();
-    this.syncHostFlags();
-    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-    if (this.asyncValidator) this.scheduleAsyncValidation(entry.value);
-
-    this.emit<WarTextAreaInputDetail>(
-      'text-area-input',
-      {
-        value: entry.value,
-        previousValue: previous,
-        programmatic: false,
-        source: action,
-      },
-      { cancelable: true },
-    );
-    this.emit<WarTextAreaHistoryDetail>('text-area-history', {
-      action,
-      value: entry.value,
-      canUndo: this.canUndo,
-      canRedo: this.canRedo,
-    });
-    this.announce(
-      this.t(action === 'undo' ? 'textAreaUndone' : 'textAreaRedone'),
-    );
+  private get refreshFindMatches(): WithoutHost<typeof updateFindMatches> {
+    return (...args) => updateFindMatches(getTextAreaHost(this), ...args);
   }
 
-  private commitEditedValue(
-    rawNext: string,
-    rawStart: number,
-    rawEnd: number,
-    source: WarTextAreaEventSource,
-    options: {
-      groupKind?: 'insert' | 'delete' | 'discrete';
-      notice?: string;
-      skipEnforce?: boolean;
-    } = {},
-  ): { applied: boolean; value: string; caretStart: number; caretEnd: number } {
-    const locale = this.activeLocale();
-    const mode = normalizeCountMode(this.countMode);
-    let proposed = rawNext;
-    const previous = this.value;
-    let caretStart = rawStart;
-    let caretEnd = rawEnd;
-    let notice = options.notice ?? '';
+  private handleTextareaKeyDown = (event: KeyboardEvent): void =>
+    handleTextareaKeyDown(getTextAreaHost(this), event);
 
-    if (!options.skipEnforce) {
-      const maxLinesLim = normalizePositiveLimit(this.maxLines);
-      const maxLineLenLim = normalizePositiveLimit(this.maxLineLength);
-      if (
-        normalizeLineLimitMode(this.lineLimitMode) === 'block' &&
-        (maxLinesLim !== undefined || maxLineLenLim !== undefined)
-      ) {
-        const enforced = enforceLineLimitsOnText(
-          proposed,
-          maxLinesLim,
-          maxLineLenLim,
-          mode,
-          locale,
-        );
-        if (enforced.linesTruncated && maxLinesLim !== undefined) {
-          proposed = enforced.text;
-          notice = this.t('textAreaMaxLines', { max: maxLinesLim });
-        } else if (enforced.lineLengthTruncated && maxLineLenLim !== undefined) {
-          proposed = enforced.text;
-          notice = this.t('textAreaMaxLineLength', { max: maxLineLenLim });
-        }
-      }
+  private handlePaste = (event: ClipboardEvent): void =>
+    handlePaste(getTextAreaHost(this), event);
 
-      const blockTerms = normalizeBlocklist(this.blocklist);
-      if (this.sanitizeBlocklist && blockTerms.length > 0) {
-        const matches = findBlocklistMatches(proposed, blockTerms, locale);
-        if (matches.length > 0) {
-          proposed = sanitizeBlocklistMatches(proposed, matches);
-          let removedBeforeStart = 0;
-          let removedBeforeEnd = 0;
-          for (const m of matches) {
-            if (m.end <= caretStart) removedBeforeStart += m.end - m.start;
-            else if (m.start < caretStart)
-              removedBeforeStart += caretStart - m.start;
-            if (m.end <= caretEnd) removedBeforeEnd += m.end - m.start;
-            else if (m.start < caretEnd) removedBeforeEnd += caretEnd - m.start;
-          }
-          caretStart = Math.max(0, caretStart - removedBeforeStart);
-          caretEnd = Math.max(caretStart, caretEnd - removedBeforeEnd);
-          notice = this.t('textAreaBlocklistRemoved', { count: matches.length });
-        }
-      }
+  private handleDragEnter = (event: DragEvent): void =>
+    handleDragEnter(getTextAreaHost(this), event);
 
-      const effectiveHardLimit =
-        normalizeNonNegativeLimit(this.hardLimit) ??
-        normalizeNonNegativeLimit(this.resolveEffectiveBoxConfig().maxLength);
-      if (
-        effectiveHardLimit !== undefined &&
-        countText(proposed, mode, locale) > effectiveHardLimit
-      ) {
-        proposed = sliceTextByUnits(
-          proposed,
-          effectiveHardLimit,
-          mode,
-          locale,
-        ).sliced;
-        caretStart = clampSelectionIndex(caretStart, proposed.length);
-        caretEnd = clampSelectionIndex(caretEnd, proposed.length);
-        this.announce(
-          this.t('textAreaLimitReached', { max: effectiveHardLimit }),
-        );
-      }
-    }
+  private handleDragOver = (event: DragEvent): void =>
+    handleDragOver(getTextAreaHost(this), event);
 
-    caretStart = clampSelectionIndex(caretStart, proposed.length);
-    caretEnd = clampSelectionIndex(caretEnd, proposed.length);
+  private handleDragLeave = (event: DragEvent): void =>
+    handleDragLeave(getTextAreaHost(this), event);
 
-    if (this.controlled) {
-      const allowed = this.emit<WarTextAreaInputDetail>(
-        'text-area-input',
-        {
-          value: proposed,
-          previousValue: previous,
-          programmatic: source === 'programmatic',
-          source,
-        },
-        { cancelable: true },
-      );
-      if (allowed && proposed !== previous) {
-        this.emitWarChange({
-          value: proposed,
-          previousValue: previous,
-          programmatic: source === 'programmatic',
-          source,
-        });
-      }
+  private handleDrop = (event: DragEvent): void =>
+    handleDrop(getTextAreaHost(this), event);
 
-      const textarea = this.textareaElement;
-      if (textarea) {
-        if (this.value === proposed) {
-          if (textarea.value !== proposed) textarea.value = proposed;
-          this.savedSelection = { start: caretStart, end: caretEnd };
-          this.applySelectionToElement(caretStart, caretEnd);
-        } else {
-          textarea.value = this.value;
-          const cs = clampSelectionIndex(caretStart, this.value.length);
-          const ce = clampSelectionIndex(caretEnd, this.value.length);
-          this.savedSelection = { start: cs, end: ce };
-          this.applySelectionToElement(cs, ce);
-        }
-      }
-      if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-      return { applied: this.value === proposed, value: this.value, caretStart, caretEnd };
-    }
+  private handleFileInputChange = (event: Event): void =>
+    handleFileInputChange(getTextAreaHost(this), event);
 
-    this.pendingInternalValue = proposed;
-    this.value = proposed;
-    const allowed = this.emit<WarTextAreaInputDetail>(
-      'text-area-input',
-      {
-        value: proposed,
-        previousValue: previous,
-        programmatic: source === 'programmatic',
-        source,
-      },
-      { cancelable: true },
-    );
+  private handleChange = (): void =>
+    handleChange(getTextAreaHost(this));
 
-    if (!allowed) {
-      this.pendingInternalValue = previous;
-      this.value = previous;
-      const textarea = this.textareaElement;
-      if (textarea && textarea.value !== previous) {
-        textarea.value = previous;
-      }
-      const prevStart = clampSelectionIndex(
-        this.selectionStart ?? previous.length,
-        previous.length,
-      );
-      const prevEnd = clampSelectionIndex(
-        this.selectionEnd ?? prevStart,
-        previous.length,
-      );
-      this.savedSelection = { start: prevStart, end: prevEnd };
-      this.applySelectionToElement(prevStart, prevEnd);
-      this.syncFormValue();
-      this.syncHostFlags();
-      return { applied: false, value: previous, caretStart: prevStart, caretEnd: prevEnd };
-    }
+  private handleFocus = (event?: FocusEvent): void =>
+    handleFocus(getTextAreaHost(this), event);
 
-    this.transientNotice = notice;
-    if (this.emailGuardError) {
-      const bodyOnly = extractEmailBodyWithoutSignature(
-        proposed,
-        this.signature,
-      );
-      if (bodyOnly) this.emailGuardError = '';
-    }
-    this.syncActiveLanguageTranslation(proposed);
-    this.selectionStart = caretStart;
-    this.selectionEnd = caretEnd;
-    this.recordHistoryStep(
-      proposed,
-      caretStart,
-      caretEnd,
-      options.groupKind ?? 'discrete',
-    );
-    this.mentionTokens = reconcileMentionTokens(this.mentionTokens, proposed);
-    this.annotations = reconcileAnnotations(this.annotations, previous, proposed);
+  private handleBlur = (event: FocusEvent): void =>
+    handleBlur(getTextAreaHost(this), event);
 
-    const textarea = this.textareaElement;
-    if (textarea && textarea.value !== proposed) {
-      textarea.value = proposed;
-    }
-    this.savedSelection = { start: caretStart, end: caretEnd };
-    this.applySelectionToElement(caretStart, caretEnd);
-    this.syncFormValue();
-    this.syncHostFlags();
-    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-    if (this.asyncValidator) this.scheduleAsyncValidation(proposed);
-    if (this.findOpen && this.findQuery) {
-      this.refreshFindMatches(false);
-    }
-    this.scheduleAutosave();
-    this.emitMentionsIfChanged();
-    if (proposed !== previous) {
-      this.emitWarChange({
-        value: proposed,
-        previousValue: previous,
-        programmatic: source === 'programmatic',
-        source,
-      });
-    }
+  private handleSelectionActivity = (): void =>
+    handleSelectionActivity(getTextAreaHost(this));
 
-    return { applied: true, value: proposed, caretStart, caretEnd };
-  }
+  private handleResizePointerDown = (event: PointerEvent): void =>
+    handleResizePointerDown(getTextAreaHost(this), event);
 
-  private updateMentionState(caret: number): void {
-    const activeTriggers = normalizeMentionTriggers(
-      this.triggers,
-      this.mentions.length > 0,
-    );
-    if (activeTriggers.length === 0) {
-      this.activeMention = undefined;
-      this.mentionResults = [];
-      this.isMentionOpen = false;
-      return;
-    }
+  private handleResizePointerMove = (event: PointerEvent): void =>
+    handleResizePointerMove(getTextAreaHost(this), event);
 
-    const match = detectMentionTrigger(this.value, caret, activeTriggers);
-    if (!match) {
-      this.activeMention = undefined;
-      this.mentionResults = [];
-      this.isMentionOpen = false;
-      this.lastMentionQueryKey = '';
-      return;
-    }
+  private handleResizePointerUp = (event: PointerEvent): void =>
+    handleResizePointerUp(getTextAreaHost(this), event);
 
-    this.activeMention = match;
-    const queryKey = `${match.triggerConfig.trigger}:${match.query}`;
-    if (queryKey !== this.lastMentionQueryKey) {
-      this.lastMentionQueryKey = queryKey;
-      this.emit<WarTextAreaMentionQueryDetail>('text-area-mention-query', {
-        trigger: match.triggerConfig.trigger,
-        query: match.query,
-      });
-    }
-    this.refreshActiveMentionItems();
-  }
+  private handleResizeKeyDown = (event: KeyboardEvent): void =>
+    handleResizeKeyDown(getTextAreaHost(this), event);
 
-  private refreshActiveMentionItems(): void {
-    const match = this.activeMention;
-    if (!match) {
-      this.mentionResults = [];
-      this.isMentionOpen = false;
-      return;
-    }
-    const pool = match.triggerConfig.items ?? this.mentions;
-    const filtered = filterMentionItems(
-      pool,
-      match.query,
-      match.triggerConfig.trigger,
-    );
-    const wasOpen = this.isMentionOpen;
-    const prevCount = this.mentionResults.length;
-    this.mentionResults = filtered;
-    this.isMentionOpen = filtered.length > 0;
-    this.mentionActiveIndex =
-      filtered.length > 0
-        ? Math.max(0, Math.min(this.mentionActiveIndex, filtered.length - 1))
-        : 0;
-    if (filtered.length > 0 && (!wasOpen || prevCount !== filtered.length)) {
-      this.announce(
-        this.t('textAreaSuggestionsAvailable', { count: filtered.length }),
-      );
-    }
-  }
-
-  private selectMentionItem(item: WarTextAreaMentionItem): void {
-    const match = this.activeMention;
-    if (!match || this.disabled || this.readOnly) return;
-    const trigger = match.triggerConfig.trigger;
-    const rawToken = item.value ?? item.label;
-    const tokenCore = rawToken.startsWith(trigger)
-      ? rawToken
-      : `${trigger}${rawToken}`;
-    const insertedText = `${tokenCore} `;
-    const nextValue =
-      this.value.slice(0, match.startIndex) +
-      insertedText +
-      this.value.slice(match.endIndex);
-    const caret = match.startIndex + insertedText.length;
-
-    const token: WarTextAreaMentionToken = {
-      id: item.id,
-      label: item.label,
-      trigger,
-      text: tokenCore,
-      start: match.startIndex,
-      end: match.startIndex + tokenCore.length,
-      data: item.data,
-    };
-
-    this.activeMention = undefined;
-    this.mentionResults = [];
-    this.isMentionOpen = false;
-    this.lastMentionQueryKey = '';
-    this.mentionTokens = [...this.mentionTokens, token];
-
-    this.commitEditedValue(nextValue, caret, caret, 'mention', {
-      groupKind: 'discrete',
-    });
-
-    this.emit<WarTextAreaMentionSelectDetail>('text-area-mention-select', {
-      trigger,
-      item,
-      insertedText: tokenCore,
-      start: token.start,
-      end: token.end,
-      data: item.data ?? { id: item.id, label: item.label },
-    });
-    this.announce(
-      this.t('textAreaMentionInserted', { label: item.label }),
-    );
-    this.focusTextarea(undefined, false);
-  }
-
-  private loadEmojiPreferences(): void {
-    try {
-      const storage = this.ownerDocument.defaultView?.localStorage;
-      if (!storage) return;
-      const savedRecents = storage.getItem('war-ta-emoji-recents');
-      if (savedRecents) {
-        const parsed: unknown = JSON.parse(savedRecents);
-        if (Array.isArray(parsed)) {
-          this.recentEmojis = parsed
-            .filter((item): item is string => typeof item === 'string')
-            .slice(0, MAX_EMOJI_RECENTS);
-        }
-      }
-      const savedTone = storage.getItem('war-ta-emoji-skin-tone');
-      if (savedTone !== null && !this.hasAttribute('emoji-skin-tone')) {
-        const num = Number.parseInt(savedTone, 10);
-        if (Number.isFinite(num) && num >= 0 && num < EMOJI_SKIN_TONES.length) {
-          this.emojiSkinTone = num;
-        }
-      }
-    } catch {
-      // Ignore storage access failures in private browsing or restricted contexts.
-    }
-  }
-
-  private saveEmojiPreferences(): void {
-    try {
-      const storage = this.ownerDocument.defaultView?.localStorage;
-      if (!storage) return;
-      storage.setItem(
-        'war-ta-emoji-recents',
-        JSON.stringify(this.recentEmojis.slice(0, MAX_EMOJI_RECENTS)),
-      );
-      storage.setItem('war-ta-emoji-skin-tone', String(this.emojiSkinTone));
-    } catch {
-      // Ignore storage errors safely.
-    }
-  }
-
-  private recordRecentEmoji(char: string): void {
-    this.recentEmojis = [
-      char,
-      ...this.recentEmojis.filter((item) => item !== char),
-    ].slice(0, MAX_EMOJI_RECENTS);
-    this.saveEmojiPreferences();
-  }
-
-  private insertExpandedSnippet(
-    snippet: WarTextAreaSnippet,
-    replaceStart: number,
-    replaceEnd: number,
-  ): void {
-    const expanded = expandSnippetBody(snippet.body, replaceStart);
-    const nextValue =
-      this.value.slice(0, replaceStart) +
-      expanded.text +
-      this.value.slice(replaceEnd);
-
-    this.isSnippetsMenuOpen = false;
-    this.activePlaceholders = expanded.placeholders;
-    this.activePlaceholderIndex = expanded.placeholders.length > 0 ? 0 : -1;
-
-    const firstPh = expanded.placeholders[0];
-    const selStart = firstPh ? firstPh.start : replaceStart + expanded.text.length;
-    const selEnd = firstPh ? firstPh.end : selStart;
-
-    this.commitEditedValue(nextValue, selStart, selEnd, 'snippet', {
-      groupKind: 'discrete',
-    });
-    this.emit<WarTextAreaSnippetInsertDetail>('text-area-snippet-insert', {
-      snippet,
-      placeholderCount: expanded.placeholders.length,
-    });
-    this.announce(
-      this.t('textAreaSnippetInserted', { label: snippet.label }),
-    );
-    this.focusTextarea(undefined, false);
-  }
-
-  private navigatePlaceholder(direction: 1 | -1): boolean {
-    if (this.activePlaceholders.length === 0) return false;
-    const nextIdx = this.activePlaceholderIndex + direction;
-    if (nextIdx >= this.activePlaceholders.length) {
-      const last = this.activePlaceholders.at(-1);
-      const endPos = clampSelectionIndex(
-        last ? last.end : this.value.length,
-        this.value.length,
-      );
-      this.activePlaceholders = [];
-      this.activePlaceholderIndex = -1;
-      this.setSelectionRange(endPos, endPos);
-      return true;
-    }
-    if (nextIdx < 0) {
-      this.activePlaceholderIndex = 0;
-    } else {
-      this.activePlaceholderIndex = nextIdx;
-    }
-    const ph = this.activePlaceholders[this.activePlaceholderIndex];
-    if (!ph) return false;
-    this.setSelectionRange(ph.start, ph.end);
-    return true;
-  }
-
-  private refreshFindMatches(announce: boolean): WarTextAreaFindResult {
-    this.findMatches = this.findQuery
-      ? findTextMatches(this.value, this.findQuery, {
-          caseSensitive: this.findCaseSensitive,
-          wholeWord: this.findWholeWord,
-          regex: this.isFindRegex,
-        })
-      : [];
-    if (this.findMatches.length === 0) {
-      this.findCurrentIndex = -1;
-    } else if (
-      this.findCurrentIndex < 0 ||
-      this.findCurrentIndex >= this.findMatches.length
-    ) {
-      this.findCurrentIndex = 0;
-    }
-    return this.reportCurrentFindResult(announce);
-  }
-
-  private reportCurrentFindResult(announce: boolean): WarTextAreaFindResult {
-    const result: WarTextAreaFindResult = {
-      query: this.findQuery,
-      count: this.findMatches.length,
-      currentIndex: this.findCurrentIndex,
-      matches: this.findMatches,
-    };
-    this.emit<WarTextAreaFindDetail>('text-area-find', {
-      query: this.findQuery,
-      count: result.count,
-      currentIndex: result.currentIndex,
-    });
-    if (announce && this.findQuery) {
-      this.announce(
-        result.count > 0
-          ? this.t('textAreaFindCount', {
-              current: result.currentIndex + 1,
-              total: result.count,
-            })
-          : this.t('textAreaFindNoMatches'),
-      );
-    }
-    return result;
-  }
-
-  private getSpeechRecognitionCtor():
-    | (new () => {
-        lang: string;
-        interimResults: boolean;
-        continuous: boolean;
-        onstart: (() => void) | null;
-        onresult:
-          | ((event: {
-              results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
-            }) => void)
-          | null;
-        onerror: ((event: { error?: string }) => void) | null;
-        onend: (() => void) | null;
-        start: () => void;
-        stop: () => void;
-        abort: () => void;
-      })
-    | undefined {
-    const view = (this.ownerDocument.defaultView ?? globalThis) as unknown as {
-      SpeechRecognition?: unknown;
-      webkitSpeechRecognition?: unknown;
-    };
-    const ctor = view.SpeechRecognition ?? view.webkitSpeechRecognition;
-    return typeof ctor === 'function'
-      ? (ctor as ReturnType<WarTextArea['getSpeechRecognitionCtor']>)
-      : undefined;
-  }
-
-  private getSpeechSynthesis():
-    | { speak: (u: unknown) => void; cancel: () => void }
-    | undefined {
-    const view = (this.ownerDocument.defaultView ?? globalThis) as unknown as {
-      speechSynthesis?: { speak?: (u: unknown) => void; cancel?: () => void };
-    };
-    if (
-      view.speechSynthesis &&
-      typeof view.speechSynthesis.speak === 'function' &&
-      typeof view.speechSynthesis.cancel === 'function'
-    ) {
-      return view.speechSynthesis as {
-        speak: (u: unknown) => void;
-        cancel: () => void;
-      };
-    }
-    return undefined;
-  }
-
-  private getSpeechSynthesisUtteranceCtor():
-    | (new (text: string) => {
-        lang: string;
-        onstart: (() => void) | null;
-        onend: (() => void) | null;
-        onerror: (() => void) | null;
-      })
-    | undefined {
-    const view = (this.ownerDocument.defaultView ?? globalThis) as unknown as {
-      SpeechSynthesisUtterance?: unknown;
-    };
-    return typeof view.SpeechSynthesisUtterance === 'function'
-      ? (view.SpeechSynthesisUtterance as ReturnType<
-          WarTextArea['getSpeechSynthesisUtteranceCtor']
-        >)
-      : undefined;
-  }
-
-  private processUserInput(textarea: HTMLTextAreaElement): void {
-    const locale = this.activeLocale();
-    let proposed = textarea.value;
-    const previous = this.value;
-    let caretStart = textarea.selectionStart;
-    let caretEnd = textarea.selectionEnd;
-    let source: WarTextAreaEventSource = 'user';
-    let groupKind: 'insert' | 'delete' | 'discrete' =
-      proposed.length < previous.length ? 'delete' : 'insert';
-
-    this.pendingTypographyRevert = undefined;
-
-    // Smart quotes and typographic replacements
-    if (this.typography && caretStart === caretEnd) {
-      const typoLocale = this.typographyLocale || locale;
-      const typo = applySmartTypography(
-        previous,
-        proposed,
-        caretStart,
-        typoLocale,
-      );
-      if (typo) {
-        proposed = typo.text;
-        caretStart = typo.caret;
-        caretEnd = typo.caret;
-        this.pendingTypographyRevert = typo;
-        source = 'typography';
-        groupKind = 'discrete';
-      }
-    }
-
-    // Emoji shortcode replacement (:name:)
-    if (this.emojiPicker && caretStart === caretEnd) {
-      const replaced = this.feature<typeof Emoji>(
-        'emoji',
-      )?.replaceShortcodeAtCaret(proposed, caretStart, this.emojiSkinTone);
-      if (replaced) {
-        proposed = replaced.text;
-        caretStart = replaced.caret;
-        caretEnd = replaced.caret;
-        this.recordRecentEmoji(replaced.inserted);
-        source = 'emoji';
-        groupKind = 'discrete';
-        this.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
-          emoji: replaced.inserted,
-          name: replaced.entry.name,
-          shortcode: replaced.entry.shortcodes[0] ?? '',
-        });
-      }
-    }
-
-    // Adjust active snippet placeholders if user edits inside current placeholder
-    if (this.activePlaceholders.length > 0 && this.activePlaceholderIndex >= 0) {
-      const delta = proposed.length - previous.length;
-      const currentPh = this.activePlaceholders[this.activePlaceholderIndex];
-      if (
-        currentPh &&
-        caretStart >= currentPh.start &&
-        caretStart <= currentPh.end + Math.max(0, delta)
-      ) {
-        this.activePlaceholders = this.activePlaceholders.map((ph, idx) => {
-          if (idx === this.activePlaceholderIndex) {
-            return { ...ph, end: Math.max(ph.start, ph.end + delta) };
-          }
-          if (idx > this.activePlaceholderIndex) {
-            return { ...ph, start: ph.start + delta, end: ph.end + delta };
-          }
-          return ph;
-        });
-      } else {
-        this.activePlaceholders = [];
-        this.activePlaceholderIndex = -1;
-      }
-    }
-
-    const result = this.commitEditedValue(proposed, caretStart, caretEnd, source, {
-      groupKind,
-    });
-    this.updateMentionState(result.caretEnd);
-  }
-
-  private handleTextareaKeyDown = (event: KeyboardEvent): void => {
-    if (this.isComposing || event.isComposing || event.keyCode === 229) {
-      this.emit<WarTextAreaKeydownDetail>('text-area-keydown', {
-        key: event.key,
-        code: event.code,
-        action: null,
-        ctrlKey: event.ctrlKey,
-        altKey: event.altKey,
-        shiftKey: event.shiftKey,
-        metaKey: event.metaKey,
-        repeat: event.repeat,
-        isComposing: true,
-        prevented: false,
-      });
-      return;
-    }
-    const textarea = event.target as HTMLTextAreaElement;
-    const mod = event.ctrlKey || event.metaKey;
-    const emitKey = (action: string | null, prevented: boolean): void => {
-      this.emit<WarTextAreaKeydownDetail>('text-area-keydown', {
-        key: event.key,
-        code: event.code,
-        action,
-        ctrlKey: event.ctrlKey,
-        altKey: event.altKey,
-        shiftKey: event.shiftKey,
-        metaKey: event.metaKey,
-        repeat: event.repeat,
-        isComposing: false,
-        prevented,
-      });
-    };
-
-    // 0. Tooltip keyboard toggle & dismiss (F1 / Alt+H / Escape)
-    if (
-      this.hasTooltipContent() &&
-      !event.repeat &&
-      (event.key === 'F1' || (event.altKey && event.key.toLowerCase() === 'h'))
-    ) {
-      event.preventDefault();
-      if (this.isTooltipOpen) this.hideTooltip(true);
-      else this.showTooltip();
-      emitKey('tooltip', true);
-      return;
-    }
-    if (event.key === 'Escape' && this.isTooltipOpen) {
-      event.preventDefault();
-      this.hideTooltip(true);
-      emitKey('dismiss', true);
-      return;
-    }
-
-    // 1. Undo / Redo keyboard shortcuts
-    if (mod && !event.altKey && event.key.toLowerCase() === 'z') {
-      event.preventDefault();
-      if (event.shiftKey) this.redo();
-      else this.undo();
-      emitKey(event.shiftKey ? 'redo' : 'undo', true);
-      return;
-    }
-    if (event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'y') {
-      event.preventDefault();
-      this.redo();
-      emitKey('redo', true);
-      return;
-    }
-
-    // 2. Find shortcut when findEnabled
-    if (this.findEnabled && mod && !event.altKey && event.key.toLowerCase() === 'f') {
-      event.preventDefault();
-      if (!event.repeat) this.openFind(true);
-      emitKey('find', true);
-      return;
-    }
-    if (this.findEnabled && mod && !event.altKey && event.key.toLowerCase() === 'h') {
-      event.preventDefault();
-      if (!event.repeat) this.openFind(true);
-      emitKey('find', true);
-      return;
-    }
-
-    // 3. Mentions listbox keyboard navigation
-    if (this.isMentionOpen && this.mentionResults.length > 0) {
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        this.mentionActiveIndex =
-          (this.mentionActiveIndex + 1) % this.mentionResults.length;
-        return;
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        this.mentionActiveIndex =
-          (this.mentionActiveIndex - 1 + this.mentionResults.length) %
-          this.mentionResults.length;
-        return;
-      }
-      if (event.key === 'Enter' || event.key === 'Tab') {
-        event.preventDefault();
-        const selected = this.mentionResults[this.mentionActiveIndex];
-        if (selected) this.selectMentionItem(selected);
-        return;
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.isMentionOpen = false;
-        this.mentionResults = [];
-        this.activeMention = undefined;
-        return;
-      }
-    }
-
-    if (this.disabled || this.readOnly) return;
-
-    // 4. First-keypress Backspace revert for smart typography
-    if (
-      event.key === 'Backspace' &&
-      !mod &&
-      !event.altKey &&
-      this.pendingTypographyRevert
-    ) {
-      const rev = this.pendingTypographyRevert;
-      const expectedEnd = rev.start + rev.replaced.length;
-      if (
-        textarea.selectionStart === expectedEnd &&
-        textarea.selectionEnd === expectedEnd &&
-        this.value.slice(rev.start, expectedEnd) === rev.replaced
-      ) {
-        event.preventDefault();
-        this.pendingTypographyRevert = undefined;
-        const nextText =
-          this.value.slice(0, rev.start) +
-          rev.original +
-          this.value.slice(expectedEnd);
-        const caret = rev.start + rev.original.length;
-        this.commitEditedValue(nextText, caret, caret, 'typography', {
-          groupKind: 'discrete',
-        });
-        return;
-      }
-      this.pendingTypographyRevert = undefined;
-    }
-
-    // 5. Snippet placeholder navigation and inline shortcut expansion
-    if (this.activePlaceholders.length > 0) {
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        this.navigatePlaceholder(event.shiftKey ? -1 : 1);
-        return;
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.activePlaceholders = [];
-        this.activePlaceholderIndex = -1;
-        return;
-      }
-    }
-
-    if (this.snippets.length > 0) {
-      // Key-combo shortcut on snippet (e.g. Alt+1, Ctrl+Shift+1)
-      const comboMatch = this.snippets.find((sn) => {
-        const sc = sn.shortcut?.trim();
-        if (!sc || !/^(?:ctrl|alt|meta|shift)\+/i.test(sc)) return false;
-        const parts = sc.toLowerCase().split('+');
-        const keyPart = parts.at(-1);
-        if (!keyPart || event.key.toLowerCase() !== keyPart) return false;
-        return (
-          parts.includes('ctrl') === event.ctrlKey &&
-          parts.includes('alt') === event.altKey &&
-          parts.includes('meta') === event.metaKey &&
-          parts.includes('shift') === event.shiftKey
-        );
-      });
-      if (comboMatch) {
-        event.preventDefault();
-        this.insertExpandedSnippet(
-          comboMatch,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-        );
-        return;
-      }
-
-      // Inline shortcut expansion (e.g. /reply + Tab or Space)
-      if (
-        !mod &&
-        !event.altKey &&
-        (event.key === 'Tab' || event.key === ' ') &&
-        textarea.selectionStart === textarea.selectionEnd
-      ) {
-        const inlineMatch = matchSnippetShortcut(
-          this.value,
-          textarea.selectionStart,
-          this.snippets,
-        );
-        if (inlineMatch) {
-          event.preventDefault();
-          this.insertExpandedSnippet(
-            inlineMatch.snippet,
-            inlineMatch.start,
-            inlineMatch.end,
-          );
-          return;
-        }
-      }
-    }
-
-    // 5a. Inline edit Escape / Mod+Enter
-    if (this.pattern === 'inline' && this.editing) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.cancelInlineEdit();
-        return;
-      }
-      if (mod && event.key === 'Enter') {
-        event.preventDefault();
-        this.saveInlineEdit();
-        return;
-      }
-    }
-
-    // 5b. Chat / sendOnEnter submission
-    const box = this.resolveEffectiveBoxConfig();
-    if (matchesSendKey(event, box.sendMode)) {
-      event.preventDefault();
-      this.send(box.sendMode === 'enter' ? 'enter' : 'shortcut');
-      return;
-    }
-
-    // 6. Tab behavior (`focus` vs `indent`) with Escape to leave
-    if (normalizeTabBehavior(box.tabBehavior) === 'indent') {
-      if (event.key === 'Escape' && !this.isTabEscaped) {
-        event.preventDefault();
-        this.isTabEscaped = true;
-        this.announce(this.t('textAreaTabEscapedHint'));
-        return;
-      }
-      if (event.key === 'Tab' && !this.isTabEscaped) {
-        event.preventDefault();
-        const indented = indentSelectedLines(
-          this.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          '\t',
-          event.shiftKey,
-        );
-        this.commitEditedValue(
-          indented.text,
-          indented.selectionStart,
-          indented.selectionEnd,
-          'shortcut',
-          { groupKind: 'discrete' },
-        );
-        return;
-      }
-    }
-
-    // 7. Quick formatting shortcuts (optional)
-    if (this.shortcuts && mod && !event.altKey) {
-      const lower = event.key.toLowerCase();
-      let wrapped:
-        | { text: string; selectionStart: number; selectionEnd: number }
-        | undefined;
-      if (lower === 'b' && !event.shiftKey) {
-        wrapped = applyWrapShortcut(
-          this.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          '**',
-          '**',
-        );
-      } else if (lower === 'i' && !event.shiftKey) {
-        wrapped = applyWrapShortcut(
-          this.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          '*',
-          '*',
-        );
-      } else if ((lower === 'e' || event.key === '`') && !event.shiftKey) {
-        wrapped = applyWrapShortcut(
-          this.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          '`',
-          '`',
-        );
-      } else if (lower === 's' && event.shiftKey) {
-        wrapped = applyWrapShortcut(
-          this.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          '~~',
-          '~~',
-        );
-      } else if (lower === 'k' && !event.shiftKey) {
-        const s = textarea.selectionStart;
-        const e = textarea.selectionEnd;
-        const selected = this.value.slice(s, e) || 'link';
-        const nextText = `${this.value.slice(0, s)}[${selected}](url)${this.value.slice(e)}`;
-        const urlStart = s + selected.length + 3;
-        wrapped = {
-          text: nextText,
-          selectionStart: urlStart,
-          selectionEnd: urlStart + 3,
-        };
-      } else if (event.key === ']' || event.key === '[') {
-        wrapped = indentSelectedLines(
-          this.value,
-          textarea.selectionStart,
-          textarea.selectionEnd,
-          '  ',
-          event.key === '[',
-        );
-      }
-      if (wrapped) {
-        event.preventDefault();
-        this.commitEditedValue(
-          wrapped.text,
-          wrapped.selectionStart,
-          wrapped.selectionEnd,
-          'shortcut',
-          { groupKind: 'discrete' },
-        );
-        return;
-      }
-    }
-
-    // 8. List continuation on Enter
-    if (
-      (this.continueLists || this.shortcuts) &&
-      event.key === 'Enter' &&
-      !mod &&
-      !event.altKey &&
-      !event.shiftKey
-    ) {
-      const continued = continueListOnEnter(
-        this.value,
-        textarea.selectionStart,
-        textarea.selectionEnd,
-      );
-      if (continued) {
-        event.preventDefault();
-        this.commitEditedValue(
-          continued.text,
-          continued.caret,
-          continued.caret,
-          'shortcut',
-          { groupKind: 'discrete' },
-        );
-        emitKey('list-continue', true);
-        return;
-      }
-    }
-
-    if (event.key === 'Tab') {
-      emitKey('focus-next', false);
-    } else if (mod && event.key.toLowerCase() === 'a') {
-      emitKey('select', false);
-    } else if (event.shiftKey && event.key.startsWith('Arrow')) {
-      emitKey('select', false);
-    } else if (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace' || event.key === 'Delete') {
-      emitKey('type', false);
-    } else {
-      emitKey(null, false);
-    }
-  };
-
-  private handlePaste = (event: ClipboardEvent): void => {
-    if (this.disabled || this.readOnly) {
-      event.preventDefault();
-      return;
-    }
-
-    if (this.pasteImages && event.clipboardData) {
-      const imageFiles = this.collectClipboardImages(event.clipboardData);
-      if (imageFiles.length > 0) {
-        event.preventDefault();
-        void this.processPastedImages(imageFiles);
-        return;
-      }
-    }
-
-    if (!this.pasteRules) return;
-    const raw = event.clipboardData?.getData('text/plain');
-    if (typeof raw !== 'string' || raw.length === 0) return;
-
-    event.preventDefault();
-    const cleaned = cleanPastedText(raw, this.pasteRules);
-    const range = this.getActiveSelectionRange();
-    const nextText =
-      this.value.slice(0, range.start) +
-      cleaned.text +
-      this.value.slice(range.end);
-    const caret = range.start + cleaned.text.length;
-
-    const notice = cleaned.changed
-      ? cleaned.truncated
-        ? this.t('textAreaPasteTruncated')
-        : this.pasteRules.notice || this.t('textAreaPasteCleaned')
-      : '';
-
-    this.commitEditedValue(nextText, caret, caret, 'paste', {
-      groupKind: 'discrete',
-      notice,
-    });
-    if (notice) {
-      this.announce(notice);
-    }
-    this.emit<WarTextAreaPasteDetail>('text-area-paste', {
-      rawLength: raw.length,
-      cleanedLength: cleaned.text.length,
-      changed: cleaned.changed,
-      truncated: cleaned.truncated,
-    });
-  };
-
-  private isDropEnabled(): boolean {
-    return (
-      !this.disabled &&
-      !this.readOnly &&
-      (this.dropText ||
-        this.attachable ||
-        this.pattern === 'chat' ||
-        Boolean(this.acceptFiles.trim()))
-    );
-  }
-
-  private handleDragEnter = (event: DragEvent): void => {
-    if (!this.isDropEnabled()) return;
-    event.preventDefault();
-    this.isDragActive = true;
-  };
-
-  private handleDragOver = (event: DragEvent): void => {
-    if (!this.isDropEnabled()) return;
-    event.preventDefault();
-    if (!this.isDragActive) this.isDragActive = true;
-  };
-
-  private handleDragLeave = (event: DragEvent): void => {
-    if (!this.isDragActive) return;
-    const current = event.currentTarget as HTMLElement | null;
-    const related = event.relatedTarget as Node | null;
-    if (current && related && current.contains(related)) return;
-    this.isDragActive = false;
-  };
-
-  private handleDrop = (event: DragEvent): void => {
-    if (!this.isDropEnabled()) return;
-    event.preventDefault();
-    this.isDragActive = false;
-
-    const dt = event.dataTransfer;
-    if (!dt) return;
-
-    if (dt.files && dt.files.length > 0) {
-      if (this.attachable || this.pattern === 'chat') {
-        this.addAttachments(dt.files);
-      } else {
-        void this.processDroppedFile(dt.files[0]!);
-      }
-      return;
-    }
-
-    if (this.dropText) {
-      const droppedText = dt.getData('text/plain');
-      if (droppedText) {
-        this.insertDroppedContent(droppedText, 'text');
-      }
-    }
-  };
-
-  private handleFileInputChange = (event: Event): void => {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) {
-      void this.processDroppedFile(file);
-    }
-  };
-
-  private async processDroppedFile(file: File): Promise<void> {
-    if (!this.acceptFiles.trim() || !isAcceptedDropFile(file, this.acceptFiles)) {
-      const msg = this.t('textAreaDropUnsupportedType');
-      this.transientNotice = msg;
-      this.announce(msg);
-      return;
-    }
-    const maxBytes =
-      normalizeNonNegativeLimit(this.maxDropFileSize) ?? DEFAULT_DROP_MAX_BYTES;
-    if (file.size > maxBytes) {
-      const msg = this.t('textAreaDropTooLarge', {
-        max: formatByteSize(maxBytes),
-      });
-      this.transientNotice = msg;
-      this.announce(msg);
-      return;
-    }
-
-    try {
-      const rawText =
-        typeof file.text === 'function'
-          ? await file.text()
-          : await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () =>
-                resolve(typeof reader.result === 'string' ? reader.result : '');
-              reader.onerror = () =>
-                reject(reader.error ?? new Error('File read failed'));
-              reader.readAsText(file);
-            });
-      const clean = rawText.replace(/^\uFEFF/, '');
-      this.insertDroppedContent(clean, 'file', file.name, file.size);
-    } catch {
-      const msg = this.t('textAreaDropReadFailed');
-      this.transientNotice = msg;
-      this.announce(msg);
-    }
-  }
-
-  private insertDroppedContent(
-    rawText: string,
-    kind: 'text' | 'file',
-    fileName?: string,
-    size?: number,
-  ): void {
-    const cleaned = this.pasteRules
-      ? cleanPastedText(rawText, this.pasteRules).text
-      : rawText;
-    const range = this.getActiveSelectionRange();
-    const nextValue =
-      this.value.slice(0, range.start) + cleaned + this.value.slice(range.end);
-    const caret = range.start + cleaned.length;
-
-    this.commitEditedValue(nextValue, caret, caret, 'drop', {
-      groupKind: 'discrete',
-    });
-    this.emit<WarTextAreaDropDetail>('text-area-drop', {
-      kind,
-      text: cleaned,
-      fileName,
-      size,
-    });
-    this.announce(this.t('textAreaDropInserted'));
-  }
-
-  private handleChange = (): void => {
-    const previous = this.committedValue;
-    if (this.value === previous) return;
-    this.committedValue = this.value;
-    const detail: WarTextAreaChangeDetail = {
-      value: this.value,
-      previousValue: previous,
-      programmatic: false,
-      source: 'user',
-    };
-    this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
-    if (this.lastWarChangeValue !== this.value) {
-      this.emitWarChange(detail);
-    }
-  };
-
-  private handleFocus = (event?: FocusEvent): void => {
-    const related = event?.relatedTarget;
-    if (related instanceof HTMLElement && related !== this) {
-      this.previouslyFocusedElement = related;
-    } else {
-      const active = this.ownerDocument.activeElement;
-      if (active instanceof HTMLElement && active !== this) {
-        this.previouslyFocusedElement = active;
-      }
-    }
-    if (this.lazyParts && !this.isPartsActivated) {
-      this.isPartsActivated = true;
-    }
-    this.focused = true;
-    this.syncHostFlags();
-    if (this.isLastInputMethodKeyboard) {
-      this.isFocusVisible = true;
-    }
-    if (this.showOnFocus && this.hasTooltipContent() && !this.isTooltipDismissed) {
-      this.showTooltip();
-    }
-    if (this.selectOnFocus && this.value.length > 0) {
-      this.select();
-    }
-    this.emit<WarTextAreaFocusDetail>('text-area-focus', {
-      value: this.value,
-    });
-  };
-
-  private handleBlur = (event: FocusEvent): void => {
-    this.focused = false;
-    this.isFocusVisible = false;
-    this.touched = true;
-    this.isTabEscaped = false;
-    this.isTooltipDismissed = false;
-    if (!this.isTooltipHovered) {
-      this.hideTooltip(false);
-    }
-    this.pendingTypographyRevert = undefined;
-    this.isMentionOpen = false;
-    this.saveRecentValue(this.value);
-    this.syncHostFlags();
-    this.emit<WarTextAreaFocusDetail>('text-area-blur', {
-      value: this.value,
-    });
-    if (this.pendingExternalValue !== undefined) {
-      this.flushExternalUpdate();
-    }
-    if (this.pattern === 'inline' && this.editing) {
-      const related = event.relatedTarget as Node | null;
-      if (!related || !this.shadowRoot?.contains(related)) {
-        if (this.checkValidity()) {
-          this.saveInlineEdit(false);
-        } else {
-          this.reported = true;
-        }
-      }
-    }
-  };
-
-  private handleSelectionActivity = (): void => {
-    const textarea = this.textareaElement;
-    if (!textarea) return;
-    this.reportSelection(textarea.selectionStart, textarea.selectionEnd);
-  };
-
-  private applyManualDimensions(
-    width: number | undefined,
-    height: number | undefined,
-  ): void {
-    const minW = parseCssPixels(this.minWidth);
-    const maxW = parseCssPixels(this.maxWidth);
-    const minH = parseCssPixels(this.minHeight);
-    const maxH = parseCssPixels(this.maxHeight);
-
-    const nextWidth =
-      width !== undefined
-        ? clampDimension(width, minW ?? 80, maxW)
-        : this.manualWidth;
-    const nextHeight =
-      height !== undefined
-        ? clampDimension(height, minH ?? 48, maxH)
-        : this.manualHeight;
-
-    this.manualWidth = nextWidth;
-    this.manualHeight = nextHeight;
-
-    const textarea = this.textareaElement;
-    const rect = textarea?.getBoundingClientRect();
-    this.emit<WarTextAreaResizeDetail>('text-area-resize', {
-      width: Math.round(nextWidth ?? rect?.width ?? 0),
-      height: Math.round(nextHeight ?? rect?.height ?? 0),
-    });
-  }
-
-  private handleResizePointerDown = (event: PointerEvent): void => {
-    if (
-      this.pointerDisabled ||
-      this.disabled ||
-      normalizeResize(this.resize) === 'none'
-    ) {
-      return;
-    }
-    const textarea = this.textareaElement;
-    if (!textarea) return;
-    const handle = event.currentTarget as HTMLElement;
-    const rect = textarea.getBoundingClientRect();
-    this.activePointerDrag = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      startWidth: this.manualWidth ?? (rect.width || 240),
-      startHeight: this.manualHeight ?? (rect.height || 80),
-    };
-    if (typeof handle.setPointerCapture === 'function') {
-      try {
-        handle.setPointerCapture(event.pointerId);
-      } catch {
-        // Synthetic PointerEvents in unit tests may not have an active pointer.
-      }
-    }
-    event.preventDefault();
-  };
-
-  private handleResizePointerMove = (event: PointerEvent): void => {
-    const drag = this.activePointerDrag;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const mode = normalizeResize(this.resize);
-    const rtlFactor = this.resolvedDirection === 'rtl' ? -1 : 1;
-    const dx = (event.clientX - drag.startX) * rtlFactor;
-    const dy = event.clientY - drag.startY;
-
-    const nextWidth =
-      mode === 'horizontal' || mode === 'both'
-        ? drag.startWidth + dx
-        : undefined;
-    const nextHeight =
-      mode === 'vertical' || mode === 'both' ? drag.startHeight + dy : undefined;
-
-    this.applyManualDimensions(nextWidth, nextHeight);
-  };
-
-  private handleResizePointerUp = (event: PointerEvent): void => {
-    if (this.activePointerDrag?.pointerId === event.pointerId) {
-      this.activePointerDrag = undefined;
-    }
-  };
-
-  private handleResizeKeyDown = (event: KeyboardEvent): void => {
-    if (this.disabled) return;
-    const mode = normalizeResize(this.resize);
-    if (mode === 'none') return;
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.announce(this.t('textAreaResizeCancelled'));
-      this.focusTextarea(undefined, false);
-      return;
-    }
-
-    if (event.key === 'Home') {
-      event.preventDefault();
-      this.manualWidth = undefined;
-      this.manualHeight = undefined;
-      this.emit<WarTextAreaResizeDetail>('text-area-resize', {
-        width: 0,
-        height: 0,
-      });
-      this.announce(this.t('textAreaResizeDimensions', { width: 0, height: 0 }));
-      return;
-    }
-
-    const textarea = this.textareaElement;
-    const rect = textarea?.getBoundingClientRect();
-    const currentWidth = this.manualWidth ?? (rect?.width || 240);
-    const currentHeight = this.manualHeight ?? (rect?.height || 80);
-    const rtlFactor = this.resolvedDirection === 'rtl' ? -1 : 1;
-
-    if (
-      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
-      (mode === 'vertical' || mode === 'both')
-    ) {
-      event.preventDefault();
-      const delta =
-        event.key === 'ArrowDown'
-          ? KEYBOARD_RESIZE_STEP_PX
-          : -KEYBOARD_RESIZE_STEP_PX;
-      this.applyManualDimensions(undefined, currentHeight + delta);
-      this.announce(
-        this.t('textAreaResizeDimensions', {
-          width: Math.round(this.manualWidth ?? currentWidth),
-          height: Math.round(this.manualHeight ?? currentHeight),
-        }),
-      );
-      return;
-    }
-
-    if (
-      (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
-      (mode === 'horizontal' || mode === 'both')
-    ) {
-      event.preventDefault();
-      const delta =
-        (event.key === 'ArrowRight'
-          ? KEYBOARD_RESIZE_STEP_PX
-          : -KEYBOARD_RESIZE_STEP_PX) * rtlFactor;
-      this.applyManualDimensions(currentWidth + delta, undefined);
-      this.announce(
-        this.t('textAreaResizeDimensions', {
-          width: Math.round(this.manualWidth ?? currentWidth),
-          height: Math.round(this.manualHeight ?? currentHeight),
-        }),
-      );
-    }
-  };
-
-  private renderStatusIcon(kind: 'error' | 'warning' | 'success') {
-    if (kind === 'error') {
-      return html`<svg
-        class="message-icon"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      >
-        <circle cx="8" cy="8" r="6.5"></circle>
-        <line x1="8" y1="4.75" x2="8" y2="8.75"></line>
-        <circle cx="8" cy="11.25" r="0.6" fill="currentColor"></circle>
-      </svg>`;
-    }
-    if (kind === 'warning') {
-      return html`<svg
-        class="message-icon"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      >
-        <path d="M8 2.25 14.25 13.25H1.75Z"></path>
-        <line x1="8" y1="6.25" x2="8" y2="9.5"></line>
-        <circle cx="8" cy="11.5" r="0.55" fill="currentColor"></circle>
-      </svg>`;
-    }
-    return html`<svg
-      class="message-icon"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="6.5"></circle>
-      <polyline points="5.25 8.25 7.25 10.25 11 6"></polyline>
-    </svg>`;
-  }
-
-  private countRuleLabel(): string {
-    const mode = normalizeCountMode(this.countMode);
-    if (mode === 'codepoint') return this.t('textAreaCountRuleCodepoint');
-    if (mode === 'utf16') return this.t('textAreaCountRuleUtf16');
-    if (mode === 'byte') return this.t('textAreaCountRuleByte');
-    return this.t('textAreaCountRuleGrapheme');
-  }
-
-  private renderCounter(snapshot: ValidationSnapshot, showCountOverride?: boolean) {
-    const showCount = showCountOverride ?? this.showCount;
-    const hasCounter =
-      showCount ||
-      this.showWords ||
-      this.showLines ||
-      Boolean(this.messageFormat);
-    if (!hasCounter) return nothing;
-
-    const parts: string[] = [];
-    const a11yParts: string[] = [];
-    const minLen = normalizeNonNegativeLimit(this.minLength);
-
-    if (this.messageFormat) {
-      const formatted = this.formatMessageTemplate(this.messageFormat, {
-        count: snapshot.charCount,
-      });
-      if (formatted) {
-        parts.push(this.pseudoDisplay(formatted));
-        a11yParts.push(formatted);
-      }
-    } else if (showCount && (this.currency.trim() || this.unit.trim())) {
-      const hasLimit = snapshot.activeLimit !== undefined;
-      const visualText = hasLimit
-        ? `${this.formatQuantity(snapshot.charCount)} / ${this.formatQuantity(snapshot.activeLimit!)}`
-        : this.formatQuantity(snapshot.charCount);
-      const spokenText = hasLimit
-        ? `${this.formatQuantity(snapshot.charCount, { unitDisplay: 'long', currencyDisplay: 'name' })} / ${this.formatQuantity(snapshot.activeLimit!, { unitDisplay: 'long', currencyDisplay: 'name' })}`
-        : this.formatQuantity(snapshot.charCount, {
-            unitDisplay: 'long',
-            currencyDisplay: 'name',
-          });
-      parts.push(this.pseudoDisplay(visualText));
-      a11yParts.push(spokenText);
-    } else if (showCount) {
-      if (snapshot.activeLimit !== undefined) {
-        const vals = { count: snapshot.charCount, max: snapshot.activeLimit };
-        parts.push(this.tVisual('textAreaCountLimit', vals));
-        a11yParts.push(this.t('textAreaCountLimit', vals));
-      } else if (minLen !== undefined && minLen > 0) {
-        const vals = { count: snapshot.charCount, min: minLen };
-        parts.push(this.tVisual('textAreaCountMinimum', vals));
-        a11yParts.push(this.t('textAreaCountMinimum', vals));
-      } else {
-        const vals = { count: snapshot.charCount };
-        parts.push(this.tVisual('textAreaCount', vals));
-        a11yParts.push(this.t('textAreaCount', vals));
-      }
-    }
-
-    if (this.showWords) {
-      parts.push(
-        this.tVisual('textAreaWordsCount', { count: snapshot.wordCount }),
-      );
-      a11yParts.push(
-        this.t('textAreaWordsCount', { count: snapshot.wordCount }),
-      );
-      const reading = estimateReadingTime(snapshot.wordCount);
-      if (reading.bucket === 'zero') {
-        parts.push(this.tVisual('textAreaReadingTimeZero'));
-        a11yParts.push(this.t('textAreaReadingTimeZero'));
-      } else if (reading.bucket === 'under-one') {
-        parts.push(this.tVisual('textAreaReadingTimeUnderMinute'));
-        a11yParts.push(this.t('textAreaReadingTimeUnderMinute'));
-      } else {
-        parts.push(
-          this.tVisual('textAreaReadingTimeMinutes', {
-            minutes: reading.minutes,
-          }),
-        );
-        a11yParts.push(
-          this.t('textAreaReadingTimeMinutes', { minutes: reading.minutes }),
-        );
-      }
-    }
-
-    if (this.showLines) {
-      parts.push(
-        this.tVisual('textAreaLinesCount', { count: snapshot.lineCount }),
-      );
-      a11yParts.push(
-        this.t('textAreaLinesCount', { count: snapshot.lineCount }),
-      );
-    }
-
-    const counterTone =
-      snapshot.overSoftLimit || snapshot.atHardLimit
-        ? 'danger'
-        : snapshot.nearLimit
-          ? 'warning'
-          : '';
-    const ruleNote = showCount ? this.countRuleLabel() : '';
-    const accessibleSummary = [a11yParts.join(' · '), ruleNote]
-      .filter(Boolean)
-      .join('. ');
-
-    const showPaletteMeter =
-      snapshot.activeLimit !== undefined &&
-      (Boolean(this.palette) || normalizeColorScale(this.colorScale) !== 'auto');
-    const meterTone =
-      snapshot.overSoftLimit || snapshot.atHardLimit
-        ? 'over'
-        : snapshot.nearLimit
-          ? 'near'
-          : 'ok';
-    const meterSymbol =
-      meterTone === 'over' ? '■' : meterTone === 'near' ? '▲' : '●';
-    const meterText =
-      meterTone === 'over'
-        ? this.tVisual('textAreaLimitOverShort')
-        : meterTone === 'near'
-          ? this.tVisual('textAreaLimitNearShort')
-          : this.tVisual('textAreaLimitWithin', {
-              count: snapshot.charCount,
-              max: snapshot.activeLimit ?? 0,
-            });
-
-    return html`<div
-      part="counter"
-      data-testid=${this.testIdAttr('counter')}
-      id=${this.counterId}
-      class=${['counter', counterTone].filter(Boolean).join(' ')}
-      title=${ruleNote || nothing}
-      aria-label=${accessibleSummary}
-    >
-      ${showPaletteMeter
-        ? html`<span
-            part="limit-meter"
-            class=${`limit-meter limit-${meterTone}`}
-            data-limit-state=${meterTone}
-            ><span class="limit-swatch" aria-hidden="true"></span
-            ><span aria-hidden="true">${meterSymbol}</span
-            ><span>${meterText}</span></span
-          >`
-        : nothing}
-      <span>${parts[0] ?? ''}</span>${parts.length > 1
-        ? html`<span class="counter-detail-extra">${` · ${parts.slice(1).join(' · ')}`}</span>`
-        : nothing}
-    </div>`;
-  }
-
-  private slotHasLightChild(name: string): boolean {
-    for (const child of Array.from(this.children)) {
-      if (child.getAttribute('slot') === name) return true;
-    }
-    return false;
-  }
-
-  private handleSlotChange = (
-    slotName:
+  private handleSlotChange = (slotName:
       | 'prefix'
       | 'suffix'
       | 'actions'
@@ -8947,3446 +3041,99 @@ export class WarTextArea extends WarElement {
       | 'footer'
       | 'label'
       | 'tooltip'
-      | 'empty',
-    event: Event,
-  ): void => {
-    const slot = event.target as HTMLSlotElement;
-    const hasContent = slot
-      .assignedNodes({ flatten: true })
-      .some(
-        (node) =>
-          node.nodeType === Node.ELEMENT_NODE ||
-          (node.nodeType === Node.TEXT_NODE &&
-            Boolean(node.textContent?.trim())),
-      );
-    if (slotName === 'prefix') this.hasPrefixSlot = hasContent;
-    else if (slotName === 'suffix') this.hasSuffixSlot = hasContent;
-    else if (slotName === 'actions') this.hasActionsSlot = hasContent;
-    else if (slotName === 'header') this.hasHeaderSlot = hasContent;
-    else if (slotName === 'footer') this.hasFooterSlot = hasContent;
-    else if (slotName === 'label') this.hasLabelSlot = hasContent;
-    else if (slotName === 'tooltip') this.hasTooltipSlot = hasContent;
-    else this.hasEmptySlot = hasContent;
-  };
+      | 'empty', event: Event): void =>
+    handleSlotChange(getTextAreaHost(this), slotName, event);
 
-  private handleFullscreenDialogKeyDown = (event: KeyboardEvent): void => {
-    if (!this.fullscreenOpen) return;
-    if (event.key === 'Escape') {
-      if (
-        this.findOpen ||
-        this.emojiPickerOpen ||
-        this.isSnippetsMenuOpen ||
-        this.isMentionOpen
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      this.closeFullscreen();
-      return;
-    }
-    if (event.key === 'Tab') {
-      const container = this.shadowRoot?.querySelector<HTMLElement>(
-        '[part="container"]',
-      );
-      if (!container) return;
-      const focusables = Array.from(
-        container.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((el) => el.offsetParent !== null || el === this.textareaElement);
-      if (focusables.length < 2) return;
-      const active = this.shadowRoot?.activeElement as HTMLElement | null;
-      const first = focusables[0]!;
-      const last = focusables.at(-1)!;
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-  };
+  private handleFullscreenDialogKeyDown = (event: KeyboardEvent): void =>
+    handleFullscreenDialogKeyDown(getTextAreaHost(this), event);
 
-  private handleChatAttachChange = (event: Event): void => {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files.length > 0) {
-      this.addAttachments(input.files);
-    }
-    input.value = '';
-  };
-
-  private handleToolbarItemClick(
-    item: WarTextAreaToolbarItem,
-    position: 'header' | 'footer',
-  ): void {
-    if (this.disabled || item.disabled) return;
-    const ta = this.textareaElement;
-    const ro = this.readOnly;
-    switch (item.action) {
-      case 'bold':
-        if (!ro && ta) {
-          const wrapped = applyWrapShortcut(
-            this.value,
-            ta.selectionStart,
-            ta.selectionEnd,
-            '**',
-            '**',
-          );
-          this.commitEditedValue(
-            wrapped.text,
-            wrapped.selectionStart,
-            wrapped.selectionEnd,
-            'shortcut',
-            { groupKind: 'discrete' },
-          );
-          this.focusTextarea(undefined, false);
-        }
-        break;
-      case 'italic':
-        if (!ro && ta) {
-          const wrapped = applyWrapShortcut(
-            this.value,
-            ta.selectionStart,
-            ta.selectionEnd,
-            '*',
-            '*',
-          );
-          this.commitEditedValue(
-            wrapped.text,
-            wrapped.selectionStart,
-            wrapped.selectionEnd,
-            'shortcut',
-            { groupKind: 'discrete' },
-          );
-          this.focusTextarea(undefined, false);
-        }
-        break;
-      case 'code':
-        if (!ro && ta) {
-          const wrapped = applyWrapShortcut(
-            this.value,
-            ta.selectionStart,
-            ta.selectionEnd,
-            '`',
-            '`',
-          );
-          this.commitEditedValue(
-            wrapped.text,
-            wrapped.selectionStart,
-            wrapped.selectionEnd,
-            'shortcut',
-            { groupKind: 'discrete' },
-          );
-          this.focusTextarea(undefined, false);
-        }
-        break;
-      case 'link':
-        if (!ro && ta) {
-          const s = ta.selectionStart;
-          const e = ta.selectionEnd;
-          const selected = this.value.slice(s, e) || 'link';
-          const nextText = `${this.value.slice(0, s)}[${selected}](url)${this.value.slice(e)}`;
-          const urlStart = s + selected.length + 3;
-          this.commitEditedValue(nextText, urlStart, urlStart + 3, 'shortcut', {
-            groupKind: 'discrete',
-          });
-          this.focusTextarea(undefined, false);
-        }
-        break;
-      case 'clear':
-        this.clear();
-        break;
-      case 'copy':
-        void this.copy();
-        break;
-      case 'fullscreen':
-        this.toggleFullscreen();
-        break;
-      case 'undo':
-        this.undo();
-        break;
-      case 'redo':
-        this.redo();
-        break;
-      case 'find':
-        if (this.findOpen) this.closeFind();
-        else this.openFind(true);
-        break;
-      default:
-        break;
-    }
-
-    if (typeof item.onClick === 'function') {
-      item.onClick(this);
-    }
-
-    this.emit<WarTextAreaToolbarActionDetail>('text-area-toolbar-action', {
-      id: item.id,
-      item,
-      position,
-    });
-  }
-
-  private renderDataToolbarItems(
-    items: readonly WarTextAreaToolbarItem[],
-    position: 'header' | 'footer',
-  ) {
-    return items.map((item) => {
-      if (item.kind === 'divider') {
-        return html`<span class="toolbar-divider" role="separator"></span>`;
-      }
-      if (item.kind === 'label') {
-        return html`<span class="toolbar-label">${item.text ?? item.label}</span>`;
-      }
-      const isReadOnlyBlocked =
-        this.readOnly &&
-        item.action !== 'copy' &&
-        item.action !== 'fullscreen' &&
-        item.action !== 'find' &&
-        item.action !== 'custom' &&
-        item.action !== undefined;
-      return html`<button
-        type="button"
-        part="toolbar-item"
-        class="tool-btn"
-        aria-label=${item.label}
-        title=${item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
-        aria-pressed=${item.kind === 'toggle'
-          ? item.pressed
-            ? 'true'
-            : 'false'
-          : nothing}
-        ?disabled=${this.disabled || Boolean(item.disabled) || isReadOnlyBlocked}
-        @mousedown=${(e: MouseEvent) => e.preventDefault()}
-        @click=${() => this.handleToolbarItemClick(item, position)}
-      >
-        ${item.icon ? html`<span aria-hidden="true">${item.icon}</span>` : nothing}
-        ${item.text ?? item.label}
-      </button>`;
-    });
-  }
-
-  private emitInvalidEvent(
-    snapshot: ValidationSnapshot,
-    source: WarTextAreaInvalidDetail['source'],
-  ): boolean {
-    const errors =
-      snapshot.visibleErrors.length > 0
-        ? snapshot.visibleErrors
-        : snapshot.ruleErrors;
-    return this.emit<WarTextAreaInvalidDetail>(
-      'text-area-invalid',
-      {
-        valid: false,
-        errors,
-        warnings: snapshot.warnings,
-        valueMissing: snapshot.valueMissing,
-        tooShort: snapshot.tooShort,
-        tooLong: snapshot.tooLong,
-        patternMismatch: snapshot.patternMismatch,
-        customError: snapshot.customError,
-        source,
-      },
-      { cancelable: true },
-    );
-  }
-
-  private resolvedDraftStorageKey(): string {
-    const raw = this.draftKey.trim();
-    if (raw) return `war-text-area:draft:${raw}`;
-    if (this.draftStorage && this.name.trim()) {
-      return `war-text-area:draft:${this.name.trim()}`;
-    }
-    return '';
-  }
-
-  private async readStoredDraft(): Promise<WarTextAreaDraftRecord | undefined> {
-    if (this.sensitive) return undefined;
-    const key = this.resolvedDraftStorageKey();
-    if (!key && !this.draftStorage) return undefined;
-    try {
-      const raw = this.draftStorage
-        ? await this.draftStorage.getItem(key || 'default')
-        : this.ownerDocument.defaultView?.localStorage?.getItem(key) ?? null;
-      return parseDraftRecord(raw);
-    } catch {
-      return undefined;
-    }
-  }
-
-  private async checkAndRestoreDraft(): Promise<void> {
-    this.isDraftRestoreChecked = true;
-    const record = await this.readStoredDraft();
-    if (!record || !record.value) return;
-    const defaultVal = safeString(this.defaultValue) ?? '';
-    if (record.value === this.value) return;
-
-    if (this.value === '' || this.value === defaultVal) {
-      this.draftBannerState = 'restored';
-      this.internalSavedAt = record.updatedAt;
-      this.setValue(record.value);
-      this.announce(this.t('textAreaDraftRestored'));
-      this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
-        key: this.draftKey || this.resolvedDraftStorageKey(),
-        value: record.value,
-        savedAt: record.updatedAt,
-        conflict: false,
-      });
-    } else {
-      this.draftConflictRecord = record;
-      this.draftBannerState = 'conflict';
-    }
-  }
-
-  private scheduleAutosave(): void {
-    if (this.autosaveTimer !== undefined) {
-      clearTimeout(this.autosaveTimer);
-      this.autosaveTimer = undefined;
-    }
-    const interval = normalizeAutosaveInterval(this.autosave);
-    if (!interval || this.sensitive) return;
-    if (!this.draftKey.trim() && !this.draftStorage) return;
-
-    if (this.saveState === 'idle') {
-      this.internalSaveState = 'unsaved';
-    }
-    this.autosaveTimer = setTimeout(() => {
-      this.autosaveTimer = undefined;
-      void this.saveDraft();
-    }, interval);
-  }
-
-  private effectiveSaveState(): WarTextAreaSaveState {
-    if (this.saveState !== 'idle') return this.saveState;
-    return this.internalSaveState;
-  }
-
-  private effectiveSavedAt(): number | undefined {
-    if (this.savedAt !== undefined) {
-      if (typeof this.savedAt === 'number' && Number.isFinite(this.savedAt)) {
-        return this.savedAt;
-      }
-      const parsed = Date.parse(String(this.savedAt));
-      if (Number.isFinite(parsed)) return parsed;
-    }
-    return this.internalSavedAt;
-  }
-
-  private syncSaveTimeTicker(): void {
-    const state = this.effectiveSaveState();
-    if (state === 'saved' && this.isConnected) {
-      if (this.saveTimeInterval === undefined) {
-        this.saveTimeInterval = setInterval(() => {
-          this.saveTimeTick += 1;
-        }, 10_000);
-      }
-    } else if (this.saveTimeInterval !== undefined) {
-      clearInterval(this.saveTimeInterval);
-      this.saveTimeInterval = undefined;
-    }
-  }
-
-  private announceSaveStateIfChanged(): void {
-    if (!this.isConnected) return;
-    const state = this.effectiveSaveState();
-    if (state === 'idle' || state === 'unsaved') {
-      this.lastAnnouncedSaveKey = state;
-      return;
-    }
-    const key = `${state}:${this.effectiveSavedAt() ?? ''}`;
-    if (key === this.lastAnnouncedSaveKey) return;
-    this.lastAnnouncedSaveKey = key;
-    if (state === 'saving') {
-      this.announce(this.t('textAreaSaveSaving'));
-    } else if (state === 'saved') {
-      this.announce(this.formatSaveStateLabel());
-    } else if (state === 'error') {
-      this.announce(this.t('textAreaSaveError'));
-    }
-  }
-
-  private formatSaveStateLabel(): string {
-    const state = this.effectiveSaveState();
-    if (state === 'unsaved') return this.t('textAreaSaveUnsaved');
-    if (state === 'saving') return this.t('textAreaSaveSaving');
-    if (state === 'error') return this.t('textAreaSaveError');
-    if (state === 'saved') {
-      void this.saveTimeTick;
-      const ts = this.effectiveSavedAt() ?? this.now();
-      return formatSavedTimestamp(
-        ts,
-        this.now(),
-        this.activeLocale(),
-        (k, v) => this.t(k, v),
-        {
-          dateFormat: this.dateFormat,
-          calendar: this.calendar || undefined,
-          timeZone: this.timeZone || undefined,
-          numberingSystem: this.numberingSystem || undefined,
-        },
-      );
-    }
-    return '';
-  }
-
-  private revokeCreatedObjectUrls(): void {
-    if (this.createdObjectUrls.size === 0) return;
-    for (const url of this.createdObjectUrls) {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // Ignore cleanup errors.
-      }
-    }
-    this.createdObjectUrls.clear();
-  }
-
-  private collectClipboardImages(dt: DataTransfer): File[] {
-    const files: File[] = [];
-    if (dt.files && dt.files.length > 0) {
-      for (const f of Array.from(dt.files)) {
-        if (f.type.startsWith('image/')) files.push(f);
-      }
-    }
-    if (files.length === 0 && dt.items) {
-      for (const item of Array.from(dt.items)) {
-        if (item.kind === 'file' && item.type.startsWith('image/')) {
-          const f = item.getAsFile();
-          if (f) files.push(f);
-        }
-      }
-    }
-    return files;
-  }
-
-  private async processPastedImages(files: File[]): Promise<void> {
-    const mode: 'attachment' | 'inline' =
-      this.pasteImages === 'inline' ? 'inline' : 'attachment';
-    const maxFilesLim = normalizePositiveLimit(this.maxFiles);
-    const maxImagesLim = normalizePositiveLimit(this.maxImages);
-    const maxSizeLim =
-      normalizeNonNegativeLimit(this.maxFileSize) ??
-      normalizeNonNegativeLimit(this.maxDropFileSize);
-    const acceptRule = this.acceptFiles.trim();
-
-    let totalCount = this.attachments.length;
-    let imageCount = this.attachments.filter((a) =>
-      Boolean(a.type?.startsWith('image/')),
-    ).length;
-
-    for (let i = 0; i < files.length; i += 1) {
-      const file = files[i]!;
-      if (maxFilesLim !== undefined && totalCount >= maxFilesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
-          max: maxFilesLim,
-        });
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'max-files',
-            fileName: file.name,
-            size: file.size,
-            limit: maxFilesLim,
-            message: msg,
-          },
-        );
-        continue;
-      }
-      if (maxImagesLim !== undefined && imageCount >= maxImagesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
-          max: maxImagesLim,
-        });
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'max-files',
-            fileName: file.name,
-            size: file.size,
-            limit: maxImagesLim,
-            message: msg,
-          },
-        );
-        continue;
-      }
-      if (acceptRule && !isAcceptedDropFile(file, acceptRule)) {
-        const msg = this.t('textAreaAttachmentUnsupportedType');
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'unsupported-type',
-            fileName: file.name,
-            size: file.size,
-            message: msg,
-          },
-        );
-        continue;
-      }
-      if (maxSizeLim !== undefined && file.size > maxSizeLim) {
-        const msg = this.t('textAreaAttachmentTooLarge', {
-          max: formatByteSize(maxSizeLim),
-        });
-        this.transientNotice = msg;
-        this.announce(msg);
-        this.emit<WarTextAreaAttachmentErrorDetail>(
-          'text-area-attachment-error',
-          {
-            reason: 'too-large',
-            fileName: file.name,
-            size: file.size,
-            limit: maxSizeLim,
-            message: msg,
-          },
-        );
-        continue;
-      }
-
-      let previewUrl: string | undefined;
-      if (
-        typeof URL !== 'undefined' &&
-        typeof URL.createObjectURL === 'function'
-      ) {
-        try {
-          previewUrl = URL.createObjectURL(file);
-          this.createdObjectUrls.add(previewUrl);
-        } catch {
-          // Ignore object URL failures in restricted contexts.
-        }
-      }
-
-      const id = `img-${this.now()}-${i}-${file.name || 'image'}`;
-      let alt = file.name || this.t('textAreaImageDefaultAlt');
-      let inlineMarker =
-        mode === 'inline' ? `![${alt}](attachment:${id})` : undefined;
-      let status: WarTextAreaAttachment['status'] = 'pending';
-      let errorMsg: string | undefined;
-
-      const baseAtt: WarTextAreaAttachment = {
-        id,
-        name: file.name || 'pasted-image.png',
-        size: file.size,
-        type: file.type,
-        file,
-        ...(previewUrl ? { previewUrl } : {}),
-        alt,
-        ...(inlineMarker ? { inlineMarker } : {}),
-      };
-
-      if (this.imagePasteHandler) {
-        try {
-          const hookRes = await this.imagePasteHandler(file, baseAtt);
-          if (hookRes) {
-            if (hookRes.alt) alt = hookRes.alt;
-            if (hookRes.url) {
-              previewUrl = hookRes.url;
-            }
-            if (hookRes.inlineMarker) {
-              inlineMarker = hookRes.inlineMarker;
-            } else if (mode === 'inline') {
-              inlineMarker = `![${alt}](${hookRes.url ?? `attachment:${id}`})`;
-            }
-          }
-          status = 'uploaded';
-        } catch (err) {
-          status = 'error';
-          errorMsg =
-            err instanceof Error && err.message
-              ? err.message
-              : this.t('textAreaAttachmentUploadFailed');
-          this.emit<WarTextAreaAttachmentErrorDetail>(
-            'text-area-attachment-error',
-            {
-              reason: 'upload-failed',
-              fileName: baseAtt.name,
-              size: file.size,
-              message: errorMsg,
-            },
-          );
-        }
-      }
-
-      const finalAtt: WarTextAreaAttachment = {
-        ...baseAtt,
-        alt,
-        ...(previewUrl ? { previewUrl } : {}),
-        ...(inlineMarker ? { inlineMarker } : {}),
-        ...(status !== 'pending' ? { status } : {}),
-        ...(errorMsg ? { error: errorMsg } : {}),
-      };
-
-      this.attachments = [...this.attachments, finalAtt];
-      totalCount += 1;
-      imageCount += 1;
-
-      if (mode === 'inline' && inlineMarker) {
-        const range = this.getActiveSelectionRange();
-        const nextVal =
-          this.value.slice(0, range.start) +
-          inlineMarker +
-          this.value.slice(range.end);
-        const caret = range.start + inlineMarker.length;
-        this.commitEditedValue(nextVal, caret, caret, 'paste', {
-          groupKind: 'discrete',
-        });
-      }
-
-      this.announce(
-        this.t('textAreaImagePasted', { name: finalAtt.name }),
-      );
-      this.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
-        attachment: finalAtt,
-        mode,
-        ...(inlineMarker ? { inlineMarker } : {}),
-      });
-      this.emit<WarTextAreaAttachmentsChangeDetail>(
-        'text-area-attachments-change',
-        { attachments: [...this.attachments] },
-      );
-    }
-  }
+  private handleChatAttachChange = (event: Event): void =>
+    handleChatAttachChange(getTextAreaHost(this), event);
 
   private emitMentionsIfChanged(): void {
-    const resolved = this.resolveMentions();
-    const key = JSON.stringify(
-      resolved.map((m) => [
-        m.id,
-        m.label,
-        m.occurrences.length,
-        m.renamed ?? false,
-        m.deleted ?? false,
-      ]),
-    );
-    if (key === this.lastResolvedMentionsKey) return;
-    this.lastResolvedMentionsKey = key;
-    this.emit<WarTextAreaMentionsChangeDetail>('text-area-mentions-change', {
-      mentions: resolved,
-      ids: resolved.map((m) => m.id),
-    });
+    return emitMentionsIfChanged(getTextAreaHost(this));
   }
 
-  private resolvedRecentValuesKey(): string {
-    const fieldId = this.name.trim() || this.draftKey.trim() || 'default';
-    return `war-text-area:recent:${fieldId}`;
-  }
-
-  private loadRecentValues(): void {
-    if (this.recentValues !== true || this.sensitive) {
-      this.storedRecentValues = [];
-      return;
-    }
-    const key = this.resolvedRecentValuesKey();
-    try {
-      const raw =
-        this.ownerDocument.defaultView?.localStorage?.getItem(key) ?? null;
-      this.storedRecentValues = parseRecentValuesStorage(raw);
-    } catch {
-      this.storedRecentValues = [];
-    }
-  }
-
-  private handleToolbarKeyDown = (event: KeyboardEvent): void => {
-    if (
-      event.key !== 'ArrowRight' &&
-      event.key !== 'ArrowLeft' &&
-      event.key !== 'Home' &&
-      event.key !== 'End'
-    ) {
-      return;
-    }
-    const bar = event.currentTarget as HTMLElement | null;
-    if (!bar) return;
-    const controls = Array.from(
-      bar.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), select:not([disabled])',
-      ),
-    );
-    if (controls.length === 0) return;
-    const active = this.getShadowActiveElement() as HTMLElement | null;
-    const idx = active ? controls.indexOf(active) : -1;
-    const isRtl = this.resolvedDirection === 'rtl';
-    let nextIdx = -1;
-    if (event.key === 'Home') nextIdx = 0;
-    else if (event.key === 'End') nextIdx = controls.length - 1;
-    else if (event.key === 'ArrowRight') {
-      const step = isRtl ? -1 : 1;
-      nextIdx =
-        idx === -1
-          ? isRtl
-            ? controls.length - 1
-            : 0
-          : (idx + step + controls.length) % controls.length;
-    } else if (event.key === 'ArrowLeft') {
-      const step = isRtl ? 1 : -1;
-      nextIdx =
-        idx === -1
-          ? isRtl
-            ? 0
-            : controls.length - 1
-          : (idx + step + controls.length) % controls.length;
-    }
-    if (nextIdx >= 0) {
-      event.preventDefault();
-      controls[nextIdx]?.focus();
-    }
-  };
-
-  private renderToolbar(position: 'header' | 'footer') {
-    const canDictate =
-      this.dictation && Boolean(this.getSpeechRecognitionCtor());
-    const canSpeak =
-      this.readAloud &&
-      Boolean(this.getSpeechSynthesis() && this.getSpeechSynthesisUtteranceCtor());
-    const isChat = this.pattern === 'chat';
-    const hasFileButton =
-      !isChat && !this.attachable && Boolean(this.acceptFiles.trim());
-    const hasSnippets = Array.isArray(this.snippets) && this.snippets.length > 0;
-    const hasRecentTool =
-      this.recentValues === true ||
-      (Array.isArray(this.recentValues) && this.recentValues.length > 0);
-    const hasBuiltinTools =
-      this.historyControls ||
-      this.emojiPicker ||
-      hasSnippets ||
-      this.findEnabled ||
-      hasFileButton ||
-      canDictate ||
-      canSpeak ||
-      this.annotatable ||
-      this.versionHistory ||
-      Boolean(this.transform) ||
-      this.importExport ||
-      hasRecentTool;
-
-    const resolvedPos = normalizeToolbarPosition(this.toolbarPosition);
-    const { headerItems, footerItems } = resolveToolbarItems(
-      this.toolbar,
-      resolvedPos,
-    );
-    const dataItems = position === 'header' ? headerItems : footerItems;
-    const includeBuiltins =
-      hasBuiltinTools &&
-      ((position === 'header' &&
-        (resolvedPos === 'header' || resolvedPos === 'both')) ||
-        (position === 'footer' && resolvedPos === 'footer'));
-    const hasSlotContent =
-      position === 'header'
-        ? this.hasHeaderSlot || this.slotHasLightChild('header')
-        : this.hasFooterSlot || this.slotHasLightChild('footer');
-
-    const slotEl =
-      position === 'header'
-        ? html`<slot
-            name="header"
-            @slotchange=${(e: Event) => this.handleSlotChange('header', e)}
-          ></slot>`
-        : html`<slot
-            name="footer"
-            @slotchange=${(e: Event) => this.handleSlotChange('footer', e)}
-          ></slot>`;
-
-    if (!includeBuiltins && dataItems.length === 0 && !hasSlotContent) {
-      return html`<div hidden>${slotEl}</div>`;
-    }
-
-    const roOrDis = this.disabled || this.readOnly;
-
-    return html`<div
-      part=${position === 'header' ? 'toolbar' : 'footer-toolbar'}
-      class=${position === 'header' ? 'toolbar' : 'toolbar toolbar-footer'}
-      role="toolbar"
-      aria-label=${position === 'header'
-        ? this.t('textAreaToolbarHeaderLabel')
-        : this.t('textAreaToolbarFooterLabel')}
-      @keydown=${this.handleToolbarKeyDown}
-    >
-      ${includeBuiltins
-        ? html`
-            ${this.historyControls
-              ? html`<button
-                    type="button"
-                    part="undo-button"
-                    class="tool-btn"
-                    aria-label=${this.t('textAreaUndo')}
-                    ?disabled=${roOrDis || !this.canUndo}
-                    @mousedown=${(e: MouseEvent) => e.preventDefault()}
-                    @click=${() => this.undo()}
-                  >
-                    ↶ ${this.t('textAreaUndo')}
-                  </button>
-                  <button
-                    type="button"
-                    part="redo-button"
-                    class="tool-btn"
-                    aria-label=${this.t('textAreaRedo')}
-                    ?disabled=${roOrDis || !this.canRedo}
-                    @mousedown=${(e: MouseEvent) => e.preventDefault()}
-                    @click=${() => this.redo()}
-                  >
-                    ↷ ${this.t('textAreaRedo')}
-                  </button>`
-              : nothing}
-            ${this.emojiPicker
-              ? html`<button
-                  type="button"
-                  part="emoji-button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaEmojiButton')}
-                  aria-expanded=${this.emojiPickerOpen ? 'true' : 'false'}
-                  aria-haspopup="dialog"
-                  ?disabled=${roOrDis}
-                  @mousedown=${(e: MouseEvent) => e.preventDefault()}
-                  @click=${() => {
-                    void this.ensureFeatureAndRun('editing', () => {
-                      this.emojiPickerOpen = !this.emojiPickerOpen;
-                      this.isSnippetsMenuOpen = false;
-                    });
-                  }}
-                >
-                  😀
-                </button>`
-              : nothing}
-            ${hasSnippets
-              ? html`<button
-                  type="button"
-                  part="snippets-button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaSnippetsButton')}
-                  aria-expanded=${this.isSnippetsMenuOpen ? 'true' : 'false'}
-                  aria-haspopup="menu"
-                  ?disabled=${roOrDis}
-                  @mousedown=${(e: MouseEvent) => e.preventDefault()}
-                  @click=${() => {
-                    void this.ensureFeatureAndRun('editing', () => {
-                      this.isSnippetsMenuOpen = !this.isSnippetsMenuOpen;
-                      this.emojiPickerOpen = false;
-                    });
-                  }}
-                >
-                  ${this.t('textAreaSnippetsButton')}
-                </button>`
-              : nothing}
-            ${this.findEnabled
-              ? html`<button
-                  type="button"
-                  part="find-button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaFindButton')}
-                  aria-expanded=${this.findOpen ? 'true' : 'false'}
-                  ?disabled=${this.disabled}
-                  @click=${() => {
-                    if (this.findOpen) this.closeFind();
-                    else this.openFind(true);
-                  }}
-                >
-                  ${this.t('textAreaFindButton')}
-                </button>`
-              : nothing}
-            ${hasFileButton
-              ? html`<button
-                    type="button"
-                    part="file-button"
-                    class="tool-btn"
-                    aria-label=${this.t('textAreaDropFileButton')}
-                    ?disabled=${roOrDis}
-                    @click=${() => {
-                      const input =
-                        this.shadowRoot?.querySelector<HTMLInputElement>(
-                          'input.hidden-file-input',
-                        );
-                      input?.click();
-                    }}
-                  >
-                    ${this.t('textAreaDropFileButton')}
-                  </button>
-                  <input
-                    type="file"
-                    class="hidden-file-input"
-                    accept=${this.acceptFiles}
-                    tabindex="-1"
-                    aria-hidden="true"
-                    ?disabled=${roOrDis}
-                    @change=${this.handleFileInputChange}
-                  />`
-              : nothing}
-            ${canDictate
-              ? html`<button
-                  type="button"
-                  part="dictation-button"
-                  class="tool-btn"
-                  aria-label=${this.dictationState === 'listening'
-                    ? this.t('textAreaDictationStop')
-                    : this.t('textAreaDictationStart')}
-                  aria-pressed=${this.dictationState === 'listening'
-                    ? 'true'
-                    : 'false'}
-                  ?disabled=${roOrDis}
-                  @click=${() => this.toggleDictation()}
-                >
-                  ${this.dictationState === 'listening'
-                    ? this.t('textAreaDictationStop')
-                    : this.t('textAreaDictationStart')}
-                </button>`
-              : nothing}
-            ${canSpeak
-              ? html`<button
-                  type="button"
-                  part="speak-button"
-                  class="tool-btn"
-                  aria-label=${this.speakingState === 'speaking'
-                    ? this.t('textAreaSpeakStop')
-                    : this.t('textAreaSpeakStart')}
-                  aria-pressed=${this.speakingState === 'speaking'
-                    ? 'true'
-                    : 'false'}
-                  ?disabled=${this.disabled}
-                  @click=${() => {
-                    if (this.speakingState === 'speaking') this.stopSpeaking();
-                    else this.speak();
-                  }}
-                >
-                  ${this.speakingState === 'speaking'
-                    ? this.t('textAreaSpeakStop')
-                    : this.t('textAreaSpeakStart')}
-                </button>`
-              : nothing}
-            ${this.annotatable
-              ? html`<button
-                  type="button"
-                  part="annotation-add-button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaAnnotationAddButton')}
-                  aria-expanded=${this.annotationComposerOpen ? 'true' : 'false'}
-                  ?disabled=${roOrDis}
-                  @mousedown=${(e: MouseEvent) => e.preventDefault()}
-                  @click=${() => {
-                    this.annotationComposerOpen = !this.annotationComposerOpen;
-                  }}
-                >
-                  ${this.t('textAreaAnnotationAddButton')}
-                </button>`
-              : nothing}
-            ${this.versionHistory
-              ? html`<button
-                  type="button"
-                  part="versions-button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaVersionsButton')}
-                  aria-expanded=${this.versionsOpen ? 'true' : 'false'}
-                  ?disabled=${this.disabled}
-                  @click=${() => {
-                    void this.ensureFeatureAndRun('collaboration', () => {
-                      if (this.versionsOpen) this.closeVersions();
-                      else this.openVersions();
-                    });
-                  }}
-                >
-                  ${this.t('textAreaVersionsButton')}
-                </button>`
-              : nothing}
-            ${this.transform
-              ? this.transformActions.length > 0
-                ? this.transformActions.map(
-                    (act) => html`<button
-                      type="button"
-                      part="transform-button"
-                      class="tool-btn"
-                      ?disabled=${roOrDis || this.isTransformLoading}
-                      @click=${() =>
-                        void this.runTransform({
-                          action: act.id,
-                          targetLanguage: act.targetLanguage,
-                        })}
-                    >
-                      ${act.label}
-                    </button>`,
-                  )
-                : html`<button
-                    type="button"
-                    part="transform-button"
-                    class="tool-btn"
-                    ?disabled=${roOrDis || this.isTransformLoading}
-                    @click=${() => void this.runTransform()}
-                  >
-                    ${this.t('textAreaTransformButton')}
-                  </button>`
-              : nothing}
-            ${this.importExport
-              ? html`<button
-                    type="button"
-                    part="import-button"
-                    class="tool-btn"
-                    ?disabled=${roOrDis}
-                    @click=${() => {
-                      const input =
-                        this.shadowRoot?.querySelector<HTMLInputElement>(
-                          'input.import-file-input',
-                        );
-                      input?.click();
-                    }}
-                  >
-                    ${this.t('textAreaImportButton')}
-                  </button>
-                  <input
-                    type="file"
-                    class="hidden-file-input import-file-input"
-                    accept=${this.acceptFiles || '.txt,.md,.json,.csv,text/*'}
-                    tabindex="-1"
-                    aria-hidden="true"
-                    ?disabled=${roOrDis}
-                    @change=${(e: Event) => {
-                      const input = e.target as HTMLInputElement;
-                      const file = input.files?.[0];
-                      input.value = '';
-                      if (file) void this.importFile(file);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    part="export-button"
-                    class="tool-btn"
-                    ?disabled=${this.disabled}
-                    @click=${() => {
-                      void this.ensureFeatureAndRun('import-export', () => {
-                        void this.exportFile();
-                      });
-                    }}
-                  >
-                    ${this.t('textAreaExportButton')}
-                  </button>
-                  <select
-                    part="encoding-select"
-                    class="tool-select"
-                    aria-label=${this.t('textAreaEncodingLabel')}
-                    .value=${this.selectedEncoding}
-                    ?disabled=${this.disabled}
-                    @change=${(e: Event) => {
-                      this.selectedEncoding = (e.target as HTMLSelectElement)
-                        .value as WarTextAreaFileEncoding;
-                    }}
-                  >
-                    <option value="utf-8">UTF-8</option>
-                    <option value="utf-16le">UTF-16LE</option>
-                    <option value="iso-8859-1">ISO-8859-1</option>
-                  </select>
-                  <select
-                    part="line-ending-select"
-                    class="tool-select"
-                    aria-label=${this.t('textAreaLineEndingLabel')}
-                    .value=${this.selectedLineEnding}
-                    ?disabled=${this.disabled}
-                    @change=${(e: Event) => {
-                      this.selectedLineEnding = (e.target as HTMLSelectElement)
-                        .value as WarTextAreaLineEnding;
-                    }}
-                  >
-                    <option value="lf">LF</option>
-                    <option value="crlf">CRLF</option>
-                  </select>`
-              : nothing}
-            ${hasRecentTool
-              ? html`<button
-                  type="button"
-                  part="recent-values-button"
-                  class="tool-btn"
-                  aria-label=${this.t('textAreaRecentValuesButton')}
-                  aria-haspopup="menu"
-                  aria-expanded=${this.recentValuesOpen ? 'true' : 'false'}
-                  ?disabled=${roOrDis}
-                  @click=${() => {
-                    if (this.recentValuesOpen) this.closeRecentValuesMenu();
-                    else this.openRecentValuesMenu();
-                  }}
-                >
-                  ${this.t('textAreaRecentValuesButton')}
-                </button>`
-              : nothing}
-          `
-        : nothing}
-      ${this.renderDataToolbarItems(dataItems, position)}
-      ${slotEl}
-    </div>`;
-  }
-
-  private renderGutter(showLineNumbers: boolean) {
-    if (!showLineNumbers) return nothing;
-    if (this.lazyParts && !this.isPartsActivated) return nothing;
-    const allLines: WarTextAreaGutterLine[] = computeGutterLines(
-      this.value,
-      this.gutterMarkers,
-    );
-    const summary = this.getLargeDataSummary();
-    const maxGutterLines =
-      this.maxPoints && this.maxPoints > 0
-        ? Math.min(allLines.length, Math.max(1, Math.floor(this.maxPoints)))
-        : 2000;
-    const activeLine = computeActiveLineIndex(
-      this.value,
-      this.selectionStart ?? this.savedSelection?.start ?? 0,
-    );
-    const lines =
-      summary.summarized || allLines.length > maxGutterLines
-        ? windowLineSlice(allLines, maxGutterLines, activeLine).items
-        : allLines;
-    return html`<div part="gutter" class="gutter" aria-hidden="true">
-      ${lines.map(
-        (line) => html`<div part="gutter-line" class="gutter-line">
-          ${line.marker
-            ? html`<span
-                class=${`gutter-marker tone-${line.marker.tone ?? 'info'}`}
-                title=${line.marker.label ?? nothing}
-                >${line.marker.symbol ?? '●'}</span
-              >`
-            : nothing}
-          <span part="line">${this.formatNumber(line.lineNumber)}</span>
-        </div>`,
-      )}
-    </div>`;
-  }
-
-  private renderCornerActions(box: ReturnType<WarTextArea['resolveEffectiveBoxConfig']>) {
-    const isChat = box.isChat;
-    const showClear =
-      this.clearable &&
-      this.value.length > 0 &&
-      !this.isEffectivelyDisabled &&
-      !this.readOnly;
-    const showCopy =
-      box.copyButton && this.value.length > 0 && !this.isEffectivelyDisabled;
-    const showFullscreenEnter = this.fullscreen && !this.fullscreenOpen;
-    const showFullscreenClose = this.fullscreenOpen;
-    const showAttach =
-      (isChat || box.attachable) &&
-      !this.isEffectivelyDisabled &&
-      !this.readOnly;
-    const showSend = isChat || box.isEmail;
-    const showCodeLang = box.isCode;
-
-    const actionsSlotEl = html`<slot
-      name="actions"
-      @slotchange=${(e: Event) => this.handleSlotChange('actions', e)}
-    ></slot>`;
-
-    const hasActionsContent =
-      this.hasActionsSlot || this.slotHasLightChild('actions');
-
-    if (
-      !showClear &&
-      !showCopy &&
-      !this.fullscreen &&
-      !showFullscreenClose &&
-      !showAttach &&
-      !showSend &&
-      !showCodeLang &&
-      !hasActionsContent
-    ) {
-      return html`<div hidden>${actionsSlotEl}</div>`;
-    }
-
-    const canSend =
-      !this.isEffectivelyDisabled &&
-      !this.readOnly &&
-      (box.isEmail ||
-        this.value.trim().length > 0 ||
-        this.attachments.length > 0);
-
-    return html`<div
-      part="actions"
-      class=${`corner-actions ${isChat ? 'is-chat' : ''}`}
-    >
-      ${actionsSlotEl}
-      ${showCodeLang
-        ? html`<span part="code-language" class="code-language-badge"
-            >${this.codeLanguage.trim() ||
-            this.t('textAreaCodeLanguageDefault')}</span
-          >`
-        : nothing}
-      ${showClear
-        ? html`<button
-            type="button"
-            part="clear-button"
-            data-testid=${this.testIdAttr('clear')}
-            class="action-btn"
-            aria-label=${this.t('textAreaClearButton')}
-            title=${this.t('textAreaClearButton')}
-            @mousedown=${(e: MouseEvent) => e.preventDefault()}
-            @click=${() => this.clear()}
-          >
-            ✕
-          </button>`
-        : nothing}
-      ${showCopy
-        ? html`<button
-            type="button"
-            part="copy-button"
-            class=${`action-btn ${this.copyState === 'copied' ? 'is-copied' : ''}`}
-            aria-label=${this.copyState === 'copied'
-              ? this.t('textAreaCopied')
-              : this.t('textAreaCopyButton')}
-            title=${this.copyState === 'copied'
-              ? this.t('textAreaCopied')
-              : this.t('textAreaCopyButton')}
-            @click=${() => void this.copy()}
-          >
-            ${this.copyState === 'copied'
-              ? `✓ ${this.t('textAreaCopied')}`
-              : this.t('textAreaCopyButton')}
-          </button>`
-        : nothing}
-      ${this.fullscreen
-        ? html`<button
-            type="button"
-            part="fullscreen-button"
-            class="action-btn"
-            aria-label=${this.t('textAreaFullscreenEnter')}
-            title=${this.t('textAreaFullscreenEnter')}
-            ?hidden=${!showFullscreenEnter}
-            ?disabled=${this.disabled}
-            @click=${() => this.openFullscreen()}
-          >
-            ⤢
-          </button>`
-        : nothing}
-      ${showFullscreenClose
-        ? html`<button
-            type="button"
-            part="fullscreen-close"
-            class="action-btn"
-            aria-label=${this.t('textAreaFullscreenExit')}
-            title=${this.t('textAreaFullscreenExit')}
-            @click=${() => this.closeFullscreen()}
-          >
-            ✕ ${this.t('textAreaFullscreenExit')}
-          </button>`
-        : nothing}
-      ${showAttach
-        ? html`<button
-              type="button"
-              part="attach-button"
-              class="action-btn"
-              aria-label=${this.t('textAreaAttachButton')}
-              title=${this.t('textAreaAttachButton')}
-              @click=${() => {
-                const input =
-                  this.shadowRoot?.querySelector<HTMLInputElement>(
-                    'input.chat-file-input',
-                  );
-                input?.click();
-              }}
-            >
-              📎
-            </button>
-            <input
-              type="file"
-              class="hidden-file-input chat-file-input"
-              multiple
-              accept=${this.acceptFiles || nothing}
-              tabindex="-1"
-              aria-hidden="true"
-              @change=${this.handleChatAttachChange}
-            />`
-        : nothing}
-      ${showSend
-        ? html`<button
-            type="button"
-            part="send-button"
-            class="action-btn is-primary"
-            aria-label=${this.t('textAreaSendButton')}
-            ?disabled=${!canSend}
-            @click=${() => this.send('button')}
-          >
-            ${this.t('textAreaSendButton')}
-          </button>`
-        : nothing}
-    </div>`;
-  }
-
-  private renderAttachments() {
-    if (this.attachments.length === 0) return nothing;
-    return html`<div
-      part="attachments"
-      class="attachments-bar"
-      role="list"
-      aria-label=${this.t('textAreaAttachmentsLabel')}
-    >
-      ${this.attachments.map((att) => {
-        const isImage = Boolean(
-          att.type?.startsWith('image/') || att.previewUrl,
-        );
-        const isEditingAlt = this.editingAltAttachmentId === att.id;
-        return html`<span
-          part="attachment-chip"
-          class=${`attachment-chip ${att.status === 'error' ? 'is-error' : ''}`}
-          role="listitem"
-        >
-          ${isImage && att.previewUrl
-            ? html`<img
-                part="attachment-preview"
-                class="attachment-preview"
-                src=${att.previewUrl}
-                alt=${att.alt || att.name || this.t('textAreaImageDefaultAlt')}
-              />`
-            : nothing}
-          <span>${att.name}</span>
-          <span class="option-meta">(${formatByteSize(att.size)})</span>
-          ${att.status === 'error' && att.error
-            ? html`<span class="option-meta">${att.error}</span>`
-            : nothing}
-          ${isImage && !this.disabled && !this.readOnly
-            ? isEditingAlt
-              ? html`<span class="attachment-alt-editor">
-                  <input
-                    type="text"
-                    part="attachment-alt-input"
-                    class="inline-mini-input"
-                    aria-label=${this.t('textAreaAttachmentAltLabel', {
-                      name: att.name,
-                    })}
-                    placeholder=${this.t('textAreaAttachmentAltPlaceholder')}
-                    .value=${this.altDraftText}
-                    @input=${(e: Event) => {
-                      this.altDraftText = (e.target as HTMLInputElement).value;
-                    }}
-                    @keydown=${(e: KeyboardEvent) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        this.setAttachmentAlt(att.id, this.altDraftText);
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        this.editingAltAttachmentId = null;
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    class="action-btn"
-                    @click=${() =>
-                      this.setAttachmentAlt(att.id, this.altDraftText)}
-                  >
-                    ✓
-                  </button>
-                </span>`
-              : html`<button
-                  type="button"
-                  part="attachment-alt-button"
-                  class="action-btn"
-                  aria-label=${this.t('textAreaAttachmentAltLabel', {
-                    name: att.name,
-                  })}
-                  @click=${() => {
-                    this.editingAltAttachmentId = att.id;
-                    this.altDraftText = att.alt ?? '';
-                  }}
-                >
-                  ${this.t('textAreaAttachmentAltButton')}
-                </button>`
-            : nothing}
-          ${!this.disabled && !this.readOnly
-            ? html`<button
-                type="button"
-                class="action-btn"
-                aria-label=${this.t('textAreaRemoveAttachment', {
-                  name: att.name,
-                })}
-                @click=${() => this.removeAttachment(att.id)}
-              >
-                ×
-              </button>`
-            : nothing}
-        </span>`;
-      })}
-    </div>`;
-  }
-
-  private renderDraftBanner() {
-    if (this.draftBannerState === 'none') return nothing;
-    const isConflict = this.draftBannerState === 'conflict';
-    const timeStr = new Intl.DateTimeFormat(this.activeLocale(), {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(
-      new Date(
-        this.draftConflictRecord?.updatedAt ??
-          this.internalSavedAt ??
-          this.now(),
-      ),
-    );
-    return html`<div part="draft-bar" class="draft-bar" role="status">
-      <span>
-        ${isConflict
-          ? this.t('textAreaDraftConflictBanner')
-          : this.t('textAreaDraftRestoredBanner', { time: timeStr })}
-      </span>
-      <span class="draft-bar-actions">
-        ${isConflict
-          ? html`<button
-              type="button"
-              part="draft-restore"
-              class="tool-btn"
-              @click=${() => void this.restoreDraft()}
-            >
-              ${this.t('textAreaDraftRestoreButton')}
-            </button>`
-          : nothing}
-        <button
-          type="button"
-          part="draft-clear"
-          class="tool-btn"
-          @click=${() => void this.clearDraft()}
-        >
-          ${this.t('textAreaDraftClearButton')}
-        </button>
-      </span>
-    </div>`;
-  }
-
-  private renderCollaboratorsStrip() {
-    if (!this.cursors || this.cursors.length === 0) return nothing;
-    return html`<div
-      part="collaborators"
-      class="collaborators-strip"
-      role="status"
-      aria-label=${this.t('textAreaCollaboratorsLabel')}
-    >
-      ${this.cursors.map(
-        (cursor) => html`<span class="collaborator-badge">
-          <span
-            class=${`collaborator-dot tone-${cursor.tone ?? 'primary'}`}
-            aria-hidden="true"
-          ></span>
-          <span>${cursor.name}</span>
-        </span>`,
-      )}
-    </div>`;
-  }
-
-  private renderRemoteCursorsLayer(
-    backdropStyles: string,
-    wrapMode: string,
-    strictCsp = false,
-  ) {
-    if (!this.cursors || this.cursors.length === 0) return nothing;
-    const segments = buildRemoteCursorSegments(this.value, this.cursors);
-    return html`<div
-      part="remote-cursors"
-      class=${`backdrop is-cursors ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-      style=${strictCsp ? nothing : backdropStyles}
-      aria-hidden="true"
-    >
-      ${segments.map((seg) => {
-        const cursorFlags = seg.cursors.map(
-          (c) => html`<span
-            part="remote-cursor"
-            class=${`remote-cursor tone-${c.tone ?? 'primary'}`}
-            data-cursor-id=${c.id}
-            ><span class="remote-cursor-label">${c.name}</span></span
-          >`,
-        );
-        const textNode =
-          seg.selectedBy.length > 0 && seg.text
-            ? html`<span
-                class=${`remote-selection tone-${seg.selectedBy[0]!.tone ?? 'primary'}`}
-                >${seg.text}</span
-              >`
-            : seg.text;
-        return html`${cursorFlags}${textNode}`;
-      })}${this.value.endsWith('\n') ? '\u200b' : ''}
-    </div>`;
-  }
-
-  private renderAnnotationsSection() {
-    return this.feature<typeof Annotations>('annotations')?.renderAnnotationsSection(this) ?? nothing;
-  }
-
-  private renderVersionsPanel() {
-    return this.feature<typeof Versions>('versions')?.renderVersionsPanel(this) ?? nothing;
-  }
-
-  private renderTransformPreview() {
-    if (
-      !this.isTransformLoading &&
-      !this.transformPreview &&
-      !this.transformError
-    ) {
-      return nothing;
-    }
-    return html`<div
-      part="transform-preview"
-      class="panel-section"
-      role="region"
-      aria-label=${this.t('textAreaTransformPreviewTitle')}
-    >
-      ${this.isTransformLoading
-        ? html`<span class="message message-busy">
-            <span class="busy-spinner" aria-hidden="true"></span>
-            <span>${this.t('textAreaTransformLoading')}</span>
-          </span>`
-        : this.transformError
-          ? html`<p class="message message-error" role="alert">
-              ${this.transformError}
-            </p>`
-          : this.transformPreview
-            ? html`
-                <div class="panel-header">
-                  <span>
-                    ${this.t('textAreaTransformPreviewTitle')}
-                    ${this.transformPreview.language
-                      ? ` (${this.transformPreview.language})`
-                      : ''}
-                  </span>
-                  <span class="draft-bar-actions">
-                    <button
-                      type="button"
-                      part="transform-apply"
-                      class="tool-btn"
-                      @click=${() => this.applyTransformPreview()}
-                    >
-                      ${this.t('textAreaTransformApply')}
-                    </button>
-                    <button
-                      type="button"
-                      part="transform-discard"
-                      class="tool-btn"
-                      @click=${() => this.discardTransformPreview()}
-                    >
-                      ${this.t('textAreaTransformDiscard')}
-                    </button>
-                  </span>
-                </div>
-                <p class="transform-preview-text">
-                  ${this.transformPreview.text}
-                </p>
-              `
-            : nothing}
-    </div>`;
-  }
-
-  private renderRecentValuesMenu() {
-    return this.feature<typeof RecentValues>('recent-values')?.renderRecentValuesMenu(this) ?? nothing;
-  }
-
-  private renderSaveIndicator() {
-    const state = this.effectiveSaveState();
-    if (state === 'idle') return nothing;
-    const label = this.formatSaveStateLabel();
-    return html`<span
-      part="save-indicator"
-      class=${`save-indicator state-${state}`}
-      role="status"
-      aria-live="polite"
-    >
-      <span>${label}</span>
-      ${state === 'error'
-        ? html`<button
-            type="button"
-            part="save-retry"
-            class="tool-btn"
-            @click=${() => {
-              this.emit<WarTextAreaSaveRetryDetail>('text-area-save-retry', {
-                value: this.value,
-              });
-              if (normalizeAutosaveInterval(this.autosave)) {
-                void this.saveDraft();
-              }
-            }}
-          >
-            ${this.t('textAreaSaveRetry')}
-          </button>`
-        : nothing}
-    </span>`;
-  }
-
-  private renderFindBar() {
-    return this.feature<typeof Find>('find')?.renderFindBar(this) ?? nothing;
-  }
-
-  private renderMentionList() {
-    if (!this.isMentionOpen || this.mentionResults.length === 0) return nothing;
-    return html`<div class="popover-panel">
-      <ul
-        part="mention-list"
-        id=${this.mentionListId}
-        class="mention-list"
-        role="listbox"
-        aria-label=${this.t('textAreaSuggestionsLabel')}
-      >
-        ${this.mentionResults.map((item, idx) => {
-          const active = idx === this.mentionActiveIndex;
-          return html`<li
-            part="mention-option"
-            id=${`${this.mentionListId}-opt-${idx}`}
-            class="mention-option"
-            role="option"
-            aria-selected=${active ? 'true' : 'false'}
-            @mousedown=${(e: MouseEvent) => e.preventDefault()}
-            @click=${() => this.selectMentionItem(item)}
-          >
-            <span>${item.label}</span>
-            ${item.description
-              ? html`<span class="option-meta">${item.description}</span>`
-              : nothing}
-          </li>`;
-        })}
-      </ul>
-    </div>`;
-  }
-
-  private renderEmojiPicker() {
-    if (!this.emojiPicker || !this.emojiPickerOpen) return nothing;
-    return this.renderFeature('emoji');
-  }
-
-  private renderSnippetsMenu() {
-    if (!this.isSnippetsMenuOpen || this.snippets.length === 0) return nothing;
-    return html`<div
-      part="snippets-menu"
-      class="popover-panel"
-      role="menu"
-      aria-label=${this.t('textAreaSnippetsMenuLabel')}
-      @keydown=${(e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          this.isSnippetsMenuOpen = false;
-          this.focusTextarea(undefined, false);
-        }
-      }}
-    >
-      <div class="snippets-menu">
-        ${this.snippets.map(
-          (snippet) => html`<button
-            type="button"
-            part="snippet-option"
-            class="snippet-option"
-            role="menuitem"
-            @click=${() => this.insertSnippet(snippet)}
-          >
-            <span>${snippet.label}</span>
-            ${snippet.shortcut
-              ? html`<span class="option-meta">${snippet.shortcut}</span>`
-              : nothing}
-          </button>`,
-        )}
-      </div>
-    </div>`;
-  }
+  private handleToolbarKeyDown = (event: KeyboardEvent): void =>
+    handleToolbarKeyDown(getTextAreaHost(this), event);
 
   /** Switches between `'write'` and `'preview'` tabs in comment preview mode. */
   setPreviewMode(mode: WarTextAreaPreviewMode): void {
-    if (this.previewMode === mode) return;
-    if (mode === 'preview') {
-      const ta = this.textareaElement;
-      if (ta) {
-        this.savedSelection = {
-          start: ta.selectionStart,
-          end: ta.selectionEnd,
-        };
-        this.selectionStart = ta.selectionStart;
-        this.selectionEnd = ta.selectionEnd;
-      }
-      this.previewMode = 'preview';
-    } else {
-      this.previewMode = 'write';
-      void this.updateComplete.then(() => {
-        const ta = this.textareaElement;
-        if (ta && !this.isEffectivelyDisabled) {
-          ta.focus();
-          const start = this.selectionStart ?? this.value.length;
-          const end = this.selectionEnd ?? start;
-          this.applySelectionToElement(start, end);
-        }
-      });
-    }
-    this.emit<WarTextAreaPreviewChangeDetail>('text-area-preview-change', {
-      mode: this.previewMode,
-    });
+    return setPreviewMode(getTextAreaHost(this), mode);
   }
 
   /** Toggles between `'write'` and `'preview'` tabs. */
   togglePreview(): WarTextAreaPreviewMode {
-    const next: WarTextAreaPreviewMode =
-      this.previewMode === 'write' ? 'preview' : 'write';
-    this.setPreviewMode(next);
-    return next;
+    return togglePreview(getTextAreaHost(this));
   }
 
   /** Inserts an email signature block without duplicating an existing signature. */
   insertSignature(sig = this.signature): boolean {
-    if (this.isEffectivelyDisabled || this.readOnly) return false;
-    const block = formatEmailSignatureBlock(sig);
-    if (!block) return false;
-    if (this.value.includes(block)) return false;
-    const prefix = this.value.length === 0 ? '\n\n' : this.value.endsWith('\n') ? '\n' : '\n\n';
-    const nextValue = `${this.value}${prefix}${block}`;
-    const caret = this.value.length === 0 ? 0 : this.value.length;
-    this.commitEditedValue(nextValue, caret, caret, 'programmatic', {
-      groupKind: 'discrete',
-    });
-    this.announce(this.t('textAreaEmailSignatureInserted'));
-    return true;
+    return handleInsertSignature(getTextAreaHost(this), sig);
   }
 
   /** Returns the composed email body including quoted reply text when active. */
   getEmailBody(): string {
-    const quoted =
-      this.isIncludeQuotedReply && this.quotedText.trim()
-        ? formatQuotedEmailReply(this.quotedText)
-        : '';
-    if (!quoted) return this.value;
-    if (!this.value.trim()) return quoted;
-    return `${this.value}\n\n${quoted}`;
+    return getEmailBody(getTextAreaHost(this));
   }
 
   /** Returns the combined review structure (`{ rating, tags, text, complete }`). */
   getReviewValue(): WarTextAreaReviewValue {
-    const minLen = normalizeNonNegativeLimit(this.minLength) ?? 20;
-    const chars = countText(
-      this.value,
-      normalizeCountMode(this.countMode),
-      this.activeLocale(),
-    );
-    return {
-      rating: this.rating,
-      tags: [...this.selectedTags],
-      text: this.value,
-      complete:
-        this.rating > 0 &&
-        this.value.trim().length > 0 &&
-        chars >= minLen,
-    };
+    return getReviewValue(getTextAreaHost(this));
   }
 
   /** Derives note title, summary, and full body according to `deriveTitle` rules. */
   getNoteParts(): WarTextAreaNoteParts {
-    try {
-      return deriveNoteParts(
-        this.value,
-        this.deriveTitle === true ? undefined : this.deriveTitle || undefined,
-        this.t('textAreaNoteUntitled'),
-      );
-    } catch (err) {
-      this.captureBoundaryError('deriveTitle', err);
-      return {
-        title: this.t('textAreaNoteUntitled'),
-        summary: '',
-        body: this.value,
-      };
-    }
+    return getNoteParts(getTextAreaHost(this));
   }
 
   /** Returns a map of all configured language codes to their current translated text. */
   getTranslations(): Record<string, string> {
-    const items = normalizeLanguageItems(this.languages);
-    const result: Record<string, string> = {};
-    for (const item of items) {
-      result[item.code] = this.internalTranslations[item.code] ?? '';
-    }
-    for (const [k, v] of Object.entries(this.internalTranslations)) {
-      if (!(k in result)) result[k] = v;
-    }
-    return result;
+    return getTranslations(getTextAreaHost(this));
   }
 
   /** Replaces the multi-language translation map and updates the active language text. */
   setTranslations(map: Record<string, string>): void {
-    const items = normalizeLanguageItems(this.languages);
-    this.internalTranslations = { ...map };
-    this.translations = { ...map };
-    const active = this.resolveActiveLanguageCode(items);
-    if (active) {
-      const nextVal = this.internalTranslations[active] ?? '';
-      this.pendingInternalValue = nextVal;
-      this.value = nextVal;
-      this.committedValue = nextVal;
-      const ta = this.textareaElement;
-      if (ta) ta.value = nextVal;
-      this.syncFormValue();
-    }
-    this.emitTranslationsChanged(items, active);
+    return setTranslations(getTextAreaHost(this), map);
   }
 
   /** Switches the active language tab in multi-language mode. */
   selectLanguage(code: string): boolean {
-    const items = normalizeLanguageItems(this.languages);
-    if (!items.some((item) => item.code === code)) return false;
-    const prev = this.resolveActiveLanguageCode(items);
-    if (prev) {
-      this.internalTranslations = {
-        ...this.internalTranslations,
-        [prev]: this.value,
-      };
-    }
-    this.activeLanguage = code;
-    const nextVal = this.internalTranslations[code] ?? '';
-    this.pendingInternalValue = nextVal;
-    this.value = nextVal;
-    this.committedValue = nextVal;
-    const ta = this.textareaElement;
-    if (ta) ta.value = nextVal;
-    this.syncFormValue();
-    this.syncHostFlags();
-    if (prev !== code) {
-      this.emit<WarTextAreaLanguageChangeDetail>('text-area-language-change', {
-        language: code,
-        previousLanguage: prev,
-      });
-    }
-    this.emitTranslationsChanged(items, code);
-    return true;
+    return handleSelectLanguage(getTextAreaHost(this), code);
   }
 
   /** Returns detected `http(s)` / `www.` links in the current text (useful in bio mode). */
   getDetectedLinks(): readonly string[] {
-    return parseBioSegments(this.value)
-      .filter((seg) => seg.kind === 'link' && Boolean(seg.href))
-      .map((seg) => seg.href!);
+    return getDetectedLinks(getTextAreaHost(this));
   }
 
   /** Switches `pattern="inline"` into active editing mode. */
   enterInlineEdit(): boolean {
-    if (this.isEffectivelyDisabled || this.readOnly) return false;
-    if (this.editing) return true;
-    this.inlineOriginalValue = this.value;
-    this.isInlinePendingFocusTextarea = true;
-    this.editing = true;
-    this.announce(this.t('textAreaInlineEditingAnnounce'));
-    return true;
+    return handleEnterInlineEdit(getTextAreaHost(this));
   }
 
   /** Validates and saves the current value in `pattern="inline"` mode. */
   saveInlineEdit(returnFocusToDisplay = true): boolean {
-    if (!this.editing) return false;
-    if (!this.reportValidity()) {
-      return false;
-    }
-    const previousValue = this.inlineOriginalValue;
-    this.editing = false;
-    this.inlineOriginalValue = this.value;
-    this.emit<WarTextAreaInlineSaveDetail>('text-area-inline-save', {
-      value: this.value,
-      previousValue,
-    });
-    this.announce(this.t('textAreaInlineSavedAnnounce'));
-    if (returnFocusToDisplay) {
-      void this.updateComplete.then(() => {
-        this.shadowRoot
-          ?.querySelector<HTMLElement>('[part="inline-display"]')
-          ?.focus();
-      });
-    }
-    return true;
+    return handleSaveInlineEdit(getTextAreaHost(this), returnFocusToDisplay);
   }
 
   /** Cancels editing in `pattern="inline"` mode and restores the pre-edit value. */
   cancelInlineEdit(returnFocusToDisplay = true): void {
-    const original = this.inlineOriginalValue;
-    this.reported = false;
-    this.pendingInternalValue = original;
-    this.value = original;
-    this.committedValue = original;
-    const ta = this.textareaElement;
-    if (ta) ta.value = original;
-    this.syncFormValue();
-    this.syncHostFlags();
-    this.editing = false;
-    this.emit<WarTextAreaInlineCancelDetail>('text-area-inline-cancel', {
-      value: original,
-    });
-    this.announce(this.t('textAreaInlineCanceledAnnounce'));
-    if (returnFocusToDisplay) {
-      void this.updateComplete.then(() => {
-        this.shadowRoot
-          ?.querySelector<HTMLElement>('[part="inline-display"]')
-          ?.focus();
-      });
-    }
+    return handleCancelInlineEdit(getTextAreaHost(this), returnFocusToDisplay);
   }
 
   /** Returns the structured payload for form `submitAs="json"` or host inspection. */
   getStructuredValue(): unknown {
-    if (this.pattern === 'review') return this.getReviewValue();
-    if (normalizeLanguageItems(this.languages).length > 0) {
-      return this.getTranslations();
-    }
-    if (this.pattern === 'note' || Boolean(this.deriveTitle)) {
-      return this.getNoteParts();
-    }
-    return { value: this.value };
+    return getStructuredValue(getTextAreaHost(this));
   }
 
   /** Returns a full debug/testing snapshot of the current control state. */
   getState(): WarTextAreaDebugState {
-    const validation = this.computeValidationState();
-    const range = this.getActiveSelectionRange();
-    const langItems = normalizeLanguageItems(this.languages);
-    const activeLang =
-      langItems.length > 0
-        ? this.resolveActiveLanguageCode(langItems)
-        : undefined;
-    const summary = this.getLargeDataSummary();
-    return {
-      value: this.value,
-      defaultValue: safeString(this.defaultValue) ?? '',
-      selectionStart: range.start,
-      selectionEnd: range.end,
-      selectedText: this.value.slice(range.start, range.end),
-      charCount: validation.charCount,
-      wordCount: countWords(this.value, this.activeLocale()),
-      lineCount: countLines(this.value),
-      focused: this.focused,
-      disabled: this.isEffectivelyDisabled,
-      readOnly: this.readOnly,
-      valid: validation.valid,
-      validating: this.isValidating,
-      dirty: this.dirty,
-      pristine: this.pristine,
-      touched: this.touched,
-      errors: validation.ruleErrors,
-      warnings: validation.warnings,
-      pattern: this.pattern,
-      loading: this.loading,
-      invalid: this.invalid || Boolean(this.invalidDataReasonState),
-      hasError: this.boundaryErrorState.hasError,
-      paused: this.paused,
-      eventCount: this.eventLogEntries.length,
-      containerTier:
-        normalizeResizeMode(this.resizeMode) === 'compact'
-          ? 'compact'
-          : this.containerTierState,
-      summarized: summary.summarized,
-      ...(activeLang ? { activeLanguage: activeLang } : {}),
-      ...(this.pattern === 'inline' ? { editing: this.editing } : {}),
-    };
+    return getState(getTextAreaHost(this));
   }
 
-  private resolveActiveLanguageCode(
-    items: readonly WarTextAreaLanguageItem[],
-  ): string {
-    if (items.length === 0) return '';
-    if (
-      this.activeLanguage &&
-      items.some((item) => item.code === this.activeLanguage)
-    ) {
-      return this.activeLanguage;
-    }
-    return items[0]!.code;
-  }
-
-  private syncActiveLanguageTranslation(nextValue: string): void {
-    const items = normalizeLanguageItems(this.languages);
-    if (items.length === 0) return;
-    const active = this.resolveActiveLanguageCode(items);
-    if (!active) return;
-    this.internalTranslations = {
-      ...this.internalTranslations,
-      [active]: nextValue,
-    };
-    this.emitTranslationsChanged(items, active);
-  }
-
-  private emitTranslationsChanged(
-    items: readonly WarTextAreaLanguageItem[],
-    activeLanguage: string,
-  ): void {
-    const translations = this.getTranslations();
-    const completedCount = items.filter(
-      (item) => (translations[item.code] ?? '').trim().length > 0,
-    ).length;
-    this.emit<WarTextAreaTranslationsChangeDetail>(
-      'text-area-translations-change',
-      {
-        activeLanguage,
-        translations,
-        completedCount,
-        totalCount: items.length,
-      },
-    );
-  }
-
-  private resolveTicketPrompts(): readonly WarTextAreaPromptStatus[] {
-    const source: readonly WarTextAreaPromptItem[] =
-      Array.isArray(this.prompts) && this.prompts.length > 0
-        ? this.prompts
-        : [
-            {
-              id: 'steps',
-              label: this.t('textAreaPromptSteps'),
-              snippet: `## ${this.t('textAreaPromptSteps')}\n1. `,
-              keywords: ['steps', 'reproduce', 'pasos', 'reproducir'],
-            },
-            {
-              id: 'expected',
-              label: this.t('textAreaPromptExpected'),
-              snippet: `## ${this.t('textAreaPromptExpected')}\n`,
-              keywords: ['expected', 'esperado'],
-            },
-            {
-              id: 'actual',
-              label: this.t('textAreaPromptActual'),
-              snippet: `## ${this.t('textAreaPromptActual')}\n`,
-              keywords: ['actual', 'observed', 'resultado actual'],
-            },
-            {
-              id: 'env',
-              label: this.t('textAreaPromptEnvironment'),
-              snippet: `## ${this.t('textAreaPromptEnvironment')}\n`,
-              keywords: ['environment', 'browser', 'os', 'entorno'],
-            },
-          ];
-    return evaluateTicketPrompts(this.value, source);
-  }
-
-  private insertPromptSnippet(item: WarTextAreaPromptItem): void {
-    if (this.isEffectivelyDisabled || this.readOnly) return;
-    const snippet = item.snippet || `## ${item.label}\n`;
-    const prefix =
-      this.value.length === 0
-        ? ''
-        : this.value.endsWith('\n')
-          ? '\n'
-          : '\n\n';
-    const nextText = `${this.value}${prefix}${snippet}`;
-    const caret = nextText.length;
-    this.commitEditedValue(nextText, caret, caret, 'programmatic', {
-      groupKind: 'discrete',
-    });
-    this.focusTextarea(undefined, false);
-  }
-
-  private syncCommentPreviewDom(isCommentPreview: boolean): void {
-    const previewEl = this.shadowRoot?.querySelector<HTMLElement>(
-      '[part="comment-preview"]',
-    );
-    if (!previewEl || !isCommentPreview || this.previewMode !== 'preview') {
-      this.lastPreviewRenderKey = '';
-      return;
-    }
-    const renderKey = `${this.value}|${typeof this.preview}`;
-    if (renderKey === this.lastPreviewRenderKey) return;
-    this.lastPreviewRenderKey = renderKey;
-    const doc = this.ownerDocument;
-    if (!this.value.trim()) {
-      const empty = doc.createElement('p');
-      empty.className = 'option-meta';
-      empty.textContent = this.t('textAreaPreviewEmpty');
-      this.lastGoodPreviewNode = empty;
-      previewEl.replaceChildren(empty);
-      return;
-    }
-    if (typeof this.preview === 'function') {
-      try {
-        const hostOutput = this.preview(this.value);
-        const safeNode = sanitizePreviewContent(hostOutput, doc);
-        this.lastGoodPreviewNode = safeNode.cloneNode(true);
-        previewEl.replaceChildren(safeNode);
-      } catch (err) {
-        this.captureBoundaryError('preview', err);
-        if (this.lastGoodPreviewNode) {
-          previewEl.replaceChildren(this.lastGoodPreviewNode.cloneNode(true));
-        }
-      }
-      return;
-    }
-    const fallbackNode = renderSafeMarkdownPreview(this.value, doc);
-    this.lastGoodPreviewNode = fallbackNode.cloneNode(true);
-    previewEl.replaceChildren(fallbackNode);
-  }
-
-  private syncPatternChangeNotifications(changed: PropertyValues<this>): void {
-    if (this.pattern === 'sms') {
-      const analysis = analyzeSmsText(this.value, this.smsRules);
-      const key = `${analysis.encoding}:${analysis.segments}:${analysis.remaining}`;
-      if (key !== this.lastSmsKey) {
-        const prevEncoding = this.lastSmsKey.split(':')[0];
-        this.lastSmsKey = key;
-        if (
-          prevEncoding === 'gsm7' &&
-          analysis.encoding === 'ucs2' &&
-          analysis.encodingSwitched
-        ) {
-          this.announce(
-            this.t('textAreaSmsEncodingWarning', {
-              limit: analysis.singleLimit,
-            }),
-          );
-        }
-        this.emit<WarTextAreaSmsChangeDetail>('text-area-sms-change', {
-          analysis,
-        });
-      }
-    }
-
-    if (this.pattern === 'note' || Boolean(this.deriveTitle)) {
-      const parts = this.getNoteParts();
-      const key = `${parts.title}\0${parts.summary}`;
-      if (key !== this.lastNoteKey) {
-        this.lastNoteKey = key;
-        this.emit<WarTextAreaNoteChangeDetail>('text-area-note-change', parts);
-      }
-    }
-
-    if (
-      this.pattern === 'review' &&
-      (changed.has('value') ||
-        changed.has('rating') ||
-        changed.has('selectedTags') ||
-        changed.has('pattern'))
-    ) {
-      const review = this.getReviewValue();
-      const key = `${review.rating}|${review.tags.join(',')}|${review.text}`;
-      if (key !== this.lastReviewKey) {
-        this.lastReviewKey = key;
-        this.emit<WarTextAreaReviewChangeDetail>(
-          'text-area-review-change',
-          review,
-        );
-      }
-    }
-  }
-
-  private renderCommentTabs(isCommentPreview: boolean) {
-    if (!isCommentPreview) return nothing;
-    return html`<div
-      part="pattern-tabs"
-      class="pattern-tabs"
-      role="tablist"
-      aria-label=${this.t('textAreaPreviewRegion')}
-      @keydown=${(e: KeyboardEvent) => {
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          e.preventDefault();
-          const next = this.togglePreview();
-          void this.updateComplete.then(() => {
-            const id =
-              next === 'write'
-                ? this.commentWriteTabId
-                : this.commentPreviewTabId;
-            this.shadowRoot?.getElementById(id)?.focus();
-          });
-        }
-      }}
-    >
-      <div class="tab-strip">
-        <button
-          type="button"
-          id=${this.commentWriteTabId}
-          role="tab"
-          class="pattern-tab"
-          aria-selected=${this.previewMode === 'write' ? 'true' : 'false'}
-          tabindex=${this.previewMode === 'write' ? '0' : '-1'}
-          @click=${() => this.setPreviewMode('write')}
-        >
-          ${this.t('textAreaTabWrite')}
-        </button>
-        <button
-          type="button"
-          id=${this.commentPreviewTabId}
-          role="tab"
-          class="pattern-tab"
-          aria-selected=${this.previewMode === 'preview' ? 'true' : 'false'}
-          aria-controls=${this.commentPreviewId}
-          tabindex=${this.previewMode === 'preview' ? '0' : '-1'}
-          @click=${() => this.setPreviewMode('preview')}
-        >
-          ${this.t('textAreaTabPreview')}
-        </button>
-      </div>
-    </div>`;
-  }
-
-  private renderCommentPreview(isCommentPreview: boolean) {
-    if (!isCommentPreview || this.previewMode !== 'preview') return nothing;
-    return html`<div
-      part="comment-preview"
-      id=${this.commentPreviewId}
-      class="comment-preview"
-      role="tabpanel"
-      aria-labelledby=${this.commentPreviewTabId}
-      tabindex="0"
-    ></div>`;
-  }
-
-  private renderTicketPrompts(isTicket: boolean) {
-    if (!isTicket && (!Array.isArray(this.prompts) || this.prompts.length === 0)) {
-      return nothing;
-    }
-    const items = this.resolveTicketPrompts();
-    return html`<div
-      part="ticket-prompts"
-      id=${this.promptsId}
-      class="ticket-prompts"
-      role="region"
-      aria-label=${this.t('textAreaPromptsLabel')}
-    >
-      ${items.map(
-        (item) => html`<button
-          type="button"
-          class=${`prompt-chip ${item.done ? 'is-done' : ''}`}
-          aria-label=${this.t(
-            item.done ? 'textAreaPromptCompleted' : 'textAreaPromptPending',
-            { label: item.label },
-          )}
-          aria-pressed=${item.done ? 'true' : 'false'}
-          ?disabled=${this.isEffectivelyDisabled || this.readOnly}
-          title=${item.hint ?? nothing}
-          @click=${() => this.insertPromptSnippet(item)}
-        >
-          <span aria-hidden="true">${item.done ? '✓' : '○'}</span>
-          <span>${item.label}</span>
-        </button>`,
-      )}
-    </div>`;
-  }
-
-  private renderSmsStatus() {
-    if (this.pattern !== 'sms') return nothing;
-    const analysis = analyzeSmsText(this.value, this.smsRules);
-    const encLabel = analysis.encoding === 'gsm7' ? 'GSM-7' : 'UCS-2';
-    return html`<div
-      part="sms-status"
-      id=${this.smsStatusId}
-      class="sms-bar"
-      role="status"
-      aria-live="polite"
-    >
-      <span>
-        ${encLabel} ·
-        ${this.t('textAreaSmsSegments', { count: analysis.segments })} ·
-        ${this.t('textAreaSmsRemaining', { remaining: analysis.remaining })}
-      </span>
-      ${analysis.encodingSwitched
-        ? html`<span part="sms-warning" class="sms-warning">
-            ${this.t('textAreaSmsEncodingWarning', {
-              limit: analysis.singleLimit,
-            })}
-          </span>`
-        : nothing}
-    </div>`;
-  }
-
-  private renderEmailControls() {
-    if (this.pattern !== 'email') return nothing;
-    const hasQuoted = Boolean(this.quotedText.trim());
-    const hasSig = Boolean(this.signature.trim());
-    if (!hasQuoted && !hasSig) return nothing;
-    return html`<div part="email-bar" class="email-bar">
-      <div class="tab-strip">
-        ${hasSig
-          ? html`<button
-              type="button"
-              part="email-signature-btn"
-              class="tool-btn"
-              ?disabled=${this.isEffectivelyDisabled || this.readOnly}
-              @click=${() => this.insertSignature()}
-            >
-              ${this.t('textAreaEmailInsertSignature')}
-            </button>`
-          : nothing}
-        ${hasQuoted
-          ? html`<button
-              type="button"
-              class="tool-btn"
-              aria-expanded=${this.isIncludeQuotedReply ? 'true' : 'false'}
-              @click=${() => {
-                this.isIncludeQuotedReply = !this.isIncludeQuotedReply;
-              }}
-            >
-              ${this.t('textAreaEmailQuotedToggle')}
-            </button>`
-          : nothing}
-      </div>
-      ${hasQuoted && this.isIncludeQuotedReply
-        ? html`<div part="email-quoted" class="email-quoted">
-            <pre>${formatQuotedEmailReply(this.quotedText)}</pre>
-          </div>`
-        : nothing}
-    </div>`;
-  }
-
-  private renderReviewControls() {
-    if (this.pattern !== 'review') return nothing;
-    const maxStars = normalizePositiveLimit(this.maxRating) ?? 5;
-    const tags =
-      this.reviewTags.length > 0
-        ? this.reviewTags
-        : [
-            this.t('textAreaReviewTagQuality'),
-            this.t('textAreaReviewTagValue'),
-            this.t('textAreaReviewTagEasyToUse'),
-            this.t('textAreaReviewTagSupport'),
-          ];
-    const minLen = normalizeNonNegativeLimit(this.minLength) ?? 20;
-    const chars = countText(
-      this.value,
-      normalizeCountMode(this.countMode),
-      this.activeLocale(),
-    );
-    const remaining = Math.max(0, minLen - chars);
-
-    return html`<div part="review-controls" class="review-controls">
-      <div
-        class="review-stars"
-        role="radiogroup"
-        aria-label=${this.t('textAreaReviewRatingLabel')}
-      >
-        ${Array.from({ length: maxStars }, (_, idx) => {
-          const star = idx + 1;
-          const active = star <= this.rating;
-          return html`<button
-            type="button"
-            class=${`review-star ${active ? 'is-active' : ''}`}
-            role="radio"
-            aria-checked=${this.rating === star ? 'true' : 'false'}
-            aria-label=${this.t('textAreaReviewStarLabel', {
-              stars: star,
-              max: maxStars,
-            })}
-            ?disabled=${this.isEffectivelyDisabled || this.readOnly}
-            @click=${() => {
-              this.rating = this.rating === star ? 0 : star;
-            }}
-          >
-            ${active ? '★' : '☆'}
-          </button>`;
-        })}
-      </div>
-      <div
-        class="review-tags"
-        role="group"
-        aria-label=${this.t('textAreaReviewTagsLabel')}
-      >
-        ${tags.map((tag) => {
-          const pressed = this.selectedTags.includes(tag);
-          return html`<button
-            type="button"
-            class="review-tag"
-            aria-pressed=${pressed ? 'true' : 'false'}
-            ?disabled=${this.isEffectivelyDisabled || this.readOnly}
-            @click=${() => {
-              this.selectedTags = pressed
-                ? this.selectedTags.filter((t) => t !== tag)
-                : [...this.selectedTags, tag];
-            }}
-          >
-            ${tag}
-          </button>`;
-        })}
-      </div>
-      ${minLen > 0
-        ? html`<span id=${this.reviewHintId} class="option-meta">
-            ${remaining > 0
-              ? this.t('textAreaReviewMinHint', { remaining })
-              : this.t('textAreaReviewMinMet')}
-          </span>`
-        : nothing}
-    </div>`;
-  }
-
-  private renderNotePreview() {
-    if (this.pattern !== 'note' && !this.deriveTitle) return nothing;
-    if (this.deriveTitle === false) return nothing;
-    const parts = this.getNoteParts();
-    return html`<div
-      part="note-preview"
-      id=${this.notePreviewId}
-      class="note-preview"
-      role="region"
-      aria-label=${this.t('textAreaNotePreviewLabel', { title: parts.title })}
-    >
-      <span part="note-title" class="note-title">${parts.title}</span>
-      ${parts.summary
-        ? html`<span part="note-summary" class="note-summary"
-            >${parts.summary}</span
-          >`
-        : nothing}
-    </div>`;
-  }
-
-  private renderLanguageTabs() {
-    const items = normalizeLanguageItems(this.languages);
-    if (items.length === 0) return nothing;
-    const active = this.resolveActiveLanguageCode(items);
-    const translations = this.getTranslations();
-    const completed = items.filter(
-      (item) => (translations[item.code] ?? '').trim().length > 0,
-    ).length;
-
-    return html`<div part="language-tabs" class="pattern-tabs">
-      <div
-        class="tab-strip"
-        role="tablist"
-        aria-label=${this.t('textAreaLanguagesLabel')}
-        @keydown=${(e: KeyboardEvent) => {
-          const idx = items.findIndex((it) => it.code === active);
-          if (idx === -1) return;
-          let nextIdx = -1;
-          const isRtl = this.resolvedDirection === 'rtl';
-          if (e.key === 'ArrowRight') {
-            nextIdx = isRtl
-              ? (idx - 1 + items.length) % items.length
-              : (idx + 1) % items.length;
-          } else if (e.key === 'ArrowLeft') {
-            nextIdx = isRtl
-              ? (idx + 1) % items.length
-              : (idx - 1 + items.length) % items.length;
-          } else if (e.key === 'Home') nextIdx = 0;
-          else if (e.key === 'End') nextIdx = items.length - 1;
-          if (nextIdx >= 0) {
-            e.preventDefault();
-            const target = items[nextIdx]!;
-            this.selectLanguage(target.code);
-            void this.updateComplete.then(() => {
-              this.shadowRoot
-                ?.querySelector<HTMLElement>(
-                  `[data-lang-code="${target.code}"]`,
-                )
-                ?.focus();
-            });
-          }
-        }}
-      >
-        ${items.map((item) => {
-          const selected = item.code === active;
-          const filled = (translations[item.code] ?? '').trim().length > 0;
-          return html`<button
-            type="button"
-            role="tab"
-            class="pattern-tab"
-            data-lang-code=${item.code}
-            aria-selected=${selected ? 'true' : 'false'}
-            tabindex=${selected ? '0' : '-1'}
-            @click=${() => this.selectLanguage(item.code)}
-          >
-            <span
-              class=${`lang-dot ${filled ? 'is-filled' : ''}`}
-              aria-hidden="true"
-            ></span>
-            <span>${item.label}</span>
-          </button>`;
-        })}
-      </div>
-      <span class="option-meta">
-        ${this.t('textAreaLanguagesCompleteness', {
-          completed,
-          total: items.length,
-        })}
-      </span>
-    </div>`;
-  }
-
-  private renderBioPreview() {
-    if (this.pattern !== 'bio') return nothing;
-    const segments = parseBioSegments(this.value);
-    return html`<div
-      part="bio-preview"
-      id=${this.bioPreviewId}
-      class="bio-preview"
-      role="region"
-      aria-label=${this.t('textAreaBioPreviewLabel')}
-    >
-      <p class="bio-preview-body">
-        ${segments.length === 0
-          ? html`<span class="option-meta"
-              >${this.t('textAreaBioPreviewEmpty')}</span
-            >`
-          : segments.map((seg) =>
-              seg.kind === 'link' && seg.href
-                ? html`<a
-                    class="bio-link"
-                    href=${seg.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >${seg.text}</a
-                  >`
-                : seg.kind === 'mention' || seg.kind === 'hashtag'
-                  ? html`<span class="bio-token">${seg.text}</span>`
-                  : seg.text,
-            )}
-      </p>
-    </div>`;
-  }
-
-  private renderInlineDisplay(isInlineDisplay: boolean) {
-    if (!isInlineDisplay) return nothing;
-    const hasValue = this.value.length > 0;
-    const displayLabel = hasValue
-      ? this.value
-      : this.emptyText || this.placeholder || this.t('textAreaInlineEmpty');
-    const ariaLabel = hasValue
-      ? this.t('textAreaInlineEditAria', { text: this.value })
-      : this.t('textAreaInlineEmpty');
-    return html`<button
-      type="button"
-      part="inline-display"
-      class=${`inline-display ${hasValue ? '' : 'is-empty'}`}
-      aria-label=${ariaLabel}
-      aria-disabled=${this.isEffectivelyDisabled || this.readOnly ? 'true' : 'false'}
-      @click=${() => this.enterInlineEdit()}
-    >
-      ${displayLabel}
-    </button>`;
-  }
-
-  private renderInlineActions(isInlineEdit: boolean) {
-    if (!isInlineEdit) return nothing;
-    return html`<div class="inline-actions">
-      <button
-        type="button"
-        part="inline-cancel"
-        class="tool-btn"
-        @click=${() => this.cancelInlineEdit()}
-      >
-        ${this.t('textAreaInlineCancel')}
-      </button>
-      <button
-        type="button"
-        part="inline-save"
-        class="action-btn is-primary"
-        @click=${() => this.saveInlineEdit()}
-      >
-        ${this.t('textAreaInlineSave')}
-      </button>
-    </div>`;
-  }
-
-  private renderDebugPanel() {
-    return this.feature<typeof Diagnostics>('diagnostics')?.renderDebugPanel(this) ?? nothing;
-  }
-
-  private renderLazyStatus() {
-    const entries = Object.values(this.lazyFeatureState);
-    const loadingItem = entries.find((entry) => entry.status === 'loading');
-    const errorItem = entries.find((entry) => entry.status === 'error');
-    if (!loadingItem && !errorItem) return nothing;
-    return html`${loadingItem
-      ? html`<div
-          part="lazy-placeholder"
-          class="lazy-placeholder"
-          role="status"
-          aria-live="polite"
-        >
-          <span>${this.t('textAreaLazyLoading', { feature: loadingItem.feature })}</span>
-        </div>`
-      : nothing}${errorItem
-      ? html`<div
-          part="lazy-fallback"
-          class="lazy-fallback"
-          role="status"
-          aria-live="polite"
-        >
-          <span>${this.t('textAreaLazyFallback', { feature: errorItem.feature })}</span>
-          <button
-            type="button"
-            part="retry-button"
-            class="tool-btn"
-            @click=${() => void this.loadFeature(errorItem.feature)}
-          >
-            ${this.t('textAreaLazyRetry')}
-          </button>
-        </div>`
-      : nothing}`;
-  }
-
-  private renderErrorBoundary() {
-    if (!this.boundaryErrorState.hasError) return nothing;
-    return html`<div
-      part="error-boundary"
-      data-testid=${this.testIdAttr('error-boundary')}
-      class="error-boundary"
-      role="alert"
-    >
-      <span>
-        ${this.t('textAreaBoundaryErrorTitle', {
-          source: this.boundaryErrorState.source,
-        })}:
-        ${this.boundaryErrorState.message}
-      </span>
-      <button
-        type="button"
-        part="retry-button"
-        data-testid=${this.testIdAttr('retry')}
-        class="tool-btn"
-        @click=${() => void this.retry()}
-      >
-        ${this.t('textAreaBoundaryRetry')}
-      </button>
-    </div>`;
-  }
-
-  private renderReliabilityStates(dataSummary: WarTextAreaLargeDataSummary) {
-    const isInvalid = this.invalid || Boolean(this.invalidDataReasonState);
-    const invalidMsg =
-      this.invalidMessage.trim() ||
-      this.invalidDataReasonState ||
-      this.t('textAreaInvalidDataGuidance');
-    const partialMsg =
-      this.partialMessage.trim() || this.t('textAreaPartialState');
-    return html`${this.loading
-      ? html`<div
-          part="loading-state"
-          data-testid=${this.testIdAttr('loading')}
-          class="loading-state"
-          role="status"
-          aria-live="polite"
-        >
-          <span class="busy-spinner" aria-hidden="true"></span>
-          <span>${this.t('textAreaLoadingState')}</span>
-        </div>`
-      : nothing}${this.partial
-      ? html`<div
-          part="partial-state"
-          class="partial-state"
-          role="status"
-          aria-live="polite"
-        >
-          <span>${partialMsg}</span>
-        </div>`
-      : nothing}${isInvalid
-      ? html`<div
-          part="invalid-state"
-          class="invalid-state"
-          role="alert"
-        >
-          <span>${invalidMsg}</span>
-        </div>`
-      : nothing}${dataSummary.summarized
-      ? html`<div
-          part="data-summary"
-          class="data-summary"
-          role="status"
-          aria-live="polite"
-        >
-          <span>
-            ${this.t('textAreaDataSummarized', {
-              shown: this.formatNumber(dataSummary.shownChars),
-              total: this.formatNumber(dataSummary.totalChars),
-              hidden: this.formatNumber(dataSummary.hiddenChars),
-              method: dataSummary.method,
-            })}
-          </span>
-        </div>`
-      : nothing}`;
-  }
-
-  private renderDiagnosticsPanel() {
-    return this.feature<typeof Diagnostics>('diagnostics')?.renderDiagnosticsPanel(this) ?? nothing;
-  }
-
-  override render() {
-    const box = this.resolveEffectiveBoxConfig();
-    const visibleRows = resolveVisibleRows(box.rows, this.minRows);
-    const cols = normalizeCols(this.cols);
-    const resizeMode = normalizeResize(this.resize);
-    const wrapMode = box.wrap;
-    const sizeMode = normalizeSize(this.size);
-    const densityMode = this.resolvedDensity;
-    const variantMode = normalizeVariant(this.variant);
-    const scrollbarMode = normalizeScrollbar(this.scrollbar);
-    const placement = resolveLabelPlacement(
-      this.labelPlacement,
-      this.floatingLabel,
-    );
-    const isFloated =
-      placement === 'floating' &&
-      (this.focused || this.value.length > 0 || this.placeholder.length > 0);
-    const activeReason = this.isEffectivelyDisabled
-      ? this.disabledReason
-      : this.readOnly
-        ? this.readOnlyReason
-        : '';
-
-    const isCodeDefaults =
-      this.codeMode ||
-      box.isCode ||
-      box.fontFamily === 'mono' ||
-      box.fontFamily === 'monospace';
-    const effectiveSpellcheck = this.isSpellcheckSet
-      ? this.spellcheck
-      : isCodeDefaults
-        ? false
-        : this.spellcheck;
-    const effectiveAutocorrect = this.isAutocorrectSet
-      ? this.autocorrect
-      : isCodeDefaults
-        ? false
-        : this.autocorrect;
-    const effectiveAutocapitalize = this.isAutocapitalizeSet
-      ? this.autocapitalize
-      : isCodeDefaults
-        ? 'off'
-        : this.autocapitalize;
-    const effectiveAutocomplete = this.isAutocompleteSet
-      ? this.autocomplete
-      : isCodeDefaults
-        ? 'off'
-        : this.autocomplete;
-
-    const tabIndentActive = normalizeTabBehavior(box.tabBehavior) === 'indent';
-    const placeholderHintText =
-      this.activePlaceholders.length > 0 && this.activePlaceholderIndex >= 0
-        ? this.t('textAreaSnippetPlaceholderHint', {
-            current: this.activePlaceholderIndex + 1,
-            total: this.activePlaceholders.length,
-          })
-        : '';
-    const tabHintText = placeholderHintText
-      ? placeholderHintText
-      : tabIndentActive
-        ? this.t(
-            this.isTabEscaped ? 'textAreaTabEscapedHint' : 'textAreaTabIndentHint',
-          )
-        : '';
-
-    const chatHintText =
-      box.sendMode !== 'none'
-        ? this.t(
-            box.sendMode === 'enter'
-              ? 'textAreaChatHintEnter'
-              : 'textAreaChatHintModEnter',
-          )
-        : '';
-
-    const validation = this.computeValidationState();
-    const hasVisibleError = validation.visibleErrors.length > 0;
-    const hasWarning = validation.warnings.length > 0;
-    const successText = !hasVisibleError ? this.success.trim() : '';
-    const hintText = this.hint.trim();
-    const hasCounter =
-      box.showCount ||
-      this.showWords ||
-      this.showLines ||
-      Boolean(this.messageFormat);
-    const formattedDateStr = this.formattedDate;
-    const hasSaveIndicator = this.effectiveSaveState() !== 'idle';
-    const hasFooterMessages =
-      hasVisibleError ||
-      hasWarning ||
-      Boolean(successText) ||
-      Boolean(hintText) ||
-      Boolean(tabHintText) ||
-      Boolean(chatHintText) ||
-      this.isValidating;
-
-    const containerStateClass = hasVisibleError
-      ? 'state-error'
-      : hasWarning
-        ? 'state-warning'
-        : successText
-          ? 'state-success'
-          : '';
-
-    const activeWritingMode = normalizeWritingMode(this.writingMode);
-    const effectiveBidi: WarTextAreaBidi = this.isolate
-      ? normalizeBidi(this.bidi)
-      : 'none';
-    const resolvedDir = this.resolvedDirection;
-    const activeLocaleStr = this.activeLocale();
-    const explicitHostDir = this.getAttribute('dir')?.trim().toLowerCase();
-
-    const fontFamilyCss = resolveFontFamily(box.fontFamily);
-    const fontSizeCss = resolveFontSize(this.fontSize || sizeMode);
-    const scriptNeedsTallLineHeight =
-      !this.lineHeight.trim() &&
-      (activeWritingMode !== 'horizontal-tb' ||
-        hasTallScript(`${this.label}${this.value}`));
-    const lineHeightCss = scriptNeedsTallLineHeight
-      ? '1.75'
-      : resolveLineHeight(this.lineHeight);
-    const numericLineHeight = Number.parseFloat(this.lineHeight);
-    const lineHeightFactor =
-      Number.isFinite(numericLineHeight) && numericLineHeight > 0
-        ? numericLineHeight
-        : this.lineHeight === 'tight'
-          ? 1.25
-          : this.lineHeight === 'relaxed' || scriptNeedsTallLineHeight
-            ? 1.75
-            : 1.5;
-
-    const sharedTypographyVars = [
-      `--_min-rows:${visibleRows}`,
-      `--_font-family:${fontFamilyCss}`,
-      `--_font-size:${fontSizeCss}`,
-      `--_line-height:${lineHeightCss}`,
-      `--_line-height-factor:${lineHeightFactor}`,
-    ];
-
-    const textareaRules = [
-      ...sharedTypographyVars,
-      `resize:${resizeMode}`,
-      this.minHeight ? `min-block-size:${this.minHeight}` : '',
-      this.maxHeight ? `max-block-size:${this.maxHeight}` : '',
-      this.minWidth ? `min-inline-size:${this.minWidth}` : '',
-      this.maxWidth ? `max-inline-size:${this.maxWidth}` : '',
-      this.manualHeight !== undefined ? `block-size:${this.manualHeight}px` : '',
-      this.manualWidth !== undefined ? `inline-size:${this.manualWidth}px` : '',
-    ].filter(Boolean);
-
-    const textareaStyles = textareaRules.join(';');
-    const backdropStyles = sharedTypographyVars.join(';');
-    const containerStyles =
-      this.manualWidth !== undefined
-        ? `inline-size:${this.manualWidth}px`
-        : '';
-
-    const strictCsp = this.isStrictCspActive();
-    if (strictCsp) {
-      const cspTextareaRules = [
-        ...textareaRules,
-        this.autoGrowHeightPx !== undefined
-          ? `height:${this.autoGrowHeightPx}px`
-          : '',
-        this.autoGrowOverflowY ? `overflow-y:${this.autoGrowOverflowY}` : '',
-      ].filter(Boolean);
-      const blocks = [
-        `.textarea { ${cspTextareaRules.join('; ')}; }`,
-        `.backdrop { ${sharedTypographyVars.join('; ')}; }`,
-      ];
-      if (containerStyles) blocks.push(`.container { ${containerStyles}; }`);
-      this.lastCspStyleText = blocks.join('\n');
-    } else {
-      this.lastCspStyleText = '';
-    }
-
-    const hasSlottedLabel =
-      this.hasLabelSlot || this.slotHasLightChild('label');
-    const hasLabelContent = Boolean(this.label.trim()) || hasSlottedLabel;
-    const abbreviatedLabel =
-      this.abbreviate && this.abbreviate > 0
-        ? this.abbreviateLabel(this.label, this.abbreviate, false)
-        : this.label;
-    const isLabelAbbreviated = abbreviatedLabel !== this.label;
-    const displayLabelText = this.pseudoDisplay(abbreviatedLabel);
-    const labelTemplate = hasLabelContent
-      ? html`<label
-          part="label"
-          data-testid=${this.testIdAttr('label')}
-          class=${`label ${this.hideLabel ? 'sr-only' : ''}`}
-          for=${this.textareaId}
-          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
-          data-bidi=${effectiveBidi}
-          title=${isLabelAbbreviated ? this.label : nothing}
-          ><slot
-            name="label"
-            @slotchange=${(e: Event) => this.handleSlotChange('label', e)}
-            >${displayLabelText}</slot
-          ></label
-        >`
-      : html`<span hidden
-          ><slot
-            name="label"
-            @slotchange=${(e: Event) => this.handleSlotChange('label', e)}
-          ></slot
-        ></span>`;
-
-    const extLabelledbyText = resolveElementTextByIds(
-      this.getRootNode(),
-      this.ariaLabelledby,
-      this.ownerDocument,
-    );
-    const needsAriaLabel = !hasLabelContent && !this.ariaLabelledby;
-    const titleFallback = this.getAttribute('title')?.trim() ?? '';
-    const computedAriaLabel = needsAriaLabel
-      ? this.ariaLabel || titleFallback || this.t('textAreaField')
-      : nothing;
-    const computedAriaLabelledby = this.ariaLabelledby
-      ? extLabelledbyText
-        ? this.externalLabelId
-        : this.ariaLabelledby
-      : nothing;
-
-    const extDescribedbyText = resolveElementTextByIds(
-      this.getRootNode(),
-      this.ariaDescribedby,
-      this.ownerDocument,
-    );
-    const hasLimitsSummary =
-      this.minLength !== undefined ||
-      this.maxLength !== undefined ||
-      this.softLimit !== undefined ||
-      this.hardLimit !== undefined ||
-      this.maxLines !== undefined ||
-      this.maxLineLength !== undefined ||
-      this.required;
-    const textAltMode = normalizeTextAlternativeMode(this.textAlternative);
-    const hasTooltip = this.hasTooltipContent();
-    const hasEmptyContent =
-      this.hasEmptySlot ||
-      this.slotHasLightChild('empty') ||
-      Boolean(this.emptyMessage.trim());
-    const dataSummary = this.getLargeDataSummary();
-    const auxiliaryPartsReady =
-      !this.lazyParts || this.isPartsActivated || this.focused;
-    const includeSummaryDesc =
-      hasLimitsSummary || Boolean(this.ariaDescribedby);
-    const motionMode = normalizeMotionMode(this.motion);
-    const reducedMotionActive = this.isMotionReduced;
-
-    const a11ySummaryText = includeSummaryDesc
-      ? buildTextAreaDescription({
-          name: this.accessibleName,
-          value: this.value,
-          charCount: validation.charCount,
-          lineCount: validation.lineCount,
-          minLength: this.minLength,
-          maxLength: this.maxLength,
-          softLimit: this.softLimit,
-          hardLimit: this.hardLimit,
-          maxLines: this.maxLines,
-          maxLineLength: this.maxLineLength,
-          required: this.required,
-          disabled: this.isEffectivelyDisabled,
-          readOnly: this.readOnly,
-          includeExcerpt: false,
-        })
-      : '';
-
-    const lineItems = this.lineSemantics ? this.getLineItems() : [];
-    const activeLineIndex = computeActiveLineIndex(
-      this.value,
-      this.selectionStart ?? this.savedSelection?.start ?? 0,
-    );
-    const windowedLineItems = this.lineSemantics
-      ? windowLineItems(lineItems, activeLineIndex)
-      : [];
-
-    const langItems = normalizeLanguageItems(this.languages);
-    const activeLangCode = this.resolveActiveLanguageCode(langItems);
-    const activeLangItem = langItems.find((it) => it.code === activeLangCode);
-    const hasTicketPrompts =
-      box.isTicket || (Array.isArray(this.prompts) && this.prompts.length > 0);
-    const showCommentPreviewPanel =
-      box.isCommentPreview && this.previewMode === 'preview';
-    const isInlineDisplay = box.isInline && !this.editing;
-    const isInlineEdit = box.isInline && this.editing;
-
-    const describedByIds = [
-      activeReason ? this.reasonId : '',
-      hasVisibleError ? this.errorId : '',
-      hasWarning ? this.warningId : '',
-      successText ? this.successId : '',
-      hintText ? this.hintId : '',
-      tabHintText ? this.tabHintId : '',
-      chatHintText ? this.chatHintId : '',
-      hasTicketPrompts ? this.promptsId : '',
-      this.pattern === 'sms' ? this.smsStatusId : '',
-      this.pattern === 'review' ? this.reviewHintId : '',
-      this.pattern === 'note' || this.deriveTitle ? this.notePreviewId : '',
-      box.isBio ? this.bioPreviewId : '',
-      this.isValidating ? this.busyId : '',
-      hasCounter ? this.counterId : '',
-      includeSummaryDesc ? this.a11ySummaryId : '',
-      extDescribedbyText
-        ? this.externalDescId
-        : (this.ariaDescribedby ?? ''),
-      textAltMode !== 'hidden' ? this.textAlternativeId : '',
-      hasTooltip ? this.tooltipId : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    const highlightSegments =
-      auxiliaryPartsReady && validation.highlights.length > 0
-        ? buildHighlightSegments(this.value, validation.highlights)
-        : [];
-    const syntaxData = auxiliaryPartsReady
-      ? this.getSyntaxHighlightData()
-      : { active: false, spans: [] };
-    const showSyntaxOverlay =
-      auxiliaryPartsReady &&
-      syntaxData.active &&
-      highlightSegments.length === 0 &&
-      this.value.length > 0;
-    const syntaxSegments: WarTextAreaSyntaxSegment[] = showSyntaxOverlay
-      ? buildSyntaxHighlightSegments(this.value, syntaxData.spans)
-      : [];
-    const showAnnotationOverlay =
-      auxiliaryPartsReady &&
-      highlightSegments.length === 0 &&
-      !showSyntaxOverlay &&
-      this.annotations.some((a) => !a.resolved && a.end > a.start);
-    const annotationSegments = showAnnotationOverlay
-      ? buildAnnotationSegments(this.value, this.annotations)
-      : [];
-
-    const hasMentionFeature =
-      normalizeMentionTriggers(this.triggers, this.mentions.length > 0)
-        .length > 0;
-    const activeDescendantId =
-      this.isMentionOpen && this.mentionResults.length > 0
-        ? `${this.mentionListId}-opt-${this.mentionActiveIndex}`
-        : undefined;
-
-    const enterKeyHint =
-      box.sendMode === 'enter'
-        ? 'send'
-        : box.isChat
-          ? 'enter'
-          : nothing;
-
-    return html`
-      <div
-        part="base"
-        dir=${resolvedDir}
-        lang=${activeLocaleStr}
-        data-writing-mode=${activeWritingMode}
-        class=${[
-          'base',
-          `size-${sizeMode}`,
-          `density-${densityMode}`,
-          `writing-${activeWritingMode}`,
-          cols !== undefined ? 'fixed-width' : '',
-          this.fullscreenOpen ? 'is-fullscreen' : '',
-          reducedMotionActive ? 'motion-reduced' : '',
-          motionMode === 'full' ? 'motion-full' : '',
-          this.touchTargets ? 'touch-targets' : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        role=${this.fullscreenOpen ? 'dialog' : nothing}
-        aria-modal=${this.fullscreenOpen ? 'true' : nothing}
-        aria-label=${this.fullscreenOpen
-          ? this.label || this.t('textAreaFullscreenDialog')
-          : nothing}
-        @keydown=${this.fullscreenOpen ? this.handleFullscreenDialogKeyDown : nothing}
-        @click=${(e: MouseEvent) => {
-          if (this.fullscreenOpen && e.target === e.currentTarget) {
-            this.closeFullscreen();
-          }
-        }}
-      >
-        ${extLabelledbyText
-          ? html`<span id=${this.externalLabelId} class="sr-only"
-              >${extLabelledbyText}</span
-            >`
-          : nothing}
-        ${extDescribedbyText
-          ? html`<span id=${this.externalDescId} class="sr-only"
-              >${extDescribedbyText}</span
-            >`
-          : nothing}
-        ${a11ySummaryText
-          ? html`<span id=${this.a11ySummaryId} class="sr-only"
-              >${a11ySummaryText}</span
-            >`
-          : nothing}
-        ${placement === 'above' ? labelTemplate : nothing}
-        ${placement !== 'above' && !hasLabelContent ? labelTemplate : nothing}
-        <div
-          part="container"
-          class=${[
-            'container',
-            `variant-${variantMode}`,
-            `placement-${placement}`,
-            `writing-${activeWritingMode}`,
-            isFloated ? 'floated' : '',
-            this.focused ? 'focused' : '',
-            this.isFocusVisible && this.focused ? 'focus-visible' : '',
-            this.disabled ? 'disabled' : '',
-            this.readOnly ? 'readonly' : '',
-            this.isDragActive ? 'drag-over' : '',
-            this.isIncrementalAnimating ? 'is-updating' : '',
-            containerStateClass,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          style=${strictCsp ? nothing : containerStyles || nothing}
-          @pointerenter=${this.handleHostPointerEnter}
-          @pointerleave=${this.handleHostPointerLeave}
-          @dragenter=${this.handleDragEnter}
-          @dragover=${this.handleDragOver}
-          @dragleave=${this.handleDragLeave}
-          @drop=${this.handleDrop}
-        >
-          ${placement === 'inside' ? labelTemplate : nothing}
-          ${this.renderLanguageTabs()}
-          ${this.renderCommentTabs(box.isCommentPreview)}
-          ${this.renderTicketPrompts(box.isTicket)}
-          ${this.renderReviewControls()}
-          ${this.renderNotePreview()}
-          ${this.renderDraftBanner()}
-          ${this.renderCollaboratorsStrip()}
-          ${this.renderToolbar('header')}
-          ${this.renderFindBar()}
-          ${this.speechStatusMessage
-            ? html`<p
-                class=${`speech-status ${
-                  this.dictationState === 'error' ||
-                  this.speakingState === 'error'
-                    ? 'is-error'
-                    : ''
-                }`}
-              >
-                ${this.speechStatusMessage}
-              </p>`
-            : nothing}
-          ${this.renderInlineDisplay(isInlineDisplay)}
-          ${this.renderCommentPreview(box.isCommentPreview)}
-          <div
-            part="field-row"
-            class="field-row"
-            ?hidden=${showCommentPreviewPanel || isInlineDisplay}
-          >
-            <div
-              part="prefix"
-              class="adornment adornment-prefix"
-              ?hidden=${!(this.hasPrefixSlot || this.slotHasLightChild('prefix'))}
-            >
-              <slot
-                name="prefix"
-                @slotchange=${(e: Event) => this.handleSlotChange('prefix', e)}
-              ></slot>
-            </div>
-            ${this.renderGutter(box.lineNumbers)}
-            <div part="textarea-wrapper" class="textarea-wrapper">
-              ${placement === 'floating' ? labelTemplate : nothing}
-              ${scrollbarMode !== 'native' && scrollbarMode !== 'hidden'
-                ? html`<div
-                      part="scroll-fade-top"
-                      class="scroll-fade scroll-fade-top"
-                      aria-hidden="true"
-                    ></div>
-                    <div
-                      part="scroll-fade-bottom"
-                      class="scroll-fade scroll-fade-bottom"
-                      aria-hidden="true"
-                    ></div>`
-                : nothing}
-              ${highlightSegments.length > 0
-                ? html`<div
-                    part="backdrop"
-                    class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                    style=${strictCsp ? nothing : backdropStyles}
-                    aria-hidden="true"
-                  >
-                    ${highlightSegments.map((seg) =>
-                      seg.kind
-                        ? html`<mark class=${`hl-${seg.kind}`}>${seg.text}</mark>`
-                        : seg.text,
-                    )}${this.value.endsWith('\n') ? '\u200b' : ''}
-                  </div>`
-                : showSyntaxOverlay
-                  ? html`<div
-                      part="backdrop"
-                      class=${`backdrop is-syntax ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                      style=${strictCsp ? nothing : backdropStyles}
-                      aria-hidden="true"
-                    >
-                      ${syntaxSegments.map((seg) =>
-                        seg.token
-                          ? html`<mark
-                              class=${`hl-syntax hl-syntax-${seg.token} hl-deco-${seg.decoration ?? 'underline'}`}
-                              data-token=${seg.token}
-                              >${seg.text}</mark
-                            >`
-                          : seg.text,
-                      )}${this.value.endsWith('\n') ? '\u200b' : ''}
-                    </div>`
-                  : showAnnotationOverlay
-                    ? html`<div
-                        part="backdrop"
-                        class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                        style=${strictCsp ? nothing : backdropStyles}
-                        aria-hidden="true"
-                      >
-                        ${annotationSegments.map((seg) =>
-                          seg.annotationIds.length > 0
-                            ? html`<mark class="hl-annotation">${seg.text}</mark>`
-                            : seg.text,
-                        )}${this.value.endsWith('\n') ? '\u200b' : ''}
-                      </div>`
-                    : nothing}
-              ${this.renderRemoteCursorsLayer(backdropStyles, wrapMode, strictCsp)}
-              <div
-                part="empty-state"
-                data-testid=${this.testIdAttr('empty')}
-                class="empty-slot-overlay"
-                ?hidden=${this.loading || this.value.length > 0 || !hasEmptyContent}
-              >
-                <slot
-                  name="empty"
-                  @slotchange=${(e: Event) => this.handleSlotChange('empty', e)}
-                  >${this.emptyMessage}</slot
-                >
-              </div>
-              <textarea
-                part="textarea"
-                data-testid=${this.testIdAttr('textarea')}
-                id=${this.textareaId}
-                class=${[
-                  'textarea',
-                  cols !== undefined ? 'fixed-cols' : '',
-                  wrapMode === 'off' ? 'wrap-off' : 'wrap-on',
-                  scrollbarMode === 'styled' || scrollbarMode === 'auto'
-                    ? 'scrollbar-styled'
-                    : scrollbarMode === 'hidden'
-                      ? 'scrollbar-hidden'
-                      : '',
-                  showSyntaxOverlay ? 'has-syntax-highlight' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                style=${strictCsp ? nothing : textareaStyles}
-                name=${this.name || nothing}
-                dir=${activeLangItem?.dir || (explicitHostDir === 'auto' ? 'auto' : resolvedDir)}
-                rows=${visibleRows}
-                cols=${cols ?? nothing}
-                wrap=${wrapMode}
-                enterkeyhint=${enterKeyHint}
-                placeholder=${this.pseudoDisplay(this.placeholder) || nothing}
-                spellcheck=${effectiveSpellcheck ? 'true' : 'false'}
-                .spellcheck=${effectiveSpellcheck}
-                autocorrect=${effectiveAutocorrect ? 'on' : 'off'}
-                .autocorrect=${effectiveAutocorrect}
-                autocapitalize=${effectiveAutocapitalize}
-                autocomplete=${effectiveAutocomplete || nothing}
-                role=${hasMentionFeature ? 'combobox' : nothing}
-                aria-autocomplete=${hasMentionFeature ? 'list' : nothing}
-                aria-expanded=${hasMentionFeature
-                  ? this.isMentionOpen
-                    ? 'true'
-                    : 'false'
-                  : nothing}
-                aria-controls=${hasMentionFeature ? this.mentionListId : nothing}
-                aria-activedescendant=${activeDescendantId ?? nothing}
-                ?disabled=${this.isEffectivelyDisabled}
-                ?readonly=${this.readOnly}
-                ?required=${this.required}
-                aria-label=${computedAriaLabel}
-                aria-labelledby=${computedAriaLabelledby}
-                aria-describedby=${describedByIds || nothing}
-                aria-invalid=${hasVisibleError || this.invalid || Boolean(this.invalidDataReasonState) ? 'true' : nothing}
-                aria-busy=${this.isValidating || this.loading ? 'true' : nothing}
-                aria-readonly=${this.readOnly ? 'true' : nothing}
-                aria-multiline="true"
-                .value=${this.value}
-                @input=${this.handleInput}
-                @change=${this.handleChange}
-                @focus=${this.handleFocus}
-                @blur=${this.handleBlur}
-                @keydown=${this.handleTextareaKeyDown}
-                @paste=${this.handlePaste}
-                @scroll=${this.handleTextareaScroll}
-                @select=${this.handleSelectionActivity}
-                @keyup=${this.handleSelectionActivity}
-                @mouseup=${this.handleSelectionActivity}
-                @compositionstart=${this.handleCompositionStart}
-                @compositionend=${this.handleCompositionEnd}
-              ></textarea>
-            </div>
-            <div
-              part="suffix"
-              class="adornment adornment-suffix"
-              ?hidden=${!(this.hasSuffixSlot || this.slotHasLightChild('suffix'))}
-            >
-              <slot
-                name="suffix"
-                @slotchange=${(e: Event) => this.handleSlotChange('suffix', e)}
-              ></slot>
-            </div>
-            ${this.renderCornerActions(box)}
-          </div>
-          ${this.renderInlineActions(isInlineEdit)}
-          ${this.renderSmsStatus()}
-          ${this.renderEmailControls()}
-          ${this.renderBioPreview()}
-          ${this.renderAttachments()}
-          ${this.renderAnnotationsSection()}
-          ${this.renderVersionsPanel()}
-          ${this.renderTransformPreview()}
-          ${this.renderRecentValuesMenu()}
-          ${this.renderToolbar('footer')}
-          ${this.container ? nothing : this.renderMentionList()}
-          ${this.container ? nothing : this.renderEmojiPicker()}
-          ${this.container ? nothing : this.renderSnippetsMenu()}
-          ${this.renderLazyStatus()}
-          ${this.renderErrorBoundary()}
-          ${this.renderReliabilityStates(dataSummary)}
-          ${this.renderDebugPanel()}
-          ${this.renderDiagnosticsPanel()}
-          ${resizeMode !== 'none' && !this.isEffectivelyDisabled && !isInlineDisplay && !showCommentPreviewPanel
-            ? html`<button
-                type="button"
-                part="resize-handle"
-                class=${`resize-handle dir-${resizeMode}`}
-                aria-label=${`${this.t('textAreaResizeHandle')}. ${this.t('textAreaResizeInstructions')}`}
-                @pointerdown=${this.handleResizePointerDown}
-                @pointermove=${this.handleResizePointerMove}
-                @pointerup=${this.handleResizePointerUp}
-                @pointercancel=${this.handleResizePointerUp}
-                @keydown=${this.handleResizeKeyDown}
-              >
-                <span part="resize-grip" class="resize-grip" aria-hidden="true"></span>
-              </button>`
-            : nothing}
-        </div>
-        ${hasFooterMessages || hasCounter || hasSaveIndicator || Boolean(formattedDateStr)
-          ? html`<div part="footer" class="footer">
-              ${hasFooterMessages
-                ? html`<div part="messages" class="messages">
-                    ${this.isValidating
-                      ? html`<p
-                          part="busy"
-                          id=${this.busyId}
-                          class="message message-busy"
-                        >
-                          <span
-                            class="busy-spinner"
-                            aria-hidden="true"
-                          ></span>
-                          <span>${this.tVisual('textAreaValidating')}</span>
-                        </p>`
-                      : nothing}
-                    ${hasVisibleError
-                      ? html`<p
-                          part="error"
-                          data-testid=${this.testIdAttr('error')}
-                          id=${this.errorId}
-                          class="message message-error"
-                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
-                          data-bidi=${effectiveBidi}
-                        >
-                          ${this.renderStatusIcon('error')}
-                          <span>${this.pseudoDisplay(validation.visibleErrors[0] ?? '')}</span>
-                        </p>`
-                      : nothing}
-                    ${hasWarning
-                      ? html`<p
-                          part="warning"
-                          id=${this.warningId}
-                          class="message message-warning"
-                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
-                          data-bidi=${effectiveBidi}
-                        >
-                          ${this.renderStatusIcon('warning')}
-                          <span>${this.pseudoDisplay(validation.warnings[0] ?? '')}</span>
-                        </p>`
-                      : nothing}
-                    ${successText
-                      ? html`<p
-                          part="success"
-                          id=${this.successId}
-                          class="message message-success"
-                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
-                          data-bidi=${effectiveBidi}
-                        >
-                          ${this.renderStatusIcon('success')}
-                          <span>${this.pseudoDisplay(successText)}</span>
-                        </p>`
-                      : nothing}
-                    ${hintText
-                      ? html`<p
-                          part="hint"
-                          id=${this.hintId}
-                          class="message message-hint"
-                          dir=${effectiveBidi === 'none' ? nothing : 'auto'}
-                          data-bidi=${effectiveBidi}
-                        >
-                          ${this.pseudoDisplay(hintText)}
-                        </p>`
-                      : nothing}
-                    ${tabHintText
-                      ? html`<p
-                          part="tab-hint"
-                          id=${this.tabHintId}
-                          class="message message-hint"
-                        >
-                          ${this.pseudoDisplay(tabHintText)}
-                        </p>`
-                      : nothing}
-                    ${chatHintText
-                      ? html`<p
-                          part="chat-hint"
-                          id=${this.chatHintId}
-                          class="message message-hint"
-                        >
-                          ${this.pseudoDisplay(chatHintText)}
-                        </p>`
-                      : nothing}
-                  </div>`
-                : nothing}
-              ${formattedDateStr
-                ? html`<span
-                    part="date"
-                    class="meta-date"
-                    dir=${effectiveBidi === 'none' ? nothing : 'auto'}
-                    data-bidi=${effectiveBidi}
-                    aria-label=${`${this.t('textAreaDateLabel')}: ${formattedDateStr}`}
-                    >${this.pseudoDisplay(formattedDateStr)}</span
-                  >`
-                : nothing}
-              ${this.renderSaveIndicator()}
-              ${this.renderCounter(validation, box.showCount)}
-            </div>`
-          : nothing}
-        ${hasTooltip && !this.container
-          ? html`<div
-              part="tooltip"
-              id=${this.tooltipId}
-              role="tooltip"
-              class="tooltip"
-              ?hidden=${!this.isTooltipOpen}
-              @pointerenter=${this.handleTooltipPointerEnter}
-              @pointerleave=${this.handleTooltipPointerLeave}
-            >
-              <slot
-                name="tooltip"
-                @slotchange=${(e: Event) => this.handleSlotChange('tooltip', e)}
-                >${this.tooltip}</slot
-              >
-            </div>`
-          : html`<div hidden>
-              <slot
-                name="tooltip"
-                @slotchange=${(e: Event) => this.handleSlotChange('tooltip', e)}
-              ></slot>
-            </div>`}
-        ${textAltMode !== 'hidden'
-          ? html`<div
-              part="text-alternative"
-              id=${this.textAlternativeId}
-              role="region"
-              aria-label=${this.t('textAreaTextAlternativeLabel')}
-              class=${textAltMode === 'assistive'
-                ? 'text-alternative sr-only'
-                : 'text-alternative'}
-            >
-              ${this.describe()}
-            </div>`
-          : nothing}
-        ${this.lineSemantics
-          ? html`<div
-              part="line-items"
-              class="sr-only"
-              role="list"
-              aria-label=${this.t('textAreaLinesLabel')}
-            >
-              ${windowedLineItems.map(
-                (item) => html`<div
-                  part="line"
-                  role="listitem"
-                  aria-posinset=${item.position}
-                  aria-setsize=${item.setSize}
-                  aria-level=${item.level}
-                  aria-current=${item.active ? 'true' : nothing}
-                  aria-invalid=${item.invalid ? 'true' : nothing}
-                  aria-label=${`${item.name}: ${item.value || 'empty'}${item.group ? ` (${item.group})` : ''}`}
-                >
-                  ${item.name}: ${item.value}
-                </div>`,
-              )}
-            </div>`
-          : nothing}
-        ${activeReason
-          ? html`<p part="reason" id=${this.reasonId} class="reason">
-              ${activeReason}
-            </p>`
-          : nothing}
-      </div>
-    `;
+  override render(): TemplateResult<1> {
+    return renderTextArea(getTextAreaHost(this));
   }
 }
 
