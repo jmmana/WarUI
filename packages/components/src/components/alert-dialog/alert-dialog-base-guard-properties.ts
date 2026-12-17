@@ -71,19 +71,21 @@ export abstract class AlertDialogBaseGuardProperties extends AlertDialogBaseTimi
 
   constructor() {
     super();
-    this.shortcut = '';
-    this.confirmDisabled = false;
-    this.cancelDisabled = false;
-    this.hideCancel = false;
-    this.confirmText = '';
-    this.preventPaste = false;
-    this.requireCheckbox = '';
-    this.promptLabel = '';
-    this.promptType = 'text';
-    this.value = '';
-    this.checklist = [];
-    this.rememberLabel = '';
-    this.rememberKey = '';
+    Object.assign(this, {
+      shortcut: '',
+      confirmDisabled: false,
+      cancelDisabled: false,
+      hideCancel: false,
+      confirmText: '',
+      preventPaste: false,
+      requireCheckbox: '',
+      promptLabel: '',
+      promptType: 'text',
+      value: '',
+      checklist: [],
+      rememberLabel: '',
+      rememberKey: '',
+    });
   }
 
 }

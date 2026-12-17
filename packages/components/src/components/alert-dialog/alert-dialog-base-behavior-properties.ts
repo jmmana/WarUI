@@ -74,16 +74,18 @@ export abstract class AlertDialogBaseBehaviorProperties extends AlertDialogBaseA
 
   constructor() {
     super();
-    this.closeOnEscape = true;
-    this.initialFocus = 'auto';
-    this.fallbackFocus = '';
-    this.loading = false;
-    this.elevated = false;
-    this.trigger = '';
-    this.scrollable = false;
-    this.backdropVariant = 'dim';
-    this.backdropOpacity = 0.5;
-    this.motionPreset = 'fade';
+    Object.assign(this, {
+      closeOnEscape: true,
+      initialFocus: 'auto',
+      fallbackFocus: '',
+      loading: false,
+      elevated: false,
+      trigger: '',
+      scrollable: false,
+      backdropVariant: 'dim',
+      backdropOpacity: 0.5,
+      motionPreset: 'fade',
+    });
   }
 
 }

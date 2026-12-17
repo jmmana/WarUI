@@ -35,13 +35,15 @@ export abstract class AnchorBaseStateProperties extends AnchorBaseRender {
 
   constructor() {
     super();
-    this.values = [];
-    this.ratio = 0;
-    this.sectionRatio = 0;
-    this.folded = [];
-    this.note = '';
-    this.narrow = false;
-    this.listScroll = 0;
+    Object.assign(this, {
+      values: [],
+      ratio: 0,
+      sectionRatio: 0,
+      folded: [],
+      note: '',
+      narrow: false,
+      listScroll: 0,
+    });
   }
 
 }

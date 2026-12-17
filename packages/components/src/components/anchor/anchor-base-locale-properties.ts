@@ -83,16 +83,18 @@ export abstract class AnchorBaseLocaleProperties extends AnchorBaseStateProperti
 
   constructor() {
     super();
-    this.numberingSystem = '';
-    this.calendar = '';
-    this.timeZone = '';
-    this.sortLabels = false;
-    this.pseudoLocale = false;
-    this.writingMode = '';
-    this.loading = false;
-    this.error = '';
-    this.emptyContent = '';
-    this.testId = '';
+    Object.assign(this, {
+      numberingSystem: '',
+      calendar: '',
+      timeZone: '',
+      sortLabels: false,
+      pseudoLocale: false,
+      writingMode: '',
+      loading: false,
+      error: '',
+      emptyContent: '',
+      testId: '',
+    });
   }
 
 }

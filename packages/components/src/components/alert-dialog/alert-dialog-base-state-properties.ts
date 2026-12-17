@@ -47,14 +47,16 @@ export abstract class AlertDialogBaseStateProperties extends AlertDialogBaseRend
 
   constructor() {
     super();
-    this.errorMessage = '';
-    this.testMode = false;
-    this.guardUnload = false;
-    this.cooldownMs = 0;
-    this.animationDuration = 0;
-    this.steps = [];
-    this.step = 0;
-    this.crossTabKey = '';
+    Object.assign(this, {
+      errorMessage: '',
+      testMode: false,
+      guardUnload: false,
+      cooldownMs: 0,
+      animationDuration: 0,
+      steps: [],
+      step: 0,
+      crossTabKey: '',
+    });
   }
 
 }

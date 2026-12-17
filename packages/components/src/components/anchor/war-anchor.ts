@@ -33,6 +33,45 @@ import { AnchorBaseSourceProperties } from './anchor-base-source-properties.js';
 export class WarAnchor extends AnchorBaseSourceProperties {
   static override styles: CSSResultGroup = [WarElement.styles, anchorStyles];
 
+  /** Registers the element under another prefix, for micro frontends. */
+  static registerAs(prefix: string, registry?: CustomElementRegistry): string {
+    return defineWarElement('anchor', class extends WarAnchor {}, {
+      prefix,
+      ...(registry ? { registry } : {}),
+    });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const host = getAnchorHost(this);
+    const refresh = () => this.refresh();
+    this.addEventListener('war-anchor-link-change', refresh);
+    const pop = () => {
+      if (this.restoreScroll) void host.openHash();
+    };
+    const resize = () => host.schedule();
+    host.view?.addEventListener('popstate', pop);
+    host.view?.addEventListener('resize', resize);
+    // A new language reformats numbers, dates and built-in texts.
+    const language =
+      typeof MutationObserver === 'undefined'
+        ? undefined
+        : new MutationObserver(() => this.requestUpdate());
+    language?.observe(this, { attributeFilter: ['lang', 'dir'] });
+    language?.observe(this.ownerDocument.documentElement, {
+      attributeFilter: ['lang', 'dir'],
+    });
+    this.disposables.add(() => {
+      this.removeEventListener('war-anchor-link-change', refresh);
+      host.view?.removeEventListener('popstate', pop);
+      host.view?.removeEventListener('resize', resize);
+      language?.disconnect();
+      host.detach();
+    });
+    host.restoreRead();
+    if (this.hasUpdated) host.attach();
+  }
+
   /** Scrolls to a section by id. With options or numbers it scrolls itself. */
   override scrollTo(options?: ScrollToOptions): void;
 

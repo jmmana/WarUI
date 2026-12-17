@@ -79,22 +79,24 @@ export abstract class AnchorBaseScrollProperties extends AnchorBaseAppearancePro
 
   constructor() {
     super();
-    this.behavior = 'smooth';
-    this.duration = 300;
-    this.easing = 'ease-in-out';
-    this.scrollOffset = 0;
-    this.offsetFrom = '';
-    this.affix = false;
-    this.offsetTop = 0;
-    this.block = 'start';
-    this.orientation = 'vertical';
-    this.collapseBelow = 0;
-    this.followActive = false;
-    this.waitForTarget = 0;
-    this.restoreScroll = false;
-    this.scrollAncestors = true;
-    this.interruptible = true;
-    this.motion = 'auto';
+    Object.assign(this, {
+      behavior: 'smooth',
+      duration: 300,
+      easing: 'ease-in-out',
+      scrollOffset: 0,
+      offsetFrom: '',
+      affix: false,
+      offsetTop: 0,
+      block: 'start',
+      orientation: 'vertical',
+      collapseBelow: 0,
+      followActive: false,
+      waitForTarget: 0,
+      restoreScroll: false,
+      scrollAncestors: true,
+      interruptible: true,
+      motion: 'auto',
+    });
   }
 
 }

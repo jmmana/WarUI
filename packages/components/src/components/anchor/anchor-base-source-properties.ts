@@ -66,17 +66,19 @@ export abstract class AnchorBaseSourceProperties extends AnchorBaseNavigationPro
 
   constructor() {
     super();
-    this.value = '';
-    this.label = '';
-    this.heading = '';
-    this.autoDiscover = false;
-    this.selector = 'h1, h2, h3';
-    this.spy = true;
-    this.offset = 0;
-    this.threshold = 4;
-    this.activateLast = true;
-    this.throttle = 50;
-    this.lockOnClick = true;
+    Object.assign(this, {
+      value: '',
+      label: '',
+      heading: '',
+      autoDiscover: false,
+      selector: 'h1, h2, h3',
+      spy: true,
+      offset: 0,
+      threshold: 4,
+      activateLast: true,
+      throttle: 50,
+      lockOnClick: true,
+    });
   }
 
 }

@@ -57,18 +57,20 @@ export abstract class AnchorBaseNavigationProperties extends AnchorBaseScrollPro
 
   constructor() {
     super();
-    this.multiple = false;
-    this.indicator = 'bar';
-    this.sectionProgress = false;
-    this.progress = false;
-    this.trackRead = false;
-    this.persistKey = '';
-    this.collapsible = false;
-    this.updateHash = false;
-    this.historyMode = 'replace';
-    this.routerMode = 'hash';
-    this.duplicatePolicy = 'first';
-    this.copyLink = false;
+    Object.assign(this, {
+      multiple: false,
+      indicator: 'bar',
+      sectionProgress: false,
+      progress: false,
+      trackRead: false,
+      persistKey: '',
+      collapsible: false,
+      updateHash: false,
+      historyMode: 'replace',
+      routerMode: 'hash',
+      duplicatePolicy: 'first',
+      copyLink: false,
+    });
   }
 
 }

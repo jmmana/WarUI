@@ -66,20 +66,22 @@ export abstract class AlertDialogBaseAppearanceProperties extends AlertDialogBas
 
   constructor() {
     super();
-    this.autoCloseMs = 0;
-    this.autoCloseAction = 'cancel';
-    this.hideIcon = false;
-    this.showCloseButton = false;
-    this.size = 'sm';
-    this.dividers = false;
-    this.callout = '';
-    this.items = [];
-    this.placement = 'center';
-    this.errorCode = '';
-    this.details = '';
-    this.draggableHeader = false;
-    this.buttonOrder = 'end';
-    this.confirmDelay = 0;
+    Object.assign(this, {
+      autoCloseMs: 0,
+      autoCloseAction: 'cancel',
+      hideIcon: false,
+      showCloseButton: false,
+      size: 'sm',
+      dividers: false,
+      callout: '',
+      items: [],
+      placement: 'center',
+      errorCode: '',
+      details: '',
+      draggableHeader: false,
+      buttonOrder: 'end',
+      confirmDelay: 0,
+    });
   }
 
 }

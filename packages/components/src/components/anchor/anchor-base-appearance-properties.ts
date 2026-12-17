@@ -69,18 +69,20 @@ export abstract class AnchorBaseAppearanceProperties extends AnchorBaseLocalePro
 
   constructor() {
     super();
-    this.variant = 'default';
-    this.size = 'md';
-    this.density = 'comfortable';
-    this.touchTargets = false;
-    this.theme = 'auto';
-    this.backToTop = false;
-    this.observeMutations = false;
-    this.printMode = 'show';
-    this.virtual = false;
-    this.strict = false;
-    this.announce = 'off';
-    this.textAlternative = false;
+    Object.assign(this, {
+      variant: 'default',
+      size: 'md',
+      density: 'comfortable',
+      touchTargets: false,
+      theme: 'auto',
+      backToTop: false,
+      observeMutations: false,
+      printMode: 'show',
+      virtual: false,
+      strict: false,
+      announce: 'off',
+      textAlternative: false,
+    });
   }
 
 }

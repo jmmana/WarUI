@@ -70,19 +70,21 @@ export abstract class AlertDialogBaseTimingProperties extends AlertDialogBaseSta
 
   constructor() {
     super();
-    this.holdMs = 0;
-    this.undoMs = 0;
-    this.preventEnterConfirm = false;
-    this.sessionSeconds = 0;
-    this.labelledBy = '';
-    this.describedBy = '';
-    this.locale = '';
-    this.subject = '';
-    this.surface = 'outlined';
-    this.density = 'comfortable';
-    this.headerStyle = 'accent';
-    this.form = '';
-    this.unmountOnClose = false;
+    Object.assign(this, {
+      holdMs: 0,
+      undoMs: 0,
+      preventEnterConfirm: false,
+      sessionSeconds: 0,
+      labelledBy: '',
+      describedBy: '',
+      locale: '',
+      subject: '',
+      surface: 'outlined',
+      density: 'comfortable',
+      headerStyle: 'accent',
+      form: '',
+      unmountOnClose: false,
+    });
   }
 
 }

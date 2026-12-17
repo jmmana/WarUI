@@ -65,18 +65,20 @@ export abstract class AlertDialogBaseContentProperties extends AlertDialogBaseBe
 
   constructor() {
     super();
-    this.open = false;
-    this.defaultOpen = false;
-    this.intent = 'neutral';
-    this.heading = '';
-    this.subtitle = '';
-    this.description = '';
-    this.confirmLabel = '';
-    this.cancelLabel = '';
-    this.secondaryLabel = '';
-    this.confirmVariant = 'solid';
-    this.cancelVariant = 'outlined';
-    this.closeOnBackdrop = false;
+    Object.assign(this, {
+      open: false,
+      defaultOpen: false,
+      intent: 'neutral',
+      heading: '',
+      subtitle: '',
+      description: '',
+      confirmLabel: '',
+      cancelLabel: '',
+      secondaryLabel: '',
+      confirmVariant: 'solid',
+      cancelVariant: 'outlined',
+      closeOnBackdrop: false,
+    });
   }
 
 }
