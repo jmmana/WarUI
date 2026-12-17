@@ -26,6 +26,10 @@ registerMessages('toast', 'en', toastEnglish);
  *
  * @tag war-toaster
  *
+ * @fires {CustomEvent} war-toaster-group-change
+ * @fires {CustomEvent} war-toaster-portal-mounted
+ * @fires {CustomEvent} war-toaster-obscure-avoided
+ * @fires {CustomEvent} war-toaster-region-focus
  * @fires {CustomEvent<{id:string,reason:string}>} war-toast-removed - A toast left the region.
  * @fires {CustomEvent<{id:string,action:string,data:unknown}>} war-toast-action - An action is about to run; `preventDefault()` blocks it.
  * @fires {CustomEvent<{id:string,phase:string,direction:string,distance:number}>} war-toast-swipe - Swipe progress; `preventDefault()` on `start` blocks it.
