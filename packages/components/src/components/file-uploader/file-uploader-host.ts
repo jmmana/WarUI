@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarFileUploader } from './war-file-uploader.js';
 import { nothing } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -72,6 +73,6 @@ export interface FileUploaderInternals {
 export type FileUploaderHost = Pick<WarFileUploader, keyof WarFileUploader> & FileUploaderInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getFileUploaderHost(element: WarFileUploader): FileUploaderHost {
+export function getFileUploaderHost(element: WarElement): FileUploaderHost {
   return element as unknown as FileUploaderHost;
 }
