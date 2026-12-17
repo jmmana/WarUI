@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarDivider } from './war-divider.js';
 import { type PropertyValues, nothing } from 'lit';
 import { LiveRegionController } from '../../controllers/live-region.js';
@@ -115,6 +116,6 @@ export interface DividerInternals {
 export type DividerHost = Pick<WarDivider, keyof WarDivider> & DividerInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getDividerHost(element: WarDivider): DividerHost {
+export function getDividerHost(element: WarElement): DividerHost {
   return element as unknown as DividerHost;
 }
