@@ -180,6 +180,7 @@ export class ProgressBaseValueProperties extends ProgressBaseLifecycle {
     this.currentStep = this.buffer = this.target = this.limit = null;
     this.autoReset = this.throttle = 0;
     this.monotonic = this.legend = this.sortLegend = false;
+    this.steps = [];
     this.segments = [];
     this.zones = [];
     this.markers = [];
@@ -187,7 +188,6 @@ export class ProgressBaseValueProperties extends ProgressBaseLifecycle {
     this.semantics = 'progress';
     this.showValue = this.showEta = this.showElapsed = false;
     this.valueFormat = 'percent';
-    this.showStateIcon = false;
     this.textPosition = 'outside';
   }
 }

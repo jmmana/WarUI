@@ -184,7 +184,7 @@ export class ProgressBaseVisualProperties extends ProgressBaseValueProperties {
     this.messages = this.storage = this.onUsage = this.counted = null;
     this.color = this.persistKey = this.announcement = '';
     this.showDelay = this.minVisible = 0;
-    this.minimal = this.striped = false;
+    this.showStateIcon = this.minimal = this.striped = false;
     this.clock = () => Date.now();
   }
 }

@@ -99,12 +99,6 @@ export class WarProgressBar extends ProgressBaseVisualProperties {
       load: () => import('./features/overlays.js'),
     },
   });
-
-  constructor() {
-    super();
-    // Shared, so an untouched list is the default the feature loader compares with.
-    this.steps = [];
-  }
 }
 
 defineWarElement('progress-bar', WarProgressBar);

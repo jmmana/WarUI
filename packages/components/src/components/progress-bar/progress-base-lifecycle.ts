@@ -8,7 +8,7 @@ import type { ProgressZone } from './progress-model.js';
 import { getProgressBarHost } from './progress-host.js';
 import { formData, setValue, increment, complete, fail, pause, resume, cancel, reset, snapshot } from './progress-api.js';
 import { range, ratioOf, at, state, text, number, percent, failure, display, valueText, delta, zone, store, restore, later, tick, reveal, visibility } from './progress-metrics.js';
-import { notify, accept, count, willUpdate, announce, updated } from './progress-lifecycle.js';
+import { accept, count, willUpdate, announce, updated } from './progress-lifecycle.js';
 import { renderTrack, accessibleName, render } from './progress-render.js';
 
 /** Campos privados, ciclo de vida de Lit, métricas, eventos y renderizado de `WarProgressBar`. */
@@ -119,7 +119,12 @@ export class ProgressBaseLifecycle extends WarElement {
 
   private readonly visibility = (): void => visibility(getProgressBarHost(this));
 
-  private notify(name: string, detail: Record<string, unknown>): void { notify(getProgressBarHost(this), name, detail); }
+  private notify(name: string, detail: Record<string, unknown>): void {
+    this.dispatchEvent(
+      new CustomEvent(name, { detail, bubbles: true, composed: true }),
+    );
+    getProgressBarHost(this).onUsage?.(name, detail);
+  }
 
   protected override async scheduleUpdate(): Promise<void> {
     if (getProgressBarHost(this).frameSync && this.hasUpdated)
