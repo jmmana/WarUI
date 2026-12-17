@@ -20,26 +20,10 @@ export function renderToolbar( host: WarTextAreaHost, position: 'header' | 'foot
     resolvedPos,
   );
   const dataItems = position === 'header' ? headerItems : footerItems;
-  const includeBuiltins =
-    hasBuiltinTools &&
-    ((position === 'header' &&
-      (resolvedPos === 'header' || resolvedPos === 'both')) ||
-      (position === 'footer' && resolvedPos === 'footer'));
-  const hasSlotContent =
-    position === 'header'
-      ? host.hasHeaderSlot || handleSlotHasLightChild(host, 'header')
-      : host.hasFooterSlot || handleSlotHasLightChild(host, 'footer');
+  const includeBuiltins = shouldIncludeBuiltinTools(hasBuiltinTools, position, resolvedPos);
+  const hasSlotContent = hasToolbarSlotContent(host, position);
 
-  const slotEl =
-    position === 'header'
-      ? html`<slot
-            name="header"
-            @slotchange=${(e: Event) => handleSlotChange(host, 'header', e)}
-          ></slot>`
-      : html`<slot
-            name="footer"
-            @slotchange=${(e: Event) => handleSlotChange(host, 'footer', e)}
-          ></slot>`;
+  const slotEl = renderToolbarSlot(host, position);
 
   if (!includeBuiltins && dataItems.length === 0 && !hasSlotContent) {
     return html`<div hidden>${slotEl}</div>`;
@@ -75,6 +59,36 @@ export function renderToolbar( host: WarTextAreaHost, position: 'header' | 'foot
       ${renderDataToolbarItems(host, dataItems, position)}
       ${slotEl}
     </div>`;
+}
+
+/** Decide whether the built-in tools show in this toolbar position. */
+function shouldIncludeBuiltinTools(hasBuiltinTools: boolean, position: 'header' | 'footer', resolvedPos: string): boolean {
+  return (
+    hasBuiltinTools &&
+    ((position === 'header' &&
+      (resolvedPos === 'header' || resolvedPos === 'both')) ||
+      (position === 'footer' && resolvedPos === 'footer'))
+  );
+}
+
+/** Check whether the toolbar slot has content for this position. */
+function hasToolbarSlotContent(host: WarTextAreaHost, position: 'header' | 'footer'): boolean {
+  return position === 'header'
+    ? host.hasHeaderSlot || handleSlotHasLightChild(host, 'header')
+    : host.hasFooterSlot || handleSlotHasLightChild(host, 'footer');
+}
+
+/** Render the header or footer slot of the toolbar. */
+function renderToolbarSlot(host: WarTextAreaHost, position: 'header' | 'footer'): TemplateResult<1> {
+  return position === 'header'
+      ? html`<slot
+            name="header"
+            @slotchange=${(e: Event) => handleSlotChange(host, 'header', e)}
+          ></slot>`
+      : html`<slot
+            name="footer"
+            @slotchange=${(e: Event) => handleSlotChange(host, 'footer', e)}
+          ></slot>`;
 }
 
 /** Resolve which built-in toolbar tools are available. */
