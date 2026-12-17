@@ -1,10 +1,10 @@
 import { type PropertyDeclarations } from 'lit';
 import { type WarSliderBufferedRange } from './slider-model.js';
 import { type WarSliderLazyFeature, type WarSliderBoundaryError } from './slider-reliability.js';
-import { SliderRuntimePropertiesBase } from './slider-base-runtime-properties.js';
+import { SliderLifecycleBase } from './slider-base-lifecycle.js';
 
 /** Declares the internal reactive state properties of the slider. */
-export class SliderStatePropertiesBase extends SliderRuntimePropertiesBase {
+export class SliderStatePropertiesBase extends SliderLifecycleBase {
   static override properties: PropertyDeclarations = {
     isDragging: { state: true },
     isHovering: { state: true },

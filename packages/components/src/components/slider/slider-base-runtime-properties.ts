@@ -1,20 +1,11 @@
 import { DEFAULT_SLIDER_RENDER_BUDGET_MS, SLIDER_REFERENCE_STATES } from './slider-reliability.js';
 import { defaultTrueConverter } from './slider-model.js';
 import { type PropertyDeclarations } from 'lit';
-import { SliderMediaThemePropertiesBase } from './slider-base-media-theme-properties.js';
+import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
 
-/** Declares the link, persistence, performance, data window, lazy-loading and diagnostics properties of the slider. */
-export class SliderRuntimePropertiesBase extends SliderMediaThemePropertiesBase {
+/** Declares the performance, data window, lazy-loading and diagnostics properties of the slider. */
+export class SliderRuntimePropertiesBase extends SliderStatePropertiesBase {
   static override properties: PropertyDeclarations = {
-    link: { reflect: true },
-    total: { type: Number, reflect: true },
-    linkLocked: { type: Boolean, attribute: 'link-locked', reflect: true },
-    busy: { type: Boolean, reflect: true },
-    onSubmit: { attribute: false },
-    persistKey: { attribute: 'persist-key', reflect: true },
-    persistStorage: { attribute: 'persist-storage', reflect: true },
-    persistTtl: { type: Number, attribute: 'persist-ttl' },
-    persistVersion: { type: Number, attribute: 'persist-version' },
     perf: { type: Boolean, reflect: true },
     renderBudget: { type: Number, attribute: 'render-budget' },
     maxPoints: { type: Number, attribute: 'max-points' },
@@ -51,30 +42,6 @@ export class SliderRuntimePropertiesBase extends SliderMediaThemePropertiesBase 
       reflect: true,
     },
   };
-
-  declare link: string;
-
-  declare total: number | null;
-
-  declare linkLocked: boolean;
-
-  declare busy: boolean;
-
-  declare onSubmit:
-    | ((
-        value: number | string | Date,
-        rawValue: number,
-        element: HTMLElement,
-      ) => unknown)
-    | null;
-
-  declare persistKey: string;
-
-  declare persistStorage: 'local' | 'session' | 'none';
-
-  declare persistTtl: number | null;
-
-  declare persistVersion: number;
 
   declare perf: boolean;
 
@@ -129,15 +96,6 @@ export class SliderRuntimePropertiesBase extends SliderMediaThemePropertiesBase 
 
   constructor() {
     super();
-    this.link = '';
-    this.total = null;
-    this.linkLocked = false;
-    this.busy = false;
-    this.onSubmit = null;
-    this.persistKey = '';
-    this.persistStorage = 'local';
-    this.persistTtl = null;
-    this.persistVersion = 1;
     this.perf = false;
     this.renderBudget = DEFAULT_SLIDER_RENDER_BUDGET_MS;
     this.maxPoints = 200;

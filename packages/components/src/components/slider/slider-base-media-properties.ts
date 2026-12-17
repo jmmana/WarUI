@@ -1,10 +1,10 @@
-import { defaultTrueConverter, bufferedConverter, compareImagesConverter, confirmConverter, ratingConverter, speedConverter, zoomConverter } from './slider-model.js';
 import { type WarSliderColorPalette } from './slider-theme.js';
+import { defaultTrueConverter, bufferedConverter, compareImagesConverter, confirmConverter, ratingConverter, speedConverter, zoomConverter } from './slider-model.js';
 import { type PropertyDeclarations } from 'lit';
-import { SliderDisplayPropertiesBase } from './slider-base-display-properties.js';
+import { SliderRuntimePropertiesBase } from './slider-base-runtime-properties.js';
 
-/** Declares the media, zoom, stream, pending, schedule, rating, speed, server rendering, theme and model properties of the slider. */
-export class SliderMediaThemePropertiesBase extends SliderDisplayPropertiesBase {
+/** Declares the media, zoom, stream, pending, schedule, rating, speed, theme and model properties of the slider. */
+export class SliderMediaPropertiesBase extends SliderRuntimePropertiesBase {
   static override properties: PropertyDeclarations = {
     media: { attribute: 'media' },
     volumeCurve: { attribute: 'volume-curve', reflect: true },

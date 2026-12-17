@@ -1,10 +1,17 @@
 import { defineWarElement } from '../../base/registration.js';
-import { exportSliderTokens, sliderTokens } from './slider-theme.js';
 import { getSliderSharedObserverStats, type WarSliderSharedObserverStats } from './slider-reliability.js';
 import { en as sliderEnglish } from '@warlockcode/warui-core/i18n/messages/slider';
 import { registerMessages } from '../../base/messages.js';
 import { sliderFeatures } from './slider-features.js';
-import { SliderLifecycleBase } from './slider-base-lifecycle.js';
+import { SliderValuePropertiesBase } from './slider-base-value-properties.js';
+import { SliderLocalePropertiesBase } from './slider-base-locale-properties.js';
+import { SliderInteractionScalePropertiesBase } from './slider-base-interaction-scale-properties.js';
+import { SliderAppearancePropertiesBase } from './slider-base-appearance-properties.js';
+import { SliderValidationPropertiesBase } from './slider-base-validation-properties.js';
+import { SliderMediaPropertiesBase } from './slider-base-media-properties.js';
+import { SliderRuntimePropertiesBase } from './slider-base-runtime-properties.js';
+import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
+import { sliderTokens } from './slider-theme.js';
 import { sliderStyles } from './slider-styles.js';
 
 registerMessages('slider', 'en', sliderEnglish);
@@ -19,51 +26,51 @@ import './slider-event-map.js';
  * pointer/track/keyboard/wheel/magnet/touch/button/hold interactions.
  *
  * @tag war-slider
+ * @fires {CustomEvent} war-slider-locale-change - Fired when the resolved locale or writing direction changes at runtime.
+ * @fires {CustomEvent} war-slider-zone-change - Fired when the slider enters or leaves a threshold zone.
+ * @fires {CustomEvent} war-slider-clamp - Fired when an out-of-range value is clamped to min/max.
+ * @fires {CustomEvent} war-slider-invalid - Fired when validation fails.
+ * @fires {CustomEvent} war-slider-preset-select - Fired when a quick preset button is activated.
+ * @fires {CustomEvent} war-slider-warning-confirm - Fired when the user confirms a soft-limit warning.
+ * @fires {CustomEvent} war-slider-link-update - Fired when linked sliders rebalance to maintain a total.
+ * @fires {CustomEvent} war-slider-submit - Fired when a submission starts (cancelable).
+ * @fires {CustomEvent} war-slider-submit-success - Fired when a submission succeeds.
+ * @fires {CustomEvent} war-slider-submit-error - Fired when a submission fails.
+ * @fires {CustomEvent} war-slider-error - Fired when a runtime error boundary contains a renderer, adapter, formatter, or handler error.
+ * @fires {CustomEvent} war-slider-submit-cancel - Fired when an in-flight submission is canceled.
+ * @fires {CustomEvent} war-slider-restore - Fired when a persisted value is restored from storage.
+ * @fires {CustomEvent} war-slider-interaction - Analytics-free local usage hook fired on user interactions.
+ * @fires {CustomEvent} war-slider-sync-error - Fired when a linked input contains an unparseable value.
+ * @fires {CustomEvent} war-slider-keymap-action - Fired when a mapped key executes a slider action.
+ * @fires {CustomEvent} war-slider-retry - Fired when the user triggers retry after a loading error.
+ * @fires {CustomEvent} war-slider-popover-open - Fired when the floating popover panel opens.
+ * @fires {CustomEvent} war-slider-popover-close - Fired when the floating popover panel closes.
+ * @fires {CustomEvent} war-slider-popover-apply - Fired when the user clicks Apply inside the floating popover panel.
+ * @fires {CustomEvent} war-slider-focus - Fired when the slider thumb receives focus.
+ * @fires {CustomEvent} war-slider-blur - Fired when the slider thumb loses focus.
+ * @fires {CustomEvent} war-slider-seek - Fired when a video/audio seek position is committed.
+ * @fires {CustomEvent} war-slider-mute-change - Fired when audio mute state changes.
+ * @fires {CustomEvent} war-slider-zoom-fit - Fired when the zoom Fit control is activated.
+ * @fires {CustomEvent} war-slider-zoom-reset - Fired when the zoom Reset control is activated.
+ * @fires {CustomEvent} war-slider-stream-update - Fired when a batched live stream update is applied.
+ * @fires {CustomEvent} war-slider-device-confirm - Fired when a pending device change is confirmed.
+ * @fires {CustomEvent} war-slider-device-error - Fired when a pending device change fails and reverts.
+ * @fires {CustomEvent} war-slider-schedule-start - Fired when a timed/scheduled value starts.
+ * @fires {CustomEvent} war-slider-schedule-end - Fired when a timed/scheduled value expires and reverts.
+ * @fires {CustomEvent} war-slider-schedule-cancel - Fired when an active schedule is canceled.
+ * @fires {CustomEvent} war-slider-speed-change - Fired when playback speed or pause state changes.
+ * @fires {CustomEvent} war-slider-hydrate - Fired when an SSR slider completes client hydration.
+ * @fires {CustomEvent} war-slider-pause-change - Fired when incremental updates are paused or resumed.
+ * @fires {CustomEvent} war-slider-feature-load - Fired when a lazy-loaded optional feature finishes loading.
+ * @fires {CustomEvent} war-slider-feature-error - Fired when a lazy-loaded optional feature falls back after a load error.
+ * @fires {CustomEvent} war-slider-announce - Fired when a polite screen-reader announcement is flushed.
+ * @fires {CustomEvent} war-slider-change-summary - Fired when `describeChanges()` produces a change summary.
  * @fires war-slider-input-start - Fired when a user interaction begins (cancelable).
  * @fires war-slider-input - Fired continuously while the value changes (cancelable).
  * @fires war-slider-input-end - Fired when a user interaction finishes.
  * @fires war-slider-change - Fired when a value change is committed (cancelable).
- * @fires war-slider-clamp - Fired when an out-of-range value is clamped to min/max.
- * @fires war-slider-sync-error - Fired when a linked input contains an unparseable value.
  * @fires war-slider-hold-complete - Fired when a hold-to-fill interaction reaches completion.
  * @fires war-slider-hold-cancel - Fired when a hold-to-fill interaction is released early.
- * @fires war-slider-zone-change - Fired when the slider enters or leaves a threshold zone.
- * @fires war-slider-retry - Fired when the user triggers retry after a loading error.
- * @fires war-slider-popover-open - Fired when the floating popover panel opens.
- * @fires war-slider-popover-close - Fired when the floating popover panel closes.
- * @fires war-slider-popover-apply - Fired when the user clicks Apply inside the floating popover panel.
- * @fires war-slider-focus - Fired when the slider thumb receives focus.
- * @fires war-slider-blur - Fired when the slider thumb loses focus.
- * @fires war-slider-invalid - Fired when validation fails.
- * @fires war-slider-preset-select - Fired when a quick preset button is activated.
- * @fires war-slider-warning-confirm - Fired when the user confirms a soft-limit warning.
- * @fires war-slider-link-update - Fired when linked sliders rebalance to maintain a total.
- * @fires war-slider-submit - Fired when a submission starts (cancelable).
- * @fires war-slider-submit-success - Fired when a submission succeeds.
- * @fires war-slider-submit-error - Fired when a submission fails.
- * @fires war-slider-submit-cancel - Fired when an in-flight submission is canceled.
- * @fires war-slider-restore - Fired when a persisted value is restored from storage.
- * @fires war-slider-interaction - Analytics-free local usage hook fired on user interactions.
- * @fires war-slider-mute-change - Fired when audio mute state changes.
- * @fires war-slider-seek - Fired when a video/audio seek position is committed.
- * @fires war-slider-zoom-fit - Fired when the zoom Fit control is activated.
- * @fires war-slider-zoom-reset - Fired when the zoom Reset control is activated.
- * @fires war-slider-stream-update - Fired when a batched live stream update is applied.
- * @fires war-slider-device-confirm - Fired when a pending device change is confirmed.
- * @fires war-slider-device-error - Fired when a pending device change fails and reverts.
- * @fires war-slider-schedule-start - Fired when a timed/scheduled value starts.
- * @fires war-slider-schedule-end - Fired when a timed/scheduled value expires and reverts.
- * @fires war-slider-schedule-cancel - Fired when an active schedule is canceled.
- * @fires war-slider-speed-change - Fired when playback speed or pause state changes.
- * @fires war-slider-hydrate - Fired when an SSR slider completes client hydration.
- * @fires war-slider-announce - Fired when a polite screen-reader announcement is flushed.
- * @fires war-slider-change-summary - Fired when `describeChanges()` produces a change summary.
- * @fires war-slider-keymap-action - Fired when a mapped key executes a slider action.
- * @fires war-slider-locale-change - Fired when the resolved locale or writing direction changes at runtime.
- * @fires war-slider-error - Fired when a runtime error boundary contains a renderer, adapter, formatter, or handler error.
- * @fires war-slider-feature-load - Fired when a lazy-loaded optional feature finishes loading.
- * @fires war-slider-feature-error - Fired when a lazy-loaded optional feature falls back after a load error.
- * @fires war-slider-pause-change - Fired when incremental updates are paused or resumed.
  * @slot thumb - Optional custom content rendered inside the slider thumb.
  * @slot label - Optional custom label markup replacing the default `label` text while preserving the accessible name.
  * @slot header - Optional custom header markup replacing the default header row.
@@ -192,7 +199,7 @@ import './slider-event-map.js';
  * @cssprop --war-slider-track-tint - Tint color for opacity track image preset.
  */
 
-export class WarSlider extends SliderLifecycleBase {
+export class WarSlider extends SliderValuePropertiesBase {
 
   /** Enables development warnings for `<war-slider>` instances when true. */
   static development = false;
@@ -210,15 +217,26 @@ export class WarSlider extends SliderLifecycleBase {
     return getSliderSharedObserverStats();
   }
 
-  /** Documented `--war-slider-*` design token contract. */
+  /**
+   * Documented `--war-slider-*` design token contract.
+   * @ignore
+   */
   static readonly tokens = sliderTokens;
-
-  /** Exports base and slider design tokens as plain CSS text. */
-  static readonly exportTokens = exportSliderTokens;
 
   static override features = sliderFeatures;
 
   static override styles = sliderStyles;
+
+  static override properties = {
+    ...SliderValuePropertiesBase.properties,
+    ...SliderLocalePropertiesBase.properties,
+    ...SliderInteractionScalePropertiesBase.properties,
+    ...SliderAppearancePropertiesBase.properties,
+    ...SliderValidationPropertiesBase.properties,
+    ...SliderMediaPropertiesBase.properties,
+    ...SliderRuntimePropertiesBase.properties,
+    ...SliderStatePropertiesBase.properties,
+  };
 
   /** Scoped custom-element registration helper supporting custom tag names, prefixes, and registries. */
   static registerAs = registerWarSliderAs;

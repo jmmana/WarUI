@@ -3,10 +3,10 @@ import { type WarSliderAnnouncementEntry, type WarSliderAnnouncementCategory, ty
 import { handleEnqueueAnnouncement, emitAnnouncement, getAccessibleName, formatDescription, getAccessibleDescription } from './slider-announce.js';
 import { getSliderHost } from './slider-host.js';
 import { getKeymapEntries, getKeymapHelpText, getFocusedTarget, getItemSemantics, computeChangeSummaryData, getChangeSummary, formatChangeSummary } from './slider-semantics.js';
-import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
+import { WarElement } from '../../base/war-element.js';
 
 /** Holds the element ids, live region, announcements, semantics and change summary of the slider. */
-export class SliderAccessibilityBase extends SliderStatePropertiesBase {
+export class SliderAccessibilityBase extends WarElement {
   private readonly live = new LiveRegionController(this, { debounce: 0 });
 
   private readonly uid = Math.random().toString(36).slice(2, 9);

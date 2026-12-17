@@ -1,10 +1,3 @@
-import { SliderValueValidationPropertiesBase } from './slider-base-value-validation-properties.js';
-import { SliderLocalePropertiesBase } from './slider-base-locale-properties.js';
-import { SliderInteractionShapePropertiesBase } from './slider-base-interaction-shape-properties.js';
-import { SliderDisplayPropertiesBase } from './slider-base-display-properties.js';
-import { SliderMediaThemePropertiesBase } from './slider-base-media-theme-properties.js';
-import { SliderRuntimePropertiesBase } from './slider-base-runtime-properties.js';
-import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
 import { handleHostPointerEnter, handleHostPointerLeave, handleHostFocusIn, handleHostFocusOut, handleDocumentVisibilityChange } from './slider-host-events.js';
 import { getSliderHost } from './slider-host.js';
 import { getActiveRenderRoot, getShadowActiveElement, syncUpgradePredefinedProperties, handleDestroy, getResourceCounts } from './slider-observers.js';
@@ -17,16 +10,6 @@ import { SliderDiagnosticsBase } from './slider-base-diagnostics.js';
 
 /** Holds the lifecycle overrides, host listeners, observers and render of the slider. */
 export class SliderLifecycleBase extends SliderDiagnosticsBase {
-  static override properties = {
-    ...SliderValueValidationPropertiesBase.properties,
-    ...SliderLocalePropertiesBase.properties,
-    ...SliderInteractionShapePropertiesBase.properties,
-    ...SliderDisplayPropertiesBase.properties,
-    ...SliderMediaThemePropertiesBase.properties,
-    ...SliderRuntimePropertiesBase.properties,
-    ...SliderStatePropertiesBase.properties,
-  };
-
   /** Getter so wrapper-gen does not force a string-only form value type. */
   static get formAssociated(): boolean {
     return true;
@@ -69,14 +52,14 @@ export class SliderLifecycleBase extends SliderDiagnosticsBase {
   private readonly handleDocumentVisibilityChange = (): void => handleDocumentVisibilityChange(getSliderHost(this));
 
   override focus(options?: FocusOptions): void {
-    if (this.disabled || this.print || !this.isConnected) return;
+    if (getSliderHost(this).disabled || getSliderHost(this).print || !this.isConnected) return;
     const thumb = getActiveRenderRoot(getSliderHost(this))?.querySelector<HTMLElement>('.thumb');
     if (thumb) {
       thumb.focus(options);
     } else {
       super.focus(options);
       void this.updateComplete.then(() => {
-        if (!this.disabled && !this.print && this.isConnected) {
+        if (!getSliderHost(this).disabled && !getSliderHost(this).print && this.isConnected) {
           getActiveRenderRoot(getSliderHost(this))?.querySelector<HTMLElement>('.thumb')?.focus(options);
         }
       });
@@ -102,7 +85,7 @@ export class SliderLifecycleBase extends SliderDiagnosticsBase {
     if (name === 'dir' && oldVal !== newVal) {
       this.requestUpdate();
     } else if (name === 'empty-content' && oldVal !== newVal) {
-      this.emptyMessage = newVal ?? '';
+      getSliderHost(this).emptyMessage = newVal ?? '';
     }
   }
 
@@ -111,7 +94,7 @@ export class SliderLifecycleBase extends SliderDiagnosticsBase {
     oldValue?: unknown,
     options?: unknown,
   ): void {
-    if (this.perf) {
+    if (getSliderHost(this).perf) {
       if (getSliderHost(this).perfPendingRequestsInCycle > 0) {
         getSliderHost(this).perfBatchedCount += 1;
       }

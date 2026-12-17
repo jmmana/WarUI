@@ -1,9 +1,8 @@
-import { warnConverter } from './slider-model.js';
 import { type PropertyDeclarations } from 'lit';
-import { WarElement } from '../../base/war-element.js';
+import { SliderLocalePropertiesBase } from './slider-base-locale-properties.js';
 
-/** Declares the value, range, format, accessibility-name and validation properties of the slider. */
-export class SliderValueValidationPropertiesBase extends WarElement {
+/** Declares the value, range, format and accessibility-name properties of the slider. */
+export class SliderValuePropertiesBase extends SliderLocalePropertiesBase {
   static override properties: PropertyDeclarations = {
     value: {},
     defaultValue: { attribute: 'default-value' },
@@ -35,23 +34,6 @@ export class SliderValueValidationPropertiesBase extends WarElement {
     ariaDescribedby: { attribute: 'aria-describedby' },
     ariaPosinset: { type: Number, attribute: 'aria-posinset' },
     ariaSetsize: { type: Number, attribute: 'aria-setsize' },
-    submitAs: { attribute: 'submit-as', reflect: true },
-    required: { type: Boolean, reflect: true },
-    invalid: { type: Boolean, reflect: true },
-    error: {},
-    validateOn: { attribute: 'validate-on', reflect: true },
-    validators: { attribute: false },
-    presets: { attribute: false },
-    debounce: { type: Number, reflect: true },
-    commitOn: { attribute: 'commit-on', reflect: true },
-    warn: { converter: warnConverter },
-    warnMessage: { attribute: 'warn-message' },
-    warnSuggestion: { attribute: 'warn-suggestion' },
-    warnConfirmable: {
-      type: Boolean,
-      attribute: 'warn-confirmable',
-      reflect: true,
-    },
   };
 
   declare value: number | string | Date | null;
@@ -117,53 +99,6 @@ export class SliderValueValidationPropertiesBase extends WarElement {
 
   declare ariaSetsize: number | null;
 
-  declare submitAs: 'string' | 'number' | 'percentage' | 'json';
-
-  declare required: boolean;
-
-  declare invalid: boolean;
-
-  declare error: string;
-
-  declare validateOn: 'blur' | 'change' | 'input' | 'submit' | 'always';
-
-  declare validators:
-    | readonly ((
-        value: number | string | Date,
-        rawValue: number,
-        element: HTMLElement,
-      ) => unknown)[]
-    | null;
-
-  declare presets:
-    | readonly {
-        label: string;
-        value: number | string | Date;
-        description?: string;
-        disabled?: boolean;
-      }[]
-    | null;
-
-  declare debounce: number;
-
-  declare commitOn: 'change' | 'release' | 'immediate';
-
-  declare warn:
-    | boolean
-    | number
-    | { min?: number; max?: number }
-    | ((
-        value: number | string | Date,
-        rawValue: number,
-      ) => boolean | string | null | undefined)
-    | null;
-
-  declare warnMessage: string;
-
-  declare warnSuggestion: string;
-
-  declare warnConfirmable: boolean;
-
   constructor() {
     super();
     this.value = null;
@@ -196,18 +131,5 @@ export class SliderValueValidationPropertiesBase extends WarElement {
     this.ariaDescribedby = null;
     this.ariaPosinset = null;
     this.ariaSetsize = null;
-    this.submitAs = 'string';
-    this.required = false;
-    this.invalid = false;
-    this.error = '';
-    this.validateOn = 'blur';
-    this.validators = null;
-    this.presets = null;
-    this.debounce = 0;
-    this.commitOn = 'change';
-    this.warn = false;
-    this.warnMessage = '';
-    this.warnSuggestion = '';
-    this.warnConfirmable = false;
   }
 }

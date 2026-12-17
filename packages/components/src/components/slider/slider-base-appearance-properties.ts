@@ -1,27 +1,10 @@
-import { defaultTrueConverter, previewConverter, ticksConverter } from './slider-model.js';
+import { defaultTrueConverter, previewConverter } from './slider-model.js';
 import { type PropertyDeclarations } from 'lit';
-import { SliderInteractionShapePropertiesBase } from './slider-base-interaction-shape-properties.js';
+import { SliderValidationPropertiesBase } from './slider-base-validation-properties.js';
 
-/** Declares the tick, tooltip, scale, fill, adornment, readout and thumb properties of the slider. */
-export class SliderDisplayPropertiesBase extends SliderInteractionShapePropertiesBase {
+/** Declares the adornment, readout, size, thumb, shape and popover properties of the slider. */
+export class SliderAppearancePropertiesBase extends SliderValidationPropertiesBase {
   static override properties: PropertyDeclarations = {
-    ticks: { converter: ticksConverter },
-    minorTicks: { type: Number, attribute: 'minor-ticks' },
-    tickPosition: { attribute: 'tick-position', reflect: true },
-    tickFormat: { attribute: false },
-    tooltip: { reflect: true },
-    tooltipFormat: { attribute: 'tooltip-format' },
-    unit: { reflect: true },
-    currency: {},
-    notation: { reflect: true },
-    scale: { reflect: true },
-    scaleExponent: { type: Number, attribute: 'scale-exponent' },
-    scaleFn: { attribute: false },
-    fill: { reflect: true },
-    fillOrigin: { type: Number, attribute: 'fill-origin' },
-    gradient: { reflect: true },
-    zones: { attribute: false },
-    markers: { attribute: false },
     startIcon: { attribute: 'start-icon' },
     endIcon: { attribute: 'end-icon' },
     startIconLabel: { attribute: 'start-icon-label' },
@@ -56,61 +39,22 @@ export class SliderDisplayPropertiesBase extends SliderInteractionShapePropertie
     loading: { type: Boolean, reflect: true },
     loadingLabel: { attribute: 'loading-label' },
     loadingError: { attribute: 'loading-error' },
+    shape: { reflect: true },
+    startAngle: { type: Number, attribute: 'start-angle' },
+    endAngle: { type: Number, attribute: 'end-angle' },
+    arcSize: { type: Number, attribute: 'arc-size' },
+    trackImage: { attribute: 'track-image' },
+    trackCheckerboard: {
+      type: Boolean,
+      attribute: 'track-checkerboard',
+      reflect: true,
+    },
+    print: { type: Boolean, reflect: true },
+    floating: { type: Boolean, reflect: true },
+    popoverOpen: { type: Boolean, attribute: 'popover-open', reflect: true },
+    popoverLabel: { attribute: 'popover-label' },
+    popoverPlacement: { attribute: 'popover-placement', reflect: true },
   };
-
-  declare ticks: number | boolean | null;
-
-  declare minorTicks: number;
-
-  declare tickPosition: 'below' | 'above';
-
-  declare tickFormat: ((value: number | Date, locale: string) => string) | null;
-
-  declare tooltip: 'auto' | 'always' | 'never' | null;
-
-  declare tooltipFormat:
-    | string
-    | ((value: number | Date, locale: string) => string)
-    | null;
-
-  declare unit: string;
-
-  declare currency: string;
-
-  declare notation: 'standard' | 'compact' | 'scientific' | 'engineering';
-
-  declare scale: 'linear' | 'log' | 'power' | 'custom';
-
-  declare scaleExponent: number;
-
-  declare scaleFn: {
-    toPosition: (value: number, min: number, max: number) => number;
-    fromPosition: (position: number, min: number, max: number) => number;
-  } | null;
-
-  declare fill: 'start' | 'origin' | 'none';
-
-  declare fillOrigin: number | null;
-
-  declare gradient: 'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent';
-
-  declare zones:
-    | readonly {
-        from: number | string | Date;
-        to: number | string | Date;
-        label?: string;
-        tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-      }[]
-    | null;
-
-  declare markers:
-    | readonly {
-        value: number | string | Date;
-        label?: string;
-        snap?: boolean;
-        kind?: 'default' | 'recommended' | 'reference';
-      }[]
-    | null;
 
   declare startIcon: string;
 
@@ -184,25 +128,30 @@ export class SliderDisplayPropertiesBase extends SliderInteractionShapePropertie
 
   declare loadingError: string;
 
+  declare shape: 'linear' | 'arc' | 'circle';
+
+  declare startAngle: number;
+
+  declare endAngle: number | null;
+
+  declare arcSize: number;
+
+  declare trackImage: string;
+
+  declare trackCheckerboard: boolean;
+
+  declare print: boolean;
+
+  declare floating: boolean;
+
+  declare popoverOpen: boolean;
+
+  declare popoverLabel: string;
+
+  declare popoverPlacement: 'bottom' | 'top' | 'start' | 'end';
+
   constructor() {
     super();
-    this.ticks = null;
-    this.minorTicks = 0;
-    this.tickPosition = 'below';
-    this.tickFormat = null;
-    this.tooltip = null;
-    this.tooltipFormat = null;
-    this.unit = '';
-    this.currency = '';
-    this.notation = 'standard';
-    this.scale = 'linear';
-    this.scaleExponent = 2;
-    this.scaleFn = null;
-    this.fill = 'start';
-    this.fillOrigin = null;
-    this.gradient = 'none';
-    this.zones = null;
-    this.markers = null;
     this.startIcon = '';
     this.endIcon = '';
     this.startIconLabel = '';
@@ -229,5 +178,16 @@ export class SliderDisplayPropertiesBase extends SliderInteractionShapePropertie
     this.loading = false;
     this.loadingLabel = '';
     this.loadingError = '';
+    this.shape = 'linear';
+    this.startAngle = -135;
+    this.endAngle = null;
+    this.arcSize = 160;
+    this.trackImage = '';
+    this.trackCheckerboard = false;
+    this.print = false;
+    this.floating = false;
+    this.popoverOpen = false;
+    this.popoverLabel = '';
+    this.popoverPlacement = 'bottom';
   }
 }

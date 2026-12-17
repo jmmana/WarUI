@@ -1,4 +1,4 @@
-import { type WarSliderContrastCheck, type WarSliderState, type WarSliderResolvedTheme, type WarSliderExportOptions } from './slider-theme.js';
+import { exportSliderTokens, type WarSliderContrastCheck, type WarSliderState, type WarSliderResolvedTheme, type WarSliderExportOptions } from './slider-theme.js';
 import { getResolvedLocale, getResolvedDirection, getEffectiveTooltipMode } from './slider-locale-props.js';
 import { getSliderHost } from './slider-host.js';
 import { catalog } from './slider-constants.js';
@@ -6,11 +6,13 @@ import { setMessages, getLocaleInfo, getUnitConversionHint, formatVisualText, re
 import { type WarSliderLocaleInfo, type WarSliderUnitConversion } from './slider-i18n.js';
 import { getActiveStates, getResolvedTheme } from './slider-validation-getters.js';
 import { getBrandContrast, getPaletteColors, formatExportedTokens, applyInheritThemeTo } from './slider-theming.js';
-import { WarSlider } from './war-slider.js';
 import { SliderValidationBase } from './slider-base-validation.js';
 
 /** Holds the locale, messages, direction and theming members of the slider. */
 export class SliderLocaleThemeBase extends SliderValidationBase {
+  /** Exports base and slider design tokens as plain CSS text. */
+  static readonly exportTokens = exportSliderTokens;
+
   private unwatchLocale: (() => void) | undefined;
 
   private unwatchConfig: (() => void) | undefined;

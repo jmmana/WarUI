@@ -1,10 +1,10 @@
 import { defaultTrueConverter } from './slider-model.js';
-import { type WarSliderDateFormat, type WarSliderMessage, type WarSliderNumberFormat } from './slider-i18n.js';
+import { type WarSliderMessage } from './slider-i18n.js';
 import { type PropertyDeclarations } from 'lit';
-import { SliderValueValidationPropertiesBase } from './slider-base-value-validation-properties.js';
+import { SliderInteractionScalePropertiesBase } from './slider-base-interaction-scale-properties.js';
 
 /** Declares the locale, formatting, announcement and text layout properties of the slider. */
-export class SliderLocalePropertiesBase extends SliderValueValidationPropertiesBase {
+export class SliderLocalePropertiesBase extends SliderInteractionScalePropertiesBase {
   static override properties: PropertyDeclarations = {
     locale: {},
     numberFormat: {
@@ -21,7 +21,7 @@ export class SliderLocalePropertiesBase extends SliderValueValidationPropertiesB
               return null;
             }
           }
-          return trimmed as WarSliderNumberFormat;
+          return trimmed;
         },
         toAttribute: (val: unknown) =>
           typeof val === 'string' ? val : null,
@@ -41,7 +41,7 @@ export class SliderLocalePropertiesBase extends SliderValueValidationPropertiesB
               return null;
             }
           }
-          return trimmed as WarSliderDateFormat;
+          return trimmed;
         },
         toAttribute: (val: unknown) =>
           typeof val === 'string' ? val : null,
@@ -87,7 +87,7 @@ export class SliderLocalePropertiesBase extends SliderValueValidationPropertiesB
             }
           }
           if (trimmed === 'ordinal' || trimmed === 'cardinal') {
-            return { type: trimmed } as Intl.PluralRulesOptions;
+            return { type: trimmed };
           }
           return null;
         },
