@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarSparkline } from './war-sparkline.js';
 import { nothing, type PropertyValues } from 'lit';
 import type { WarSparklinePoint } from './sparkline-core.js';
@@ -95,6 +96,6 @@ export interface SparklineInternals {
 export type SparklineHost = Pick<WarSparkline, keyof WarSparkline> & SparklineInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getSparklineHost(element: WarSparkline): SparklineHost {
+export function getSparklineHost(element: WarElement): SparklineHost {
   return element as unknown as SparklineHost;
 }
