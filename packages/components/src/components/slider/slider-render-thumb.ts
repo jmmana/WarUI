@@ -91,7 +91,7 @@ export function renderThumbAndOverlays(
     pct,
   );
 
-  const thumbElementNode = renderThumbAndOverlaysPart4(
+  const thumbElementNode = renderThumbAndOverlaysPart6(
     host,
     thumbShape,
     thumbHasContent,
@@ -131,10 +131,10 @@ export function renderThumbAndOverlays(
 
 export type ThumbAndOverlaysResult = ReturnType<typeof renderThumbAndOverlays>;
 
-/** Runs part 4 of renderThumbAndOverlays, split out to keep each function short. */
-function renderThumbAndOverlaysPart4(
+/** Runs part 6 of renderThumbAndOverlays, split out to keep each function short. */
+function renderThumbAndOverlaysPart6(
   host: SliderHost,
-  thumbShape: 'circle' | 'square' | 'pill' | 'diamond' | 'bar',
+  thumbShape: "circle" | "square" | "pill" | "diamond" | "bar",
   thumbHasContent: boolean,
   accessibleName: string,
   thumbLabelledBy: any,
@@ -142,13 +142,103 @@ function renderThumbAndOverlaysPart4(
   min: number,
   max: number,
   spoken: string,
-  orientation: 'horizontal' | 'vertical',
+  orientation: "horizontal" | "vertical",
   isInvalidState: boolean,
   isBusyState: boolean,
   thumbPosinset: any,
   thumbSetsize: any,
   keyShortcuts: string,
-  thumbInner: { hasInner: boolean; node: any },
+  thumbInner: { hasInner: boolean; node: any; },
+  showBubble: boolean,
+  bubbleEdge: string | null,
+  bubbleDisplay: any,
+) {
+  return renderThumbAndOverlaysPart5(
+    host,
+    thumbShape,
+    thumbHasContent,
+    accessibleName,
+    thumbLabelledBy,
+    describedBy,
+    min,
+    max,
+    spoken,
+    orientation,
+    isInvalidState,
+    isBusyState,
+    thumbPosinset,
+    thumbSetsize,
+    keyShortcuts,
+    thumbInner,
+    showBubble,
+    bubbleEdge,
+    bubbleDisplay,
+  );
+}
+
+/** Runs part 5 of renderThumbAndOverlays, split out to keep each function short. */
+function renderThumbAndOverlaysPart5(
+  host: SliderHost,
+  thumbShape: "circle" | "square" | "pill" | "diamond" | "bar",
+  thumbHasContent: boolean,
+  accessibleName: string,
+  thumbLabelledBy: any,
+  describedBy: any,
+  min: number,
+  max: number,
+  spoken: string,
+  orientation: "horizontal" | "vertical",
+  isInvalidState: boolean,
+  isBusyState: boolean,
+  thumbPosinset: any,
+  thumbSetsize: any,
+  keyShortcuts: string,
+  thumbInner: { hasInner: boolean; node: any; },
+  showBubble: boolean,
+  bubbleEdge: string | null,
+  bubbleDisplay: any,
+) {
+  return renderThumbAndOverlaysPart4(
+    host,
+    thumbShape,
+    thumbHasContent,
+    accessibleName,
+    thumbLabelledBy,
+    describedBy,
+    min,
+    max,
+    spoken,
+    orientation,
+    isInvalidState,
+    isBusyState,
+    thumbPosinset,
+    thumbSetsize,
+    keyShortcuts,
+    thumbInner,
+    showBubble,
+    bubbleEdge,
+    bubbleDisplay,
+  );
+}
+
+/** Runs part 4 of renderThumbAndOverlays, split out to keep each function short. */
+function renderThumbAndOverlaysPart4(
+  host: SliderHost,
+  thumbShape: "circle" | "square" | "pill" | "diamond" | "bar",
+  thumbHasContent: boolean,
+  accessibleName: string,
+  thumbLabelledBy: any,
+  describedBy: any,
+  min: number,
+  max: number,
+  spoken: string,
+  orientation: "horizontal" | "vertical",
+  isInvalidState: boolean,
+  isBusyState: boolean,
+  thumbPosinset: any,
+  thumbSetsize: any,
+  keyShortcuts: string,
+  thumbInner: { hasInner: boolean; node: any; },
   showBubble: boolean,
   bubbleEdge: string | null,
   bubbleDisplay: any,
@@ -251,7 +341,7 @@ function renderThumbAndOverlaysPart1(
   host: SliderHost,
   min: number,
   max: number,
-  scale: 'linear' | 'log' | 'power' | 'custom',
+  scale: "linear" | "log" | "power" | "custom",
   reversed: boolean,
   pct: number,
 ) {

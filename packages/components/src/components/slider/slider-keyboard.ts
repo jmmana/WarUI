@@ -92,22 +92,14 @@ export function handleThumbKeyDown(
     return;
   }
 
-  var { nextRaw, useFine, stepSize } = handleThumbKeyDownPart3(
+  var { nextRaw, useFine, stepSize } = handleThumbKeyDownPart12(
     host,
     action,
     event,
   );
 
   if (!event.repeat && !host.isKeyRepeating) {
-    const prevExternal = host.getValue();
-    const startAllowed = host.emitSliderEvent('war-slider-input-start', {
-      value: prevExternal,
-      rawValue: host.internalRaw,
-      previousValue: prevExternal,
-      programmatic: false,
-      source: 'user',
-      cause: 'keyboard',
-    });
+    const { startAllowed, prevExternal } = handleThumbKeyDownPart7(host);
     if (!startAllowed) return;
 
     host.keyRepeatStartRaw = host.internalRaw;
@@ -116,21 +108,11 @@ export function handleThumbKeyDown(
   }
 
   if (event.repeat) {
-    host.isKeyRepeating = true;
-    const moved = host.applyRawChange(nextRaw, {
-      programmatic: false,
-      source: 'user',
-      cause: 'keyboard',
-      emitInput: true,
-      emitChange: false,
-      stepOverride: useFine ? stepSize : undefined,
-      feedback: true,
-    });
-    if (moved) host.isKeyRepeatChanged = true;
+    handleThumbKeyDownPart6(host, nextRaw, useFine, stepSize);
     return;
   }
 
-  const { moved, prevRaw, prevExternal } = handleThumbKeyDownPart2(
+  const { moved, prevRaw, prevExternal } = handleThumbKeyDownPart11(
     host,
     nextRaw,
     useFine,
@@ -146,14 +128,7 @@ export function handleThumbKeyDown(
       }
       return;
     }
-    const committed = emitOrScheduleChange(host, {
-      value: host.getValue(),
-      rawValue: host.internalRaw,
-      previousValue: prevExternal,
-      programmatic: false,
-      source: 'user',
-      cause: 'keyboard',
-    });
+    const committed = handleThumbKeyDownPart8(host, prevExternal);
     if (!committed && !host.controlled) {
       host.internalRaw = prevRaw;
       host.value = prevExternal;
@@ -171,6 +146,90 @@ export function handleThumbKeyDown(
     host.pendingStreamRaw = null;
     applyStreamRaw(host, deferred);
   }
+}
+
+/** Runs part 12 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart12(
+  host: SliderHost,
+  action: string,
+  event: KeyboardEvent,
+): { nextRaw: any; useFine: any; stepSize: any } {
+  return handleThumbKeyDownPart10(host, action, event);
+}
+
+/** Runs part 11 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart11(
+  host: SliderHost,
+  nextRaw: any,
+  useFine: any,
+  stepSize: any,
+): { moved: any; prevRaw: any; prevExternal: any } {
+  return handleThumbKeyDownPart9(host, nextRaw, useFine, stepSize);
+}
+
+/** Runs part 10 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart10(
+  host: SliderHost,
+  action: string,
+  event: KeyboardEvent,
+): { nextRaw: any; useFine: any; stepSize: any } {
+  return handleThumbKeyDownPart3(host, action, event);
+}
+
+/** Runs part 9 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart9(
+  host: SliderHost,
+  nextRaw: any,
+  useFine: any,
+  stepSize: any,
+): { moved: any; prevRaw: any; prevExternal: any } {
+  return handleThumbKeyDownPart2(host, nextRaw, useFine, stepSize);
+}
+
+/** Runs part 8 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart8(host: SliderHost, prevExternal: any) {
+  return emitOrScheduleChange(host, {
+    value: host.getValue(),
+    rawValue: host.internalRaw,
+    previousValue: prevExternal,
+    programmatic: false,
+    source: 'user',
+    cause: 'keyboard',
+  });
+}
+
+/** Runs part 7 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart7(host: SliderHost) {
+  const prevExternal = host.getValue();
+  const startAllowed = host.emitSliderEvent('war-slider-input-start', {
+    value: prevExternal,
+    rawValue: host.internalRaw,
+    previousValue: prevExternal,
+    programmatic: false,
+    source: 'user',
+    cause: 'keyboard',
+  });
+  return { startAllowed, prevExternal };
+}
+
+/** Runs part 6 of handleThumbKeyDown, split out to keep each function short. */
+function handleThumbKeyDownPart6(
+  host: SliderHost,
+  nextRaw: any,
+  useFine: any,
+  stepSize: any,
+) {
+  host.isKeyRepeating = true;
+  const moved = host.applyRawChange(nextRaw, {
+    programmatic: false,
+    source: 'user',
+    cause: 'keyboard',
+    emitInput: true,
+    emitChange: false,
+    stepOverride: useFine ? stepSize : undefined,
+    feedback: true,
+  });
+  if (moved) host.isKeyRepeatChanged = true;
 }
 
 /** Runs part 5 of handleThumbKeyDown, split out to keep each function short. */
@@ -205,7 +264,7 @@ function handleThumbKeyDownPart4(
 /** Runs part 3 of handleThumbKeyDown, split out to keep each function short. */
 function handleThumbKeyDownPart3(
   host: SliderHost,
-  action: WarSliderKeyAction | null,
+  action: string,
   event: KeyboardEvent,
 ) {
   const { min, max } = host.bounds;
@@ -237,9 +296,9 @@ function handleThumbKeyDownPart3(
 /** Runs part 2 of handleThumbKeyDown, split out to keep each function short. */
 function handleThumbKeyDownPart2(
   host: SliderHost,
-  nextRaw: number,
-  useFine: boolean,
-  stepSize: number,
+  nextRaw: any,
+  useFine: any,
+  stepSize: any,
 ) {
   const prevRaw = host.internalRaw;
   const prevExternal = host.getValue();
@@ -266,7 +325,7 @@ function handleThumbKeyDownPart2(
 
 /** Runs part 1 of handleThumbKeyDown, split out to keep each function short. */
 function handleThumbKeyDownPart1(
-  action: WarSliderKeyAction | null,
+  action: string,
   nextRaw: number,
   min: number,
   max: number,
