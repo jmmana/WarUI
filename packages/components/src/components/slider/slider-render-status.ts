@@ -9,13 +9,36 @@ import { getTestId } from './slider-reliability-ops.js';
 
 /** Renders validation, warning, loading/error, pending, schedule, link, and keyboard-alternatives panels. */
 export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
-  const {
-    min, max, accessibleName, showBubble, keymapEntries,
-    decDisabled, incDisabled, resolvedLoadingLabel,
-  } = core;
-  const { isBusyState, shownErrors, activeWarnings, effectiveErrorText } = data;
+  const { min, max, accessibleName, showBubble, keymapEntries, decDisabled, incDisabled } = core;
   return html`
-      ${shownErrors.length > 0
+      ${renderStatusValidation(host, data)}
+
+      ${renderStatusLoading(host, data, core)}
+
+      ${renderStatusPendingSchedule(host)}
+
+      ${renderStatusLinkNote(host)}
+
+      ${host.keyboardAlternatives || host.showKeymap
+        ? (host.feature<
+            typeof import('./features/keyboard-alternatives.js')
+          >('keyboardAlternatives')?.renderKeyboardAlternatives(host as unknown as WarSlider, {
+            accessibleName,
+            min,
+            max,
+            decDisabled,
+            incDisabled,
+            showBubble,
+            keymapEntries,
+          }) ?? nothing)
+        : nothing}
+  `;
+}
+
+/** Renders the validation errors and the warning row. */
+function renderStatusValidation(host: SliderHost, data: DataAndAriaContext) {
+  const { shownErrors, activeWarnings } = data;
+  return html`${shownErrors.length > 0
         ? html`<div
             class="validation-error"
             part="validation-error"
@@ -52,9 +75,14 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
                 </button>`
               : nothing}
           </div>`
-        : nothing}
+        : nothing}`;
+}
 
-      ${isBusyState || host.isValidating
+/** Renders the loading row, the error row or the submit status. */
+function renderStatusLoading(host: SliderHost, data: DataAndAriaContext, core: CoreRenderContext) {
+  const { isBusyState, effectiveErrorText } = data;
+  const { resolvedLoadingLabel } = core;
+  return html`${isBusyState || host.isValidating
         ? html`<div
             class="loader-row"
             id=${host.loadingId}
@@ -70,7 +98,13 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
                   : resolvedLoadingLabel}</span
             >
           </div>`
-        : effectiveErrorText
+        : renderStatusErrorRow(host, data)}`;
+}
+
+/** Renders the error row with retry, or the submit success status. */
+function renderStatusErrorRow(host: SliderHost, data: DataAndAriaContext) {
+  const { effectiveErrorText } = data;
+  return effectiveErrorText
           ? html`<div
               class="error-row"
               part="error"
@@ -98,9 +132,12 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
               >
                 ${host.submitMessage}
               </p>`
-            : nothing}
+            : nothing;
+}
 
-      ${host.isPendingState
+/** Renders the pending and schedule status rows. */
+function renderStatusPendingSchedule(host: SliderHost) {
+  return html`${host.isPendingState
         ? html`<div
             class="pending-status"
             part="pending-status"
@@ -135,9 +172,12 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
               ${host.getMessage('sliderScheduleCancel')}
             </button>
           </div>`
-        : nothing}
+        : nothing}`;
+}
 
-      ${host.linkMessage
+/** Renders the linked-slider note. */
+function renderStatusLinkNote(host: SliderHost) {
+  return html`${host.linkMessage
         ? html`<p
             class="link-note"
             part="link-status"
@@ -184,20 +224,5 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
 
       ${host.linkMessage}
           </p>`
-        : nothing}
-
-      ${host.keyboardAlternatives || host.showKeymap
-        ? (host.feature<
-            typeof import('./features/keyboard-alternatives.js')
-          >('keyboardAlternatives')?.renderKeyboardAlternatives(host as unknown as WarSlider, {
-            accessibleName,
-            min,
-            max,
-            decDisabled,
-            incDisabled,
-            showBubble,
-            keymapEntries,
-          }) ?? nothing)
-        : nothing}
-  `;
+        : nothing}`;
 }

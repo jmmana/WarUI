@@ -1,5 +1,5 @@
 import { html, nothing, render } from 'lit';
-import { findActiveChapter, formatMediaTime, scaledValueToPercent, type WarSliderCompareConfig } from './slider-model.js';
+import { findActiveChapter, formatMediaTime, scaledValueToPercent, type WarSliderCompareConfig, type WarSliderChapter } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
@@ -12,14 +12,26 @@ import { handleSlotChange } from './slider-shadow-dom.js';
 
 /** Renders the interactive slider thumb and computes track overlay metadata. */
 export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
-  const {
-    min, max, scale, pct, orientation, reversed, spoken, tooltipText,
-    accessibleName, showBubble, keyShortcuts, thumbPosinset, thumbSetsize,
-    bubbleEdge, thumbShape, thumbInner, thumbHasContent, thumbLabelledBy,
-  } = core;
-  const { isBusyState, isInvalidState, describedBy } = data;
   const bufferedRanges = host.normalizedBuffered;
   const chapters = host.normalizedChapters;
+  const bubbleDisplay = renderBubbleDisplay(host, chapters, core);
+
+  const { showPendingMarker, pendingMarkerLeft } = computePendingMarker(host, core);
+
+  const { isCompare, compareCfg, compareDividerPos, compareAfterClip, compareBeforeAlt, compareAfterAlt, compareBeforeLabel, compareAfterLabel } = computeCompareOverlay(host, core);
+
+  const thumbElementNode = renderThumbElement(host, core, data, bubbleDisplay);
+  return {
+    bufferedRanges, chapters, showPendingMarker, pendingMarkerLeft,
+    isCompare, compareCfg, compareDividerPos, compareAfterClip,
+    compareBeforeAlt, compareAfterAlt, compareBeforeLabel, compareAfterLabel,
+    thumbElementNode,
+  };
+}
+
+/** Renders the tooltip content, including the scrub preview when seeking. */
+function renderBubbleDisplay(host: SliderHost, chapters: WarSliderChapter[], core: CoreRenderContext) {
+  const { tooltipText } = core;
   const scrubRaw =
     host.seek && host.scrubHoverRaw !== null && !host.isDragging
       ? host.scrubHoverRaw
@@ -42,7 +54,12 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
           tooltipText,
           host.formatVisualText(tooltipText, { translated: true }),
         );
+  return bubbleDisplay;
+}
 
+/** Computes whether the pending marker shows and where. */
+function computePendingMarker(host: SliderHost, core: CoreRenderContext) {
+  const { min, max, scale, reversed } = core;
   const showPendingMarker =
     host.isPendingState &&
     host.confirmedRaw !== null &&
@@ -60,7 +77,12 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
   const pendingMarkerLeft = showPendingMarker
     ? `${reversed ? 100 - confirmedMarkerPct : confirmedMarkerPct}%`
     : '';
+  return { showPendingMarker, pendingMarkerLeft };
+}
 
+/** Computes the compare configuration, divider position and labels. */
+function computeCompareOverlay(host: SliderHost, core: CoreRenderContext) {
+  const { reversed, pct } = core;
   const isCompare = Boolean(host.compareImages);
   const compareCfg: WarSliderCompareConfig =
     typeof host.compareImages === 'object' && host.compareImages !== null
@@ -82,7 +104,13 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
     compareCfg.beforeLabel ?? host.getMessage('sliderCompareBefore');
   const compareAfterLabel =
     compareCfg.afterLabel ?? host.getMessage('sliderCompareAfter');
+  return { isCompare, compareCfg, compareDividerPos, compareAfterClip, compareBeforeAlt, compareAfterAlt, compareBeforeLabel, compareAfterLabel };
+}
 
+/** Renders the slider thumb with its ARIA attributes and tooltip bubble. */
+function renderThumbElement(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext, bubbleDisplay: any) {
+  const { thumbShape, thumbHasContent, accessibleName, thumbLabelledBy, min, max, spoken, orientation, thumbPosinset, thumbSetsize, keyShortcuts, thumbInner } = core;
+  const { describedBy, isInvalidState, isBusyState } = data;
   const thumbElementNode = html`<div
     class="thumb"
     part="thumb"
@@ -113,7 +141,15 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
     @keyup=${(e: KeyboardEvent) => handleThumbKeyUp(host, e)}
   >
     ${thumbInner.node}
-    ${showBubble
+    ${renderThumbBubble(host, core, bubbleDisplay)}
+  </div>`;
+  return thumbElementNode;
+}
+
+/** Renders the tooltip bubble attached to the thumb. */
+function renderThumbBubble(host: SliderHost, core: CoreRenderContext, bubbleDisplay: any) {
+  const { showBubble, bubbleEdge } = core;
+  return showBubble
       ? html`<span
           class="bubble"
           part="bubble tooltip"
@@ -131,14 +167,7 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
             >${bubbleDisplay}</slot
           ></span
         >`
-      : nothing}
-  </div>`;
-  return {
-    bufferedRanges, chapters, showPendingMarker, pendingMarkerLeft,
-    isCompare, compareCfg, compareDividerPos, compareAfterClip,
-    compareBeforeAlt, compareAfterAlt, compareBeforeLabel, compareAfterLabel,
-    thumbElementNode,
-  };
+      : nothing;
 }
 
 export type ThumbAndOverlaysResult = ReturnType<typeof renderThumbAndOverlays>;

@@ -1,4 +1,5 @@
 import { html, nothing, render } from 'lit';
+import type { TemplateResult } from 'lit';
 import type { SliderHost } from './slider-host.js';
 
 import { computeCoreRenderContext } from './slider-render-context.js';
@@ -18,92 +19,71 @@ import { getTestId } from './slider-reliability-ops.js';
 
 /** Renders the complete `<war-slider>` shadow DOM template. */
 export function renderSlider(host: SliderHost) {
-  const core = computeCoreRenderContext(host);
-  const data = computeDataAndAriaContext(host, core);
-  const adornments = renderAdornments(host, core, data);
-  const overlays = renderThumbAndOverlays(host, core, data);
-  const track = renderTrackSection(host, core, adornments, overlays);
-  const arc = renderArcSection(host, core, data);
-  const { headerNode, primaryControl, printSummaryText } = renderHeaderAndControl(
-    host,
-    core,
-    data,
-    track,
-    arc,
-  );
-  const {
-    direction, orientation, scale, size, density, variant, labelPos, shape,
-    compact, resolvedTheme, paletteAttr, sizeTier, formatted, accessibleName,
-  } = core;
-  const {
-    previewEffect, previewEffectCss, readoutPos, readoutNode,
-    isBusyState, isInvalidState, activeWarnings,
-  } = data;
+  const context = computeSliderRenderContext(host);
+  const { core, data } = context;
 
+  const sliderBody = renderSliderBody(host, context);
+
+  if (host.floating) {
+    return renderFloatingPopover(host, context, sliderBody);
+  }
+
+  host.lastPortalPopoverTemplate = nothing;
+  return sliderBody;
+}
+
+/** Renders the base element with the header, control, status and footer sections. */
+function renderSliderBody(host: SliderHost, context: ReturnType<typeof computeSliderRenderContext>) {
+  const { core, data, headerNode, primaryControl, adornments, overlays, track, arc, printSummaryText } = context;
+  const { sizeTier, direction, orientation, scale, size, density, variant, labelPos, shape, resolvedTheme, paletteAttr, compact } = core;
+  const { isInvalidState, activeWarnings, isBusyState, readoutPos, readoutNode } = data;
   const sliderBody = html`
     <div
-      class="base"
-      part="base"
-      data-testid=${getTestId(host, 'base')}
-      data-animate=${host.effectiveAnimate ? 'true' : 'false'}
-      data-size-tier=${sizeTier}
-      data-lazy-parts=${host.lazyParts
-        ? host.isVisibleInViewport
-          ? 'hydrated'
-          : 'pending'
-        : nothing}
-      ?data-paused=${host.paused}
-      ?data-error-state=${host.errorState || host.boundaryErrorState !== null}
-      dir=${direction}
-      data-dir=${direction}
-      data-bidi=${host.effectiveBidi}
+      class="base" part="base" data-testid=${getTestId(host, 'base')}
+      data-animate=${host.effectiveAnimate ? 'true' : 'false'} data-size-tier=${sizeTier}
+      data-lazy-parts=${host.lazyParts ? host.isVisibleInViewport ? 'hydrated' : 'pending' : nothing}
+      ?data-paused=${host.paused} ?data-error-state=${host.errorState || host.boundaryErrorState !== null}
+      dir=${direction} data-dir=${direction} data-bidi=${host.effectiveBidi}
       data-writing-mode=${host.effectiveWritingMode}
-      ?data-has-line-height=${host.lineHeight !== null &&
-      host.lineHeight !== undefined &&
-      String(host.lineHeight).trim() !== ''}
-      data-pseudo-locale=${isPseudoActive(host)
-        ? String(host.pseudoLocale)
-        : nothing}
-      data-orientation=${orientation}
-      data-scale=${scale}
-      data-size=${size}
-      data-density=${density}
-      data-variant=${variant}
-      data-label-position=${labelPos}
-      data-shape=${shape}
-      data-theme=${resolvedTheme}
-      data-palette=${paletteAttr}
-      ?data-reverse=${host.reverse}
-      ?data-disabled=${host.disabled}
-      ?data-readonly=${host.readOnly}
-      ?data-loading=${host.loading}
-      ?data-print=${host.print}
-      ?data-responsive=${host.responsive}
-      ?data-compact=${compact}
-      ?data-dragging=${host.isDragging}
-      ?data-hover=${host.isHovering}
-      ?data-pressed=${host.isPressed}
-      ?data-focused=${host.isFocused}
-      ?data-jumping=${host.isJumping}
-      ?data-holding=${host.isHolding}
-      data-step-mode=${host.activeStepMode}
-      ?data-invalid=${isInvalidState}
-      ?data-warning=${activeWarnings.length > 0}
-      ?data-busy=${isBusyState}
-      ?data-muted=${host.muted}
-      ?data-pending=${host.isPendingState}
-      ?data-untouched=${host.isNeutralUntouched}
-      ?data-hydrated=${host.isHydrated}
-      ?data-reduced-motion=${host.effectiveReducedMotion}
-      data-motion=${host.motion}
-      ?data-forced-colors=${host.effectiveForcedColors}
-      data-forced-colors-mode=${host.forcedColors}
-      data-touch-targets=${host.touchTargets}
+      ?data-has-line-height=${host.lineHeight !== null && host.lineHeight !== undefined && String(host.lineHeight).trim() !== ''}
+      data-pseudo-locale=${isPseudoActive(host) ? String(host.pseudoLocale) : nothing}
+      data-orientation=${orientation} data-scale=${scale} data-size=${size} data-density=${density}
+      data-variant=${variant} data-label-position=${labelPos} data-shape=${shape}
+      data-theme=${resolvedTheme} data-palette=${paletteAttr} ?data-reverse=${host.reverse}
+      ?data-disabled=${host.disabled} ?data-readonly=${host.readOnly} ?data-loading=${host.loading}
+      ?data-print=${host.print} ?data-responsive=${host.responsive} ?data-compact=${compact}
+      ?data-dragging=${host.isDragging} ?data-hover=${host.isHovering} ?data-pressed=${host.isPressed}
+      ?data-focused=${host.isFocused} ?data-jumping=${host.isJumping} ?data-holding=${host.isHolding}
+      data-step-mode=${host.activeStepMode} ?data-invalid=${isInvalidState}
+      ?data-warning=${activeWarnings.length > 0} ?data-busy=${isBusyState} ?data-muted=${host.muted}
+      ?data-pending=${host.isPendingState} ?data-untouched=${host.isNeutralUntouched}
+      ?data-hydrated=${host.isHydrated} ?data-reduced-motion=${host.effectiveReducedMotion}
+      data-motion=${host.motion} ?data-forced-colors=${host.effectiveForcedColors}
+      data-forced-colors-mode=${host.forcedColors} data-touch-targets=${host.touchTargets}
       aria-busy=${isBusyState ? 'true' : nothing}
     >
       ${labelPos !== 'bottom' ? headerNode : nothing}
 
-      ${previewEffect && previewEffectCss
+      ${renderEffectPreview(host, context)}
+
+      ${readoutPos === 'top' ? readoutNode : nothing}
+
+      ${primaryControl}
+
+      ${readoutPos === 'bottom' ? readoutNode : nothing}
+        ${renderModeControls(host, { core, data, adornments, overlays, track, arc, headerNode })}
+        ${renderStatusPanels(host, core, data)}
+        ${renderFooterPanels(host, core, data, printSummaryText)}
+  `;
+  return sliderBody;
+}
+
+/** Renders the effect preview box shown for a preview effect. */
+function renderEffectPreview(host: SliderHost, context: ReturnType<typeof computeSliderRenderContext>) {
+  const { data, core } = context;
+  const { previewEffect, previewEffectCss } = data;
+  const { formatted } = core;
+  return previewEffect && previewEffectCss
         ? html`<div
             class="effect-preview"
             part="effect-preview"
@@ -116,24 +96,52 @@ export function renderSlider(host: SliderHost) {
             >
             <span>${formatted}</span>
           </div>`
-        : nothing}
+        : nothing;
+}
 
-      ${readoutPos === 'top' ? readoutNode : nothing}
-
-      ${primaryControl}
-
-      ${readoutPos === 'bottom' ? readoutNode : nothing}
-        ${renderModeControls(host, core, data, adornments, overlays, track, arc, headerNode)}
-        ${renderStatusPanels(host, core, data)}
-        ${renderFooterPanels(host, core, data, printSummaryText)}
-  `;
-
-  if (host.floating) {
-    const triggerText =
+/** Renders the popover trigger and panel that wrap the slider when it floats. */
+function renderFloatingPopover(host: SliderHost, context: ReturnType<typeof computeSliderRenderContext>, sliderBody: TemplateResult) {
+  const { core } = context;
+  const { accessibleName, formatted, direction } = core;
+  const triggerText =
       host.popoverLabel || `${accessibleName}: ${formatted}`;
     const placement = host.effectivePopoverPlacement;
     const portalTarget = host.popoverOpen ? resolvePortalContainer(host) : null;
-    const buildPopoverPanel = (isPortal: boolean) => html`<div
+    const buildPopoverPanel = createPopoverPanelBuilder(host, context, placement, sliderBody);
+
+    host.lastPortalPopoverTemplate =
+      host.popoverOpen && portalTarget ? buildPopoverPanel(true) : nothing;
+
+    return html`
+      <div
+        class="popover-root"
+        dir=${direction}
+        @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
+      >
+        <button
+          type="button"
+          class="popover-trigger"
+          part="popover-trigger"
+          aria-haspopup="dialog"
+          aria-expanded=${host.popoverOpen ? 'true' : 'false'}
+          aria-controls=${host.popoverId}
+          aria-label=${host.popoverLabel ||
+          host.getMessage('sliderPopoverOpen', { label: accessibleName })}
+          ?disabled=${host.disabled}
+          @click=${() => togglePopoverPanel(host)}
+        >
+          ${triggerText}
+        </button>
+        ${host.popoverOpen && !portalTarget ? buildPopoverPanel(false) : nothing}
+      </div>
+    `;
+}
+
+/** Creates the builder of the popover panel, inline or portaled. */
+function createPopoverPanelBuilder(host: SliderHost, context: ReturnType<typeof computeSliderRenderContext>, placement: "bottom" | "top" | "start" | "end", sliderBody: TemplateResult) {
+  const { core } = context;
+  const { accessibleName, direction } = core;
+  return (isPortal: boolean) => html`<div
       class="popover-panel"
       part="popover-panel"
       id=${host.popoverId}
@@ -166,35 +174,22 @@ export function renderSlider(host: SliderHost) {
         </button>
       </div>
     </div>`;
+}
 
-    host.lastPortalPopoverTemplate =
-      host.popoverOpen && portalTarget ? buildPopoverPanel(true) : nothing;
-
-    return html`
-      <div
-        class="popover-root"
-        dir=${direction}
-        @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
-      >
-        <button
-          type="button"
-          class="popover-trigger"
-          part="popover-trigger"
-          aria-haspopup="dialog"
-          aria-expanded=${host.popoverOpen ? 'true' : 'false'}
-          aria-controls=${host.popoverId}
-          aria-label=${host.popoverLabel ||
-          host.getMessage('sliderPopoverOpen', { label: accessibleName })}
-          ?disabled=${host.disabled}
-          @click=${() => togglePopoverPanel(host)}
-        >
-          ${triggerText}
-        </button>
-        ${host.popoverOpen && !portalTarget ? buildPopoverPanel(false) : nothing}
-      </div>
-    `;
-  }
-
-  host.lastPortalPopoverTemplate = nothing;
-  return sliderBody;
+/** Computes every section context and node the slider template is assembled from. */
+function computeSliderRenderContext(host: SliderHost) {
+  const core = computeCoreRenderContext(host);
+  const data = computeDataAndAriaContext(host, core);
+  const adornments = renderAdornments(host, core, data);
+  const overlays = renderThumbAndOverlays(host, core, data);
+  const track = renderTrackSection(host, core, adornments, overlays);
+  const arc = renderArcSection(host, core, data);
+  const { headerNode, primaryControl, printSummaryText } = renderHeaderAndControl(
+    host,
+    core,
+    data,
+    track,
+    arc,
+  );
+  return { core, data, adornments, overlays, track, arc, headerNode, primaryControl, printSummaryText };
 }
