@@ -43,7 +43,12 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
   host.holdStartedAt = getCurrentTime(host);
   host.holdLastMilestone = 0;
 
-  host.holdTimer = host.setScheduledInterval(() => {
+  host.holdTimer = host.setScheduledInterval(createHoldTickHandler(host, duration), 16);
+}
+
+/** Creates the interval callback that advances a hold toward the maximum. */
+function createHoldTickHandler(host: SliderHost, duration: number) {
+  return () => {
     if (!host.isHolding || host.disabled || host.readOnly) {
       handleCancelHold(host, false);
       return;
@@ -82,7 +87,7 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
       skipSnap: true,
       feedback: false,
     });
-  }, 16);
+  };
 }
 
 /** Executes completeHold for the slider. */
@@ -121,6 +126,11 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
     cause: 'hold',
   });
 
+  emitHoldCompletion(host, committed, startExternal, elapsed);
+}
+
+/** Emits the hold-complete event and announcement when the hold change was accepted. */
+function emitHoldCompletion(host: SliderHost, committed: boolean, startExternal: string | number | Date, elapsed: number) {
   if (committed || host.controlled) {
     emitHoldEvent(host, 'war-slider-hold-complete', {
       value: host.getValue(),

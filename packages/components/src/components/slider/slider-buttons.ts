@@ -53,17 +53,27 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
   host.buttonStartExternal = host.getValue();
   host.isButtonChanged = false;
 
+  applyPointerCapture(event);
+
+  if (applyStepByButton(host, dir)) {
+    host.isButtonChanged = true;
+  }
+
+  handleStartButtonRepeat(host, dir);
+}
+
+/** Captures the pointer on the pressed step button. */
+function applyPointerCapture(event: PointerEvent) {
   const btn = event.currentTarget as HTMLElement;
   try {
     btn.setPointerCapture?.(event.pointerId);
   } catch {
     // Ignore capture errors in synthetic test environments.
   }
+}
 
-  if (applyStepByButton(host, dir)) {
-    host.isButtonChanged = true;
-  }
-
+/** Starts the hold-to-repeat timers for a step button. */
+function handleStartButtonRepeat(host: SliderHost, dir: -1 | 1) {
   if (host.repeat) {
     const delay = Math.max(50, Number(host.repeatDelay) || 400);
     const interval = Math.max(16, Number(host.repeatInterval) || 80);
@@ -126,6 +136,11 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
     cause: 'button',
   });
 
+  emitStepButtonCommit(host, moved, prevExternal, prevRaw);
+}
+
+/** Commits a clicked step-button change or rolls it back when the commit is rejected. */
+function emitStepButtonCommit(host: SliderHost, moved: boolean, prevExternal: string | number | Date, prevRaw: number) {
   if (moved) {
     const committed = emitOrScheduleChange(host, {
       value: host.getValue(),

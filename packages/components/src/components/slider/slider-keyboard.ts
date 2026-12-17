@@ -1,4 +1,5 @@
 import { ratioToValue, resolveKeyAction, valueToRatio } from './slider-model.js';
+import type { WarSliderKeyAction } from './slider-model.js';
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { closeTooltip } from './slider-modes.js';
@@ -37,32 +38,60 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     return;
   }
 
+  if (handleEscapeKey(host, event, hasCustomBinding)) return;
+
+  if (handleHoldKeyPress(host, event)) return;
+
+  const action = resolveThumbKeyAction(host, event);
+  if (!action) return;
+
+  if (handleKeymapAction(host, event, action)) return;
+
+  const { useFine, useCoarse, stepSize } = computeKeyStepModifiers(host, action, event);
+
+  const nextRaw = computeKeyboardNextRaw(host, action, useFine, useCoarse, stepSize);
+
+  if (handleKeyRepeatPhase(host, event, nextRaw, useFine, stepSize)) return;
+
+  applyKeyboardStep(host, nextRaw, useFine, stepSize);
+}
+
+/** Cancels a hold or hides the tooltip on Escape; true when handled. */
+function handleEscapeKey(host: SliderHost, event: KeyboardEvent, hasCustomBinding: boolean): boolean {
   if (event.key === 'Escape' && !hasCustomBinding) {
     if (host.isHolding && host.holdSource === 'keyboard') {
       event.preventDefault();
       event.stopPropagation();
       host.isPressed = false;
       handleCancelHold(host, true);
-      return;
+      return true;
     }
     if (host.isTooltipVisible) {
       event.preventDefault();
       event.stopPropagation();
       closeTooltip(host, true);
-      return;
+      return true;
     }
-    return;
+    return true;
   }
+  return false;
+}
 
+/** Starts a keyboard hold for the hold-to-fill keys; true when handled. */
+function handleHoldKeyPress(host: SliderHost, event: KeyboardEvent): boolean {
   if (host.holdToFill && (event.key === ' ' || event.key === 'Enter')) {
     event.preventDefault();
     if (!event.repeat) {
       host.isPressed = true;
       handleStartHold(host, 'keyboard');
     }
-    return;
+    return true;
   }
+  return false;
+}
 
+/** Resolves the keymap action for the pressed key. */
+function resolveThumbKeyAction(host: SliderHost, event: KeyboardEvent) {
   const vertical = host.effectiveOrientation === 'vertical';
   const action = resolveKeyAction(
     event.key,
@@ -70,8 +99,11 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     vertical,
     host.isVisuallyReversed,
   );
-  if (!action) return;
+  return action;
+}
 
+/** Dispatches the keymap event and runs the dismiss, tooltip and reset actions; true when handled. */
+function handleKeymapAction(host: SliderHost, event: KeyboardEvent, action: WarSliderKeyAction): boolean {
   event.preventDefault();
   syncKeyboardStepMode(host, event);
   host.dispatchEvent(
@@ -84,18 +116,21 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
 
   if (action === 'dismiss') {
     closeTooltip(host, true);
-    return;
+    return true;
   }
   if (action === 'tooltip') {
     host.toggleTooltipByKey();
-    return;
+    return true;
   }
   if (action === 'reset') {
     host.reset();
-    return;
+    return true;
   }
+  return false;
+}
 
-  const { min, max } = host.bounds;
+/** Computes the fine, coarse and step-size modifiers for a key press. */
+function computeKeyStepModifiers(host: SliderHost, action: WarSliderKeyAction, event: KeyboardEvent) {
   const isPage = action === 'pageUp' || action === 'pageDown';
   const useFine = !isPage && event.altKey;
   const useCoarse = isPage || event.shiftKey;
@@ -104,8 +139,13 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     : useCoarse
       ? host.effectiveCoarseStep
       : host.effectiveStep;
+  return { useFine, useCoarse, stepSize };
+}
 
-  let nextRaw: number;
+/** Computes the next raw value for a keymap action. */
+function computeKeyboardNextRaw(host: SliderHost, action: WarSliderKeyAction, useFine: boolean, useCoarse: boolean, stepSize: number) {
+  const { min, max } = host.bounds;
+  let nextRaw = host.internalRaw;
   const nonLinear = host.effectiveScale !== 'linear';
   if (action === 'min') {
     nextRaw = min;
@@ -143,7 +183,11 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
         break;
     }
   }
+  return nextRaw;
+}
 
+/** Handles the start gate and the auto-repeat phase of a key press; true when handled. */
+function handleKeyRepeatPhase(host: SliderHost, event: KeyboardEvent, nextRaw: number, useFine: boolean, stepSize: number): boolean {
   if (!event.repeat && !host.isKeyRepeating) {
     const prevExternal = host.getValue();
     const startAllowed = host.emitSliderEvent('war-slider-input-start', {
@@ -154,7 +198,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       source: 'user',
       cause: 'keyboard',
     });
-    if (!startAllowed) return;
+    if (!startAllowed) return true;
 
     host.keyRepeatStartRaw = host.internalRaw;
     host.keyRepeatStartExternal = prevExternal;
@@ -173,9 +217,13 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       feedback: true,
     });
     if (moved) host.isKeyRepeatChanged = true;
-    return;
+    return true;
   }
+  return false;
+}
 
+/** Applies a keyboard step, closes the input interaction and commits the change. */
+function applyKeyboardStep(host: SliderHost, nextRaw: number, useFine: boolean, stepSize: number) {
   const prevRaw = host.internalRaw;
   const prevExternal = host.getValue();
   const moved = host.applyRawChange(nextRaw, {
@@ -197,6 +245,11 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
     cause: 'keyboard',
   });
 
+  emitKeyboardCommit(host, moved, prevRaw, prevExternal);
+}
+
+/** Commits a keyboard change after release rules, or rolls it back when rejected. */
+function emitKeyboardCommit(host: SliderHost, moved: boolean, prevRaw: number, prevExternal: string | number | Date) {
   if (moved) {
     if (host.effectiveCommitOn === 'release') {
       if (!host.isKeyReleasePending) {

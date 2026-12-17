@@ -1,4 +1,5 @@
 import type { SliderHost } from './slider-host.js';
+import type { WarSliderInteractionCause } from './slider-event-types.js';
 import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag, handleClearJumpAnimation } from './slider-pointer.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
@@ -15,19 +16,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
   }
   if (host.isInteractionLocked) return;
 
-  if (host.touchPending && host.touchPending.pointerId === event.pointerId) {
-    const dx = Math.abs(event.clientX - host.touchPending.startX);
-    const dy = Math.abs(event.clientY - host.touchPending.startY);
-    const vertical = host.effectiveOrientation === 'vertical';
-    const primary = vertical ? dy : dx;
-    const cross = vertical ? dx : dy;
-    if (primary > 6 && primary >= cross) {
-      const pending = host.touchPending;
-      host.touchPending = null;
-      handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, pending.track, 0, pending.cause, true);
-    }
-    return;
-  }
+  if (handleTouchPendingMove(host, event)) return;
 
   if (!host.isDragging || host.activePointerId !== event.pointerId) {
     return;
@@ -47,6 +36,31 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
       ? 'coarse'
       : 'normal';
 
+  const { candidate, stepOverride } = computePointerCandidate(host, fineActive, vertical, event, coarseActive);
+
+  applyPointerCandidate(host, candidate, stepOverride);
+}
+
+/** Promotes a pending touch to a drag once it moves far enough. */
+function handleTouchPendingMove(host: SliderHost, event: PointerEvent): boolean {
+  if (host.touchPending && host.touchPending.pointerId === event.pointerId) {
+    const dx = Math.abs(event.clientX - host.touchPending.startX);
+    const dy = Math.abs(event.clientY - host.touchPending.startY);
+    const vertical = host.effectiveOrientation === 'vertical';
+    const primary = vertical ? dy : dx;
+    const cross = vertical ? dx : dy;
+    if (primary > 6 && primary >= cross) {
+      const pending = host.touchPending;
+      host.touchPending = null;
+      handleBeginPointerDrag(host, event.pointerId, event.clientX, event.clientY, pending.track, 0, pending.cause, true);
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Computes the candidate raw value and step override for a drag move. */
+function computePointerCandidate(host: SliderHost, fineActive: boolean, vertical: boolean, event: PointerEvent, coarseActive: boolean) {
   let candidate: number | null = null;
   let stepOverride: number | undefined;
 
@@ -85,7 +99,11 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
       if (coarseActive) stepOverride = host.effectiveCoarseStep;
     }
   }
+  return { candidate, stepOverride };
+}
 
+/** Applies the pointer-derived candidate value to the slider. */
+function applyPointerCandidate(host: SliderHost, candidate: number | null, stepOverride: number | undefined) {
   if (candidate !== null) {
     const moved = host.applyRawChange(candidate, {
       programmatic: false,
@@ -138,15 +156,7 @@ export function handleTrackLostPointerCapture(host: SliderHost, event: PointerEv
 
 /** Executes finishPointerDrag for the slider. */
 export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, pointerId: number): void {
-  try {
-    if (track.hasPointerCapture?.(pointerId)) {
-      track.releasePointerCapture(pointerId);
-    } else {
-      track.releasePointerCapture?.(pointerId);
-    }
-  } catch {
-    // Ignore if capture was not set.
-  }
+  applyTrackCaptureRelease(track, pointerId);
 
   const wasChanged =
     host.isDragChanged || host.internalRaw !== host.dragStartRaw;
@@ -162,6 +172,24 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
   host.precisionAnchorRaw = null;
   host.activeStepMode = 'normal';
 
+  emitDragEnd(host, startExternal, cause, wasChanged, startRaw);
+}
+
+/** Releases the pointer capture held by the track. */
+function applyTrackCaptureRelease(track: HTMLElement, pointerId: number) {
+  try {
+    if (track.hasPointerCapture?.(pointerId)) {
+      track.releasePointerCapture(pointerId);
+    } else {
+      track.releasePointerCapture?.(pointerId);
+    }
+  } catch {
+    // Ignore if capture was not set.
+  }
+}
+
+/** Emits the input-end event and commits or rolls back the drag change. */
+function emitDragEnd(host: SliderHost, startExternal: string | number | Date, cause: WarSliderInteractionCause, wasChanged: boolean, startRaw: number) {
   host.emitSliderEvent('war-slider-input-end', {
     value: host.getValue(),
     rawValue: host.internalRaw,
