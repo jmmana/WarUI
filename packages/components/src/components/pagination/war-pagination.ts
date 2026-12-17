@@ -1,125 +1,33 @@
-import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
-import { readJson, writeStored } from '../../features/shared/persistence.js';
-import { repeat } from 'lit/directives/repeat.js';
+import type { CSSResultGroup, PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { paginationMessages as en } from './pagination-messages.js';
-import { paginationRange, type WarPaginationItem } from './pagination-items.js';
-import {
-  type WarPaginationController,
-  type WarPaginationControllerState,
-} from './pagination-controller.js';
-import {
-  bigPageItems,
-  bigRange,
-  precisionWarning,
-  toBig,
-  type BigNumeric,
-  type BigRange,
-} from './pagination-bigint.js';
+import type { WarPaginationItem } from './pagination-items.js';
+import type { WarPaginationController } from './pagination-controller.js';
+import { precisionWarning, type BigNumeric, type BigRange } from './pagination-bigint.js';
 import { paginationStyles } from './pagination-styles.js';
-import {
-  getPageRange,
-  parseUrlState,
-  serializeUrlState,
-  type WarPaginationDataSource,
-  type WarPaginationResponse,
-} from './pagination-data.js';
+import type { WarPaginationDataSource, WarPaginationResponse } from './pagination-data.js';
 import { en as paginationEnglish } from '@warlockcode/warui-core/i18n/messages/pagination';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import type { WarPaginationClampPolicy, WarPaginationDisabledStrategy, WarPaginationSource, WarPaginationSizeStrategy, WarPaginationState, WarPaginationRangeInfo, WarPaginationBeforeChange, WarPaginationVariant, WarPaginationBreakpoint, WarPaginationMessages, WarPaginationBigNumeric } from './pagination-types.js';
+import { catalogues, loaders, list, onByDefault } from './pagination-constants.js';
+
+import { getPaginationHost } from './pagination-host.js';
+import { getDirection, getMessage, text, loadLocale, number, noun, infoText, announce } from './pagination-locale.js';
+import { onViewport, activeBreakpoint, unknownTotal, rowsPerPage, configWarningList, pageIndex, cursorHistory, getPrecisionWarning, getState, getRangeInfo, canPrevious, canNext, isEmpty, pageCount, items, pendingPage } from './pagination-state.js';
+import { toIndex, fromIndex, goToIndex, resetCursorHistory, trimCursors, getBigRange, getBigPageItems, goToBig } from './pagination-cursors.js';
+import { goTo, setPageSize, requestChange, apply, flush, cancelPending, navigate, focusQuickJumper, first, previous, next, last, clampPage, onKeydown, jump } from './pagination-navigation.js';
+import { refresh, retry, fetchPage, load, readUrl, write, restore, clearPersistedState, bindController, pushController, loadMore, watchSentinel } from './pagination-loading.js';
+import { firstUpdated } from './pagination-lifecycle.js';
+import { name, pageText, isOff, renderEllipsis, slots, slotClass, slotStyle, renderContent, renderItem } from './pagination-render-items.js';
+import { renderMore, renderInfo, renderSize, renderJumper, render } from './pagination-render.js';
+
+export type { WarPaginationClampPolicy, WarPaginationDisabledStrategy, WarPaginationSource, WarPaginationSizeStrategy, WarPaginationState, WarPaginationRangeInfo, WarPaginationBeforeChange, WarPaginationVariant, WarPaginationBreakpoint, WarPaginationMessage, WarPaginationMessages, WarPaginationBigNumeric } from './pagination-types.js';
 
 registerMessages('pagination', 'en', paginationEnglish);
-
-export type WarPaginationClampPolicy = 'clamp' | 'clamp-and-emit';
-export type WarPaginationDisabledStrategy = 'native' | 'aria';
-/** What caused a change. */
-export type WarPaginationSource =
-  | 'click'
-  | 'api'
-  | 'jumper'
-  | 'size-selector'
-  | 'history'
-  | 'reset'
-  | 'controller';
-export type WarPaginationSizeStrategy =
-  'reset' | 'preserve-first' | 'keep-page';
-
-export interface WarPaginationState {
-  page: number;
-  pageSize: number;
-  pageCount: number;
-  totalItems: number | undefined;
-}
-
-export interface WarPaginationRangeInfo extends WarPaginationState {
-  start: number;
-  end: number;
-  isEmpty: boolean;
-}
-
-export interface WarPaginationBeforeChange {
-  page: number;
-  pageSize: number;
-  previous: WarPaginationState;
-  source: WarPaginationSource;
-  /** Delays the change; resolving `false` or rejecting cancels it. */
-  waitUntil(guard: Promise<unknown>): void;
-  /** Sends the change to another page. */
-  redirect(page: number): void;
-}
-
-export type WarPaginationVariant =
-  'numeric' | 'simple' | 'compact' | 'mini' | 'dots' | 'load-more' | 'infinite';
-
-export interface WarPaginationBreakpoint {
-  /** The rule applies up to this width in pixels. */
-  maxWidth: number;
-  variant?: WarPaginationVariant;
-  siblingCount?: number;
-  boundaryCount?: number;
-  /** Parts to show, as in `layout`. */
-  layout?: string;
-}
-
-type ControlType = 'first' | 'previous' | 'next' | 'last';
-
-/** A message: a template, or one template per plural category. */
-export type WarPaginationMessage =
-  string | Partial<Record<Intl.LDMLPluralRule, string>>;
-export type WarPaginationMessages = Record<string, WarPaginationMessage>;
-
-const catalogues = new Map<string, WarPaginationMessages>();
-const loaders = new Map<string, () => Promise<WarPaginationMessages>>();
-
-const list = {
-  fromAttribute: (value: string | null) =>
-    value ? value.split(',').map(Number) : [],
-};
-
-/** Boolean that defaults to true and is turned off with `="false"`. */
-const onByDefault = {
-  fromAttribute: (value: string | null) => value !== 'false',
-};
-
-const GLYPHS = { first: '«', previous: '‹', next: '›', last: '»' } as const;
-const SHORT = {
-  first: 'paginationFirstShort',
-  previous: 'paginationPreviousShort',
-  next: 'paginationNextShort',
-  last: 'paginationLastShort',
-} as const;
-const NAMES = {
-  first: 'paginationFirst',
-  previous: 'paginationPrevious',
-  next: 'paginationNext',
-  last: 'paginationLast',
-} as const;
-
-export type WarPaginationBigNumeric = BigNumeric;
 
 /**
  * Numbered page navigation.
@@ -321,202 +229,330 @@ export class WarPagination extends WarElement {
 
   /** Current page, starting at 1. */
   declare page: number;
+
   declare pageSize: number;
+
   /** Takes precedence over `totalPages`. */
   declare totalItems: number | undefined;
+
   declare totalPages: number | undefined;
+
   declare siblingCount: number;
+
   declare boundaryCount: number;
+
   declare ellipsisMinGap: number;
+
   declare showPrevButton: boolean;
+
   declare showNextButton: boolean;
+
   declare showFirstButton: boolean;
+
   declare showLastButton: boolean;
+
   declare clampPolicy: WarPaginationClampPolicy;
+
   /** Page count reported for an empty dataset: 0 or 1. */
   declare emptyPageCount: number;
+
   declare hideWhenEmpty: boolean;
+
   /** Accessible name of the landmark; localized "Pagination" by default. */
   declare label: string | undefined;
+
   /** Id of an element, in the same tree, whose text names the landmark. */
   declare labelledby: string | undefined;
+
   declare landmark: boolean;
+
   /** Value of `aria-current` on the current page. */
   declare currentValue: string;
+
   declare disabled: boolean;
+
   declare disabledStrategy: WarPaginationDisabledStrategy;
 
   /** Shows the range summary, such as "21–30 of 95". */
   declare showInfo: boolean;
+
   declare infoPreset: 'range' | 'page' | 'total';
+
   /** Tokens: {start} {end} {total} {page} {pageCount} {noun}. */
   declare infoTemplate: string | undefined;
+
   declare infoPlacement: 'start' | 'end' | 'above' | 'below';
+
   declare infoFormatter: ((info: WarPaginationRangeInfo) => string) | undefined;
+
   declare itemLabel: string | undefined;
+
   declare itemLabelPlural: string | undefined;
+
   declare numberFormatOptions: Intl.NumberFormatOptions | undefined;
+
   declare rangeSeparator: string;
+
   declare numberNotation: 'standard' | 'compact';
+
   declare compactThreshold: number;
+
   declare totalMode: 'exact' | 'approximate' | 'lower-bound';
+
   /** With no total, whether another page exists. */
   declare hasMore: boolean | undefined;
+
   declare unfilteredTotalItems: number | undefined;
+
   declare selectedCount: number;
+
   /** Host width in pixels under which the summary is shortened. */
   declare condenseBelow: number;
+
   declare announceRangeChanges: boolean;
+
   declare announcePoliteness: 'polite' | 'assertive';
+
   declare announceDebounce: number;
+
   declare announceFormatter:
     ((info: WarPaginationRangeInfo) => string) | undefined;
+
   declare showPageSizeSelector: boolean;
+
   declare pageSizeOptions: number[];
+
   declare maxPageSize: number | undefined;
+
   declare showAllOption: boolean;
+
   declare allOptionMaxItems: number | undefined;
+
   declare allSelected: boolean;
+
   declare pageSizeLabel: string | undefined;
+
   declare allOptionLabel: string | undefined;
+
   declare formatPageSizeOption: ((size: number) => string) | undefined;
+
   declare pageSizeStrategy: WarPaginationSizeStrategy;
+
   /** Item index (0-based) to keep visible when the page size changes. */
   declare resolveAnchor:
     ((state: WarPaginationState) => number | undefined) | undefined;
+
   declare showQuickJumper: boolean;
+
   declare jumperLabel: string | undefined;
+
   declare jumperSubmitOn: 'enter' | 'blur' | 'both';
+
   declare jumperOutOfRange: 'clamp' | 'reject';
+
   declare jumperInputMode: 'free' | 'numeric';
+
   declare jumperVariant: 'input' | 'stepper';
+
   declare jumperButton: 'always' | 'when-dirty' | 'never';
+
   declare jumperErrorDisplay: 'inline' | 'tooltip' | 'none';
+
   /** Returns an error message to reject a jump. */
   declare validateJump: ((page: number) => string | undefined) | undefined;
+
   declare hideOnSinglePage: boolean;
+
   /** Comma-separated order of `info`, `size`, `pager` and `jumper`. */
   declare layout: string;
+
   declare loading: boolean;
+
   declare guardTimeout: number;
+
   /** Milliseconds that user navigation waits before it is applied. */
   declare debounce: number;
+
   declare onTotalChange: 'clamp' | 'reset';
+
   declare dataSource: WarPaginationDataSource | undefined;
+
   declare errorPolicy: 'stay' | 'revert';
+
   declare cache: boolean;
+
   /** Pages after the current one loaded ahead of time (needs `cache`). */
   declare prefetch: number;
+
   declare urlSync: boolean;
+
   declare pageParam: string;
+
   declare pageSizeParam: string;
+
   declare urlHistory: 'push' | 'replace';
+
   /** `localStorage` key that keeps page and page size between visits. */
   declare persistKey: string | undefined;
+
   declare variant: WarPaginationVariant;
+
   declare size: 'xs' | 'sm' | 'md' | 'lg';
+
   declare shape: 'rounded' | 'pill' | 'square';
+
   declare appearance: 'default' | 'outlined' | 'text' | 'filled';
+
   declare align: 'start' | 'center' | 'end' | 'between';
+
   declare orientation: 'horizontal' | 'vertical';
+
   declare sizeSelectorStyle: 'select' | 'buttons';
+
   declare edgeContent: 'icon' | 'text' | 'both';
+
   /** Where the step controls sit relative to the page numbers. */
   declare controlsPosition: 'split' | 'start' | 'end';
+
   declare hideDisabledEdges: boolean;
+
   declare ellipsisAction: 'none' | 'jump' | 'menu';
+
   /** Pages skipped by a clickable ellipsis; 0 goes to the hidden middle. */
   declare jumpStep: number;
+
   declare formatPage: ((page: number) => string) | undefined;
+
   declare getItemLabel:
     ((page: number, current: boolean) => string) | undefined;
+
   /** Renders page items and step controls as links. */
   declare getPageHref: ((page: number) => string) | undefined;
+
   declare renderItemContent:
     ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
+
   declare breakpoints: WarPaginationBreakpoint[] | undefined;
+
   declare breakpointTarget: 'container' | 'viewport';
+
   declare focusStrategy: 'sequential' | 'roving';
+
   /** Arrows, Home, End, PageUp and PageDown change focus or page. */
   declare keyboardShortcuts: boolean;
+
   /** Per-instance message overrides, keyed like the built-in catalogue. */
   declare messages: WarPaginationMessages | undefined;
+
   /** Unicode numbering system such as `arab`, `deva` or `thai`. */
   declare numberingSystem: string | undefined;
+
   /** Extra classes per slot: `item`, `current`, `ellipsis`, a control type. */
   declare classNames: Record<string, string> | undefined;
+
   /** Inline style per slot, with the same keys as `classNames`. */
   declare partStyles: Record<string, string> | undefined;
+
   declare density: 'compact' | 'comfortable' | 'spacious';
+
   /** Removes the built-in look of the controls. */
   declare unstyled: boolean;
+
   /** Prefix of the `data-testid` set on each control. */
   declare testId: string | undefined;
-  /** Automatic retries of a failed load, doubling `retryDelay` each time. */
+
   /** Whether page values in events and `goToIndex` start at 0 or 1. */
   declare indexBase: 0 | 1;
+
   /** Seeds the page once at mount; later changes are ignored. */
   declare defaultPage: number | undefined;
+
   /** Seeds the page size once at mount; later changes are ignored. */
   declare defaultPageSize: number | undefined;
+
   /** Returns to the first page whenever this value changes. */
   declare resetKey: unknown;
+
   /** Smallest accepted page size; smaller values are raised. */
   declare minPageSize: number;
+
   /** Most cursors kept for backward navigation; older ones are dropped. */
   declare maxCursorHistory: number | undefined;
+
   /** `bigint` keeps totals beyond 2^53 exact through `bigTotal`. */
   declare numericMode: 'number' | 'bigint';
+
   declare bigTotal: WarPaginationBigNumeric | undefined;
+
   declare bigPage: WarPaginationBigNumeric | undefined;
+
   declare bigPageSize: WarPaginationBigNumeric | undefined;
+
   /** A shared state holder that keeps several pagers in sync. */
   declare controller: WarPaginationController | undefined;
+
   declare retries: number;
+
   declare retryDelay: number;
+
   declare protected width: number;
+
   declare protected error: unknown;
+
   declare protected jumpValue: string;
+
   declare protected jumpError: string;
+
   declare protected announcement: string;
+
   declare protected narrow: boolean;
+
   declare protected pending: boolean;
 
   private readonly localize = new LocalizeController(this);
+
   private warned = '';
+
   private rangeKey: string | undefined;
+
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
+
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
   private debounced: { page: number; source: WarPaginationSource } | undefined;
+
   private guard = 0;
+
   private abort: AbortController | undefined;
+
   private requestId = 0;
+
   private loadedPage: number | undefined;
+
   private readonly pages = new Map<string, WarPaginationResponse>();
+
   private readonly cursors = new Map<number, string>();
+
   private unbind: (() => void) | undefined;
+
   private syncing = false;
+
   private configWarnings: string[] = [];
+
   private resize: ResizeObserver | undefined;
+
   private defaults = { page: 1, pageSize: 10 };
+
   private sentinel: IntersectionObserver | undefined;
+
   private watched: Element | undefined;
+
   private refocus: string | undefined;
 
-  private readonly onViewport = (): void => {
-    if (this.breakpointTarget === 'viewport' && this.breakpoints)
-      this.requestUpdate();
-  };
+  private readonly onViewport = (): void => onViewport(getPaginationHost(this));
 
   /** The narrowest breakpoint rule that currently applies. */
-  get activeBreakpoint(): WarPaginationBreakpoint | undefined {
-    const width =
-      this.breakpointTarget === 'viewport' ? window.innerWidth : this.width;
-    if (!(width > 0)) return undefined;
-    return [...(this.breakpoints ?? [])]
-      .sort((a, b) => a.maxWidth - b.maxWidth)
-      .find((rule) => width <= rule.maxWidth);
-  }
+  get activeBreakpoint(): WarPaginationBreakpoint | undefined { return activeBreakpoint(getPaginationHost(this)); }
 
   constructor() {
     super();
@@ -622,59 +658,14 @@ export class WarPagination extends WarElement {
     return Object.keys(en).filter((key) => !(key in messages));
   }
 
-  getDirection(): 'ltr' | 'rtl' {
-    return this.localize.direction;
-  }
+  getDirection(): 'ltr' | 'rtl' { return getDirection(getPaginationHost(this)); }
 
   /** Instance, then full tag, then language, then built-in message. */
-  getMessage(
-    key: string,
-    values: Record<string, string | number> = {},
-  ): string {
-    return this.text(key, values);
-  }
+  getMessage(key: string, values: Record<string, string | number> = {},): string { return getMessage(getPaginationHost(this), key, values); }
 
-  private text(
-    key: string,
-    values: Record<string, string | number> = {},
-  ): string {
-    const tag = (this.lang || this.localize.locale).toLowerCase();
-    const language = tag.split('-')[0]!;
-    const message =
-      this.messages?.[key] ??
-      catalogues.get(tag)?.[key] ??
-      catalogues.get(language)?.[key];
-    if (message === undefined) return this.localize.message(key, values);
-    const template =
-      typeof message === 'string'
-        ? message
-        : (message[
-            new Intl.PluralRules(tag).select(Number(values.count ?? 0))
-          ] ??
-          message.other ??
-          '');
-    return template.replace(/\{(\w+)\}/g, (token, name: string) =>
-      String(values[name] ?? token),
-    );
-  }
+  private text(key: string, values: Record<string, string | number> = {},): string { return text(getPaginationHost(this), key, values); }
 
-  private loadLocale(): void {
-    const tag = (this.lang || this.localize.locale).toLowerCase();
-    const loader = loaders.get(tag);
-    if (!loader) return;
-    loaders.delete(tag);
-    void loader().then(
-      (messages) => {
-        WarPagination.registerLocale(tag, messages);
-        this.requestUpdate();
-        this.emit('locale-load', { locale: tag });
-      },
-      (error: unknown) => {
-        loaders.set(tag, loader);
-        this.emit('locale-error', { locale: tag, error });
-      },
-    );
-  }
+  private loadLocale(): void { loadLocale(getPaginationHost(this)); }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -714,537 +705,109 @@ export class WarPagination extends WarElement {
     this.abort?.abort();
   }
 
-  protected override firstUpdated(): void {
-    this.restore();
-    this.readUrl();
-  }
+  protected override firstUpdated(): void { firstUpdated(getPaginationHost(this)); }
 
   /** Whether no total is known and paging follows `hasMore`. */
-  private get unknownTotal(): boolean {
-    return (
-      this.totalItems === undefined &&
-      this.totalPages === undefined &&
-      (this.hasMore !== undefined || this.dataSource !== undefined)
-    );
-  }
+  private get unknownTotal(): boolean { return unknownTotal(getPaginationHost(this)); }
 
-  private get rowsPerPage(): number {
-    if (this.allSelected && this.totalItems) return this.totalItems;
-    const raw = Math.floor(Number(this.pageSize));
-    const size = Number.isFinite(raw) && raw >= 1 ? raw : 10;
-    const floor = Math.max(1, Math.floor(this.minPageSize) || 1);
-    const ceiling = this.maxPageSize ?? Infinity;
-    return Math.min(ceiling, Math.max(floor, size));
-  }
+  private get rowsPerPage(): number { return rowsPerPage(getPaginationHost(this)); }
 
   /** Warnings raised while normalising `page`, `pageSize` and `totalItems`. */
-  get configWarningList(): readonly string[] {
-    const out: string[] = [];
-    for (const [name, value] of [
-      ['pageSize', this.pageSize],
-      ['totalItems', this.totalItems],
-      ['page', this.page],
-    ] as const) {
-      if (value === undefined) continue;
-      if (typeof value === 'number' && Number.isNaN(value))
-        out.push(`${name} is not a number; the default is used.`);
-    }
-    if (this.pageSize < this.minPageSize)
-      out.push(
-        `pageSize is below minPageSize; it is raised to ${this.rowsPerPage}.`,
-      );
-    if (this.maxPageSize !== undefined && this.pageSize > this.maxPageSize)
-      out.push(
-        `pageSize is above maxPageSize; it is capped at ${this.rowsPerPage}.`,
-      );
-    return out;
-  }
+  get configWarningList(): readonly string[] { return configWarningList(getPaginationHost(this)); }
 
   /** Converts a page (1-based) to the configured `indexBase`. */
-  toIndex(page: number): number {
-    return page - 1 + this.indexBase;
-  }
+  toIndex(page: number): number { return toIndex(getPaginationHost(this), page); }
 
   /** Converts a value in `indexBase` to a page (1-based). */
-  fromIndex(index: number): number {
-    return index - this.indexBase + 1;
-  }
+  fromIndex(index: number): number { return fromIndex(getPaginationHost(this), index); }
 
   /** The current page in `indexBase`. */
-  get pageIndex(): number {
-    return this.toIndex(this.clampPage(this.page));
-  }
+  get pageIndex(): number { return pageIndex(getPaginationHost(this)); }
 
   /** Moves to a page given in `indexBase`. */
-  goToIndex(index: number, source: WarPaginationSource = 'api'): boolean {
-    return this.goTo(this.fromIndex(index), source);
-  }
+  goToIndex(index: number, source: WarPaginationSource = 'api'): boolean { return goToIndex(getPaginationHost(this), index, source); }
 
   /** Cursors kept for pages after the first, oldest first. */
-  get cursorHistory(): readonly string[] {
-    return [...this.cursors.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([, cursor]) => cursor);
-  }
+  get cursorHistory(): readonly string[] { return cursorHistory(getPaginationHost(this)); }
 
   /** Drops every kept cursor; the next load starts from the beginning. */
-  resetCursorHistory(): void {
-    this.cursors.clear();
-    this.emit('cursor-change', { history: [], reason: 'reset' });
-  }
+  resetCursorHistory(): void { resetCursorHistory(getPaginationHost(this)); }
 
-  private trimCursors(): void {
-    const max = this.maxCursorHistory;
-    if (max === undefined || max < 0) return;
-    const pages = [...this.cursors.keys()].sort((a, b) => a - b);
-    for (const page of pages.slice(0, Math.max(0, pages.length - max)))
-      this.cursors.delete(page);
-  }
+  private trimCursors(): void { trimCursors(getPaginationHost(this)); }
 
   /** The exact range in bigint mode, from `bigTotal`, `bigPage` and `bigPageSize`. */
-  getBigRange(): BigRange {
-    return bigRange(
-      this.bigPage ?? 1n,
-      this.bigPageSize ?? this.rowsPerPage,
-      this.bigTotal ?? 0n,
-    );
-  }
+  getBigRange(): BigRange { return getBigRange(getPaginationHost(this)); }
 
   /** Page numbers around the current bigint page; `null` is an ellipsis. */
-  getBigPageItems(): (bigint | null)[] {
-    const { page, pageCount } = this.getBigRange();
-    return bigPageItems(page, pageCount, BigInt(this.siblingCount));
-  }
+  getBigPageItems(): (bigint | null)[] { return getBigPageItems(getPaginationHost(this)); }
 
   /** Moves to a bigint page, exact at any size. Returns whether it moved. */
-  goToBig(page: BigNumeric): boolean {
-    const before = this.getBigRange();
-    const after = bigRange(page, before.pageSize, before.totalItems);
-    if (after.page === before.page) return false;
-    this.bigPage = after.page;
-    this.emit('big-page-change', {
-      page: after.page,
-      previousPage: before.page,
-      pageCount: after.pageCount,
-    });
-    return true;
-  }
+  goToBig(page: BigNumeric): boolean { return goToBig(getPaginationHost(this), page); }
 
   /** Explains what number mode would lose for the current `bigTotal`. */
-  get precisionWarning(): string | undefined {
-    return this.bigTotal === undefined
-      ? undefined
-      : precisionWarning(toBig(this.bigTotal));
-  }
+  get precisionWarning(): string | undefined { return getPrecisionWarning(getPaginationHost(this)); }
 
-  getState(): WarPaginationState {
-    return {
-      page: this.clampPage(this.page),
-      pageSize: this.rowsPerPage,
-      pageCount: this.pageCount,
-      totalItems: this.totalItems,
-    };
-  }
+  getState(): WarPaginationState { return getState(getPaginationHost(this)); }
 
-  getRangeInfo(): WarPaginationRangeInfo {
-    const state = this.getState();
-    const total =
-      this.totalItems ??
-      (this.totalPages === undefined && !this.unknownTotal ? 0 : undefined);
-    const range = getPageRange(state.page, state.pageSize, total);
-    return { ...state, ...range, isEmpty: this.isEmpty };
-  }
+  getRangeInfo(): WarPaginationRangeInfo { return getRangeInfo(getPaginationHost(this)); }
 
-  get canPrevious(): boolean {
-    return !this.disabled && this.clampPage(this.page) > 1;
-  }
+  get canPrevious(): boolean { return canPrevious(getPaginationHost(this)); }
 
-  get canNext(): boolean {
-    return !this.disabled && this.clampPage(this.page) < this.pageCount;
-  }
+  get canNext(): boolean { return canNext(getPaginationHost(this)); }
 
-  get isEmpty(): boolean {
-    return this.totalItems !== undefined && !(this.totalItems > 0);
-  }
+  get isEmpty(): boolean { return isEmpty(getPaginationHost(this)); }
 
-  get pageCount(): number {
-    if (this.isEmpty) return this.emptyPageCount === 1 ? 1 : 0;
-    if (this.unknownTotal) {
-      const page = Math.max(1, Math.floor(this.page) || 1);
-      return this.hasMore ? page + 1 : page;
-    }
-    const count =
-      this.totalItems !== undefined
-        ? Math.ceil(this.totalItems / this.rowsPerPage)
-        : Math.floor(this.totalPages ?? 0);
-    return count > 0 ? count : 0;
-  }
+  get pageCount(): number { return pageCount(getPaginationHost(this)); }
 
   /** The page controls and page numbers, in display order. */
-  get items(): WarPaginationItem[] {
-    const count = this.pageCount;
-    const page = this.clampPage(this.page);
-    const items: WarPaginationItem[] = [];
-    const rule = this.activeBreakpoint;
-    const variant = rule?.variant ?? this.variant;
-    const before: WarPaginationItem[] = [];
-    const after: WarPaginationItem[] = [];
-    const edges = this.hideDisabledEdges;
-    if (this.showFirstButton && !(edges && page <= 1))
-      before.push({ type: 'first', page: 1 });
-    if (this.showPrevButton && !(edges && page <= 1))
-      before.push({ type: 'previous', page: Math.max(1, page - 1) });
-    if (variant === 'numeric')
-      items.push(
-        ...paginationRange(
-          page,
-          count,
-          rule?.siblingCount ?? this.siblingCount,
-          rule?.boundaryCount ?? this.boundaryCount,
-          this.ellipsisMinGap,
-        ),
-      );
-    else if (variant === 'dots')
-      for (let n = 1; n <= Math.min(count, 50); n++)
-        items.push({ type: 'page', page: n });
-    if (this.showNextButton && !(edges && page >= count))
-      after.push({ type: 'next', page: Math.min(count, page + 1) });
-    if (this.showLastButton && !this.unknownTotal && !(edges && page >= count))
-      after.push({ type: 'last', page: count });
-    if (this.controlsPosition === 'start')
-      return [...before, ...after, ...items];
-    if (this.controlsPosition === 'end') return [...items, ...before, ...after];
-    return [...before, ...items, ...after];
-  }
+  get items(): WarPaginationItem[] { return items(getPaginationHost(this)); }
 
   /** Moves to a page, clamped to the valid range. Returns whether it moved. */
-  goTo(page: number, source: WarPaginationSource = 'api'): boolean {
-    if (this.disabled || this.isEmpty || this.pageCount === 0) return false;
-    const next = this.clampPage(page);
-    if (next === this.clampPage(this.page)) return false;
-    if (
-      this.dataSource &&
-      this.maxCursorHistory !== undefined &&
-      next > 1 &&
-      next !== this.page + 1 &&
-      this.cursors.size > 0 &&
-      !this.cursors.has(next)
-    )
-      return false;
-    return this.requestChange(next, this.rowsPerPage, source);
-  }
+  goTo(page: number, source: WarPaginationSource = 'api'): boolean { return goTo(getPaginationHost(this), page, source); }
 
   /** Changes the page size; `'all'` shows every item. */
-  setPageSize(
-    size: number | 'all',
-    strategy: WarPaginationSizeStrategy = this.pageSizeStrategy,
-    source: WarPaginationSource = 'api',
-  ): boolean {
-    const all = size === 'all';
-    const next = all ? this.totalItems : Math.floor(size);
-    if (this.disabled || !next || next < 1) return false;
-    if (next === this.rowsPerPage && all === this.allSelected) return false;
-    const state = this.getState();
-    const anchor =
-      this.resolveAnchor?.(state) ?? (state.page - 1) * state.pageSize;
-    const page =
-      all || strategy === 'reset'
-        ? 1
-        : strategy === 'keep-page'
-          ? state.page
-          : Math.floor(anchor / next) + 1;
-    return this.requestChange(page, next, source, all);
-  }
+  setPageSize(size: number | 'all', strategy: WarPaginationSizeStrategy = this.pageSizeStrategy, source: WarPaginationSource = 'api',): boolean { return setPageSize(getPaginationHost(this), size, strategy, source); }
 
-  private requestChange(
-    page: number,
-    pageSize: number,
-    source: WarPaginationSource,
-    all = this.allSelected && pageSize === this.rowsPerPage,
-  ): boolean {
-    const previous = this.getState();
-    const guards: Promise<unknown>[] = [];
-    let target = page;
-    const detail: WarPaginationBeforeChange = {
-      page,
-      pageSize,
-      previous,
-      source,
-      waitUntil: (guard) => void guards.push(guard),
-      redirect: (to) => {
-        target = to;
-      },
-    };
-    const ticket = ++this.guard;
-    const cancelled = () => {
-      this.emit('change-cancelled', { page: target, pageSize, source });
-    };
-    if (!this.emit('before-change', detail, { cancelable: true })) {
-      cancelled();
-      return false;
-    }
-    const apply = () => this.apply(target, pageSize, all, previous, source);
-    if (!guards.length) {
-      apply();
-      return true;
-    }
-    this.pending = true;
-    this.emit('guard-start', { page: target });
-    const settled = Promise.all(guards);
-    const timeout = new Promise<never>((_, reject) => {
-      if (this.guardTimeout > 0)
-        setTimeout(() => reject(new Error('timeout')), this.guardTimeout);
-    });
-    void Promise.race([settled, timeout])
-      .then((results) => !results.includes(false))
-      .catch(() => false)
-      .then((allowed) => {
-        if (ticket !== this.guard) return;
-        this.pending = false;
-        this.emit('guard-end', { page: target, allowed });
-        if (allowed) apply();
-        else cancelled();
-      });
-    return true;
-  }
+  private requestChange(page: number, pageSize: number, source: WarPaginationSource, all = this.allSelected && pageSize === this.rowsPerPage,): boolean { return requestChange(getPaginationHost(this), page, pageSize, source, all); }
 
-  private apply(
-    page: number,
-    pageSize: number,
-    all: boolean,
-    previous: WarPaginationState,
-    source: WarPaginationSource,
-  ): void {
-    const sizeChanged =
-      pageSize !== previous.pageSize || all !== this.allSelected;
-    this.allSelected = all;
-    if (!all) this.pageSize = pageSize;
-    if (sizeChanged) {
-      this.cursors.clear();
-      this.emit('cursor-change', { history: [], reason: 'page-size' });
-    }
-    this.page = this.unknownTotal ? Math.max(1, page) : this.clampPage(page);
-    const state = this.getState();
-    const reasons: ('page' | 'page-size')[] = [];
-    if (state.page !== previous.page) {
-      reasons.push('page');
-      this.emit('page-change', {
-        index: this.toIndex(state.page),
-        reason: source === 'reset' ? 'reset' : undefined,
-        page: state.page,
-        previousPage: previous.page,
-        source,
-      });
-    }
-    if (sizeChanged) {
-      reasons.push('page-size');
-      this.emit('page-size-change', {
-        pageSize: state.pageSize,
-        previousPageSize: previous.pageSize,
-        page: state.page,
-        all,
-        source,
-      });
-    }
-    this.emit('change', { ...state, previous, reasons, source });
-    this.write();
-    this.pushController(state);
-    void this.load(previous.page);
-  }
+  private apply(page: number, pageSize: number, all: boolean, previous: WarPaginationState, source: WarPaginationSource,): void { apply(getPaginationHost(this), page, pageSize, all, previous, source); }
 
   /** Applies a debounced navigation now. */
-  flush(): boolean {
-    const waiting = this.debounced;
-    this.cancelPending();
-    return waiting ? this.goTo(waiting.page, waiting.source) : false;
-  }
+  flush(): boolean { return flush(getPaginationHost(this)); }
 
-  cancelPending(): void {
-    clearTimeout(this.debounceTimer);
-    this.debounced = undefined;
-  }
+  cancelPending(): void { cancelPending(getPaginationHost(this)); }
 
   /** The page waiting for the debounce delay, if any. */
-  get pendingPage(): number | undefined {
-    return this.debounced?.page;
-  }
+  get pendingPage(): number | undefined { return pendingPage(getPaginationHost(this)); }
 
-  private navigate(page: number, source: WarPaginationSource): void {
-    if (!(this.debounce > 0)) {
-      this.goTo(page, source);
-      return;
-    }
-    clearTimeout(this.debounceTimer);
-    this.debounced = { page, source };
-    this.debounceTimer = setTimeout(() => this.flush(), this.debounce);
-  }
+  private navigate(page: number, source: WarPaginationSource): void { navigate(getPaginationHost(this), page, source); }
 
   /** Drops cached pages and loads the current one again. */
-  refresh(): Promise<void> {
-    this.pages.clear();
-    this.emit('refresh', this.getState());
-    return this.load(this.loadedPage);
-  }
+  refresh(): Promise<void> { return refresh(getPaginationHost(this)); }
 
-  retry(): Promise<void> {
-    return this.load(this.loadedPage);
-  }
+  retry(): Promise<void> { return retry(getPaginationHost(this)); }
 
-  private async fetchPage(
-    page: number,
-    signal: AbortSignal,
-  ): Promise<WarPaginationResponse> {
-    const key = `${page}/${this.rowsPerPage}`;
-    const hit = this.cache ? this.pages.get(key) : undefined;
-    if (hit) {
-      this.emit('cache-hit', { page });
-      return hit;
-    }
-    const response = await this.dataSource!({
-      page,
-      pageSize: this.rowsPerPage,
-      cursor: this.cursors.get(page),
-      signal,
-    });
-    if (this.cache) this.pages.set(key, response);
-    if (response.nextCursor !== undefined) {
-      this.cursors.set(page + 1, response.nextCursor);
-      this.trimCursors();
-      this.emit('cursor-change', {
-        history: this.cursorHistory,
-        reason: 'forward',
-      });
-    }
-    return response;
-  }
+  private async fetchPage(page: number, signal: AbortSignal,): Promise<WarPaginationResponse> { return fetchPage(getPaginationHost(this), page, signal); }
 
-  private async load(from: number | undefined): Promise<void> {
-    if (!this.dataSource) return;
-    this.abort?.abort();
-    const abort = (this.abort = new AbortController());
-    const id = ++this.requestId;
-    const page = Math.max(1, this.page);
-    this.error = undefined;
-    this.loading = true;
-    this.emit('load', { page, pageSize: this.rowsPerPage });
-    try {
-      let response: WarPaginationResponse;
-      for (let attempt = 0; ; attempt++) {
-        try {
-          response = await this.fetchPage(page, abort.signal);
-          break;
-        } catch (error) {
-          if (attempt >= this.retries || id !== this.requestId) throw error;
-          const delay = this.retryDelay * 2 ** attempt;
-          this.emit('retry', { page, attempt: attempt + 1, delay });
-          await new Promise((done) => setTimeout(done, delay));
-          if (id !== this.requestId) return;
-        }
-      }
-      if (id !== this.requestId) {
-        this.emit('stale-response', { page });
-        return;
-      }
-      this.loading = false;
-      this.loadedPage = page;
-      if (response.total !== undefined) this.totalItems = response.total;
-      if (response.hasMore !== undefined) this.hasMore = response.hasMore;
-      this.emit('loaded', { page, ...response });
-      for (let n = page + 1; this.cache && n <= page + this.prefetch; n++) {
-        if (this.pageCount < n || this.pages.has(`${n}/${this.rowsPerPage}`))
-          break;
-        this.emit('prefetch', { page: n });
-        await this.fetchPage(n, abort.signal);
-      }
-    } catch (error) {
-      if (id !== this.requestId) return;
-      this.loading = false;
-      this.error = error;
-      this.emit('load-error', { page, error });
-      if (this.errorPolicy === 'revert' && from !== undefined) this.page = from;
-    }
-  }
+  private async load(from: number | undefined): Promise<void> { return load(getPaginationHost(this), from); }
 
-  private readonly readUrl = (): void => {
-    if (!this.urlSync) return;
-    const { page, pageSize } = parseUrlState(
-      location.search,
-      this.pageParam,
-      this.pageSizeParam,
-    );
-    const previous = this.getState();
-    const next = page ?? this.defaults.page;
-    const size = pageSize ?? this.defaults.pageSize;
-    if (next === previous.page && size === previous.pageSize) return;
-    this.page = next;
-    this.pageSize = size;
-    this.emit('change', {
-      ...this.getState(),
-      previous,
-      reasons: ['page'],
-      source: 'history',
-    });
-  };
+  private readonly readUrl = (): void => readUrl(getPaginationHost(this));
 
-  private write(): void {
-    const { page, pageSize } = this.getState();
-    if (this.urlSync) {
-      const search = serializeUrlState(
-        location.search,
-        { page, pageSize },
-        this.defaults,
-        this.pageParam,
-        this.pageSizeParam,
-      );
-      const url = `${location.pathname}${search}${location.hash}`;
-      if (this.urlHistory === 'push') history.pushState(history.state, '', url);
-      else history.replaceState(history.state, '', url);
-    }
-    // Storage can be blocked or full; paging still works.
-    if (this.persistKey)
-      writeStored(
-        localStorage,
-        this.persistKey,
-        JSON.stringify({ page, pageSize }),
-      );
-  }
+  private write(): void { write(getPaginationHost(this)); }
 
-  private restore(): void {
-    if (!this.persistKey) return;
-    // Unreadable state is ignored.
-    const saved = readJson<{ page?: unknown; pageSize?: unknown }>(
-      localStorage,
-      this.persistKey,
-    );
-    if (!saved) return;
-    if (typeof saved.pageSize === 'number') this.pageSize = saved.pageSize;
-    if (typeof saved.page === 'number') this.page = saved.page;
-    this.emit('restored', { page: this.page, pageSize: this.pageSize });
-  }
+  private restore(): void { restore(getPaginationHost(this)); }
 
-  clearPersistedState(): void {
-    if (this.persistKey) localStorage.removeItem(this.persistKey);
-  }
+  clearPersistedState(): void { clearPersistedState(getPaginationHost(this)); }
 
-  focusQuickJumper(): void {
-    this.shadowRoot?.querySelector<HTMLInputElement>('input')?.focus();
-  }
+  focusQuickJumper(): void { focusQuickJumper(getPaginationHost(this)); }
 
-  first(): boolean {
-    return this.goTo(1);
-  }
+  first(): boolean { return first(getPaginationHost(this)); }
 
-  previous(): boolean {
-    return this.goTo(this.page - 1);
-  }
+  previous(): boolean { return previous(getPaginationHost(this)); }
 
-  next(): boolean {
-    return this.goTo(this.page + 1);
-  }
+  next(): boolean { return next(getPaginationHost(this)); }
 
-  last(): boolean {
-    return this.goTo(this.pageCount);
-  }
+  last(): boolean { return last(getPaginationHost(this)); }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
@@ -1284,48 +847,11 @@ export class WarPagination extends WarElement {
       this.page = 1;
   }
 
-  private bindController(): void {
-    this.unbind?.();
-    this.unbind = undefined;
-    const controller = this.controller;
-    if (!controller) return;
-    const pull = (state: WarPaginationControllerState) => {
-      if (this.syncing) return;
-      this.syncing = true;
-      this.pageSize = state.pageSize;
-      this.totalItems = state.totalItems;
-      if (state.page !== this.page) {
-        const previous = this.getState();
-        this.page = state.page;
-        this.emit('page-change', {
-          index: this.toIndex(state.page),
-          page: state.page,
-          previousPage: previous.page,
-          source: 'controller',
-        });
-      }
-      this.syncing = false;
-    };
-    pull(controller.getState());
-    this.unbind = controller.subscribe(pull);
-  }
+  private bindController(): void { bindController(getPaginationHost(this)); }
 
-  private pushController(state: WarPaginationState): void {
-    if (!this.controller || this.syncing) return;
-    this.syncing = true;
-    this.controller.setPageSize(state.pageSize);
-    this.controller.setPage(state.page);
-    this.syncing = false;
-  }
+  private pushController(state: WarPaginationState): void { pushController(getPaginationHost(this), state); }
 
-  private clampPage(page: number): number {
-    if (Number.isNaN(page)) return 1;
-    const count = this.unknownTotal
-      ? Infinity
-      : this.pageCount || (this.isEmpty ? 1 : Infinity);
-    const applied = Math.max(1, Math.min(count, Math.floor(page)));
-    return Number.isFinite(applied) ? applied : 1;
-  }
+  private clampPage(page: number): number { return clampPage(getPaginationHost(this), page); }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
@@ -1371,491 +897,52 @@ export class WarPagination extends WarElement {
       this.emit('page-corrected', { requested, applied });
   }
 
-  private name(): string {
-    if (this.labelledby) {
-      const root = this.getRootNode() as Document | ShadowRoot;
-      const text = root.getElementById?.(this.labelledby)?.textContent?.trim();
-      if (text) return text;
-      devWarn('war-pagination', `No element with id "${this.labelledby}".`);
-    }
-    return this.label || this.text('paginationLabel');
-  }
+  private name(): string { return name(getPaginationHost(this)); }
 
-  private pageText(page: number): string {
-    if (this.formatPage) return this.formatPage(page);
-    if (!this.numberingSystem) return String(page);
-    return new Intl.NumberFormat(this.localize.locale, {
-      numberingSystem: this.numberingSystem,
-      useGrouping: false,
-    }).format(page);
-  }
+  private pageText(page: number): string { return pageText(getPaginationHost(this), page); }
 
-  private isOff(item: WarPaginationItem): boolean {
-    if (this.disabled || this.loading) return true;
-    if (item.type === 'page') return false;
-    const page = this.clampPage(this.page);
-    const count = this.pageCount;
-    const back = item.type === 'first' || item.type === 'previous';
-    return count < 2 || (back ? page <= 1 : page >= count);
-  }
+  private isOff(item: WarPaginationItem): boolean { return isOff(getPaginationHost(this), item); }
 
-  private renderEllipsis(item: WarPaginationItem) {
-    const from = item.fromPage ?? 1;
-    const to = item.toPage ?? from;
-    const label = this.text('paginationOmitted', { from, to });
-    const mark = html`<slot name=${item.type}>…</slot>`;
-    if (this.ellipsisAction === 'menu') {
-      const pages = Array.from(
-        { length: Math.min(to - from + 1, 200) },
-        (_, index) => from + index,
-      );
-      return html`<li>
-        <span part="ellipsis"
-          ><select
-            aria-label=${label}
-            ?disabled=${this.disabled || this.loading}
-            @change=${(event: Event) => {
-              const select = event.target as HTMLSelectElement;
-              this.navigate(Number(select.value), 'click');
-              select.value = '';
-            }}
-          >
-            <option value="" selected>…</option>
-            ${pages.map(
-              (page) =>
-                html`<option value=${page}>${this.pageText(page)}</option>`,
-            )}
-          </select></span
-        >
-      </li>`;
-    }
-    if (this.ellipsisAction === 'jump') {
-      const page = this.clampPage(this.page);
-      const target = this.jumpStep
-        ? page + (to < page ? -this.jumpStep : this.jumpStep)
-        : Math.floor((from + to) / 2);
-      return html`<li>
-        <button
-          type="button"
-          part="ellipsis"
-          data-type=${item.type}
-          aria-label=${label}
-          title=${label}
-          ?disabled=${this.disabled || this.loading}
-          @click=${() => this.navigate(target, 'click')}
-        >
-          <span aria-hidden="true">${mark}</span>
-        </button>
-      </li>`;
-    }
-    return html`<li>
-      <span part="ellipsis" aria-hidden="true">${mark}</span
-      ><span class="sr">${label}</span>
-    </li>`;
-  }
+  private renderEllipsis(item: WarPaginationItem) { return renderEllipsis(getPaginationHost(this), item); }
 
-  private slots(item: WarPaginationItem, current: boolean): string[] {
-    return ['item', item.type, ...(current ? ['current'] : [])];
-  }
+  private slots(item: WarPaginationItem, current: boolean): string[] { return slots(getPaginationHost(this), item, current); }
 
-  private slotClass(item: WarPaginationItem, current: boolean) {
-    const names = this.slots(item, current)
-      .map((slot) => this.classNames?.[slot])
-      .filter(Boolean)
-      .join(' ');
-    return names || nothing;
-  }
+  private slotClass(item: WarPaginationItem, current: boolean) { return slotClass(getPaginationHost(this), item, current); }
 
-  private slotStyle(item: WarPaginationItem, current: boolean) {
-    const style = this.slots(item, current)
-      .map((slot) => this.partStyles?.[slot])
-      .filter(Boolean)
-      .join(';');
-    return style || nothing;
-  }
+  private slotStyle(item: WarPaginationItem, current: boolean) { return slotStyle(getPaginationHost(this), item, current); }
 
-  private renderContent(item: WarPaginationItem, current: boolean) {
-    if (this.renderItemContent) return this.renderItemContent(item, current);
-    if (item.type === 'page')
-      return this.variant === 'dots'
-        ? html`<span class="dot" aria-hidden="true"></span>`
-        : this.pageText(item.page ?? 1);
-    const type = item.type as ControlType;
-    const icon = html`<span class="glyph" aria-hidden="true"
-      ><slot name="${type}-icon">${GLYPHS[type]}</slot></span
-    >`;
-    const text = this.text(SHORT[type]);
-    if (this.edgeContent === 'text') return text;
-    if (this.edgeContent === 'both')
-      return type === 'next' || type === 'last'
-        ? html`${text} ${icon}`
-        : html`${icon} ${text}`;
-    return icon;
-  }
+  private renderContent(item: WarPaginationItem, current: boolean) { return renderContent(getPaginationHost(this), item, current); }
 
-  private renderItem(item: WarPaginationItem) {
-    if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
-      return this.renderEllipsis(item);
-    const target = item.page ?? 1;
-    const page = this.clampPage(this.page);
-    const count = this.pageCount;
-    const current = item.type === 'page' && target === page;
-    const off = this.isOff(item);
-    const aria = this.disabledStrategy === 'aria';
-    const label =
-      item.type === 'page'
-        ? (this.getItemLabel?.(target, current) ??
-          this.text(
-            this.variant === 'dots'
-              ? 'paginationDot'
-              : target === count && !this.unknownTotal
-                ? 'paginationLastPage'
-                : 'paginationPage',
-            { page: target, count },
-          ))
-        : this.text(NAMES[item.type as ControlType]);
-    const roving = this.focusStrategy === 'roving';
-    const tab = roving ? (current ? '0' : '-1') : nothing;
-    const name = item.type === 'page' ? `page-${target}` : item.type;
-    const content = this.renderContent(item, current);
-    if (this.getPageHref)
-      return html`<li>
-        <a
-          part="item"
-          data-part=${`item-${item.type}`}
-          data-testid=${this.testId ? `${this.testId}-${name}` : nothing}
-          data-type=${item.type}
-          data-key=${name}
-          class=${this.slotClass(item, current)}
-          style=${this.slotStyle(item, current)}
-          href=${off ? nothing : this.getPageHref(target)}
-          role=${off ? 'link' : nothing}
-          aria-disabled=${off ? 'true' : nothing}
-          aria-label=${label}
-          aria-current=${current ? this.currentValue : nothing}
-          tabindex=${tab}
-          @click=${(event: MouseEvent) => {
-            // Modified clicks keep their browser meaning (new tab).
-            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-            event.preventDefault();
-            if (!off) this.navigate(target, 'click');
-          }}
-          >${content}</a
-        >
-      </li>`;
-    return html`<li>
-      <button
-        type="button"
-        part="item"
-        data-part=${`item-${item.type}`}
-        data-testid=${this.testId ? `${this.testId}-${name}` : nothing}
-        data-type=${item.type}
-        data-key=${name}
-        class=${this.slotClass(item, current)}
-        style=${this.slotStyle(item, current)}
-        aria-label=${label}
-        aria-current=${current ? this.currentValue : nothing}
-        tabindex=${tab}
-        ?disabled=${off && !aria}
-        aria-disabled=${off && aria ? 'true' : nothing}
-        @click=${() => {
-          if (!off) this.navigate(target, 'click');
-        }}
-      >
-        ${content}
-      </button>
-    </li>`;
-  }
+  private renderItem(item: WarPaginationItem) { return renderItem(getPaginationHost(this), item); }
 
-  private onKeydown(event: KeyboardEvent): void {
-    const roving = this.focusStrategy === 'roving';
-    if (!roving && !this.keyboardShortcuts) return;
-    const controls = [
-      ...this.shadowRoot!.querySelectorAll<HTMLElement>('[data-type]'),
-    ].filter((element) => !element.hasAttribute('disabled'));
-    const index = controls.indexOf(
-      this.shadowRoot!.activeElement as HTMLElement,
-    );
-    if (index < 0) return;
-    const rtl = this.localize.direction === 'rtl';
-    const vertical = this.orientation === 'vertical';
-    const forward = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
-    const back = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
-    if (event.key === forward || event.key === back) {
-      const step = event.key === forward ? 1 : -1;
-      const next =
-        controls[(index + step + controls.length) % controls.length]!;
-      if (roving)
-        for (const control of controls)
-          control.tabIndex = control === next ? 0 : -1;
-      next.focus();
-    } else if (this.keyboardShortcuts && event.key === 'Home') this.first();
-    else if (this.keyboardShortcuts && event.key === 'End') this.last();
-    else if (this.keyboardShortcuts && event.key === 'PageUp') this.previous();
-    else if (this.keyboardShortcuts && event.key === 'PageDown') this.next();
-    else return;
-    event.preventDefault();
-  }
+  private onKeydown(event: KeyboardEvent): void { onKeydown(getPaginationHost(this), event); }
 
   /** Loads the next page and keeps the ones already shown. */
-  loadMore(): boolean {
-    return this.loading ? false : this.goTo(this.page + 1, 'click');
-  }
+  loadMore(): boolean { return loadMore(getPaginationHost(this)); }
 
-  private watchSentinel(): void {
-    const target = this.shadowRoot?.querySelector('.sentinel') ?? undefined;
-    if (target === this.watched) return;
-    this.sentinel?.disconnect();
-    this.watched = target;
-    if (!target || typeof IntersectionObserver === 'undefined') return;
-    this.sentinel = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) this.loadMore();
-    });
-    this.sentinel.observe(target);
-  }
+  private watchSentinel(): void { watchSentinel(getPaginationHost(this)); }
 
-  private renderMore(variant: WarPaginationVariant) {
-    const done = this.clampPage(this.page) >= this.pageCount;
-    return html`${
-        variant === 'infinite' && !done && !this.loading && !this.error
-          ? html`<span class="sentinel">&nbsp;</span>`
-          : nothing
-      }<button
-        type="button"
-        part="more"
-        ?disabled=${done || this.disabled || this.loading}
-        @click=${() => this.loadMore()}
-      >
-        ${this.text(this.loading ? 'paginationLoading' : 'paginationLoadMore')}
-      </button>`;
-  }
+  private renderMore(variant: WarPaginationVariant) { return renderMore(getPaginationHost(this), variant); }
 
-  private number(value: number): string {
-    const compact =
-      this.numberNotation === 'compact' &&
-      Math.abs(value) >= this.compactThreshold;
-    return new Intl.NumberFormat(this.localize.locale, {
-      numberingSystem: this.numberingSystem,
-      ...this.numberFormatOptions,
-      ...(compact ? { notation: 'compact' } : {}),
-    }).format(value);
-  }
+  private number(value: number): string { return number(getPaginationHost(this), value); }
 
-  private noun(count: number | undefined): string {
-    const one =
-      new Intl.PluralRules(this.localize.locale).select(count ?? 2) === 'one';
-    return one
-      ? (this.itemLabel ?? this.text('paginationItem'))
-      : (this.itemLabelPlural ??
-          (this.itemLabel
-            ? `${this.itemLabel}s`
-            : this.text('paginationItems')));
-  }
+  private noun(count: number | undefined): string { return noun(getPaginationHost(this), count); }
 
   /** The summary text for the current state. */
-  get infoText(): string {
-    const info = this.getRangeInfo();
-    const message = (key: string, values?: Record<string, string | number>) =>
-      this.text(key, values);
-    if (this.loading) return message('paginationLoading');
-    if (this.infoFormatter) return this.infoFormatter(info);
-    const total = info.totalItems;
-    const noun = this.noun(total);
-    // Isolates keep the numbers in order inside right-to-left text.
-    const isolate = (text: string) => `\u2068${text}\u2069`;
-    const values: Record<string, string> = {
-      start: this.number(info.start),
-      end: this.number(info.end),
-      total: total === undefined ? '' : this.number(total),
-      page: this.number(info.page),
-      pageCount: this.number(info.pageCount),
-      noun,
-    };
-    if (this.infoTemplate)
-      return this.infoTemplate.replace(
-        /\{(\w+)\}/g,
-        (token, key: string) => values[key] ?? token,
-      );
-    if (info.isEmpty) return message('paginationRangeEmpty', { noun });
-    const range = isolate(
-      info.start === info.end
-        ? values.start!
-        : `${values.start}${this.rangeSeparator}${values.end}`,
-    );
-    const pageOf = () =>
-      message('paginationPageOf', {
-        page: values.page!,
-        count: values.pageCount!,
-      });
-    let text: string;
-    if (this.unknownTotal) text = message('paginationRangeUnknown', { range });
-    else if (this.infoPreset === 'page' || total === undefined) text = pageOf();
-    else if (this.infoPreset === 'total')
-      text = message('paginationTotal', {
-        total: values.total!,
-        noun,
-        count: total ?? 0,
-      });
-    else if (this.narrow) text = `${values.page} / ${values.pageCount}`;
-    else if (total === 1) text = message('paginationRangeSingle', { noun });
-    else
-      text = message(
-        this.totalMode === 'approximate'
-          ? 'paginationRangeApproximate'
-          : this.totalMode === 'lower-bound'
-            ? 'paginationRangeLowerBound'
-            : 'paginationRange',
-        { range, total: isolate(values.total!) },
-      );
-    if (
-      this.unfilteredTotalItems !== undefined &&
-      this.unfilteredTotalItems !== total
-    )
-      text += ` ${message('paginationFiltered', {
-        total: this.number(this.unfilteredTotalItems),
-      })}`;
-    if (this.selectedCount > 0)
-      text += `, ${message('paginationSelected', {
-        selected: this.number(this.selectedCount),
-      })}`;
-    return text;
-  }
+  get infoText(): string { return infoText(getPaginationHost(this)); }
 
-  private announce(): void {
-    if (this.loading) return;
-    const info = this.getRangeInfo();
-    const key = [info.start, info.end, info.totalItems, info.page].join();
-    if (key === this.rangeKey) return;
-    const first = this.rangeKey === undefined;
-    this.rangeKey = key;
-    if (first) return;
-    this.emit('range-change', info);
-    if (!this.showInfo || !this.announceRangeChanges) return;
-    clearTimeout(this.announceTimer);
-    const say = () => {
-      this.announcement =
-        this.announceFormatter?.(this.getRangeInfo()) ?? this.infoText;
-      this.emit('announce', { message: this.announcement });
-    };
-    if (this.announceDebounce > 0)
-      this.announceTimer = setTimeout(say, this.announceDebounce);
-    else queueMicrotask(say);
-  }
+  private announce(): void { announce(getPaginationHost(this)); }
 
-  private renderInfo() {
-    const total = this.totalItems;
-    const exact =
-      this.numberNotation === 'compact' && total !== undefined
-        ? new Intl.NumberFormat(this.localize.locale).format(total)
-        : nothing;
-    return html`<span
-        part="info"
-        data-placement=${this.infoPlacement}
-        title=${exact}
-        ><slot name="info">${this.infoText}</slot></span
-      ><span class="live" role="status" aria-live=${this.announcePoliteness}
-        >${this.announcement}</span
-      >`;
-  }
+  private renderInfo() { return renderInfo(getPaginationHost(this)); }
 
-  private renderSize() {
-    return this.renderFeature('size');
-  }
+  private renderSize() { return renderSize(getPaginationHost(this)); }
 
   /** Validates and applies the text typed in the quick jumper. */
-  jump(value: string = this.jumpValue): boolean {
-    const text = value.trim();
-    if (!text) return false;
-    const requested = Number(normalizeDigits(text));
-    const count = this.unknownTotal ? Infinity : this.pageCount;
-    let error = '';
-    if (!Number.isInteger(requested))
-      error = this.text('paginationJumpInvalid');
-    else if (
-      this.jumperOutOfRange === 'reject' &&
-      (requested < 1 || requested > count)
-    )
-      error = this.text('paginationJumpRange', {
-        min: 1,
-        max: count,
-      });
-    else error = this.validateJump?.(requested) ?? '';
-    this.jumpError = error;
-    if (error) {
-      this.emit('jump-error', { value: text, message: error });
-      return false;
-    }
-    this.jumpValue = '';
-    const page = this.clampPage(requested);
-    this.emit('jump', { requested, page });
-    this.navigate(page, 'jumper');
-    return true;
-  }
+  jump(value: string = this.jumpValue): boolean { return jump(getPaginationHost(this), value); }
 
-  private renderJumper() {
-    return this.renderFeature('jumper');
-  }
+  private renderJumper() { return renderJumper(getPaginationHost(this)); }
 
-  override render() {
-    if (this.isEmpty && this.hideWhenEmpty) return nothing;
-    if (this.hideOnSinglePage && this.pageCount <= 1) return nothing;
-    const rule = this.activeBreakpoint;
-    const variant = rule?.variant ?? this.variant;
-    const more = variant === 'load-more' || variant === 'infinite';
-    const items = this.items;
-    if (variant === 'compact')
-      items.splice(items.findIndex((item) => item.type === 'previous') + 1, 0, {
-        type: 'summary',
-      });
-    const list = more
-      ? this.renderMore(variant)
-      : html`<ul @keydown=${(event: KeyboardEvent) => this.onKeydown(event)}>
-          ${repeat(
-            items,
-            (item) => `${item.type}-${item.page ?? ''}`,
-            (item) =>
-              item.type === 'summary'
-                ? html`<li part="summary">
-                    ${this.text('paginationPageOf', {
-                      page: this.pageText(this.clampPage(this.page)),
-                      count: this.pageText(this.pageCount),
-                    })}
-                  </li>`
-                : this.renderItem(item),
-          )}
-        </ul>`;
-    const busy = this.loading || this.pending ? 'true' : nothing;
-    const pager = this.landmark
-      ? html`<nav part="nav" aria-label=${this.name()} aria-busy=${busy}>
-          ${list}
-        </nav>`
-      : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
-    const error = this.error
-      ? html`<span part="error" role="alert"
-          >${this.text('paginationLoadError')}
-          <button type="button" @click=${() => void this.retry()}>
-            ${this.text('paginationRetry')}
-          </button></span
-        >`
-      : nothing;
-    const layout = rule?.layout ?? this.layout;
-    if (
-      !this.showInfo &&
-      !this.showPageSizeSelector &&
-      !this.showQuickJumper &&
-      !this.error
-    )
-      return pager;
-    const parts: Record<string, () => unknown> = {
-      info: () => (this.showInfo ? this.renderInfo() : nothing),
-      size: () => (this.showPageSizeSelector ? this.renderSize() : nothing),
-      pager: () => pager,
-      jumper: () => (this.showQuickJumper ? this.renderJumper() : nothing),
-    };
-    return html`<div class="root" part="root">
-      ${layout.split(',').map((name) => parts[name.trim()]?.())}${error}
-    </div>`;
-  }
+  override render() { return render(getPaginationHost(this)); }
 }
 
 defineWarElement('pagination', WarPagination);
