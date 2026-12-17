@@ -25,12 +25,12 @@ export interface EmojiHost {
   emojiPickerOpen: boolean;
   emojiSearchQuery: string;
   recentEmojis: readonly string[];
-  t(key: string, params?: Record<string, unknown>): string;
+  getMessage(key: string, params?: Record<string, unknown>): string;
   focusTextarea(start?: number, select?: boolean): void;
-  saveEmojiPreferences(): void;
-  recordRecentEmoji(char: string): void;
+  updateEmojiPreferences(): void;
+  updateRecentEmoji(char: string): void;
   getActiveSelectionRange(): { start: number; end: number };
-  commitEditedValue(
+  applyEditedValue(
     value: string,
     start: number,
     end: number,
@@ -106,9 +106,9 @@ function insert(
     const nextValue =
       h.value.slice(0, range.start) + char + h.value.slice(range.end);
     const caret = range.start + char.length;
-    h.recordRecentEmoji(char);
+    h.updateRecentEmoji(char);
     h.emojiPickerOpen = false;
-    h.commitEditedValue(nextValue, caret, caret, 'emoji', {
+    h.applyEditedValue(nextValue, caret, caret, 'emoji', {
       groupKind: 'discrete',
     });
     h.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
@@ -116,7 +116,7 @@ function insert(
       name,
       shortcode,
     });
-    h.announce(h.t('textAreaEmojiInserted', { name }));
+    h.announce(h.getMessage('textAreaEmojiInserted', { name }));
     h.focusTextarea(undefined, false);
   }
 
@@ -124,19 +124,19 @@ export function render(h: EmojiHost) {
     if (!h.emojiPicker || !h.emojiPickerOpen) return nothing;
     const filtered = filterEmojis(h.emojiSearchQuery);
     const toneLabels = [
-      h.t('textAreaEmojiSkinToneDefault'),
-      h.t('textAreaEmojiSkinTone', { tone: 1 }),
-      h.t('textAreaEmojiSkinTone', { tone: 2 }),
-      h.t('textAreaEmojiSkinTone', { tone: 3 }),
-      h.t('textAreaEmojiSkinTone', { tone: 4 }),
-      h.t('textAreaEmojiSkinTone', { tone: 5 }),
+      h.getMessage('textAreaEmojiSkinToneDefault'),
+      h.getMessage('textAreaEmojiSkinTone', { tone: 1 }),
+      h.getMessage('textAreaEmojiSkinTone', { tone: 2 }),
+      h.getMessage('textAreaEmojiSkinTone', { tone: 3 }),
+      h.getMessage('textAreaEmojiSkinTone', { tone: 4 }),
+      h.getMessage('textAreaEmojiSkinTone', { tone: 5 }),
     ];
 
     return html`<div
       part="emoji-picker"
       class="popover-panel"
       role="dialog"
-      aria-label=${h.t('textAreaEmojiPickerLabel')}
+      aria-label=${h.getMessage('textAreaEmojiPickerLabel')}
       @keydown=${(e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -151,8 +151,8 @@ export function render(h: EmojiHost) {
           part="emoji-search"
           class="find-input"
           .value=${h.emojiSearchQuery}
-          placeholder=${h.t('textAreaEmojiSearchPlaceholder')}
-          aria-label=${h.t('textAreaEmojiSearchPlaceholder')}
+          placeholder=${h.getMessage('textAreaEmojiSearchPlaceholder')}
+          aria-label=${h.getMessage('textAreaEmojiSearchPlaceholder')}
           @input=${(e: Event) => {
             h.emojiSearchQuery = (e.target as HTMLInputElement).value;
           }}
@@ -166,7 +166,7 @@ export function render(h: EmojiHost) {
               aria-pressed=${h.emojiSkinTone === idx ? 'true' : 'false'}
               @click=${() => {
                 h.emojiSkinTone = idx;
-                h.saveEmojiPreferences();
+                h.updateEmojiPreferences();
               }}
             >
               ${`👋${mod}`}
@@ -176,7 +176,7 @@ export function render(h: EmojiHost) {
       </div>
       ${h.recentEmojis.length > 0 && !h.emojiSearchQuery.trim()
         ? html`<div part="emoji-recents">
-            <p class="emoji-section-label">${h.t('textAreaEmojiRecents')}</p>
+            <p class="emoji-section-label">${h.getMessage('textAreaEmojiRecents')}</p>
             <div class="emoji-grid">
               ${h.recentEmojis.map(
                 (char) => html`<button
@@ -215,7 +215,7 @@ export function render(h: EmojiHost) {
             })}
           </div>`
         : html`<p class="emoji-section-label">
-            ${h.t('textAreaEmojiEmpty')}
+            ${h.getMessage('textAreaEmojiEmpty')}
           </p>`}
     </div>`;
   }

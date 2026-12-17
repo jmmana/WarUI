@@ -2073,14 +2073,14 @@ export class WarTextArea extends WarElement {
       (this.focused || this.isComposing)
     ) {
       this.pendingExternalValue = valid;
-      const notice = this.t('textAreaExternalUpdateDeferred');
+      const notice = this.getMessage('textAreaExternalUpdateDeferred');
       this.transientNotice = notice;
       this.announce(notice);
       return false;
     }
     this.pendingExternalValue = undefined;
     this.setValue(valid);
-    const notice = this.t('textAreaExternalUpdateApplied');
+    const notice = this.getMessage('textAreaExternalUpdateApplied');
     this.transientNotice = notice;
     this.announce(notice);
     return true;
@@ -2092,7 +2092,7 @@ export class WarTextArea extends WarElement {
     const nextValue = this.pendingExternalValue;
     this.pendingExternalValue = undefined;
     this.setValue(nextValue);
-    const notice = this.t('textAreaExternalUpdateApplied');
+    const notice = this.getMessage('textAreaExternalUpdateApplied');
     this.transientNotice = notice;
     this.announce(notice);
     return true;
@@ -2439,7 +2439,7 @@ export class WarTextArea extends WarElement {
       ...this.lazyFeatureState,
       [feature]: { feature, status: 'loading' },
     };
-    this.announce(this.t('textAreaLazyLoading', { feature }));
+    this.announce(this.getMessage('textAreaLazyLoading', { feature }));
     this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
       feature,
       status: 'loading',
@@ -2461,7 +2461,7 @@ export class WarTextArea extends WarElement {
         ...this.lazyFeatureState,
         [feature]: { feature, status: 'error', error: msg },
       };
-      this.announce(this.t('textAreaLazyFallback', { feature }));
+      this.announce(this.getMessage('textAreaLazyFallback', { feature }));
       this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
         feature,
         status: 'error',
@@ -2509,7 +2509,7 @@ export class WarTextArea extends WarElement {
     await this.updateComplete;
     const recovered = !this.boundaryErrorState.hasError;
     if (recovered) {
-      this.announce(this.t('textAreaBoundaryRecovered'));
+      this.announce(this.getMessage('textAreaBoundaryRecovered'));
     }
     this.emit<WarTextAreaRetryDetail>('text-area-retry', {
       source: prevSource,
@@ -2621,7 +2621,7 @@ export class WarTextArea extends WarElement {
         locale: this.locale,
         fixedLocale: this.fixedLocale,
         pattern: this.pattern,
-        timestamp: this.now(),
+        timestamp: this.getNow(),
       },
     };
   }
@@ -2649,11 +2649,11 @@ export class WarTextArea extends WarElement {
       source,
       message,
       recoverable: true,
-      timestamp: this.now(),
+      timestamp: this.getNow(),
       lastGoodValue: this.lastGoodValue,
       retryCount: this.boundaryErrorState.retryCount,
     };
-    this.announce(this.t('textAreaBoundaryErrorTitle', { source }));
+    this.announce(this.getMessage('textAreaBoundaryErrorTitle', { source }));
     this.emit<WarTextAreaErrorDetail>('text-area-error', {
       source,
       message,
@@ -2735,7 +2735,7 @@ export class WarTextArea extends WarElement {
         'text-area-container-resize',
         { width, height, tier: nextTier, hidden: false },
       );
-      this.scheduleBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
+      this.applyBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
     };
 
     if (this.sharedObservers) {
@@ -2766,7 +2766,7 @@ export class WarTextArea extends WarElement {
     );
   }
 
-  private scheduleBatchedLayoutSync(
+  private applyBatchedLayoutSync(
     reasons: readonly ('autogrow' | 'scroll' | 'gutter')[],
   ): void {
     for (const r of reasons) this.layoutSyncPendingReasons.add(r);
@@ -3114,7 +3114,7 @@ export class WarTextArea extends WarElement {
       ariaLabel: this.ariaLabel,
       ariaLabelledbyText: labelledbyText,
       title: this.getAttribute('title'),
-      fallback: this.t('textAreaField'),
+      fallback: this.getMessage('textAreaField'),
     });
   }
 
@@ -3230,7 +3230,7 @@ export class WarTextArea extends WarElement {
     const item = this.getLineItems()[lineNumber - 1];
     if (item && this.announceLevel !== 'off') {
       this.announce(
-        `${item.name} of ${item.setSize}: ${item.value || this.t('textAreaEmpty')}`,
+        `${item.name} of ${item.setSize}: ${item.value || this.getMessage('textAreaEmpty')}`,
       );
     }
     return true;
@@ -3297,7 +3297,7 @@ export class WarTextArea extends WarElement {
         seq: this.eventLogSeq,
         name: `war-${name}`,
         detail,
-        timestamp: this.now(),
+        timestamp: this.getNow(),
       });
       if (this.eventLogEntries.length > MAX_EVENT_LOG_ENTRIES) {
         this.eventLogEntries.shift();
@@ -3311,7 +3311,7 @@ export class WarTextArea extends WarElement {
     return !event.defaultPrevented;
   }
 
-  private now(): number {
+  private getNow(): number {
     if (typeof this.clock === 'function') {
       try {
         const val = this.clock();
@@ -3324,16 +3324,16 @@ export class WarTextArea extends WarElement {
   }
 
   private perfNow(): number {
-    if (typeof this.clock === 'function') return this.now();
+    if (typeof this.clock === 'function') return this.getNow();
     if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
       return performance.now();
     }
-    return this.now();
+    return this.getNow();
   }
 
   private nextLocalId(prefix: string): string {
     this.idCounter += 1;
-    return `${prefix}-${this.now()}-${this.idCounter}`;
+    return `${prefix}-${this.getNow()}-${this.idCounter}`;
   }
 
   private get textareaElement(): HTMLTextAreaElement | null {
@@ -3480,7 +3480,7 @@ export class WarTextArea extends WarElement {
       direction: this.resolvedDirection,
     });
     if (this.announceLevel === 'verbose') {
-      this.announce(this.t('textAreaLocaleChanged', { locale: nextLocale }));
+      this.announce(this.getMessage('textAreaLocaleChanged', { locale: nextLocale }));
     }
   }
 
@@ -3506,7 +3506,7 @@ export class WarTextArea extends WarElement {
     return { untranslated: isNonEnglish && !hasLocaleEntry };
   }
 
-  private t(
+  private getMessage(
     key: keyof WarTextAreaStrings,
     values: Readonly<Record<string, string | number>> = {},
   ): string {
@@ -3541,7 +3541,7 @@ export class WarTextArea extends WarElement {
     key: keyof WarTextAreaStrings,
     values: Readonly<Record<string, string | number>> = {},
   ): string {
-    const base = this.t(key, values);
+    const base = this.getMessage(key, values);
     if (!this.pseudoLocale) return base;
     const { untranslated } = this.resolveMessageTemplate(
       key,
@@ -3575,7 +3575,7 @@ export class WarTextArea extends WarElement {
     );
   }
 
-  private captureChangeSnapshot(): WarTextAreaChangeSnapshot {
+  private getChangeSnapshot(): WarTextAreaChangeSnapshot {
     return createChangeSnapshot({
       value: this.value,
       countMode: normalizeCountMode(this.countMode),
@@ -3876,7 +3876,7 @@ export class WarTextArea extends WarElement {
           value: this.value,
           selectionStart: 0,
           selectionEnd: 0,
-          timestamp: this.now(),
+          timestamp: this.getNow(),
           groupKind: 'discrete',
         },
       ];
@@ -3936,7 +3936,7 @@ export class WarTextArea extends WarElement {
     if (fonts) {
       void fonts.ready.then(() => {
         if (!this.isConnected) return;
-        this.scheduleBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
+        this.applyBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
       });
     }
   }
@@ -4189,7 +4189,7 @@ export class WarTextArea extends WarElement {
         this.pendingExternalValue = this.value;
         this.pendingInternalValue = prevVal;
         this.value = prevVal;
-        const notice = this.t('textAreaExternalUpdateDeferred');
+        const notice = this.getMessage('textAreaExternalUpdateDeferred');
         this.transientNotice = notice;
         this.announce(notice);
       }
@@ -4219,7 +4219,7 @@ export class WarTextArea extends WarElement {
     }
     if (changed.has('saveState') || changed.has('savedAt')) {
       if (this.saveState === 'saved' && this.savedAt === undefined) {
-        this.internalSavedAt = this.now();
+        this.internalSavedAt = this.getNow();
       }
       this.syncSaveTimeTicker();
       this.announceSaveStateIfChanged();
@@ -4378,7 +4378,7 @@ export class WarTextArea extends WarElement {
     }
 
     if (!this.changeBaseline) {
-      this.changeBaseline = this.captureChangeSnapshot();
+      this.changeBaseline = this.getChangeSnapshot();
     }
 
     const nextLineCount = countLines(this.value);
@@ -4389,7 +4389,7 @@ export class WarTextArea extends WarElement {
       this.lastAnnouncedLineCount !== undefined &&
       nextLineCount !== this.lastAnnouncedLineCount
     ) {
-      this.announce(this.t('textAreaLinesCount', { count: nextLineCount }));
+      this.announce(this.getMessage('textAreaLinesCount', { count: nextLineCount }));
     }
     this.lastAnnouncedLineCount = nextLineCount;
 
@@ -4497,7 +4497,7 @@ export class WarTextArea extends WarElement {
       );
       host.setAttribute('data-tag-prefix', this.resolvedTagPrefix);
       host.setAttribute('role', 'region');
-      host.setAttribute('aria-label', this.t('textAreaPortalLabel'));
+      host.setAttribute('aria-label', this.getMessage('textAreaPortalLabel'));
       if (this.theme && this.theme !== 'auto') {
         host.setAttribute('data-theme', this.theme);
       }
@@ -4506,7 +4506,7 @@ export class WarTextArea extends WarElement {
       this.portalShadow = shadow;
     } else {
       this.portalHost.setAttribute('data-tag-prefix', this.resolvedTagPrefix);
-      this.portalHost.setAttribute('aria-label', this.t('textAreaPortalLabel'));
+      this.portalHost.setAttribute('aria-label', this.getMessage('textAreaPortalLabel'));
       if (this.theme && this.theme !== 'auto') {
         this.portalHost.setAttribute('data-theme', this.theme);
       } else {
@@ -4694,7 +4694,7 @@ export class WarTextArea extends WarElement {
         value: next,
         selectionStart: 0,
         selectionEnd: 0,
-        timestamp: this.now(),
+        timestamp: this.getNow(),
         groupKind: 'discrete',
       },
     ];
@@ -4718,7 +4718,7 @@ export class WarTextArea extends WarElement {
       this.emitWarChange(detail);
     }
 
-    this.announce(this.t('textAreaReset'));
+    this.announce(this.getMessage('textAreaReset'));
   }
 
   /**
@@ -4966,7 +4966,7 @@ export class WarTextArea extends WarElement {
       this.value.slice(match.end);
     const caret = match.start + this.findReplaceText.length;
 
-    this.commitEditedValue(nextText, caret, caret, 'find-replace', {
+    this.applyEditedValue(nextText, caret, caret, 'find-replace', {
       groupKind: 'discrete',
     });
     this.emit<WarTextAreaReplaceDetail>('text-area-replace', {
@@ -4974,7 +4974,7 @@ export class WarTextArea extends WarElement {
       replacement: this.findReplaceText,
       count: 1,
     });
-    this.announce(this.t('textAreaReplacedCount', { count: 1 }));
+    this.announce(this.getMessage('textAreaReplacedCount', { count: 1 }));
     this.refreshFindMatches(false);
     return true;
   }
@@ -5016,7 +5016,7 @@ export class WarTextArea extends WarElement {
     if (result.count === 0) return 0;
 
     const caret = Math.min(result.text.length, this.selectionEnd ?? result.text.length);
-    this.commitEditedValue(result.text, caret, caret, 'find-replace', {
+    this.applyEditedValue(result.text, caret, caret, 'find-replace', {
       groupKind: 'discrete',
     });
     this.emit<WarTextAreaReplaceDetail>('text-area-replace', {
@@ -5025,7 +5025,7 @@ export class WarTextArea extends WarElement {
       count: result.count,
     });
     this.announce(
-      this.t('textAreaReplacedCount', { count: result.count }),
+      this.getMessage('textAreaReplacedCount', { count: result.count }),
     );
     this.refreshFindMatches(false);
     return result.count;
@@ -5052,7 +5052,7 @@ export class WarTextArea extends WarElement {
     const target = (text ?? this.value).trim();
     if (!synth || !UtteranceCtor) {
       this.speakingState = 'error';
-      this.speechStatusMessage = this.t('textAreaSpeakError');
+      this.speechStatusMessage = this.getMessage('textAreaSpeakError');
       this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
         state: 'error',
       });
@@ -5069,7 +5069,7 @@ export class WarTextArea extends WarElement {
       utterance.lang = this.activeLocale();
       utterance.onstart = () => {
         this.speakingState = 'speaking';
-        this.speechStatusMessage = this.t('textAreaSpeakSpeaking');
+        this.speechStatusMessage = this.getMessage('textAreaSpeakSpeaking');
         this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
           state: 'speaking',
         });
@@ -5083,13 +5083,13 @@ export class WarTextArea extends WarElement {
       };
       utterance.onerror = () => {
         this.speakingState = 'error';
-        this.speechStatusMessage = this.t('textAreaSpeakError');
+        this.speechStatusMessage = this.getMessage('textAreaSpeakError');
         this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
           state: 'error',
         });
       };
       this.speakingState = 'speaking';
-      this.speechStatusMessage = this.t('textAreaSpeakSpeaking');
+      this.speechStatusMessage = this.getMessage('textAreaSpeakSpeaking');
       synth.speak(utterance);
       this.emit<WarTextAreaSpeakDetail>('text-area-speak', {
         state: 'speaking',
@@ -5097,7 +5097,7 @@ export class WarTextArea extends WarElement {
       return true;
     } catch {
       this.speakingState = 'error';
-      this.speechStatusMessage = this.t('textAreaSpeakError');
+      this.speechStatusMessage = this.getMessage('textAreaSpeakError');
       return false;
     }
   }
@@ -5125,7 +5125,7 @@ export class WarTextArea extends WarElement {
     const RecognitionCtor = this.getSpeechRecognitionCtor();
     if (!RecognitionCtor) {
       this.dictationState = 'error';
-      this.speechStatusMessage = this.t('textAreaDictationError');
+      this.speechStatusMessage = this.getMessage('textAreaDictationError');
       this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
         state: 'error',
         error: 'unsupported',
@@ -5143,7 +5143,7 @@ export class WarTextArea extends WarElement {
 
       recognition.onstart = () => {
         this.dictationState = 'listening';
-        this.speechStatusMessage = this.t('textAreaDictationListening');
+        this.speechStatusMessage = this.getMessage('textAreaDictationListening');
         this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
           state: 'listening',
         });
@@ -5169,7 +5169,7 @@ export class WarTextArea extends WarElement {
           const inserted = `${spacer}${transcript}`;
           const nextValue = `${before}${inserted}${after}`;
           const caret = before.length + inserted.length;
-          this.commitEditedValue(nextValue, caret, caret, 'dictation', {
+          this.applyEditedValue(nextValue, caret, caret, 'dictation', {
             groupKind: 'discrete',
           });
           this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
@@ -5189,7 +5189,7 @@ export class WarTextArea extends WarElement {
               : code === 'audio-capture'
                 ? 'textAreaDictationNoMic'
                 : 'textAreaDictationError';
-        const message = this.t(messageKey);
+        const message = this.getMessage(messageKey);
         this.dictationState = 'error';
         this.speechStatusMessage = message;
         this.activeRecognition = undefined;
@@ -5213,7 +5213,7 @@ export class WarTextArea extends WarElement {
 
       this.activeRecognition = recognition;
       this.dictationState = 'listening';
-      this.speechStatusMessage = this.t('textAreaDictationListening');
+      this.speechStatusMessage = this.getMessage('textAreaDictationListening');
       recognition.start();
       this.emit<WarTextAreaDictationDetail>('text-area-dictation', {
         state: 'listening',
@@ -5221,7 +5221,7 @@ export class WarTextArea extends WarElement {
       return true;
     } catch {
       this.dictationState = 'error';
-      this.speechStatusMessage = this.t('textAreaDictationError');
+      this.speechStatusMessage = this.getMessage('textAreaDictationError');
       this.activeRecognition = undefined;
       return false;
     }
@@ -5269,8 +5269,8 @@ export class WarTextArea extends WarElement {
       { cancelable: true },
     );
     if (!allowed) return false;
-    this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
-    this.announce(this.t('textAreaCleared'));
+    this.applyEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
+    this.announce(this.getMessage('textAreaCleared'));
     this.focusTextarea(undefined, false);
     return true;
   }
@@ -5313,7 +5313,7 @@ export class WarTextArea extends WarElement {
     }, 2000);
 
     this.announce(
-      this.t(copied ? 'textAreaCopied' : 'textAreaCopyFailed'),
+      this.getMessage(copied ? 'textAreaCopied' : 'textAreaCopyFailed'),
     );
     this.emit<WarTextAreaCopyDetail>('text-area-copy', {
       value: text,
@@ -5417,7 +5417,7 @@ export class WarTextArea extends WarElement {
       const isImg = Boolean(attType?.startsWith('image/'));
 
       if (maxFilesLim !== undefined && currentTotal >= maxFilesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
+        const msg = this.getMessage('textAreaAttachmentsLimitReached', {
           max: maxFilesLim,
         });
         this.transientNotice = msg;
@@ -5436,7 +5436,7 @@ export class WarTextArea extends WarElement {
       }
 
       if (isImg && maxImagesLim !== undefined && currentImages >= maxImagesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
+        const msg = this.getMessage('textAreaAttachmentsLimitReached', {
           max: maxImagesLim,
         });
         this.transientNotice = msg;
@@ -5461,7 +5461,7 @@ export class WarTextArea extends WarElement {
           acceptRule,
         )
       ) {
-        const msg = this.t('textAreaAttachmentUnsupportedType');
+        const msg = this.getMessage('textAreaAttachmentUnsupportedType');
         this.transientNotice = msg;
         this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
@@ -5477,7 +5477,7 @@ export class WarTextArea extends WarElement {
       }
 
       if (maxSizeLim !== undefined && attSize > maxSizeLim) {
-        const msg = this.t('textAreaAttachmentTooLarge', {
+        const msg = this.getMessage('textAreaAttachmentTooLarge', {
           max: formatByteSize(maxSizeLim),
         });
         this.transientNotice = msg;
@@ -5512,7 +5512,7 @@ export class WarTextArea extends WarElement {
         }
       }
 
-      const id = obj?.id ?? `att-${this.now()}-${idx}-${attName}`;
+      const id = obj?.id ?? `att-${this.getNow()}-${idx}-${attName}`;
       const nextAtt: WarTextAreaAttachment = {
         id,
         name: attName,
@@ -5575,7 +5575,7 @@ export class WarTextArea extends WarElement {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : this.t('textAreaAttachmentUploadFailed');
+          : this.getMessage('textAreaAttachmentUploadFailed');
       this.attachments = this.attachments.map((item) =>
         item.id === att.id ? { ...item, status: 'error', error: msg } : item,
       );
@@ -5622,14 +5622,14 @@ export class WarTextArea extends WarElement {
       this.value.includes(prev.inlineMarker)
     ) {
       const nextVal = this.value.replace(prev.inlineMarker, updatedMarker);
-      this.commitEditedValue(nextVal, nextVal.length, nextVal.length, 'programmatic', {
+      this.applyEditedValue(nextVal, nextVal.length, nextVal.length, 'programmatic', {
         groupKind: 'discrete',
       });
     }
 
     this.editingAltAttachmentId = null;
     this.altDraftText = '';
-    this.announce(this.t('textAreaAttachmentAltSaved'));
+    this.announce(this.getMessage('textAreaAttachmentAltSaved'));
     this.emit<WarTextAreaAttachmentsChangeDetail>(
       'text-area-attachments-change',
       { attachments: [...this.attachments] },
@@ -5676,7 +5676,7 @@ export class WarTextArea extends WarElement {
   /** Saves the current text as a local draft immediately. */
   async saveDraft(): Promise<boolean> {
     const key = this.resolvedDraftStorageKey();
-    const savedAt = this.now();
+    const savedAt = this.getNow();
     if (!key && !this.draftStorage) {
       return false;
     }
@@ -5707,10 +5707,10 @@ export class WarTextArea extends WarElement {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : this.t('textAreaDraftSaveFailed');
+          : this.getMessage('textAreaDraftSaveFailed');
       this.internalSaveState = 'error';
       this.syncSaveTimeTicker();
-      this.announce(this.t('textAreaDraftSaveFailed'));
+      this.announce(this.getMessage('textAreaDraftSaveFailed'));
       this.emit<WarTextAreaDraftSaveDetail>('text-area-draft-save', {
         key: this.draftKey || key,
         value: this.value,
@@ -5730,7 +5730,7 @@ export class WarTextArea extends WarElement {
       this.draftBannerState = 'restored';
       this.internalSavedAt = record.updatedAt;
       this.setValue(record.value);
-      this.announce(this.t('textAreaDraftRestored'));
+      this.announce(this.getMessage('textAreaDraftRestored'));
       this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
         key: this.draftKey || this.resolvedDraftStorageKey(),
         value: record.value,
@@ -5744,7 +5744,7 @@ export class WarTextArea extends WarElement {
     this.draftBannerState = 'restored';
     this.internalSavedAt = record.updatedAt;
     this.setValue(record.value);
-    this.announce(this.t('textAreaDraftRestored'));
+    this.announce(this.getMessage('textAreaDraftRestored'));
     this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
       key: this.draftKey || this.resolvedDraftStorageKey(),
       value: record.value,
@@ -5777,7 +5777,7 @@ export class WarTextArea extends WarElement {
       this.internalSavedAt = undefined;
       this.syncSaveTimeTicker();
     }
-    this.announce(this.t('textAreaDraftCleared'));
+    this.announce(this.getMessage('textAreaDraftCleared'));
     this.emit<WarTextAreaDraftClearDetail>('text-area-draft-clear', {
       key: this.draftKey || key,
     });
@@ -5805,10 +5805,10 @@ export class WarTextArea extends WarElement {
     const target = this.annotations.find((item) => item.id === id);
     if (!target) return undefined;
     const reply: WarTextAreaAnnotationReply = {
-      id: `reply-${this.now()}-${(target.replies?.length ?? 0) + 1}`,
+      id: `reply-${this.getNow()}-${(target.replies?.length ?? 0) + 1}`,
       author,
       body: clean,
-      createdAt: this.now(),
+      createdAt: this.getNow(),
     };
     this.annotations = this.annotations.map((item) =>
       item.id === id
@@ -5877,7 +5877,7 @@ export class WarTextArea extends WarElement {
     const result = computeTextDiff(fromText, toText);
     return {
       ...result,
-      summary: this.t('textAreaDiffSummary', {
+      summary: this.getMessage('textAreaDiffSummary', {
         added: result.addedCount,
         removed: result.removedCount,
       }),
@@ -5970,7 +5970,7 @@ export class WarTextArea extends WarElement {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : this.t('textAreaTransformError');
+          : this.getMessage('textAreaTransformError');
       this.transformLoading = false;
       this.transformError = msg;
       this.announce(msg);
@@ -5991,14 +5991,14 @@ export class WarTextArea extends WarElement {
     this.transformPreview = undefined;
     this.transformError = '';
     this.canUndoTransform = true;
-    this.commitEditedValue(
+    this.applyEditedValue(
       preview.text,
       preview.text.length,
       preview.text.length,
       'programmatic',
       { groupKind: 'discrete' },
     );
-    this.announce(this.t('textAreaTransformApplied'));
+    this.announce(this.getMessage('textAreaTransformApplied'));
     this.emit<WarTextAreaTransformDetail>('text-area-transform', {
       action: preview.action,
       originalText: preview.originalText,
@@ -6026,7 +6026,7 @@ export class WarTextArea extends WarElement {
     },
   ): Promise<{ ok: boolean; text?: string; warning?: string; error?: string }> {
     if (!file || this.disabled || this.readOnly) {
-      return { ok: false, error: this.t('textAreaImportError') };
+      return { ok: false, error: this.getMessage('textAreaImportError') };
     }
     const encoding = options?.encoding ?? this.selectedEncoding ?? this.defaultEncoding;
     const lineEnding = options?.lineEnding ?? this.selectedLineEnding ?? 'lf';
@@ -6061,7 +6061,7 @@ export class WarTextArea extends WarElement {
       const normalized = normalizeLineEndings(decoded, lineEnding);
       const warning =
         file.size > warnLimit
-          ? this.t('textAreaImportLargeWarning', {
+          ? this.getMessage('textAreaImportLargeWarning', {
               size: formatByteSize(file.size),
             })
           : undefined;
@@ -6073,7 +6073,7 @@ export class WarTextArea extends WarElement {
           normalized +
           this.value.slice(range.end);
         const caret = range.start + normalized.length;
-        this.commitEditedValue(nextVal, caret, caret, 'programmatic', {
+        this.applyEditedValue(nextVal, caret, caret, 'programmatic', {
           groupKind: 'discrete',
           notice: warning,
         });
@@ -6083,7 +6083,7 @@ export class WarTextArea extends WarElement {
       }
 
       const announcement =
-        warning || this.t('textAreaImportSuccess', { name: file.name });
+        warning || this.getMessage('textAreaImportSuccess', { name: file.name });
       this.announce(announcement);
       this.emit<WarTextAreaImportDetail>('text-area-import', {
         fileName: file.name,
@@ -6097,7 +6097,7 @@ export class WarTextArea extends WarElement {
       const msg =
         err instanceof Error && err.message
           ? err.message
-          : this.t('textAreaImportError');
+          : this.getMessage('textAreaImportError');
       this.transientNotice = msg;
       this.announce(msg);
       return { ok: false, error: msg };
@@ -6165,7 +6165,7 @@ export class WarTextArea extends WarElement {
     } catch {
       // Ignore storage errors safely.
     }
-    this.announce(this.t('textAreaRecentValuesCleared'));
+    this.announce(this.getMessage('textAreaRecentValuesCleared'));
     this.emit<WarTextAreaRecentClearDetail>('text-area-recent-clear', {
       key: this.name || this.draftKey || 'default',
     });
@@ -6198,7 +6198,7 @@ export class WarTextArea extends WarElement {
         this.signature,
       );
       if (!bodyOnly) {
-        const msg = this.t('textAreaEmailEmptyGuard');
+        const msg = this.getMessage('textAreaEmailEmptyGuard');
         this.emailGuardError = msg;
         this.reported = true;
         this.announce(msg);
@@ -6228,9 +6228,9 @@ export class WarTextArea extends WarElement {
     );
 
     if (!allowed) return false;
-    this.announce(this.t('textAreaChatSent'));
+    this.announce(this.getMessage('textAreaChatSent'));
     if (this.clearOnSend && !this.controlled) {
-      this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
+      this.applyEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
       this.committedValue = '';
       if (this.attachments.length > 0) {
         this.clearAttachments();
@@ -6250,7 +6250,7 @@ export class WarTextArea extends WarElement {
     textarea.focus(options);
     if (announce && !wasAlreadyFocused) {
       this.announce(
-        this.t('textAreaFocused', {
+        this.getMessage('textAreaFocused', {
           label: this.resolvedAccessibleName(),
         }),
       );
@@ -6453,7 +6453,7 @@ export class WarTextArea extends WarElement {
       return;
     }
     const message =
-      snapshot.ruleErrors[0] ?? this.t('textAreaPatternMismatch');
+      snapshot.ruleErrors[0] ?? this.getMessage('textAreaPatternMismatch');
     this.internals.setValidity(
       {
         valueMissing: snapshot.valueMissing,
@@ -6515,7 +6515,7 @@ export class WarTextArea extends WarElement {
 
     if (this.required && this.value.trim().length === 0) {
       valueMissing = true;
-      ruleErrors.push(this.t('textAreaRequired'));
+      ruleErrors.push(this.getMessage('textAreaRequired'));
     } else if (
       minLen !== undefined &&
       minLen > 0 &&
@@ -6526,13 +6526,13 @@ export class WarTextArea extends WarElement {
       const effectiveCount =
         this.value.trim().length === 0 ? 0 : charCount;
       ruleErrors.push(
-        this.t('textAreaMinLength', { min: minLen, count: effectiveCount }),
+        this.getMessage('textAreaMinLength', { min: minLen, count: effectiveCount }),
       );
     }
 
     if (hardLim !== undefined && charCount > hardLim) {
       tooLong = true;
-      ruleErrors.push(this.t('textAreaLimitReached', { max: hardLim }));
+      ruleErrors.push(this.getMessage('textAreaLimitReached', { max: hardLim }));
     }
 
     if (maxLinesLim !== undefined || maxLineLenLim !== undefined) {
@@ -6544,7 +6544,7 @@ export class WarTextArea extends WarElement {
         locale,
       );
       if (lineCheck.exceededLines && maxLinesLim !== undefined) {
-        const msg = this.t('textAreaMaxLinesExceeded', {
+        const msg = this.getMessage('textAreaMaxLinesExceeded', {
           max: maxLinesLim,
           count: lineCheck.lineCount,
         });
@@ -6557,7 +6557,7 @@ export class WarTextArea extends WarElement {
         lineCheck.firstOverlongLine !== undefined &&
         maxLineLenLim !== undefined
       ) {
-        const msg = this.t('textAreaMaxLineLengthExceeded', {
+        const msg = this.getMessage('textAreaMaxLineLengthExceeded', {
           line: lineCheck.firstOverlongLine,
           max: maxLineLenLim,
         });
@@ -6576,7 +6576,7 @@ export class WarTextArea extends WarElement {
     ) {
       patternMismatch = true;
       ruleErrors.push(
-        this.patternMessage.trim() || this.t('textAreaPatternMismatch'),
+        this.patternMessage.trim() || this.getMessage('textAreaPatternMismatch'),
       );
     }
 
@@ -6585,7 +6585,7 @@ export class WarTextArea extends WarElement {
         const evaluated = evaluateValidatorList(
           this.value,
           this.validators,
-          this.t('textAreaPatternMismatch'),
+          this.getMessage('textAreaPatternMismatch'),
         );
         if (evaluated.messages.length > 0) {
           customError = true;
@@ -6606,7 +6606,7 @@ export class WarTextArea extends WarElement {
         customError = true;
         ruleErrors.push(
           this.blocklistMessage.trim() ||
-            this.t('textAreaBlocklistFlagged', { count: matches.length }),
+            this.getMessage('textAreaBlocklistFlagged', { count: matches.length }),
         );
         for (const match of matches) {
           highlights.push({
@@ -6621,7 +6621,7 @@ export class WarTextArea extends WarElement {
     if (this.asyncResult && !this.asyncResult.valid) {
       customError = true;
       ruleErrors.push(
-        this.asyncResult.message?.trim() || this.t('textAreaPatternMismatch'),
+        this.asyncResult.message?.trim() || this.getMessage('textAreaPatternMismatch'),
       );
       for (const range of this.asyncResult.highlights ?? []) {
         highlights.push({ ...range, kind: 'error' });
@@ -6636,7 +6636,7 @@ export class WarTextArea extends WarElement {
     const overSoftLimit = softLim !== undefined && charCount > softLim;
     if (overSoftLimit && softLim !== undefined) {
       warnings.push(
-        this.t('textAreaSoftLimitExceeded', {
+        this.getMessage('textAreaSoftLimitExceeded', {
           over: charCount - softLim,
           count: charCount,
           max: softLim,
@@ -6701,7 +6701,7 @@ export class WarTextArea extends WarElement {
     if (externalError) visibleErrors.push(externalError);
     if (this.asyncResult && !this.asyncResult.valid) {
       const asyncMsg =
-        this.asyncResult.message?.trim() || this.t('textAreaPatternMismatch');
+        this.asyncResult.message?.trim() || this.getMessage('textAreaPatternMismatch');
       if (!visibleErrors.includes(asyncMsg)) visibleErrors.push(asyncMsg);
     }
     if (shouldShowRuleErrors) {
@@ -6783,7 +6783,7 @@ export class WarTextArea extends WarElement {
       this.lastLimitState = nextLimitState;
       if (nextLimitState === 'over' && this.softLimit !== undefined) {
         this.announce(
-          this.t('textAreaSoftLimitExceeded', {
+          this.getMessage('textAreaSoftLimitExceeded', {
             over: snapshot.charCount - this.softLimit,
             count: snapshot.charCount,
             max: this.softLimit,
@@ -6791,14 +6791,14 @@ export class WarTextArea extends WarElement {
         );
       } else if (nextLimitState === 'at') {
         this.announce(
-          this.t('textAreaLimitReached', { max: snapshot.activeLimit }),
+          this.getMessage('textAreaLimitReached', { max: snapshot.activeLimit }),
         );
       } else if (
         nextLimitState === 'near' &&
         snapshot.remainingToLimit !== undefined
       ) {
         this.announce(
-          this.t('textAreaLimitNear', {
+          this.getMessage('textAreaLimitNear', {
             remaining: Math.max(0, snapshot.remainingToLimit),
             max: snapshot.activeLimit,
           }),
@@ -6843,7 +6843,7 @@ export class WarTextArea extends WarElement {
       const controller = new AbortController();
       this.asyncController = controller;
       this.validating = true;
-      this.announce(this.t('textAreaValidating'));
+      this.announce(this.getMessage('textAreaValidating'));
 
       void Promise.resolve(activeValidator(targetValue, controller.signal))
         .then((outcome) => {
@@ -6859,7 +6859,7 @@ export class WarTextArea extends WarElement {
           } else if (outcome === false) {
             this.asyncResult = {
               valid: false,
-              message: this.t('textAreaPatternMismatch'),
+              message: this.getMessage('textAreaPatternMismatch'),
             };
           } else if (typeof outcome === 'string') {
             this.asyncResult = outcome.trim()
@@ -6881,7 +6881,7 @@ export class WarTextArea extends WarElement {
           if (err instanceof DOMException && err.name === 'AbortError') return;
           this.asyncResult = {
             valid: false,
-            message: this.t('textAreaValidationFailed'),
+            message: this.getMessage('textAreaValidationFailed'),
           };
           this.validating = false;
         });
@@ -7172,7 +7172,7 @@ export class WarTextArea extends WarElement {
         value: this.value,
         selectionStart: 0,
         selectionEnd: 0,
-        timestamp: this.now(),
+        timestamp: this.getNow(),
         groupKind: 'discrete' as const,
       };
       this.historyEntries = [current];
@@ -7194,7 +7194,7 @@ export class WarTextArea extends WarElement {
     groupKind: 'insert' | 'delete' | 'discrete',
   ): void {
     const limit = normalizeHistoryLimit(this.historyLimit);
-    const now = this.now();
+    const now = this.getNow();
     if (limit === 0) {
       this.historyEntries = [
         { value, selectionStart, selectionEnd, timestamp: now, groupKind: 'discrete' },
@@ -7264,7 +7264,7 @@ export class WarTextArea extends WarElement {
           value: nextValue,
           selectionStart: nextValue.length,
           selectionEnd: nextValue.length,
-          timestamp: this.now(),
+          timestamp: this.getNow(),
           groupKind: 'discrete',
         },
       ];
@@ -7278,7 +7278,7 @@ export class WarTextArea extends WarElement {
             value: nextValue,
             selectionStart: nextValue.length,
             selectionEnd: nextValue.length,
-            timestamp: this.now(),
+            timestamp: this.getNow(),
             groupKind: 'discrete',
           },
         ];
@@ -7288,7 +7288,7 @@ export class WarTextArea extends WarElement {
           value: nextValue,
           selectionStart: nextValue.length,
           selectionEnd: nextValue.length,
-          timestamp: this.now(),
+          timestamp: this.getNow(),
           groupKind: 'discrete',
         };
       }
@@ -7348,11 +7348,11 @@ export class WarTextArea extends WarElement {
       canRedo: this.canRedo,
     });
     this.announce(
-      this.t(action === 'undo' ? 'textAreaUndone' : 'textAreaRedone'),
+      this.getMessage(action === 'undo' ? 'textAreaUndone' : 'textAreaRedone'),
     );
   }
 
-  private commitEditedValue(
+  private applyEditedValue(
     rawNext: string,
     rawStart: number,
     rawEnd: number,
@@ -7387,10 +7387,10 @@ export class WarTextArea extends WarElement {
         );
         if (enforced.linesTruncated && maxLinesLim !== undefined) {
           proposed = enforced.text;
-          notice = this.t('textAreaMaxLines', { max: maxLinesLim });
+          notice = this.getMessage('textAreaMaxLines', { max: maxLinesLim });
         } else if (enforced.lineLengthTruncated && maxLineLenLim !== undefined) {
           proposed = enforced.text;
-          notice = this.t('textAreaMaxLineLength', { max: maxLineLenLim });
+          notice = this.getMessage('textAreaMaxLineLength', { max: maxLineLenLim });
         }
       }
 
@@ -7410,7 +7410,7 @@ export class WarTextArea extends WarElement {
           }
           caretStart = Math.max(0, caretStart - removedBeforeStart);
           caretEnd = Math.max(caretStart, caretEnd - removedBeforeEnd);
-          notice = this.t('textAreaBlocklistRemoved', { count: matches.length });
+          notice = this.getMessage('textAreaBlocklistRemoved', { count: matches.length });
         }
       }
 
@@ -7430,7 +7430,7 @@ export class WarTextArea extends WarElement {
         caretStart = clampSelectionIndex(caretStart, proposed.length);
         caretEnd = clampSelectionIndex(caretEnd, proposed.length);
         this.announce(
-          this.t('textAreaLimitReached', { max: effectiveHardLimit }),
+          this.getMessage('textAreaLimitReached', { max: effectiveHardLimit }),
         );
       }
     }
@@ -7614,7 +7614,7 @@ export class WarTextArea extends WarElement {
         : 0;
     if (filtered.length > 0 && (!wasOpen || prevCount !== filtered.length)) {
       this.announce(
-        this.t('textAreaSuggestionsAvailable', { count: filtered.length }),
+        this.getMessage('textAreaSuggestionsAvailable', { count: filtered.length }),
       );
     }
   }
@@ -7650,7 +7650,7 @@ export class WarTextArea extends WarElement {
     this.lastMentionQueryKey = '';
     this.mentionTokens = [...this.mentionTokens, token];
 
-    this.commitEditedValue(nextValue, caret, caret, 'mention', {
+    this.applyEditedValue(nextValue, caret, caret, 'mention', {
       groupKind: 'discrete',
     });
 
@@ -7663,7 +7663,7 @@ export class WarTextArea extends WarElement {
       data: item.data ?? { id: item.id, label: item.label },
     });
     this.announce(
-      this.t('textAreaMentionInserted', { label: item.label }),
+      this.getMessage('textAreaMentionInserted', { label: item.label }),
     );
     this.focusTextarea(undefined, false);
   }
@@ -7693,7 +7693,7 @@ export class WarTextArea extends WarElement {
     }
   }
 
-  private saveEmojiPreferences(): void {
+  private updateEmojiPreferences(): void {
     try {
       const storage = this.ownerDocument.defaultView?.localStorage;
       if (!storage) return;
@@ -7707,12 +7707,12 @@ export class WarTextArea extends WarElement {
     }
   }
 
-  private recordRecentEmoji(char: string): void {
+  private updateRecentEmoji(char: string): void {
     this.recentEmojis = [
       char,
       ...this.recentEmojis.filter((item) => item !== char),
     ].slice(0, MAX_EMOJI_RECENTS);
-    this.saveEmojiPreferences();
+    this.updateEmojiPreferences();
   }
 
   private insertExpandedSnippet(
@@ -7734,7 +7734,7 @@ export class WarTextArea extends WarElement {
     const selStart = firstPh ? firstPh.start : replaceStart + expanded.text.length;
     const selEnd = firstPh ? firstPh.end : selStart;
 
-    this.commitEditedValue(nextValue, selStart, selEnd, 'snippet', {
+    this.applyEditedValue(nextValue, selStart, selEnd, 'snippet', {
       groupKind: 'discrete',
     });
     this.emit<WarTextAreaSnippetInsertDetail>('text-area-snippet-insert', {
@@ -7742,7 +7742,7 @@ export class WarTextArea extends WarElement {
       placeholderCount: expanded.placeholders.length,
     });
     this.announce(
-      this.t('textAreaSnippetInserted', { label: snippet.label }),
+      this.getMessage('textAreaSnippetInserted', { label: snippet.label }),
     );
     this.focusTextarea(undefined, false);
   }
@@ -7806,11 +7806,11 @@ export class WarTextArea extends WarElement {
     if (announce && this.findQuery) {
       this.announce(
         result.count > 0
-          ? this.t('textAreaFindCount', {
+          ? this.getMessage('textAreaFindCount', {
               current: result.currentIndex + 1,
               total: result.count,
             })
-          : this.t('textAreaFindNoMatches'),
+          : this.getMessage('textAreaFindNoMatches'),
       );
     }
     return result;
@@ -7921,7 +7921,7 @@ export class WarTextArea extends WarElement {
         proposed = replaced.text;
         caretStart = replaced.caret;
         caretEnd = replaced.caret;
-        this.recordRecentEmoji(replaced.inserted);
+        this.updateRecentEmoji(replaced.inserted);
         source = 'emoji';
         groupKind = 'discrete';
         this.emit<WarTextAreaEmojiSelectDetail>('text-area-emoji-select', {
@@ -7956,7 +7956,7 @@ export class WarTextArea extends WarElement {
       }
     }
 
-    const result = this.commitEditedValue(proposed, caretStart, caretEnd, source, {
+    const result = this.applyEditedValue(proposed, caretStart, caretEnd, source, {
       groupKind,
     });
     this.updateMentionState(result.caretEnd);
@@ -8096,7 +8096,7 @@ export class WarTextArea extends WarElement {
           rev.original +
           this.value.slice(expectedEnd);
         const caret = rev.start + rev.original.length;
-        this.commitEditedValue(nextText, caret, caret, 'typography', {
+        this.applyEditedValue(nextText, caret, caret, 'typography', {
           groupKind: 'discrete',
         });
         return;
@@ -8195,7 +8195,7 @@ export class WarTextArea extends WarElement {
       if (event.key === 'Escape' && !this.tabEscaped) {
         event.preventDefault();
         this.tabEscaped = true;
-        this.announce(this.t('textAreaTabEscapedHint'));
+        this.announce(this.getMessage('textAreaTabEscapedHint'));
         return;
       }
       if (event.key === 'Tab' && !this.tabEscaped) {
@@ -8207,7 +8207,7 @@ export class WarTextArea extends WarElement {
           '\t',
           event.shiftKey,
         );
-        this.commitEditedValue(
+        this.applyEditedValue(
           indented.text,
           indented.selectionStart,
           indented.selectionEnd,
@@ -8278,7 +8278,7 @@ export class WarTextArea extends WarElement {
       }
       if (wrapped) {
         event.preventDefault();
-        this.commitEditedValue(
+        this.applyEditedValue(
           wrapped.text,
           wrapped.selectionStart,
           wrapped.selectionEnd,
@@ -8304,7 +8304,7 @@ export class WarTextArea extends WarElement {
       );
       if (continued) {
         event.preventDefault();
-        this.commitEditedValue(
+        this.applyEditedValue(
           continued.text,
           continued.caret,
           continued.caret,
@@ -8359,11 +8359,11 @@ export class WarTextArea extends WarElement {
 
     const notice = cleaned.changed
       ? cleaned.truncated
-        ? this.t('textAreaPasteTruncated')
-        : this.pasteRules.notice || this.t('textAreaPasteCleaned')
+        ? this.getMessage('textAreaPasteTruncated')
+        : this.pasteRules.notice || this.getMessage('textAreaPasteCleaned')
       : '';
 
-    this.commitEditedValue(nextText, caret, caret, 'paste', {
+    this.applyEditedValue(nextText, caret, caret, 'paste', {
       groupKind: 'discrete',
       notice,
     });
@@ -8445,7 +8445,7 @@ export class WarTextArea extends WarElement {
 
   private async processDroppedFile(file: File): Promise<void> {
     if (!this.acceptFiles.trim() || !isAcceptedDropFile(file, this.acceptFiles)) {
-      const msg = this.t('textAreaDropUnsupportedType');
+      const msg = this.getMessage('textAreaDropUnsupportedType');
       this.transientNotice = msg;
       this.announce(msg);
       return;
@@ -8453,7 +8453,7 @@ export class WarTextArea extends WarElement {
     const maxBytes =
       normalizeNonNegativeLimit(this.maxDropFileSize) ?? DEFAULT_DROP_MAX_BYTES;
     if (file.size > maxBytes) {
-      const msg = this.t('textAreaDropTooLarge', {
+      const msg = this.getMessage('textAreaDropTooLarge', {
         max: formatByteSize(maxBytes),
       });
       this.transientNotice = msg;
@@ -8476,7 +8476,7 @@ export class WarTextArea extends WarElement {
       const clean = rawText.replace(/^\uFEFF/, '');
       this.insertDroppedContent(clean, 'file', file.name, file.size);
     } catch {
-      const msg = this.t('textAreaDropReadFailed');
+      const msg = this.getMessage('textAreaDropReadFailed');
       this.transientNotice = msg;
       this.announce(msg);
     }
@@ -8496,7 +8496,7 @@ export class WarTextArea extends WarElement {
       this.value.slice(0, range.start) + cleaned + this.value.slice(range.end);
     const caret = range.start + cleaned.length;
 
-    this.commitEditedValue(nextValue, caret, caret, 'drop', {
+    this.applyEditedValue(nextValue, caret, caret, 'drop', {
       groupKind: 'discrete',
     });
     this.emit<WarTextAreaDropDetail>('text-area-drop', {
@@ -8505,7 +8505,7 @@ export class WarTextArea extends WarElement {
       fileName,
       size,
     });
-    this.announce(this.t('textAreaDropInserted'));
+    this.announce(this.getMessage('textAreaDropInserted'));
   }
 
   private handleChange = (): void => {
@@ -8679,7 +8679,7 @@ export class WarTextArea extends WarElement {
 
     if (event.key === 'Escape') {
       event.preventDefault();
-      this.announce(this.t('textAreaResizeCancelled'));
+      this.announce(this.getMessage('textAreaResizeCancelled'));
       this.focusTextarea(undefined, false);
       return;
     }
@@ -8692,7 +8692,7 @@ export class WarTextArea extends WarElement {
         width: 0,
         height: 0,
       });
-      this.announce(this.t('textAreaResizeDimensions', { width: 0, height: 0 }));
+      this.announce(this.getMessage('textAreaResizeDimensions', { width: 0, height: 0 }));
       return;
     }
 
@@ -8713,7 +8713,7 @@ export class WarTextArea extends WarElement {
           : -KEYBOARD_RESIZE_STEP_PX;
       this.applyManualDimensions(undefined, currentHeight + delta);
       this.announce(
-        this.t('textAreaResizeDimensions', {
+        this.getMessage('textAreaResizeDimensions', {
           width: Math.round(this.manualWidth ?? currentWidth),
           height: Math.round(this.manualHeight ?? currentHeight),
         }),
@@ -8732,7 +8732,7 @@ export class WarTextArea extends WarElement {
           : -KEYBOARD_RESIZE_STEP_PX) * rtlFactor;
       this.applyManualDimensions(currentWidth + delta, undefined);
       this.announce(
-        this.t('textAreaResizeDimensions', {
+        this.getMessage('textAreaResizeDimensions', {
           width: Math.round(this.manualWidth ?? currentWidth),
           height: Math.round(this.manualHeight ?? currentHeight),
         }),
@@ -8784,10 +8784,10 @@ export class WarTextArea extends WarElement {
 
   private countRuleLabel(): string {
     const mode = normalizeCountMode(this.countMode);
-    if (mode === 'codepoint') return this.t('textAreaCountRuleCodepoint');
-    if (mode === 'utf16') return this.t('textAreaCountRuleUtf16');
-    if (mode === 'byte') return this.t('textAreaCountRuleByte');
-    return this.t('textAreaCountRuleGrapheme');
+    if (mode === 'codepoint') return this.getMessage('textAreaCountRuleCodepoint');
+    if (mode === 'utf16') return this.getMessage('textAreaCountRuleUtf16');
+    if (mode === 'byte') return this.getMessage('textAreaCountRuleByte');
+    return this.getMessage('textAreaCountRuleGrapheme');
   }
 
   private renderCounter(snapshot: ValidationSnapshot, showCountOverride?: boolean) {
@@ -8828,15 +8828,15 @@ export class WarTextArea extends WarElement {
       if (snapshot.activeLimit !== undefined) {
         const vals = { count: snapshot.charCount, max: snapshot.activeLimit };
         parts.push(this.tVisual('textAreaCountLimit', vals));
-        a11yParts.push(this.t('textAreaCountLimit', vals));
+        a11yParts.push(this.getMessage('textAreaCountLimit', vals));
       } else if (minLen !== undefined && minLen > 0) {
         const vals = { count: snapshot.charCount, min: minLen };
         parts.push(this.tVisual('textAreaCountMinimum', vals));
-        a11yParts.push(this.t('textAreaCountMinimum', vals));
+        a11yParts.push(this.getMessage('textAreaCountMinimum', vals));
       } else {
         const vals = { count: snapshot.charCount };
         parts.push(this.tVisual('textAreaCount', vals));
-        a11yParts.push(this.t('textAreaCount', vals));
+        a11yParts.push(this.getMessage('textAreaCount', vals));
       }
     }
 
@@ -8845,15 +8845,15 @@ export class WarTextArea extends WarElement {
         this.tVisual('textAreaWordsCount', { count: snapshot.wordCount }),
       );
       a11yParts.push(
-        this.t('textAreaWordsCount', { count: snapshot.wordCount }),
+        this.getMessage('textAreaWordsCount', { count: snapshot.wordCount }),
       );
       const reading = estimateReadingTime(snapshot.wordCount);
       if (reading.bucket === 'zero') {
         parts.push(this.tVisual('textAreaReadingTimeZero'));
-        a11yParts.push(this.t('textAreaReadingTimeZero'));
+        a11yParts.push(this.getMessage('textAreaReadingTimeZero'));
       } else if (reading.bucket === 'under-one') {
         parts.push(this.tVisual('textAreaReadingTimeUnderMinute'));
-        a11yParts.push(this.t('textAreaReadingTimeUnderMinute'));
+        a11yParts.push(this.getMessage('textAreaReadingTimeUnderMinute'));
       } else {
         parts.push(
           this.tVisual('textAreaReadingTimeMinutes', {
@@ -8861,7 +8861,7 @@ export class WarTextArea extends WarElement {
           }),
         );
         a11yParts.push(
-          this.t('textAreaReadingTimeMinutes', { minutes: reading.minutes }),
+          this.getMessage('textAreaReadingTimeMinutes', { minutes: reading.minutes }),
         );
       }
     }
@@ -8871,7 +8871,7 @@ export class WarTextArea extends WarElement {
         this.tVisual('textAreaLinesCount', { count: snapshot.lineCount }),
       );
       a11yParts.push(
-        this.t('textAreaLinesCount', { count: snapshot.lineCount }),
+        this.getMessage('textAreaLinesCount', { count: snapshot.lineCount }),
       );
     }
 
@@ -9034,7 +9034,7 @@ export class WarTextArea extends WarElement {
             '**',
             '**',
           );
-          this.commitEditedValue(
+          this.applyEditedValue(
             wrapped.text,
             wrapped.selectionStart,
             wrapped.selectionEnd,
@@ -9053,7 +9053,7 @@ export class WarTextArea extends WarElement {
             '*',
             '*',
           );
-          this.commitEditedValue(
+          this.applyEditedValue(
             wrapped.text,
             wrapped.selectionStart,
             wrapped.selectionEnd,
@@ -9072,7 +9072,7 @@ export class WarTextArea extends WarElement {
             '`',
             '`',
           );
-          this.commitEditedValue(
+          this.applyEditedValue(
             wrapped.text,
             wrapped.selectionStart,
             wrapped.selectionEnd,
@@ -9089,7 +9089,7 @@ export class WarTextArea extends WarElement {
           const selected = this.value.slice(s, e) || 'link';
           const nextText = `${this.value.slice(0, s)}[${selected}](url)${this.value.slice(e)}`;
           const urlStart = s + selected.length + 3;
-          this.commitEditedValue(nextText, urlStart, urlStart + 3, 'shortcut', {
+          this.applyEditedValue(nextText, urlStart, urlStart + 3, 'shortcut', {
             groupKind: 'discrete',
           });
           this.focusTextarea(undefined, false);
@@ -9227,7 +9227,7 @@ export class WarTextArea extends WarElement {
       this.draftBannerState = 'restored';
       this.internalSavedAt = record.updatedAt;
       this.setValue(record.value);
-      this.announce(this.t('textAreaDraftRestored'));
+      this.announce(this.getMessage('textAreaDraftRestored'));
       this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
         key: this.draftKey || this.resolvedDraftStorageKey(),
         value: record.value,
@@ -9299,27 +9299,27 @@ export class WarTextArea extends WarElement {
     if (key === this.lastAnnouncedSaveKey) return;
     this.lastAnnouncedSaveKey = key;
     if (state === 'saving') {
-      this.announce(this.t('textAreaSaveSaving'));
+      this.announce(this.getMessage('textAreaSaveSaving'));
     } else if (state === 'saved') {
       this.announce(this.formatSaveStateLabel());
     } else if (state === 'error') {
-      this.announce(this.t('textAreaSaveError'));
+      this.announce(this.getMessage('textAreaSaveError'));
     }
   }
 
   private formatSaveStateLabel(): string {
     const state = this.effectiveSaveState();
-    if (state === 'unsaved') return this.t('textAreaSaveUnsaved');
-    if (state === 'saving') return this.t('textAreaSaveSaving');
-    if (state === 'error') return this.t('textAreaSaveError');
+    if (state === 'unsaved') return this.getMessage('textAreaSaveUnsaved');
+    if (state === 'saving') return this.getMessage('textAreaSaveSaving');
+    if (state === 'error') return this.getMessage('textAreaSaveError');
     if (state === 'saved') {
       void this.saveTimeTick;
-      const ts = this.effectiveSavedAt() ?? this.now();
+      const ts = this.effectiveSavedAt() ?? this.getNow();
       return formatSavedTimestamp(
         ts,
-        this.now(),
+        this.getNow(),
         this.activeLocale(),
-        (k, v) => this.t(k, v),
+        (k, v) => this.getMessage(k, v),
         {
           dateFormat: this.dateFormat,
           calendar: this.calendar || undefined,
@@ -9379,7 +9379,7 @@ export class WarTextArea extends WarElement {
     for (let i = 0; i < files.length; i += 1) {
       const file = files[i]!;
       if (maxFilesLim !== undefined && totalCount >= maxFilesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
+        const msg = this.getMessage('textAreaAttachmentsLimitReached', {
           max: maxFilesLim,
         });
         this.transientNotice = msg;
@@ -9397,7 +9397,7 @@ export class WarTextArea extends WarElement {
         continue;
       }
       if (maxImagesLim !== undefined && imageCount >= maxImagesLim) {
-        const msg = this.t('textAreaAttachmentsLimitReached', {
+        const msg = this.getMessage('textAreaAttachmentsLimitReached', {
           max: maxImagesLim,
         });
         this.transientNotice = msg;
@@ -9415,7 +9415,7 @@ export class WarTextArea extends WarElement {
         continue;
       }
       if (acceptRule && !isAcceptedDropFile(file, acceptRule)) {
-        const msg = this.t('textAreaAttachmentUnsupportedType');
+        const msg = this.getMessage('textAreaAttachmentUnsupportedType');
         this.transientNotice = msg;
         this.announce(msg);
         this.emit<WarTextAreaAttachmentErrorDetail>(
@@ -9430,7 +9430,7 @@ export class WarTextArea extends WarElement {
         continue;
       }
       if (maxSizeLim !== undefined && file.size > maxSizeLim) {
-        const msg = this.t('textAreaAttachmentTooLarge', {
+        const msg = this.getMessage('textAreaAttachmentTooLarge', {
           max: formatByteSize(maxSizeLim),
         });
         this.transientNotice = msg;
@@ -9461,8 +9461,8 @@ export class WarTextArea extends WarElement {
         }
       }
 
-      const id = `img-${this.now()}-${i}-${file.name || 'image'}`;
-      let alt = file.name || this.t('textAreaImageDefaultAlt');
+      const id = `img-${this.getNow()}-${i}-${file.name || 'image'}`;
+      let alt = file.name || this.getMessage('textAreaImageDefaultAlt');
       let inlineMarker =
         mode === 'inline' ? `![${alt}](attachment:${id})` : undefined;
       let status: WarTextAreaAttachment['status'] = 'pending';
@@ -9499,7 +9499,7 @@ export class WarTextArea extends WarElement {
           errorMsg =
             err instanceof Error && err.message
               ? err.message
-              : this.t('textAreaAttachmentUploadFailed');
+              : this.getMessage('textAreaAttachmentUploadFailed');
           this.emit<WarTextAreaAttachmentErrorDetail>(
             'text-area-attachment-error',
             {
@@ -9532,13 +9532,13 @@ export class WarTextArea extends WarElement {
           inlineMarker +
           this.value.slice(range.end);
         const caret = range.start + inlineMarker.length;
-        this.commitEditedValue(nextVal, caret, caret, 'paste', {
+        this.applyEditedValue(nextVal, caret, caret, 'paste', {
           groupKind: 'discrete',
         });
       }
 
       this.announce(
-        this.t('textAreaImagePasted', { name: finalAtt.name }),
+        this.getMessage('textAreaImagePasted', { name: finalAtt.name }),
       );
       this.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
         attachment: finalAtt,
@@ -9702,8 +9702,8 @@ export class WarTextArea extends WarElement {
       class=${position === 'header' ? 'toolbar' : 'toolbar toolbar-footer'}
       role="toolbar"
       aria-label=${position === 'header'
-        ? this.t('textAreaToolbarHeaderLabel')
-        : this.t('textAreaToolbarFooterLabel')}
+        ? this.getMessage('textAreaToolbarHeaderLabel')
+        : this.getMessage('textAreaToolbarFooterLabel')}
       @keydown=${this.handleToolbarKeyDown}
     >
       ${includeBuiltins
@@ -9713,23 +9713,23 @@ export class WarTextArea extends WarElement {
                     type="button"
                     part="undo-button"
                     class="tool-btn"
-                    aria-label=${this.t('textAreaUndo')}
+                    aria-label=${this.getMessage('textAreaUndo')}
                     ?disabled=${roOrDis || !this.canUndo}
                     @mousedown=${(e: MouseEvent) => e.preventDefault()}
                     @click=${() => this.undo()}
                   >
-                    ↶ ${this.t('textAreaUndo')}
+                    ↶ ${this.getMessage('textAreaUndo')}
                   </button>
                   <button
                     type="button"
                     part="redo-button"
                     class="tool-btn"
-                    aria-label=${this.t('textAreaRedo')}
+                    aria-label=${this.getMessage('textAreaRedo')}
                     ?disabled=${roOrDis || !this.canRedo}
                     @mousedown=${(e: MouseEvent) => e.preventDefault()}
                     @click=${() => this.redo()}
                   >
-                    ↷ ${this.t('textAreaRedo')}
+                    ↷ ${this.getMessage('textAreaRedo')}
                   </button>`
               : nothing}
             ${this.emojiPicker
@@ -9737,7 +9737,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="emoji-button"
                   class="tool-btn"
-                  aria-label=${this.t('textAreaEmojiButton')}
+                  aria-label=${this.getMessage('textAreaEmojiButton')}
                   aria-expanded=${this.emojiPickerOpen ? 'true' : 'false'}
                   aria-haspopup="dialog"
                   ?disabled=${roOrDis}
@@ -9757,7 +9757,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="snippets-button"
                   class="tool-btn"
-                  aria-label=${this.t('textAreaSnippetsButton')}
+                  aria-label=${this.getMessage('textAreaSnippetsButton')}
                   aria-expanded=${this.snippetsMenuOpen ? 'true' : 'false'}
                   aria-haspopup="menu"
                   ?disabled=${roOrDis}
@@ -9769,7 +9769,7 @@ export class WarTextArea extends WarElement {
                     });
                   }}
                 >
-                  ${this.t('textAreaSnippetsButton')}
+                  ${this.getMessage('textAreaSnippetsButton')}
                 </button>`
               : nothing}
             ${this.findEnabled
@@ -9777,7 +9777,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="find-button"
                   class="tool-btn"
-                  aria-label=${this.t('textAreaFindButton')}
+                  aria-label=${this.getMessage('textAreaFindButton')}
                   aria-expanded=${this.findOpen ? 'true' : 'false'}
                   ?disabled=${this.disabled}
                   @click=${() => {
@@ -9785,7 +9785,7 @@ export class WarTextArea extends WarElement {
                     else this.openFind(true);
                   }}
                 >
-                  ${this.t('textAreaFindButton')}
+                  ${this.getMessage('textAreaFindButton')}
                 </button>`
               : nothing}
             ${hasFileButton
@@ -9793,7 +9793,7 @@ export class WarTextArea extends WarElement {
                     type="button"
                     part="file-button"
                     class="tool-btn"
-                    aria-label=${this.t('textAreaDropFileButton')}
+                    aria-label=${this.getMessage('textAreaDropFileButton')}
                     ?disabled=${roOrDis}
                     @click=${() => {
                       const input =
@@ -9803,7 +9803,7 @@ export class WarTextArea extends WarElement {
                       input?.click();
                     }}
                   >
-                    ${this.t('textAreaDropFileButton')}
+                    ${this.getMessage('textAreaDropFileButton')}
                   </button>
                   <input
                     type="file"
@@ -9821,8 +9821,8 @@ export class WarTextArea extends WarElement {
                   part="dictation-button"
                   class="tool-btn"
                   aria-label=${this.dictationState === 'listening'
-                    ? this.t('textAreaDictationStop')
-                    : this.t('textAreaDictationStart')}
+                    ? this.getMessage('textAreaDictationStop')
+                    : this.getMessage('textAreaDictationStart')}
                   aria-pressed=${this.dictationState === 'listening'
                     ? 'true'
                     : 'false'}
@@ -9830,8 +9830,8 @@ export class WarTextArea extends WarElement {
                   @click=${() => this.toggleDictation()}
                 >
                   ${this.dictationState === 'listening'
-                    ? this.t('textAreaDictationStop')
-                    : this.t('textAreaDictationStart')}
+                    ? this.getMessage('textAreaDictationStop')
+                    : this.getMessage('textAreaDictationStart')}
                 </button>`
               : nothing}
             ${canSpeak
@@ -9840,8 +9840,8 @@ export class WarTextArea extends WarElement {
                   part="speak-button"
                   class="tool-btn"
                   aria-label=${this.speakingState === 'speaking'
-                    ? this.t('textAreaSpeakStop')
-                    : this.t('textAreaSpeakStart')}
+                    ? this.getMessage('textAreaSpeakStop')
+                    : this.getMessage('textAreaSpeakStart')}
                   aria-pressed=${this.speakingState === 'speaking'
                     ? 'true'
                     : 'false'}
@@ -9852,8 +9852,8 @@ export class WarTextArea extends WarElement {
                   }}
                 >
                   ${this.speakingState === 'speaking'
-                    ? this.t('textAreaSpeakStop')
-                    : this.t('textAreaSpeakStart')}
+                    ? this.getMessage('textAreaSpeakStop')
+                    : this.getMessage('textAreaSpeakStart')}
                 </button>`
               : nothing}
             ${this.annotatable
@@ -9861,7 +9861,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="annotation-add-button"
                   class="tool-btn"
-                  aria-label=${this.t('textAreaAnnotationAddButton')}
+                  aria-label=${this.getMessage('textAreaAnnotationAddButton')}
                   aria-expanded=${this.annotationComposerOpen ? 'true' : 'false'}
                   ?disabled=${roOrDis}
                   @mousedown=${(e: MouseEvent) => e.preventDefault()}
@@ -9869,7 +9869,7 @@ export class WarTextArea extends WarElement {
                     this.annotationComposerOpen = !this.annotationComposerOpen;
                   }}
                 >
-                  ${this.t('textAreaAnnotationAddButton')}
+                  ${this.getMessage('textAreaAnnotationAddButton')}
                 </button>`
               : nothing}
             ${this.versionHistory
@@ -9877,7 +9877,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="versions-button"
                   class="tool-btn"
-                  aria-label=${this.t('textAreaVersionsButton')}
+                  aria-label=${this.getMessage('textAreaVersionsButton')}
                   aria-expanded=${this.versionsOpen ? 'true' : 'false'}
                   ?disabled=${this.disabled}
                   @click=${() => {
@@ -9887,7 +9887,7 @@ export class WarTextArea extends WarElement {
                     });
                   }}
                 >
-                  ${this.t('textAreaVersionsButton')}
+                  ${this.getMessage('textAreaVersionsButton')}
                 </button>`
               : nothing}
             ${this.transform
@@ -9914,7 +9914,7 @@ export class WarTextArea extends WarElement {
                     ?disabled=${roOrDis || this.transformLoading}
                     @click=${() => void this.runTransform()}
                   >
-                    ${this.t('textAreaTransformButton')}
+                    ${this.getMessage('textAreaTransformButton')}
                   </button>`
               : nothing}
             ${this.importExport
@@ -9931,7 +9931,7 @@ export class WarTextArea extends WarElement {
                       input?.click();
                     }}
                   >
-                    ${this.t('textAreaImportButton')}
+                    ${this.getMessage('textAreaImportButton')}
                   </button>
                   <input
                     type="file"
@@ -9958,12 +9958,12 @@ export class WarTextArea extends WarElement {
                       });
                     }}
                   >
-                    ${this.t('textAreaExportButton')}
+                    ${this.getMessage('textAreaExportButton')}
                   </button>
                   <select
                     part="encoding-select"
                     class="tool-select"
-                    aria-label=${this.t('textAreaEncodingLabel')}
+                    aria-label=${this.getMessage('textAreaEncodingLabel')}
                     .value=${this.selectedEncoding}
                     ?disabled=${this.disabled}
                     @change=${(e: Event) => {
@@ -9978,7 +9978,7 @@ export class WarTextArea extends WarElement {
                   <select
                     part="line-ending-select"
                     class="tool-select"
-                    aria-label=${this.t('textAreaLineEndingLabel')}
+                    aria-label=${this.getMessage('textAreaLineEndingLabel')}
                     .value=${this.selectedLineEnding}
                     ?disabled=${this.disabled}
                     @change=${(e: Event) => {
@@ -9995,7 +9995,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="recent-values-button"
                   class="tool-btn"
-                  aria-label=${this.t('textAreaRecentValuesButton')}
+                  aria-label=${this.getMessage('textAreaRecentValuesButton')}
                   aria-haspopup="menu"
                   aria-expanded=${this.recentValuesOpen ? 'true' : 'false'}
                   ?disabled=${roOrDis}
@@ -10004,7 +10004,7 @@ export class WarTextArea extends WarElement {
                     else this.openRecentValuesMenu();
                   }}
                 >
-                  ${this.t('textAreaRecentValuesButton')}
+                  ${this.getMessage('textAreaRecentValuesButton')}
                 </button>`
               : nothing}
           `
@@ -10104,7 +10104,7 @@ export class WarTextArea extends WarElement {
       ${showCodeLang
         ? html`<span part="code-language" class="code-language-badge"
             >${this.codeLanguage.trim() ||
-            this.t('textAreaCodeLanguageDefault')}</span
+            this.getMessage('textAreaCodeLanguageDefault')}</span
           >`
         : nothing}
       ${showClear
@@ -10113,8 +10113,8 @@ export class WarTextArea extends WarElement {
             part="clear-button"
             data-testid=${this.testIdAttr('clear')}
             class="action-btn"
-            aria-label=${this.t('textAreaClearButton')}
-            title=${this.t('textAreaClearButton')}
+            aria-label=${this.getMessage('textAreaClearButton')}
+            title=${this.getMessage('textAreaClearButton')}
             @mousedown=${(e: MouseEvent) => e.preventDefault()}
             @click=${() => this.clear()}
           >
@@ -10127,16 +10127,16 @@ export class WarTextArea extends WarElement {
             part="copy-button"
             class=${`action-btn ${this.copyState === 'copied' ? 'is-copied' : ''}`}
             aria-label=${this.copyState === 'copied'
-              ? this.t('textAreaCopied')
-              : this.t('textAreaCopyButton')}
+              ? this.getMessage('textAreaCopied')
+              : this.getMessage('textAreaCopyButton')}
             title=${this.copyState === 'copied'
-              ? this.t('textAreaCopied')
-              : this.t('textAreaCopyButton')}
+              ? this.getMessage('textAreaCopied')
+              : this.getMessage('textAreaCopyButton')}
             @click=${() => void this.copy()}
           >
             ${this.copyState === 'copied'
-              ? `✓ ${this.t('textAreaCopied')}`
-              : this.t('textAreaCopyButton')}
+              ? `✓ ${this.getMessage('textAreaCopied')}`
+              : this.getMessage('textAreaCopyButton')}
           </button>`
         : nothing}
       ${this.fullscreen
@@ -10144,8 +10144,8 @@ export class WarTextArea extends WarElement {
             type="button"
             part="fullscreen-button"
             class="action-btn"
-            aria-label=${this.t('textAreaFullscreenEnter')}
-            title=${this.t('textAreaFullscreenEnter')}
+            aria-label=${this.getMessage('textAreaFullscreenEnter')}
+            title=${this.getMessage('textAreaFullscreenEnter')}
             ?hidden=${!showFullscreenEnter}
             ?disabled=${this.disabled}
             @click=${() => this.openFullscreen()}
@@ -10158,11 +10158,11 @@ export class WarTextArea extends WarElement {
             type="button"
             part="fullscreen-close"
             class="action-btn"
-            aria-label=${this.t('textAreaFullscreenExit')}
-            title=${this.t('textAreaFullscreenExit')}
+            aria-label=${this.getMessage('textAreaFullscreenExit')}
+            title=${this.getMessage('textAreaFullscreenExit')}
             @click=${() => this.closeFullscreen()}
           >
-            ✕ ${this.t('textAreaFullscreenExit')}
+            ✕ ${this.getMessage('textAreaFullscreenExit')}
           </button>`
         : nothing}
       ${showAttach
@@ -10170,8 +10170,8 @@ export class WarTextArea extends WarElement {
               type="button"
               part="attach-button"
               class="action-btn"
-              aria-label=${this.t('textAreaAttachButton')}
-              title=${this.t('textAreaAttachButton')}
+              aria-label=${this.getMessage('textAreaAttachButton')}
+              title=${this.getMessage('textAreaAttachButton')}
               @click=${() => {
                 const input =
                   this.shadowRoot?.querySelector<HTMLInputElement>(
@@ -10197,11 +10197,11 @@ export class WarTextArea extends WarElement {
             type="button"
             part="send-button"
             class="action-btn is-primary"
-            aria-label=${this.t('textAreaSendButton')}
+            aria-label=${this.getMessage('textAreaSendButton')}
             ?disabled=${!canSend}
             @click=${() => this.send('button')}
           >
-            ${this.t('textAreaSendButton')}
+            ${this.getMessage('textAreaSendButton')}
           </button>`
         : nothing}
     </div>`;
@@ -10213,7 +10213,7 @@ export class WarTextArea extends WarElement {
       part="attachments"
       class="attachments-bar"
       role="list"
-      aria-label=${this.t('textAreaAttachmentsLabel')}
+      aria-label=${this.getMessage('textAreaAttachmentsLabel')}
     >
       ${this.attachments.map((att) => {
         const isImage = Boolean(
@@ -10230,7 +10230,7 @@ export class WarTextArea extends WarElement {
                 part="attachment-preview"
                 class="attachment-preview"
                 src=${att.previewUrl}
-                alt=${att.alt || att.name || this.t('textAreaImageDefaultAlt')}
+                alt=${att.alt || att.name || this.getMessage('textAreaImageDefaultAlt')}
               />`
             : nothing}
           <span>${att.name}</span>
@@ -10245,10 +10245,10 @@ export class WarTextArea extends WarElement {
                     type="text"
                     part="attachment-alt-input"
                     class="inline-mini-input"
-                    aria-label=${this.t('textAreaAttachmentAltLabel', {
+                    aria-label=${this.getMessage('textAreaAttachmentAltLabel', {
                       name: att.name,
                     })}
-                    placeholder=${this.t('textAreaAttachmentAltPlaceholder')}
+                    placeholder=${this.getMessage('textAreaAttachmentAltPlaceholder')}
                     .value=${this.altDraftText}
                     @input=${(e: Event) => {
                       this.altDraftText = (e.target as HTMLInputElement).value;
@@ -10276,7 +10276,7 @@ export class WarTextArea extends WarElement {
                   type="button"
                   part="attachment-alt-button"
                   class="action-btn"
-                  aria-label=${this.t('textAreaAttachmentAltLabel', {
+                  aria-label=${this.getMessage('textAreaAttachmentAltLabel', {
                     name: att.name,
                   })}
                   @click=${() => {
@@ -10284,14 +10284,14 @@ export class WarTextArea extends WarElement {
                     this.altDraftText = att.alt ?? '';
                   }}
                 >
-                  ${this.t('textAreaAttachmentAltButton')}
+                  ${this.getMessage('textAreaAttachmentAltButton')}
                 </button>`
             : nothing}
           ${!this.disabled && !this.readOnly
             ? html`<button
                 type="button"
                 class="action-btn"
-                aria-label=${this.t('textAreaRemoveAttachment', {
+                aria-label=${this.getMessage('textAreaRemoveAttachment', {
                   name: att.name,
                 })}
                 @click=${() => this.removeAttachment(att.id)}
@@ -10314,14 +10314,14 @@ export class WarTextArea extends WarElement {
       new Date(
         this.draftConflictRecord?.updatedAt ??
           this.internalSavedAt ??
-          this.now(),
+          this.getNow(),
       ),
     );
     return html`<div part="draft-bar" class="draft-bar" role="status">
       <span>
         ${isConflict
-          ? this.t('textAreaDraftConflictBanner')
-          : this.t('textAreaDraftRestoredBanner', { time: timeStr })}
+          ? this.getMessage('textAreaDraftConflictBanner')
+          : this.getMessage('textAreaDraftRestoredBanner', { time: timeStr })}
       </span>
       <span class="draft-bar-actions">
         ${isConflict
@@ -10331,7 +10331,7 @@ export class WarTextArea extends WarElement {
               class="tool-btn"
               @click=${() => void this.restoreDraft()}
             >
-              ${this.t('textAreaDraftRestoreButton')}
+              ${this.getMessage('textAreaDraftRestoreButton')}
             </button>`
           : nothing}
         <button
@@ -10340,7 +10340,7 @@ export class WarTextArea extends WarElement {
           class="tool-btn"
           @click=${() => void this.clearDraft()}
         >
-          ${this.t('textAreaDraftClearButton')}
+          ${this.getMessage('textAreaDraftClearButton')}
         </button>
       </span>
     </div>`;
@@ -10352,7 +10352,7 @@ export class WarTextArea extends WarElement {
       part="collaborators"
       class="collaborators-strip"
       role="status"
-      aria-label=${this.t('textAreaCollaboratorsLabel')}
+      aria-label=${this.getMessage('textAreaCollaboratorsLabel')}
     >
       ${this.cursors.map(
         (cursor) => html`<span class="collaborator-badge">
@@ -10420,12 +10420,12 @@ export class WarTextArea extends WarElement {
       part="transform-preview"
       class="panel-section"
       role="region"
-      aria-label=${this.t('textAreaTransformPreviewTitle')}
+      aria-label=${this.getMessage('textAreaTransformPreviewTitle')}
     >
       ${this.transformLoading
         ? html`<span class="message message-busy">
             <span class="busy-spinner" aria-hidden="true"></span>
-            <span>${this.t('textAreaTransformLoading')}</span>
+            <span>${this.getMessage('textAreaTransformLoading')}</span>
           </span>`
         : this.transformError
           ? html`<p class="message message-error" role="alert">
@@ -10435,7 +10435,7 @@ export class WarTextArea extends WarElement {
             ? html`
                 <div class="panel-header">
                   <span>
-                    ${this.t('textAreaTransformPreviewTitle')}
+                    ${this.getMessage('textAreaTransformPreviewTitle')}
                     ${this.transformPreview.language
                       ? ` (${this.transformPreview.language})`
                       : ''}
@@ -10447,7 +10447,7 @@ export class WarTextArea extends WarElement {
                       class="tool-btn"
                       @click=${() => this.applyTransformPreview()}
                     >
-                      ${this.t('textAreaTransformApply')}
+                      ${this.getMessage('textAreaTransformApply')}
                     </button>
                     <button
                       type="button"
@@ -10455,7 +10455,7 @@ export class WarTextArea extends WarElement {
                       class="tool-btn"
                       @click=${() => this.discardTransformPreview()}
                     >
-                      ${this.t('textAreaTransformDiscard')}
+                      ${this.getMessage('textAreaTransformDiscard')}
                     </button>
                   </span>
                 </div>
@@ -10496,7 +10496,7 @@ export class WarTextArea extends WarElement {
               }
             }}
           >
-            ${this.t('textAreaSaveRetry')}
+            ${this.getMessage('textAreaSaveRetry')}
           </button>`
         : nothing}
     </span>`;
@@ -10514,7 +10514,7 @@ export class WarTextArea extends WarElement {
         id=${this.mentionListId}
         class="mention-list"
         role="listbox"
-        aria-label=${this.t('textAreaSuggestionsLabel')}
+        aria-label=${this.getMessage('textAreaSuggestionsLabel')}
       >
         ${this.mentionResults.map((item, idx) => {
           const active = idx === this.mentionActiveIndex;
@@ -10548,7 +10548,7 @@ export class WarTextArea extends WarElement {
       part="snippets-menu"
       class="popover-panel"
       role="menu"
-      aria-label=${this.t('textAreaSnippetsMenuLabel')}
+      aria-label=${this.getMessage('textAreaSnippetsMenuLabel')}
       @keydown=${(e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -10624,10 +10624,10 @@ export class WarTextArea extends WarElement {
     const prefix = this.value.length === 0 ? '\n\n' : this.value.endsWith('\n') ? '\n' : '\n\n';
     const nextValue = `${this.value}${prefix}${block}`;
     const caret = this.value.length === 0 ? 0 : this.value.length;
-    this.commitEditedValue(nextValue, caret, caret, 'programmatic', {
+    this.applyEditedValue(nextValue, caret, caret, 'programmatic', {
       groupKind: 'discrete',
     });
-    this.announce(this.t('textAreaEmailSignatureInserted'));
+    this.announce(this.getMessage('textAreaEmailSignatureInserted'));
     return true;
   }
 
@@ -10667,12 +10667,12 @@ export class WarTextArea extends WarElement {
       return deriveNoteParts(
         this.value,
         this.deriveTitle === true ? undefined : this.deriveTitle || undefined,
-        this.t('textAreaNoteUntitled'),
+        this.getMessage('textAreaNoteUntitled'),
       );
     } catch (err) {
       this.captureBoundaryError('deriveTitle', err);
       return {
-        title: this.t('textAreaNoteUntitled'),
+        title: this.getMessage('textAreaNoteUntitled'),
         summary: '',
         body: this.value,
       };
@@ -10754,7 +10754,7 @@ export class WarTextArea extends WarElement {
     this.inlineOriginalValue = this.value;
     this.inlinePendingFocusTextarea = true;
     this.editing = true;
-    this.announce(this.t('textAreaInlineEditingAnnounce'));
+    this.announce(this.getMessage('textAreaInlineEditingAnnounce'));
     return true;
   }
 
@@ -10771,7 +10771,7 @@ export class WarTextArea extends WarElement {
       value: this.value,
       previousValue,
     });
-    this.announce(this.t('textAreaInlineSavedAnnounce'));
+    this.announce(this.getMessage('textAreaInlineSavedAnnounce'));
     if (returnFocusToDisplay) {
       void this.updateComplete.then(() => {
         this.shadowRoot
@@ -10797,7 +10797,7 @@ export class WarTextArea extends WarElement {
     this.emit<WarTextAreaInlineCancelDetail>('text-area-inline-cancel', {
       value: original,
     });
-    this.announce(this.t('textAreaInlineCanceledAnnounce'));
+    this.announce(this.getMessage('textAreaInlineCanceledAnnounce'));
     if (returnFocusToDisplay) {
       void this.updateComplete.then(() => {
         this.shadowRoot
@@ -10915,26 +10915,26 @@ export class WarTextArea extends WarElement {
         : [
             {
               id: 'steps',
-              label: this.t('textAreaPromptSteps'),
-              snippet: `## ${this.t('textAreaPromptSteps')}\n1. `,
+              label: this.getMessage('textAreaPromptSteps'),
+              snippet: `## ${this.getMessage('textAreaPromptSteps')}\n1. `,
               keywords: ['steps', 'reproduce', 'pasos', 'reproducir'],
             },
             {
               id: 'expected',
-              label: this.t('textAreaPromptExpected'),
-              snippet: `## ${this.t('textAreaPromptExpected')}\n`,
+              label: this.getMessage('textAreaPromptExpected'),
+              snippet: `## ${this.getMessage('textAreaPromptExpected')}\n`,
               keywords: ['expected', 'esperado'],
             },
             {
               id: 'actual',
-              label: this.t('textAreaPromptActual'),
-              snippet: `## ${this.t('textAreaPromptActual')}\n`,
+              label: this.getMessage('textAreaPromptActual'),
+              snippet: `## ${this.getMessage('textAreaPromptActual')}\n`,
               keywords: ['actual', 'observed', 'resultado actual'],
             },
             {
               id: 'env',
-              label: this.t('textAreaPromptEnvironment'),
-              snippet: `## ${this.t('textAreaPromptEnvironment')}\n`,
+              label: this.getMessage('textAreaPromptEnvironment'),
+              snippet: `## ${this.getMessage('textAreaPromptEnvironment')}\n`,
               keywords: ['environment', 'browser', 'os', 'entorno'],
             },
           ];
@@ -10952,7 +10952,7 @@ export class WarTextArea extends WarElement {
           : '\n\n';
     const nextText = `${this.value}${prefix}${snippet}`;
     const caret = nextText.length;
-    this.commitEditedValue(nextText, caret, caret, 'programmatic', {
+    this.applyEditedValue(nextText, caret, caret, 'programmatic', {
       groupKind: 'discrete',
     });
     this.focusTextarea(undefined, false);
@@ -10973,7 +10973,7 @@ export class WarTextArea extends WarElement {
     if (!this.value.trim()) {
       const empty = doc.createElement('p');
       empty.className = 'option-meta';
-      empty.textContent = this.t('textAreaPreviewEmpty');
+      empty.textContent = this.getMessage('textAreaPreviewEmpty');
       this.lastGoodPreviewNode = empty;
       previewEl.replaceChildren(empty);
       return;
@@ -11010,7 +11010,7 @@ export class WarTextArea extends WarElement {
           analysis.encodingSwitched
         ) {
           this.announce(
-            this.t('textAreaSmsEncodingWarning', {
+            this.getMessage('textAreaSmsEncodingWarning', {
               limit: analysis.singleLimit,
             }),
           );
@@ -11055,7 +11055,7 @@ export class WarTextArea extends WarElement {
       part="pattern-tabs"
       class="pattern-tabs"
       role="tablist"
-      aria-label=${this.t('textAreaPreviewRegion')}
+      aria-label=${this.getMessage('textAreaPreviewRegion')}
       @keydown=${(e: KeyboardEvent) => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault();
@@ -11080,7 +11080,7 @@ export class WarTextArea extends WarElement {
           tabindex=${this.previewMode === 'write' ? '0' : '-1'}
           @click=${() => this.setPreviewMode('write')}
         >
-          ${this.t('textAreaTabWrite')}
+          ${this.getMessage('textAreaTabWrite')}
         </button>
         <button
           type="button"
@@ -11092,7 +11092,7 @@ export class WarTextArea extends WarElement {
           tabindex=${this.previewMode === 'preview' ? '0' : '-1'}
           @click=${() => this.setPreviewMode('preview')}
         >
-          ${this.t('textAreaTabPreview')}
+          ${this.getMessage('textAreaTabPreview')}
         </button>
       </div>
     </div>`;
@@ -11120,13 +11120,13 @@ export class WarTextArea extends WarElement {
       id=${this.promptsId}
       class="ticket-prompts"
       role="region"
-      aria-label=${this.t('textAreaPromptsLabel')}
+      aria-label=${this.getMessage('textAreaPromptsLabel')}
     >
       ${items.map(
         (item) => html`<button
           type="button"
           class=${`prompt-chip ${item.done ? 'is-done' : ''}`}
-          aria-label=${this.t(
+          aria-label=${this.getMessage(
             item.done ? 'textAreaPromptCompleted' : 'textAreaPromptPending',
             { label: item.label },
           )}
@@ -11155,12 +11155,12 @@ export class WarTextArea extends WarElement {
     >
       <span>
         ${encLabel} ·
-        ${this.t('textAreaSmsSegments', { count: analysis.segments })} ·
-        ${this.t('textAreaSmsRemaining', { remaining: analysis.remaining })}
+        ${this.getMessage('textAreaSmsSegments', { count: analysis.segments })} ·
+        ${this.getMessage('textAreaSmsRemaining', { remaining: analysis.remaining })}
       </span>
       ${analysis.encodingSwitched
         ? html`<span part="sms-warning" class="sms-warning">
-            ${this.t('textAreaSmsEncodingWarning', {
+            ${this.getMessage('textAreaSmsEncodingWarning', {
               limit: analysis.singleLimit,
             })}
           </span>`
@@ -11183,7 +11183,7 @@ export class WarTextArea extends WarElement {
               ?disabled=${this.isEffectivelyDisabled || this.readOnly}
               @click=${() => this.insertSignature()}
             >
-              ${this.t('textAreaEmailInsertSignature')}
+              ${this.getMessage('textAreaEmailInsertSignature')}
             </button>`
           : nothing}
         ${hasQuoted
@@ -11195,7 +11195,7 @@ export class WarTextArea extends WarElement {
                 this.includeQuotedReply = !this.includeQuotedReply;
               }}
             >
-              ${this.t('textAreaEmailQuotedToggle')}
+              ${this.getMessage('textAreaEmailQuotedToggle')}
             </button>`
           : nothing}
       </div>
@@ -11214,10 +11214,10 @@ export class WarTextArea extends WarElement {
       this.reviewTags.length > 0
         ? this.reviewTags
         : [
-            this.t('textAreaReviewTagQuality'),
-            this.t('textAreaReviewTagValue'),
-            this.t('textAreaReviewTagEasyToUse'),
-            this.t('textAreaReviewTagSupport'),
+            this.getMessage('textAreaReviewTagQuality'),
+            this.getMessage('textAreaReviewTagValue'),
+            this.getMessage('textAreaReviewTagEasyToUse'),
+            this.getMessage('textAreaReviewTagSupport'),
           ];
     const minLen = normalizeNonNegativeLimit(this.minLength) ?? 20;
     const chars = countText(
@@ -11231,7 +11231,7 @@ export class WarTextArea extends WarElement {
       <div
         class="review-stars"
         role="radiogroup"
-        aria-label=${this.t('textAreaReviewRatingLabel')}
+        aria-label=${this.getMessage('textAreaReviewRatingLabel')}
       >
         ${Array.from({ length: maxStars }, (_, idx) => {
           const star = idx + 1;
@@ -11241,7 +11241,7 @@ export class WarTextArea extends WarElement {
             class=${`review-star ${active ? 'is-active' : ''}`}
             role="radio"
             aria-checked=${this.rating === star ? 'true' : 'false'}
-            aria-label=${this.t('textAreaReviewStarLabel', {
+            aria-label=${this.getMessage('textAreaReviewStarLabel', {
               stars: star,
               max: maxStars,
             })}
@@ -11257,7 +11257,7 @@ export class WarTextArea extends WarElement {
       <div
         class="review-tags"
         role="group"
-        aria-label=${this.t('textAreaReviewTagsLabel')}
+        aria-label=${this.getMessage('textAreaReviewTagsLabel')}
       >
         ${tags.map((tag) => {
           const pressed = this.selectedTags.includes(tag);
@@ -11279,8 +11279,8 @@ export class WarTextArea extends WarElement {
       ${minLen > 0
         ? html`<span id=${this.reviewHintId} class="option-meta">
             ${remaining > 0
-              ? this.t('textAreaReviewMinHint', { remaining })
-              : this.t('textAreaReviewMinMet')}
+              ? this.getMessage('textAreaReviewMinHint', { remaining })
+              : this.getMessage('textAreaReviewMinMet')}
           </span>`
         : nothing}
     </div>`;
@@ -11295,7 +11295,7 @@ export class WarTextArea extends WarElement {
       id=${this.notePreviewId}
       class="note-preview"
       role="region"
-      aria-label=${this.t('textAreaNotePreviewLabel', { title: parts.title })}
+      aria-label=${this.getMessage('textAreaNotePreviewLabel', { title: parts.title })}
     >
       <span part="note-title" class="note-title">${parts.title}</span>
       ${parts.summary
@@ -11319,7 +11319,7 @@ export class WarTextArea extends WarElement {
       <div
         class="tab-strip"
         role="tablist"
-        aria-label=${this.t('textAreaLanguagesLabel')}
+        aria-label=${this.getMessage('textAreaLanguagesLabel')}
         @keydown=${(e: KeyboardEvent) => {
           const idx = items.findIndex((it) => it.code === active);
           if (idx === -1) return;
@@ -11370,7 +11370,7 @@ export class WarTextArea extends WarElement {
         })}
       </div>
       <span class="option-meta">
-        ${this.t('textAreaLanguagesCompleteness', {
+        ${this.getMessage('textAreaLanguagesCompleteness', {
           completed,
           total: items.length,
         })}
@@ -11386,12 +11386,12 @@ export class WarTextArea extends WarElement {
       id=${this.bioPreviewId}
       class="bio-preview"
       role="region"
-      aria-label=${this.t('textAreaBioPreviewLabel')}
+      aria-label=${this.getMessage('textAreaBioPreviewLabel')}
     >
       <p class="bio-preview-body">
         ${segments.length === 0
           ? html`<span class="option-meta"
-              >${this.t('textAreaBioPreviewEmpty')}</span
+              >${this.getMessage('textAreaBioPreviewEmpty')}</span
             >`
           : segments.map((seg) =>
               seg.kind === 'link' && seg.href
@@ -11415,10 +11415,10 @@ export class WarTextArea extends WarElement {
     const hasValue = this.value.length > 0;
     const displayLabel = hasValue
       ? this.value
-      : this.emptyText || this.placeholder || this.t('textAreaInlineEmpty');
+      : this.emptyText || this.placeholder || this.getMessage('textAreaInlineEmpty');
     const ariaLabel = hasValue
-      ? this.t('textAreaInlineEditAria', { text: this.value })
-      : this.t('textAreaInlineEmpty');
+      ? this.getMessage('textAreaInlineEditAria', { text: this.value })
+      : this.getMessage('textAreaInlineEmpty');
     return html`<button
       type="button"
       part="inline-display"
@@ -11440,7 +11440,7 @@ export class WarTextArea extends WarElement {
         class="tool-btn"
         @click=${() => this.cancelInlineEdit()}
       >
-        ${this.t('textAreaInlineCancel')}
+        ${this.getMessage('textAreaInlineCancel')}
       </button>
       <button
         type="button"
@@ -11448,7 +11448,7 @@ export class WarTextArea extends WarElement {
         class="action-btn is-primary"
         @click=${() => this.saveInlineEdit()}
       >
-        ${this.t('textAreaInlineSave')}
+        ${this.getMessage('textAreaInlineSave')}
       </button>
     </div>`;
   }
@@ -11469,7 +11469,7 @@ export class WarTextArea extends WarElement {
           role="status"
           aria-live="polite"
         >
-          <span>${this.t('textAreaLazyLoading', { feature: loadingItem.feature })}</span>
+          <span>${this.getMessage('textAreaLazyLoading', { feature: loadingItem.feature })}</span>
         </div>`
       : nothing}${errorItem
       ? html`<div
@@ -11478,14 +11478,14 @@ export class WarTextArea extends WarElement {
           role="status"
           aria-live="polite"
         >
-          <span>${this.t('textAreaLazyFallback', { feature: errorItem.feature })}</span>
+          <span>${this.getMessage('textAreaLazyFallback', { feature: errorItem.feature })}</span>
           <button
             type="button"
             part="retry-button"
             class="tool-btn"
             @click=${() => void this.loadFeature(errorItem.feature)}
           >
-            ${this.t('textAreaLazyRetry')}
+            ${this.getMessage('textAreaLazyRetry')}
           </button>
         </div>`
       : nothing}`;
@@ -11500,7 +11500,7 @@ export class WarTextArea extends WarElement {
       role="alert"
     >
       <span>
-        ${this.t('textAreaBoundaryErrorTitle', {
+        ${this.getMessage('textAreaBoundaryErrorTitle', {
           source: this.boundaryErrorState.source,
         })}:
         ${this.boundaryErrorState.message}
@@ -11512,7 +11512,7 @@ export class WarTextArea extends WarElement {
         class="tool-btn"
         @click=${() => void this.retry()}
       >
-        ${this.t('textAreaBoundaryRetry')}
+        ${this.getMessage('textAreaBoundaryRetry')}
       </button>
     </div>`;
   }
@@ -11522,9 +11522,9 @@ export class WarTextArea extends WarElement {
     const invalidMsg =
       this.invalidMessage.trim() ||
       this.invalidDataReasonState ||
-      this.t('textAreaInvalidDataGuidance');
+      this.getMessage('textAreaInvalidDataGuidance');
     const partialMsg =
-      this.partialMessage.trim() || this.t('textAreaPartialState');
+      this.partialMessage.trim() || this.getMessage('textAreaPartialState');
     return html`${this.loading
       ? html`<div
           part="loading-state"
@@ -11534,7 +11534,7 @@ export class WarTextArea extends WarElement {
           aria-live="polite"
         >
           <span class="busy-spinner" aria-hidden="true"></span>
-          <span>${this.t('textAreaLoadingState')}</span>
+          <span>${this.getMessage('textAreaLoadingState')}</span>
         </div>`
       : nothing}${this.partial
       ? html`<div
@@ -11561,7 +11561,7 @@ export class WarTextArea extends WarElement {
           aria-live="polite"
         >
           <span>
-            ${this.t('textAreaDataSummarized', {
+            ${this.getMessage('textAreaDataSummarized', {
               shown: this.formatNumber(dataSummary.shownChars),
               total: this.formatNumber(dataSummary.totalChars),
               hidden: this.formatNumber(dataSummary.hiddenChars),
@@ -11628,7 +11628,7 @@ export class WarTextArea extends WarElement {
     const tabIndentActive = normalizeTabBehavior(box.tabBehavior) === 'indent';
     const placeholderHintText =
       this.activePlaceholders.length > 0 && this.activePlaceholderIndex >= 0
-        ? this.t('textAreaSnippetPlaceholderHint', {
+        ? this.getMessage('textAreaSnippetPlaceholderHint', {
             current: this.activePlaceholderIndex + 1,
             total: this.activePlaceholders.length,
           })
@@ -11636,14 +11636,14 @@ export class WarTextArea extends WarElement {
     const tabHintText = placeholderHintText
       ? placeholderHintText
       : tabIndentActive
-        ? this.t(
+        ? this.getMessage(
             this.tabEscaped ? 'textAreaTabEscapedHint' : 'textAreaTabIndentHint',
           )
         : '';
 
     const chatHintText =
       box.sendMode !== 'none'
-        ? this.t(
+        ? this.getMessage(
             box.sendMode === 'enter'
               ? 'textAreaChatHintEnter'
               : 'textAreaChatHintModEnter',
@@ -11790,7 +11790,7 @@ export class WarTextArea extends WarElement {
     const needsAriaLabel = !hasLabelContent && !this.ariaLabelledby;
     const titleFallback = this.getAttribute('title')?.trim() ?? '';
     const computedAriaLabel = needsAriaLabel
-      ? this.ariaLabel || titleFallback || this.t('textAreaField')
+      ? this.ariaLabel || titleFallback || this.getMessage('textAreaField')
       : nothing;
     const computedAriaLabelledby = this.ariaLabelledby
       ? extLabelledbyText
@@ -11949,7 +11949,7 @@ export class WarTextArea extends WarElement {
         role=${this.fullscreenOpen ? 'dialog' : nothing}
         aria-modal=${this.fullscreenOpen ? 'true' : nothing}
         aria-label=${this.fullscreenOpen
-          ? this.label || this.t('textAreaFullscreenDialog')
+          ? this.label || this.getMessage('textAreaFullscreenDialog')
           : nothing}
         @keydown=${this.fullscreenOpen ? this.handleFullscreenDialogKeyDown : nothing}
         @click=${(e: MouseEvent) => {
@@ -12212,7 +12212,7 @@ export class WarTextArea extends WarElement {
                 type="button"
                 part="resize-handle"
                 class=${`resize-handle dir-${resizeMode}`}
-                aria-label=${`${this.t('textAreaResizeHandle')}. ${this.t('textAreaResizeInstructions')}`}
+                aria-label=${`${this.getMessage('textAreaResizeHandle')}. ${this.getMessage('textAreaResizeInstructions')}`}
                 @pointerdown=${this.handleResizePointerDown}
                 @pointermove=${this.handleResizePointerMove}
                 @pointerup=${this.handleResizePointerUp}
@@ -12314,7 +12314,7 @@ export class WarTextArea extends WarElement {
                     class="meta-date"
                     dir=${effectiveBidi === 'none' ? nothing : 'auto'}
                     data-bidi=${effectiveBidi}
-                    aria-label=${`${this.t('textAreaDateLabel')}: ${formattedDateStr}`}
+                    aria-label=${`${this.getMessage('textAreaDateLabel')}: ${formattedDateStr}`}
                     >${this.pseudoDisplay(formattedDateStr)}</span
                   >`
                 : nothing}
@@ -12349,7 +12349,7 @@ export class WarTextArea extends WarElement {
               part="text-alternative"
               id=${this.textAlternativeId}
               role="region"
-              aria-label=${this.t('textAreaTextAlternativeLabel')}
+              aria-label=${this.getMessage('textAreaTextAlternativeLabel')}
               class=${textAltMode === 'assistive'
                 ? 'text-alternative sr-only'
                 : 'text-alternative'}
@@ -12362,7 +12362,7 @@ export class WarTextArea extends WarElement {
               part="line-items"
               class="sr-only"
               role="list"
-              aria-label=${this.t('textAreaLinesLabel')}
+              aria-label=${this.getMessage('textAreaLinesLabel')}
             >
               ${windowedLineItems.map(
                 (item) => html`<div

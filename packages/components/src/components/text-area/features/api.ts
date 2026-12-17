@@ -63,21 +63,21 @@ export function getShortcutReference(h: Host): readonly WarTextAreaShortcutDoc[]
               : sendMode === 'meta-enter'
                 ? 'Cmd+Enter'
                 : 'Ctrl/Cmd+Enter',
-      action: h.t('textAreaSendButton'),
+      action: h.getMessage('textAreaSendButton'),
     });
   }
   return docs;
 }
 
 export function describeChanges(h: Host, options: { announce?: boolean } = {}): string {
-  const current = h.captureChangeSnapshot();
+  const current = h.getChangeSnapshot();
   const baseline = h.changeBaseline ?? current;
   const { summary, changed } = summarizeChangesOverTime(
     baseline,
     current,
     h.accessibleName,
   );
-  const resolvedSummary = changed ? summary : h.t('textAreaNoChanges');
+  const resolvedSummary = changed ? summary : h.getMessage('textAreaNoChanges');
   h.changeBaseline = current;
   h.changeSummary = resolvedSummary;
   h.emit('text-area-change-summary', {
@@ -104,11 +104,11 @@ export function getEventOrderReference(): readonly string[] {
 
 export function saveVersion(h: Host, label?: string, author?: string): WarTextAreaVersion {
   const version: WarTextAreaVersion = {
-    id: `ver-${h.now()}-${h.versions.length + 1}`,
+    id: `ver-${h.getNow()}-${h.versions.length + 1}`,
     value: h.value,
     ...(label ? { label } : {}),
     ...(author ? { author } : {}),
-    timestamp: h.now(),
+    timestamp: h.getNow(),
   };
   const limit = normalizePositiveLimit(h.maxVersions) ?? DEFAULT_MAX_VERSIONS;
   h.versions = trimVersionsToLimit([...h.versions, version], limit);
@@ -125,7 +125,7 @@ export function restoreVersion(h: Host, versionId: string): boolean {
   if (!target) return false;
   const previousValue = h.value;
   if (!h.controlled) {
-    h.commitEditedValue(
+    h.applyEditedValue(
       target.value,
       target.value.length,
       target.value.length,
@@ -135,7 +135,7 @@ export function restoreVersion(h: Host, versionId: string): boolean {
   } else {
     h.setValue(target.value);
   }
-  h.announce(h.t('textAreaVersionRestored'));
+  h.announce(h.getMessage('textAreaVersionRestored'));
   h.emit('text-area-version-restore', {
     version: target,
     previousValue,
@@ -154,13 +154,13 @@ export function addAnnotation(h: Host, input: { start?: number; end?: number; bo
   const end = Math.max(start, clampSelectionIndex(rawEnd, h.value.length));
   const quote = h.value.slice(start, end);
   const annotation: WarTextAreaAnnotation = {
-    id: input.id ?? `ann-${h.now()}-${h.annotations.length + 1}`,
+    id: input.id ?? `ann-${h.getNow()}-${h.annotations.length + 1}`,
     start,
     end,
     quote,
     author: input.author,
     body,
-    createdAt: h.now(),
+    createdAt: h.getNow(),
     resolved: false,
     replies: [],
   };
@@ -168,7 +168,7 @@ export function addAnnotation(h: Host, input: { start?: number; end?: number; bo
   h.activeAnnotationId = annotation.id;
   h.annotationComposerOpen = false;
   h.annotationComposerText = '';
-  h.announce(h.t('textAreaAnnotationAdded'));
+  h.announce(h.getMessage('textAreaAnnotationAdded'));
   h.emit(
     'text-area-annotations-change',
     { annotations: [...h.annotations] },
@@ -238,7 +238,7 @@ export function exportFile(h: Host, options?: { fileName?: string; encoding?: Wa
         URL.revokeObjectURL(url);
       }
     }
-    h.announce(h.t('textAreaExportSuccess', { name: fileName }));
+    h.announce(h.getMessage('textAreaExportSuccess', { name: fileName }));
     h.emit('text-area-export', {
       fileName,
       encoding,
@@ -257,7 +257,7 @@ export function exportFile(h: Host, options?: { fileName?: string; encoding?: Wa
     const msg =
       err instanceof Error && err.message
         ? err.message
-        : h.t('textAreaExportError');
+        : h.getMessage('textAreaExportError');
     h.announce(msg);
     return {
       ok: false,
@@ -307,13 +307,13 @@ export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boo
   if (h.resolveEffectiveBoxConfig().autoGrow) h.syncAutoGrow();
   h.emitMentionsIfChanged();
 
-  const now = h.now();
+  const now = h.getNow();
   if (now - h.lastRemoteAnnounceAt > 1200) {
     h.lastRemoteAnnounceAt = now;
     h.announce(
       change.author
-        ? h.t('textAreaRemoteEditedBy', { author: change.author })
-        : h.t('textAreaRemoteUpdated'),
+        ? h.getMessage('textAreaRemoteEditedBy', { author: change.author })
+        : h.getMessage('textAreaRemoteUpdated'),
     );
   }
 

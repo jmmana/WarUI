@@ -46,8 +46,8 @@ export function renderAnnotationsSection(h: Host) {
           <input
             type="text"
             class="inline-mini-input"
-            placeholder=${h.t('textAreaAnnotationPlaceholder')}
-            aria-label=${h.t('textAreaAnnotationPlaceholder')}
+            placeholder=${h.getMessage('textAreaAnnotationPlaceholder')}
+            aria-label=${h.getMessage('textAreaAnnotationPlaceholder')}
             .value=${h.annotationComposerText}
             @input=${(e: Event) => {
               h.annotationComposerText = (
@@ -71,7 +71,7 @@ export function renderAnnotationsSection(h: Host) {
               @click=${() =>
                 h.addAnnotation({ body: h.annotationComposerText })}
             >
-              ${h.t('textAreaAnnotationSubmit')}
+              ${h.getMessage('textAreaAnnotationSubmit')}
             </button>
             <button
               type="button"
@@ -80,7 +80,7 @@ export function renderAnnotationsSection(h: Host) {
                 h.annotationComposerOpen = false;
               }}
             >
-              ${h.t('textAreaAnnotationCancel')}
+              ${h.getMessage('textAreaAnnotationCancel')}
             </button>
           </div>
         </div>`
@@ -90,7 +90,7 @@ export function renderAnnotationsSection(h: Host) {
           part="annotation-markers"
           class="annotation-markers"
           role="list"
-          aria-label=${h.t('textAreaAnnotationsLabel')}
+          aria-label=${h.getMessage('textAreaAnnotationsLabel')}
         >
           ${h.annotations.map((ann: WarTextAreaAnnotation) => {
             const isOpen = h.activeAnnotationId === ann.id;
@@ -106,7 +106,7 @@ export function renderAnnotationsSection(h: Host) {
                 ann.resolved ? 'is-resolved' : ''
               }`}
               aria-expanded=${isOpen ? 'true' : 'false'}
-              aria-label=${h.t('textAreaAnnotationMarkerLabel', {
+              aria-label=${h.getMessage('textAreaAnnotationMarkerLabel', {
                 quote,
                 body: ann.body,
               })}
@@ -127,7 +127,7 @@ export function renderAnnotationsSection(h: Host) {
           part="annotation-thread"
           class="annotation-thread"
           role="region"
-          aria-label=${h.t('textAreaAnnotationsLabel')}
+          aria-label=${h.getMessage('textAreaAnnotationsLabel')}
           @keydown=${(e: KeyboardEvent) => {
             if (e.key === 'Escape') {
               e.preventDefault();
@@ -136,7 +136,7 @@ export function renderAnnotationsSection(h: Host) {
           }}
         >
           <div class="panel-header">
-            <span>${active.author ?? h.t('textAreaAnnotationsLabel')}</span>
+            <span>${active.author ?? h.getMessage('textAreaAnnotationsLabel')}</span>
             <span class="draft-bar-actions">
               <button
                 type="button"
@@ -145,13 +145,13 @@ export function renderAnnotationsSection(h: Host) {
                   h.resolveAnnotation(active.id, !active.resolved)}
               >
                 ${active.resolved
-                  ? h.t('textAreaAnnotationReopen')
-                  : h.t('textAreaAnnotationResolve')}
+                  ? h.getMessage('textAreaAnnotationReopen')
+                  : h.getMessage('textAreaAnnotationResolve')}
               </button>
               <button
                 type="button"
                 class="tool-btn"
-                aria-label=${h.t('textAreaAnnotationClose')}
+                aria-label=${h.getMessage('textAreaAnnotationClose')}
                 @click=${() => h.openAnnotation(null)}
               >
                 ×
@@ -176,8 +176,8 @@ export function renderAnnotationsSection(h: Host) {
                   type="text"
                   part="annotation-reply-input"
                   class="inline-mini-input"
-                  placeholder=${h.t('textAreaAnnotationReplyPlaceholder')}
-                  aria-label=${h.t('textAreaAnnotationReplyPlaceholder')}
+                  placeholder=${h.getMessage('textAreaAnnotationReplyPlaceholder')}
+                  aria-label=${h.getMessage('textAreaAnnotationReplyPlaceholder')}
                   .value=${h.annotationReplyText}
                   @input=${(e: Event) => {
                     h.annotationReplyText = (
@@ -203,7 +203,7 @@ export function renderAnnotationsSection(h: Host) {
                       h.annotationReplyText,
                     )}
                 >
-                  ${h.t('textAreaAnnotationReplySubmit')}
+                  ${h.getMessage('textAreaAnnotationReplySubmit')}
                 </button>
               </div>`
             : nothing}
