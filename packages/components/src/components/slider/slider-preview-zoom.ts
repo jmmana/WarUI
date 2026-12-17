@@ -61,6 +61,43 @@ export const previewConverter = {
 };
 
 
+/** Maps the ratio from cool to warm filters. */
+function resolveTemperatureEffect(ratio: number): { filter: string; opacity: string } {
+    // Maps normalized ratio 0..1 from cool (negative hue shift) to warm (sepia/saturate).
+    const warmth = Math.max(0, (ratio - 0.5) * 2);
+    const coolness = Math.max(0, (0.5 - ratio) * 2);
+    const sepiaPct = Math.round(warmth * 60);
+    const hueDeg = Math.round(coolness * -24);
+    const satPct = Math.round(100 + warmth * 35);
+    return {
+      filter: `sepia(${sepiaPct}%) hue-rotate(${hueDeg}deg) saturate(${satPct}%)`,
+      opacity: '1',
+    };
+}
+
+/** Maps the value to an opacity with no filter. */
+function resolveOpacityEffect(rawValue: number, max: number): { filter: string; opacity: string } {
+    const alpha = max > 1 ? Math.min(1, Math.max(0, rawValue / max)) : Math.min(1, Math.max(0, rawValue));
+    return {
+      filter: 'none',
+      opacity: alpha.toFixed(3),
+    };
+}
+
+/** Runs the custom filter callback, falling back to none. */
+function resolveCustomEffect(rawValue: number, ratio: number, customFilter?: (rawValue: number, ratio: number) => string): { filter: string; opacity: string } {
+    let cssFilter = 'none';
+    if (typeof customFilter === 'function') {
+      try {
+        cssFilter = customFilter(rawValue, ratio) || 'none';
+      } catch {
+        cssFilter = 'none';
+      }
+    }
+    return { filter: cssFilter, opacity: '1' };
+}
+
+
 /** Computes CSS `filter` and `opacity` declarations for a live preview effect. */
 export function resolvePreviewEffectCss(
   mode: WarSliderPreviewEffectMode,
@@ -98,36 +135,9 @@ export function resolvePreviewEffectCss(
         opacity: '1',
       };
     }
-    case 'temperature': {
-      // Maps normalized ratio 0..1 from cool (negative hue shift) to warm (sepia/saturate).
-      const warmth = Math.max(0, (ratio - 0.5) * 2);
-      const coolness = Math.max(0, (0.5 - ratio) * 2);
-      const sepiaPct = Math.round(warmth * 60);
-      const hueDeg = Math.round(coolness * -24);
-      const satPct = Math.round(100 + warmth * 35);
-      return {
-        filter: `sepia(${sepiaPct}%) hue-rotate(${hueDeg}deg) saturate(${satPct}%)`,
-        opacity: '1',
-      };
-    }
-    case 'opacity': {
-      const alpha = max > 1 ? Math.min(1, Math.max(0, rawValue / max)) : Math.min(1, Math.max(0, rawValue));
-      return {
-        filter: 'none',
-        opacity: alpha.toFixed(3),
-      };
-    }
-    case 'custom': {
-      let cssFilter = 'none';
-      if (typeof customFilter === 'function') {
-        try {
-          cssFilter = customFilter(rawValue, ratio) || 'none';
-        } catch {
-          cssFilter = 'none';
-        }
-      }
-      return { filter: cssFilter, opacity: '1' };
-    }
+    case 'temperature': return resolveTemperatureEffect(ratio);
+    case 'opacity': return resolveOpacityEffect(rawValue, max);
+    case 'custom': return resolveCustomEffect(rawValue, ratio, customFilter);
   }
 }
 
@@ -190,15 +200,7 @@ export function resolveZoomConfig(
   showReset: boolean;
 } {
   if (!zoom) {
-    return {
-      enabled: false,
-      fitValue: defaultRaw,
-      defaultValue: defaultRaw,
-      snapLevels: [],
-      snapRadius: 0,
-      showFit: false,
-      showReset: false,
-    };
+    return createDisabledZoom(defaultRaw);
   }
   const cfg = typeof zoom === 'object' ? zoom : {};
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
@@ -213,12 +215,7 @@ export function resolveZoomConfig(
     typeof cfg.fitValue === 'number' && Number.isFinite(cfg.fitValue)
       ? clamp(cfg.fitValue)
       : resolvedDefault;
-  const rawLevels: readonly unknown[] = Array.isArray(cfg.snapLevels)
-    ? cfg.snapLevels
-    : DEFAULT_ZOOM_SNAP_LEVELS;
-  const snapLevels = rawLevels
-    .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max)
-    .sort((a, b) => a - b);
+  const snapLevels = resolveSnapLevels(cfg, min, max);
   const span = max - min;
   const snapRadius =
     typeof cfg.snapRadius === 'number' &&
@@ -245,3 +242,27 @@ export type WarSliderConfirmHandler = (
   rawValue: number,
   element: HTMLElement,
 ) => boolean | Promise<boolean>;
+
+/** Builds the zoom result used when zoom is off. */
+function createDisabledZoom(defaultRaw: number): { enabled: boolean; fitValue: number; defaultValue: number; snapLevels: number[]; snapRadius: number; showFit: boolean; showReset: boolean; } {
+  return {
+    enabled: false,
+    fitValue: defaultRaw,
+    defaultValue: defaultRaw,
+    snapLevels: [],
+    snapRadius: 0,
+    showFit: false,
+    showReset: false,
+  };
+}
+
+/** Filters the snap levels to the slider range, sorted ascending. */
+function resolveSnapLevels(cfg: WarSliderZoomConfig, min: number, max: number) {
+  const rawLevels: readonly unknown[] = Array.isArray(cfg.snapLevels)
+    ? cfg.snapLevels
+    : DEFAULT_ZOOM_SNAP_LEVELS;
+  const snapLevels = rawLevels
+    .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max)
+    .sort((a, b) => a - b);
+  return snapLevels;
+}
