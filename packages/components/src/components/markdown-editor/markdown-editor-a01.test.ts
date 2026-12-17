@@ -135,7 +135,7 @@ test('MARK-A01-F05 rich mode renders semantic elements, keeps raw islands and ed
   const log = mdRecord(el, 'war-change');
   const paras = rich.querySelectorAll('p');
   paras[0]!.textContent = 'Para ONE';
-  rich.dispatchEvent(new Event('input', { bubbles: true }));
+  await mdRich.input(rich);
   await el.updateComplete;
   expect(el.getValue()).toBe(
     '# Title\n\nPara ONE\n\n<div>raw</div>\n\nPara two\n',
@@ -289,7 +289,7 @@ test('MARK-A01-F10 mode switches never change or emit the value and a rich edit 
   await el.updateComplete;
   const last = [...mdRich(el).querySelectorAll('p')].at(-1)!;
   last.textContent = 'final';
-  mdRich(el).dispatchEvent(new Event('input', { bubbles: true }));
+  await mdRich.input(mdRich(el));
   await el.updateComplete;
   expect(log.at(-1)!.detail['value']).toBe(
     '* star\n* two\n\n__bold__ text\n\nfinal\n',

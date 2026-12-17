@@ -114,3 +114,9 @@ export function mdCorpus(count: number): string[] {
     return pick.join('\n') + (i % 5 === 0 ? '\n' : '');
   });
 }
+
+/** Fires an input event on the rich surface once its lazy HTML converter has loaded. */
+mdRich.input = async (rich: HTMLElement): Promise<void> => {
+  await import('./md-html.js');
+  rich.dispatchEvent(new Event('input', { bubbles: true }));
+};

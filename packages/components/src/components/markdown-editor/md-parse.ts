@@ -9,7 +9,7 @@ import { type MdBlock, type MdDocument } from './md-parse-types.js';
 import { formatTabs } from './md-parse-lines.js';
 import { getDefinitions, parseFrontMatter } from './md-parse-definitions.js';
 import { parseBlocks } from './md-parse-blocks.js';
-export { parseInline } from './md-parse-inline-run.js';
+export { parseInline } from './md-parse-inline.js';
 export {
   splitRow,
   mdDecodeEntities,
