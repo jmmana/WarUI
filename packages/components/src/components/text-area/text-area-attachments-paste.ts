@@ -11,6 +11,7 @@ import type {
 } from './text-area-event-types.js';
 import { normalizeNonNegativeLimit } from './text-area-helpers.js';
 import {
+  getAttachmentCounts,
   getAttachmentLimits,
   getAttachmentRejection,
   handleAttachmentRejection,
@@ -197,6 +198,26 @@ function getFinalAttachment(
   };
 }
 
+/** Announces a pasted image and emits the paste and attachment change events. */
+function announcePastedImage(
+  host: WarTextAreaHost,
+  finalAtt: WarTextAreaAttachment,
+  mode: 'attachment' | 'inline',
+): void {
+  host.announce(
+    getMessage(host, 'textAreaImagePasted', { name: finalAtt.name }),
+  );
+  host.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
+    attachment: finalAtt,
+    mode,
+    ...(finalAtt.inlineMarker ? { inlineMarker: finalAtt.inlineMarker } : {}),
+  });
+  host.emit<WarTextAreaAttachmentsChangeDetail>(
+    'text-area-attachments-change',
+    { attachments: [...host.attachments] },
+  );
+}
+
 /** Inserts the inline marker of a pasted image at the selection. */
 function applyInlineImageMarker(host: WarTextAreaHost, marker: string): void {
   const range = getActiveSelectionRange(host);
@@ -220,12 +241,7 @@ export async function handleProcessPastedImages(
     normalizeNonNegativeLimit(host.maxFileSize) ??
       normalizeNonNegativeLimit(host.maxDropFileSize),
   );
-  const counts = {
-    total: host.attachments.length,
-    images: host.attachments.filter((a) =>
-      Boolean(a.type?.startsWith('image/')),
-    ).length,
-  };
+  const counts = getAttachmentCounts(host);
 
   for (let i = 0; i < files.length; i += 1) {
     const file = files[i]!;
@@ -258,17 +274,6 @@ export async function handleProcessPastedImages(
       applyInlineImageMarker(host, finalAtt.inlineMarker);
     }
 
-    host.announce(
-      getMessage(host, 'textAreaImagePasted', { name: finalAtt.name }),
-    );
-    host.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
-      attachment: finalAtt,
-      mode,
-      ...(finalAtt.inlineMarker ? { inlineMarker: finalAtt.inlineMarker } : {}),
-    });
-    host.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [...host.attachments] },
-    );
+    announcePastedImage(host, finalAtt, mode);
   }
 }

@@ -105,3 +105,13 @@ export function handleAttachmentRejection(
     message: rejection.message,
   });
 }
+
+/** Counts the attachments and images the field already holds. */
+export function getAttachmentCounts(host: WarTextAreaHost): AttachmentCounts {
+  return {
+    total: host.attachments.length,
+    images: host.attachments.filter((a) =>
+      Boolean(a.type?.startsWith('image/')),
+    ).length,
+  };
+}

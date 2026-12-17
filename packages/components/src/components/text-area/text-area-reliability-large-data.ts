@@ -44,6 +44,19 @@ function computeLinesFast(text: string): number {
   return count;
 }
 
+/** Resolves the character budget and whether the caller set it explicitly. */
+function getSummaryLimit(maxPoints: number | undefined): {
+  limit: number;
+  hasExplicitMax: boolean;
+} {
+  const hasExplicitMax =
+    typeof maxPoints === 'number' && Number.isFinite(maxPoints) && maxPoints > 0;
+  const limit = hasExplicitMax
+    ? Math.max(1, Math.floor(maxPoints))
+    : DEFAULT_LARGE_DATA_THRESHOLD;
+  return { limit, hasExplicitMax };
+}
+
 /** The reduction settings accepted by the large text summary. */
 type LargeTextOptions = {
   maxPoints?: number;
@@ -86,12 +99,7 @@ export function getLargeTextSummary(
   const safeText = typeof text === 'string' ? text : '';
   const totalChars = safeText.length;
   const totalLines = computeLinesFast(safeText);
-  const rawMax = options.maxPoints;
-  const hasExplicitMax =
-    typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax > 0;
-  const limit = hasExplicitMax
-    ? Math.max(1, Math.floor(rawMax))
-    : DEFAULT_LARGE_DATA_THRESHOLD;
+  const { limit, hasExplicitMax } = getSummaryLimit(options.maxPoints);
 
   const requestedSampling = resolveSamplingMode(options.sampling);
   const useWindowing = Boolean(options.windowing);
@@ -119,32 +127,24 @@ export function getLargeTextSummary(
     );
   }
 
-  const effectiveMethod: WarTextAreaSamplingMode | 'windowing' = useWindowing
-    ? 'windowing'
-    : requestedSampling === 'none'
-      ? 'windowing'
-      : requestedSampling;
+  const effectiveMethod = useWindowing ? 'windowing' : requestedSampling;
 
-  if (effectiveMethod === 'head-tail') {
-    return getHeadTailSummary(safeText, limit, totalChars, totalLines);
+  switch (effectiveMethod) {
+    case 'head-tail':
+      return getHeadTailSummary(safeText, limit, totalChars, totalLines);
+    case 'stride':
+      return getStrideSummary(safeText, limit, totalChars, totalLines);
+    case 'summary':
+      return getExcerptSummary(safeText, limit, totalChars, totalLines);
+    default:
+      return getWindowSummary(
+        safeText,
+        limit,
+        totalChars,
+        totalLines,
+        options.anchorOffset,
+      );
   }
-
-  if (effectiveMethod === 'stride') {
-    return getStrideSummary(safeText, limit, totalChars, totalLines);
-  }
-
-  if (effectiveMethod === 'summary') {
-    return getExcerptSummary(safeText, limit, totalChars, totalLines);
-  }
-
-  // Default: windowing centered around anchorOffset
-  return getWindowSummary(
-    safeText,
-    limit,
-    totalChars,
-    totalLines,
-    options.anchorOffset,
-  );
 }
 
 /** Summarizes a large text with its leading and trailing slices. */

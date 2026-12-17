@@ -1,6 +1,7 @@
 import type { WarTextAreaAttachment } from './text-area-presentation-helpers.js';
 import { normalizeNonNegativeLimit } from './text-area-helpers.js';
 import {
+  getAttachmentCounts,
   getAttachmentLimits,
   getAttachmentRejection,
   handleAttachmentRejection,
@@ -88,6 +89,23 @@ function createAttachment(
   };
 }
 
+/** Stores the added attachments, emits the change and starts their uploads. */
+function applyAddedAttachments(
+  host: WarTextAreaHost,
+  added: WarTextAreaAttachment[],
+): void {
+  host.attachments = [...host.attachments, ...added];
+  host.emit<WarTextAreaAttachmentsChangeDetail>(
+    'text-area-attachments-change',
+    { attachments: [...host.attachments] },
+  );
+  if (host.uploadHandler) {
+    for (const att of added) {
+      void handleRunAttachmentUpload(host, att);
+    }
+  }
+}
+
 /** Appends attachments (enforcing `maxFiles`, `maxImages`, `maxFileSize`, `acceptFiles`) and emits `war-text-area-attach... */
 export function handleAddAttachments(
   host: WarTextAreaHost,
@@ -100,12 +118,7 @@ export function handleAddAttachments(
     host,
     normalizeNonNegativeLimit(host.maxFileSize),
   );
-  const counts = {
-    total: host.attachments.length,
-    images: host.attachments.filter((a) =>
-      Boolean(a.type?.startsWith('image/')),
-    ).length,
-  };
+  const counts = getAttachmentCounts(host);
   const added: WarTextAreaAttachment[] = [];
 
   for (let idx = 0; idx < list.length; idx += 1) {
@@ -135,17 +148,7 @@ export function handleAddAttachments(
 
   if (added.length === 0) return;
 
-  host.attachments = [...host.attachments, ...added];
-  host.emit<WarTextAreaAttachmentsChangeDetail>(
-    'text-area-attachments-change',
-    { attachments: [...host.attachments] },
-  );
-
-  if (host.uploadHandler) {
-    for (const att of added) {
-      void handleRunAttachmentUpload(host, att);
-    }
-  }
+  applyAddedAttachments(host, added);
 }
 
 /** Run attachment upload for the text area. */
