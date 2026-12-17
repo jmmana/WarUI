@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarAlert } from './war-alert.js';
 import { nothing } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -92,6 +93,6 @@ export interface AlertHostExtras {
 export type AlertHost = Pick<WarAlert, keyof WarAlert> & AlertHostExtras;
 
 /** Gives the split modules typed access to the element. */
-export function getAlertHost(element: WarAlert): AlertHost {
+export function getAlertHost(element: WarElement): AlertHost {
   return element as unknown as AlertHost;
 }
