@@ -747,7 +747,7 @@ export class WarEmptyState extends WarElement {
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void { willUpdate(getEmptyStateHost(this), changed); }
 
-  private actionMethod(action: WarEmptyStateActionDetail['action'], source: WarEmptyStateActionDetail['source'], extra: Pick<WarEmptyStateActionDetail, 'value' | 'files'> = {},): void { actionMethod(getEmptyStateHost(this), action, source, extra); }
+  private action(action: WarEmptyStateActionDetail['action'], source: WarEmptyStateActionDetail['source'], extra: Pick<WarEmptyStateActionDetail, 'value' | 'files'> = {},): void { actionMethod(getEmptyStateHost(this), action, source, extra); }
 
   private readonly onSlotClick = (event: MouseEvent): void => onSlotClick(getEmptyStateHost(this), event);
 
