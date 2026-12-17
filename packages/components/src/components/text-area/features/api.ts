@@ -1,9 +1,9 @@
 /** api: optional public methods of the text area (versions, annotations, export, reports); loaded on first use. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 
-import { DEFAULT_MAX_VERSIONS, applyRemoteEditToText, handleDownloadFile, getTextBytes, getNormalizedLineEndings, getReconciledAnnotations, getVersionsWithinLimit, type WarTextAreaAnnotation, type WarTextAreaFileEncoding, type WarTextAreaLineEnding, type WarTextAreaRemoteChange, type WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
+import { DEFAULT_MAX_VERSIONS, handleDownloadFile, getTextBytes, getNormalizedLineEndings, getVersionsWithinLimit, type WarTextAreaAnnotation, type WarTextAreaFileEncoding, type WarTextAreaLineEnding, type WarTextAreaVersion } from '../text-area-collaboration-helpers.js';
 import { createKeyboardAlternatives, getChangesOverTimeSummary, type WarTextAreaKeyboardAlternative } from '../text-area-a11y-helpers.js';
-import { getFormattingShortcutDocs, getNormalizedMentionTriggers, getReconciledMentionTokens, type WarTextAreaShortcutDoc } from '../text-area-editing-helpers.js';
+import { getFormattingShortcutDocs, getNormalizedMentionTriggers, type WarTextAreaShortcutDoc } from '../text-area-editing-helpers.js';
 import { getClampedSelectionIndex, getPositiveLimit, getNormalizedResize } from '../text-area-helpers.js';
 import { resolveSendOnEnter, resolveToolbarItems } from '../text-area-presentation-helpers.js';
 
@@ -241,64 +241,4 @@ export function handleExportFile(h: Host, options?: { fileName?: string; encodin
   }
 }
 
-/** Announces a remote edit, at most once every 1.2 seconds. */
-function announceRemoteChange(h: Host, change: WarTextAreaRemoteChange): void {
-  const now = h.now();
-  if (now - h.lastRemoteAnnounceAt > 1200) {
-    h.lastRemoteAnnounceAt = now;
-    h.announce(
-      change.author
-        ? h.t('textAreaRemoteEditedBy', { author: change.author })
-        : h.t('textAreaRemoteUpdated'),
-    );
-  }
-}
-
-/** Applies a change made by a remote collaborator and reports whether it was applied. */
-export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boolean {
-  if (!change || typeof change !== 'object') return false;
-  const previous = h.value;
-  const ta = h.textareaElement;
-  const curStart = ta ? ta.selectionStart : (h.selectionStart ?? previous.length);
-  const curEnd = ta ? ta.selectionEnd : (h.selectionEnd ?? curStart);
-
-  const applied = applyRemoteEditToText(previous, curStart, curEnd, change);
-  h.pendingInternalValue = applied.value;
-  h.value = applied.value;
-  h.committedValue = applied.value;
-  h.selectionStart = applied.selectionStart;
-  h.selectionEnd = applied.selectionEnd;
-  h.savedSelection = {
-    start: applied.selectionStart,
-    end: applied.selectionEnd,
-  };
-  h.mentionTokens = getReconciledMentionTokens(
-    h.mentionTokens,
-    applied.value,
-  );
-  h.annotations = getReconciledAnnotations(
-    h.annotations,
-    previous,
-    applied.value,
-  );
-
-  if (ta) {
-    ta.value = applied.value;
-    h.applySelectionToElement(applied.selectionStart, applied.selectionEnd);
-  }
-  h.syncFormValue();
-  h.syncHostFlags();
-  if (h.resolveEffectiveBoxConfig().autoGrow) h.syncAutoGrow();
-  h.emitMentionsIfChanged();
-
-  announceRemoteChange(h, change);
-
-  h.emit('text-area-remote-change', {
-    change,
-    value: applied.value,
-    previousValue: previous,
-    selectionStart: applied.selectionStart,
-    selectionEnd: applied.selectionEnd,
-  });
-  return true;
-}
+export { applyRemoteChange } from '../text-area-api-remote-change.js';
