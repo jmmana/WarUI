@@ -105,17 +105,8 @@ export function startGesture(
   return true;
 }
 
-export function moveGesture(
-  host: WarBottomSheet,
-  x: number,
-  y: number,
-  time: number,
-): boolean {
-  const self = internal(host);
-  const gesture = self.gesture;
-  if (!gesture) return false;
-  const dx = x - gesture.x;
-  const dy = y - gesture.y;
+/** Resolves a pending drag gesture into horizontal or vertical mode once slop is crossed. */
+function resolvePendingGesture(host: WarBottomSheet, self: BottomSheetInternals, gesture: SheetGesture, dx: number, dy: number): boolean {
   if (gesture.mode === 'pending') {
     if (Math.hypot(dx, dy) < profileFor(host, gesture.type).slop) return false;
     const horizontal = Math.abs(dx) > Math.abs(dy);
@@ -154,6 +145,21 @@ export function moveGesture(
       target: host.snapPoint,
     });
   }
+  return true;
+}
+
+export function moveGesture(
+  host: WarBottomSheet,
+  x: number,
+  y: number,
+  time: number,
+): boolean {
+  const self = internal(host);
+  const gesture = self.gesture;
+  if (!gesture) return false;
+  const dx = x - gesture.x;
+  const dy = y - gesture.y;
+  if (!resolvePendingGesture(host, self, gesture, dx, dy)) return false;
   if (gesture.mode === 'horizontal') {
     const sign = self.direction === 'rtl' ? -1 : 1;
     const forward = Math.max(0, dx * sign);
@@ -185,6 +191,25 @@ export function moveGesture(
   return true;
 }
 
+/** Completes a horizontal swipe gesture by dismissing or snapping back. */
+function finishHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternals, gesture: SheetGesture, velocity: number): boolean {
+  if (gesture.mode === 'horizontal') {
+    const width = self.surface?.offsetWidth || self.hostSize.width;
+    const away =
+      gesture.height > width * host.dismissThreshold ||
+      velocity >= host.velocityThreshold;
+    self.emit<WarBottomSheetDragDetail>('drag-end', {
+      height: self.lastHeight,
+      velocity,
+      target: away ? null : host.snapPoint,
+    });
+    if (away && host.dismissible) void self.request(false, 'drag', 'user');
+    else self.rest(true);
+    return true;
+  }
+  return false;
+}
+
 export function endGesture(
   host: WarBottomSheet,
   time: number,
@@ -199,20 +224,7 @@ export function endGesture(
     return;
   }
   const velocity = velocityOf(gesture.samples, time, host.velocityWindow);
-  if (gesture.mode === 'horizontal') {
-    const width = self.surface?.offsetWidth || self.hostSize.width;
-    const away =
-      gesture.height > width * host.dismissThreshold ||
-      velocity >= host.velocityThreshold;
-    self.emit<WarBottomSheetDragDetail>('drag-end', {
-      height: self.lastHeight,
-      velocity,
-      target: away ? null : host.snapPoint,
-    });
-    if (away && host.dismissible) void self.request(false, 'drag', 'user');
-    else self.rest(true);
-    return;
-  }
+  if (finishHorizontalGesture(host, self, gesture, velocity)) return;
   const target = settleDetent({
     detents: self.resolved,
     start: host.snapPoint,
