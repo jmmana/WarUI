@@ -19,7 +19,7 @@ import {
   type MdDocument,
   type MdInline,
 } from './md-parse-types.js';
-import { parseInline } from './md-parse-inline-run.js';
+import { parseInline } from './md-parse-inline.js';
 import { splitRow } from './md-parse-text.js';
 
 /** Parses the lines of a document (or container) into block nodes. */

@@ -297,10 +297,4 @@ export function parseInlineRun(
   return applyAbbreviations(mergeText(resolved), doc);
 }
 
-/** The recursive calls inside the run keep their original name. */
-const inlineRun = parseInlineRun;
-
-/** Parses inline markdown source into inline nodes. */
-export function parseInline(src: string, doc: MdDocument): MdInline[] {
-  return inlineRun(src, doc, 0, false);
-}
+/** The recursive calls inside the run keep their original name. */ const inlineRun = parseInlineRun;
