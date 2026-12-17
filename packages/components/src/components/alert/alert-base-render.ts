@@ -56,35 +56,47 @@ export class AlertRenderBase extends AlertQueueBase {
     )
       getAlertHost(this).syncQueue();
     if (changed.has('open')) this.emit('open-change', { open: getAlertHost(this).open });
-    if (changed.has('open') && internals.ready) {
-      if (getAlertHost(this).open) {
-        if (getAlertHost(this).syncAcrossTabs && getAlertHost(this).effectiveSeverity === 'error')
-          getAlertHost(this).rules?.broadcast('show');
-        getAlertHost(this).setLifecycle('entering');
-        this.emit('enter-start', {});
-        const done = () => {
-          getAlertHost(this).setLifecycle('open');
-          this.emit('enter-end', {});
-        };
-        if (getAlertHost(this).transitionDuration > 0)
-          internals.exitTimer = setTimeout(done, getAlertHost(this).transitionDuration);
-        else done();
-      } else {
-        clearTimeout(internals.exitTimer);
-        getAlertHost(this).setLifecycle('closed');
-        this.emit('exit-end', {});
-        this.emit('close', { severity: getAlertHost(this).effectiveSeverity });
-        if (!dismissedHistory.includes(this as unknown as WarAlert)) dismissedHistory.push(this as unknown as WarAlert);
-        while (dismissedHistory.length > alertHistory.limit) dismissedHistory.shift();
-        if (getAlertHost(this).persistent && this.id) {
-          try {
-            localStorage.setItem(`war-alert:dismissed:${this.id}`, '1');
-          } catch {
-            /* storage may be unavailable */
-          }
+    if (changed.has('open') && internals.ready) this.applyOpenChange(internals);
+    this.syncAutoClose(changed, visibleNow, internals);
+    if (!internals.ready) {
+      internals.ready = true;
+      getAlertHost(this).lifecycle = getAlertHost(this).open ? 'open' : 'closed';
+    }
+  }
+
+  /** Runs the enter or exit sequence when `open` changes. */
+  private applyOpenChange(internals: ReturnType<typeof getAlertInternals>): void {
+    if (getAlertHost(this).open) {
+      if (getAlertHost(this).syncAcrossTabs && getAlertHost(this).effectiveSeverity === 'error')
+        getAlertHost(this).rules?.broadcast('show');
+      getAlertHost(this).setLifecycle('entering');
+      this.emit('enter-start', {});
+      const done = () => {
+        getAlertHost(this).setLifecycle('open');
+        this.emit('enter-end', {});
+      };
+      if (getAlertHost(this).transitionDuration > 0)
+        internals.exitTimer = setTimeout(done, getAlertHost(this).transitionDuration);
+      else done();
+    } else {
+      clearTimeout(internals.exitTimer);
+      getAlertHost(this).setLifecycle('closed');
+      this.emit('exit-end', {});
+      this.emit('close', { severity: getAlertHost(this).effectiveSeverity });
+      if (!dismissedHistory.includes(this as unknown as WarAlert)) dismissedHistory.push(this as unknown as WarAlert);
+      while (dismissedHistory.length > alertHistory.limit) dismissedHistory.shift();
+      if (getAlertHost(this).persistent && this.id) {
+        try {
+          localStorage.setItem(`war-alert:dismissed:${this.id}`, '1');
+        } catch {
+          /* storage may be unavailable */
         }
       }
     }
+  }
+
+  /** Arms or clears the auto-close timer to match whether the alert is running. */
+  private syncAutoClose(changed: PropertyValues<WarAlert>, visibleNow: boolean, internals: ReturnType<typeof getAlertInternals>): void {
     const running = getAlertHost(this).open && !getAlertHost(this).waiting && visibleNow;
     if (
       running &&
@@ -98,10 +110,6 @@ export class AlertRenderBase extends AlertQueueBase {
       clearTimeout(internals.timer);
       internals.timer = undefined;
       internals.armed = false;
-    }
-    if (!internals.ready) {
-      internals.ready = true;
-      getAlertHost(this).lifecycle = getAlertHost(this).open ? 'open' : 'closed';
     }
   }
 
