@@ -1,79 +1,10 @@
 import { type MdBlock, type MdDocument, type MdInline } from './md-parse.js';
+import { createAstPositions, sourceOf } from './md-ast-positions.js';
+import type { MdAstNode, MdAstRoot, MdPoint, MdPosition } from './md-ast-walk.js';
+import { mdAstSchemaVersion } from './md-ast-walk.js';
 
-/** Bump when the shape of the AST changes in a breaking way. */
-export const mdAstSchemaVersion = 1;
-
-export interface MdPoint {
-  /** 1-based line. */
-  line: number;
-  /** 1-based column, counted in UTF-16 units like offset. */
-  column: number;
-  /** 0-based offset into the source text (without a leading BOM). */
-  offset: number;
-}
-
-export interface MdPosition {
-  start: MdPoint;
-  end: MdPoint;
-}
-
-export interface MdAstNode {
-  type: string;
-  position: MdPosition;
-  children?: MdAstNode[];
-  value?: string;
-  [key: string]: unknown;
-}
-
-export interface MdAstRoot extends MdAstNode {
-  type: 'root';
-  schemaVersion: number;
-  children: MdAstNode[];
-}
-
-type Visit = (
-  node: MdAstNode,
-  parent: MdAstNode | null,
-  index: number,
-) => void | 'skip' | 'stop';
-
-/**
- * Visits nodes depth-first, parents before children. A visitor returns 'skip' to skip the
- * subtree of the node it was called with, or 'stop' to end the walk.
- */
-export function mdWalk(root: MdAstNode, visitor: Visit): void {
-  const go = (
-    node: MdAstNode,
-    parent: MdAstNode | null,
-    index: number,
-  ): boolean => {
-    const r = visitor(node, parent, index);
-    if (r === 'stop') return false;
-    if (r === 'skip') return true;
-    const kids = node.children;
-    if (kids)
-      for (let i = 0; i < kids.length; i++)
-        if (!go(kids[i]!, node, i)) return false;
-    return true;
-  };
-  go(root, null, 0);
-}
-
-interface Source {
-  lines: string[];
-  starts: number[];
-}
-
-function sourceOf(text: string): Source {
-  const lines = text.split('\n');
-  const starts: number[] = [];
-  let at = 0;
-  for (const l of lines) {
-    starts.push(at);
-    at += l.length + 1;
-  }
-  return { lines, starts };
-}
+export { mdAstSchemaVersion, mdWalk } from './md-ast-walk.js';
+export type { MdAstNode, MdAstRoot, MdPoint, MdPosition } from './md-ast-walk.js';
 
 /** Builds the unist-like AST of a parsed document; text is the normalised source the document came from. */
 export function mdToAst(
@@ -82,65 +13,7 @@ export function mdToAst(
   spans?: Map<MdBlock, MdPosition>,
 ): MdAstRoot {
   const src = sourceOf(text.replace(/^﻿/, ''));
-  const point = (line: number, column: number): MdPoint => {
-    const l = Math.min(Math.max(line, 1), src.lines.length);
-    return {
-      line: l,
-      column,
-      offset: (src.starts[l - 1] ?? 0) + column - 1,
-    };
-  };
-  const lineEnd = (line: number): MdPoint =>
-    point(line, (src.lines[Math.max(line, 1) - 1]?.length ?? 0) + 1);
-
-  /** The 1-based column where the content of a block starts on its first line. */
-  const startCol = (line: number, skipMarker: boolean): number => {
-    const text = src.lines[line - 1] ?? '';
-    const m = skipMarker
-      ? /^[ \t]*(?:>[ \t]?)*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?/.exec(text)
-      : /^[ \t]*(?:>[ \t]?)*/.exec(text);
-    return (m?.[0].length ?? 0) + 1;
-  };
-
-  const spanOf = (b: MdBlock, skipMarker: boolean): MdPosition => {
-    let last = Math.max(b.end, b.line + 1);
-    while (last > b.line + 1 && (src.lines[last - 1] ?? '').trim() === '')
-      last--;
-    const isContainer = b.t === 'quote' || b.t === 'list';
-    const first = src.lines[b.line] ?? '';
-    const col = isContainer
-      ? /^[ \t]*/.exec(first)![0].length + 1
-      : startCol(b.line + 1, skipMarker);
-    return { start: point(b.line + 1, col), end: lineEnd(last) };
-  };
-
-  /** Maps indexes into one raw inline string to source points. */
-  const mapper = (
-    raw: string,
-    firstLine: number,
-    cellOffset?: { line: number; col: number },
-  ) => {
-    const rawLines = raw.split('\n');
-    const starts: number[] = [];
-    let at = 0;
-    for (const l of rawLines) {
-      starts.push(at);
-      at += l.length + 1;
-    }
-    const cols = rawLines.map((rl, k) => {
-      if (cellOffset) return cellOffset.col;
-      const srcLine = src.lines[firstLine - 1 + k] ?? '';
-      const idx = srcLine.lastIndexOf(rl);
-      return (idx >= 0 ? idx : /^[ \t]*/.exec(srcLine)![0].length) + 1;
-    });
-    return (index: number): MdPoint => {
-      let k = 0;
-      while (k + 1 < starts.length && starts[k + 1]! <= index) k++;
-      const line = (cellOffset?.line ?? firstLine) + k;
-      return point(line, cols[k]! + (index - starts[k]!));
-    };
-  };
-
+  const { point, lineEnd, startCol, spanOf, mapper } = createAstPositions(src);
   const inlines = (
     list: MdInline[],
     map: (i: number) => MdPoint,
