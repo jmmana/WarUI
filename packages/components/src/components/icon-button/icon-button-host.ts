@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarIconButton } from './war-icon-button.js';
 import type * as Shortcut from './features/shortcut.js';
 import { css, type PropertyValues, type TemplateResult } from 'lit';
@@ -101,6 +102,6 @@ export interface IconButtonInternals {
 export type IconButtonHost = Pick<WarIconButton, keyof WarIconButton> & IconButtonInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getIconButtonHost(element: WarIconButton): IconButtonHost {
+export function getIconButtonHost(element: WarElement): IconButtonHost {
   return element as unknown as IconButtonHost;
 }
