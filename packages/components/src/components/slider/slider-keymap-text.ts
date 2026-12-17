@@ -68,37 +68,41 @@ export interface BuildKeymapOptions {
 }
 
 
+/** Maps a keymap action to its localized description. */
+function describeKeymapAction(
+  descriptions: BuildKeymapOptions['descriptions'],
+  action: string,
+): string {
+  switch (action) {
+    case 'increment':
+      return descriptions.increment;
+    case 'decrement':
+      return descriptions.decrement;
+    case 'pageUp':
+      return descriptions.pageUp;
+    case 'pageDown':
+      return descriptions.pageDown;
+    case 'min':
+      return descriptions.min;
+    case 'max':
+      return descriptions.max;
+    case 'reset':
+      return descriptions.reset;
+    case 'dismiss':
+      return descriptions.dismiss;
+    case 'tooltip':
+      return descriptions.tooltip;
+    default:
+      return action;
+  }
+}
+
 /** Builds the documented list of active keyboard bindings for help screens and `aria-keyshortcuts`. */
 export function buildSliderKeymapEntries(
   options: BuildKeymapOptions,
 ): WarSliderKeymapEntry[] {
   const { customKeymap, vertical, visuallyReversed, holdToFill, descriptions } =
     options;
-  const labelFor = (action: string): string => {
-    switch (action) {
-      case 'increment':
-        return descriptions.increment;
-      case 'decrement':
-        return descriptions.decrement;
-      case 'pageUp':
-        return descriptions.pageUp;
-      case 'pageDown':
-        return descriptions.pageDown;
-      case 'min':
-        return descriptions.min;
-      case 'max':
-        return descriptions.max;
-      case 'reset':
-        return descriptions.reset;
-      case 'dismiss':
-        return descriptions.dismiss;
-      case 'tooltip':
-        return descriptions.tooltip;
-      default:
-        return action;
-    }
-  };
-
   const baseKeys = [
     'ArrowRight',
     'ArrowLeft',
@@ -112,26 +116,9 @@ export function buildSliderKeymapEntries(
   const entries: WarSliderKeymapEntry[] = [];
   const seen = new Set<string>();
 
-  for (const key of baseKeys) {
-    const action = resolveKeyAction(
-      key,
-      customKeymap,
-      vertical,
-      visuallyReversed,
-    );
-    if (action) {
-      seen.add(key);
-      entries.push({ key, action, description: labelFor(action) });
-    }
-  }
+  collectBaseKeyEntries(baseKeys, customKeymap, vertical, visuallyReversed, seen, entries, descriptions);
 
-  if (customKeymap) {
-    for (const [key, action] of Object.entries(customKeymap)) {
-      if (!key || !action || seen.has(key)) continue;
-      seen.add(key);
-      entries.push({ key, action, description: labelFor(action) });
-    }
-  }
+  collectCustomKeyEntries(customKeymap, seen, entries, descriptions);
 
   entries.push({
     key: 'Shift + Arrow',
@@ -174,6 +161,33 @@ export interface BuildTextAlternativeOptions {
   extraNotes?: readonly string[];
 }
 
+
+/** Collects the entries for the built-in navigation keys. */
+function collectBaseKeyEntries(baseKeys: string[], customKeymap: Readonly<Record<string, string>> | null | undefined, vertical: boolean, visuallyReversed: boolean, seen: Set<string>, entries: WarSliderKeymapEntry[], descriptions: { increment: string; decrement: string; pageUp: string; pageDown: string; min: string; max: string; fine: string; coarse: string; hold: string; dismiss: string; reset: string; tooltip: string; }) {
+  for (const key of baseKeys) {
+    const action = resolveKeyAction(
+      key,
+      customKeymap,
+      vertical,
+      visuallyReversed
+    );
+    if (action) {
+      seen.add(key);
+      entries.push({ key, action, description: describeKeymapAction(descriptions, action) });
+    }
+  }
+}
+
+/** Collects the entries for the custom keymap keys not already listed. */
+function collectCustomKeyEntries(customKeymap: Readonly<Record<string, string>> | null | undefined, seen: Set<string>, entries: WarSliderKeymapEntry[], descriptions: { increment: string; decrement: string; pageUp: string; pageDown: string; min: string; max: string; fine: string; coarse: string; hold: string; dismiss: string; reset: string; tooltip: string; }) {
+  if (customKeymap) {
+    for (const [key, action] of Object.entries(customKeymap)) {
+      if (!key || !action || seen.has(key)) continue;
+      seen.add(key);
+      entries.push({ key, action, description: describeKeymapAction(descriptions, action) });
+    }
+  }
+}
 
 /** Builds a concise, deterministic text alternative covering value, marks, and tooltip. */
 export function buildSliderTextAlternative(
