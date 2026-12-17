@@ -57,7 +57,7 @@ export function parseBlockQuote(cursor: BlockCursor): number | null {
 }
 
 /** Collects the lines of a container body until its closing marker; returns them and the index where it stopped. */
-function collectContainerBody(lines: string[], from: number, markerLength: number): { body: string[]; j: number } {
+function parseContainerBody(lines: string[], from: number, markerLength: number): { body: string[]; j: number } {
   const n = lines.length;
   const body: string[] = [];
   let j = from;
@@ -84,7 +84,7 @@ export function parseAdmonition(cursor: BlockCursor): number | null {
     const c = /^(:{3,})\s*([\w-]+)?\s*(.*)$/.exec(line);
     const adm = c?.[2] ? getAdmonition(c[2], doc) : null;
     if (c && c[2] && (doc.dialect.containers || adm)) {
-      const { body, j } = collectContainerBody(lines, i + 1, c[1]!.length);
+      const { body, j } = parseContainerBody(lines, i + 1, c[1]!.length);
       const closed = j < n;
       if (!closed)
         doc.diagnostics.push({

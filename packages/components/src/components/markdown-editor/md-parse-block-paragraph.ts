@@ -5,7 +5,7 @@ import { parseDefinitionList } from './md-parse-block-deflist.js';
 import type { BlockCursor } from './md-parse-block-cursor.js';
 
 /** Reads the lines of one paragraph from the cursor line; setext is 1 or 2 for a heading underline, else 0. */
-function readParagraphLines(cursor: BlockCursor): { para: string[]; j: number; setext: number } {
+function parseParagraphLines(cursor: BlockCursor): { para: string[]; j: number; setext: number } {
   const { lines, doc, i, n, line } = cursor;
   const para: string[] = [line];
   let j = i + 1;
@@ -42,7 +42,7 @@ function readParagraphLines(cursor: BlockCursor): { para: string[]; j: number; s
 /** Paragraph (with setext heading and definition list detection) block; returns the next line index. */
 export function parseParagraph(cursor: BlockCursor): number {
   const { base, doc, out, i } = cursor;
-  const { para, j, setext } = readParagraphLines(cursor);
+  const { para, j, setext } = parseParagraphLines(cursor);
   if (setext) {
     const raw = para.map((l) => l.trim()).join(' ');
     out.push({

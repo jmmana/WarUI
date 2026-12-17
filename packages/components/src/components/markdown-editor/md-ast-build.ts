@@ -3,24 +3,24 @@ import type { AstContext } from './md-ast-context.js';
 import { type Source, createAstPositions } from './md-ast-positions.js';
 import type { MdAstNode, MdPoint, MdPosition } from './md-ast-walk.js';
 import {
-  buildAdmonitionNode,
-  buildCodeNode,
-  buildContainerNode,
-  buildDefinitionListNode,
-  buildFootnoteNode,
-  buildFrontMatterNode,
-  buildHeadingNode,
-  buildHtmlNode,
-  buildListNode,
-  buildMathNode,
-  buildParagraphNode,
-  buildQuoteNode,
-  buildRuleNode,
-  buildTableNode,
+  createAdmonitionNode,
+  createCodeNode,
+  createContainerNode,
+  createDefinitionListNode,
+  createFootnoteNode,
+  createFrontMatterNode,
+  createHeadingNode,
+  createHtmlNode,
+  createListNode,
+  createMathNode,
+  createParagraphNode,
+  createQuoteNode,
+  createRuleNode,
+  createTableNode,
 } from './md-ast-blocks.js';
 
 /** Builds the AST node of one inline node; kids builds the children of a nested inline list. */
-function buildInlineNode(
+function createInlineNode(
   n: MdInline,
   position: MdPosition,
   kids: (c: MdInline[]) => MdAstNode[],
@@ -69,7 +69,7 @@ function buildInlineNode(
 }
 
 /** Builds the AST nodes of an inline list; map turns an inline index into a source point. */
-export function buildAstInlines(
+export function createAstInlines(
   list: MdInline[],
   map: (i: number) => MdPoint,
   fallback: MdPosition,
@@ -78,44 +78,44 @@ export function buildAstInlines(
     const position = n.pos
       ? { start: map(n.pos[0]), end: map(n.pos[1]) }
       : fallback;
-    const kids = (c: MdInline[]): MdAstNode[] => buildAstInlines(c, map, position);
-    return buildInlineNode(n, position, kids);
+    const kids = (c: MdInline[]): MdAstNode[] => createAstInlines(c, map, position);
+    return createInlineNode(n, position, kids);
   });
 }
 
 /** Builds the AST node of one block, recording its source span when spans is given. */
-export function buildBlockNode(ctx: AstContext, b: MdBlock, skipMarker: boolean): MdAstNode {
+export function createBlockNode(ctx: AstContext, b: MdBlock, skipMarker: boolean): MdAstNode {
   const position = ctx.spanOf(b, skipMarker);
   ctx.spans?.set(b, position);
   switch (b.t) {
     case 'heading':
-      return buildHeadingNode(ctx, b, position);
+      return createHeadingNode(ctx, b, position);
     case 'paragraph':
-      return buildParagraphNode(ctx, b, position);
+      return createParagraphNode(ctx, b, position);
     case 'code':
-      return buildCodeNode(ctx, b, position);
+      return createCodeNode(ctx, b, position);
     case 'quote':
-      return buildQuoteNode(ctx, b, position);
+      return createQuoteNode(ctx, b, position);
     case 'list':
-      return buildListNode(ctx, b, position);
+      return createListNode(ctx, b, position);
     case 'table':
-      return buildTableNode(ctx, b, position);
+      return createTableNode(ctx, b, position);
     case 'hr':
-      return buildRuleNode(ctx, b, position);
+      return createRuleNode(ctx, b, position);
     case 'html':
-      return buildHtmlNode(ctx, b, position);
+      return createHtmlNode(ctx, b, position);
     case 'footdef':
-      return buildFootnoteNode(ctx, b, position);
+      return createFootnoteNode(ctx, b, position);
     case 'deflist':
-      return buildDefinitionListNode(ctx, b, position);
+      return createDefinitionListNode(ctx, b, position);
     case 'container':
-      return buildContainerNode(ctx, b, position);
+      return createContainerNode(ctx, b, position);
     case 'admonition':
-      return buildAdmonitionNode(ctx, b, position);
+      return createAdmonitionNode(ctx, b, position);
     case 'math':
-      return buildMathNode(ctx, b, position);
+      return createMathNode(ctx, b, position);
     case 'frontmatter':
-      return buildFrontMatterNode(ctx, b, position);
+      return createFrontMatterNode(ctx, b, position);
   }
 }
 
@@ -131,12 +131,12 @@ export function createAstContext(
     doc,
     src,
     spans,
-    inlines: buildAstInlines,
+    inlines: createAstInlines,
     rawInlines: (list, raw, line, position) =>
-      buildAstInlines(list, positions.mapper(raw, line), position),
+      createAstInlines(list, positions.mapper(raw, line), position),
     blocks: (list, skipMarkerFirst = false) =>
       list.map((b, idx) => ctx.block(b, skipMarkerFirst && idx === 0)),
-    block: (b, skipMarker) => buildBlockNode(ctx, b, skipMarker),
+    block: (b, skipMarker) => createBlockNode(ctx, b, skipMarker),
   };
   return ctx;
 }

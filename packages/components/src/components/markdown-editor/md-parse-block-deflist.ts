@@ -5,7 +5,7 @@ import { type MdBlock, type MdInline } from './md-parse-types.js';
 import type { BlockCursor } from './md-parse-block-cursor.js';
 
 /** Appends the indented continuation lines of one definition to body; returns the index after them. */
-export function collectDefinitionBody(lines: string[], body: string[], from: number): number {
+export function parseDefinitionBody(lines: string[], body: string[], from: number): number {
   const n = lines.length;
   let k = from;
   while (k < n) {
@@ -52,7 +52,7 @@ export function parseDefinitionList(cursor: BlockCursor): number | null {
     while (k < n && DEF.test(lines[k]!)) {
       const start = k;
       const body = [lines[k]!.replace(DEF, '')];
-      k = collectDefinitionBody(lines, body, k + 1);
+      k = parseDefinitionBody(lines, body, k + 1);
       defs.push(parseBlocks(body, base + start, doc));
       if (k < n && isBlank(lines[k]!) && defAfter(k) >= 0) k = defAfter(k);
     }

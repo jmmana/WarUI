@@ -3,7 +3,7 @@ import type { AstContext } from './md-ast-context.js';
 import type { MdAstNode, MdPosition } from './md-ast-walk.js';
 
 /** Builds the AST node of a heading. */
-export function buildHeadingNode(ctx: AstContext, b: Extract<MdBlock, { t: 'heading' }>, position: MdPosition): MdAstNode {
+export function createHeadingNode(ctx: AstContext, b: Extract<MdBlock, { t: 'heading' }>, position: MdPosition): MdAstNode {
   const { rawInlines } = ctx;
   return {
     type: 'heading',
@@ -15,7 +15,7 @@ export function buildHeadingNode(ctx: AstContext, b: Extract<MdBlock, { t: 'head
 }
 
 /** Builds the AST node of a paragraph. */
-export function buildParagraphNode(ctx: AstContext, b: Extract<MdBlock, { t: 'paragraph' }>, position: MdPosition): MdAstNode {
+export function createParagraphNode(ctx: AstContext, b: Extract<MdBlock, { t: 'paragraph' }>, position: MdPosition): MdAstNode {
   const { rawInlines } = ctx;
   return {
     type: 'paragraph',
@@ -25,7 +25,7 @@ export function buildParagraphNode(ctx: AstContext, b: Extract<MdBlock, { t: 'pa
 }
 
 /** Builds the AST node of a code block. */
-export function buildCodeNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'code' }>, position: MdPosition): MdAstNode {
+export function createCodeNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'code' }>, position: MdPosition): MdAstNode {
   return {
     type: 'code',
     lang: b.lang || null,
@@ -37,13 +37,13 @@ export function buildCodeNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'code' 
 }
 
 /** Builds the AST node of a block quote. */
-export function buildQuoteNode(ctx: AstContext, b: Extract<MdBlock, { t: 'quote' }>, position: MdPosition): MdAstNode {
+export function createQuoteNode(ctx: AstContext, b: Extract<MdBlock, { t: 'quote' }>, position: MdPosition): MdAstNode {
   const { blocks } = ctx;
   return { type: 'blockquote', children: blocks(b.children), position };
 }
 
 /** Builds the AST node of a list. */
-export function buildListNode(ctx: AstContext, b: Extract<MdBlock, { t: 'list' }>, position: MdPosition): MdAstNode {
+export function createListNode(ctx: AstContext, b: Extract<MdBlock, { t: 'list' }>, position: MdPosition): MdAstNode {
   const { point, src, lineEnd, blocks } = ctx;
   return {
     type: 'list',
@@ -86,7 +86,7 @@ export function buildListNode(ctx: AstContext, b: Extract<MdBlock, { t: 'list' }
 }
 
 /** Builds the AST node of a table. */
-export function buildTableNode(ctx: AstContext, b: Extract<MdBlock, { t: 'table' }>, position: MdPosition): MdAstNode {
+export function createTableNode(ctx: AstContext, b: Extract<MdBlock, { t: 'table' }>, position: MdPosition): MdAstNode {
   const { src, point, inlines, mapper, lineEnd } = ctx;
   const rowNode = (
     cells: MdInline[][],
@@ -137,17 +137,17 @@ export function buildTableNode(ctx: AstContext, b: Extract<MdBlock, { t: 'table'
 }
 
 /** Builds the AST node of a thematic break. */
-export function buildRuleNode(_ctx: AstContext, _b: Extract<MdBlock, { t: 'hr' }>, position: MdPosition): MdAstNode {
+export function createRuleNode(_ctx: AstContext, _b: Extract<MdBlock, { t: 'hr' }>, position: MdPosition): MdAstNode {
   return { type: 'thematicBreak', position };
 }
 
 /** Builds the AST node of a HTML block. */
-export function buildHtmlNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'html' }>, position: MdPosition): MdAstNode {
+export function createHtmlNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'html' }>, position: MdPosition): MdAstNode {
   return { type: 'html', value: b.v, position };
 }
 
 /** Builds the AST node of a footnote definition. */
-export function buildFootnoteNode(ctx: AstContext, b: Extract<MdBlock, { t: 'footdef' }>, position: MdPosition): MdAstNode {
+export function createFootnoteNode(ctx: AstContext, b: Extract<MdBlock, { t: 'footdef' }>, position: MdPosition): MdAstNode {
   const { blocks } = ctx;
   return {
     type: 'footnoteDefinition',
@@ -158,7 +158,7 @@ export function buildFootnoteNode(ctx: AstContext, b: Extract<MdBlock, { t: 'foo
 }
 
 /** Builds the AST node of a definition list. */
-export function buildDefinitionListNode(ctx: AstContext, b: Extract<MdBlock, { t: 'deflist' }>, position: MdPosition): MdAstNode {
+export function createDefinitionListNode(ctx: AstContext, b: Extract<MdBlock, { t: 'deflist' }>, position: MdPosition): MdAstNode {
   const { src, point, startCol, lineEnd, rawInlines, blocks, block } = ctx;
   return {
     type: 'definitionList',
@@ -193,7 +193,7 @@ export function buildDefinitionListNode(ctx: AstContext, b: Extract<MdBlock, { t
 }
 
 /** Builds the AST node of a custom container. */
-export function buildContainerNode(ctx: AstContext, b: Extract<MdBlock, { t: 'container' }>, position: MdPosition): MdAstNode {
+export function createContainerNode(ctx: AstContext, b: Extract<MdBlock, { t: 'container' }>, position: MdPosition): MdAstNode {
   const { blocks } = ctx;
   return {
     type: 'containerDirective',
@@ -205,7 +205,7 @@ export function buildContainerNode(ctx: AstContext, b: Extract<MdBlock, { t: 'co
 }
 
 /** Builds the AST node of a admonition. */
-export function buildAdmonitionNode(ctx: AstContext, b: Extract<MdBlock, { t: 'admonition' }>, position: MdPosition): MdAstNode {
+export function createAdmonitionNode(ctx: AstContext, b: Extract<MdBlock, { t: 'admonition' }>, position: MdPosition): MdAstNode {
   const { blocks } = ctx;
   return {
     type: 'admonition',
@@ -219,12 +219,12 @@ export function buildAdmonitionNode(ctx: AstContext, b: Extract<MdBlock, { t: 'a
 }
 
 /** Builds the AST node of a math block. */
-export function buildMathNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'math' }>, position: MdPosition): MdAstNode {
+export function createMathNode(_ctx: AstContext, b: Extract<MdBlock, { t: 'math' }>, position: MdPosition): MdAstNode {
   return { type: 'math', value: b.v, position };
 }
 
 /** Builds the AST node of a front matter block. */
-export function buildFrontMatterNode(ctx: AstContext, b: Extract<MdBlock, { t: 'frontmatter' }>, position: MdPosition): MdAstNode {
+export function createFrontMatterNode(ctx: AstContext, b: Extract<MdBlock, { t: 'frontmatter' }>, position: MdPosition): MdAstNode {
   const { doc } = ctx;
   const fm = doc.frontMatter;
   return {
