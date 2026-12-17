@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarAudioPlayer } from './war-audio-player.js';
 import { nothing, type PropertyValues, type TemplateResult } from 'lit';
 import type { WarAudioPlayerGraph } from './audio-player-types.js';
@@ -104,6 +105,6 @@ export interface AudioPlayerInternals {
 export type AudioPlayerHost = Pick<WarAudioPlayer, keyof WarAudioPlayer> & AudioPlayerInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getAudioPlayerHost(element: WarAudioPlayer): AudioPlayerHost {
+export function getAudioPlayerHost(element: WarElement): AudioPlayerHost {
   return element as unknown as AudioPlayerHost;
 }
