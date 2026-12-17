@@ -172,6 +172,7 @@ export default defineConfig({
           testTimeout: 60_000,
           include: [
             'tools/bundle-budget/**/*.test.ts',
+            'tools/file-size/**/*.test.ts',
             'tools/weight-map/**/*.test.ts',
             'tools/material-api-diff/**/*.test.ts',
           ],
