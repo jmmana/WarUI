@@ -1,4 +1,4 @@
-import { html, nothing, render } from 'lit';
+import { html, nothing } from 'lit';
 import { describeArcPath, polarToCartesian, resolveArcAngles } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 

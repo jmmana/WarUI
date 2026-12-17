@@ -1,4 +1,4 @@
-import { html, nothing, render } from 'lit';
+import { html, nothing } from 'lit';
 import { BUILTIN_ICON_PATHS } from './slider-constants.js';
 import type { SliderHost } from './slider-host.js';
 

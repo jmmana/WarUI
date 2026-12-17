@@ -1,5 +1,4 @@
-import { html, nothing, render } from 'lit';
-import { scaledValueToPercent } from './slider-model.js';
+import { html, nothing } from 'lit';
 import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
@@ -10,7 +9,6 @@ import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCap
 import { handleTrackPointerDown } from './slider-pointer.js';
 import { getTestId } from './slider-reliability-ops.js';
 import { handleCancelHold } from './slider-hold.js';
-import { formatRawValue } from './slider-format.js';
 import { renderTrackPendingMarker, renderTrackMarkers, renderTrackMarks, renderTrackChapters } from './slider-render-track-marks.js';
 import { renderTrackRail } from './slider-render-track-rail.js';
 

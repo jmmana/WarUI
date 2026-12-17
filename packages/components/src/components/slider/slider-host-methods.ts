@@ -1,8 +1,7 @@
-import { nothing, type TemplateResult } from 'lit';
-import type { NormalizedSliderZone, WarSliderAnnouncementCategory, WarSliderScheduleRule } from './slider-model.js';
-import type { WarSliderBrandInput } from './slider-theme.js';
+import { type TemplateResult } from 'lit';
+import type { WarSliderAnnouncementCategory } from './slider-model.js';
 import type { ValueKind } from './slider-constants.js';
-import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail, WarSliderHoldDetail, WarSliderInteractionDetail } from './slider-event-types.js';
+import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 
 /** Private helper methods of WarSlider. */
