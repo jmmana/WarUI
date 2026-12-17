@@ -15,7 +15,7 @@ export abstract class WarToggleButtonBaseValueProperties extends WarToggleButton
     },
     pressedValue: { attribute: 'pressed-value' },
     unpressedValue: { attribute: 'unpressed-value' },
-    value: { noAccessor: true },
+    value: { type: String, noAccessor: true },
     name: { reflect: true },
     submitWhenUnpressed: {
       attribute: 'submit-when-unpressed',

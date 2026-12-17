@@ -36,6 +36,7 @@ export abstract class WarStackBaseLocaleProperties extends WarStackBaseVariantPr
       | null;
   declare divider: boolean;
   declare locale: string | null;
+  /** @type {WarStackI18n} */
   declare i18n: WarStackI18n | null;
   declare isolateBidi: boolean;
   declare announceCountChanges: boolean;
