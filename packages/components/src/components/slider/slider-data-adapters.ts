@@ -167,14 +167,7 @@ export function createWarSliderApiAdapter<
     name: `api:${fullParts.join('.')}`,
     fromModel(model) {
       if (!model || typeof model !== 'object') return null;
-      const direct = readNestedPath(model, fullParts);
-      const fallback = model[valueKey];
-      const raw =
-        typeof direct === 'number'
-          ? direct
-          : typeof fallback === 'number'
-            ? fallback
-            : Number.NaN;
+      const raw = readApiNumber<T>(model, fullParts, valueKey);
       if (!Number.isFinite(raw)) return null;
       return roundVal(raw * factor);
     },
@@ -192,21 +185,38 @@ export function createWarSliderApiAdapter<
           ? (readNestedPath(model, dataParts) as Record<string, unknown> | undefined)
           : model) ?? model;
       if (!container || typeof container !== 'object') return null;
-      const out: { min?: number; max?: number; step?: number } = {};
-      if (options.minKey && typeof container[options.minKey] === 'number') {
-        out.min = roundVal((container[options.minKey] as number) * factor);
-      }
-      if (options.maxKey && typeof container[options.maxKey] === 'number') {
-        out.max = roundVal((container[options.maxKey] as number) * factor);
-      }
-      if (options.stepKey && typeof container[options.stepKey] === 'number') {
-        out.step = roundVal((container[options.stepKey] as number) * factor);
-      }
+      const out: { min?: number; max?: number; step?: number; } = readApiBounds(options, container, roundVal, factor);
       return Object.keys(out).length > 0 ? out : null;
     },
   };
 }
 
+
+function readApiNumber<T extends Record<string, unknown> = Record<string, unknown>>(model: T, fullParts: string[], valueKey: string) {
+  const direct = readNestedPath(model, fullParts);
+  const fallback = model[valueKey];
+  const raw = typeof direct === 'number'
+    ? direct
+    : typeof fallback === 'number'
+      ? fallback
+      : Number.NaN;
+  return raw;
+}
+
+/** Reads the min, max and step bounds from an API container. */
+function readApiBounds(options: WarSliderApiAdapterOptions, container: Record<string, unknown>, roundVal: (n: number) => number, factor: number) {
+  const out: { min?: number; max?: number; step?: number; } = {};
+  if (options.minKey && typeof container[options.minKey] === 'number') {
+    out.min = roundVal((container[options.minKey] as number) * factor);
+  }
+  if (options.maxKey && typeof container[options.maxKey] === 'number') {
+    out.max = roundVal((container[options.maxKey] as number) * factor);
+  }
+  if (options.stepKey && typeof container[options.stepKey] === 'number') {
+    out.step = roundVal((container[options.stepKey] as number) * factor);
+  }
+  return out;
+}
 
 /** Creates a lossy-safe numeric scale adapter (e.g. `0..1` backend ratio <-> `0..100` UI). */
 export function createWarSliderScaleAdapter(options: {
