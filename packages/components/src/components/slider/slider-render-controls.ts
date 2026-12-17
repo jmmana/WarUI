@@ -25,7 +25,6 @@ export interface ModeControlsContext {
 
 /** Renders stops, rating/zoom/speed/reset/preset controls, and populates pendingShadowStyles. */
 export function renderModeControls(host: SliderHost, context: ModeControlsContext) {
-  const { core, data, adornments, overlays, track, arc } = context;
   return html`
       ${renderModeBody(host, context)}
 
@@ -52,7 +51,7 @@ export function renderModeControls(host: SliderHost, context: ModeControlsContex
 
 /** Renders the stops, header, rating, zoom and speed blocks and records the pending shadow styles. */
 function renderModeBody(host: SliderHost, context: ModeControlsContext) {
-  const { core, overlays, arc, track, adornments, data, headerNode } = context;
+  const { core, headerNode } = context;
   const { min, max, accessibleName, labelPos } = core;
   const { stopLefts, stopsBlock } = renderStopsBlock(host, context);
 

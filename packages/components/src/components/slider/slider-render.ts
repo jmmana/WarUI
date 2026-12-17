@@ -24,8 +24,6 @@ import { getTestId, getEffectiveAnimate } from './slider-reliability-ops.js';
 /** Renders the complete `<war-slider>` shadow DOM template. */
 export function renderSlider(host: SliderHost) {
   const context = computeSliderRenderContext(host);
-  const { core, data } = context;
-
   const sliderBody = renderSliderBody(host, context);
 
   if (host.floating) {

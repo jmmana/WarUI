@@ -109,7 +109,7 @@ function computeCompareOverlay(host: SliderHost, core: CoreRenderContext) {
 }
 
 /** Renders the slider thumb with its ARIA attributes and tooltip bubble. */
-function renderThumbElement(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext, bubbleDisplay: any) {
+function renderThumbElement(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext, bubbleDisplay: ReturnType<typeof renderBubbleDisplay>) {
   const { thumbShape, thumbHasContent, accessibleName, thumbLabelledBy, min, max, spoken, orientation, thumbPosinset, thumbSetsize, keyShortcuts, thumbInner } = core;
   const { describedBy, isInvalidState, isBusyState } = data;
   const thumbElementNode = html`<div
@@ -148,7 +148,7 @@ function renderThumbElement(host: SliderHost, core: CoreRenderContext, data: Dat
 }
 
 /** Renders the tooltip bubble attached to the thumb. */
-function renderThumbBubble(host: SliderHost, core: CoreRenderContext, bubbleDisplay: any) {
+function renderThumbBubble(host: SliderHost, core: CoreRenderContext, bubbleDisplay: ReturnType<typeof renderBubbleDisplay>) {
   const { showBubble, bubbleEdge } = core;
   return showBubble
       ? html`<span

@@ -2,10 +2,10 @@ import { nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
-import type { WarSliderBidiMode, WarSliderDateFormat, WarSliderLocaleInfo, WarSliderMessage, WarSliderNumberFormat, WarSliderUnitConversion, WarSliderWritingMode } from './slider-i18n.js';
-import { type NormalizedSliderMark, type NormalizedSliderMarker, type NormalizedSliderStop, type NormalizedSliderZone, type WarSliderAnnounceLevel, type WarSliderAnnouncementCategory, type WarSliderAnnouncementEntry, type WarSliderBufferedRange, type WarSliderChapter, type WarSliderDebugState, type WarSliderItemSemantics, type WarSliderKeymapEntry, type WarSliderPreset, type WarSliderPreviewEffect, type WarSliderRatingStop, type WarSliderScheduleRule, type WarSliderScheduleState, type WarSliderSpeedPreset, type WarSliderStats, type WarSliderTick, type WarSliderVolumeCurve } from './slider-model.js';
-import { exportSliderTokens, sliderTokens, type WarSliderColorPalette, type WarSliderContrastCheck, type WarSliderExportOptions, type WarSliderResolvedTheme, type WarSliderState } from './slider-theme.js';
-import { DEFAULT_SLIDER_RENDER_BUDGET_MS, SLIDER_REFERENCE_STATES, getSliderSharedObserverStats, type WarSliderBoundaryError, type WarSliderDataSummary, type WarSliderDiagnosticsReport, type WarSliderEventLogEntry, type WarSliderIncrementalPatch, type WarSliderLazyFeature, type WarSliderLazyFeatureStatus, type WarSliderPerfMetrics, type WarSliderResizeMode, type WarSliderResourceCounts, type WarSliderSamplingMethod, type WarSliderSeedReplayResult, type WarSliderSharedObserverStats } from './slider-reliability.js';
+import type { WarSliderLocaleInfo, WarSliderUnitConversion } from './slider-i18n.js';
+import { type NormalizedSliderZone, type WarSliderAnnouncementCategory, type WarSliderAnnouncementEntry, type WarSliderBufferedRange, type WarSliderDebugState, type WarSliderItemSemantics, type WarSliderKeymapEntry, type WarSliderPreset, type WarSliderRatingStop, type WarSliderScheduleRule, type WarSliderScheduleState, type WarSliderSpeedPreset, type WarSliderStats } from './slider-model.js';
+import { exportSliderTokens, sliderTokens, type WarSliderContrastCheck, type WarSliderExportOptions, type WarSliderResolvedTheme, type WarSliderState } from './slider-theme.js';
+import { DEFAULT_SLIDER_RENDER_BUDGET_MS, SLIDER_REFERENCE_STATES, getSliderSharedObserverStats, type WarSliderBoundaryError, type WarSliderDataSummary, type WarSliderDiagnosticsReport, type WarSliderEventLogEntry, type WarSliderIncrementalPatch, type WarSliderLazyFeature, type WarSliderLazyFeatureStatus, type WarSliderPerfMetrics, type WarSliderResourceCounts, type WarSliderSeedReplayResult, type WarSliderSharedObserverStats } from './slider-reliability.js';
 import { catalog, type ValueKind } from './slider-constants.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail, WarSliderInteractionStates } from './slider-event-types.js';
 import { en as sliderEnglish } from '@warlockcode/warui-core/i18n/messages/slider';
@@ -15,29 +15,27 @@ import { sliderProperties } from './slider-properties.js';
 import { sliderStyles } from './slider-styles.js';
 import { getSliderHost } from './slider-host.js';
 import { renderSlider } from './slider-render.js';
-import { getEmptyContent, setEmptyContent, getCurrentTime, createScheduledTimeout, createScheduledInterval } from './slider-clock.js';
-import { isDirtyState, isTouchedState, isPristineState, isUntouchedState, getAssociatedForm, getValidityState, getValidationMessage, canValidate, getValidationErrors, getValidationWarnings, isBusyState, getInteractionStates, getFormValue, syncFormValue, handleFormReset, handleFormDisabled, handleFormStateRestore } from './slider-form-state.js';
-import { getResolvedLocale, getResolvedDirection, getEffectiveWritingMode, getEffectiveBidi, getEffectiveAxis, getEffectiveType, getEffectiveScale, getEffectiveNotation, getEffectiveFill, getEffectiveGradient, getEffectiveTooltipMode, isVisuallyReversedState } from './slider-locale-props.js';
-import { getNormalizedStops, getEffectivePresets, getEffectiveVolumeCurve, getEffectiveSpeedConfig, getNormalizedRatingStops, isNeutralUntouchedState, getEffectivePreviewEffect, getNormalizedBuffered, getNormalizedChapters, isPendingStatus, getBounds } from './slider-option-getters.js';
-import { getNormalizedMarks, getNormalizedZones, getNormalizedMarkers, getActiveZone, getComputedTicks, getEffectiveStep, getEffectiveFineStep, getEffectiveCoarseStep, getEffectivePrecision, getEffectiveOrientation, getEffectiveSize, getEffectiveDensity, getEffectiveVariant, getEffectiveThumbShape, getEffectiveLabelPosition, getEffectiveShape, getEffectivePopoverPlacement } from './slider-scale-getters.js';
-import { isInteractionLockedState, getEffectiveSubmitAs, getEffectiveValidateOn, getEffectiveCommitOn, isValueMissingState, getActiveErrorMessages, getActiveWarningMessages, canShowValidationErrors, isCurrentlyInvalidState, getEffectiveResizeMode, getEffectiveSizeTier, isResponsiveCompactState, getEffectiveDisplayAs, getEffectiveTouchAction, getEffectiveWheelModifier, getEffectiveDebounce, isEmptyStateCheck, getActiveStates, getResolvedTheme } from './slider-validation-getters.js';
-import { setMessages, getLocaleInfo, getUnitConversionHint, formatVisualText, formatVisualMessage, renderBidi, formatSliderCatalogMessage } from './slider-messages.js';
-import { parseExternalInput, formatExternalValue, resolveDefaultRaw, getValue, getRawValue, getDefaultValue, setValue, applyStepUp, applyStepDown, applyReset } from './slider-value.js';
+import { getEmptyContent, setEmptyContent, getCurrentTime } from './slider-clock.js';
+import { isDirtyState, isTouchedState, isPristineState, isUntouchedState, getAssociatedForm, getValidityState, getValidationMessage, canValidate, getValidationErrors, getValidationWarnings, isBusyState, getInteractionStates, getFormValue, handleFormReset, handleFormDisabled, handleFormStateRestore } from './slider-form-state.js';
+import { getResolvedLocale, getResolvedDirection, getEffectiveTooltipMode } from './slider-locale-props.js';
+import { getEffectivePresets, getEffectiveSpeedConfig, getNormalizedRatingStops, isNeutralUntouchedState } from './slider-option-getters.js';
+import { getEffectiveStep } from './slider-scale-getters.js';
+import { isInteractionLockedState, getActiveStates, getResolvedTheme } from './slider-validation-getters.js';
+import { setMessages, getLocaleInfo, getUnitConversionHint, formatVisualText, renderBidi, formatSliderCatalogMessage } from './slider-messages.js';
+import { parseExternalInput, resolveDefaultRaw, getValue, getRawValue, getDefaultValue, setValue, applyStepUp, applyStepDown, applyReset } from './slider-value.js';
 import { getFormattedValue } from './slider-format.js';
 import { getActiveRenderRoot, getPortalContainer, getPortalRoot, syncUpgradePredefinedProperties, getShadowActiveElement, getResourceCounts, handleDestroy } from './slider-observers.js';
 import { handleConnected, handleDisconnected, handleFirstUpdated, handleUpdated } from './slider-lifecycle.js';
 import { handleHostPointerEnter, handleHostPointerLeave, handleHostFocusIn, handleHostFocusOut, handleDocumentVisibilityChange } from './slider-host-events.js';
 import { handleWillUpdate } from './slider-will-update.js';
 import { applyRawChange } from './slider-change.js';
-import { emitSliderEvent } from './slider-events.js';
-import { syncHostAttrs, getBrandContrast, getPaletteColors, formatExportedTokens, applyInheritThemeTo } from './slider-theming.js';
-import { applyCssomMap } from './slider-shadow-dom.js';
+import { getBrandContrast, getPaletteColors, formatExportedTokens, applyInheritThemeTo } from './slider-theming.js';
 import { handleCancelDebounce, handleFlushDebounce, setTouchedState, setPristineState } from './slider-commit.js';
-import { setCustomValidity, syncValidity, isValidityValid, handleReportValidity, computeValidation, applyPreset, handleConfirmWarning } from './slider-validation.js';
+import { setCustomValidity, isValidityValid, handleReportValidity, computeValidation, applyPreset, handleConfirmWarning } from './slider-validation.js';
 import { getLinkedPeers, computeLinkedRebalance, applyLinkedPeerUpdates } from './slider-links.js';
 import { handleSubmit, handleCancelSubmit } from './slider-submit.js';
 import { loadPersistedValue, handleClearPersistedValue, getStats, handleResetStats } from './slider-persistence.js';
-import { syncToLinked, handleLinkedInput, handleLinkedChange } from './slider-feedback.js';
+import { handleLinkedInput, handleLinkedChange } from './slider-feedback.js';
 import { handleHostWheel } from './slider-wheel.js';
 import { handleRetry } from './slider-hold.js';
 import { openPopover, closePopover, handleDocumentPointerDown } from './slider-popover.js';
@@ -45,12 +43,12 @@ import { handleMediaVolumeChange, handleMediaTimeUpdate, handleMediaProgress, ha
 import { applySeekTo, toggleMute, setMuted, applyFitZoom, applyResetZoom } from './slider-media-controls.js';
 import { handlePushStreamValue, handleFlushStreamUpdates, handleCancelStreamThrottle, handleConfirmPending, handleRejectPending } from './slider-streaming.js';
 import { handleStartSchedule, handleCancelSchedule, handleRestartSchedule, getScheduleState } from './slider-schedule.js';
-import { getRatingValue, handleClearRating, handleSelectRatingStop, getEffectiveReducedMotion, getEffectiveForcedColors, isTooltipVisibleState, toggleTooltipByKey, togglePause, applyResetSpeed, handleReducedMotionChange, handleForcedColorsChange } from './slider-modes.js';
+import { getRatingValue, handleClearRating, handleSelectRatingStop, toggleTooltipByKey, togglePause, applyResetSpeed, handleReducedMotionChange, handleForcedColorsChange } from './slider-modes.js';
 import { getSsrMarkup, applyHydrate, applyHydrateFromSsr, parseFromModel, formatToModel, getModel } from './slider-ssr.js';
 import { getState } from './slider-portal.js';
-import { getEffectiveAnimate, getEffectiveTestHooks, getEffectiveSamplingMethod, getEventLog, handleClearEventLog, applyIncrementalUpdate, setPausedState, handleResume } from './slider-reliability-ops.js';
+import { getEffectiveTestHooks, getEventLog, handleClearEventLog, applyIncrementalUpdate, setPausedState, handleResume } from './slider-reliability-ops.js';
 import { loadFeature, getPerfMetrics, getDataSummary, computeReplaySeed, getDiagnosticsReport } from './slider-diagnostics.js';
-import { getEffectiveAnnounceLevel, handleEnqueueAnnouncement, emitAnnouncement, getAccessibleName, formatDescription, getAccessibleDescription } from './slider-announce.js';
+import { handleEnqueueAnnouncement, emitAnnouncement, getAccessibleName, formatDescription, getAccessibleDescription } from './slider-announce.js';
 import { getKeymapEntries, getKeymapHelpText, getFocusedTarget, getItemSemantics, computeChangeSummaryData, getChangeSummary, formatChangeSummary } from './slider-semantics.js';
 
 registerMessages('slider', 'en', sliderEnglish);
@@ -1508,7 +1506,7 @@ export class WarSlider extends WarElement {
 
   protected override firstUpdated(): void { handleFirstUpdated(getSliderHost(this)); }
 
-  protected override updated(changed: PropertyValues): void { super.updated(changed); handleUpdated(getSliderHost(this), changed); }
+  protected override updated(changed: PropertyValues): void { super.updated(changed); handleUpdated(getSliderHost(this)); }
 
   protected override willUpdate(changed: PropertyValues): void { handleWillUpdate(getSliderHost(this), changed); }
 
@@ -1591,9 +1589,9 @@ export class WarSlider extends WarElement {
 
 
 
-  private getLinkedPeers(): WarSlider[] { return getLinkedPeers(getSliderHost(this) as never) as never; }
+  private getLinkedPeers(): WarSlider[] { return getLinkedPeers(getSliderHost(this)) as never; }
 
-  private computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: WarSlider; value: number }>; constrained: boolean; } | null { return computeLinkedRebalance(getSliderHost(this), desiredRaw as never) as never; }
+  private computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: WarSlider; value: number }>; constrained: boolean; } | null { return computeLinkedRebalance(getSliderHost(this), desiredRaw) as never; }
 
   private applyLinkedPeerUpdates(updates: Array<{ peer: WarSlider; value: number }>,): void { applyLinkedPeerUpdates(getSliderHost(this), updates as never) as never; }
 

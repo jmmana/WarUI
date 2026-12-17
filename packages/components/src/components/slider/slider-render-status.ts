@@ -81,7 +81,7 @@ function renderStatusValidation(host: SliderHost, data: DataAndAriaContext) {
 
 /** Renders the loading row, the error row or the submit status. */
 function renderStatusLoading(host: SliderHost, data: DataAndAriaContext, core: CoreRenderContext) {
-  const { isBusyState, effectiveErrorText } = data;
+  const { isBusyState } = data;
   const { resolvedLoadingLabel } = core;
   return html`${isBusyState || host.isValidating
         ? html`<div

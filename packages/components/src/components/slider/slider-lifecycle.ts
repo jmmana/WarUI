@@ -2,7 +2,6 @@ import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { getActiveZone } from './slider-scale-getters.js';
-import type { PropertyValues } from 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -172,7 +171,7 @@ export function handleFirstUpdated(host: SliderHost): void {
 }
 
 /** Handles post-update synchronization after super.updated(). */
-export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
+export function handleUpdated(host: SliderHost): void {
   syncPortal(host);
   syncShadowStyles(host);
   syncNonce(host);
