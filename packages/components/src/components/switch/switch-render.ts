@@ -63,6 +63,20 @@ export function render(host: SwitchHost) {
       title=${(!host.showOnFocus && host.tooltip) || nothing}
       @blur=${host.onBlur}
     >
+      ${renderTrack(host)}
+      <span part="label" dir=${host.bidi}><slot>${host.emptyContent}</slot></span>
+    </button>
+    ${renderStatusSpans(host, internals)}
+    ${renderMessages(host, message, showReason)}
+    <span class="visually-hidden" role="status" aria-live="polite"
+      >${host.announcement}</span
+    >
+  `;
+}
+
+/** Renders the segmented labels or the track and thumb. */
+function renderTrack(host: SwitchHost) {
+  return html`
       ${
         host.variant === 'segmented'
           ? html`<span part="segments" aria-hidden="true"
@@ -97,8 +111,12 @@ export function render(host: SwitchHost) {
               ></span
             >`
       }
-      <span part="label" dir=${host.bidi}><slot>${host.emptyContent}</slot></span>
-    </button>
+  `;
+}
+
+/** Renders the tooltip, text alternative, error, diagnostics and info spans. */
+function renderStatusSpans(host: SwitchHost, internals: ReturnType<typeof getSwitchInternals>) {
+  return html`
     ${host.showOnFocus && host.tooltipOpen
       ? html`<span part="tooltip" role="tooltip"
           ><slot name="tooltip">${host.tooltip}</slot></span
@@ -141,6 +159,12 @@ export function render(host: SwitchHost) {
     ${host.showModified && host.differsFromDefault()
       ? html`<span part="modified" title=${host.modifiedLabel}>● ${host.modifiedLabel}</span>`
       : nothing}
+  `;
+}
+
+/** Renders the help, reason, group, error and confirmation prompt. */
+function renderMessages(host: SwitchHost, message: string, showReason: boolean) {
+  return html`
     ${host.helpText && !host.lazyHidden()
       ? html`<span id="help" part="help"
           ><slot name="help">${host.helpText}</slot></span
@@ -168,8 +192,13 @@ export function render(host: SwitchHost) {
         ? html`<span id="error" part="error" role="alert">${message}</span>`
         : nothing
     }
-    ${
-      host.pending
+    ${renderPrompt(host)}
+  `;
+}
+
+/** Renders the confirmation prompt while a change is pending. */
+function renderPrompt(host: SwitchHost) {
+  return host.pending
         ? html`<div
             part="prompt"
             role="alertdialog"
@@ -194,10 +223,5 @@ export function render(host: SwitchHost) {
               ${host.msg('switchConfirmNo')}
             </button>
           </div>`
-        : nothing
-    }
-    <span class="visually-hidden" role="status" aria-live="polite"
-      >${host.announcement}</span
-    >
-  `;
+        : nothing;
 }

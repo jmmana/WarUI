@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarSwitch } from './war-switch.js';
 import type { PropertyValues } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -86,6 +87,6 @@ export interface SwitchInternals {
 export type SwitchHost = Pick<WarSwitch, keyof WarSwitch> & SwitchInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getSwitchHost(element: WarSwitch): SwitchHost {
+export function getSwitchHost(element: WarElement): SwitchHost {
   return element as unknown as SwitchHost;
 }
