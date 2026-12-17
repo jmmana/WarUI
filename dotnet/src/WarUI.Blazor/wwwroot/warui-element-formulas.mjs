@@ -1,5 +1,5 @@
 import { t as e } from "./warui-create-grid.mjs";
-// packages/core/dist/grid/cell-references.js
+// ../gemini-lote3/packages/core/dist/grid/cell-references.js
 function t(e) {
 	if (!/^[A-Za-z]+$/.test(e)) return -1;
 	let t = 0;
@@ -14,7 +14,7 @@ function n(e) {
 	while (t >= 0);
 	return n;
 }
-// packages/core/dist/grid/formula-parser.js
+// ../gemini-lote3/packages/core/dist/grid/formula-parser.js
 var r = 2e3, i = [
 	"SUM",
 	"AVERAGE",
@@ -330,7 +330,7 @@ function g(e = {}) {
 	};
 	return c;
 }
-// packages/core/dist/grid/formula-graph.js
+// ../gemini-lote3/packages/core/dist/grid/formula-graph.js
 var _ = /^([A-Za-z]{1,3})([1-9]\d*)$/;
 function v(t, n = "address") {
 	let r = typeof t == "string" ? _.exec(t.trim()) : null;
@@ -671,7 +671,7 @@ function E(t = {}) {
 		}
 	};
 }
-// packages/core/dist/grid/formula-cycles.js
+// ../gemini-lote3/packages/core/dist/grid/formula-cycles.js
 var D = (e) => e.join(" → ");
 function O(e, t) {
 	let n = new Map(e.map((e, t) => [e, t])), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), o = [], s = [], c = 0;
@@ -803,7 +803,7 @@ function M(e = {}) {
 		}
 	};
 }
-// packages/core/dist/grid/element-formulas.js
+// ../gemini-lote3/packages/core/dist/grid/element-formulas.js
 var N = (e) => typeof e == "string" && e.length > 1 && e.startsWith("="), P = (e) => e.trim() !== "" && Number.isFinite(Number(e));
 function F(e, t) {
 	return typeof e == "number" ? Number.isFinite(e) ? e : String(e) : typeof e == "boolean" ? e : typeof e != "string" || e === "" ? null : N(e) ? t ? e : ` ${e}` : P(e) ? Number(e) : e;

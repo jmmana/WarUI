@@ -1,6 +1,6 @@
 import { i as e, n as t, r as n, t as r, yieldToMain as i } from "./warui-streaming-export.mjs";
 import { a, i as o, n as s, r as c } from "./warui-type-inference.mjs";
-// packages/core/dist/grid/import-validation.js
+// ../gemini-lote3/packages/core/dist/grid/import-validation.js
 function l(e, t, n) {
 	if (!t) return e;
 	if (t === "string") return e instanceof Date ? Number.isFinite(e.getTime()) ? e.toISOString() : void 0 : String(e);
@@ -88,7 +88,7 @@ async function m(e, t, n, r = p(e, n.existingRows)) {
 		issues: o
 	};
 }
-// packages/core/dist/grid/streaming-import.js
+// ../gemini-lote3/packages/core/dist/grid/streaming-import.js
 async function* h(e, t) {
 	if (typeof e == "string") {
 		let n = new TextEncoder();

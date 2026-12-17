@@ -1,5 +1,5 @@
 import { t as e } from "./warui-clipboard-paste.mjs";
-// packages/core/dist/grid/change-store.js
+// ../gemini-lote3/packages/core/dist/grid/change-store.js
 var t = (e, t) => Object.is(e, t) || e instanceof Date && t instanceof Date && e.getTime() === t.getTime() || typeof e == "object" && typeof t == "object" && e !== null && t !== null && JSON.stringify(e) === JSON.stringify(t);
 function n(e, n) {
 	return [.../* @__PURE__ */ new Set([...Object.keys(e), ...Object.keys(n)])].filter((r) => !t(e[r], n[r])).map((t) => ({
@@ -208,7 +208,7 @@ function r(e, r = {}) {
 		}
 	};
 }
-// packages/core/dist/grid/change-sync.js
+// ../gemini-lote3/packages/core/dist/grid/change-sync.js
 var i = (e) => e === void 0 || e === 408 || e === 429 || e >= 500, a = (e, t) => new Promise((n) => {
 	let r = () => {
 		clearTimeout(i), t.removeEventListener("abort", r), n();
@@ -392,7 +392,7 @@ function s(e, t) {
 		note: _
 	};
 }
-// packages/core/dist/grid/element-changes.js
+// ../gemini-lote3/packages/core/dist/grid/element-changes.js
 var c = (e, t) => {
 	if (typeof t == "number") {
 		let t = Number(e.trim());

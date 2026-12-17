@@ -1,4 +1,4 @@
-// packages/core/dist/dashboard/grid-geometry.js
+// ../gemini-lote3/packages/core/dist/dashboard/grid-geometry.js
 function e(e) {
 	let t = Math.max(0, e.gap ?? 0);
 	return {

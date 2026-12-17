@@ -1,4 +1,4 @@
-// packages/core/dist/diagram/ports.js
+// ../gemini-lote3/packages/core/dist/diagram/ports.js
 var e = [
 	"top",
 	"right",

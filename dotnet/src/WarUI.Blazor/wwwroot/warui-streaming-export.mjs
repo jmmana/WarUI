@@ -2,7 +2,7 @@ import { O as e, S as t, _ as n, a as r, c as i, d as a, f as o, g as s, i as c,
 import { n as g, r as _, s as v, t as y } from "./warui-export-output.mjs";
 import { t as b } from "./warui-spreadsheet-formulas.mjs";
 import { t as x } from "./warui-zip-store.mjs";
-// packages/core/dist/grid/csv-import.js
+// ../gemini-lote3/packages/core/dist/grid/csv-import.js
 var S = [
 	",",
 	";",
@@ -108,7 +108,7 @@ function O(e, t, n = {}, r = "CSV") {
 		})))
 	};
 }
-// packages/core/dist/grid/safe-import.js
+// ../gemini-lote3/packages/core/dist/grid/safe-import.js
 var k = /* @__PURE__ */ new Set([
 	"__proto__",
 	"constructor",
@@ -119,7 +119,7 @@ function j(e) {
 	let t = e.normalize("NFKC").replace(A, "");
 	return k.has(t);
 }
-// packages/core/dist/grid/stream-codec.js
+// ../gemini-lote3/packages/core/dist/grid/stream-codec.js
 var M = new TextEncoder(), N = () => /* @__PURE__ */ new Uint8Array(), P = 0xffffffff;
 function F(e) {
 	let t = e.reduce((e, t) => e + t.length, 0), n = new Uint8Array(t), r = 0;
@@ -300,7 +300,7 @@ function ee(e) {
 		end: () => a(t.decode(), !0)
 	};
 }
-// packages/core/dist/grid/stream-worker.js
+// ../gemini-lote3/packages/core/dist/grid/stream-worker.js
 function te(e, t) {
 	let n = "seq" in t ? t.seq : 0;
 	try {
@@ -417,7 +417,7 @@ function ae(e) {
 		}
 	};
 }
-// packages/core/dist/grid/streaming-export.js
+// ../gemini-lote3/packages/core/dist/grid/streaming-export.js
 var oe = class extends Error {
 	rowsWritten;
 	name = "StreamExportError";

@@ -1,5 +1,5 @@
 import { i as e, r as t } from "./warui-grid-geometry.mjs";
-// packages/core/dist/dashboard/drag-policy.js
+// ../gemini-lote3/packages/core/dist/dashboard/drag-policy.js
 var n = "button, input, select, textarea, a[href], [contenteditable=\"true\"], [data-no-drag]";
 function r(e, t, r = {}) {
 	let i = r.cancel ? `${n}, ${r.cancel}` : n, a = e.closest(i);

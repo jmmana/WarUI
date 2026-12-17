@@ -1,4 +1,4 @@
-// packages/core/dist/i18n/formatters.js
+// ../gemini-lote3/packages/core/dist/i18n/formatters.js
 function e(e) {
 	let t = /* @__PURE__ */ new Map();
 	return (n, r) => {

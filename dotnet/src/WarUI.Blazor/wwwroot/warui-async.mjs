@@ -1,7 +1,7 @@
 import { a as e, r as t } from "./warui-text-normalizer.mjs";
 import { r as n } from "./warui-autocomplete-features.mjs";
 import "./warui-autocomplete-feature-lists.mjs";
-// packages/core/dist/listbox/filter-mode.js
+// ../gemini-lote3/packages/core/dist/listbox/filter-mode.js
 function r(e, n = {}) {
 	return t(e, {
 		caseSensitive: n.ignoreCase === !1,
@@ -10,7 +10,7 @@ function r(e, n = {}) {
 		collapseWhitespace: !1
 	}).text;
 }
-// packages/core/dist/listbox/adapter.js
+// ../gemini-lote3/packages/core/dist/listbox/adapter.js
 function i(e, t = {}) {
 	return (n) => {
 		let { sort: r, extraParams: i } = typeof t == "function" ? t() : t, a = {
@@ -21,7 +21,7 @@ function i(e, t = {}) {
 		return e.capabilities.paging && (n.cursor !== void 0 && (a.cursor = n.cursor), n.pageSize !== void 0 && (a.pageSize = n.pageSize)), e.capabilities.sort && r && (a.sort = r), i && (a.extraParams = i), e.fetch(a);
 	};
 }
-// packages/core/dist/listbox/interceptors.js
+// ../gemini-lote3/packages/core/dist/listbox/interceptors.js
 function a(e, t) {
 	let n = {
 		capabilities: e.capabilities,
@@ -35,7 +35,7 @@ function a(e, t) {
 	}, r = e.resolve?.bind(e);
 	return r && (n.resolve = r), n;
 }
-// packages/core/dist/listbox/history-store.js
+// ../gemini-lote3/packages/core/dist/listbox/history-store.js
 var o = class {
 	config;
 	memory = [];
@@ -205,7 +205,7 @@ var o = class {
 		for (let e of this.listeners) e();
 	}
 };
-// packages/core/dist/listbox/suggestion-sections.js
+// ../gemini-lote3/packages/core/dist/listbox/suggestion-sections.js
 function s(e, t = "Recent", n = 5) {
 	return {
 		id: "recent",

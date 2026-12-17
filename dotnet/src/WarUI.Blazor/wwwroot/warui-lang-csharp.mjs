@@ -1,4 +1,4 @@
-// packages/core/dist/code-view/lang-csharp.js
+// ../gemini-lote3/packages/core/dist/code-view/lang-csharp.js
 var e = (e) => e.split(/\s+/).filter(Boolean), t = e("public private protected internal static readonly const abstract virtual override sealed async extern unsafe volatile new partial required file"), n = {
 	id: "csharp",
 	label: "C#",

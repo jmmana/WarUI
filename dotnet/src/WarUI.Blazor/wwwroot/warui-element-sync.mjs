@@ -1,4 +1,4 @@
-// packages/core/dist/grid/element-sync.js
+// ../gemini-lote3/packages/core/dist/grid/element-sync.js
 var e = /* @__PURE__ */ new WeakMap(), t = (t, n, r) => {
 	let i = e.get(t);
 	return i?.get(n) === r && (i.delete(n), !0);

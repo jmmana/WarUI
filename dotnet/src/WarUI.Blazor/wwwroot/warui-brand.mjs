@@ -1,6 +1,6 @@
 import { i as e, n as t, r as n, t as r } from "./warui-color.mjs";
 import { t as i } from "./warui-palette.mjs";
-// packages/themes/dist/tokens/brand.js
+// ../gemini-lote3/packages/themes/dist/tokens/brand.js
 var a = 4.5, o = 3;
 function s(e, n, i) {
 	let o = e;

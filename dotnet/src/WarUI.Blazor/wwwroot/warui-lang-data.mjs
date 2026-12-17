@@ -1,5 +1,5 @@
 import { t as e } from "./warui-lang-json.mjs";
-// packages/core/dist/code-view/lang-data.js
+// ../gemini-lote3/packages/core/dist/code-view/lang-data.js
 var t = /^((?:\s*-\s+)*\s*)("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#:{}[\],&*!|>'"%@`-][^:#]*?|-[^\s:][^:#]*?)(\s*:)(?=\s|$)/;
 function n(e, t, n, r, i) {
 	let a = t, o = "";
