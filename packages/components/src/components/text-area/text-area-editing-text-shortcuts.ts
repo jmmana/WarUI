@@ -165,7 +165,7 @@ export function applySelectedLines(
       totalDelta += unit.length;
       return `${unit}${line}`;
     }
-    let removed = getOutdentRemoval(line, unit);
+    const removed = getOutdentRemoval(line, unit);
     if (idx === 0) firstDelta = -removed;
     totalDelta -= removed;
     return line.slice(removed);

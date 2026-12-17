@@ -1,5 +1,4 @@
 import {
-  type WarTextAreaEventSource,
   normalizeCountMode,
   getPositiveLimit,
   normalizeLineLimitMode,

@@ -204,7 +204,7 @@ export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): v
     !host.controlled && host.pendingInternalValue !== host.value &&
     (host.focused || host.isComposing)
   ) {
-    const prevVal = changed.get('value');
+    const prevVal: unknown = changed.get('value');
     if (typeof prevVal === 'string' && prevVal !== host.value) { host.pendingExternalValue = host.value; host.pendingInternalValue = prevVal; host.value = prevVal;
       const notice = getMessage(host, 'textAreaExternalUpdateDeferred'); host.transientNotice = notice; host.announce(notice);
     }

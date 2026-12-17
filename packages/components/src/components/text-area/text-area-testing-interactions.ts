@@ -1,5 +1,4 @@
 import type { WarTextArea } from './war-text-area.js';
-import type { WarTextAreaInteraction } from './text-area-testing-helpers.js';
 
 /** Focuses the element and dispatches the focus event. */
 export function applyFocusInteraction(element: WarTextArea) {

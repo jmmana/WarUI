@@ -95,7 +95,7 @@ export async function handleImportFile(
     DEFAULT_LARGE_IMPORT_WARN_BYTES;
 
   try {
-    let decoded: string = await getDecodedFileText(file, encoding);
+    const decoded: string = await getDecodedFileText(file, encoding);
 
     const normalized = getNormalizedLineEndings(decoded, lineEnding);
     const warning =

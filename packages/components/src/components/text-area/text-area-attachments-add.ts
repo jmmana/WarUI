@@ -11,8 +11,6 @@ import type {
   WarTextAreaAttachmentsChangeDetail,
 } from './text-area-event-types.js';
 import {
-  isAcceptedDropFile,
-  formatByteSize,
 } from './text-area-editing-helpers.js';
 import { getNow } from './text-area-host-utilities.js';
 import { getMessage } from './text-area-i18n-messages.js';

@@ -1,15 +1,6 @@
 import {
   type WarTextAreaEventSource,
   normalizeCountMode,
-  getPositiveLimit,
-  normalizeLineLimitMode,
-  enforceLineLimitsOnText,
-  normalizeBlocklist,
-  findBlocklistMatches,
-  sanitizeBlocklistMatches,
-  normalizeNonNegativeLimit,
-  countText,
-  sliceTextByUnits,
   getClampedSelectionIndex,
 } from './text-area-helpers.js';
 import type { WarTextAreaInputDetail } from './text-area-event-types.js';
@@ -20,7 +11,7 @@ import {
   resolveEffectiveBoxConfig,
   syncAutoGrow,
 } from './text-area-layout-sizing.js';
-import { getLocale, getMessage } from './text-area-i18n-messages.js';
+import { getLocale } from './text-area-i18n-messages.js';
 import {
   emitWarChange,
   handleScheduleAsyncValidation,

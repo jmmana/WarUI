@@ -1,7 +1,5 @@
 import {
   cleanPastedText,
-  isAcceptedDropFile,
-  formatByteSize,
 } from './text-area-editing-helpers.js';
 import type {
   WarTextAreaPasteDetail,

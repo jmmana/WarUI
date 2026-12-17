@@ -51,7 +51,7 @@ export function applyLineLimitsOnText(
     }
   }
 
-  let rebuilt = getRebuiltText(lines, separators);
+  const rebuilt = getRebuiltText(lines, separators);
 
   return {
     text: rebuilt,
