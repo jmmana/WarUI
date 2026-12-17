@@ -57,13 +57,12 @@ export function renderRich(
 
 /** Handle rich input for the markdown editor. */
 export function handleRichInput(editor: MarkdownEditorHost): void {
-  const internals = getMarkdownEditorInternals(editor);
   const host = editor.richElement;
   if (!host || editor.readOnly) return;
-  if (toMarkdownLoaded) commitRichInput(editor, host, toMarkdownLoaded);
+  if (toMarkdownLoaded) handleRichCommit(editor, host, toMarkdownLoaded);
   else
     void loadToMarkdown().then((convert) =>
-      commitRichInput(editor, host, convert),
+      handleRichCommit(editor, host, convert),
     );
 }
 
@@ -77,7 +76,7 @@ function loadToMarkdown(): Promise<typeof HtmlToMarkdown> {
 }
 
 /** Commits one rich edit once the converter is loaded. */
-function commitRichInput(
+function handleRichCommit(
   editor: MarkdownEditorHost,
   host: HTMLElement,
   toMarkdown: typeof HtmlToMarkdown,
