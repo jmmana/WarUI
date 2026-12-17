@@ -55,7 +55,7 @@ export function parseParagraph(lines: string[], base: number, doc: MdDocument, o
     return j;
   }
   if (doc.dialect.definitionLists && para.length === 1) {
-    const next = parseDefinitionList(lines, base, doc, out, i, n, line);
+    const next = parseDefinitionList(lines, base, doc, out, i, n);
     if (next !== null) return next;
   }
   const raw = para.map((l) => l.replace(/^\s+/, '')).join('\n');

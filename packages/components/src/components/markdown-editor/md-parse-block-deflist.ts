@@ -26,7 +26,7 @@ export function parseDefinitionBody(lines: string[], body: string[], from: numbe
 }
 
 /** Reads a definition list starting at the cursor line; returns the next line index, or null when there is none. */
-export function parseDefinitionList(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, _line: string): number | null {
+export function parseDefinitionList(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number): number | null {
   const items: { term: MdInline[]; termRaw: string; defs: MdBlock[][] }[] =
     [];
   const DEF = /^ {0,3}:[ \t]+/;
