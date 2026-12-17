@@ -1,0 +1,68 @@
+import { defaultTrueConverter } from './slider-model.js';
+
+/** Keyboard, pointer, wheel, stepping and hold interaction properties. */
+export const sliderInteractionProperties = {
+  writingMode: { attribute: 'writing-mode', reflect: true },
+  lineHeight: { attribute: 'line-height' },
+  maxLabelLength: { type: Number, attribute: 'max-label-length' },
+  announceChange: { type: Boolean, attribute: 'announce-change' },
+  announceLevel: { attribute: 'announce-level', reflect: true },
+  textAlternative: { attribute: 'text-alternative', reflect: true },
+  showKeymap: { type: Boolean, attribute: 'show-keymap', reflect: true },
+  keyboardAlternatives: {
+    type: Boolean,
+    attribute: 'keyboard-alternatives',
+    reflect: true,
+  },
+  pointerDisabled: {
+    type: Boolean,
+    attribute: 'pointer-disabled',
+    reflect: true,
+  },
+  showOnFocus: {
+    attribute: 'show-on-focus',
+    converter: defaultTrueConverter,
+    reflect: true,
+  },
+  forcedColors: { attribute: 'forced-colors', reflect: true },
+  motion: { reflect: true },
+  touchTargets: { attribute: 'touch-targets', reflect: true },
+  trackClick: {
+    attribute: 'track-click',
+    converter: defaultTrueConverter,
+    reflect: true,
+  },
+  animateTrackClick: {
+    attribute: 'animate-track-click',
+    converter: defaultTrueConverter,
+    reflect: true,
+  },
+  keymap: { attribute: false },
+  wheel: { type: Boolean, reflect: true },
+  wheelModifier: { attribute: 'wheel-modifier', reflect: true },
+  fineStep: { type: Number, attribute: 'fine-step' },
+  coarseStep: { type: Number, attribute: 'coarse-step' },
+  showStepHint: { type: Boolean, attribute: 'show-step-hint', reflect: true },
+  marks: { attribute: false },
+  magnet: { type: Boolean, reflect: true },
+  magnetRadius: { type: Number, attribute: 'magnet-radius' },
+  touchAction: { attribute: 'touch-action', reflect: true },
+  haptics: { type: Boolean, reflect: true },
+  sound: { type: Boolean, reflect: true },
+  buttons: { type: Boolean, reflect: true },
+  repeat: {
+    attribute: 'repeat',
+    converter: defaultTrueConverter,
+    reflect: true,
+  },
+  repeatDelay: { type: Number, attribute: 'repeat-delay' },
+  repeatInterval: { type: Number, attribute: 'repeat-interval' },
+  valueBubble: { attribute: 'value-bubble', reflect: true },
+  holdToFill: { type: Boolean, attribute: 'hold-to-fill', reflect: true },
+  holdDuration: { type: Number, attribute: 'hold-duration' },
+  holdResetOnRelease: {
+    attribute: 'hold-reset-on-release',
+    converter: defaultTrueConverter,
+    reflect: true,
+  },
+};
