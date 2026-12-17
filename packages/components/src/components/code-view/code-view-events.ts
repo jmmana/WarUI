@@ -40,34 +40,40 @@ export function handleLinesKey(
   return true;
 }
 
-/** On keydown for the code view. */
-export function handleKeydown(host: CodeViewHost, event: KeyboardEvent): void {
-  const mod = event.ctrlKey || event.metaKey;
-  if (host.reading === 'lines' && handleLinesKey(host, event)) return;
+/** Handles the F7, F8 and Alt+arrow keys that jump between changes and problems. */
+function handleChangeKeys(host: CodeViewHost, event: KeyboardEvent): boolean {
   if (event.key === 'F7' && host.diffRows && !host.noShortcuts) {
     event.preventDefault();
     if (event.shiftKey) applyPreviousChange(host);
     else applyNextChange(host);
-    return;
+    return true;
   }
   if (event.key === 'F8' && host.merged.length) {
     event.preventDefault();
     if (event.shiftKey) applyPreviousProblem(host);
     else applyNextProblem(host);
-    return;
+    return true;
   }
   if (event.altKey && host.merged.length) {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       applyNextProblem(host);
-      return;
+      return true;
     }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       applyPreviousProblem(host);
-      return;
+      return true;
     }
   }
+  return false;
+}
+
+/** On keydown for the code view. */
+export function handleKeydown(host: CodeViewHost, event: KeyboardEvent): void {
+  const mod = event.ctrlKey || event.metaKey;
+  if (host.reading === 'lines' && handleLinesKey(host, event)) return;
+  if (handleChangeKeys(host, event)) return;
   if (
     host.searchable &&
     mod &&

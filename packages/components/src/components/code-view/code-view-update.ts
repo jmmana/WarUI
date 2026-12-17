@@ -3,44 +3,41 @@ import type { PropertyValues } from 'lit';
 import { applySizes, applyTheme } from './code-view-appearance.js';
 import { loadLazyLanguage } from './code-view-tokens.js';
 import { parseLineRanges, resolveLanguage } from './code-view-constants.js';
-import {
-  parseMarks,
-  updateAnnotations,
-  updateMarks,
-  updateModel,
-} from './code-view-model.js';
+import { parseMarks, updateMarks, updateModel } from './code-view-model.js';
+import { updateAnnotations } from './code-view-annotations.js';
 import { updateDiagnostics } from './code-view-validation.js';
+
+const MODEL_KEYS = [
+  'worker',
+  'minSeverity',
+  'code',
+  'language',
+  'dialect',
+  'formatted',
+  'formatOptions',
+  'maxLength',
+  'highlighter',
+  'streaming',
+  'dedent',
+  'trimBlankLines',
+  'compareTo',
+  'diffIgnore',
+  'formatDiff',
+  'maxLines',
+  'overlays',
+  'embeddedLanguages',
+  'embeddedSql',
+  'schema',
+  '_child',
+];
 
 /** Will update for the code view. */
 export function applyUpdateChanges(
   host: CodeViewHost,
   changed: PropertyValues,
 ): void {
-  const modelKeys = [
-    'worker',
-    'minSeverity',
-    'code',
-    'language',
-    'dialect',
-    'formatted',
-    'formatOptions',
-    'maxLength',
-    'highlighter',
-    'streaming',
-    'dedent',
-    'trimBlankLines',
-    'compareTo',
-    'diffIgnore',
-    'formatDiff',
-    'maxLines',
-    'overlays',
-    'embeddedLanguages',
-    'embeddedSql',
-    'schema',
-    '_child',
-  ];
   const modelChanged =
-    modelKeys.some((k) => changed.has(k)) || host.rawLines.length === 0;
+    MODEL_KEYS.some((k) => changed.has(k)) || host.rawLines.length === 0;
   if (changed.has('language') || changed.has('dialect') || modelChanged) {
     host.langDef =
       host.language === 'auto'

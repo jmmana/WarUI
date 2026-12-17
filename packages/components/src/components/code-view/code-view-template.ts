@@ -42,7 +42,7 @@ import { handleScroll } from './code-view-virtual.js';
 import { repeat } from 'lit/directives/repeat.js';
 
 /** Render for the code view. */
-export function renderCodeViewTemplate(host: CodeViewHost): TemplateResult {
+export function render(host: CodeViewHost): TemplateResult {
   const m = host.msg;
   const langLabel = host.languageLabel || host.langDef.label;
   const status = renderStatusView(host);

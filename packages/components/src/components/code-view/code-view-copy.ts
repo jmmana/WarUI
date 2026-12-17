@@ -13,6 +13,32 @@ import {
   tryFormatSql,
 } from './code-view-constants.js';
 
+/** Writes the text (or the highlighted html) to the clipboard; resolves `false` on failure. */
+async function applyClipboardWrite(
+  host: CodeViewHost,
+  source: WarCodeViewCopySource,
+  text: string,
+): Promise<boolean> {
+  try {
+    const win = host.ownerDocument.defaultView;
+    const Item = (win as unknown as { ClipboardItem?: typeof ClipboardItem })
+      ?.ClipboardItem;
+    if (source === 'html' && Item && win?.navigator.clipboard.write) {
+      await win.navigator.clipboard.write([
+        new Item({
+          'text/html': new Blob([getHighlightedHtml(host)], {
+            type: 'text/html',
+          }),
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+        }),
+      ]);
+    } else await win?.navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Copies the text chosen by `copy-source` to the clipboard. Resolves `false` when blocked or failed. */
 export async function handleCopy(
   host: CodeViewHost,
@@ -41,25 +67,7 @@ export async function handleCopy(
     )
   )
     return false;
-  let isOk = false;
-  try {
-    const win = host.ownerDocument.defaultView;
-    const Item = (win as unknown as { ClipboardItem?: typeof ClipboardItem })
-      ?.ClipboardItem;
-    if (source === 'html' && Item && win?.navigator.clipboard.write) {
-      await win.navigator.clipboard.write([
-        new Item({
-          'text/html': new Blob([getHighlightedHtml(host)], {
-            type: 'text/html',
-          }),
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-        }),
-      ]);
-    } else await win?.navigator.clipboard.writeText(text);
-    isOk = true;
-  } catch {
-    isOk = false;
-  }
+  const isOk = await applyClipboardWrite(host, source, text);
   host._copied = isOk;
   host.live.announce(isOk ? host.msg.copied : host.msg.copyFailed);
   clearTimeout(host.copyTimer);

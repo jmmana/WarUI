@@ -111,7 +111,7 @@ import {
   handleCopyText,
   handleDownload,
 } from './code-view-copy.js';
-import { renderCodeViewTemplate } from './code-view-template.js';
+import { render as renderTemplate } from './code-view-template.js';
 import { updateMarks } from './code-view-model.js';
 
 export type {
@@ -978,7 +978,7 @@ export class WarCodeView extends WarElement {
   }
 
   protected override render(): TemplateResult {
-    return renderCodeViewTemplate(getCodeViewHost(this));
+    return renderTemplate(getCodeViewHost(this));
   }
 }
 

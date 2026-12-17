@@ -106,41 +106,8 @@ export function parseMarks(host: CodeViewHost): Map<number, string> {
   return out;
 }
 
-/** Rebuild annotations for the code view. */
-export function updateAnnotations(host: CodeViewHost): void {
-  host.annByLine = new Map();
-  host.annList = [];
-  const kinds = new Set(['info', 'note', 'warning', 'deprecated']);
-  for (const raw of (host.annotations ?? []).slice(0, 500)) {
-    if (!raw || typeof raw !== 'object') continue;
-    const line = Math.floor(Number(raw.line));
-    if (!Number.isFinite(line) || line < 1 || line > host.rawLines.length)
-      continue;
-    const len = host.rawLines[line - 1]!.length;
-    const start = Math.max(0, Math.floor(Number(raw.column ?? 1)) - 1);
-    const end = raw.endColumn
-      ? Math.max(start + 1, Math.floor(Number(raw.endColumn)) - 1)
-      : len;
-    const message = String(raw.message ?? '').slice(0, 500);
-    if (!message) continue;
-    const kind = kinds.has(raw.kind ?? '') ? raw.kind! : 'info';
-    const list = host.annByLine.get(line) ?? [];
-    list.push({
-      start: Math.min(start, len),
-      end: Math.min(end, len),
-      message,
-      kind,
-    });
-    host.annByLine.set(line, list);
-    host.annList.push({ line, message });
-  }
-}
-
-/** Rebuild model for the code view. */
-export function updateModel(
-  host: CodeViewHost,
-  streamJustEnded: boolean,
-): void {
+/** Reads the source text, applies dedent and trim and cuts it to `max-length`. */
+function resolveModelText(host: CodeViewHost): string {
   let text =
     typeof host.code === 'string' ? host.code : String(host.code ?? '');
   if (!text && host._child) text = host._child;
@@ -161,10 +128,11 @@ export function updateModel(
         shown: text.length,
       }),
     );
+  return text;
+}
 
-  // Formatting waits for the end of the stream.
-  let isFormattedNow = false;
-  let result: WarCodeViewFormatDetail = { formatted: false, ok: true };
+/** Detects the language of the text when `language` is auto and lets the page cancel the result. */
+function applyLanguageDetect(host: CodeViewHost, text: string): void {
   if (
     host.language === 'auto' &&
     !host.streaming &&
@@ -180,6 +148,15 @@ export function updateModel(
     if (apply) host.autoDef = resolveLanguage(d.language, d.dialect);
     host.langDef = host.autoDef;
   }
+}
+
+/** Detects the language, formats SQL when asked and emits the format change; returns the text to show. */
+function applyModelFormat(host: CodeViewHost, source: string): string {
+  let text = source;
+  // Formatting waits for the end of the stream.
+  let isFormattedNow = false;
+  let result: WarCodeViewFormatDetail = { formatted: false, ok: true };
+  applyLanguageDetect(host, text);
   const original = text;
   host.fmtDiffInfo = null;
   if (
@@ -216,7 +193,11 @@ export function updateModel(
     queueMicrotask(() =>
       host.emit<WarCodeViewFormatDetail>('code-view-format-change', result),
     );
+  return text;
+}
 
+/** Splits the text into lines, applies the diff against `compare-to` and the `max-lines` cap. */
+function resolveModelLines(host: CodeViewHost, text: string): string[] {
   let lines = splitLines(text);
   host.diffRows = undefined;
   const base = host.fmtDiffInfo ? host.fmtDiffInfo.original : host.compareTo;
@@ -234,6 +215,15 @@ export function updateModel(
     lines = lines.slice(0, host.maxLines);
     if (host.diffRows) host.diffRows = host.diffRows.slice(0, host.maxLines);
   }
+  return lines;
+}
+
+/** Stores the lines and rebuilds the token cache, reusing the unchanged head when possible. */
+function applyModelTokens(
+  host: CodeViewHost,
+  text: string,
+  lines: string[],
+): void {
   const key = `${host.langDef.id}|${host.highlighter ? 'h' : ''}|${host.diffRows ? 'd' : ''}`;
   let from = 0;
   if (key === host.lineKey && !host.highlighter) {
@@ -271,6 +261,15 @@ export function updateModel(
       };
     }
   }
+}
+
+/** Rebuild model for the code view. */
+export function updateModel(
+  host: CodeViewHost,
+  streamJustEnded: boolean,
+): void {
+  const text = applyModelFormat(host, resolveModelText(host));
+  applyModelTokens(host, text, resolveModelLines(host, text));
   void streamJustEnded;
   host._rev++;
 

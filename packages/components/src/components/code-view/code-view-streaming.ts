@@ -29,6 +29,33 @@ export function closeStream(
   host.pendingStreamEnd = status;
 }
 
+/** Pulls every chunk from the source into `push` until it ends or the abort fires. */
+async function loadStreamChunks(
+  source:
+    AsyncIterable<string | Uint8Array> | ReadableStream<string | Uint8Array>,
+  abort: AbortController,
+  push: (chunk: string | Uint8Array) => void,
+): Promise<'complete' | 'aborted'> {
+  if ('getReader' in source) {
+    const reader = source.getReader();
+    for (;;) {
+      if (abort.signal.aborted) {
+        await reader.cancel();
+        return 'aborted';
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
+      push(value);
+    }
+  } else {
+    for await (const chunk of source) {
+      if (abort.signal.aborted) return 'aborted';
+      push(chunk);
+    }
+  }
+  return 'complete';
+}
+
 /**
  * Reads a stream of text (async iterable or ReadableStream of strings or bytes) into the viewer
  * (CODEV-A18-F10). Resolves with how the stream ended; failures never throw.
@@ -56,27 +83,7 @@ export async function loadStream(
   host.streaming = true;
   let status: 'complete' | 'error' | 'aborted' = 'complete';
   try {
-    if ('getReader' in source) {
-      const reader = source.getReader();
-      for (;;) {
-        if (abort.signal.aborted) {
-          await reader.cancel();
-          status = 'aborted';
-          break;
-        }
-        const { done, value } = await reader.read();
-        if (done) break;
-        push(value);
-      }
-    } else {
-      for await (const chunk of source) {
-        if (abort.signal.aborted) {
-          status = 'aborted';
-          break;
-        }
-        push(chunk);
-      }
-    }
+    status = await loadStreamChunks(source, abort, push);
   } catch (error) {
     status = 'error';
     host.emit('code-view-render-error', { source: 'stream', error });

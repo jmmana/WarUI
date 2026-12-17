@@ -1,5 +1,6 @@
 import type { CodeViewHost } from './code-view-host.js';
 import type { Seg } from './code-view-types.js';
+import type { CodeDiagnostic } from '@warlockcode/warui-core/code-view';
 import { type TemplateResult, html, nothing } from 'lit';
 import { computeElidedLines } from './code-view-fold.js';
 import { formatCodeView } from './code-view-messages.js';
@@ -55,8 +56,21 @@ export function renderText(
   return out;
 }
 
-/** Segments for the code view. */
-export function getSegments(host: CodeViewHost, i: number): Seg[] {
+/** What one segment renders to. */
+type SegmentView = TemplateResult | string | (string | TemplateResult)[];
+
+/** Everything one line needs to be cut into segments. */
+interface SegmentContext {
+  line: string;
+  tokens: ReturnType<typeof getTokensFor>;
+  marks: NonNullable<ReturnType<CodeViewHost['marks']['get']>>;
+  anns: NonNullable<ReturnType<CodeViewHost['annByLine']['get']>>;
+  ranges: { d: CodeDiagnostic; start: number; end: number }[];
+  points: number[];
+}
+
+/** Collects the tokens, marks, annotations and diagnostic ranges of a line with the points where it must be cut. */
+function resolveSegmentContext(host: CodeViewHost, i: number): SegmentContext {
   const full = host.rawLines[i] ?? '';
   const cap = host.maxLineLength > 0 ? host.maxLineLength : Infinity;
   const cut = full.length > cap && !host._expanded.has(i);
@@ -67,8 +81,6 @@ export function getSegments(host: CodeViewHost, i: number): Seg[] {
   const diags = host.byLine.get(i + 1) ?? [];
   const marks = host.marks.get(i + 1) ?? [];
   const anns = host.annByLine.get(i + 1) ?? [];
-  const current = host.hits[host._matchIndex];
-  const brs = host.bracketColors ? getBrackets(host) : null;
   const cuts = new Set<number>([0, line.length]);
   for (const t of tokens) {
     cuts.add(t.start);
@@ -96,6 +108,18 @@ export function getSegments(host: CodeViewHost, i: number): Seg[] {
   const points = [...cuts]
     .filter((p) => p >= 0 && p <= line.length)
     .sort((x, y) => x - y);
+  return { line, tokens, marks, anns, ranges, points };
+}
+
+/** Builds the segments between consecutive cut points of a line. */
+function getSegmentList(
+  host: CodeViewHost,
+  i: number,
+  ctx: SegmentContext,
+): Seg[] {
+  const { line, tokens, marks, anns, ranges, points } = ctx;
+  const current = host.hits[host._matchIndex];
+  const brs = host.bracketColors ? getBrackets(host) : null;
   const segs: Seg[] = [];
   let t = 0;
   for (let k = 0; k < points.length - 1; k++) {
@@ -134,6 +158,12 @@ export function getSegments(host: CodeViewHost, i: number): Seg[] {
         : {}),
     });
   }
+  return segs;
+}
+
+/** Segments for the code view. */
+export function getSegments(host: CodeViewHost, i: number): Seg[] {
+  const segs = getSegmentList(host, i, resolveSegmentContext(host, i));
   if (computeElidedLines(host, i) > 0) {
     const max = host.elideAt;
     return segs.map((x) =>
@@ -207,10 +237,7 @@ export function getSegmentsWithHints(
 }
 
 /** Render seg for the code view. */
-export function renderSeg(
-  host: CodeViewHost,
-  s: Seg,
-): TemplateResult | string | (string | TemplateResult)[] {
+export function renderSeg(host: CodeViewHost, s: Seg): SegmentView {
   const body = host.showWhitespace
     ? getWhitespace(host, s.text)
     : renderText(host, s.text);
@@ -219,7 +246,7 @@ export function renderSeg(
       ? html`<bdi>${body}</bdi>`
       : body;
   const schema = s.mods?.find((m) => m === 'known' || m === 'unknown');
-  let out: TemplateResult | string | (string | TemplateResult)[];
+  let out: SegmentView;
   if (s.diag)
     out = html`<span
       class=${`t-${s.cat} d d-${s.diag.severity}`}
