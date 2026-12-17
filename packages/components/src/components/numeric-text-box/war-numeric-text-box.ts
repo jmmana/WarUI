@@ -31,6 +31,7 @@ export interface WarNumericEventMap {
 /**
  * A text field that holds a number or null, exposed as a spin button.
  * @tag war-numeric-text-box
+ * @fires {Event} invalid
  * @fires war-change - The committed value changed.
  * @csspart label - Field label.
  * @csspart input - Native field.
