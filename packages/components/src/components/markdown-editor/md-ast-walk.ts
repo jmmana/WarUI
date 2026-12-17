@@ -1,5 +1,8 @@
 /** Bump when the shape of the AST changes in a breaking way. */
-export const mdAstSchemaVersion = 1;
+export const MD_AST_SCHEMA_VERSION = 1;
+
+/** Alias that keeps the original public name. */
+export const mdAstSchemaVersion = MD_AST_SCHEMA_VERSION;
 
 export interface MdPoint {
   /** 1-based line. */
@@ -39,7 +42,7 @@ type Visit = (
  * Visits nodes depth-first, parents before children. A visitor returns 'skip' to skip the
  * subtree of the node it was called with, or 'stop' to end the walk.
  */
-export function mdWalk(root: MdAstNode, visitor: Visit): void {
+export function applyMdWalk(root: MdAstNode, visitor: Visit): void {
   const go = (
     node: MdAstNode,
     parent: MdAstNode | null,
@@ -56,3 +59,6 @@ export function mdWalk(root: MdAstNode, visitor: Visit): void {
   };
   go(root, null, 0);
 }
+
+/** Alias that keeps the original public name. */
+export const mdWalk = applyMdWalk;

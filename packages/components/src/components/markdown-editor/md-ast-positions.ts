@@ -6,7 +6,8 @@ export interface Source {
   starts: number[];
 }
 
-export function sourceOf(text: string): Source {
+/** Splits the source text into lines with the offset where each line starts. */
+export function getSourceLines(text: string): Source {
   const lines = text.split('\n');
   const starts: number[] = [];
   let at = 0;
