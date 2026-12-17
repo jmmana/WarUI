@@ -54,13 +54,8 @@ export interface WarTextAreaSsrOptions {
   staticFallback?: boolean;
 }
 
-/**
- * Generates deterministic, locale-independent server HTML for `<war-text-area>`
- * that renders readable light DOM and hydrates without mismatch or flicker.
- */
-export function renderTextAreaHtml(options: WarTextAreaSsrOptions): string {
-  const safeTag =
-    (options.tag ?? 'war-text-area').replace(/[^a-z0-9-]/gi, '') || 'war-text-area';
+/** Lists the host attributes the server HTML sets from the options. */
+function collectSsrAttributes(options: WarTextAreaSsrOptions): string[] {
   const attrs: string[] = [];
   if (options.id !== undefined) attrs.push(`id="${formatHtmlAttr(options.id)}"`);
   if (options.name !== undefined) attrs.push(`name="${formatHtmlAttr(options.name)}"`);
@@ -95,7 +90,11 @@ export function renderTextAreaHtml(options: WarTextAreaSsrOptions): string {
   if (options.hint !== undefined) attrs.push(`hint="${formatHtmlAttr(options.hint)}"`);
   if (options.lang !== undefined) attrs.push(`lang="${formatHtmlAttr(options.lang)}"`);
   if (options.dir !== undefined) attrs.push(`dir="${formatHtmlAttr(options.dir)}"`);
+  return attrs;
+}
 
+/** Lists the slotted children and the static textarea fallback of the server HTML. */
+function collectSsrChildren(options: WarTextAreaSsrOptions): string[] {
   const children: string[] = [];
   if (options.label !== undefined) {
     children.push(`<span slot="label">${formatHtmlAttr(options.label)}</span>`);
@@ -119,6 +118,18 @@ export function renderTextAreaHtml(options: WarTextAreaSsrOptions): string {
       `<textarea data-war-ssr-fallback${fallbackName}${fallbackLabel}${fallbackDisabled}${fallbackReadOnly}>${fallbackValue}</textarea>`,
     );
   }
+  return children;
+}
+
+/**
+ * Generates deterministic, locale-independent server HTML for `<war-text-area>`
+ * that renders readable light DOM and hydrates without mismatch or flicker.
+ */
+export function renderTextAreaHtml(options: WarTextAreaSsrOptions): string {
+  const safeTag =
+    (options.tag ?? 'war-text-area').replace(/[^a-z0-9-]/gi, '') || 'war-text-area';
+  const attrs = collectSsrAttributes(options);
+  const children = collectSsrChildren(options);
 
   const attrPart = attrs.length > 0 ? ` ${attrs.join(' ')}` : '';
   return `<${safeTag}${attrPart}>${children.join('')}</${safeTag}>`;

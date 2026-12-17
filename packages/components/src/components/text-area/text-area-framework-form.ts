@@ -87,6 +87,51 @@ export const TEXT_AREA_FORM_RECIPES: readonly WarTextAreaFormRecipe[] =
     },
   ]);
 
+/** Applies the binding options that configure the element before the first sync. */
+function applyFormBindingOptions(
+  element: WarTextArea,
+  options: WarTextAreaFormBindingOptions,
+): void {
+  if (options.deferExternalUpdates !== undefined) {
+    element.deferExternalUpdates = options.deferExternalUpdates;
+  } else {
+    element.deferExternalUpdates = true;
+  }
+  if (options.initialValue !== undefined) {
+    element.defaultValue = options.initialValue;
+    element.value = options.initialValue;
+  }
+}
+
+/** Reads the form-facing snapshot of the element state. */
+function readFormSnapshot(element: WarTextArea): WarTextAreaFormSnapshot {
+  const state = element.getState();
+  return {
+    value: state.value,
+    defaultValue: state.defaultValue,
+    dirty: state.dirty,
+    pristine: state.pristine,
+    touched: state.touched,
+    valid: state.valid,
+    errors: state.errors,
+    hasPendingExternalUpdate: element.hasPendingExternalUpdate,
+  };
+}
+
+/** Listens for the events that change the form state and returns a function that removes them all. */
+function listenForFormEvents(element: WarTextArea, notify: () => void): () => void {
+  const stopInput = createTextAreaListener(element, 'war-text-area-input', notify);
+  const stopChange = createTextAreaListener(element, 'war-change', notify);
+  const stopBlur = createTextAreaListener(element, 'war-text-area-blur', notify);
+  const stopReset = createTextAreaListener(element, 'war-text-area-reset', notify);
+  return () => {
+    stopInput();
+    stopChange();
+    stopBlur();
+    stopReset();
+  };
+}
+
 /**
  * Connects a `WarTextArea` instance to a form library or external state store,
  * synchronizing values, dirty/touched state, resets, and deferred external updates
@@ -103,38 +148,12 @@ export function createTextAreaFormBinding(
   reset(nextDefault?: string): void;
   destroy(): void;
 } {
-  if (options.deferExternalUpdates !== undefined) {
-    element.deferExternalUpdates = options.deferExternalUpdates;
-  } else {
-    element.deferExternalUpdates = true;
-  }
-  if (options.initialValue !== undefined) {
-    element.defaultValue = options.initialValue;
-    element.value = options.initialValue;
-  }
-
-  const readSnapshot = (): WarTextAreaFormSnapshot => {
-    const state = element.getState();
-    return {
-      value: state.value,
-      defaultValue: state.defaultValue,
-      dirty: state.dirty,
-      pristine: state.pristine,
-      touched: state.touched,
-      valid: state.valid,
-      errors: state.errors,
-      hasPendingExternalUpdate: element.hasPendingExternalUpdate,
-    };
-  };
-
+  applyFormBindingOptions(element, options);
+  const readSnapshot = (): WarTextAreaFormSnapshot => readFormSnapshot(element);
   const notify = (): void => {
     options.onChange?.(readSnapshot());
   };
-
-  const stopInput = createTextAreaListener(element, 'war-text-area-input', notify);
-  const stopChange = createTextAreaListener(element, 'war-change', notify);
-  const stopBlur = createTextAreaListener(element, 'war-text-area-blur', notify);
-  const stopReset = createTextAreaListener(element, 'war-text-area-reset', notify);
+  const stopListening = listenForFormEvents(element, notify);
 
   return {
     getSnapshot: readSnapshot,
@@ -163,10 +182,7 @@ export function createTextAreaFormBinding(
       notify();
     },
     destroy() {
-      stopInput();
-      stopChange();
-      stopBlur();
-      stopReset();
+      stopListening();
     },
   };
 }
