@@ -89,7 +89,35 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
   const currentRaw = host.internalRaw;
 
   try {
-    const results = await Promise.all(
+    const results = await computeValidatorResults(host, validators, currentExternal, currentRaw);
+
+    // Discard stale async validation results if a newer run started.
+    if (token !== host.validationToken) {
+      return host.activeErrorMessages.length === 0 && !host.invalid;
+    }
+
+    parseValidatorResults(host, results, errors, warnings);
+  } finally {
+    if (token === host.validationToken) {
+      host.isValidating = false;
+    }
+  }
+
+  if (token !== host.validationToken) {
+    return host.activeErrorMessages.length === 0 && !host.invalid;
+  }
+
+  applyValidationResults(host, errors, warnings);
+
+  const allErrors = host.activeErrorMessages;
+  const valid = !host.invalid && allErrors.length === 0;
+  emitValidationFailure(host, valid, silent, allErrors);
+  return valid;
+}
+
+/** Runs every validator against the current value and returns their results. */
+function computeValidatorResults(host: SliderHost, validators: readonly ((value: number | string | Date, rawValue: number, element: HTMLElement) => unknown)[], currentExternal: string | number | Date, currentRaw: number) {
+  return Promise.all(
       validators.map(async (fn) => {
         try {
           return await fn(currentExternal, currentRaw, host);
@@ -102,13 +130,11 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
         }
       }),
     );
+}
 
-    // Discard stale async validation results if a newer run started.
-    if (token !== host.validationToken) {
-      return host.activeErrorMessages.length === 0 && !host.invalid;
-    }
-
-    for (const res of results) {
+/** Sorts validator results into error and warning messages. */
+function parseValidatorResults(host: SliderHost, results: unknown[], errors: string[], warnings: string[]) {
+  for (const res of results) {
       if (res === true || res === null || res === undefined || res === '') {
         continue;
       }
@@ -128,31 +154,25 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
         }
       }
     }
-  } finally {
-    if (token === host.validationToken) {
-      host.isValidating = false;
-    }
-  }
+}
 
-  if (token !== host.validationToken) {
-    return host.activeErrorMessages.length === 0 && !host.invalid;
-  }
-
+/** Stores the validation errors and warnings and syncs the dependent state. */
+function applyValidationResults(host: SliderHost, errors: string[], warnings: string[]) {
   host.validationErrorList = errors;
   host.validationWarningList = warnings;
   host.syncValidity();
   host.syncHostAttrs();
   host.requestUpdate();
+}
 
-  const allErrors = host.activeErrorMessages;
-  const valid = !host.invalid && allErrors.length === 0;
+/** Emits the invalid event and announces the first error when validation failed. */
+function emitValidationFailure(host: SliderHost, valid: boolean, silent: boolean, allErrors: string[]) {
   if (!valid) {
     emitInvalidEvent(host);
     if (!silent && host.isConnected && allErrors[0]) {
       host.handleAnnouncementEnqueue('error', allErrors[0]);
     }
   }
-  return valid;
 }
 
 /** Executes dispatchInvalidEvent for the slider. */

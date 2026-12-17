@@ -169,6 +169,12 @@ export function applyReset(host: SliderHost): boolean {
     host.requestUpdate();
   }
 
+  emitResetChange(host, changed, defaultRaw, prevExternal, prevRaw);
+  return changed;
+}
+
+/** Emits the reset change event and announcement, or only syncs attributes when nothing changed. */
+function emitResetChange(host: SliderHost, changed: boolean, defaultRaw: number, prevExternal: string | number | Date, prevRaw: number) {
   if (changed) {
     const nextExternal = host.resolveExternalValue(defaultRaw);
     updateInteractionStats(host, 'reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
@@ -189,5 +195,4 @@ export function applyReset(host: SliderHost): boolean {
   } else {
     host.syncHostAttrs();
   }
-  return changed;
 }

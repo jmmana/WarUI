@@ -35,6 +35,39 @@ export function handleAutoStartSchedule(host: SliderHost): void {
 export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderScheduleRule | number): boolean {
   const rule = resolveScheduleRule(host, ruleOrIndex);
   if (!rule) return false;
+  const durationMs = computeScheduleDuration(host, rule);
+  if (durationMs <= 0) return false;
+
+  handleClearScheduleTimers(host);
+  host.activeScheduleRule = rule;
+  host.scheduleReturnExternal =
+    rule.returnTo !== undefined ? rule.returnTo : host.getValue();
+  host.scheduleLabel = rule.label ?? '';
+  host.scheduleTotalMs = durationMs;
+  host.scheduleRemainingMs = durationMs;
+  host.scheduleEndsAt = getCurrentTime(host) + durationMs;
+  host.isScheduleActive = true;
+
+  applyScheduleValue(host, rule);
+
+  host.scheduleInterval = host.setScheduledInterval(() => {
+    const rem = Math.max(0, host.scheduleEndsAt - getCurrentTime(host));
+    host.scheduleRemainingMs = rem;
+    if (rem <= 0) {
+      handleCompleteSchedule(host);
+    }
+  }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
+
+  host.scheduleTimer = host.setScheduledTimeout(() => {
+    handleCompleteSchedule(host);
+  }, durationMs);
+
+  emitScheduleStart(host);
+  return true;
+}
+
+/** Computes the schedule duration in milliseconds from a rule. */
+function computeScheduleDuration(host: SliderHost, rule: WarSliderScheduleRule) {
   let durationMs =
     typeof rule.durationMs === 'number' && Number.isFinite(rule.durationMs)
       ? Math.max(0, rule.durationMs)
@@ -58,18 +91,11 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
       durationMs = Math.max(0, endMs - startMs);
     }
   }
-  if (durationMs <= 0) return false;
+  return durationMs;
+}
 
-  handleClearScheduleTimers(host);
-  host.activeScheduleRule = rule;
-  host.scheduleReturnExternal =
-    rule.returnTo !== undefined ? rule.returnTo : host.getValue();
-  host.scheduleLabel = rule.label ?? '';
-  host.scheduleTotalMs = durationMs;
-  host.scheduleRemainingMs = durationMs;
-  host.scheduleEndsAt = getCurrentTime(host) + durationMs;
-  host.isScheduleActive = true;
-
+/** Applies the value defined by a schedule rule. */
+function applyScheduleValue(host: SliderHost, rule: WarSliderScheduleRule) {
   if (rule.value !== undefined) {
     const parsed = host.parseExternalInput(rule.value);
     if (parsed !== null) {
@@ -82,19 +108,10 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
       });
     }
   }
+}
 
-  host.scheduleInterval = host.setScheduledInterval(() => {
-    const rem = Math.max(0, host.scheduleEndsAt - getCurrentTime(host));
-    host.scheduleRemainingMs = rem;
-    if (rem <= 0) {
-      handleCompleteSchedule(host);
-    }
-  }, Math.min(1000, Math.max(100, Math.floor(durationMs / 4))));
-
-  host.scheduleTimer = host.setScheduledTimeout(() => {
-    handleCompleteSchedule(host);
-  }, durationMs);
-
+/** Emits the schedule-start event and the active announcement. */
+function emitScheduleStart(host: SliderHost) {
   host.dispatchEvent(
     new CustomEvent<WarSliderScheduleDetail>('war-slider-schedule-start', {
       detail: {
@@ -117,7 +134,6 @@ export function handleStartSchedule(host: SliderHost, ruleOrIndex?: WarSliderSch
       }),
     );
   }
-  return true;
 }
 
 /** Executes completeSchedule for the slider. */

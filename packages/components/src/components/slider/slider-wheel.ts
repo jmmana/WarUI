@@ -21,14 +21,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   if (!matchesWheelModifier(event, modifier)) {
     return;
   }
-  if (
-    !host.isFocused &&
-    !host.isHovering &&
-    !getShadowActiveElement(host) &&
-    !isEventInsideBase(host, event)
-  ) {
-    return;
-  }
+  if (handleWheelOutsideTarget(host, event)) return;
 
   const delta = normalizeWheelDelta(event, host.isVisuallyReversed);
   if (delta === 0) return;
@@ -36,13 +29,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   event.preventDefault();
 
   host.wheelDeltaAcc += delta;
-  if (host.wheelResetTimer !== null) {
-    handleClearScheduledTimeout(host, host.wheelResetTimer);
-  }
-  host.wheelResetTimer = host.setScheduledTimeout(() => {
-    host.wheelDeltaAcc = 0;
-    host.wheelResetTimer = null;
-  }, 150);
+  handleScheduleWheelReset(host);
 
   const threshold = 12;
   if (Math.abs(host.wheelDeltaAcc) < threshold) return;
@@ -50,13 +37,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   const steps = Math.trunc(host.wheelDeltaAcc / threshold);
   host.wheelDeltaAcc -= steps * threshold;
 
-  const useFine = modifier !== 'alt' && event.altKey;
-  const useCoarse = modifier !== 'shift' && !useFine && event.shiftKey;
-  const stepSize = useFine
-    ? host.effectiveFineStep
-    : useCoarse
-      ? host.effectiveCoarseStep
-      : host.effectiveStep;
+  const { useFine, stepSize } = computeWheelStepModifiers(host, modifier, event);
 
   const prevExternal = host.getValue();
   const startAllowed = host.emitSliderEvent('war-slider-input-start', {
@@ -69,6 +50,49 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   });
   if (!startAllowed) return;
 
+  const moved = applyWheelSteps(host, steps, stepSize, useFine, prevExternal);
+
+  emitWheelCommit(host, moved, prevExternal);
+}
+
+/** Ignores wheel events when the slider is neither focused nor hovered; true when ignored. */
+function handleWheelOutsideTarget(host: SliderHost, event: WheelEvent): boolean {
+  if (
+    !host.isFocused &&
+    !host.isHovering &&
+    !getShadowActiveElement(host) &&
+    !isEventInsideBase(host, event)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Restarts the timer that clears the accumulated wheel delta. */
+function handleScheduleWheelReset(host: SliderHost) {
+  if (host.wheelResetTimer !== null) {
+    handleClearScheduledTimeout(host, host.wheelResetTimer);
+  }
+  host.wheelResetTimer = host.setScheduledTimeout(() => {
+    host.wheelDeltaAcc = 0;
+    host.wheelResetTimer = null;
+  }, 150);
+}
+
+/** Computes the fine modifier and step size for a wheel gesture. */
+function computeWheelStepModifiers(host: SliderHost, modifier: "none" | "shift" | "alt" | "ctrl" | "meta", event: WheelEvent) {
+  const useFine = modifier !== 'alt' && event.altKey;
+  const useCoarse = modifier !== 'shift' && !useFine && event.shiftKey;
+  const stepSize = useFine
+    ? host.effectiveFineStep
+    : useCoarse
+      ? host.effectiveCoarseStep
+      : host.effectiveStep;
+  return { useFine, stepSize };
+}
+
+/** Applies the accumulated wheel steps and closes the input interaction. */
+function applyWheelSteps(host: SliderHost, steps: number, stepSize: number, useFine: boolean, prevExternal: string | number | Date) {
   const moved = host.applyRawChange(host.internalRaw + steps * stepSize, {
     programmatic: false,
     source: 'user',
@@ -87,7 +111,11 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
     source: 'user',
     cause: 'wheel',
   });
+  return moved;
+}
 
+/** Commits a wheel change or rolls it back when the commit is rejected. */
+function emitWheelCommit(host: SliderHost, moved: boolean, prevExternal: string | number | Date) {
   if (moved) {
     const committed = emitOrScheduleChange(host, {
       value: host.getValue(),

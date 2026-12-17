@@ -27,14 +27,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
   const value = host.getValue();
   const rawValue = host.internalRaw;
 
-  const allowed = host.dispatchEvent(
-    new CustomEvent<WarSliderSubmitDetail>('war-slider-submit', {
-      detail: { value, rawValue, status: 'pending' },
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    }),
-  );
+  const allowed = emitSubmitEvent(host, value, rawValue);
   if (!allowed) {
     host.isSubmitting = false;
     host.submitStatus = 'idle';
@@ -43,19 +36,47 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     return false;
   }
 
-  if (host.isConnected) {
-    host.handleAnnouncementEnqueue(
-      'status',
-      host.loadingLabel || host.getMessage('sliderLoading'),
-    );
-  }
+  emitSubmitLoadingAnnouncement(host);
 
   try {
     if (typeof host.onSubmit === 'function') {
       await host.onSubmit(value, rawValue, host);
     }
     if (token !== host.submitToken) return false;
-    host.isSubmitting = false;
+    handleSubmitSuccess(host, value, rawValue);
+    return true;
+  } catch (err) {
+    if (token !== host.submitToken) return false;
+    handleSubmitFailure(host, err, value, rawValue);
+    return false;
+  }
+}
+
+/** Announces the loading state of a submit to assistive technology. */
+function emitSubmitLoadingAnnouncement(host: SliderHost) {
+  if (host.isConnected) {
+    host.handleAnnouncementEnqueue(
+      'status',
+      host.loadingLabel || host.getMessage('sliderLoading'),
+    );
+  }
+}
+
+/** Emits the cancelable submit event; false when a listener canceled it. */
+function emitSubmitEvent(host: SliderHost, value: string | number | Date, rawValue: number) {
+  return host.dispatchEvent(
+    new CustomEvent<WarSliderSubmitDetail>('war-slider-submit', {
+      detail: { value, rawValue, status: 'pending' },
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    }),
+  );
+}
+
+/** Records a successful submit and emits the success event and announcement. */
+function handleSubmitSuccess(host: SliderHost, value: string | number | Date, rawValue: number) {
+  host.isSubmitting = false;
     host.submitStatus = 'success';
     host.submitMessage = host.getMessage('sliderSubmitSuccess');
     updateInteractionStats(host, 'submit', value, rawValue, value, 0);
@@ -76,10 +97,11 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     if (host.isConnected) {
       host.handleAnnouncementEnqueue('status', host.submitMessage);
     }
-    return true;
-  } catch (err) {
-    if (token !== host.submitToken) return false;
-    const errMsg =
+}
+
+/** Records a failed submit and emits the error events and announcement. */
+function handleSubmitFailure(host: SliderHost, err: unknown, value: string | number | Date, rawValue: number) {
+  const errMsg =
       err instanceof Error && err.message
         ? err.message
         : host.getMessage('sliderSubmitError');
@@ -120,8 +142,6 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     if (host.isConnected) {
       host.handleAnnouncementEnqueue('error', errMsg);
     }
-    return false;
-  }
 }
 
 /** Executes cancelSubmit for the slider. */

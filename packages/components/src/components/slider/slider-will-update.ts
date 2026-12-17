@@ -24,6 +24,33 @@ import { getCurrentTime } from './slider-clock.js';
 /** Executes willUpdate for the slider. */
 export function handleWillUpdate(host: SliderHost, changed: PropertyValues): void {
   host.renderMeasureStartMs = getCurrentTime(host);
+  handleWillUpdateTheme(host, changed);
+  handleWillUpdateObservers(host, changed);
+  handleWillUpdateLazyFeatures(host, changed);
+  handleWillUpdateHydration(host, changed);
+  handleWillUpdateInteraction(host, changed);
+  handleWillUpdatePopover(host, changed);
+
+  if ((changed.has('adapter') || changed.has('model')) && host.adapter && host.model !== undefined) {
+    applyModelWithAdapter(host, host.model, false);
+  }
+
+  handleWillUpdateValue(host, changed);
+
+  handleWillUpdateModel(host, changed);
+
+  handleWillUpdateLinks(host, changed);
+
+  handleWillUpdateText(host, changed);
+
+  syncCatalog(host);
+  host.syncFormValue();
+  host.syncHostAttrs();
+  host.syncToLinked();
+}
+
+/** Resets an invalid theme or density to its default. */
+function handleWillUpdateTheme(host: SliderHost, changed: PropertyValues) {
   if (changed.has('theme') && host.theme != null) {
     const valid = SLIDER_THEMES.includes(host.theme);
     if (!valid) host.theme = 'auto';
@@ -32,6 +59,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     const valid = SLIDER_DENSITIES.includes(host.density);
     if (!valid) host.density = 'default';
   }
+}
+
+/** Recreates observers and the size tier when their inputs change. */
+function handleWillUpdateObservers(host: SliderHost, changed: PropertyValues) {
   if (changed.has('sharedObservers') || changed.has('lazyParts')) {
     createIntersectionObserver(host);
     if (host.hasUpdated) {
@@ -46,12 +77,20 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   ) {
     host.sizeTier = host.effectiveSizeTier;
   }
+}
+
+/** Loads the zoom and diagnostics features when their properties are enabled. */
+function handleWillUpdateLazyFeatures(host: SliderHost, changed: PropertyValues) {
   if (host.lazy && changed.has('zoom') && host.zoom) {
     void host.loadFeature('zoom');
   }
   if (host.lazy && changed.has('diagnosticsPanel') && host.diagnosticsPanel) {
     void host.loadFeature('diagnostics');
   }
+}
+
+/** Records shadow focus, hydrates from SSR and stops jump animations for reduced motion. */
+function handleWillUpdateHydration(host: SliderHost, changed: PropertyValues) {
   host.hasShadowFocusBeforeUpdate = host.hasUpdated
     ? Boolean(getShadowActiveElement(host))
     : false;
@@ -64,6 +103,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   if (changed.has('motion') && host.effectiveReducedMotion) {
     handleClearJumpAnimation(host);
   }
+}
+
+/** Cancels interactions and announces loading when the interaction state changes. */
+function handleWillUpdateInteraction(host: SliderHost, changed: PropertyValues) {
   if (
     changed.has('disabled') ||
     changed.has('readOnly') ||
@@ -86,6 +129,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
       );
     }
   }
+}
+
+/** Binds or closes the popover outside-click handling when the popover state changes. */
+function handleWillUpdatePopover(host: SliderHost, changed: PropertyValues) {
   if (
     changed.has('popoverOpen') ||
     changed.has('floating') ||
@@ -98,11 +145,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
       closePortal(host);
     }
   }
+}
 
-  if ((changed.has('adapter') || changed.has('model')) && host.adapter && host.model !== undefined) {
-    applyModelWithAdapter(host, host.model, false);
-  }
-
+/** Parses a changed value property into the raw value or an invalid-data hint. */
+function handleWillUpdateValue(host: SliderHost, changed: PropertyValues) {
   if (changed.has('value')) {
     if (host.lockWhileDragging && (host.isDragging || host.isHolding) && !host.controlled) {
       const parsedPending = host.parseExternalInput(host.value);
@@ -139,7 +185,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
       }
     }
   }
+}
 
+/** Reconciles the model and syncs media, mute, schedule and speed after property changes. */
+function handleWillUpdateModel(host: SliderHost, changed: PropertyValues) {
   if (
     changed.has('min') ||
     changed.has('max') ||
@@ -173,7 +222,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   if (changed.has('speed')) {
     syncReducedMotionPreference(host);
   }
+}
 
+/** Syncs preview, zones, linked elements, persistence and validity after property changes. */
+function handleWillUpdateLinks(host: SliderHost, changed: PropertyValues) {
   if (changed.has('preview') || changed.has('value')) {
     syncPreviewEffectTarget(host);
   }
@@ -207,7 +259,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   ) {
     host.syncValidity();
   }
+}
 
+/** Validates the message format and re-parses the value when the collator changes. */
+function handleWillUpdateText(host: SliderHost, changed: PropertyValues) {
   if (changed.has('messageFormat') && host.messageFormat) {
     const issues = validateSliderMessage(host.messageFormat);
     if (issues.length > 0) {
@@ -226,9 +281,4 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
       host.internalRaw = reParsed.raw;
     }
   }
-
-  syncCatalog(host);
-  host.syncFormValue();
-  host.syncHostAttrs();
-  host.syncToLinked();
 }
