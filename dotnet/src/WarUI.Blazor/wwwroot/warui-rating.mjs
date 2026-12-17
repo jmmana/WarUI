@@ -20,7 +20,7 @@ function n(n, r) {
         aria-setsize=${a.length}
         ?data-active=${o}
         ?disabled=${i.isInteractionLocked}
-        @click=${() => i.selectRatingStop(n.value)}
+        @click=${() => i.setRatingStop(n.value)}
       >
         ${n.emoji ? e`<span aria-hidden="true">${n.emoji} </span>` : t}
         <span>${n.label}</span>
@@ -33,7 +33,7 @@ function n(n, r) {
             ?disabled=${i.isInteractionLocked}
             @click=${() => i.clearRating()}
           >
-            ${i.message("sliderRatingClear")}
+            ${i.getMessage("sliderRatingClear")}
           </button>` : t}
   </div>`;
 }

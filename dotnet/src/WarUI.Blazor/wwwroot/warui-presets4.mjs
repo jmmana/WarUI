@@ -7,7 +7,7 @@ function t(t) {
     class="presets"
     part="presets"
     role="group"
-    aria-label=${n.message("sliderPresets")}
+    aria-label=${n.getMessage("sliderPresets")}
   >
     ${r.map((t, i) => {
 		let a = n.parseExternalInput(t.value), o = a !== null && Math.abs(a.raw - n.internalRaw) < 1e-6;

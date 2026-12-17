@@ -3,7 +3,7 @@ import { a as e, t } from "./warui-lit-html.mjs";
 import { T as n } from "./warui-slider-model.mjs";
 // packages/components/dist/components/slider/features/speed.js
 function r(r, i) {
-	let a = r, o = a.effectiveSpeedConfig, s = a.speedPaused ? 0 : a.internalRaw, c = a.speedPaused || s <= 0, l = a.motion === "reduce" || a.motion !== "full" && o.respectReducedMotion && a.reducedMotion, u = !c && s > 0 ? `${Math.max(.15, 1 / s).toFixed(2)}s` : "1s";
+	let a = r, o = a.effectiveSpeedConfig, s = a.isSpeedPaused ? 0 : a.internalRaw, c = a.isSpeedPaused || s <= 0, l = a.motion === "reduce" || a.motion !== "full" && o.respectReducedMotion && a.isReducedMotion, u = !c && s > 0 ? `${Math.max(.15, 1 / s).toFixed(2)}s` : "1s";
 	return {
 		node: e`<div
     class="speed-controls"
@@ -21,7 +21,7 @@ function r(r, i) {
         ?data-active=${n}
         ?disabled=${a.isInteractionLocked}
         @click=${() => {
-				a.speedPaused = !1, a.applyRawChange(t.value, {
+				a.isSpeedPaused = !1, a.applyRawChange(t.value, {
 					programmatic: !1,
 					source: "user",
 					cause: "preset",
@@ -41,7 +41,7 @@ function r(r, i) {
             ?disabled=${a.isInteractionLocked}
             @click=${() => a.togglePause()}
           >
-            ${c ? a.message("sliderSpeedResume") : a.message("sliderSpeedPause")}
+            ${c ? a.getMessage("sliderSpeedResume") : a.getMessage("sliderSpeedPause")}
           </button>` : t}
     <button
       type="button"
@@ -50,7 +50,7 @@ function r(r, i) {
       ?disabled=${a.isInteractionLocked}
       @click=${() => a.resetSpeed()}
     >
-      ${a.message("sliderResetButton")}
+      ${a.getMessage("sliderResetButton")}
     </button>
     <span
       class="speed-preview"
@@ -60,7 +60,7 @@ function r(r, i) {
     >
       <span class="speed-dot" aria-hidden="true"></span>
       <span
-        >${l ? a.message("sliderReducedMotion") : n(s, a.message("sliderSpeedPaused"))}</span
+        >${l ? a.getMessage("sliderReducedMotion") : n(s, a.getMessage("sliderSpeedPaused"))}</span
       >
     </span>
   </div>`,

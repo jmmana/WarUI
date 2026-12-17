@@ -22,16 +22,16 @@ function n(n, r) {
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.enqueueAnnouncement("value", i.getFormattedValue(!0));
+		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
 	}}
             >
-              ${i.message("sliderAltJumpMin")}
+              ${i.getMessage("sliderAltJumpMin")}
             </button>
             <button
               type="button"
               class="action-btn"
               part="alt-decrement"
-              aria-label=${i.message("sliderDecrease")}
+              aria-label=${i.getMessage("sliderDecrease")}
               ?disabled=${c}
               @click=${() => {
 		i.applyRawChange(i.internalRaw - i.effectiveStep, {
@@ -40,16 +40,16 @@ function n(n, r) {
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.enqueueAnnouncement("value", i.getFormattedValue(!0));
+		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
 	}}
             >
-              ${i.message("sliderDecrease")}
+              ${i.getMessage("sliderDecrease")}
             </button>
             <button
               type="button"
               class="action-btn"
               part="alt-increment"
-              aria-label=${i.message("sliderIncrease")}
+              aria-label=${i.getMessage("sliderIncrease")}
               ?disabled=${l}
               @click=${() => {
 		i.applyRawChange(i.internalRaw + i.effectiveStep, {
@@ -58,10 +58,10 @@ function n(n, r) {
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.enqueueAnnouncement("value", i.getFormattedValue(!0));
+		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
 	}}
             >
-              ${i.message("sliderIncrease")}
+              ${i.getMessage("sliderIncrease")}
             </button>
             <button
               type="button"
@@ -75,10 +75,10 @@ function n(n, r) {
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.enqueueAnnouncement("value", i.getFormattedValue(!0));
+		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
 	}}
             >
-              ${i.message("sliderAltJumpMax")}
+              ${i.getMessage("sliderAltJumpMax")}
             </button>
             ${i.holdToFill ? e`<button
                     type="button"
@@ -92,10 +92,10 @@ function n(n, r) {
 			cause: "hold",
 			emitInput: !0,
 			emitChange: !0
-		}), i.enqueueAnnouncement("status", i.message("sliderHoldComplete", { value: i.getFormattedValue(!0) }));
+		}), i.handleAnnouncementEnqueue("status", i.getMessage("sliderHoldComplete", { value: i.getFormattedValue(!0) }));
 	}}
                   >
-                    ${i.message("sliderAltHoldConfirm")}
+                    ${i.getMessage("sliderAltHoldConfirm")}
                   </button>` : t}
             ${i.effectiveTooltipMode === "never" ? t : e`<button
                     type="button"
@@ -105,7 +105,7 @@ function n(n, r) {
                     ?disabled=${i.disabled}
                     @click=${() => i.toggleTooltipByKey()}
                   >
-                    ${i.message("sliderAltTooltip")}
+                    ${i.getMessage("sliderAltTooltip")}
                   </button>`}
           </div>` : t}
     ${i.showKeymap ? e`<div
@@ -113,9 +113,9 @@ function n(n, r) {
             part="keymap"
             id=${i.keymapId}
             role="region"
-            aria-label=${i.message("sliderKeymapTitle")}
+            aria-label=${i.getMessage("sliderKeymapTitle")}
           >
-            <p class="keymap-title">${i.message("sliderKeymapTitle")}</p>
+            <p class="keymap-title">${i.getMessage("sliderKeymapTitle")}</p>
             <ul class="keymap-list">
               ${d.map((t) => e`<li class="keymap-item">
                     <kbd class="keymap-key">${t.key}</kbd>
