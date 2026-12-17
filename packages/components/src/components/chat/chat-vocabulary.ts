@@ -7,7 +7,6 @@ export const stepStatuses: readonly WarChatStepStatus[] = [
   'error',
 ];
 
-
 export const chatStatuses: readonly ChatStatus[] = [
   'pending',
   'streaming',
@@ -27,7 +26,6 @@ export const partTypes = [
   'custom',
   'step',
 ];
-
 
 /** Whether a status is final (no more deltas are accepted). */
 export const isFinalStatus = (status: ChatStatus): boolean =>

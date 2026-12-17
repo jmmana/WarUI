@@ -3,7 +3,6 @@ import { messageText } from './message-normalize.js';
 
 const CITATION = /\[(\d{1,3})\]/g;
 
-
 /**
  * De-duplicates `source` parts by URL and numbers them in first-citation order
  * (sources never cited follow in part order). `map` turns a marker `[n]` of the

@@ -5,7 +5,6 @@ export type ChatRole = 'user' | 'assistant' | 'system';
 export type ChatStatus =
   'pending' | 'streaming' | 'complete' | 'stopped' | 'error';
 
-
 export type ChatPart =
   | { type: 'text'; text: string }
   | { type: 'reasoning'; text: string; done?: boolean }
@@ -42,7 +41,6 @@ export type ChatPart =
       children?: ChatStepNode[];
     };
 
-
 /** A nested step (CHAT-A07-F09); `status` is derived from the children when unset. */
 export interface ChatStepNode {
   id?: string;
@@ -56,9 +54,7 @@ export interface ChatStepNode {
   children?: ChatStepNode[];
 }
 
-
 export type WarChatStepStatus = 'running' | 'done' | 'warning' | 'error';
-
 
 export interface ChatMessage {
   id: string;
@@ -79,7 +75,6 @@ export interface ChatMessage {
   followUps?: string[];
   meta?: Record<string, unknown>;
 }
-
 
 export type ChatChunk =
   | { type: 'text-delta'; text: string }
@@ -115,9 +110,7 @@ export type ChatChunk =
     }
   | { type: 'finish'; status?: 'complete' | 'stopped' };
 
-
 export type StepPart = Extract<ChatPart, { type: 'step' }>;
-
 
 export interface WarChatStepsSummary {
   total: number;
@@ -129,14 +122,12 @@ export interface WarChatStepsSummary {
   durationMs: number;
 }
 
-
 export interface ChatSource {
   url: string;
   title: string;
   /** Number shown to the reader, in first-citation order. */
   number: number;
 }
-
 
 /** Public aliases with the `War` prefix so generated framework wrappers can import them. */
 export type WarChatItem = ChatMessage;
