@@ -153,7 +153,7 @@ export function applyCollapse(host: CodeViewHost): void {
 /** Toggle format for the code view. */
 export function toggleFormat(host: CodeViewHost): void {
   if (host.streaming) return;
-  host.noAutoFormat = false;
+  host.isAutoFormatOff = false;
   host.formatted = !host.formatted;
   void host.updateComplete.then(() => {
     if (host.formatted && !host.formatResult.ok)

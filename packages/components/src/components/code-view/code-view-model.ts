@@ -162,7 +162,7 @@ function applyModelFormat(host: CodeViewHost, source: string): string {
   if (
     (host.formatted || host.formatDiff) &&
     !host.streaming &&
-    !host.noAutoFormat &&
+    !host.isAutoFormatOff &&
     host.langDef.family === 'sql'
   ) {
     const r = tryFormatSql(text, getSqlOptions(host));
@@ -180,7 +180,7 @@ function applyModelFormat(host: CodeViewHost, source: string): string {
           unchanged: hasSameTokens(host, original, text),
         };
     }
-  } else if (host.formatted && !host.streaming && !host.noAutoFormat) {
+  } else if (host.formatted && !host.streaming && !host.isAutoFormatOff) {
     result = { formatted: true, ok: false, reason: 'not-sql' };
   }
   void isFormattedNow;

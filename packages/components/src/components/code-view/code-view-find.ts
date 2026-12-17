@@ -10,10 +10,10 @@ export function emitSearchResult(
   source: 'api' | 'ui',
 ): void {
   host.searchSource = source;
-  if (host.searchPending) return;
-  host.searchPending = true;
+  if (host.isSearchPending) return;
+  host.isSearchPending = true;
   queueMicrotask(() => {
-    host.searchPending = false;
+    host.isSearchPending = false;
     host.emit('code-view-search-change', {
       query: host._query,
       options: { ...host.findOpts },

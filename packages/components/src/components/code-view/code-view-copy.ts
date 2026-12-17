@@ -50,7 +50,7 @@ export async function handleCopy(
     return r !== 'unavailable';
   }
   let text = options.lines
-    ? host.linesText(options.lines)
+    ? host.getLinesText(options.lines)
     : handleCopyText(host, source);
   if (host.copyTransform) {
     try {

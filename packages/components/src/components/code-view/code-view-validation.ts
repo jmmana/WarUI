@@ -39,11 +39,11 @@ export function updateDiagnostics(host: CodeViewHost): void {
     host.byLine.set(d.line, list);
   }
   const checkable = hasBuiltinChecks(host) && !host.noBuiltinChecks;
-  if (host.validateRunning) host.status = 'checking';
+  if (host.isValidateRunning) host.status = 'checking';
   else if (merged.some((d) => d.severity !== 'info')) host.status = 'issues';
   else if (merged.length && !checkable && !host.validator)
     host.status = 'issues';
-  else if (checkable || host.validator ? host.checkedOnce : false)
+  else if (checkable || host.validator ? host.isCheckedOnce : false)
     host.status = 'valid';
   else host.status = merged.length ? 'issues' : 'unchecked';
   const key = JSON.stringify([merged, host.status]);
@@ -134,7 +134,7 @@ export async function handleValidationRun(host: CodeViewHost): Promise<void> {
       streaming: host.streaming,
     }).diagnostics;
   if (host.validator) {
-    host.validateRunning = true;
+    host.isValidateRunning = true;
     host.requestUpdate();
     try {
       const out = await host.validator(text, {
@@ -152,10 +152,10 @@ export async function handleValidationRun(host: CodeViewHost): Promise<void> {
       if (run !== host.validateRun) return;
       host.emit('code-view-render-error', { source: 'validator', error });
     }
-    host.validateRunning = false;
+    host.isValidateRunning = false;
   }
   if (run !== host.validateRun) return;
-  host.checkedOnce = true;
+  host.isCheckedOnce = true;
   host.auto = auto;
   host.requestUpdate();
 }

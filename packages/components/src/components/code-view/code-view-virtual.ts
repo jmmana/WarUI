@@ -34,7 +34,7 @@ export function syncOverflow(host: CodeViewHost, sc: HTMLElement): void {
 /** On scroll for the code view. */
 export function handleScroll(host: CodeViewHost, e: Event): void {
   const sc = e.currentTarget as HTMLElement;
-  host.pinned = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 8;
+  host.isPinned = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 8;
   syncOverflow(host, sc);
   if (host.virtualActive) setWindow(host, sc.scrollTop, sc.clientHeight);
 }

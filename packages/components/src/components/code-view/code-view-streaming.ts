@@ -4,7 +4,7 @@ import type { CodeViewHost } from './code-view-host.js';
 export function applyStreamChunk(host: CodeViewHost, text: string): void {
   if (!text) return;
   host._streamStatus = '';
-  host.noAutoFormat = false;
+  host.isAutoFormatOff = false;
   host.streaming = true;
   host.buffer += String(text);
   if (host.frame === undefined)
@@ -23,7 +23,7 @@ export function closeStream(
 ): void {
   applyStreamBuffer(host);
   const status = options.status ?? 'complete';
-  host.noAutoFormat = status !== 'complete';
+  host.isAutoFormatOff = status !== 'complete';
   host._streamStatus = status === 'complete' ? '' : status;
   host.streaming = false;
   host.pendingStreamEnd = status;

@@ -9,6 +9,7 @@ import type {
   WarCodeViewStreamEndDetail,
 } from './code-view-types.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import type { WarElement } from '../../base/war-element.js';
 import type { WarCodeView } from './war-code-view.js';
 import type { WarCodeViewMessages } from './code-view-messages.js';
 import * as codeView from '@warlockcode/warui-core/code-view';
@@ -28,11 +29,13 @@ export interface CodeViewInternals {
   brMap: Map<string, { depth: number; invalid: boolean; id: number }>;
   buffer: string;
   byLine: Map<number, CodeDiagnostic[]>;
-  checkedOnce: boolean;
+  isCheckedOnce: boolean;
   copyTimer: ReturnType<typeof setTimeout> | undefined;
   current: number;
   detectedFor: string | undefined;
   diffRows: DiffLine[] | undefined;
+  embCache: TokenOverlay[];
+  embKey: string;
   expandTrigger: HTMLElement | null;
   findOpts: codeView.SearchOptions;
   fmtDiffInfo: { original: string; unchanged: boolean } | null;
@@ -56,10 +59,10 @@ export interface CodeViewInternals {
     { start: number; end: number; kind: 'hit' | 'term' | 'xhl' | 'occ' }[]
   >;
   merged: CodeDiagnostic[];
-  noAutoFormat: boolean;
+  isAutoFormatOff: boolean;
   parsedMarks: Map<number, string>;
   pendingStreamEnd: WarCodeViewStreamEndDetail['status'] | undefined;
-  pinned: boolean;
+  isPinned: boolean;
   rawLines: string[];
   revealTimer: ReturnType<typeof setTimeout> | undefined;
   revealed: Set<number>;
@@ -67,14 +70,14 @@ export interface CodeViewInternals {
   schemaCache: TokenOverlay[];
   schemaKey: string;
   searchErr: 'invalid' | 'slow' | undefined;
-  searchPending: boolean;
+  isSearchPending: boolean;
   searchSource: 'api' | 'ui';
   status: WarCodeViewStatus;
   streamAbort: AbortController | undefined;
   tokenCache: LineTokens;
   truncatedFrom: number;
   validateRun: number;
-  validateRunning: boolean;
+  isValidateRunning: boolean;
   validateTimer: ReturnType<typeof setTimeout> | undefined;
   visible: string;
   workerInstance: codeView.WorkerLike | null;
@@ -86,7 +89,7 @@ export interface CodeViewInternals {
     detail: T,
     options?: { cancelable?: boolean | undefined },
   ) => boolean;
-  linesText([a, b]: readonly [number, number]): string;
+  getLinesText([a, b]: readonly [number, number]): string;
   readonly msg: WarCodeViewMessages;
   renderFeature: (name: string, ...args: unknown[]) => unknown;
   readonly virtualActive: boolean;
@@ -97,6 +100,6 @@ export type CodeViewHost = Pick<WarCodeView, keyof WarCodeView> &
   CodeViewInternals;
 
 /** Gives the split files typed access to the private members of the code view. */
-export function getCodeViewHost(element: WarCodeView): CodeViewHost {
+export function getCodeViewHost(element: WarElement): CodeViewHost {
   return element as unknown as CodeViewHost;
 }
