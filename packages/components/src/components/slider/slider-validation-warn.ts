@@ -83,6 +83,23 @@ export interface WarnEvaluation {
 }
 
 
+/** Evaluates a custom warn callback, treating errors as inactive. */
+function evaluateWarnCallback(warn: (value: number | string | Date, rawValue: number) => boolean | string | null | undefined, externalValue: number | string | Date, rawValue: number, defaultMessage: string): WarnEvaluation {
+  try {
+    const result = warn(externalValue, rawValue);
+    if (typeof result === 'string' && result.trim().length > 0) {
+      return { active: true, message: result.trim() };
+    }
+    if (result === true) {
+      return { active: true, message: defaultMessage };
+    }
+  } catch {
+    return { active: false, message: '' };
+  }
+  return { active: false, message: '' };
+}
+
+
 /** Evaluates a `warn` prop against the current slider value. */
 export function evaluateWarnCondition(
   warn:
@@ -111,20 +128,7 @@ export function evaluateWarnCondition(
     }
     return { active: false, message: '' };
   }
-  if (typeof warn === 'function') {
-    try {
-      const result = warn(externalValue, rawValue);
-      if (typeof result === 'string' && result.trim().length > 0) {
-        return { active: true, message: result.trim() };
-      }
-      if (result === true) {
-        return { active: true, message: defaultMessage };
-      }
-    } catch {
-      return { active: false, message: '' };
-    }
-    return { active: false, message: '' };
-  }
+  if (typeof warn === 'function') return evaluateWarnCallback(warn, externalValue, rawValue, defaultMessage);
   if (typeof warn === 'object') {
     const belowMin =
       typeof warn.min === 'number' &&
