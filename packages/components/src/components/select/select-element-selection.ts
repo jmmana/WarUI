@@ -1,10 +1,10 @@
 import type { WarSelectMessageOverrides } from './select-messages.js';
 import type { PropertyDeclarations } from 'lit';
-import { SelectElementLoading } from './select-element-loading.js';
+import { SelectElementState } from './select-element-state.js';
 
 
 /** Variant, selection, tag, creation and virtual list properties of the select. */
-export abstract class SelectElementSelection extends SelectElementLoading {
+export abstract class SelectElementSelection extends SelectElementState {
   static override properties: PropertyDeclarations = {
     messages: { attribute: false },
     variant: { reflect: true },

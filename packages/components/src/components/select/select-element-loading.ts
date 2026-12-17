@@ -2,11 +2,11 @@ import type { WarSelectPartStyles, WarSelectClassNames } from './select-parts.js
 import type { WarSelectAsyncValidator } from './select-async-validate.js';
 import type { WarSelectValidator, WarSelectSchema } from './select-types.js';
 import type { PropertyDeclarations } from 'lit';
-import { SelectElementValue } from './select-element-value.js';
+import { SelectElementSelection } from './select-element-selection.js';
 
 
 /** Async loading, validation and panel properties of the select. */
-export abstract class SelectElementLoading extends SelectElementValue {
+export abstract class SelectElementLoading extends SelectElementSelection {
   static override properties: PropertyDeclarations = {
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     instrument: { type: Boolean },

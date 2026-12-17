@@ -4,11 +4,11 @@ import type { WarSelectSearchField } from './select-rank.js';
 import type { WarSelectFilter } from './select-search.js';
 import type { WarSelectLoader, WarSelectRequestCache } from './select-loader.js';
 import type { PropertyDeclarations } from 'lit';
-import { WarElement } from '../../base/war-element.js';
+import { SelectElementLoading } from './select-element-loading.js';
 
 
 /** Value, option mapping and search properties of the select. */
-export abstract class SelectElementValue extends WarElement {
+export abstract class SelectElementValue extends SelectElementLoading {
   static override properties: PropertyDeclarations = {
     options: { attribute: false },
     value: { attribute: false },

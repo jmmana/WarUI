@@ -1,10 +1,10 @@
 import type { WarSelectGroupContext } from './select-display.js';
 import type { PropertyDeclarations } from 'lit';
-import { SelectElementSelection } from './select-element-selection.js';
+import { WarElement } from '../../base/war-element.js';
 
 
 /** Option rendering, mobile and internal host state properties of the select. */
-export abstract class SelectElementState extends SelectElementSelection {
+export abstract class SelectElementState extends WarElement {
   static override properties: PropertyDeclarations = {
     optionDescription: { attribute: 'option-description' },
     optionIcon: { attribute: 'option-icon' },

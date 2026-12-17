@@ -6,13 +6,13 @@ import { selectActionStyles } from './select-action-styles.js';
 import { selectStateStyles } from './select-state-styles.js';
 import { selectDisplayStyles } from './select-display-styles.js';
 import type { Item } from './select-model.js';
-import { SelectElementState } from './select-element-state.js';
+import { SelectElementValue } from './select-element-value.js';
 
 
 let nextId = 0;
 
 /** Internal layer of `war-select`. */
-export abstract class SelectElement extends SelectElementState {
+export abstract class SelectElement extends SelectElementValue {
   static readonly formAssociated = true;
 
   static override shadowRootOptions: ShadowRootInit = {
