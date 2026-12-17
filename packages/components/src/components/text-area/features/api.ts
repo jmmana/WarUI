@@ -10,6 +10,7 @@ import { resolveSendOnEnter, resolveToolbarItems } from '../text-area-presentati
 /** The component instance; its private members are read here. */
 type Host = HTMLElement & Record<string, any>;
 
+/** Returns the form-field state (name, value, position, flags) of the text area. */
 export function getItemState(h: Host): {
     name: string;
     value: string;
@@ -69,6 +70,7 @@ export function getShortcutReference(h: Host): readonly WarTextAreaShortcutDoc[]
   return docs;
 }
 
+/** Builds a human-readable description of the changes since the last version. */
 export function getChangesDescription(h: Host, options: { announce?: boolean } = {}): string {
   const current = h.captureChangeSnapshot();
   const baseline = h.changeBaseline ?? current;
@@ -102,6 +104,7 @@ export function getEventOrderReference(): readonly string[] {
   ];
 }
 
+/** Saves the current text as a named version and returns it. */
 export function createVersion(h: Host, label?: string, author?: string): WarTextAreaVersion {
   const version: WarTextAreaVersion = {
     id: `ver-${h.now()}-${h.versions.length + 1}`,
@@ -143,6 +146,7 @@ export function restoreVersion(h: Host, versionId: string): boolean {
   return true;
 }
 
+/** Adds an annotation to a range of the text and returns it. */
 export function createAnnotation(h: Host, input: { start?: number; end?: number; body: string; author?: string; id?: string;
   }): WarTextAreaAnnotation | undefined {
   const body = input.body.trim();
@@ -176,6 +180,7 @@ export function createAnnotation(h: Host, input: { start?: number; end?: number;
   return annotation;
 }
 
+/** Lists the keyboard alternatives available for the text area shortcuts. */
 export function getKeyboardAlternatives(h: Host): readonly WarTextAreaKeyboardAlternative[] {
   const box = h.resolveEffectiveBoxConfig();
   const toolbarItems = resolveToolbarItems(h.toolbar, h.toolbarPosition);
@@ -198,6 +203,7 @@ export function getKeyboardAlternatives(h: Host): readonly WarTextAreaKeyboardAl
   });
 }
 
+/** Exports the current text as a downloadable file. */
 export function handleExportFile(h: Host, options?: { fileName?: string; encoding?: WarTextAreaFileEncoding; lineEnding?: WarTextAreaLineEnding; mimeType?: string;
   }): {
     ok: boolean;
@@ -235,6 +241,7 @@ export function handleExportFile(h: Host, options?: { fileName?: string; encodin
   }
 }
 
+/** Applies a change made by a remote collaborator and reports whether it was applied. */
 export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boolean {
   if (!change || typeof change !== 'object') return false;
   const previous = h.value;

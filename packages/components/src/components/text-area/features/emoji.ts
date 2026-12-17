@@ -120,6 +120,7 @@ function insert(
     h.focusTextarea(undefined, false);
   }
 
+/** Renders the emoji picker panel. */
 export function render(h: EmojiHost) {
     if (!h.emojiPicker || !h.emojiPickerOpen) return nothing;
     const filtered = getFilteredEmojis(h.emojiSearchQuery);
