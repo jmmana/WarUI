@@ -9,47 +9,23 @@ import { getTooltipText } from './slider-format.js';
 /** Computes core layout, scale, fill, thumb, and mode values for render. */
 export function computeCoreRenderContext(host: SliderHost) {
   const geometry = computeScaleContext(host);
-  const { min, max, scale, pct, direction, orientation, reversed } = geometry;
   const sampled = computeSampledItems(host);
-  const { showHeavyParts, sizeTier, samplingMethod, sampledStopsRes, sampledMarksRes, stops, marks, zones, markers, ticks } = sampled;
-  const currentZone = host.activeZone;
   const formatted = host.getFormattedValue(false);
-  const spoken = host.getFormattedValue(true);
-  const tooltipText = getTooltipText(host);
-
-  const accessibleName = host.getAccessibleName();
-
-  const textual = computeTextContext(host);
-  const { activeReason, showBubble, keymapEntries, keyShortcuts, textAlternativeMode, textAlternativeContent, externalDescText } = textual;
-  const thumbAria = computeThumbAria(host, sampled, geometry);
-  const { thumbPosinset, thumbSetsize, bubbleEdge } = thumbAria;
-
-  const hint = computeStepHint(host);
-  const { showHint, hintText } = hint;
-
-  // Fill calculation: start, origin (between two values), or none.
-  const fill = computeFillContext(host, geometry);
-  const { fillMode, fillStyleMap, gradientAttr, thumbStyleMap } = fill;
-
-  const controls = computeStepControls(host, geometry);
-  const { trackTouchAction, decDisabled, incDisabled } = controls;
-
-  const appearance = computeAppearanceContext(host);
-  const { size, density, variant, thumbShape, labelPos, shape, isArc, compact } = appearance;
-  const thumbContent = computeThumbContent(host, formatted);
-  const { trackMedia, showCheckerboard, thumbInner, thumbHasContent, resolvedLoadingLabel, hasLabelSlotOrText, thumbLabelledBy, resolvedTheme, hasEmptyVisible, paletteAttr } = thumbContent;
   return {
-    min, max, scale, pct, direction, orientation, reversed, showHeavyParts,
-    sizeTier, stops, marks, zones, markers, ticks, currentZone, formatted,
-    spoken, tooltipText, accessibleName, activeReason, showBubble,
-    keymapEntries, keyShortcuts, textAlternativeMode, textAlternativeContent,
-    externalDescText, thumbPosinset, thumbSetsize, bubbleEdge, showHint,
-    hintText, fillMode, fillStyleMap, gradientAttr, thumbStyleMap,
-    trackTouchAction, decDisabled, incDisabled, size, density, variant,
-    thumbShape, labelPos, shape, isArc, compact, trackMedia, showCheckerboard,
-    thumbInner, thumbHasContent, resolvedLoadingLabel, hasLabelSlotOrText,
-    thumbLabelledBy, resolvedTheme, hasEmptyVisible, paletteAttr,
-    samplingMethod, sampledMarksRes, sampledStopsRes,
+    ...geometry,
+    ...sampled,
+    currentZone: host.activeZone,
+    formatted,
+    spoken: host.getFormattedValue(true),
+    tooltipText: getTooltipText(host),
+    accessibleName: host.getAccessibleName(),
+    ...computeTextContext(host),
+    ...computeThumbAria(host, sampled, geometry),
+    ...computeStepHint(host),
+    ...computeFillContext(host, geometry),
+    ...computeStepControls(host, geometry),
+    ...computeAppearanceContext(host),
+    ...computeThumbContent(host, formatted),
   };
 }
 
