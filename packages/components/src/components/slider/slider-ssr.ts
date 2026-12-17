@@ -1,3 +1,5 @@
+import { isEmptyStateCheck } from './slider-validation-getters.js';
+import { getEffectiveOrientation, getEffectiveDensity } from './slider-scale-getters.js';
 import { extractSliderSsrState, renderSliderSsrMarkup } from './slider-model.js';
 import type { WarSliderHydrateDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -31,10 +33,10 @@ export function getSsrMarkup(host: SliderHost): string {
     readOnly: host.readOnly,
     selected: host.selected,
     loading: host.loading || host.busy,
-    empty: host.isEmptyState,
+    empty: isEmptyStateCheck(host),
     theme: host.theme,
-    density: host.effectiveDensity,
-    orientation: host.effectiveOrientation,
+    density: getEffectiveDensity(host),
+    orientation: getEffectiveOrientation(host),
     reverse: host.reverse,
   });
 }

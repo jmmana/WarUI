@@ -1,7 +1,8 @@
+import { isTooltipVisibleState } from './slider-modes.js';
 import { getEffectiveSamplingMethod } from './slider-reliability-ops.js';
-import { isResponsiveCompactState, getEffectiveTouchAction } from './slider-validation-getters.js';
-import { getNormalizedZones, getComputedTicks, getEffectiveSize, getEffectiveVariant, getEffectiveThumbShape, getEffectiveLabelPosition, getEffectiveShape } from './slider-scale-getters.js';
-import { getEffectiveFill, getEffectiveGradient } from './slider-locale-props.js';
+import { isResponsiveCompactState, getEffectiveTouchAction, getEffectiveSizeTier, isEmptyStateCheck } from './slider-validation-getters.js';
+import { getNormalizedZones, getComputedTicks, getEffectiveSize, getEffectiveVariant, getEffectiveThumbShape, getEffectiveLabelPosition, getEffectiveShape, getNormalizedMarks, getNormalizedMarkers, getActiveZone, getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation, getEffectiveDensity } from './slider-scale-getters.js';
+import { getEffectiveFill, getEffectiveGradient, getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
 import { nothing } from 'lit';
 import { parseTrackImage, scaledValueToPercent } from './slider-model.js';
 import { sampleSliderItems } from './slider-reliability.js';
@@ -18,7 +19,7 @@ export function computeCoreRenderContext(host: SliderHost) {
   return {
     ...geometry,
     ...sampled,
-    currentZone: host.activeZone,
+    currentZone: getActiveZone(host),
     formatted,
     spoken: host.getFormattedValue(true),
     tooltipText: getTooltipText(host),
@@ -54,7 +55,7 @@ function computeThumbContent(host: SliderHost, formatted: string) {
         ? host.headerId
         : nothing);
   const resolvedTheme = host.resolvedTheme;
-  const hasEmptyVisible = host.isEmptyState;
+  const hasEmptyVisible = isEmptyStateCheck(host);
   const paletteAttr =
     typeof host.palette === 'string'
       ? host.palette
@@ -67,7 +68,7 @@ function computeThumbContent(host: SliderHost, formatted: string) {
 /** Computes the size, density, variant, thumb shape, label position and shape. */
 function computeAppearanceContext(host: SliderHost) {
   const size = getEffectiveSize(host);
-  const density = host.effectiveDensity;
+  const density = getEffectiveDensity(host);
   const variant = getEffectiveVariant(host);
   const thumbShape = getEffectiveThumbShape(host);
   const labelPos = getEffectiveLabelPosition(host);
@@ -153,11 +154,11 @@ function computeStepHint(host: SliderHost) {
   const hintText =
     host.activeStepMode === 'fine'
       ? host.getVisualMessage('sliderFineStep', {
-          step: formatStepNum(host.effectiveFineStep),
+          step: formatStepNum(getEffectiveFineStep(host)),
         })
       : host.activeStepMode === 'coarse'
         ? host.getVisualMessage('sliderCoarseStep', {
-            step: formatStepNum(host.effectiveCoarseStep),
+            step: formatStepNum(getEffectiveCoarseStep(host)),
           })
         : formatStepNum(host.effectiveStep);
   return { showHint, hintText };
@@ -195,7 +196,7 @@ function computeTextContext(host: SliderHost) {
       ? host.readOnlyReason
       : '';
 
-  const showBubble = host.isTooltipVisible;
+  const showBubble = isTooltipVisibleState(host);
   const keymapEntries = host.showKeymap ? host.getKeymapEntries() : [];
   const keyShortcuts = host.getKeymapEntries()
     .filter((e) => !e.key.includes(' '))
@@ -214,9 +215,9 @@ function computeTextContext(host: SliderHost) {
 /** Computes the stops, marks, zones, markers and ticks to render, sampled for large sets. */
 function computeSampledItems(host: SliderHost) {
   const showHeavyParts = !host.lazyParts || host.isVisibleInViewport;
-  const sizeTier = host.effectiveSizeTier;
+  const sizeTier = getEffectiveSizeTier(host);
   const allStops = host.normalizedStops;
-  const allMarks = host.normalizedMarks;
+  const allMarks = getNormalizedMarks(host);
   const samplingMethod = getEffectiveSamplingMethod(host);
   const sampledStopsRes = sampleSliderItems(
     allStops,
@@ -233,7 +234,7 @@ function computeSampledItems(host: SliderHost) {
   const stops = sampledStopsRes.items;
   const marks = showHeavyParts && sizeTier !== 'minimal' ? sampledMarksRes.items : [];
   const zones = showHeavyParts ? getNormalizedZones(host) : [];
-  const markers = showHeavyParts ? host.normalizedMarkers : [];
+  const markers = showHeavyParts ? getNormalizedMarkers(host) : [];
   const rawTicks = showHeavyParts ? getComputedTicks(host) : [];
   const ticks =
     sizeTier === 'minimal'
@@ -247,7 +248,7 @@ function computeSampledItems(host: SliderHost) {
 /** Computes the bounds, scale, percentage, direction and orientation of the slider. */
 function computeScaleContext(host: SliderHost) {
   const { min, max } = host.bounds;
-  const scale = host.effectiveScale;
+  const scale = getEffectiveScale(host);
   const pct = scaledValueToPercent(
     host.internalRaw,
     min,
@@ -257,8 +258,8 @@ function computeScaleContext(host: SliderHost) {
     host.scaleFn,
   );
   const direction = host.resolvedDirection;
-  const orientation = host.effectiveOrientation;
-  const reversed = host.isVisuallyReversed;
+  const orientation = getEffectiveOrientation(host);
+  const reversed = isVisuallyReversedState(host);
   return { min, max, scale, pct, direction, orientation, reversed };
 }
 

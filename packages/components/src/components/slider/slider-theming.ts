@@ -1,3 +1,6 @@
+import { getActiveWarningMessages, isCurrentlyInvalidState, getEffectiveSizeTier } from './slider-validation-getters.js';
+import { getEffectiveDensity } from './slider-scale-getters.js';
+import { isNeutralUntouchedState, isPendingStatus } from './slider-option-getters.js';
 import { getEffectiveAnimate } from './slider-reliability-ops.js';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { exportSliderTokens, SLIDER_STATES, sliderColorScale, type WarSliderBrandInput, type WarSliderContrastCheck, type WarSliderExportOptions } from './slider-theme.js';
@@ -22,21 +25,21 @@ export function syncHostAttrs(host: SliderHost): void {
   toggle('data-dirty', host.isDirty);
   toggle('data-touched', host.isTouched);
   toggle('data-pristine', !host.isDirty);
-  toggle('data-invalid', host.isCurrentlyInvalid);
+  toggle('data-invalid', isCurrentlyInvalidState(host));
   toggle(
     'data-warning',
-    host.activeWarningMessages.length > 0 && !host.isWarningConfirmed,
+    getActiveWarningMessages(host).length > 0 && !host.isWarningConfirmed,
   );
   toggle('data-busy', host.isBusy);
-  toggle('data-pending', host.isPendingState);
+  toggle('data-pending', isPendingStatus(host));
   toggle('data-muted', host.muted);
-  toggle('data-untouched', host.isNeutralUntouched);
+  toggle('data-untouched', isNeutralUntouchedState(host));
   toggle('data-hydrated', host.isHydrated);
   toggle('data-focus-visible', host.isFocusVisible);
   toggle('data-error-state', host.errorState || host.boundaryErrorState !== null);
   set('data-animate', getEffectiveAnimate(host) ? 'true' : 'false');
   toggle('data-paused', host.paused);
-  set('data-size-tier', host.effectiveSizeTier);
+  set('data-size-tier', getEffectiveSizeTier(host));
   if (WarUITestMode.instantTransitions) set('data-war-test-mode', '');
   else host.removeAttribute('data-war-test-mode');
   const prefix = host.tagPrefix?.trim();
@@ -81,7 +84,7 @@ export function syncTheme(host: SliderHost): void {
     host.removeAttribute('data-war-theme');
     host.isThemeApplied = false;
   }
-  const density = host.effectiveDensity;
+  const density = getEffectiveDensity(host);
   if (density && density !== 'default') {
     if (host.getAttribute('data-density') !== density) {
       host.setAttribute('data-density', density);
@@ -154,7 +157,7 @@ export function applyInheritThemeTo(host: SliderHost, target: HTMLElement): () =
   const applied = new Map<string, string>();
   target.setAttribute('data-war-theme', resolved);
   target.setAttribute('data-theme', resolved);
-  const density = host.effectiveDensity;
+  const density = getEffectiveDensity(host);
   if (density !== 'default') {
     target.setAttribute('data-war-density', density);
   }

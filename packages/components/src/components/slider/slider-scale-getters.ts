@@ -1,3 +1,4 @@
+import { getEffectiveAxis, getEffectiveScale } from './slider-locale-props.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { computeTicks, findActiveZone, normalizeMarkers, normalizeMarks, normalizeZones, resolveCoarseStep, resolveFineStep, resolvePrecision, resolveStep, type NormalizedSliderMark, type NormalizedSliderMarker, type NormalizedSliderZone, type WarSliderTick } from './slider-model.js';
 import { inheritedSliderDensity } from './slider-theme.js';
@@ -51,10 +52,10 @@ export function getComputedTicks(host: SliderHost): WarSliderTick[] {
     min,
     max,
     step: host.effectiveStep,
-    scale: host.effectiveScale,
+    scale: getEffectiveScale(host),
     scaleExponent: host.scaleExponent,
     scaleFn: host.scaleFn,
-    axis: host.effectiveAxis,
+    axis: getEffectiveAxis(host),
     type: host.effectiveType,
     locale: host.resolvedLocale,
     timeZone: host.timeZone,

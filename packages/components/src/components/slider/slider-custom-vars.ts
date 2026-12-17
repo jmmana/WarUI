@@ -1,3 +1,4 @@
+import { getNormalizedMarks, getEffectiveOrientation } from './slider-scale-getters.js';
 import { createSliderTheme, isValidSliderTokenName, isValidSliderTokenValue, pickReadableOnColor, sliderColorScale, sliderFontScale } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
 import { resolveActiveBrandInput } from './slider-theming.js';
@@ -35,7 +36,7 @@ export function syncCustomVars(host: SliderHost): void {
       const stopsCount = Math.max(
         5,
         host.normalizedStops.length,
-        host.normalizedMarks.length,
+        getNormalizedMarks(host).length,
       );
       const colors = sliderColorScale(
         host.palette as Parameters<typeof sliderColorScale>[0],
@@ -70,7 +71,7 @@ export function syncCustomVars(host: SliderHost): void {
             .map((_, idx) => `var(--war-palette-${idx + 1})`)
             .join(', ');
           const dir =
-            host.effectiveOrientation === 'vertical' ? 'to top' : 'to right';
+            getEffectiveOrientation(host) === 'vertical' ? 'to top' : 'to right';
           nextVars['--war-slider-fill-gradient'] =
             `linear-gradient(${dir}, ${stopsExpr})`;
         }

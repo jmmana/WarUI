@@ -1,3 +1,6 @@
+import { getEffectiveDebounce } from './slider-validation-getters.js';
+import { isVisuallyReversedState } from './slider-locale-props.js';
+import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation } from './slider-scale-getters.js';
 import type { SliderHost } from './slider-host.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag, handleClearJumpAnimation } from './slider-pointer.js';
@@ -24,7 +27,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
 
   handleClearJumpAnimation(host);
 
-  const vertical = host.effectiveOrientation === 'vertical';
+  const vertical = getEffectiveOrientation(host) === 'vertical';
   const crossDelta = vertical
     ? event.clientX - host.dragStartClientX
     : event.clientY - host.dragStartClientY;
@@ -46,7 +49,7 @@ function handleTouchPendingMove(host: SliderHost, event: PointerEvent): boolean 
   if (host.touchPending && host.touchPending.pointerId === event.pointerId) {
     const dx = Math.abs(event.clientX - host.touchPending.startX);
     const dy = Math.abs(event.clientY - host.touchPending.startY);
-    const vertical = host.effectiveOrientation === 'vertical';
+    const vertical = getEffectiveOrientation(host) === 'vertical';
     const primary = vertical ? dy : dx;
     const cross = vertical ? dx : dy;
     if (primary > 6 && primary >= cross) {
@@ -81,22 +84,22 @@ function computePointerCandidate(host: SliderHost, fineActive: boolean, vertical
       const deltaPx = pos - host.precisionAnchorPos;
       const signedPx =
         (vertical
-          ? host.isVisuallyReversed
+          ? isVisuallyReversedState(host)
             ? deltaPx
             : -deltaPx
-          : host.isVisuallyReversed
+          : isVisuallyReversedState(host)
             ? -deltaPx
             : deltaPx) * 0.25;
       candidate =
         host.precisionAnchorRaw + (signedPx / trackLen) * (max - min);
-      stepOverride = host.effectiveFineStep;
+      stepOverride = getEffectiveFineStep(host);
     }
   } else {
     host.precisionAnchorRaw = null;
     const raw = computeRawFromPointer(host, event.clientX, event.clientY, host.dragOffsetPx);
     if (raw !== null) {
       candidate = coarseActive ? raw : applyPointerMagnet(host, raw);
-      if (coarseActive) stepOverride = host.effectiveCoarseStep;
+      if (coarseActive) stepOverride = getEffectiveCoarseStep(host);
     }
   }
   return { candidate, stepOverride };
@@ -217,7 +220,7 @@ function emitDragEnd(host: SliderHost, startExternal: string | number | Date, ca
       host.requestUpdate();
       return;
     }
-    if (host.isConnected && host.effectiveDebounce === 0) {
+    if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {

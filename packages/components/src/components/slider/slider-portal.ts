@@ -1,3 +1,7 @@
+import { isCurrentlyInvalidState, isEmptyStateCheck } from './slider-validation-getters.js';
+import { getEffectivePrecision, getEffectiveOrientation } from './slider-scale-getters.js';
+import { isPendingStatus } from './slider-option-getters.js';
+import { getEffectiveScale } from './slider-locale-props.js';
 import { getEffectiveAnimate } from './slider-reliability-ops.js';
 import { nothing, render } from 'lit';
 import { scaledValueToPercent, type WarSliderDebugState } from './slider-model.js';
@@ -84,7 +88,7 @@ export function getState(host: SliderHost): WarSliderDebugState {
       host.internalRaw,
       min,
       max,
-      host.effectiveScale,
+      getEffectiveScale(host),
       host.scaleExponent,
       host.scaleFn,
     ) * 100,
@@ -96,21 +100,21 @@ export function getState(host: SliderHost): WarSliderDebugState {
     min,
     max,
     step: host.effectiveStep,
-    precision: host.effectivePrecision,
+    precision: getEffectivePrecision(host),
     percent: pct,
     type: host.effectiveType,
-    scale: host.effectiveScale,
-    orientation: host.effectiveOrientation,
+    scale: getEffectiveScale(host),
+    orientation: getEffectiveOrientation(host),
     direction: host.resolvedDirection,
     disabled: host.disabled,
     readOnly: host.readOnly,
     controlled: host.controlled,
     dirty: host.isDirty,
     touched: host.isTouched,
-    valid: !host.isCurrentlyInvalid,
-    invalid: host.isCurrentlyInvalid,
+    valid: !isCurrentlyInvalidState(host),
+    invalid: isCurrentlyInvalidState(host),
     busy: host.isBusy,
-    pending: host.isPendingState,
+    pending: isPendingStatus(host),
     dragging: host.isDragging,
     hovering: host.isHovering,
     pressed: host.isPressed,
@@ -120,7 +124,7 @@ export function getState(host: SliderHost): WarSliderDebugState {
     stats: host.getStats(),
     loading: host.loading,
     errorState: host.errorState || host.boundaryErrorState !== null,
-    empty: host.isEmptyState,
+    empty: isEmptyStateCheck(host),
     paused: host.paused,
     animate: getEffectiveAnimate(host),
     locale: host.resolvedLocale,

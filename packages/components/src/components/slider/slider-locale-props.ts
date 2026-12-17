@@ -1,3 +1,4 @@
+import { getEffectiveOrientation } from './slider-scale-getters.js';
 import { detectDirection, resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -87,8 +88,8 @@ export function getEffectiveType(host: SliderHost): 'number' | 'date' | 'time' |
   ) {
     return host.type;
   }
-  if (host.effectiveAxis === 'time') return 'time';
-  if (host.effectiveAxis === 'date' || host.effectiveAxis === 'datetime') {
+  if (getEffectiveAxis(host) === 'time') return 'time';
+  if (getEffectiveAxis(host) === 'date' || getEffectiveAxis(host) === 'datetime') {
     return 'date';
   }
   return 'number';
@@ -158,7 +159,7 @@ export function getEffectiveTooltipMode(host: SliderHost): 'auto' | 'always' | '
 
 /** Computes the isVisuallyReversed value for the slider. */
 export function isVisuallyReversedState(host: SliderHost): boolean {
-  if (host.effectiveOrientation === 'vertical') {
+  if (getEffectiveOrientation(host) === 'vertical') {
     return host.reverse;
   }
   const rtl = host.resolvedDirection === 'rtl';

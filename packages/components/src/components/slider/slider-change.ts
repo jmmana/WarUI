@@ -1,4 +1,5 @@
-import { getEffectiveCommitOn } from './slider-validation-getters.js';
+import { getEffectivePrecision } from './slider-scale-getters.js';
+import { getEffectiveCommitOn, getEffectiveValidateOn, getEffectiveDebounce } from './slider-validation-getters.js';
 import { resolvePrecision, snapAndClamp } from './slider-model.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -22,7 +23,7 @@ export function syncReconcileModel(host: SliderHost, shouldEmitClamp: boolean): 
 export function syncReconcileFromRaw(host: SliderHost, raw: number, shouldEmitClamp: boolean): void {
   const { min, max } = host.bounds;
   const step = host.effectiveStep;
-  const precision = host.effectivePrecision;
+  const precision = getEffectivePrecision(host);
   const snapped = snapAndClamp(raw, min, max, step, precision);
   host.internalRaw = snapped.value;
   if (shouldEmitClamp && snapped.clamped && snapped.bound) {
@@ -43,7 +44,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
           min,
           host.effectiveType,
         )
-      : host.effectivePrecision;
+      : getEffectivePrecision(host);
   const prevRaw = host.internalRaw;
   const prevExternal = host.getValue();
   const prevDirty = host.isDirty;
@@ -152,8 +153,8 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
   handleWarnTransition(host);
 
   if (
-    host.effectiveValidateOn === 'input' ||
-    host.effectiveValidateOn === 'always'
+    getEffectiveValidateOn(host) === 'input' ||
+    getEffectiveValidateOn(host) === 'always'
   ) {
     void host.validate({ show: true, silent: true });
   }
@@ -176,7 +177,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
       host.requestUpdate();
       return false;
     }
-    if (host.isConnected && host.effectiveDebounce === 0) {
+    if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   }

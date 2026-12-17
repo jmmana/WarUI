@@ -1,3 +1,4 @@
+import { isPendingStatus } from './slider-option-getters.js';
 import { html, nothing } from 'lit';
 import { formatRemainingDuration } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -137,7 +138,7 @@ function renderStatusErrorRow(host: SliderHost, data: DataAndAriaContext) {
 
 /** Renders the pending and schedule status rows. */
 function renderStatusPendingSchedule(host: SliderHost) {
-  return html`${host.isPendingState
+  return html`${isPendingStatus(host)
         ? html`<div
             class="pending-status"
             part="pending-status"
@@ -185,7 +186,7 @@ function renderStatusLinkNote(host: SliderHost) {
             role="status"
             aria-live="polite"
           >
-            ${host.isPendingState
+            ${isPendingStatus(host)
         ? html`<div
             class="pending-status"
             part="pending-status"

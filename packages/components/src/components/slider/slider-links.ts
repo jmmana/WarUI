@@ -1,3 +1,4 @@
+import { getEffectivePrecision } from './slider-scale-getters.js';
 import { rebalanceLinkedValues, type LinkedPeerSpec } from './slider-model.js';
 import { LINKED_SLIDER_GROUPS } from './slider-constants.js';
 import type { WarSliderLinkUpdateDetail } from './slider-event-types.js';
@@ -73,7 +74,7 @@ export function computeLinkedRebalance(host: SliderHost, desiredRaw: number): { 
       min: b.min,
       max: b.max,
       step: peer.effectiveStep,
-      precision: peer.effectivePrecision,
+      precision: getEffectivePrecision(peer),
       locked: peer.linkLocked || peer.disabled || peer.readOnly,
     };
   });
@@ -84,7 +85,7 @@ export function computeLinkedRebalance(host: SliderHost, desiredRaw: number): { 
     min,
     max,
     host.effectiveStep,
-    host.effectivePrecision,
+    getEffectivePrecision(host),
     specs,
     total,
   );

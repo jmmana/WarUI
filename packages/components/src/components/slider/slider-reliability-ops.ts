@@ -1,3 +1,4 @@
+import { getEffectiveReducedMotion } from './slider-modes.js';
 import { nothing } from 'lit';
 import type { WarSliderEventLogEntry, WarSliderIncrementalPatch, WarSliderSamplingMethod } from './slider-reliability.js';
 import type { WarSliderErrorDetail, WarSliderPauseDetail } from './slider-feature-event-types.js';
@@ -7,7 +8,7 @@ import { getCurrentTime } from './slider-clock.js';
 
 /** Computes the effectiveAnimate value for the slider. */
 export function getEffectiveAnimate(host: SliderHost): boolean {
-  return host.animateChanges !== false && !host.effectiveReducedMotion;
+  return host.animateChanges !== false && !getEffectiveReducedMotion(host);
 }
 
 /** Computes the effectiveTestHooks value for the slider. */

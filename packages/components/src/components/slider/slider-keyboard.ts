@@ -1,9 +1,11 @@
-import { getEffectiveCommitOn } from './slider-validation-getters.js';
+import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation } from './slider-scale-getters.js';
+import { getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
+import { getEffectiveCommitOn, getEffectiveDebounce } from './slider-validation-getters.js';
 import { ratioToValue, resolveKeyAction, valueToRatio } from './slider-model.js';
 import type { WarSliderKeyAction } from './slider-model.js';
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { closeTooltip } from './slider-modes.js';
+import { closeTooltip, isTooltipVisibleState } from './slider-modes.js';
 import { handleStartHold, handleCancelHold } from './slider-hold.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
@@ -67,7 +69,7 @@ function handleEscapeKey(host: SliderHost, event: KeyboardEvent, hasCustomBindin
       handleCancelHold(host, true);
       return true;
     }
-    if (host.isTooltipVisible) {
+    if (isTooltipVisibleState(host)) {
       event.preventDefault();
       event.stopPropagation();
       closeTooltip(host, true);
@@ -93,12 +95,12 @@ function handleHoldKeyPress(host: SliderHost, event: KeyboardEvent): boolean {
 
 /** Resolves the keymap action for the pressed key. */
 function resolveThumbKeyAction(host: SliderHost, event: KeyboardEvent) {
-  const vertical = host.effectiveOrientation === 'vertical';
+  const vertical = getEffectiveOrientation(host) === 'vertical';
   const action = resolveKeyAction(
     event.key,
     host.keymap,
     vertical,
-    host.isVisuallyReversed,
+    isVisuallyReversedState(host),
   );
   return action;
 }
@@ -136,9 +138,9 @@ function computeKeyStepModifiers(host: SliderHost, action: WarSliderKeyAction, e
   const useFine = !isPage && event.altKey;
   const useCoarse = isPage || event.shiftKey;
   const stepSize = useFine
-    ? host.effectiveFineStep
+    ? getEffectiveFineStep(host)
     : useCoarse
-      ? host.effectiveCoarseStep
+      ? getEffectiveCoarseStep(host)
       : host.effectiveStep;
   return { useFine, useCoarse, stepSize };
 }
@@ -147,7 +149,7 @@ function computeKeyStepModifiers(host: SliderHost, action: WarSliderKeyAction, e
 function computeKeyboardNextRaw(host: SliderHost, action: WarSliderKeyAction, useFine: boolean, useCoarse: boolean, stepSize: number) {
   const { min, max } = host.bounds;
   let nextRaw = host.internalRaw;
-  const nonLinear = host.effectiveScale !== 'linear';
+  const nonLinear = getEffectiveScale(host) !== 'linear';
   if (action === 'min') {
     nextRaw = min;
   } else if (action === 'max') {
@@ -158,7 +160,7 @@ function computeKeyboardNextRaw(host: SliderHost, action: WarSliderKeyAction, us
       host.internalRaw,
       min,
       max,
-      host.effectiveScale,
+      getEffectiveScale(host),
       host.scaleExponent,
       host.scaleFn,
     );
@@ -168,7 +170,7 @@ function computeKeyboardNextRaw(host: SliderHost, action: WarSliderKeyAction, us
       nextRatio,
       min,
       max,
-      host.effectiveScale,
+      getEffectiveScale(host),
       host.scaleExponent,
       host.scaleFn,
     );
@@ -277,7 +279,7 @@ function emitKeyboardCommit(host: SliderHost, moved: boolean, prevRaw: number, p
       host.requestUpdate();
       return;
     }
-    if (host.isConnected && host.effectiveDebounce === 0) {
+    if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {

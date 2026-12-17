@@ -1,3 +1,4 @@
+import { getActiveRenderRoot } from './slider-observers.js';
 import type { WarSliderPopoverDetail, WarSliderFocusDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleFlushPendingKeyRelease, handleFinishKeyRepeat } from './slider-keyboard-release.js';
@@ -19,7 +20,7 @@ export function openPopover(host: SliderHost): void {
     }),
   );
   void host.updateComplete.then(() => {
-    const thumb = host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = getActiveRenderRoot(host)?.querySelector<HTMLElement>('.thumb');
     thumb?.focus();
   });
 }
@@ -115,7 +116,7 @@ export function closePopoverOutside(host: SliderHost): void {
 export function handleThumbFocus(host: SliderHost): void {
   host.isFocused = true;
   host.isTooltipDismissed = false;
-  const thumb = host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+  const thumb = getActiveRenderRoot(host)?.querySelector<HTMLElement>('.thumb');
   let isFocusVisible = false;
   try {
     isFocusVisible = Boolean(thumb?.matches(':focus-visible'));

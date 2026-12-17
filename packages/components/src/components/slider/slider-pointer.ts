@@ -1,5 +1,8 @@
+import { getEffectiveReducedMotion } from './slider-modes.js';
+import { getActiveRenderRoot } from './slider-observers.js';
+import { getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
 import { getEffectiveTouchAction } from './slider-validation-getters.js';
-import { getEffectiveShape } from './slider-scale-getters.js';
+import { getEffectiveShape, getNormalizedMarks, getNormalizedMarkers, getEffectiveOrientation } from './slider-scale-getters.js';
 import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, resolveZoomConfig, type NormalizedSliderMark } from './slider-model.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -26,15 +29,15 @@ export function applyPointerMagnet(host: SliderHost, raw: number): number {
     }
   }
   if (host.magnet) {
-    targets.push(...host.normalizedMarks);
-    for (const marker of host.normalizedMarkers) {
+    targets.push(...getNormalizedMarks(host));
+    for (const marker of getNormalizedMarkers(host)) {
       targets.push({ rawValue: marker.rawValue, label: marker.label });
     }
     if (targets.length === 0 && host.defaultValue !== null) {
       targets.push({ rawValue: host.resolveDefaultRaw(), label: '' });
     }
   } else {
-    for (const marker of host.normalizedMarkers) {
+    for (const marker of getNormalizedMarkers(host)) {
       if (marker.snap) {
         targets.push({ rawValue: marker.rawValue, label: marker.label });
       }
@@ -58,7 +61,7 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
   const { min, max } = host.bounds;
   const shape = getEffectiveShape(host);
   if (shape === 'arc' || shape === 'circle') {
-    const arcEl = host.activeRenderRoot?.querySelector<HTMLElement>('.arc-wrap');
+    const arcEl = getActiveRenderRoot(host)?.querySelector<HTMLElement>('.arc-wrap');
     if (!arcEl) return null;
     host.perfLayoutReadCount += 1;
     const rect = arcEl.getBoundingClientRect();
@@ -70,13 +73,13 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
       rect,
       angles.startDeg,
       angles.endDeg,
-      host.isVisuallyReversed,
+      isVisuallyReversedState(host),
     );
     return ratioToValue(
       ratio,
       min,
       max,
-      host.effectiveScale,
+      getEffectiveScale(host),
       host.scaleExponent,
       host.scaleFn,
     );
@@ -88,7 +91,7 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
 function computeRawFromTrack(host: SliderHost, clientY: number, offsetPx: number, clientX: number, min: number, max: number): number | null {
   let rect = host.dragTrackRect;
   if (!rect) {
-    const track = host.activeRenderRoot?.querySelector<HTMLElement>(
+    const track = getActiveRenderRoot(host)?.querySelector<HTMLElement>(
       '.track, .compare-stage',
     );
     if (!track) return null;
@@ -96,21 +99,21 @@ function computeRawFromTrack(host: SliderHost, clientY: number, offsetPx: number
     rect = track.getBoundingClientRect();
   }
   let ratio: number;
-  if (host.effectiveOrientation === 'vertical') {
+  if (getEffectiveOrientation(host) === 'vertical') {
     if (rect.height <= 0) return null;
     const fromTop = (clientY - offsetPx - rect.top) / rect.height;
-    ratio = host.isVisuallyReversed ? fromTop : 1 - fromTop;
+    ratio = isVisuallyReversedState(host) ? fromTop : 1 - fromTop;
   } else {
     if (rect.width <= 0) return null;
     const fromLeft = (clientX - offsetPx - rect.left) / rect.width;
-    ratio = host.isVisuallyReversed ? 1 - fromLeft : fromLeft;
+    ratio = isVisuallyReversedState(host) ? 1 - fromLeft : fromLeft;
   }
   const clampedRatio = Math.min(1, Math.max(0, ratio));
   return ratioToValue(
     clampedRatio,
     min,
     max,
-    host.effectiveScale,
+    getEffectiveScale(host),
     host.scaleExponent,
     host.scaleFn,
   );
@@ -118,7 +121,7 @@ function computeRawFromTrack(host: SliderHost, clientY: number, offsetPx: number
 
 /** Executes triggerJumpAnimation for the slider. */
 export function handleTriggerJumpAnimation(host: SliderHost): void {
-  if (!host.animateTrackClick || !host.animateChanges || host.effectiveReducedMotion) return;
+  if (!host.animateTrackClick || !host.animateChanges || getEffectiveReducedMotion(host)) return;
   if (host.jumpTimer !== null) {
     handleClearScheduledTimeout(host, host.jumpTimer);
   }
@@ -152,7 +155,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
     return;
   }
 
-  const thumb = host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+  const thumb = getActiveRenderRoot(host)?.querySelector<HTMLElement>('.thumb');
   const onThumb = thumb ? event.composedPath().includes(thumb) : false;
 
   if (!host.trackClick && !onThumb) {
@@ -197,7 +200,7 @@ function computeThumbOffset(host: SliderHost, onThumb: boolean, thumb: HTMLEleme
     const thumbRect = thumb.getBoundingClientRect();
     if (thumbRect.width > 0 && thumbRect.height > 0) {
       offsetPx =
-        host.effectiveOrientation === 'vertical'
+        getEffectiveOrientation(host) === 'vertical'
           ? event.clientY - (thumbRect.top + thumbRect.height / 2)
           : event.clientX - (thumbRect.left + thumbRect.width / 2);
     }

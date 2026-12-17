@@ -1,3 +1,4 @@
+import { isValueMissingState, getActiveErrorMessages, getActiveWarningMessages } from './slider-validation-getters.js';
 import { getEffectivePresets } from './slider-option-getters.js';
 import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
 import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
@@ -20,7 +21,7 @@ export function syncValidity(host: SliderHost): void {
     return;
   }
   const anchor = host.shadowRoot?.querySelector<HTMLElement>('.thumb') ?? undefined;
-  if (host.isValueMissing) {
+  if (isValueMissingState(host)) {
     host.internals.setValidity(
       { valueMissing: true },
       host.error.trim() || host.getMessage('sliderRequired'),
@@ -45,7 +46,7 @@ export function isValidityValid(host: SliderHost): boolean {
   host.syncValidity();
   const valid =
     !host.invalid &&
-    host.activeErrorMessages.length === 0 &&
+    getActiveErrorMessages(host).length === 0 &&
     (host.internals ? host.internals.checkValidity() : true);
   if (!valid) {
     emitInvalidEvent(host);
@@ -61,7 +62,7 @@ export function handleReportValidity(host: SliderHost): boolean {
   host.requestUpdate();
   const valid = host.checkValidity();
   if (!valid && host.isConnected) {
-    const msg = host.activeErrorMessages[0] || host.getMessage('sliderInvalidInput');
+    const msg = getActiveErrorMessages(host)[0] || host.getMessage('sliderInvalidInput');
     host.handleAnnouncementEnqueue('error', msg);
     host.internals?.reportValidity?.();
   }
@@ -94,7 +95,7 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
 
     // Discard stale async validation results if a newer run started.
     if (token !== host.validationToken) {
-      return host.activeErrorMessages.length === 0 && !host.invalid;
+      return getActiveErrorMessages(host).length === 0 && !host.invalid;
     }
 
     parseValidatorResults(host, results, errors, warnings);
@@ -105,12 +106,12 @@ export async function computeValidation(host: SliderHost, options?: { show?: boo
   }
 
   if (token !== host.validationToken) {
-    return host.activeErrorMessages.length === 0 && !host.invalid;
+    return getActiveErrorMessages(host).length === 0 && !host.invalid;
   }
 
   applyValidationResults(host, errors, warnings);
 
-  const allErrors = host.activeErrorMessages;
+  const allErrors = getActiveErrorMessages(host);
   const valid = !host.invalid && allErrors.length === 0;
   emitValidationFailure(host, valid, silent, allErrors);
   return valid;
@@ -178,7 +179,7 @@ function emitValidationFailure(host: SliderHost, valid: boolean, silent: boolean
 
 /** Executes dispatchInvalidEvent for the slider. */
 export function emitInvalidEvent(host: SliderHost): void {
-  const errors = host.activeErrorMessages;
+  const errors = getActiveErrorMessages(host);
   host.dispatchEvent(
     new CustomEvent<WarSliderInvalidDetail>('war-slider-invalid', {
       detail: {
@@ -248,7 +249,7 @@ export function applyPreset(host: SliderHost, target: number | string | WarSlide
 
 /** Executes confirmWarning for the slider. */
 export function handleConfirmWarning(host: SliderHost): void {
-  const warnings = host.activeWarningMessages;
+  const warnings = getActiveWarningMessages(host);
   if (warnings.length === 0) return;
   host.isWarningConfirmed = true;
   host.syncHostAttrs();
@@ -274,7 +275,7 @@ export function handleConfirmWarning(host: SliderHost): void {
 
 /** Executes checkWarnTransition for the slider. */
 export function handleWarnTransition(host: SliderHost): void {
-  const warnings = host.activeWarningMessages;
+  const warnings = getActiveWarningMessages(host);
   const active = warnings.length > 0 && !host.isWarningConfirmed;
   if (active && !host.isLastWarnActive && host.isConnected && warnings[0]) {
     host.handleAnnouncementEnqueue('error', warnings[0]);

@@ -1,3 +1,4 @@
+import { getEffectiveDebounce } from './slider-validation-getters.js';
 import type { SliderHost } from './slider-host.js';
 import { handleClearScheduledInterval, handleClearScheduledTimeout } from './slider-clock.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
@@ -157,7 +158,7 @@ function emitStepButtonCommit(host: SliderHost, moved: boolean, prevExternal: st
       host.syncHostAttrs();
       host.syncToLinked();
       host.requestUpdate();
-    } else if (host.isConnected && host.effectiveDebounce === 0) {
+    } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   }
@@ -212,7 +213,7 @@ export function handleFinishButtonRepeat(host: SliderHost): void {
       host.syncHostAttrs();
       host.syncToLinked();
       host.requestUpdate();
-    } else if (host.isConnected && host.effectiveDebounce === 0) {
+    } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   }

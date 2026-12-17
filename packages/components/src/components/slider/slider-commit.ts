@@ -1,3 +1,4 @@
+import { getEffectiveValidateOn, getEffectiveDebounce } from './slider-validation-getters.js';
 import type { WarSliderInteractionCause, WarSliderEventDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleTriggerDeviceConfirmation } from './slider-streaming.js';
@@ -9,7 +10,7 @@ import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes scheduleOrDispatchChange for the slider. */
 export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDetail): boolean {
-  const delay = host.effectiveDebounce;
+  const delay = getEffectiveDebounce(host);
   if (delay <= 0) {
     const committed = host.emitSliderEvent('war-slider-change', detail);
     if (committed) {
@@ -75,9 +76,9 @@ export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDe
     emitSpeedChange(host);
   }
   if (
-    host.effectiveValidateOn === 'change' ||
-    host.effectiveValidateOn === 'input' ||
-    host.effectiveValidateOn === 'always'
+    getEffectiveValidateOn(host) === 'change' ||
+    getEffectiveValidateOn(host) === 'input' ||
+    getEffectiveValidateOn(host) === 'always'
   ) {
     void host.validate({ show: true, silent: true });
   }
@@ -143,7 +144,7 @@ export function setTouchedState(host: SliderHost): void {
   if (host.isTouched) return;
   host.isTouched = true;
   host.syncHostAttrs();
-  if (host.effectiveValidateOn === 'blur') {
+  if (getEffectiveValidateOn(host) === 'blur') {
     void host.validate({ show: true, silent: true });
   }
 }

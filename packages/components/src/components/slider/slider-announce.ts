@@ -1,3 +1,6 @@
+import { getNormalizedMarks, getActiveZone } from './slider-scale-getters.js';
+import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { getEffectiveTooltipMode } from './slider-locale-props.js';
 import { buildSliderTextAlternative, groupAnnouncementMessages, type WarSliderAnnounceLevel, type WarSliderAnnouncementCategory } from './slider-model.js';
 import type { WarSliderAnnounceDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -28,7 +31,7 @@ export function handleClearAnnouncementTimers(host: SliderHost): void {
 
 /** Executes announceValueChangeIfEnabled for the slider. */
 export function emitValueChangeAnnouncement(host: SliderHost): void {
-  const level = host.effectiveAnnounceLevel;
+  const level = getEffectiveAnnounceLevel(host);
   if (level === 'off') return;
   if (level === 'verbose') {
     host.handleAnnouncementEnqueue('value', host.describe());
@@ -43,7 +46,7 @@ export function emitValueChangeAnnouncement(host: SliderHost): void {
 export function handleEnqueueAnnouncement(host: SliderHost, category: WarSliderAnnouncementCategory, text: string,): void {
   const clean = text.trim();
   if (!clean) return;
-  const level = host.effectiveAnnounceLevel;
+  const level = getEffectiveAnnounceLevel(host);
   if (level === 'off') return;
   if (level === 'minimal' && category === 'status') return;
   if (level === 'minimal' && category === 'value' && !host.announceChange) {
@@ -75,7 +78,7 @@ export function emitAnnouncementBurst(host: SliderHost): void {
     new CustomEvent<WarSliderAnnounceDetail>('war-slider-announce', {
       detail: {
         message: grouped,
-        level: host.effectiveAnnounceLevel,
+        level: getEffectiveAnnounceLevel(host),
         grouped: queue.length > 1,
         count: queue.length,
       },
@@ -87,11 +90,11 @@ export function emitAnnouncementBurst(host: SliderHost): void {
 
 /** Executes announce for the slider. */
 export function emitAnnouncement(host: SliderHost, message?: string): string {
-  if (host.effectiveAnnounceLevel === 'off') return '';
+  if (getEffectiveAnnounceLevel(host) === 'off') return '';
   const text =
     typeof message === 'string' && message.trim().length > 0
       ? message.trim()
-      : host.effectiveAnnounceLevel === 'verbose'
+      : getEffectiveAnnounceLevel(host) === 'verbose'
         ? host.describe()
         : host.getFormattedValue(true);
   if (!text) return '';
@@ -135,7 +138,7 @@ export function getAccessibleName(host: SliderHost): string {
 export function formatDescription(host: SliderHost): string {
   const { min, max } = host.bounds;
   const name = host.getAccessibleName();
-  const valueText = host.isNeutralUntouched
+  const valueText = isNeutralUntouchedState(host)
     ? host.getMessage('sliderRatingUnselected')
     : host.getFormattedValue(true);
   const minText = formatRawValue(host, min, true);
@@ -147,11 +150,12 @@ export function formatDescription(host: SliderHost): string {
     max: maxText,
   });
   const tooltipText =
-    host.effectiveTooltipMode !== 'never' ? getTooltipText(host) : '';
+    getEffectiveTooltipMode(host) !== 'never' ? getTooltipText(host) : '';
   const extraNotes: string[] = [];
-  if (host.activeZone?.label) {
+  const activeZone = getActiveZone(host);
+  if (activeZone?.label) {
     extraNotes.push(
-      host.getMessage('sliderZoneEntered', { zone: host.activeZone.label }),
+      host.getMessage('sliderZoneEntered', { zone: activeZone.label }),
     );
   }
   const externalDesc = resolveExternalAriaText(host, host.ariaDescribedby);
@@ -159,7 +163,7 @@ export function formatDescription(host: SliderHost): string {
 
   return buildSliderTextAlternative({
     summary,
-    marks: host.normalizedMarks,
+    marks: getNormalizedMarks(host),
     formatMarkValue: (raw) => formatRawValue(host, raw, false),
     marksTemplate: (marks) =>
       host.getMessage('sliderDescriptionMarks', { marks }),

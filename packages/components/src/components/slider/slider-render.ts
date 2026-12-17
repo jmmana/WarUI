@@ -1,4 +1,5 @@
-import { getEffectiveForcedColors } from './slider-modes.js';
+import { isNeutralUntouchedState, isPendingStatus } from './slider-option-getters.js';
+import { getEffectiveForcedColors, getEffectiveReducedMotion } from './slider-modes.js';
 import { getEffectivePopoverPlacement } from './slider-scale-getters.js';
 import { getEffectiveWritingMode, getEffectiveBidi } from './slider-locale-props.js';
 import { html, nothing } from 'lit';
@@ -59,8 +60,8 @@ function renderSliderBody(host: SliderHost, context: ReturnType<typeof computeSl
       ?data-focused=${host.isFocused} ?data-jumping=${host.isJumping} ?data-holding=${host.isHolding}
       data-step-mode=${host.activeStepMode} ?data-invalid=${isInvalidState}
       ?data-warning=${activeWarnings.length > 0} ?data-busy=${isBusyState} ?data-muted=${host.muted}
-      ?data-pending=${host.isPendingState} ?data-untouched=${host.isNeutralUntouched}
-      ?data-hydrated=${host.isHydrated} ?data-reduced-motion=${host.effectiveReducedMotion}
+      ?data-pending=${isPendingStatus(host)} ?data-untouched=${isNeutralUntouchedState(host)}
+      ?data-hydrated=${host.isHydrated} ?data-reduced-motion=${getEffectiveReducedMotion(host)}
       data-motion=${host.motion} ?data-forced-colors=${getEffectiveForcedColors(host)}
       data-forced-colors-mode=${host.forcedColors} data-touch-targets=${host.touchTargets}
       aria-busy=${isBusyState ? 'true' : nothing}

@@ -1,3 +1,5 @@
+import { getEffectiveSizeTier } from './slider-validation-getters.js';
+import { getActiveZone } from './slider-scale-getters.js';
 import type { PropertyValues } from 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { validateSliderMessage } from './slider-i18n.js';
@@ -5,7 +7,7 @@ import { SLIDER_DENSITIES, SLIDER_THEMES } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
 import { closePortal } from './slider-portal.js';
 import { applyModelWithAdapter } from './slider-ssr.js';
-import { syncReducedMotionPreference } from './slider-modes.js';
+import { syncReducedMotionPreference, getEffectiveReducedMotion } from './slider-modes.js';
 import { handleAutoStartSchedule } from './slider-schedule.js';
 import { syncAttachMediaElement, syncMutedToMedia } from './slider-media.js';
 import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
@@ -75,7 +77,7 @@ function handleWillUpdateObservers(host: SliderHost, changed: PropertyValues) {
     changed.has('responsive') ||
     changed.has('compactBreakpoint')
   ) {
-    host.sizeTier = host.effectiveSizeTier;
+    host.sizeTier = getEffectiveSizeTier(host);
   }
 }
 
@@ -100,7 +102,7 @@ function handleWillUpdateHydration(host: SliderHost, changed: PropertyValues) {
   ) {
     host.hydrateFromSsr(false);
   }
-  if (changed.has('motion') && host.effectiveReducedMotion) {
+  if (changed.has('motion') && getEffectiveReducedMotion(host)) {
     handleClearJumpAnimation(host);
   }
 }
@@ -231,7 +233,7 @@ function handleWillUpdateLinks(host: SliderHost, changed: PropertyValues) {
   }
 
   if (changed.has('zones')) {
-    host.lastActiveZone = host.activeZone;
+    host.lastActiveZone = getActiveZone(host);
   }
 
   if (changed.has('syncWith')) {

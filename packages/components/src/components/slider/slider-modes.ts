@@ -1,10 +1,13 @@
+import { getEffectivePrecision } from './slider-scale-getters.js';
+import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { getEffectiveTooltipMode } from './slider-locale-props.js';
 import { formatSpeedValue, snapAndClamp } from './slider-model.js';
 import type { WarSliderSpeedDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
 
 /** Executes getRatingValue for the slider. */
 export function getRatingValue(host: SliderHost): number | null {
-  if (host.isNeutralUntouched) return null;
+  if (isNeutralUntouchedState(host)) return null;
   return host.internalRaw;
 }
 
@@ -16,7 +19,7 @@ export function handleClearRating(host: SliderHost): void {
     min,
     max,
     host.effectiveStep,
-    host.effectivePrecision,
+    getEffectivePrecision(host),
   ).value;
   host.hasExplicitValue = false;
   host.isDirty = false;
@@ -60,7 +63,7 @@ export function getEffectiveForcedColors(host: SliderHost): boolean {
 
 /** Computes the isTooltipVisible value for the slider. */
 export function isTooltipVisibleState(host: SliderHost): boolean {
-  const tooltipMode = host.effectiveTooltipMode;
+  const tooltipMode = getEffectiveTooltipMode(host);
   return (
     !host.disabled &&
     !host.print &&
@@ -79,7 +82,7 @@ export function isTooltipVisibleState(host: SliderHost): boolean {
 
 /** Executes dismissTooltip for the slider. */
 export function closeTooltip(host: SliderHost, announce = false): void {
-  if (!host.isTooltipVisible) return;
+  if (!isTooltipVisibleState(host)) return;
   host.isTooltipDismissed = true;
   host.isTooltipPinnedByKey = false;
   host.isHoveringTooltip = false;
@@ -90,8 +93,8 @@ export function closeTooltip(host: SliderHost, announce = false): void {
 
 /** Executes toggleTooltipByKey for the slider. */
 export function toggleTooltipByKey(host: SliderHost): void {
-  if (host.effectiveTooltipMode === 'never') return;
-  if (host.isTooltipVisible) {
+  if (getEffectiveTooltipMode(host) === 'never') return;
+  if (isTooltipVisibleState(host)) {
     closeTooltip(host, true);
   } else {
     host.isTooltipDismissed = false;

@@ -1,3 +1,5 @@
+import { getEffectiveOrientation } from './slider-scale-getters.js';
+import { isNeutralUntouchedState } from './slider-option-getters.js';
 import { evaluateWarnCondition } from './slider-model.js';
 import { resolveSliderTheme, SLIDER_STATES, type WarSliderResolvedTheme, type WarSliderState } from './slider-theme.js';
 import type { WarSliderResizeMode } from './slider-reliability.js';
@@ -72,7 +74,7 @@ export function getActiveErrorMessages(host: SliderHost): string[] {
   if (host.invalidDataHint) {
     errors.push(host.invalidDataHint);
   }
-  if (host.isValueMissing) {
+  if (isValueMissingState(host)) {
     errors.push(host.getMessage('sliderRequired'));
   }
   for (const msg of host.validationErrorList) {
@@ -103,7 +105,7 @@ export function getActiveWarningMessages(host: SliderHost): string[] {
 export function canShowValidationErrors(host: SliderHost): boolean {
   if (host.invalid || host.error.trim().length > 0) return true;
   if (host.isValidationShown) return true;
-  const timing = host.effectiveValidateOn;
+  const timing = getEffectiveValidateOn(host);
   if (timing === 'always') return true;
   if (timing === 'blur') return host.isTouched;
   if (timing === 'change') return host.isDirty;
@@ -118,7 +120,7 @@ export function isCurrentlyInvalidState(host: SliderHost): boolean {
     return true;
   }
   if (!canShowValidationErrors(host)) return false;
-  return host.activeErrorMessages.length > 0;
+  return getActiveErrorMessages(host).length > 0;
 }
 
 /** Computes the effectiveResizeMode value for the slider. */
@@ -153,7 +155,7 @@ export function getEffectiveSizeTier(host: SliderHost): 'full' | 'compact' | 'mi
 
 /** Computes the isResponsiveCompact value for the slider. */
 export function isResponsiveCompactState(host: SliderHost): boolean {
-  const tier = host.effectiveSizeTier;
+  const tier = getEffectiveSizeTier(host);
   return tier === 'compact' || tier === 'minimal';
 }
 
@@ -173,7 +175,7 @@ export function getEffectiveTouchAction(host: SliderHost): 'pan-y' | 'pan-x' | '
   ) {
     return host.touchAction;
   }
-  return host.effectiveOrientation === 'vertical' ? 'pan-x' : 'pan-y';
+  return getEffectiveOrientation(host) === 'vertical' ? 'pan-x' : 'pan-y';
 }
 
 /** Computes the effectiveWheelModifier value for the slider. */
@@ -200,8 +202,8 @@ export function getEffectiveDebounce(host: SliderHost): number {
 /** Computes the isEmptyState value for the slider. */
 export function isEmptyStateCheck(host: SliderHost): boolean {
   return (
-    host.isNeutralUntouched ||
-    host.isValueMissing ||
+    isNeutralUntouchedState(host) ||
+    isValueMissingState(host) ||
     (Array.isArray(host.stops) && host.normalizedStops.length === 0) ||
     (!host.hasExplicitValue &&
       host.value === '' &&
@@ -218,11 +220,11 @@ export function getActiveStates(host: SliderHost): readonly WarSliderState[] {
     selected: host.selected,
     disabled: host.disabled,
     loading: host.loading || host.busy || host.isSubmitting || host.isValidating,
-    empty: host.isEmptyState,
+    empty: isEmptyStateCheck(host),
     pressed: host.isPressed,
     dragging: host.isDragging,
     readonly: host.readOnly,
-    invalid: host.isCurrentlyInvalid,
+    invalid: isCurrentlyInvalidState(host),
   };
   return SLIDER_STATES.filter((name) => active[name]);
 }

@@ -1,3 +1,4 @@
+import { getActiveZone } from './slider-scale-getters.js';
 import type { PropertyValues } from 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { watchLocale } from '../../base/locale-watch.js';
@@ -17,7 +18,7 @@ import { syncAttachLinkedElement, closeLinkedElement } from './slider-feedback.j
 import { syncRegisterLinkGroup, syncUnregisterLinkGroup } from './slider-links.js';
 import { syncInitialLightDomSlots, syncShadowStyles, syncNonce } from './slider-shadow-dom.js';
 import { syncReconcileModel } from './slider-change.js';
-import { createResizeObserver, closeResizeObservers, createIntersectionObserver, closeIntersectionObservers, getShadowActiveElement } from './slider-observers.js';
+import { createResizeObserver, closeResizeObservers, createIntersectionObserver, closeIntersectionObservers, getShadowActiveElement, getActiveRenderRoot } from './slider-observers.js';
 import { updateDiagnosticWarning } from './slider-reliability-ops.js';
 import { syncPreviewEffectTarget } from './slider-media-controls.js';
 import { getCurrentTime } from './slider-clock.js';
@@ -157,7 +158,7 @@ function handleRestorePreviousFocus(host: SliderHost, hadFocus: boolean, restore
 /** Executes firstUpdated for the slider. */
 export function handleFirstUpdated(host: SliderHost): void {
   createResizeObserver(host);
-  host.lastActiveZone = host.activeZone;
+  host.lastActiveZone = getActiveZone(host);
   if (
     (host.ssr || host.hasAttribute('data-ssr-value')) &&
     !host.isSsrHydrateNotified
@@ -216,7 +217,7 @@ function handleRecoverFocus(host: SliderHost) {
   ) {
     const fallback = host.floating && !host.popoverOpen
       ? host.shadowRoot.querySelector<HTMLElement>('.popover-trigger')
-      : host.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+      : getActiveRenderRoot(host)?.querySelector<HTMLElement>('.thumb');
     if (fallback) {
       queueMicrotask(() => {
         if (host.isConnected && !host.disabled && !host.print) {

@@ -1,4 +1,5 @@
-import { getEffectiveSubmitAs } from './slider-validation-getters.js';
+import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { getEffectiveSubmitAs, isValueMissingState, getActiveErrorMessages, getActiveWarningMessages } from './slider-validation-getters.js';
 import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
@@ -48,7 +49,7 @@ export function getValidityState(host: SliderHost): ValidityState | undefined {
 export function getValidationMessage(host: SliderHost): string {
   return (
     host.internals?.validationMessage ||
-    host.activeErrorMessages[0] ||
+    getActiveErrorMessages(host)[0] ||
     ''
   );
 }
@@ -61,12 +62,12 @@ export function canValidate(host: SliderHost): boolean {
 
 /** Computes the validationErrors value for the slider. */
 export function getValidationErrors(host: SliderHost): readonly string[] {
-  return host.activeErrorMessages.slice();
+  return getActiveErrorMessages(host).slice();
 }
 
 /** Computes the validationWarnings value for the slider. */
 export function getValidationWarnings(host: SliderHost): readonly string[] {
-  return host.activeWarningMessages.slice();
+  return getActiveWarningMessages(host).slice();
 }
 
 /** Computes the isBusy value for the slider. */
@@ -87,8 +88,8 @@ export function getInteractionStates(host: SliderHost): WarSliderInteractionStat
 /** Executes getFormValue for the slider. */
 export function getFormValue(host: SliderHost): string | null {
   if (host.disabled) return null;
-  if (host.isNeutralUntouched) return null;
-  if (host.isValueMissing) return null;
+  if (isNeutralUntouchedState(host)) return null;
+  if (isValueMissingState(host)) return null;
   const external = host.getValue();
   const { min, max } = host.bounds;
   const pct =

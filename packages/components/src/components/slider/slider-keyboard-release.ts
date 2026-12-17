@@ -1,3 +1,4 @@
+import { getEffectiveDebounce } from './slider-validation-getters.js';
 import type { SliderHost } from './slider-host.js';
 import { syncKeyboardStepMode } from './slider-keyboard.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
@@ -25,7 +26,7 @@ export function handleFlushPendingKeyRelease(host: SliderHost): void {
     host.syncHostAttrs();
     host.syncToLinked();
     host.requestUpdate();
-  } else if (host.isConnected && host.effectiveDebounce === 0) {
+  } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
     emitValueChangeAnnouncement(host);
   }
 }
@@ -84,7 +85,7 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
       host.syncHostAttrs();
       host.syncToLinked();
       host.requestUpdate();
-    } else if (host.isConnected && host.effectiveDebounce === 0) {
+    } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   }

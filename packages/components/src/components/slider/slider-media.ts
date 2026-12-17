@@ -1,4 +1,4 @@
-import { getEffectiveVolumeCurve, getNormalizedBuffered } from './slider-option-getters.js';
+import { getEffectiveVolumeCurve, getNormalizedBuffered, getNormalizedChapters } from './slider-option-getters.js';
 import { findActiveChapter, sliderRatioToVolume, volumeToSliderRatio, type WarSliderBufferedRange } from './slider-model.js';
 import type { WarSliderSeekDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -207,7 +207,7 @@ export function handleCommitMediaSeek(host: SliderHost, targetSeconds: number): 
       host.isMediaSyncing = false;
     }
   }
-  const chapter = findActiveChapter(targetSeconds, host.normalizedChapters);
+  const chapter = findActiveChapter(targetSeconds, getNormalizedChapters(host));
   host.dispatchEvent(
     new CustomEvent<WarSliderSeekDetail>('war-slider-seek', {
       detail: {

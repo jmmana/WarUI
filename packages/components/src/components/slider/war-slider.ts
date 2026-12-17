@@ -1352,60 +1352,21 @@ export class WarSlider extends WarElement {
   /** Effective writing direction (`ltr` or `rtl`). */
   get resolvedDirection(): 'ltr' | 'rtl' { return getResolvedDirection(getSliderHost(this)); }
 
-  private get effectiveAxis(): 'none' | 'number' | 'date' | 'time' | 'datetime' { return getEffectiveAxis(getSliderHost(this)); }
-
   private get effectiveType(): 'number' | 'date' | 'time' | 'duration' { return getEffectiveType(getSliderHost(this)); }
-
-  private get effectiveScale(): 'linear' | 'log' | 'power' | 'custom' { return getEffectiveScale(getSliderHost(this)); }
-
-  private get effectiveTooltipMode(): 'auto' | 'always' | 'never' { return getEffectiveTooltipMode(getSliderHost(this)); }
 
   private get normalizedStops(): NormalizedSliderStop[] { return getNormalizedStops(getSliderHost(this)); }
 
   private get effectiveSpeedConfig(): { enabled: boolean; presets: readonly WarSliderSpeedPreset[]; defaultSpeed: number; allowPause: boolean; respectReducedMotion: boolean; } { return getEffectiveSpeedConfig(getSliderHost(this)); }
 
-  private get isNeutralUntouched(): boolean { return isNeutralUntouchedState(getSliderHost(this)); }
-
-  private get normalizedChapters(): WarSliderChapter[] { return getNormalizedChapters(getSliderHost(this)); }
-
-  private get isPendingState(): boolean { return isPendingStatus(getSliderHost(this)); }
-
   private get bounds() { return getBounds(getSliderHost(this)); }
-
-  private get normalizedMarks(): NormalizedSliderMark[] { return getNormalizedMarks(getSliderHost(this)); }
-
-  private get normalizedMarkers(): NormalizedSliderMarker[] { return getNormalizedMarkers(getSliderHost(this)); }
-
-  private get activeZone(): NormalizedSliderZone | null { return getActiveZone(getSliderHost(this)); }
 
   private get effectiveStep(): number { return getEffectiveStep(getSliderHost(this)); }
 
-  private get effectiveFineStep(): number { return getEffectiveFineStep(getSliderHost(this)); }
-
-  private get effectiveCoarseStep(): number { return getEffectiveCoarseStep(getSliderHost(this)); }
-
-  private get effectivePrecision(): number { return getEffectivePrecision(getSliderHost(this)); }
-
-  private get effectiveOrientation(): 'horizontal' | 'vertical' { return getEffectiveOrientation(getSliderHost(this)); }
-
-  private get effectiveDensity(): | 'default' | 'compact' | 'comfortable' | 'spacious' { return getEffectiveDensity(getSliderHost(this)); }
-
   private get isInteractionLocked(): boolean { return isInteractionLockedState(getSliderHost(this)); }
 
-  private get effectiveValidateOn(): | 'blur' | 'change' | 'input' | 'submit' | 'always' { return getEffectiveValidateOn(getSliderHost(this)); }
+  private get effectiveTooltipMode(): 'auto' | 'always' | 'never' { return getEffectiveTooltipMode(getSliderHost(this)); }
 
-  private get isValueMissing(): boolean { return isValueMissingState(getSliderHost(this)); }
-
-  private get activeErrorMessages(): string[] { return getActiveErrorMessages(getSliderHost(this)); }
-
-  private get activeWarningMessages(): string[] { return getActiveWarningMessages(getSliderHost(this)); }
-
-  private get isCurrentlyInvalid(): boolean { return isCurrentlyInvalidState(getSliderHost(this)); }
-
-  private get effectiveSizeTier(): 'full' | 'compact' | 'minimal' { return getEffectiveSizeTier(getSliderHost(this)); }
-
-  /** True when horizontal visual progression goes from right to left. */
-  private get isVisuallyReversed(): boolean { return isVisuallyReversedState(getSliderHost(this)); }
+  private get isNeutralUntouched(): boolean { return isNeutralUntouchedState(getSliderHost(this)); }
 
   private get effectivePresets(): WarSliderPreset[] { return getEffectivePresets(getSliderHost(this)); }
 
@@ -1475,8 +1436,6 @@ export class WarSlider extends WarElement {
   /** Restores the slider to its default value, clearing dirty/touched/validation/persisted state and emitting one change event. */
   reset(): boolean { return applyReset(getSliderHost(this)); }
 
-  private get activeRenderRoot(): ShadowRoot | null { return getActiveRenderRoot(getSliderHost(this)); }
-
   /** Returns the resolved portal container element when `floating`, `popoverOpen`, and `container` are active. */
   getPortalContainer(): HTMLElement | null { return getPortalContainer(getSliderHost(this)); }
 
@@ -1490,14 +1449,14 @@ export class WarSlider extends WarElement {
 
   override focus(options?: FocusOptions): void {
     if (this.disabled || this.print || !this.isConnected) return;
-    const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = getActiveRenderRoot(getSliderHost(this))?.querySelector<HTMLElement>('.thumb');
     if (thumb) {
       thumb.focus(options);
     } else {
       super.focus(options);
       void this.updateComplete.then(() => {
         if (!this.disabled && !this.print && this.isConnected) {
-          this.activeRenderRoot?.querySelector<HTMLElement>('.thumb')?.focus(options);
+          getActiveRenderRoot(getSliderHost(this))?.querySelector<HTMLElement>('.thumb')?.focus(options);
         }
       });
     }
@@ -1506,7 +1465,7 @@ export class WarSlider extends WarElement {
 
   override blur(): void {
     if (!this.isConnected) return;
-    const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
+    const thumb = getActiveRenderRoot(getSliderHost(this))?.querySelector<HTMLElement>('.thumb');
     if (thumb && getShadowActiveElement(getSliderHost(this)) === thumb) {
       thumb.blur();
     } else {
@@ -1585,8 +1544,6 @@ export class WarSlider extends WarElement {
 
   private syncHostAttrs(): void { syncHostAttrs(getSliderHost(this)); }
 
-  private get isEmptyState(): boolean { return isEmptyStateCheck(getSliderHost(this)); }
-
   /** Active visual/interaction states reflected on `:state()` and `data-state`. */
   get activeStates(): readonly WarSliderState[] { return getActiveStates(getSliderHost(this)); }
 
@@ -1619,8 +1576,6 @@ export class WarSlider extends WarElement {
   /** Applies dynamic positions/custom properties inside shadow DOM via CSSOM instead of inline `style` attributes. */
 
   /** Forwards `nonce` to any fallback `<style>` elements in legacy shadow DOM environments. */
-
-  private get effectiveDebounce(): number { return getEffectiveDebounce(getSliderHost(this)); }
 
 
 
@@ -1822,10 +1777,6 @@ export class WarSlider extends WarElement {
 
   private setRatingStop(val: number): void { handleSelectRatingStop(getSliderHost(this), val); }
 
-  private get effectiveReducedMotion(): boolean { return getEffectiveReducedMotion(getSliderHost(this)); }
-
-  private get isTooltipVisible(): boolean { return isTooltipVisibleState(getSliderHost(this)); }
-
 
   private toggleTooltipByKey(): void { toggleTooltipByKey(getSliderHost(this)); }
 
@@ -1934,8 +1885,6 @@ export class WarSlider extends WarElement {
 
   /** Returns a local-only diagnostics report (never transmits data externally; off by default in production). */
   diagnostics(options?: { seed?: number | string }): WarSliderDiagnosticsReport { return getDiagnosticsReport(getSliderHost(this), options); }
-
-  private get effectiveAnnounceLevel(): WarSliderAnnounceLevel { return getEffectiveAnnounceLevel(getSliderHost(this)); }
 
 
 

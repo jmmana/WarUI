@@ -1,4 +1,4 @@
-import { getNormalizedBuffered } from './slider-option-getters.js';
+import { getNormalizedBuffered, getNormalizedChapters, isPendingStatus } from './slider-option-getters.js';
 import { html, nothing } from 'lit';
 import { findActiveChapter, formatMediaTime, scaledValueToPercent, type WarSliderCompareConfig, type WarSliderChapter } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -14,7 +14,7 @@ import { handleSlotChange } from './slider-shadow-dom.js';
 /** Renders the interactive slider thumb and computes track overlay metadata. */
 export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
   const bufferedRanges = getNormalizedBuffered(host);
-  const chapters = host.normalizedChapters;
+  const chapters = getNormalizedChapters(host);
   const bubbleDisplay = renderBubbleDisplay(host, chapters, core);
 
   const { showPendingMarker, pendingMarkerLeft } = computePendingMarker(host, core);
@@ -62,7 +62,7 @@ function renderBubbleDisplay(host: SliderHost, chapters: WarSliderChapter[], cor
 function computePendingMarker(host: SliderHost, core: CoreRenderContext) {
   const { min, max, scale, reversed } = core;
   const showPendingMarker =
-    host.isPendingState &&
+    isPendingStatus(host) &&
     host.confirmedRaw !== null &&
     Math.abs(host.confirmedRaw - host.internalRaw) > 1e-6;
   const confirmedMarkerPct = showPendingMarker

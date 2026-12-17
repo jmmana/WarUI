@@ -1,3 +1,4 @@
+import { getEffectivePrecision } from './slider-scale-getters.js';
 import { parseTypedValue, snapAndClamp } from './slider-model.js';
 import { type ValueKind, formatTimeString } from './slider-constants.js';
 import type { SliderHost } from './slider-host.js';
@@ -57,7 +58,7 @@ export function formatExternalValue(host: SliderHost, raw: number): number | str
 export function resolveDefaultRaw(host: SliderHost): number {
   const { min, max } = host.bounds;
   const step = host.effectiveStep;
-  const precision = host.effectivePrecision;
+  const precision = getEffectivePrecision(host);
   const parsed = host.parseExternalInput(host.defaultValue);
   if (parsed !== null) {
     return snapAndClamp(parsed.raw, min, max, step, precision).value;

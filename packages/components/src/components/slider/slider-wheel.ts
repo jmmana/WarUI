@@ -1,15 +1,17 @@
-import { getEffectiveWheelModifier } from './slider-validation-getters.js';
+import { isVisuallyReversedState } from './slider-locale-props.js';
+import { getEffectiveFineStep, getEffectiveCoarseStep } from './slider-scale-getters.js';
+import { getEffectiveWheelModifier, getEffectiveDebounce } from './slider-validation-getters.js';
 import { matchesWheelModifier, normalizeWheelDelta } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
 import { emitOrScheduleChange } from './slider-commit.js';
-import { getShadowActiveElement } from './slider-observers.js';
+import { getShadowActiveElement, getActiveRenderRoot } from './slider-observers.js';
 import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes isEventInsideBase for the slider. */
 export function isEventInsideBase(host: SliderHost, event: Event): boolean {
-  const base = host.activeRenderRoot?.querySelector('.base');
+  const base = getActiveRenderRoot(host)?.querySelector('.base');
   return base ? event.composedPath().includes(base) : false;
 }
 
@@ -24,7 +26,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   }
   if (handleWheelOutsideTarget(host, event)) return;
 
-  const delta = normalizeWheelDelta(event, host.isVisuallyReversed);
+  const delta = normalizeWheelDelta(event, isVisuallyReversedState(host));
   if (delta === 0) return;
 
   event.preventDefault();
@@ -85,9 +87,9 @@ function computeWheelStepModifiers(host: SliderHost, modifier: "none" | "shift" 
   const useFine = modifier !== 'alt' && event.altKey;
   const useCoarse = modifier !== 'shift' && !useFine && event.shiftKey;
   const stepSize = useFine
-    ? host.effectiveFineStep
+    ? getEffectiveFineStep(host)
     : useCoarse
-      ? host.effectiveCoarseStep
+      ? getEffectiveCoarseStep(host)
       : host.effectiveStep;
   return { useFine, stepSize };
 }
@@ -138,7 +140,7 @@ function emitWheelCommit(host: SliderHost, moved: boolean, prevExternal: string 
       }
       return;
     }
-    if (host.isConnected && host.effectiveDebounce === 0) {
+    if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {

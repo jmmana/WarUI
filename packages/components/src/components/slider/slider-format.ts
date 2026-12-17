@@ -1,6 +1,7 @@
+import { getNormalizedMarks, getNormalizedMarkers, getActiveZone, getEffectivePrecision } from './slider-scale-getters.js';
 import { getEffectiveDisplayAs } from './slider-validation-getters.js';
-import { getNormalizedRatingStops } from './slider-option-getters.js';
-import { getEffectiveNotation } from './slider-locale-props.js';
+import { getNormalizedRatingStops, isNeutralUntouchedState, getNormalizedChapters, isPendingStatus } from './slider-option-getters.js';
+import { getEffectiveNotation, getEffectiveAxis, getEffectiveScale } from './slider-locale-props.js';
 import { formatSliderMessage } from './slider-i18n.js';
 import { applyValueTemplate, findActiveChapter, formatMediaTime, formatRemainingDuration, formatSliderValue, formatSpeedValue, scaledValueToPercent } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -38,7 +39,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     host.effectiveType === 'number' &&
     host.normalizedStops.length === 0
   ) {
-    if (host.isNeutralUntouched) {
+    if (isNeutralUntouchedState(host)) {
       return host.getMessage('sliderRatingUnselected');
     }
     const stop = getNormalizedRatingStops(host).find(
@@ -77,7 +78,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     type: host.effectiveType,
     displayAs: getEffectiveDisplayAs(host),
     relativeBase: base,
-    precision: host.effectivePrecision,
+    precision: getEffectivePrecision(host),
     precisionExplicit: host.precision !== null,
     locale: host.resolvedLocale,
     timeZone: host.timeZone,
@@ -91,7 +92,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     abbreviate: host.abbreviate,
     currency: host.currency,
     notation: getEffectiveNotation(host),
-    axis: host.effectiveAxis,
+    axis: getEffectiveAxis(host),
     stops: host.normalizedStops,
     spoken,
     nowMs: getCurrentTime(host),
@@ -136,12 +137,12 @@ export function formatTemplateVars(host: SliderHost, spoken = false) {
       host.internalRaw,
       min,
       max,
-      host.effectiveScale,
+      getEffectiveScale(host),
       host.scaleExponent,
       host.scaleFn,
     ),
   );
-  const zone = host.activeZone;
+  const zone = getActiveZone(host);
   const pctFormatted = (() => {
     try {
       return new Intl.NumberFormat(host.resolvedLocale, {
@@ -186,30 +187,30 @@ export function getFormattedValue(host: SliderHost, spoken = false): string {
   }
   if (spoken) {
     const extras: string[] = [];
-    const matchingMark = host.normalizedMarks.find(
+    const matchingMark = getNormalizedMarks(host).find(
       (m) => m.label && Math.abs(m.rawValue - host.internalRaw) < 1e-6,
     );
     if (matchingMark) extras.push(matchingMark.label);
-    const matchingMarker = host.normalizedMarkers.find(
+    const matchingMarker = getNormalizedMarkers(host).find(
       (m) => m.label && Math.abs(m.rawValue - host.internalRaw) < 1e-6,
     );
     if (matchingMarker && matchingMarker.label !== matchingMark?.label) {
       extras.push(matchingMarker.label);
     }
-    const zone = host.activeZone;
+    const zone = getActiveZone(host);
     if (zone?.label && !formatted.includes(zone.label)) {
       extras.push(zone.label);
     }
     if (host.muted) {
       extras.push(host.getMessage('sliderMuted'));
     }
-    if (host.seek && host.normalizedChapters.length > 0) {
-      const ch = findActiveChapter(host.internalRaw, host.normalizedChapters);
+    if (host.seek && getNormalizedChapters(host).length > 0) {
+      const ch = findActiveChapter(host.internalRaw, getNormalizedChapters(host));
       if (ch?.label) {
         extras.push(host.getMessage('sliderChapter', { label: ch.label }));
       }
     }
-    if (host.isPendingState) {
+    if (isPendingStatus(host)) {
       extras.push(host.getMessage('sliderPending'));
     }
     if (host.isScheduleActive && host.scheduleRemainingMs > 0) {

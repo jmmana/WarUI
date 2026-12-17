@@ -1,4 +1,6 @@
-import { getEffectivePreviewEffect } from './slider-option-getters.js';
+import { getActiveErrorMessages, getActiveWarningMessages, isCurrentlyInvalidState } from './slider-validation-getters.js';
+import { getEffectiveAxis } from './slider-locale-props.js';
+import { getEffectivePreviewEffect, isPendingStatus } from './slider-option-getters.js';
 import { html, nothing } from 'lit';
 import { applyValueTemplate, isPreviewEffectMode, normalizeHistogram, resolvePreviewEffectCss } from './slider-model.js';
 import { sampleSliderSeries, sanitizeSliderSeries } from './slider-reliability.js';
@@ -33,7 +35,7 @@ function computeDescribedBy(host: SliderHost, core: CoreRenderContext, status: R
   const describedByIds: string[] = [];
   if (activeReason) describedByIds.push(host.reasonId);
   if (isBusyState || effectiveErrorText) describedByIds.push(host.loadingId);
-  if (host.isPendingState) describedByIds.push(host.pendingStatusId);
+  if (isPendingStatus(host)) describedByIds.push(host.pendingStatusId);
   if (host.isScheduleActive) describedByIds.push(host.scheduleStatusId);
   if (shownErrors.length > 0) describedByIds.push(host.errorId);
   if (activeWarnings.length > 0) describedByIds.push(host.warningId);
@@ -58,8 +60,8 @@ function computeDescribedBy(host: SliderHost, core: CoreRenderContext, status: R
 function computeStatusState(host: SliderHost, core: CoreRenderContext) {
   const { min, max } = core;
   const isBusyState = host.isBusy;
-  const isInvalidState = host.isCurrentlyInvalid;
-  const rawShownErrors = isInvalidState ? host.activeErrorMessages : [];
+  const isInvalidState = isCurrentlyInvalidState(host);
+  const rawShownErrors = isInvalidState ? getActiveErrorMessages(host) : [];
   const shownErrors =
     isInvalidState && rawShownErrors.length === 0
       ? [
@@ -70,7 +72,7 @@ function computeStatusState(host: SliderHost, core: CoreRenderContext) {
         ]
       : rawShownErrors;
   const activeWarnings =
-    !host.isWarningConfirmed ? host.activeWarningMessages : [];
+    !host.isWarningConfirmed ? getActiveWarningMessages(host) : [];
   const effectiveErrorText =
     host.boundaryErrorState?.message ||
     host.loadingError ||
@@ -98,9 +100,9 @@ function computeLabelsContext(host: SliderHost, core: CoreRenderContext) {
 
   // Explicit timezone badge for date/time axes (SLID-A03-F09).
   const showTimeZone =
-    host.effectiveAxis === 'date' ||
-    host.effectiveAxis === 'time' ||
-    host.effectiveAxis === 'datetime';
+    getEffectiveAxis(host) === 'date' ||
+    getEffectiveAxis(host) === 'time' ||
+    getEffectiveAxis(host) === 'datetime';
   const resolvedTz = host.timeZone || 'UTC';
 
   // Current value readout (SLID-A03-F12).

@@ -1,3 +1,4 @@
+import { getNormalizedMarks } from './slider-scale-getters.js';
 import { parseLocaleNumber } from './slider-model.js';
 import type { WarSliderSyncErrorDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -11,7 +12,7 @@ export function handleTriggerFeedback(host: SliderHost, value: number, min: numb
 
   const atLimit = value <= min || value >= max;
   const atStop = host.normalizedStops.length > 0;
-  const atMark = host.normalizedMarks.some(
+  const atMark = getNormalizedMarks(host).some(
     (m) => Math.abs(m.rawValue - value) < 1e-6,
   );
   if (!atLimit && !atStop && !atMark) return;

@@ -1,3 +1,4 @@
+import { getActiveRenderRoot } from './slider-observers.js';
 import type { SliderHost } from './slider-host.js';
 
 /** Executes syncInitialLightDomSlots for the slider. */
@@ -65,7 +66,7 @@ export function applyCssomMap(host: SliderHost, el: HTMLElement | null | undefin
 /** Executes syncShadowStyles for the slider. */
 export function syncShadowStyles(host: SliderHost): void {
   const data = host.pendingShadowStyles;
-  const root = host.activeRenderRoot;
+  const root = getActiveRenderRoot(host);
   if (!data || !root) return;
 
   const track = root.querySelector<HTMLElement>('.track');

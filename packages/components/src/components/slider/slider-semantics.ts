@@ -1,4 +1,6 @@
-import { getNormalizedRatingStops } from './slider-option-getters.js';
+import { isVisuallyReversedState } from './slider-locale-props.js';
+import { getEffectiveOrientation } from './slider-scale-getters.js';
+import { getNormalizedRatingStops, isNeutralUntouchedState } from './slider-option-getters.js';
 import { buildSliderKeymapEntries, type WarSliderItemSemantics, type WarSliderKeymapEntry } from './slider-model.js';
 import type { WarSliderChangeSummaryDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -9,8 +11,8 @@ import { formatRawValue } from './slider-format.js';
 export function getKeymapEntries(host: SliderHost): WarSliderKeymapEntry[] {
   return buildSliderKeymapEntries({
     customKeymap: host.keymap,
-    vertical: host.effectiveOrientation === 'vertical',
-    visuallyReversed: host.isVisuallyReversed,
+    vertical: getEffectiveOrientation(host) === 'vertical',
+    visuallyReversed: isVisuallyReversedState(host),
     holdToFill: host.holdToFill,
     descriptions: {
       increment: host.getMessage('sliderKeyIncrement'),
@@ -77,7 +79,7 @@ export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
       value: String(stop.value),
       rawValue: stop.value,
       selected:
-        !host.isNeutralUntouched &&
+        !isNeutralUntouchedState(host) &&
         Math.abs(stop.value - host.internalRaw) < 1e-6,
       disabled: host.isInteractionLocked,
       hidden: false,

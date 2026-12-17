@@ -1,3 +1,4 @@
+import { getEffectiveSizeTier } from './slider-validation-getters.js';
 import { observeSharedIntersection, observeSharedResize, type WarSliderResourceCounts } from './slider-reliability.js';
 import type { SliderHost } from './slider-host.js';
 import type { WarSlider } from './war-slider.js';
@@ -32,7 +33,7 @@ export function syncUpgradePredefinedProperties(host: SliderHost): void {
 /** Executes setupResizeObserver for the slider. */
 export function createResizeObserver(host: SliderHost): void {
   closeResizeObservers(host);
-  const root = host.activeRenderRoot;
+  const root = getActiveRenderRoot(host);
   const track = root?.querySelector<HTMLElement>('.track, .compare-stage');
   const base = root?.querySelector<HTMLElement>('.base');
   syncInitialObserverWidths(host, track, base);
@@ -106,7 +107,7 @@ function createResizeEntryHandler(host: SliderHost, track: HTMLElement | null | 
         host.lastObservedBaseHeight = h;
         if (Math.abs(w - host.containerWidth) > 1) {
           host.containerWidth = w;
-          host.sizeTier = host.effectiveSizeTier;
+          host.sizeTier = getEffectiveSizeTier(host);
         }
       }
     }
