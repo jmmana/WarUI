@@ -6,12 +6,10 @@ import {
   ElementRef,
   NgModule,
   NgZone,
-  effect,
   inject,
   input,
   output,
   viewChild,
-  type OutputEmitterRef,
 } from '@angular/core';
 import { defineWarGrid } from '@warlockcode/warui-core';
 import type {
@@ -30,7 +28,6 @@ import type {
   WarGridSortChangeDetail,
 } from '@warlockcode/warui-core';
 import {
-  mergeWarGridOptions,
   WAR_GRID_OPTIONS,
   type WarGridCellClickDetail,
   type WarGridColumn,
@@ -38,6 +35,12 @@ import {
   type WarGridSelectionChangeDetail,
 } from './war-grid-options.js';
 import { WAR_GRID_API, type GridApiLike } from './war-grid-state.js';
+import {
+  wireConfigInputs,
+  wireDataInputs,
+  wireFeatureInputs,
+  wireOutputs,
+} from './war-grid-wiring.js';
 
 type Row = Record<string, unknown>;
 type NativeGrid = WarGridElement<Row>;
@@ -165,141 +168,15 @@ export class WarGridComponent {
 
   constructor() {
     defineWarGrid();
-
-    // One effect per input, so a change re-applies only what it touches.
-    this.apply((element) => {
-      const rowHeight = this.rowHeight();
-      const theme = this.theme();
-      const selectionMode = this.selectionMode();
-      const config = this.config();
-      const merged = mergeWarGridOptions(this.defaults, {
-        ...(rowHeight !== undefined && { rowHeight }),
-        ...(theme !== undefined && { theme }),
-        ...(selectionMode !== undefined && { selectionMode }),
-        ...(config && { config }),
-      });
-      element.config = merged.config;
-      element.rowHeight = merged.rowHeight;
-      element.theme = merged.theme;
-      if (merged.selectionMode !== undefined)
-        element.selectionMode = merged.selectionMode;
-    });
-    this.forward(this.columns, (element, columns) => {
-      element.columns = columns.map((column) =>
-        column.headerName !== undefined && column.header === undefined
-          ? { ...column, header: column.headerName }
-          : column,
-      );
-    });
-    this.forward(this.gridOptions, (e, value) => (e.gridOptions = value));
-    this.forward(this.grid, (e, value) => (e.grid = value));
-    this.forward(this.rowData, (e, value) => (e.rowData = value));
-    this.forward(this.viewOptions, (e, value) => (e.viewOptions = value));
-    this.forward(this.height, (e, value) => (e.height = value));
-    this.forward(this.density, (e, value) => (e.density = value));
-    this.forward(this.emptyRows, (e, value) => (e.emptyRows = value));
-    this.forward(this.autoHeight, (e, value) => (e.autoHeight = value));
-    this.forward(this.label, (e, value) => (e.label = value));
-    this.forward(this.pageSize, (e, value) => (e.pageSize = value));
-    this.forward(this.pageIndex, (e, value) => (e.pageIndex = value));
-    this.forward(this.filterable, (e, value) => (e.filterable = value));
-    this.forward(this.filterModel, (e, value) => (e.filterModel = value));
-    this.forward(this.quickFilter, (e, value) => (e.quickFilter = value));
-    this.forward(this.pagination, (e, value) => (e.pagination = value));
-    this.forward(this.filters, (e, value) => (e.filters = value));
-    this.forward(this.grouping, (e, value) => (e.grouping = value));
-    this.forward(this.treeData, (e, value) => (e.treeData = value));
-    this.forward(this.detail, (e, value) => (e.detail = value));
-    this.forward(this.formulas, (e, value) => (e.formulas = value));
-    this.forward(this.pivot, (e, value) => (e.pivot = value));
-    this.forward(this.spreadsheet, (e, value) => (e.spreadsheet = value));
-    this.forward(this.syncGroup, (e, value) => (e.syncGroup = value));
-    this.forward(this.syncOptions, (e, value) => (e.syncOptions = value));
-    this.forward(this.columnGroups, (e, value) => (e.columnGroups = value));
-    this.forward(
-      this.columnVirtualization,
-      (e, value) => (e.columnVirtualization = value),
-    );
-    this.forward(this.caption, (e, value) => (e.caption = value));
-    this.forward(this.description, (e, value) => (e.description = value));
-    this.forward(this.announce, (e, value) => (e.announce = value));
-    this.forward(this.access, (e, value) => (e.access = value));
-    this.forward(this.validation, (e, value) => (e.validation = value));
-    this.forward(this.toolbar, (e, value) => (e.toolbar = value));
-    this.forward(this.statusBar, (e, value) => (e.statusBar = value));
-    this.forward(this.headerMenu, (e, value) => (e.headerMenu = value));
-    this.forward(this.contextMenu, (e, value) => (e.contextMenu = value));
-    this.forward(this.changes, (e, value) => (e.changes = value));
-    this.forward(this.sideBar, (e, value) => (e.sideBar = value));
-    this.forward(this.commands, (e, value) => (e.commands = value));
-    this.forward(this.commandPalette, (e, value) => (e.commandPalette = value));
-    this.forward(this.menuOptions, (e, value) => (e.menuOptions = value));
-    this.forward(this.persistence, (e, value) => (e.persistence = value));
-    this.forward(this.serverData, (e, value) => (e.serverData = value));
-    this.forward(this.locale, (e, value) => (e.locale = value));
-    this.forward(this.localeText, (e, value) => (e.localeText = value));
-
-    this.listen('war-group-change', this.groupChange);
-    this.listen('war-group-expand-change', this.groupExpandChange);
-    this.listen('war-tree-expand-change', this.treeExpandChange);
-    this.listen('war-menu-focus', this.menuFocus);
-    this.listen('war-column-group-change', this.columnGroupChange);
-    this.listen('war-range-change', this.rangeChange);
-    this.listen('war-before-cell-edit', this.beforeCellEdit);
-    this.listen('war-cell-click', this.cellClick);
-    this.listen('war-selection-change', this.selectionChange);
-    this.listen('war-sort-change', this.sortChange);
-    this.listen('war-filter-change', this.filterChange);
-    this.listen('war-page-change', this.pageChange);
-    this.listen('war-cell-edit', this.cellEdit);
-    this.listen('war-active-cell-change', this.activeCellChange);
-    this.listen('war-validation-change', this.validationChange);
-    this.listen('war-changes-change', this.changesChange);
-    this.listen('war-save-error', this.saveError);
-    this.listen('war-menu-open', this.menuOpen);
-    this.listen('war-tool-panel-change', this.toolPanelChange);
-    this.listen('war-tool-panel-resize', this.toolPanelResize);
-    this.listen('war-command-execute', this.commandExecute);
-    this.listen('war-export', this.dataExport);
-    this.listen('war-chrome-state-change', this.chromeStateChange);
-    this.listen('war-server-state-change', this.serverStateChange);
-    this.listen('war-error', this.gridError);
+    const ref = this.gridRef;
+    wireConfigInputs(this, ref, this.defaults);
+    wireDataInputs(this, ref);
+    wireFeatureInputs(this, ref);
+    wireOutputs(this, ref, this.zone);
 
     inject(DestroyRef).onDestroy(() => this.gridElement?.remove());
   }
 
-  private apply(write: (element: NativeGrid) => void): void {
-    effect(() => {
-      const element = this.gridRef()?.nativeElement;
-      if (element) write(element);
-    });
-  }
-
-  /** Assigns an input to the element once it has a value. */
-  private forward<T>(
-    source: () => T | undefined,
-    write: (element: NativeGrid, value: T) => void,
-  ): void {
-    this.apply((element) => {
-      const value = source();
-      if (value !== undefined) write(element, value);
-    });
-  }
-
-  private listen<T extends Event>(
-    type: string,
-    target: OutputEmitterRef<T>,
-  ): void {
-    effect((onCleanup) => {
-      const element = this.gridRef()?.nativeElement;
-      if (!element) return;
-      const listener = (event: Event) => target.emit(event as T);
-      const add = () => element.addEventListener(type, listener);
-      if (this.zone) this.zone.runOutsideAngular(add);
-      else add();
-      onCleanup(() => element.removeEventListener(type, listener));
-    });
-  }
 }
 
 /** NgModule entry point for applications that do not import standalone components directly. */
