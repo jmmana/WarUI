@@ -1,19 +1,21 @@
 import { getClampedSelectionIndex } from './text-area-helpers.js';
 import type { WarTextAreaPasteRules } from './text-area-editing-types.js';
 
-/** Wraps or unwraps the current selection with prefix/suffix markers (e.g. `**` or `*`). */
-export function applyWrapShortcut(
+/** The text and selection that result from a wrap shortcut. */
+interface WrapShortcutResult {
+  text: string;
+  selectionStart: number;
+  selectionEnd: number;
+}
+
+/** Unwraps a selection whose surrounding text already holds the prefix and suffix. */
+function unwrapSurroundingMarkers(
   text: string,
-  start: number,
-  end: number,
+  s: number,
+  e: number,
   prefix: string,
   suffix: string,
-): { text: string; selectionStart: number; selectionEnd: number } {
-  const s = getClampedSelectionIndex(start, text.length);
-  const e = Math.max(s, getClampedSelectionIndex(end, text.length));
-  const selected = text.slice(s, e);
-
-  // Unwrap if the outer text directly surrounding selection already has prefix/suffix
+): WrapShortcutResult | undefined {
   if (
     s >= prefix.length &&
     text.slice(s - prefix.length, s) === prefix &&
@@ -21,7 +23,7 @@ export function applyWrapShortcut(
   ) {
     const nextText =
       text.slice(0, s - prefix.length) +
-      selected +
+      text.slice(s, e) +
       text.slice(e + suffix.length);
     return {
       text: nextText,
@@ -29,8 +31,18 @@ export function applyWrapShortcut(
       selectionEnd: e - prefix.length,
     };
   }
+  return undefined;
+}
 
-  // Unwrap if selection itself includes prefix and suffix
+/** Unwraps a selection that itself includes the prefix and suffix. */
+function unwrapSelectedMarkers(
+  text: string,
+  s: number,
+  e: number,
+  prefix: string,
+  suffix: string,
+): WrapShortcutResult | undefined {
+  const selected = text.slice(s, e);
   if (
     selected.length >= prefix.length + suffix.length &&
     selected.startsWith(prefix) &&
@@ -44,6 +56,25 @@ export function applyWrapShortcut(
       selectionEnd: s + inner.length,
     };
   }
+  return undefined;
+}
+
+/** Wraps or unwraps the current selection with prefix/suffix markers (e.g. `**` or `*`). */
+export function applyWrapShortcut(
+  text: string,
+  start: number,
+  end: number,
+  prefix: string,
+  suffix: string,
+): WrapShortcutResult {
+  const s = getClampedSelectionIndex(start, text.length);
+  const e = Math.max(s, getClampedSelectionIndex(end, text.length));
+  const selected = text.slice(s, e);
+
+  const unwrapped =
+    unwrapSurroundingMarkers(text, s, e, prefix, suffix) ??
+    unwrapSelectedMarkers(text, s, e, prefix, suffix);
+  if (unwrapped) return unwrapped;
 
   const nextText = `${text.slice(0, s)}${prefix}${selected}${suffix}${text.slice(e)}`;
   if (s === e) {
@@ -57,6 +88,25 @@ export function applyWrapShortcut(
     text: nextText,
     selectionStart: s + prefix.length,
     selectionEnd: e + prefix.length,
+  };
+}
+
+/** Exits an empty list item, or continues the list with the given insertion. */
+function continueListItem(
+  text: string,
+  start: number,
+  end: number,
+  lineStart: number,
+  content: string,
+  insertion: string,
+): { text: string; caret: number } {
+  if (!content.trim() && (text[start] === '\n' || start === text.length)) {
+    const nextText = `${text.slice(0, lineStart)}${text.slice(start)}`;
+    return { text: nextText, caret: lineStart };
+  }
+  return {
+    text: `${text.slice(0, start)}${insertion}${text.slice(end)}`,
+    caret: start + insertion.length,
   };
 }
 
@@ -74,61 +124,29 @@ export function getContinueListOnEnter(
   const taskMatch = lineToCaret.match(/^(\s*)([-*+])\s+\[([ xX])\]\s(.*)$/);
   if (taskMatch) {
     const [, indent, bullet, , content] = taskMatch;
-    if (!content!.trim() && (text[start] === '\n' || start === text.length)) {
-      const nextText = `${text.slice(0, lineStart)}${text.slice(start)}`;
-      return { text: nextText, caret: lineStart };
-    }
-    const insertion = `\n${indent}${bullet} [ ] `;
-    return {
-      text: `${text.slice(0, start)}${insertion}${text.slice(end)}`,
-      caret: start + insertion.length,
-    };
+    return continueListItem(text, start, end, lineStart, content!, `\n${indent}${bullet} [ ] `);
   }
 
   // Unordered list item: - , * , +
   const ulMatch = lineToCaret.match(/^(\s*)([-*+])\s(.*)$/);
   if (ulMatch) {
     const [, indent, bullet, content] = ulMatch;
-    if (!content!.trim() && (text[start] === '\n' || start === text.length)) {
-      const nextText = `${text.slice(0, lineStart)}${text.slice(start)}`;
-      return { text: nextText, caret: lineStart };
-    }
-    const insertion = `\n${indent}${bullet} `;
-    return {
-      text: `${text.slice(0, start)}${insertion}${text.slice(end)}`,
-      caret: start + insertion.length,
-    };
+    return continueListItem(text, start, end, lineStart, content!, `\n${indent}${bullet} `);
   }
 
   // Ordered list item: 1. , 2)
   const olMatch = lineToCaret.match(/^(\s*)(\d+)([.)])\s(.*)$/);
   if (olMatch) {
     const [, indent, numStr, delim, content] = olMatch;
-    if (!content!.trim() && (text[start] === '\n' || start === text.length)) {
-      const nextText = `${text.slice(0, lineStart)}${text.slice(start)}`;
-      return { text: nextText, caret: lineStart };
-    }
     const nextNum = Number.parseInt(numStr!, 10) + 1;
-    const insertion = `\n${indent}${nextNum}${delim} `;
-    return {
-      text: `${text.slice(0, start)}${insertion}${text.slice(end)}`,
-      caret: start + insertion.length,
-    };
+    return continueListItem(text, start, end, lineStart, content!, `\n${indent}${nextNum}${delim} `);
   }
 
   // Blockquote: >
   const quoteMatch = lineToCaret.match(/^(\s*>\s?)(.*)$/);
   if (quoteMatch) {
     const [, prefix, content] = quoteMatch;
-    if (!content!.trim() && (text[start] === '\n' || start === text.length)) {
-      const nextText = `${text.slice(0, lineStart)}${text.slice(start)}`;
-      return { text: nextText, caret: lineStart };
-    }
-    const insertion = `\n${prefix}`;
-    return {
-      text: `${text.slice(0, start)}${insertion}${text.slice(end)}`,
-      caret: start + insertion.length,
-    };
+    return continueListItem(text, start, end, lineStart, content!, `\n${prefix}`);
   }
 
   return undefined;
