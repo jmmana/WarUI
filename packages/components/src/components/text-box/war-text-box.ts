@@ -1,74 +1,36 @@
-import { html, nothing, type PropertyValues } from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { defineWarElement } from '../../base/registration.js';
-import { WarElement } from '../../base/war-element.js';
-import {
-  type CountMode as WarTextBoxCountMode,
-  type WarTextBoxMaskTokens,
-  normaliseLineEndings,
-} from './text-box-logic.js';
-import {
-  lineAt,
-  lineCount,
-  type WarTextBoxMetrics,
-  type WarTextBoxSize,
-} from './text-box-multiline.js';
-import type {
-  WarTextBoxAction,
-  WarTextBoxLengthDetail,
-  WarTextBoxMaskType,
-} from './text-box-extras.js';
-import { textBoxStyles } from './text-box-styles.js';
-import { themeTokens } from './text-box-theme.js';
-import { alignLabels, inherited, resolvePlacement } from './text-box-layout.js';
-import type {
-  WarTextBoxAsyncValidator,
-  WarTextBoxMessage,
-  WarTextBoxRule,
-} from './text-box-validation.js';
-import type * as Actions from './features/actions.js';
-import type * as Autofill from './features/autofill.js';
-import type * as Counter from './features/counter.js';
-import type * as Mask from './features/mask.js';
-import type * as Multiline from './features/multiline.js';
-import type * as Paste from './features/paste.js';
 import type * as Suggestions from './features/suggestions.js';
-import type * as Testing from './features/testing.js';
 import type * as Timing from './features/timing.js';
 import type * as Validation from './features/validation.js';
-import {
-  textBoxPurposes,
-  type WarTextBoxInputAdapter,
-} from './text-box-assist.js';
+import type { PropertyValues } from 'lit';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import { type CountMode as WarTextBoxCountMode, type WarTextBoxMaskTokens, normaliseLineEndings } from './text-box-logic.js';
+import type { WarTextBoxMetrics, WarTextBoxSize } from './text-box-multiline.js';
+import type { WarTextBoxAction, WarTextBoxMaskType } from './text-box-extras.js';
+import { textBoxStyles } from './text-box-styles.js';
+import { inherited } from './text-box-layout.js';
+import type { WarTextBoxAsyncValidator, WarTextBoxMessage, WarTextBoxRule } from './text-box-validation.js';
+import type { WarTextBoxInputAdapter } from './text-box-assist.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { en as textBoxEnglish } from '@warlockcode/warui-core/i18n/messages/text-box';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
+import type { WarTextBoxValidity, WarTextBoxProblem, WarTextBoxMessages } from './text-box-types.js';
+import { messageKeys, graphemes } from './text-box-constants.js';
+
+import { getTextBoxHost } from './text-box-host.js';
+import { dependency, reflectStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement, inputType, showsInvalid } from './text-box-appearance.js';
+import { form, validity, messagesBySeverity, errors, pending, validationState, customMessage, checkValidity, reportValidity, blocked, hasPending } from './text-box-validity.js';
+import { focus, blur, select, setSelectionRange, getSelection, setRangeText, getValue, setValue, clear, formResetCallback, formDisabledCallback, formValue, rawValue, length, remaining, maskComplete } from './text-box-selection.js';
+import { autofillStart, handleInput, compositionEnd, handleKey, rewrites, handleFocus, handlePaste, focusFromArea, handleBlur } from './text-box-events.js';
+import { selectable, write, sync, revertUnlessAccepted, edit, flushPending, cancelPending, getInputAdapter, acceptHint, shape, reject, truncate, commit, step } from './text-box-editing.js';
+import { getWrappedValue, getLineCount, getCaretLine, getVisualRowCount, getSize, setSize, resetSize, measure, scheduleMeasure } from './text-box-sizing.js';
+import { willUpdate, adoptServerText, referencedText, updated, announceLength, firstUpdated } from './text-box-lifecycle.js';
+import { renderInput, render } from './text-box-render.js';
+
+export type { WarTextBoxValueDetail, WarTextBoxValidationDetail, WarTextBoxValidity, WarTextBoxProblem, WarTextBoxMessages } from './text-box-types.js';
 
 registerMessages('text-box', 'en', textBoxEnglish);
-
-export interface WarTextBoxValueDetail {
-  value: string;
-}
-
-export interface WarTextBoxValidationDetail {
-  invalid: boolean;
-  message: string;
-}
-
-export interface WarTextBoxValidity {
-  valid: boolean;
-  valueMissing: boolean;
-  typeMismatch: boolean;
-  patternMismatch: boolean;
-  tooShort: boolean;
-  tooLong: boolean;
-  customError: boolean;
-}
-
-export type WarTextBoxProblem = Exclude<keyof WarTextBoxValidity, 'valid'>;
-
-export type WarTextBoxMessages = Partial<Record<WarTextBoxProblem, string>>;
 
 export type WarTextBoxMessageFormatter = (
   problem: WarTextBoxProblem,
@@ -84,27 +46,9 @@ export const WarValidation = {
   },
 };
 
-const types = ['text', 'password', 'email', 'url', 'tel', 'search'];
-const messageKeys = {
-  valueMissing: 'textBoxValueMissing',
-  typeMismatch: 'textBoxTypeMismatch',
-  patternMismatch: 'textBoxPatternMismatch',
-  tooShort: 'textBoxTooShort',
-  tooLong: 'textBoxTooLong',
-} as const;
-
 let sequence = 0;
-const warnedLocales = new Set<string>();
 
-function warn(message: string): void {
-  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } })
-    .process?.env;
-  if (env?.NODE_ENV !== 'production') console.warn(`WarTextBox: ${message}`);
-}
-
-function graphemes(text: string): string[] {
-  return Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);
-}
+import { warn } from './text-box-warnings.js';
 
 /**
  * A native text field, single or multiline, with label, helper text, validation and
@@ -387,193 +331,332 @@ export class WarTextBox extends WarElement {
   });
 
   declare defaultValue: string | undefined;
+
   /**
    * What wins when a server rendered field was edited before the element
    * upgraded: the typed text (`adopt-dom`, the default) or `prefer-state`.
    */
   declare hydrationPolicy: 'adopt-dom' | 'prefer-state';
+
   /** Text typed before hydration, until it has been reported. */
   private adopted: string | undefined;
+
   declare autofocus: boolean;
+
   declare mask: string;
+
   declare unmask: boolean;
+
   declare allowedChars: string;
+
   declare textCase: 'none' | 'upper' | 'lower';
+
   declare trim: 'none' | 'blur' | 'input';
+
   declare counter: '' | 'used' | 'remaining';
+
   /** Unit of the counter and the limit; `character` and `grapheme` count what a person sees as one. */
   declare countMode: WarTextBoxCountMode;
+
   private lastCount = -1;
+
   declare maxWords: number | undefined;
+
   declare clearable: boolean;
+
   declare revealable: boolean;
+
   declare copyable: boolean;
+
   declare loading: boolean;
+
   declare prefixText: string;
+
   declare suffixText: string;
+
   declare variant: 'outlined' | 'filled' | 'underlined' | 'borderless';
+
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
   declare fullWidth: boolean;
+
   declare showOptional: boolean;
+
   declare enterKeyHint: string;
+
   declare spellCheck: string;
+
   declare autocapitalize: string;
+
   declare suggestions: readonly string[] | undefined;
+
   /** True once the user changed the text. */
   declare dirty: boolean;
+
   /** True once the field lost focus. */
   declare touched: boolean;
+
   declare protected revealed: boolean;
+
   declare private copied: boolean;
+
   declare type: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
+
   declare label: string;
+
   declare labelPlacement: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
+
   /** CSS length of the label column when the label is on the left. */
   declare labelWidth: string;
+
   /** Below this width in pixels a side label moves to the top. */
   declare placementBreakpoint: number;
+
   declare density: 'compact' | 'standard' | 'comfortable';
+
   declare infoHint: string;
+
   declare unstyled: boolean;
+
   /** Extra classes per part, for utility CSS frameworks. */
   declare partClasses: Readonly<Record<string, string>> | undefined;
+
   declare private hintOpen: boolean;
+
   declare private narrow: boolean;
+
   declare private focused: boolean;
+
   private observer?: ResizeObserver;
+
   private themed: string[] = [];
+
   declare visuallyHiddenLabel: boolean;
+
   declare inputId: string;
+
   declare placeholder: string;
+
   declare helperText: string;
+
   declare errorText: string;
+
   declare invalid: boolean | undefined;
+
   declare validate: ((value: string) => string) | undefined;
+
   declare validationTrigger: 'blur' | 'input' | 'submit';
+
   declare messages: WarTextBoxMessages | undefined;
+
   declare messageFormatter: WarTextBoxMessageFormatter | undefined;
+
   declare required: boolean;
+
   declare disabled: boolean;
+
   declare readonly: boolean;
+
   declare name: string;
+
   declare pattern: string;
+
   declare minLength: number | undefined;
+
   declare maxLength: number | undefined;
+
   declare maxLengthMode: 'block' | 'flag';
+
   declare autocomplete: string;
+
   declare inputMode: string;
+
   declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | (string & {});
+
   declare private hostLabel: string | null;
+
   declare private hostLabelledBy: string | null;
+
   declare private hostDescribedBy: string | null;
+
   declare private hostInvalid: string | null;
+
   declare private showErrors: boolean;
+
   declare cols: number | undefined;
+
   declare actions: readonly WarTextBoxAction[] | undefined;
+
   declare searchable: boolean;
+
   declare statusIcons: boolean;
+
   declare escapeClears: boolean;
+
   declare maskType: WarTextBoxMaskType;
+
   declare maskTokens: WarTextBoxMaskTokens | undefined;
+
   declare masks: readonly string[] | undefined;
+
   declare formatOnBlur: ((value: string) => string) | undefined;
+
   declare parseOnFocus: ((value: string) => string) | undefined;
+
   declare cleanPaste: boolean;
+
   declare pasteTransform: ((text: string) => string) | undefined;
+
   declare rejectFeedback: boolean;
+
   declare counterFormatter:
     ((used: number, max: number | undefined) => string) | undefined;
+
   declare counterThreshold: number;
+
   declare unicodeForm: '' | 'NFC' | 'NFD' | 'NFKC';
+
   declare ignoreWhitespace: boolean;
+
   declare announceDelay: number;
+
   declare localizedCounter: boolean;
+
   declare textDirection: '' | 'auto' | 'ltr' | 'rtl';
+
   declare normalizeDigits: boolean;
+
   declare private announcement: string;
+
   private announceTimer?: ReturnType<typeof setTimeout>;
+
   private lengthSeen?: number;
+
   protected history: string[] = [];
+
   protected future: string[] = [];
+
   declare private formDisabled: boolean;
 
   declare multiline: boolean;
+
   declare rows: number;
+
   declare autoGrow: boolean;
+
   declare noShrink: boolean;
+
   declare minRows: number | undefined;
+
   declare maxRows: number | undefined;
+
   declare resize: 'none' | 'vertical' | 'horizontal' | 'both';
+
   declare resizeStep: number;
+
   declare wrap: 'soft' | 'off' | 'anywhere';
+
   /** Column at which the submitted value is hard wrapped; 0 disables it. */
   declare wrapColumn: number;
+
   declare tabBehavior: 'focus' | 'insert';
+
   declare tabSize: number;
+
   declare insertSpaces: boolean;
+
   declare enterBehavior: 'newline' | 'send';
+
   declare sizeToPlaceholder: boolean;
+
   private metrics?: WarTextBoxMetrics;
+
   private frame = 0;
 
   declare debounceMs: number;
+
   declare throttleMs: number;
+
   declare noThrottleTrailing: boolean;
+
   /** Writes at most one external value to the DOM per frame. */
   declare coalesce: boolean;
+
   declare perfMarks: boolean;
+
   /** No debounce, throttle, async delay or motion, for deterministic tests. */
   declare testMode: boolean;
+
   declare testId: string;
+
   declare rules: readonly WarTextBoxRule[] | undefined;
+
   /** Space separated names of fields the rules read. */
   declare dependsOn: string;
+
   declare asyncValidator: WarTextBoxAsyncValidator | undefined;
+
   declare asyncDebounce: number;
+
   declare messageDisplay: 'first' | 'all';
+
   declare purpose: string;
+
   declare detectAutofill: boolean;
+
   declare announceAutofill: boolean;
+
   declare private autofilled: boolean;
+
   declare suggestionProvider:
     ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
+
   /** ARIA attributes a combobox puts on the native input. */
   declare ariaDelegate: Readonly<Record<string, string>> | undefined;
+
   /** Sees keys first; returning true consumes them. */
   declare beforeKey: ((event: KeyboardEvent) => boolean) | undefined;
+
   /** Suggested completion, accepted with Tab or ArrowRight at the end. */
   declare inlineHint: string;
+
   private writeFrame = 0;
+
   private delegated: string[] = [];
-  private readonly dependency = (event: Event): void => {
-    const source = event.target as { name?: string };
-    if (
-      source !== this &&
-      source.name &&
-      this.dependsOn.split(' ').includes(source.name)
-    ) {
-      this.sync();
-      this.requestUpdate();
-    }
-  };
+
+  private readonly dependency = (event: Event): void => dependency(getTextBoxHost(this), event);
+
   private listening?: Node;
 
   private readonly localize = new LocalizeController(this);
+
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
+
   private readonly uid = `war-text-box-${++sequence}`;
+
   private text = '';
+
   private hostValue = '';
+
   private controlled?: boolean;
+
   private assigned = false;
+
   private hostSet = false;
+
   private committed = '';
+
   protected composing = false;
+
   private warnedSwitch = false;
+
   private warnedName = false;
+
   private reportedInvalid = false;
+
   /** Autofocus waits for a textarea whose feature was still loading. */
   private focusLater = false;
 
@@ -716,70 +799,14 @@ export class WarTextBox extends WarElement {
   }
 
   /** Reflects state as `data-*` attributes and custom states for styling. */
-  private reflectStates(invalid: boolean): void {
-    const states = {
-      invalid,
-      filled: Boolean(this.text),
-      focused: this.focused,
-      readonly: this.readonly,
-      disabled: this.blocked,
-      dirty: this.dirty,
-      touched: this.touched,
-      pristine: !this.dirty,
-      pending: this.pending,
-    };
-    this.dataset['validationState'] = this.validationState;
-    for (const [name, on] of Object.entries(states)) {
-      this.toggleAttribute(`data-${name}`, on);
-      try {
-        if (on) this.internals?.states?.add(name);
-        else this.internals?.states?.delete(name);
-      } catch {
-        // Older engines require dashed idents; the attributes still work.
-      }
-    }
-  }
+  private reflectStates(invalid: boolean): void { reflectStates(getTextBoxHost(this), invalid); }
 
-  private applyTheme(): void {
-    for (const token of this.themed) this.style.removeProperty(token);
-    const tokens = themeTokens(this.theme);
-    this.themed = Object.keys(tokens);
-    for (const [token, value] of Object.entries(tokens))
-      this.style.setProperty(token, value);
-  }
+  private applyTheme(): void { applyTheme(getTextBoxHost(this)); }
 
   /** Purpose presets, delegated ARIA and test ids on the rendered nodes. */
-  private applyAssist(): void {
-    const input = this.inputElement;
-    if (!input) return;
-    const preset = textBoxPurposes[this.purpose];
-    const set = (name: string, own: string, value?: string) => {
-      if (!own && value) input.setAttribute(name, value);
-    };
-    if (preset) {
-      set('autocomplete', this.autocomplete, preset.autocomplete);
-      set('inputmode', this.inputMode, preset.inputmode);
-      set('enterkeyhint', this.enterKeyHint, preset.enterkeyhint);
-      set('autocapitalize', this.autocapitalize, preset.autocapitalize);
-      set('spellcheck', this.spellCheck, preset.spellcheck);
-    }
-    for (const name of this.delegated) input.removeAttribute(name);
-    const aria = this.ariaDelegate ?? {};
-    this.delegated = Object.keys(aria);
-    for (const [name, value] of Object.entries(aria))
-      input.setAttribute(name, value);
-    // A custom popup and the browser's own must not both open.
-    if (aria['role'] === 'combobox' && !this.autocomplete && !preset)
-      input.setAttribute('autocomplete', 'off');
-    this.feature<typeof Testing>('testing')?.apply(this);
-  }
+  private applyAssist(): void { applyAssist(getTextBoxHost(this)); }
 
-  private applyPartClasses(): void {
-    for (const [part, classes] of Object.entries(this.partClasses ?? {}))
-      this.renderRoot
-        .querySelector(`[part~="${part}"]`)
-        ?.classList.add(...classes.split(' ').filter(Boolean));
-  }
+  private applyPartClasses(): void { applyPartClasses(getTextBoxHost(this)); }
 
   /** Current text. Assigning it before the first render selects controlled mode. */
   get value(): string {
@@ -815,87 +842,29 @@ export class WarTextBox extends WarElement {
   }
 
   /** Text the single line input displays; subclasses may redact it. */
-  protected get shownText(): string {
-    return this.text;
-  }
+  protected get shownText(): string { return shownText(getTextBoxHost(this)); }
 
   /** Placeholder derived from the mask when none is set. */
-  protected get maskHint(): string | undefined {
-    return this.mask
-      ? this.feature<typeof Mask>('mask')?.hint(this)
-      : undefined;
-  }
+  protected get maskHint(): string | undefined { return maskHint(getTextBoxHost(this)); }
 
   /** Native input element inside the shadow root. */
-  get inputElement(): HTMLInputElement | null {
-    // A textarea shares the text selection API this class relies on.
-    return (
-      this.renderRoot?.querySelector<HTMLInputElement>('input, textarea') ??
-      null
-    );
-  }
+  get inputElement(): HTMLInputElement | null { return inputElement(getTextBoxHost(this)); }
 
-  get form(): HTMLFormElement | null {
-    return this.internals?.form ?? null;
-  }
+  get form(): HTMLFormElement | null { return form(getTextBoxHost(this)); }
 
-  get validity(): WarTextBoxValidity {
-    const input = this.inputElement;
-    const native = input?.validity;
-    // Segmenting is only paid for when a length limit needs it.
-    const length =
-      this.minLength === undefined && this.maxLength === undefined
-        ? this.text.length
-        : graphemes(this.text).length;
-    const words =
-      this.maxWords !== undefined &&
-      (this.feature<typeof Counter>('counter')?.words(this.text) ?? 0) >
-        this.maxWords;
-    const flags = {
-      valueMissing: this.required && !this.text,
-      typeMismatch: Boolean(native?.typeMismatch),
-      patternMismatch:
-        Boolean(native?.patternMismatch) || (length > 0 && !this.maskComplete),
-      tooShort: length > 0 && length < (this.minLength ?? 0),
-      tooLong: length > (this.maxLength ?? Infinity) || words,
-      customError: Boolean(this.errorText || this.customMessage),
-    };
-    return { ...flags, valid: !Object.values(flags).some(Boolean) };
-  }
+  get validity(): WarTextBoxValidity { return validity(getTextBoxHost(this)); }
 
   /** Results of `rules` for the current value, most severe first. */
-  get messagesBySeverity(): WarTextBoxMessage[] {
-    return this.feature<typeof Validation>('validation')?.messages(this) ?? [];
-  }
+  get messagesBySeverity(): WarTextBoxMessage[] { return messagesBySeverity(getTextBoxHost(this)); }
 
   /** Every error message, whatever `messageDisplay` shows. */
-  get errors(): string[] {
-    const own = this.messagesBySeverity
-      .filter((item) => item.severity === 'error')
-      .map((item) => item.message);
-    return [
-      this.validate?.(this.text),
-      ...own,
-      this.feature<typeof Validation>('validation')?.error(this),
-    ].filter((item): item is string => Boolean(item));
-  }
+  get errors(): string[] { return errors(getTextBoxHost(this)); }
 
-  get pending(): boolean {
-    return (
-      this.feature<typeof Validation>('validation')?.pending(this) ?? false
-    );
-  }
+  get pending(): boolean { return pending(getTextBoxHost(this)); }
 
-  get validationState():
-    'error' | 'warning' | 'info' | 'success' | 'pending' | 'none' {
-    if (!this.validity.valid) return 'error';
-    if (this.pending) return 'pending';
-    return this.messagesBySeverity[0]?.severity ?? 'none';
-  }
+  get validationState(): 'error' | 'warning' | 'info' | 'success' | 'pending' | 'none' { return validationState(getTextBoxHost(this)); }
 
-  private get customMessage(): string {
-    return this.errors[0] ?? '';
-  }
+  private get customMessage(): string { return customMessage(getTextBoxHost(this)); }
 
   get validationMessage(): string {
     const validity = this.validity;
@@ -924,837 +893,147 @@ export class WarTextBox extends WarElement {
     return this.localize.message(messageKeys[problem], values);
   }
 
-  checkValidity(): boolean {
-    this.sync();
-    return this.internals?.checkValidity() ?? this.validity.valid;
-  }
+  checkValidity(): boolean { return checkValidity(getTextBoxHost(this)); }
 
-  reportValidity(): boolean {
-    this.sync();
-    this.showErrors = true;
-    return this.internals?.reportValidity() ?? this.validity.valid;
-  }
+  reportValidity(): boolean { return reportValidity(getTextBoxHost(this)); }
 
-  override focus(options?: FocusOptions): void {
-    if (!this.blocked) this.inputElement?.focus(options);
-  }
+  override focus(options?: FocusOptions): void { focus(getTextBoxHost(this), options); }
 
-  override blur(): void {
-    this.inputElement?.blur();
-  }
+  override blur(): void { blur(getTextBoxHost(this)); }
 
-  select(): void {
-    if (this.blocked) return;
-    this.focus();
-    this.inputElement?.select();
-  }
+  select(): void { select(getTextBoxHost(this)); }
 
-  setSelectionRange(
-    start: number,
-    end: number,
-    direction?: 'forward' | 'backward' | 'none',
-  ): void {
-    if (this.selectable())
-      this.inputElement?.setSelectionRange(start, end, direction);
-  }
+  setSelectionRange(start: number, end: number, direction?: 'forward' | 'backward' | 'none',): void { setSelectionRange(getTextBoxHost(this), start, end, direction); }
 
-  getSelection(): { start: number; end: number } {
-    const input = this.inputElement;
-    return {
-      start: input?.selectionStart ?? 0,
-      end: input?.selectionEnd ?? 0,
-    };
-  }
+  getSelection(): { start: number; end: number } { return getSelection(getTextBoxHost(this)); }
 
-  setRangeText(
-    replacement: string,
-    start?: number,
-    end?: number,
-    selectMode: 'select' | 'start' | 'end' | 'preserve' = 'preserve',
-  ): void {
-    const input = this.inputElement;
-    if (this.readonly || this.blocked) {
-      warn('setRangeText does nothing on a readonly or disabled field.');
-      return;
-    }
-    if (!input || !this.selectable()) return;
-    const selection = this.getSelection();
-    input.setRangeText(
-      replacement,
-      start ?? selection.start,
-      end ?? selection.end,
-      selectMode,
-    );
-    this.edit(input);
-  }
+  setRangeText(replacement: string, start?: number, end?: number, selectMode: 'select' | 'start' | 'end' | 'preserve' = 'preserve',): void { setRangeText(getTextBoxHost(this), replacement, start, end, selectMode); }
 
-  getValue(): string {
-    return this.text;
-  }
+  getValue(): string { return getValue(getTextBoxHost(this)); }
 
   /** Sets the text; events are emitted only with `emit: true`. */
-  setValue(next: string, options: { emit?: boolean } = {}): void {
-    if (this.controlled && !options.emit) {
-      warn('setValue is ignored on a controlled field; update value instead.');
-      return;
-    }
-    this.write(next);
-    if (options.emit) {
-      this.emit<WarTextBoxValueDetail>('input', { value: next });
-      this.emit<WarTextBoxValueDetail>('value-change', { value: next });
-      this.revertUnlessAccepted();
-    } else this.committed = next;
-  }
+  setValue(next: string, options: { emit?: boolean } = {}): void { setValue(getTextBoxHost(this), next, options); }
 
-  clear(): void {
-    if (!this.readonly && !this.blocked) this.setValue('', { emit: true });
-  }
+  clear(): void { clear(getTextBoxHost(this)); }
 
-  formResetCallback(): void {
-    this.showErrors = false;
-    this.dirty = false;
-    this.touched = false;
-    const next = this.defaultValue ?? '';
-    if (this.controlled) {
-      this.emit<WarTextBoxValueDetail>('value-change', { value: next });
-      return;
-    }
-    this.committed = next;
-    this.write(next);
-  }
+  formResetCallback(): void { formResetCallback(getTextBoxHost(this)); }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.formDisabled = disabled;
-  }
+  formDisabledCallback(disabled: boolean): void { formDisabledCallback(getTextBoxHost(this), disabled); }
 
-  private get blocked(): boolean {
-    return this.disabled || this.formDisabled;
-  }
+  private get blocked(): boolean { return blocked(getTextBoxHost(this)); }
 
-  private get inputType(): string {
-    if (this.revealed && this.type === 'password') return 'text';
-    return types.includes(this.type) ? this.type : 'text';
-  }
+  private get inputType(): string { return inputType(getTextBoxHost(this)); }
 
-  private selectable(): boolean {
-    if (this.inputType !== 'email') return true;
-    warn('selection is not supported by type="email".');
-    return false;
-  }
+  private selectable(): boolean { return selectable(getTextBoxHost(this)); }
 
-  protected write(next: string): void {
-    this.text = next;
-    const input = this.inputElement;
-    if (input && !this.composing && input.value !== next) {
-      // Keeps the caret where the user was when a host transforms the text.
-      const caret = input.selectionStart;
-      input.value = next;
-      if (caret !== null && this.inputType !== 'email') {
-        const position = Math.min(caret, next.length);
-        input.setSelectionRange(position, position);
-      }
-    }
-    this.sync();
-    this.requestUpdate();
-  }
+  protected write(next: string): void { write(getTextBoxHost(this), next); }
 
-  private sync(): void {
-    if (!this.internals) return;
-    this.internals.setFormValue(this.blocked ? null : this.formValue);
-    const validity = this.validity;
-    if (validity.valid) this.internals.setValidity({});
-    else {
-      const flags: Partial<WarTextBoxValidity> = { ...validity };
-      delete flags.valid;
-      this.internals.setValidity(
-        flags,
-        this.validationMessage || ' ',
-        this.inputElement ?? undefined,
-      );
-    }
-  }
+  private sync(): void { sync(getTextBoxHost(this)); }
 
-  private revertUnlessAccepted(): void {
-    if (!this.controlled) return;
-    this.hostSet = false;
-    // Hosts answer synchronously or in a microtask queued by their listener.
-    queueMicrotask(() => {
-      if (!this.hostSet && !this.composing) this.write(this.hostValue);
-    });
-  }
+  private revertUnlessAccepted(): void { revertUnlessAccepted(getTextBoxHost(this)); }
 
-  private edit(input: HTMLInputElement): void {
-    const max = this.maxLength;
-    if (
-      !this.composing &&
-      this.maxLengthMode === 'block' &&
-      max !== undefined
-    ) {
-      const parts = graphemes(input.value);
-      if (parts.length > max) input.value = parts.slice(0, max).join('');
-    }
-    const value = this.shape(input);
-    const changed = value !== this.text;
-    if (changed) this.dirty = true;
-    if (changed && !this.composing && this.text !== '\0') {
-      this.history.push(this.text);
-      if (this.history.length > 100) this.history.shift();
-      this.future = [];
-    }
-    this.text = value;
-    this.sync();
-    this.requestUpdate();
-    this.scheduleMeasure();
-    this.emit<WarTextBoxValueDetail>('input', { value });
-    if (this.composing || !changed) return;
-    this.emit<WarTextBoxValueDetail>('value-change', { value });
-    this.revertUnlessAccepted();
-    this.feature<typeof Timing>('timing')?.push(this, value);
-    void this.feature<typeof Suggestions>('suggestions')?.suggest(this, value);
-    if (this.perfMarks) performance.mark('war-text-box:input');
-  }
+  private edit(input: HTMLInputElement): void { edit(getTextBoxHost(this), input); }
 
-  get hasPending(): boolean {
-    return this.feature<typeof Timing>('timing')?.pending(this) ?? false;
-  }
+  get hasPending(): boolean { return hasPending(getTextBoxHost(this)); }
 
-  flushPending(): void {
-    this.feature<typeof Timing>('timing')?.flush(this);
-  }
+  flushPending(): void { flushPending(getTextBoxHost(this)); }
 
-  cancelPending(): void {
-    this.feature<typeof Timing>('timing')?.cancel(this);
-  }
+  cancelPending(): void { cancelPending(getTextBoxHost(this)); }
 
-  getInputAdapter(): WarTextBoxInputAdapter {
-    return {
-      anchor: this,
-      getValue: () => this.text,
-      setValue: (value) => this.setValue(value, { emit: true }),
-      focus: () => this.focus(),
-      getSelection: () => this.getSelection(),
-    };
-  }
+  getInputAdapter(): WarTextBoxInputAdapter { return getInputAdapter(getTextBoxHost(this)); }
 
   /** Accepts the inline completion hint. */
-  acceptHint(): void {
-    this.feature<typeof Suggestions>('suggestions')?.accept(this);
-  }
+  acceptHint(): void { acceptHint(getTextBoxHost(this)); }
 
-  private readonly autofillStart = (event: AnimationEvent): void => {
-    this.feature<typeof Autofill>('autofill')?.start(this, event);
-  };
+  private readonly autofillStart = (event: AnimationEvent): void => autofillStart(getTextBoxHost(this), event);
 
   /** Applies case, filter, trim and mask to what the user typed. */
-  protected shape(input: HTMLInputElement): string {
-    const typed = input.value;
-    let next = typed;
-    let caret: number | undefined;
-    if (!this.composing) {
-      next = this.feature<typeof Paste>('paste')?.clean(this, next) ?? next;
-      const shaped = this.feature<typeof Mask>('mask')?.shape(
-        this,
-        input,
-        next,
-        typed,
-        this.localize.locale,
-      );
-      if (shaped?.masked) {
-        if (shaped.rejected) this.reject(shaped.rejected);
-        next = shaped.next;
-        if (next !== typed) {
-          input.value = next;
-          if (this.inputType !== 'email')
-            input.setSelectionRange(shaped.caret!, shaped.caret!);
-        }
-        return next;
-      }
-      next = shaped?.next ?? next;
-      caret = shaped?.caret;
-    }
-    if (next !== typed) {
-      if (next.length < typed.length && this.trim !== 'input')
-        this.reject(typed.length - next.length);
-      caret ??= Math.min(input.selectionStart ?? next.length, next.length);
-      input.value = next;
-      if (this.inputType !== 'email') input.setSelectionRange(caret, caret);
-    }
-    return next;
-  }
+  protected shape(input: HTMLInputElement): string { return shape(getTextBoxHost(this), input); }
 
-  protected reject(rejected: number): void {
-    this.emit('reject', { rejected });
-    if (this.rejectFeedback)
-      this.announcement = this.localize.message('textBoxRejected');
-  }
+  protected reject(rejected: number): void { reject(getTextBoxHost(this), rejected); }
 
-  protected get formValue(): string {
-    if (this.multiline && this.wrapColumn) return this.getWrappedValue();
-    return this.unmask ? this.rawValue : this.text;
-  }
+  protected get formValue(): string { return formValue(getTextBoxHost(this)); }
 
   /** Text hard wrapped at `wrapColumn`, as it is submitted. */
-  getWrappedValue(): string {
-    return (
-      this.feature<typeof Multiline>('multiline')?.hardWrap(
-        this.text,
-        this.wrapColumn,
-      ) ?? this.text
-    );
-  }
+  getWrappedValue(): string { return getWrappedValue(getTextBoxHost(this)); }
 
-  getLineCount(): number {
-    return lineCount(this.text);
-  }
+  getLineCount(): number { return getLineCount(getTextBoxHost(this)); }
 
-  getCaretLine(): number {
-    return lineAt(this.text, this.getSelection().start);
-  }
+  getCaretLine(): number { return getCaretLine(getTextBoxHost(this)); }
 
-  getVisualRowCount(): number {
-    return this.metrics?.rows ?? this.getLineCount();
-  }
+  getVisualRowCount(): number { return getVisualRowCount(getTextBoxHost(this)); }
 
-  getSize(): WarTextBoxSize {
-    const area = this.inputElement;
-    return {
-      width: parseFloat(area?.style.width ?? '') || (area?.offsetWidth ?? 0),
-      height: parseFloat(area?.style.height ?? '') || (area?.offsetHeight ?? 0),
-    };
-  }
+  getSize(): WarTextBoxSize { return getSize(getTextBoxHost(this)); }
 
   /** Sizes the textarea in pixels, e.g. to restore a stored size. */
-  setSize(size: Partial<WarTextBoxSize>): void {
-    const area = this.inputElement;
-    if (!area || !this.multiline) return;
-    if (size.width !== undefined) {
-      area.style.flex = 'none';
-      area.style.width = `${Math.max(48, size.width)}px`;
-    }
-    if (size.height !== undefined)
-      area.style.height = `${Math.max(24, size.height)}px`;
-  }
+  setSize(size: Partial<WarTextBoxSize>): void { setSize(getTextBoxHost(this), size); }
 
-  resetSize(): void {
-    this.inputElement?.removeAttribute('style');
-    this.measure();
-  }
+  resetSize(): void { resetSize(getTextBoxHost(this)); }
 
   /** Recomputes the auto grown height now. */
-  measure(): void {
-    const area = this.inputElement as unknown as HTMLTextAreaElement | null;
-    const grow = this.feature<typeof Multiline>('multiline')?.grow;
-    if (!area || !this.multiline || !this.autoGrow || !grow) return;
-    const next = grow(area, {
-      minRows: this.minRows ?? this.rows,
-      maxRows: this.maxRows,
-      autoShrink: !this.noShrink,
-      sizeToPlaceholder: this.sizeToPlaceholder,
-    });
-    const last = this.metrics;
-    this.metrics = next;
-    if (next.height !== last?.height)
-      this.emit('height-change', { height: next.height });
-    if (next.overflowing !== Boolean(last?.overflowing))
-      this.emit('overflow-change', { overflowing: next.overflowing });
-    if (next.lines !== (last?.lines ?? 1))
-      this.emit('line-count-change', { lines: next.lines });
-  }
+  measure(): void { measure(getTextBoxHost(this)); }
 
   /** At most one measurement per animation frame. */
-  private scheduleMeasure(): void {
-    if (this.frame || !this.multiline || !this.autoGrow) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.measure();
-    });
-  }
+  private scheduleMeasure(): void { scheduleMeasure(getTextBoxHost(this)); }
 
   /** Text without the mask literals. */
-  get rawValue(): string {
-    return (
-      this.feature<typeof Mask>('mask')?.raw(this, this.localize.locale) ??
-      this.text
-    );
-  }
+  get rawValue(): string { return rawValue(getTextBoxHost(this)); }
 
   /** Length as the counter and the limit see it. */
-  get length(): number {
-    return (
-      this.feature<typeof Counter>('counter')?.length(this) ??
-      graphemes(this.text).length
-    );
-  }
+  get length(): number { return length(getTextBoxHost(this)); }
 
   /** Characters (or words) left, or undefined without a limit. */
-  get remaining(): number | undefined {
-    const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
-    return max === undefined ? undefined : max - this.length;
-  }
+  get remaining(): number | undefined { return remaining(getTextBoxHost(this)); }
 
   /** Cuts the value to `limit` characters, never splitting a grapheme. */
-  truncate(limit = this.maxLength ?? Infinity): void {
-    const parts = graphemes(this.text);
-    if (parts.length > limit)
-      this.setValue(parts.slice(0, limit).join(''), { emit: true });
-  }
+  truncate(limit = this.maxLength ?? Infinity): void { truncate(getTextBoxHost(this), limit); }
 
   /** Every slot of the mask is filled. */
-  get maskComplete(): boolean {
-    return (
-      this.feature<typeof Mask>('mask')?.complete(this, this.localize.locale) ??
-      true
-    );
-  }
+  get maskComplete(): boolean { return maskComplete(getTextBoxHost(this)); }
 
-  private commit(): void {
-    if (this.composing) return;
-    if (this.trim === 'blur' && this.text !== this.text.trim())
-      this.setValue(this.text.trim(), { emit: true });
-    if (this.text === this.committed) return;
-    this.committed = this.text;
-    this.emit<WarTextBoxValueDetail>('change', { value: this.text });
-  }
+  private commit(): void { commit(getTextBoxHost(this)); }
 
-  private readonly handleInput = (event: Event): void => {
-    // The native event would otherwise reach hosts next to war-input.
-    event.stopPropagation();
-    if (this.readonly || this.blocked) return;
-    if (this.validationTrigger === 'input' && !this.composing)
-      this.showErrors = true;
-    this.edit(event.currentTarget as HTMLInputElement);
-  };
+  private readonly handleInput = (event: Event): void => handleInput(getTextBoxHost(this), event);
 
-  private readonly compositionEnd = (event: Event): void => {
-    this.composing = false;
-    const input = event.currentTarget as HTMLInputElement;
-    this.text = '\0';
-    if (this.validationTrigger === 'input') this.showErrors = true;
-    this.edit(input);
-  };
+  private readonly compositionEnd = (event: Event): void => compositionEnd(getTextBoxHost(this), event);
 
-  private readonly handleKey = (event: KeyboardEvent): void => {
-    if (event.isComposing || this.composing) return;
-    if (this.beforeKey?.(event)) {
-      event.preventDefault();
-      return;
-    }
-    const input = event.currentTarget as HTMLInputElement;
-    const suggestions = this.feature<typeof Suggestions>('suggestions');
-    if (
-      suggestions?.rest(this) &&
-      (event.key === 'Tab' || event.key === 'ArrowRight') &&
-      !event.shiftKey &&
-      input.selectionStart === this.text.length
-    ) {
-      event.preventDefault();
-      suggestions.accept(this);
-      return;
-    }
-    if (this.rewrites && (event.ctrlKey || event.metaKey)) {
-      const key = event.key.toLowerCase();
-      if (key === 'z' || key === 'y') {
-        event.preventDefault();
-        this.step(key === 'y' || event.shiftKey);
-        return;
-      }
-    }
-    if (this.escapeClears && event.key === 'Escape' && this.text) {
-      event.preventDefault();
-      this.feature<typeof Actions>('actions')?.clear(this);
-      return;
-    }
-    if (this.multiline)
-      return this.feature<typeof Multiline>('multiline')?.key(this, event);
-    if (event.key !== 'Enter') return;
-    this.commit();
-    if (this.type === 'search')
-      this.emit<WarTextBoxValueDetail>('search', { value: this.text });
-    // Native implicit submission does not cross the shadow root.
-    queueMicrotask(() => {
-      if (!event.defaultPrevented && !this.blocked) this.form?.requestSubmit();
-    });
-  };
+  private readonly handleKey = (event: KeyboardEvent): void => handleKey(getTextBoxHost(this), event);
 
   /** The value is rewritten while typing, which drops the native undo stack. */
-  protected get rewrites(): boolean {
-    return Boolean(this.mask || this.masks || this.maskType);
-  }
+  protected get rewrites(): boolean { return rewrites(getTextBoxHost(this)); }
 
-  protected step(redo: boolean): void {
-    if (this.readonly || this.blocked) return;
-    const next = (redo ? this.future : this.history).pop();
-    if (next === undefined) return;
-    (redo ? this.history : this.future).push(this.text);
-    this.setValue(next, { emit: true });
-  }
+  protected step(redo: boolean): void { step(getTextBoxHost(this), redo); }
 
-  private readonly handleFocus = (): void => {
-    if (this.readonly) return;
-    const next = this.feature<typeof Mask>('mask')?.focusText(
-      this,
-      this.localize.locale,
-    );
-    if (next !== undefined && next !== this.text) this.write(next);
-  };
+  private readonly handleFocus = (): void => handleFocus(getTextBoxHost(this));
 
-  private readonly handlePaste = (event: ClipboardEvent): void => {
-    if (this.readonly || this.blocked) return;
-    const pasted = this.feature<typeof Paste>('paste')?.pasted(this, event);
-    if (pasted === undefined) return;
-    event.preventDefault();
-    const input = event.currentTarget as HTMLInputElement;
-    input.setRangeText(
-      pasted,
-      input.selectionStart ?? input.value.length,
-      input.selectionEnd ?? input.value.length,
-      'end',
-    );
-    this.edit(input);
-  };
+  private readonly handlePaste = (event: ClipboardEvent): void => handlePaste(getTextBoxHost(this), event);
 
-  private readonly focusFromArea = (event: Event): void => {
-    const interactive = event
-      .composedPath()
-      .some(
-        (node) =>
-          node instanceof Element &&
-          node.matches('input, textarea, button, a, select, war-button'),
-      );
-    if (!interactive) this.focus();
-  };
+  private readonly focusFromArea = (event: Event): void => focusFromArea(getTextBoxHost(this), event);
 
-  private readonly handleBlur = (): void => {
-    this.touched = true;
-    const formatted = this.feature<typeof Mask>('mask')?.blurText(
-      this,
-      this.localize.locale,
-    );
-    if (formatted !== undefined) this.write(formatted);
-    this.commit();
-    if (this.validationTrigger === 'blur') this.showErrors = true;
-  };
+  private readonly handleBlur = (): void => handleBlur(getTextBoxHost(this));
 
-  protected override willUpdate(changed: PropertyValues): void {
-    if (this.controlled === undefined) {
-      this.controlled = this.assigned;
-      if (this.assigned && this.defaultValue !== undefined)
-        warn('received both value and defaultValue; value wins.');
-      // setValue() may already have run before the first render.
-      if (!this.assigned) this.text ||= this.defaultValue ?? '';
-      this.committed = this.text;
-      this.adoptServerText();
-    }
-    if (changed.has('type') && !types.includes(this.type))
-      warn(`unsupported type "${this.type}", using "text".`);
-    if (changed.has('theme')) this.applyTheme();
-    if (changed.has('theme') && this.theme !== 'auto')
-      this.setAttribute('data-war-theme', this.theme);
-    else if (changed.get('theme') && this.theme === 'auto')
-      this.removeAttribute('data-war-theme');
-    const lang = this.localize.locale.split('-')[0] ?? 'en';
-    if (!['en', 'es'].includes(lang) && !warnedLocales.has(lang)) {
-      warnedLocales.add(lang);
-      warn(`no messages for locale "${lang}", using "en".`);
-    }
-  }
+  protected override willUpdate(changed: PropertyValues): void { willUpdate(getTextBoxHost(this), changed); }
 
   /**
    * Before the first client render the shadow root only holds an input when the
    * server rendered it; text differing from its markup was typed by the user.
    */
-  private adoptServerText(): void {
-    const input = this.inputElement;
-    if (!input || this.hydrationPolicy === 'prefer-state') return;
-    if (input.value === input.defaultValue || input.value === this.text) return;
-    this.text = input.value;
-    this.adopted = input.value;
-    this.dirty = true;
-  }
+  private adoptServerText(): void { adoptServerText(getTextBoxHost(this)); }
 
-  private referencedText(ids: string | null): string {
-    const root = this.getRootNode() as Document | ShadowRoot;
-    return (ids ?? '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((id) => {
-        const target = root.getElementById(id);
-        if (!target) warn(`no element with id "${id}".`);
-        return target?.textContent?.trim() ?? '';
-      })
-      .filter(Boolean)
-      .join(' ');
-  }
+  private referencedText(ids: string | null): string { return referencedText(getTextBoxHost(this), ids); }
 
-  private get showsInvalid(): boolean {
-    // Nothing new is reported while an input method is composing.
-    if (this.composing) return this.reportedInvalid;
-    if (this.invalid !== undefined) return this.invalid;
-    if (this.errorText) return true;
-    if (this.hostInvalid !== null && this.hostInvalid !== undefined)
-      return this.hostInvalid !== 'false';
-    return this.showErrors && !this.blocked && !this.validity.valid;
-  }
+  private get showsInvalid(): boolean { return showsInvalid(getTextBoxHost(this)); }
 
-  protected override updated(changed: PropertyValues): void {
-    this.sync();
-    if (this.counter && this.lastCount !== this.length) {
-      this.lastCount = this.length;
-      this.emit('count-change', {
-        count: this.length,
-        max: this.countMode === 'word' ? this.maxWords : this.maxLength,
-        mode: this.countMode,
-      });
-    }
-    this.feature<typeof Validation>('validation')?.update(
-      this,
-      !this.errorText && !this.validate?.(this.text),
-    );
-    this.reflectStates(this.showsInvalid);
-    this.announceLength();
-    this.applyPartClasses();
-    if (changed.has('unstyled') && this.shadowRoot)
-      this.shadowRoot.adoptedStyleSheets = this.unstyled
-        ? []
-        : (this.constructor as typeof WarTextBox).elementStyles.map(
-            (style) => (style as { styleSheet: CSSStyleSheet }).styleSheet,
-          );
-    alignLabels(this);
-    this.applyAssist();
-    if (this.multiline) {
-      if (changed.has('autoGrow') || changed.has('maxRows')) this.measure();
-      else this.scheduleMeasure();
-    }
-    if (this.focusLater && this.inputElement) {
-      this.focusLater = false;
-      this.inputElement.focus();
-    }
-    const invalid = this.showsInvalid;
-    if (invalid !== this.reportedInvalid) {
-      this.reportedInvalid = invalid;
-      this.emit<WarTextBoxValidationDetail>('validation-change', {
-        invalid,
-        message: invalid ? this.validationMessage : '',
-      });
-    }
-  }
+  protected override updated(changed: PropertyValues): void { updated(getTextBoxHost(this), changed); }
 
   /** Announces the room left near the limit, once typing pauses. */
-  private announceLength(): void {
-    const length = this.length;
-    if (length === this.lengthSeen) return;
-    const first = this.lengthSeen === undefined;
-    this.lengthSeen = length;
-    if (first) return;
-    const remaining = this.remaining;
-    const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
-    this.emit<WarTextBoxLengthDetail>('length-change', {
-      length,
-      remaining,
-      max,
-    });
-    clearTimeout(this.announceTimer);
-    if (!this.counter || remaining === undefined || max === undefined) return;
-    const state = this.feature<typeof Counter>('counter')?.state(length, max);
-    if (!state || state === 'ok') {
-      this.announcement = '';
-      return;
-    }
-    this.announceTimer = setTimeout(
-      () => {
-        const locale = this.localize.locale;
-        const amount = Math.abs(remaining);
-        const one = new Intl.PluralRules(locale).select(amount) === 'one';
-        const key =
-          remaining < 0
-            ? one
-              ? 'textBoxOverOne'
-              : 'textBoxOverOther'
-            : one
-              ? 'textBoxRemainingOne'
-              : 'textBoxRemainingOther';
-        this.announcement = this.localize.message(key, {
-          count: new Intl.NumberFormat(locale).format(amount),
-        });
-      },
-      this.testMode ? 0 : this.announceDelay,
-    );
-  }
+  private announceLength(): void { announceLength(getTextBoxHost(this)); }
 
-  protected override firstUpdated(): void {
-    if (this.adopted !== undefined) {
-      this.emit<WarTextBoxValueDetail>('input', { value: this.adopted });
-      this.adopted = undefined;
-    }
-    if (this.autofocus && this.inputElement) this.inputElement.focus();
-    else this.focusLater = this.autofocus;
-  }
+  protected override firstUpdated(): void { firstUpdated(getTextBoxHost(this)); }
 
-  private renderInput(
-    id: string,
-    name: string | null,
-    invalid: boolean,
-    message: string,
-    describedBy: string,
-  ) {
-    return html`<input
-      id=${id}
-      part="input"
-      type=${this.inputType}
-      .value=${this.composing ? (this.inputElement?.value ?? '') : this.shownText}
-      placeholder=${ifDefined(this.placeholder || this.maskHint)}
-      enterkeyhint=${ifDefined((this.enterKeyHint || undefined) as 'enter' | undefined)}
-      spellcheck=${ifDefined(this.spellCheck || undefined)}
-      autocapitalize=${ifDefined(this.autocapitalize || undefined)}
-      ?autofocus=${this.autofocus}
-      list=${ifDefined(this.suggestions ? `${id}-list` : undefined)}
-      autocomplete=${ifDefined((this.autocomplete || undefined) as AutoFill | undefined)}
-      inputmode=${ifDefined((this.inputMode || undefined) as 'text' | undefined)}
-      pattern=${ifDefined(this.pattern || undefined)}
-      ?required=${this.required}
-      ?disabled=${this.blocked}
-      ?readonly=${this.readonly}
-      aria-label=${ifDefined(name || undefined)}
-      aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
-      aria-errormessage=${ifDefined(message ? `${id}-error` : undefined)}
-      aria-describedby=${ifDefined(describedBy || undefined)}
-      @animationstart=${this.autofillStart}
-      @input=${this.handleInput}
-      @focus=${this.handleFocus}
-      @paste=${this.handlePaste}
-      dir=${ifDefined(this.textDirection || (this.rewrites && this.maskType !== 'number' ? 'ltr' : undefined))}
-      @keydown=${this.handleKey}
-      @blur=${this.handleBlur}
-      @compositionstart=${() => {
-        this.composing = true;
-      }}
-      @compositionend=${this.compositionEnd}
-    />`;
-  }
+  private renderInput(id: string, name: string | null, invalid: boolean, message: string, describedBy: string,) { return renderInput(getTextBoxHost(this), id, name, invalid, message, describedBy); }
 
-  override render() {
-    const id = this.inputId || this.uid;
-    // aria-labelledby and aria-describedby cannot cross the shadow root.
-    const name = this.referencedText(this.hostLabelledBy) || this.hostLabel;
-    const external = this.referencedText(this.hostDescribedBy);
-    if (!name && !this.label && !this.warnedName) {
-      this.warnedName = true;
-      warn('needs a label or aria-label; a placeholder is not a name.');
-    }
-    const invalid = this.showsInvalid;
-    const message = invalid ? this.validationMessage : '';
-    const describedBy = [
-      message && `${id}-error`,
-      this.helperText && `${id}-helper`,
-      external && `${id}-external`,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const hidden = this.labelPlacement === 'hidden' || this.visuallyHiddenLabel;
-    const placement = resolvePlacement(this.labelPlacement, this.narrow);
-    const floated =
-      placement === 'floating' && (this.focused || Boolean(this.text));
-    return html`<div
-      class="root"
-      data-placement=${placement}
-      ?data-floated=${floated}
-      style=${ifDefined(this.labelWidth ? `--war-textbox-label-width:${this.labelWidth}` : undefined)}
-    >
-      ${
-        this.label
-          ? html`<div class="label-row">
-                <label
-                  class=${hidden ? 'hidden' : ''}
-                  id=${`${id}-label`}
-                  part="label"
-                  for=${id}
-                  >${this.label}${
-                    this.required
-                      ? html`<span aria-hidden="true"> *</span>`
-                      : this.showOptional
-                        ? html`<span class="optional">
-                            ${this.localize.message('textBoxOptional')}</span
-                          >`
-                        : nothing
-                  }</label
-                >${
-                  this.infoHint
-                    ? html`<button
-                        type="button"
-                        class="action"
-                        part="info-hint"
-                        style="pointer-events:auto"
-                        aria-label=${`About ${this.label}`}
-                        aria-expanded=${String(this.hintOpen)}
-                        @click=${() => {
-                          this.hintOpen = !this.hintOpen;
-                        }}
-                        @keydown=${(event: KeyboardEvent) => {
-                          if (event.key === 'Escape') this.hintOpen = false;
-                        }}
-                      >
-                        <span aria-hidden="true">ⓘ</span>
-                      </button>`
-                    : nothing
-                }
-              </div>
-              ${this.hintOpen ? html`<div class="hint-text" part="info-text" role="note">${this.infoHint}</div>` : nothing}`
-          : nothing
-      }
-      <div class="group" part="group">
-        <slot name="before"></slot>
-        <div
-          class="field"
-          @click=${this.focusFromArea}
-          part="field"
-          ?data-invalid=${invalid}
-          ?data-disabled=${this.blocked}
-          ?data-readonly=${this.readonly}
-        >
-          ${this.prefixText ? html`<bdi class="affix" part="prefix-text">${this.prefixText}</bdi>` : nothing}
-          <slot name="prefix"></slot>
-          ${this.multiline ? this.renderFeature('multiline', id, name, invalid, message, describedBy) : this.renderInput(id, name, invalid, message, describedBy)}
-          ${this.loading ? html`<span class="spinner" part="spinner" role="status" aria-label=${this.localize.message('textBoxLoading')}></span>` : nothing}
-          ${this.renderFeature('actions', 'start')}
-          ${this.suffixText ? html`<bdi class="affix" part="suffix-text">${this.suffixText}</bdi>` : nothing}
-          ${this.renderFeature('actions', 'end', invalid)}
-          <slot name="suffix"></slot>
-        </div>
-        <slot name="after"></slot>
-      </div>
-      <span class="hidden" part="announcer" role="status"
-        >${this.announcement}</span
-      >
-      <div id=${`${id}-error`} class="error" part="error" role="alert">
-        ${
-          message && this.messageDisplay === 'all' && this.errors.length > 1
-            ? html`<ul role="list">
-                ${this.errors.map((item) => html`<li>${item}</li>`)}
-              </ul>`
-            : message
-              ? html`<span aria-hidden="true">⚠ </span>${message}`
-              : nothing
-        }
-      </div>
-      ${this.renderFeature('validation')}
-      ${this.renderFeature('suggestions', 'hint', id)}
-      ${this.renderFeature('autofill')}
-      ${this.renderFeature('suggestions', 'list', id)}
-      ${this.counter ? this.renderFeature('counter', id, this.localize.locale) : nothing}
-      ${
-        this.helperText
-          ? html`<div id=${`${id}-helper`} class="helper" part="helper">
-              ${this.helperText}
-            </div>`
-          : nothing
-      }
-      ${
-        external
-          ? html`<span id=${`${id}-external`} class="hidden">${external}</span>`
-          : nothing
-      }
-    </div>`;
-  }
+  override render() { return render(getTextBoxHost(this)); }
 }
 
 defineWarElement('text-box', WarTextBox);
