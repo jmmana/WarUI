@@ -62,7 +62,7 @@ export function handleAnnounceValidationChanges(
     nextLimitState !== host.lastLimitState &&
     snapshot.activeLimit !== undefined
   ) {
-    announceLimitState(host, nextLimitState, snapshot, snapshot.activeLimit);
+    handleLimitStateAnnouncement(host, nextLimitState, snapshot, snapshot.activeLimit);
   }
 
   const currentError = snapshot.visibleErrors[0] ?? '';
@@ -83,7 +83,7 @@ export function handleAnnounceValidationChanges(
 }
 
 /** Announces the new limit state to assistive technology. */
-function announceLimitState(
+function handleLimitStateAnnouncement(
   host: WarTextAreaHost,
   nextLimitState: 'ok' | 'near' | 'at' | 'over',
   snapshot: ValidationSnapshot,

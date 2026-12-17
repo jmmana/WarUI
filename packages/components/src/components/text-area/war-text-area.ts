@@ -49,7 +49,7 @@ type WarTextAreaSaveState,
 type WarTextAreaVersion
 } from './text-area-collaboration-helpers.js';
 import {
-type WarTextAreaDebugState,type WarTextAreaNoteParts,
+type WarTextAreaDebugState,type WarTextAreaLanguageItem,type WarTextAreaNoteParts,type WarTextAreaPromptItem,
 type WarTextAreaPreviewMode,type WarTextAreaReviewValue
 } from './text-area-patterns-helpers.js';
 import {
@@ -64,7 +64,9 @@ createTextAreaThemeProvider,
 getExportedTextAreaTokens,textAreaParts,
 textAreaStates,
 textAreaTokens,
+normalizeTokenMap,
 type WarTextAreaBrandInput,
+type WarTextAreaColorPalette,
 type WarTextAreaBrandTheme,type WarTextAreaExportTokensOptions,
 type WarTextAreaResolvedTheme,
 type WarTextAreaStateName
@@ -94,14 +96,12 @@ import type { WarTextAreaStrings } from './text-area-strings-type.js';
 import type { ValidationSnapshot } from './text-area-validation-snapshot.js';
 import { catalog } from './text-area-catalog.js';
 import { getNextInstanceId } from './text-area-ids.js';
-import { textAreaFieldProperties } from './text-area-properties-field.js';
-import { textAreaEditingProperties } from './text-area-properties-editing.js';
-import { textAreaAppearanceProperties } from './text-area-properties-appearance.js';
-import { textAreaAttachmentProperties } from './text-area-properties-attachments.js';
-import { textAreaCollaborationProperties } from './text-area-properties-collaboration.js';
-import { textAreaThemeProperties } from './text-area-properties-theme.js';
-import { textAreaRuntimeProperties } from './text-area-properties-runtime.js';
-import { textAreaStateProperties } from './text-area-properties-state.js';
+import {
+  booleanDefaultTrue,
+  localizedNumberConverter,
+  localizedRowsConverter,
+  stringListConverter,
+} from './text-area-converters.js';
 import { TEXT_AREA_STYLES } from './text-area-styles.js';
 import { getTextAreaHost,type WithoutHost } from './text-area-host.js';
 import { textAreaInstances } from './text-area-instances.js';
@@ -598,14 +598,613 @@ export class WarTextArea extends WarElement {
   static development = false;
 
   static override properties = {
-    ...textAreaFieldProperties,
-    ...textAreaEditingProperties,
-    ...textAreaAppearanceProperties,
-    ...textAreaAttachmentProperties,
-    ...textAreaCollaborationProperties,
-    ...textAreaThemeProperties,
-    ...textAreaRuntimeProperties,
-    ...textAreaStateProperties,
+    value: { type: String },
+    defaultValue: { type: String, attribute: 'default-value' },
+    name: { type: String, reflect: true },
+    label: { type: String },
+    floatingLabel: { type: Boolean, attribute: 'floating-label', reflect: true },
+    labelPlacement: { type: String, attribute: 'label-placement', reflect: true },
+    placeholder: { type: String },
+    rows: { converter: localizedRowsConverter },
+    minRows: { converter: localizedNumberConverter, attribute: 'min-rows' },
+    maxRows: { converter: localizedNumberConverter, attribute: 'max-rows' },
+    autoGrow: { type: Boolean, attribute: 'auto-grow', reflect: true },
+    resize: { type: String, reflect: true },
+    minHeight: { type: String, attribute: 'min-height' },
+    maxHeight: { type: String, attribute: 'max-height' },
+    minWidth: { type: String, attribute: 'min-width' },
+    maxWidth: { type: String, attribute: 'max-width' },
+    cols: { converter: localizedNumberConverter },
+    wrap: { type: String, reflect: true },
+    disabled: { type: Boolean, reflect: true },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
+    disabledReason: { type: String, attribute: 'disabled-reason' },
+    readOnlyReason: { type: String, attribute: 'readonly-reason' },
+    fontFamily: { type: String, attribute: 'font-family' },
+    fontSize: { type: String, attribute: 'font-size' },
+    lineHeight: { type: String, attribute: 'line-height' },
+    controlled: { type: Boolean, reflect: true },
+    autofocus: { type: Boolean, reflect: true },
+    selectOnFocus: { type: Boolean, attribute: 'select-on-focus' },
+    selectionStart: { type: Number, attribute: 'selection-start' },
+    selectionEnd: { type: Number, attribute: 'selection-end' },
+    maxLength: { converter: localizedNumberConverter, attribute: 'max-length' },
+    showCount: { type: Boolean, attribute: 'show-count', reflect: true },
+    countMode: { type: String, attribute: 'count-mode', reflect: true },
+    warnThreshold: {
+      converter: localizedNumberConverter,
+      attribute: 'warn-threshold',
+    },
+    showWords: { type: Boolean, attribute: 'show-words', reflect: true },
+    showLines: { type: Boolean, attribute: 'show-lines', reflect: true },
+    required: { type: Boolean, reflect: true },
+    minLength: { converter: localizedNumberConverter, attribute: 'min-length' },
+    softLimit: { converter: localizedNumberConverter, attribute: 'soft-limit' },
+    hardLimit: { converter: localizedNumberConverter, attribute: 'hard-limit' },
+    maxLines: { converter: localizedNumberConverter, attribute: 'max-lines' },
+    maxLineLength: {
+      converter: localizedNumberConverter,
+      attribute: 'max-line-length',
+    },
+    lineLimitMode: { type: String, attribute: 'line-limit-mode', reflect: true },
+    pattern: { type: String },
+    patternMessage: { type: String, attribute: 'pattern-message' },
+    validators: { attribute: false },
+    blocklist: {
+      converter: stringListConverter,
+    },
+    sanitizeBlocklist: {
+      type: Boolean,
+      attribute: 'sanitize-blocklist',
+      reflect: true,
+    },
+    blocklistMessage: { type: String, attribute: 'blocklist-message' },
+    error: { type: String },
+    hint: { type: String },
+    success: { type: String },
+    warn: { type: String },
+    warnRules: { attribute: false },
+    validateOn: { type: String, attribute: 'validate-on', reflect: true },
+    asyncValidator: { attribute: false },
+    debounce: { type: Number },
+    touched: { type: Boolean, reflect: true },
+    ariaLabel: { type: String, attribute: 'aria-label' },
+    ariaLabelledby: { type: String, attribute: 'aria-labelledby' },
+    locale: { type: String },
+    i18n: { attribute: false },
+    historyLimit: { type: Number, attribute: 'history-limit' },
+    historyControls: {
+      type: Boolean,
+      attribute: 'history-controls',
+      reflect: true,
+    },
+    historyProgrammatic: {
+      type: String,
+      attribute: 'history-programmatic',
+      reflect: true,
+    },
+    triggers: {
+      converter: stringListConverter,
+    },
+    mentions: { attribute: false },
+    emojiPicker: { type: Boolean, attribute: 'emoji-picker', reflect: true },
+    emojiSkinTone: { type: Number, attribute: 'emoji-skin-tone' },
+    snippets: { attribute: false },
+    findEnabled: { type: Boolean, attribute: 'find-enabled', reflect: true },
+    shortcuts: { type: Boolean, reflect: true },
+    continueLists: {
+      type: Boolean,
+      attribute: 'continue-lists',
+      reflect: true,
+    },
+    tabBehavior: { type: String, attribute: 'tab-behavior', reflect: true },
+    spellcheck: {
+      converter: {
+        fromAttribute(value: string | null): boolean {
+          if (value === null) return true;
+          return value.toLowerCase() !== 'false';
+        },
+        toAttribute(value: boolean): string {
+          return value ? 'true' : 'false';
+        },
+      },
+    },
+    autocorrect: {
+      converter: {
+        fromAttribute(value: string | null): boolean {
+          if (value === null) return true;
+          const norm = value.trim().toLowerCase();
+          return norm !== 'off' && norm !== 'false';
+        },
+        toAttribute(value: boolean): string {
+          return value ? 'on' : 'off';
+        },
+      },
+    },
+    autocapitalize: { type: String, reflect: true },
+    autocomplete: { type: String },
+    codeMode: { type: Boolean, attribute: 'code-mode', reflect: true },
+    pasteRules: { attribute: false },
+    dropText: { type: Boolean, attribute: 'drop-text', reflect: true },
+    acceptFiles: { type: String, attribute: 'accept-files' },
+    maxDropFileSize: { type: Number, attribute: 'max-drop-file-size' },
+    typography: { type: Boolean, reflect: true },
+    typographyLocale: { type: String, attribute: 'typography-locale' },
+    dictation: { type: Boolean, reflect: true },
+    readAloud: { type: Boolean, attribute: 'read-aloud', reflect: true },
+    size: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    variant: { type: String, reflect: true },
+    toolbar: {
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return undefined;
+          const trimmed = value.trim();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false') return false;
+          if (
+            trimmed === 'header' ||
+            trimmed === 'footer' ||
+            trimmed === 'both'
+          ) {
+            return trimmed;
+          }
+          if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as unknown;
+            } catch {
+              return undefined;
+            }
+          }
+          return true;
+        },
+      },
+    },
+    toolbarPosition: {
+      type: String,
+      attribute: 'toolbar-position',
+      reflect: true,
+    },
+    clearable: { type: Boolean, reflect: true },
+    copyButton: { type: Boolean, attribute: 'copy-button', reflect: true },
+    scrollbar: { type: String, reflect: true },
+    fullscreen: { type: Boolean, reflect: true },
+    fullscreenOpen: {
+      type: Boolean,
+      attribute: 'fullscreen-open',
+      reflect: true,
+    },
+    lineNumbers: { type: Boolean, attribute: 'line-numbers', reflect: true },
+    gutterMarkers: { attribute: false },
+    highlight: {
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return undefined;
+          const trimmed = value.trim();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false') return false;
+          if (trimmed.startsWith('[')) {
+            try {
+              return JSON.parse(trimmed) as unknown;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    sendOnEnter: {
+      attribute: 'send-on-enter',
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return 'none';
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === '' || trimmed === 'true' || trimmed === 'enter') {
+            return 'enter';
+          }
+          if (trimmed === 'false' || trimmed === 'none' || trimmed === 'off') {
+            return 'none';
+          }
+          return trimmed;
+        },
+      },
+    },
+    attachments: { attribute: false },
+    clearOnSend: { type: Boolean, attribute: 'clear-on-send' },
+    autosave: {
+      converter: {
+        fromAttribute(value: string | null): boolean | number {
+          if (value === null) return false;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          const parsed = Number(trimmed);
+          return Number.isFinite(parsed) && parsed > 0 ? parsed : true;
+        },
+      },
+    },
+    draftKey: { type: String, attribute: 'draft-key' },
+    draftStorage: { attribute: false },
+    saveState: { type: String, attribute: 'save-state', reflect: true },
+    savedAt: { attribute: 'saved-at' },
+    attachable: { type: Boolean, reflect: true },
+    maxFiles: { type: Number, attribute: 'max-files' },
+    maxFileSize: { type: Number, attribute: 'max-file-size' },
+    pasteImages: {
+      attribute: 'paste-images',
+      converter: {
+        fromAttribute(value: string | null): boolean | 'attachment' | 'inline' {
+          if (value === null) return false;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          if (trimmed === 'inline' || trimmed === 'attachment') return trimmed;
+          return true;
+        },
+      },
+    },
+    maxImages: { type: Number, attribute: 'max-images' },
+    imagePasteHandler: { attribute: false },
+    uploadHandler: { attribute: false },
+    annotations: { attribute: false },
+    annotatable: { type: Boolean, reflect: true },
+    versions: { attribute: false },
+    versionHistory: {
+      type: Boolean,
+      attribute: 'version-history',
+      reflect: true,
+    },
+    maxVersions: { type: Number, attribute: 'max-versions' },
+    cursors: { attribute: false },
+    remoteChange: { attribute: false },
+    transform: { attribute: false },
+    transformActions: { attribute: false },
+    importExport: { type: Boolean, attribute: 'import-export', reflect: true },
+    defaultEncoding: { type: String, attribute: 'default-encoding' },
+    defaultLineEnding: { type: String, attribute: 'default-line-ending' },
+    importLargeFileWarnBytes: {
+      type: Number,
+      attribute: 'import-large-file-warn-bytes',
+    },
+    recentValues: {
+      attribute: 'recent-values',
+      converter: {
+        fromAttribute(value: string | null): boolean | readonly string[] {
+          if (value === null) return false;
+          const trimmed = value.trim();
+          if (trimmed === '' || trimmed.toLowerCase() === 'true') return true;
+          if (trimmed.toLowerCase() === 'false') return false;
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) return parsed.map(String);
+            } catch {
+              // Ignore malformed JSON.
+            }
+          }
+          return true;
+        },
+      },
+    },
+    maxRecentValues: { type: Number, attribute: 'max-recent-values' },
+    sensitive: { type: Boolean, reflect: true },
+    submitAs: { type: String, attribute: 'submit-as', reflect: true },
+    preview: {
+      converter: {
+        fromAttribute(value: string | null): boolean | undefined {
+          if (value === null) return undefined;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          return true;
+        },
+      },
+    },
+    prompts: {
+      converter: {
+        fromAttribute(value: string | null): readonly WarTextAreaPromptItem[] {
+          if (!value) return [];
+          try {
+            const parsed: unknown = JSON.parse(value);
+            return Array.isArray(parsed)
+              ? (parsed as WarTextAreaPromptItem[])
+              : [];
+          } catch {
+            return [];
+          }
+        },
+      },
+    },
+    smsRules: { attribute: false },
+    signature: { type: String },
+    quotedText: { type: String, attribute: 'quoted-text' },
+    sendGuard: { type: Boolean, attribute: 'send-guard' },
+    rating: { type: Number },
+    maxRating: { type: Number, attribute: 'max-rating' },
+    reviewTags: {
+      attribute: 'review-tags',
+      converter: stringListConverter,
+    },
+    selectedTags: {
+      attribute: 'selected-tags',
+      converter: stringListConverter,
+    },
+    deriveTitle: {
+      attribute: 'derive-title',
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return undefined;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          return true;
+        },
+      },
+    },
+    languages: {
+      converter: {
+        fromAttribute(
+          value: string | null,
+        ): readonly (string | WarTextAreaLanguageItem)[] {
+          if (!value) return [];
+          const trimmed = value.trim();
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) {
+                return parsed as (string | WarTextAreaLanguageItem)[];
+              }
+            } catch {
+              // Fall back to comma-separated.
+            }
+          }
+          return trimmed
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+        },
+      },
+    },
+    activeLanguage: { type: String, attribute: 'active-language', reflect: true },
+    translations: {
+      converter: {
+        fromAttribute(value: string | null): Record<string, string> {
+          if (!value) return {};
+          try {
+            const parsed: unknown = JSON.parse(value);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              const out: Record<string, string> = {};
+              for (const [k, v] of Object.entries(parsed)) {
+                out[k] = String(v ?? '');
+              }
+              return out;
+            }
+          } catch {
+            // Ignore invalid JSON.
+          }
+          return {};
+        },
+      },
+    },
+    codeLanguage: { type: String, attribute: 'code-language' },
+    editing: { type: Boolean, reflect: true },
+    emptyText: { type: String, attribute: 'empty-text' },
+    testing: { type: Boolean, reflect: true },
+    ariaDescribedby: { type: String, attribute: 'aria-describedby' },
+    hideLabel: { type: Boolean, attribute: 'hide-label', reflect: true },
+    announceLevel: { type: String, attribute: 'announce-level', reflect: true },
+    textAlternative: {
+      type: String,
+      attribute: 'text-alternative',
+      reflect: true,
+    },
+    lineSemantics: { type: Boolean, attribute: 'line-semantics', reflect: true },
+    pointerDisabled: {
+      type: Boolean,
+      attribute: 'pointer-disabled',
+      reflect: true,
+    },
+    tooltip: { type: String, reflect: true },
+    tooltipDelay: { type: Number, attribute: 'tooltip-delay', reflect: true },
+    showOnFocus: { attribute: 'show-on-focus', converter: booleanDefaultTrue },
+    showOnHover: { attribute: 'show-on-hover', converter: booleanDefaultTrue },
+    forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
+    motion: { type: String, reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    theme: { type: String, reflect: true },
+    tokens: {
+      converter: {
+        fromAttribute(value: string | null): Record<string, string> | undefined {
+          if (!value) return undefined;
+          const parsed = normalizeTokenMap(value);
+          return Object.keys(parsed).length > 0 ? parsed : undefined;
+        },
+      },
+    },
+    brand: {
+      converter: {
+        fromAttribute(
+          value: string | null,
+        ): string | WarTextAreaBrandInput | undefined {
+          if (!value) return undefined;
+          const trimmed = value.trim();
+          if (trimmed.startsWith('{')) {
+            try {
+              const parsed = JSON.parse(trimmed) as WarTextAreaBrandInput;
+              if (parsed && typeof parsed === 'object') return parsed;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    palette: {
+      converter: {
+        fromAttribute(
+          value: string | null,
+        ): string | WarTextAreaColorPalette | undefined {
+          if (!value) return undefined;
+          const trimmed = value.trim();
+          if (trimmed.startsWith('{')) {
+            try {
+              const parsed = JSON.parse(trimmed) as WarTextAreaColorPalette;
+              if (parsed && typeof parsed === 'object') return parsed;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    colorScale: { type: String, attribute: 'color-scale', reflect: true },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    nonce: { type: String },
+    strictCsp: { type: Boolean, attribute: 'strict-csp', reflect: true },
+    numberFormat: { attribute: false },
+    date: { type: String },
+    dateFormat: { attribute: false },
+    calendar: { type: String, reflect: true },
+    timeZone: { type: String, attribute: 'time-zone', reflect: true },
+    bidi: { type: String, reflect: true },
+    isolate: { converter: booleanDefaultTrue },
+    numberingSystem: {
+      type: String,
+      attribute: 'numbering-system',
+      reflect: true,
+    },
+    messages: { attribute: false },
+    messageFormat: { attribute: false },
+    pluralRules: { attribute: false },
+    currency: { type: String, reflect: true },
+    unit: { type: String, reflect: true },
+    unitSystem: { type: String, attribute: 'unit-system', reflect: true },
+    collator: { attribute: false },
+    abbreviate: { converter: localizedNumberConverter, reflect: true },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    deferExternalUpdates: {
+      type: Boolean,
+      attribute: 'defer-external-updates',
+      reflect: true,
+    },
+    container: { attribute: 'container' },
+    tagPrefix: { type: String, attribute: 'tag-prefix', reflect: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { type: String, reflect: true },
+    windowing: { type: Boolean, reflect: true },
+    animated: {
+      attribute: 'animate',
+      converter: booleanDefaultTrue,
+      reflect: true,
+    },
+    paused: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    sharedObservers: {
+      attribute: 'shared-observers',
+      converter: booleanDefaultTrue,
+      reflect: true,
+    },
+    lazy: { type: Boolean, reflect: true },
+    emptyMessage: { type: String, attribute: 'empty-message' },
+    loading: { type: Boolean, reflect: true },
+    partial: { type: Boolean, reflect: true },
+    partialMessage: { type: String, attribute: 'partial-message' },
+    invalid: { type: Boolean, reflect: true },
+    invalidMessage: { type: String, attribute: 'invalid-message' },
+    resizeMode: { type: String, attribute: 'resize-mode', reflect: true },
+    minSize: { type: String, attribute: 'min-size' },
+    testHooks: {
+      attribute: 'test-hooks',
+      converter: booleanDefaultTrue,
+    },
+    clock: { attribute: false },
+    fixedLocale: { type: String, attribute: 'fixed-locale', reflect: true },
+    diagnosticsPanel: {
+      type: Boolean,
+      attribute: 'diagnostics-panel',
+      reflect: true,
+    },
+    featureLoader: { attribute: false },
+    focused: { state: true },
+    hovered: { state: true },
+    hasSelection: { state: true },
+    hasLabelSlot: { state: true },
+    hasTooltipSlot: { state: true },
+    hasEmptySlot: { state: true },
+    isSystemDarkScheme: { state: true },
+    scopedThemeState: { state: true },
+    scopedDensityState: { state: true },
+    autoGrowHeightPx: { state: true },
+    autoGrowOverflowY: { state: true },
+    isFocusVisible: { state: true },
+    isTooltipOpen: { state: true },
+    changeSummary: { state: true },
+    isSystemReducedMotion: { state: true },
+    manualHeight: { state: true },
+    manualWidth: { state: true },
+    isValidating: { state: true },
+    reported: { state: true },
+    transientNotice: { state: true },
+    asyncResult: { state: true },
+    isMentionOpen: { state: true },
+    mentionActiveIndex: { state: true },
+    emojiPickerOpen: { state: true },
+    emojiSearchQuery: { state: true },
+    recentEmojis: { state: true },
+    isSnippetsMenuOpen: { state: true },
+    findOpen: { state: true },
+    findQuery: { state: true },
+    findReplaceText: { state: true },
+    findCaseSensitive: { state: true },
+    findWholeWord: { state: true },
+    findCurrentIndex: { state: true },
+    isDragActive: { state: true },
+    isTabEscaped: { state: true },
+    dictationState: { state: true },
+    speakingState: { state: true },
+    speechStatusMessage: { state: true },
+    activePlaceholderIndex: { state: true },
+    copyState: { state: true },
+    hasPrefixSlot: { state: true },
+    hasSuffixSlot: { state: true },
+    hasActionsSlot: { state: true },
+    hasHeaderSlot: { state: true },
+    hasFooterSlot: { state: true },
+    internalSaveState: { state: true },
+    internalSavedAt: { state: true },
+    saveTimeTick: { state: true },
+    draftBannerState: { state: true },
+    draftConflictRecord: { state: true },
+    editingAltAttachmentId: { state: true },
+    altDraftText: { state: true },
+    activeAnnotationId: { state: true },
+    annotationComposerOpen: { state: true },
+    annotationComposerText: { state: true },
+    annotationReplyText: { state: true },
+    versionsOpen: { state: true },
+    selectedVersionId: { state: true },
+    isTransformLoading: { state: true },
+    transformPreview: { state: true },
+    transformError: { state: true },
+    canUndoTransform: { state: true },
+    selectedEncoding: { state: true },
+    selectedLineEnding: { state: true },
+    recentValuesOpen: { state: true },
+    storedRecentValues: { state: true },
+    previewMode: { state: true },
+    isIncludeQuotedReply: { state: true },
+    emailGuardError: { state: true },
+    isFieldsetDisabled: { state: true },
+    isPartsActivated: { state: true },
+    containerTierState: { state: true },
+    boundaryErrorState: { state: true },
+    invalidDataReasonState: { state: true },
+    isIncrementalAnimating: { state: true },
+    lazyFeatureState: { state: true },
+    diagnosticsTab: { state: true },
   };
 
   static override styles = [

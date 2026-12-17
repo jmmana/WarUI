@@ -1,9 +1,9 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
 import { i as t } from "./warui-formatters.mjs";
-import { t as n } from "./warui-digits.mjs";
-import { r } from "./warui-catalog.mjs";
+import { r as n } from "./warui-catalog.mjs";
+import { t as r } from "./warui-digits.mjs";
 import { i, t as a } from "./warui-i18n-kit.mjs";
-// packages/components/dist/components/text-area/text-area-i18n-core.js
+// packages/components/dist/components/text-area/text-area-i18n-types.js
 var o = [
 	"isolate",
 	"plaintext",
@@ -46,6 +46,7 @@ var o = [
 		factor: 1
 	}
 }, p = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0900-\u0D7F\u0E00-\u0FFF\u1000-\u109F]/u;
+// packages/components/dist/components/text-area/text-area-i18n-normalize.js
 function m(e) {
 	if (typeof e != "string") return "isolate";
 	let t = e.trim().toLowerCase();
@@ -85,7 +86,7 @@ function y(e) {
 	if (typeof e != "string") return;
 	let t = e.trim();
 	if (!t) return;
-	let r = n(t), i = Number(r);
+	let n = r(t), i = Number(n);
 	return Number.isFinite(i) ? i : void 0;
 }
 function b(e, n) {
@@ -106,6 +107,7 @@ function b(e, n) {
 		return String(e);
 	}
 }
+// packages/components/dist/components/text-area/text-area-i18n-format.js
 function x(e, t) {
 	if (!Number.isFinite(e)) return "";
 	let n = v(t.locale, t.numberingSystem), r = { ...t.numberFormat };
@@ -174,12 +176,12 @@ function C(e) {
 function w(e, t) {
 	return Object.hasOwn(e, t) ? e[t] : void 0;
 }
-function T(e, t, n = {}, i = {}) {
-	if (r(e).length > 0) return "";
+function T(e, t, r = {}, i = {}) {
+	if (n(e).length > 0) return "";
 	let a = v(t, i.numberingSystem), o = (e, t) => {
-		if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, r) => {
-			if (r) {
-				let t = w(n, r);
+		if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, n) => {
+			if (n) {
+				let t = w(r, n);
 				return t === void 0 ? e : typeof t == "number" ? b(t, {
 					locale: a,
 					numberFormat: i.numberFormat
@@ -190,12 +192,12 @@ function T(e, t, n = {}, i = {}) {
 				numberFormat: i.numberFormat
 			});
 		});
-		let r = w(n, e.argument);
+		let n = w(r, e.argument);
 		if (e.type === "select") {
-			let n = w(e.variants, String(r)) ?? e.variants.other;
-			return o(n, t);
+			let r = w(e.variants, String(n)) ?? e.variants.other;
+			return o(r, t);
 		}
-		let s = typeof r == "number" && Number.isFinite(r) ? r : 0, c = "other";
+		let s = typeof n == "number" && Number.isFinite(n) ? n : 0, c = "other";
 		try {
 			c = new Intl.PluralRules(a, i.pluralRules ?? {}).select(s);
 		} catch {
@@ -206,6 +208,7 @@ function T(e, t, n = {}, i = {}) {
 	};
 	return o(e);
 }
+// packages/components/dist/components/text-area/text-area-i18n-labels.js
 function E(e, t = "en") {
 	if (!e) return [];
 	if (typeof Intl < "u" && "Segmenter" in Intl) try {
@@ -264,11 +267,20 @@ var N = /* @__PURE__ */ e({
 	TEXT_AREA_UNIT_SYSTEMS: () => s,
 	TEXT_AREA_WRITING_MODES: () => c,
 	abbreviateTextAreaLabel: () => O,
+	applyNumberingSystem: () => v,
 	formatTextAreaDate: () => S,
 	formatTextAreaMessage: () => T,
 	formatTextAreaNumber: () => b,
 	formatTextAreaQuantity: () => x,
+	getAbbreviatedTextAreaLabel: () => O,
 	getLocaleWeekStart: () => C,
+	getNormalizedBidi: () => m,
+	getNormalizedUnitSystem: () => h,
+	getNormalizedWritingMode: () => g,
+	getPseudoLocaleText: () => A,
+	getSortedTextAreaLabels: () => k,
+	getTruncatedBidiMiddle: () => D,
+	getValidBcp47Locale: () => _,
 	hasTallScript: () => j,
 	normalizeBidi: () => m,
 	normalizeUnitSystem: () => h,
@@ -281,4 +293,4 @@ var N = /* @__PURE__ */ e({
 	validBcp47Locale: () => _,
 	withNumberingSystem: () => v
 });
-export { k as _, c as a, _ as b, T as c, C as d, j as f, y as g, g as h, s as i, b as l, h as m, M as n, O as o, m as p, o as r, S as s, N as t, x as u, A as v, v as x, D as y };
+export { _, k as a, s as b, S as c, C as d, v as f, g, h, A as i, T as l, m, M as n, D as o, b as p, O as r, j as s, N as t, x as u, y as v, c as x, o as y };
