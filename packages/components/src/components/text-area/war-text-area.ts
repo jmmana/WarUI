@@ -1545,13 +1545,13 @@ export class WarTextArea extends WarElement {
   private portalHost: HTMLElement | null = null;
   private portalShadow: ShadowRoot | null = null;
   private readonly portalInstanceId = getNextInstanceId();
-  private initializedDefault = false;
+  private isInitializedDefault = false;
   private isComposing = false;
   private pendingInternalValue: string | undefined;
-  private spellcheckSet = false;
-  private autocorrectSet = false;
-  private autocapitalizeSet = false;
-  private autocompleteSet = false;
+  private isSpellcheckSet = false;
+  private isAutocorrectSet = false;
+  private isAutocapitalizeSet = false;
+  private isAutocompleteSet = false;
   private historyEntries: WarTextAreaHistoryEntry[] = [
     {
       value: '',
@@ -1568,7 +1568,7 @@ export class WarTextArea extends WarElement {
   private lastMentionQueryKey = '';
   private activePlaceholders: WarTextAreaSnippetPlaceholder[] = [];
   private findMatches: WarTextAreaFindMatch[] = [];
-  private findRegex = false;
+  private isFindRegex = false;
   private pendingTypographyRevert: TypographyReplacement | undefined;
   private activeRecognition: { stop?: () => void; abort?: () => void } | undefined;
   private pendingFocus: FocusOptions | undefined;
@@ -1580,24 +1580,24 @@ export class WarTextArea extends WarElement {
   private asyncRequestId = 0;
   private copyResetTimer: ReturnType<typeof setTimeout> | undefined;
   private fullscreenReturnTarget: 'button' | 'textarea' | null = null;
-  private rowsExplicitlySet = false;
-  private autoGrowExplicitlySet = false;
-  private maxRowsExplicitlySet = false;
-  private wrapExplicitlySet = false;
-  private lineNumbersExplicitlySet = false;
-  private copyButtonExplicitlySet = false;
-  private tabBehaviorExplicitlySet = false;
-  private showCountExplicitlySet = false;
-  private attachableExplicitlySet = false;
-  private fontFamilyExplicitlySet = false;
-  private maxLengthExplicitlySet = false;
+  private isRowsExplicitlySet = false;
+  private isAutoGrowExplicitlySet = false;
+  private isMaxRowsExplicitlySet = false;
+  private isWrapExplicitlySet = false;
+  private isLineNumbersExplicitlySet = false;
+  private isCopyButtonExplicitlySet = false;
+  private isTabBehaviorExplicitlySet = false;
+  private isShowCountExplicitlySet = false;
+  private isAttachableExplicitlySet = false;
+  private isFontFamilyExplicitlySet = false;
+  private isMaxLengthExplicitlySet = false;
   private lastSmsKey = '';
   private lastNoteKey = '';
   private lastReviewKey = '';
   private lastPreviewRenderKey = '';
   private internalTranslations: Record<string, string> = {};
   private inlineOriginalValue = '';
-  private inlinePendingFocusTextarea = false;
+  private isInlinePendingFocusTextarea = false;
   private boundExternalForm: HTMLFormElement | null = null;
   private syntaxCache:
     | {
@@ -1618,7 +1618,7 @@ export class WarTextArea extends WarElement {
   private autosaveTimer: ReturnType<typeof setTimeout> | undefined;
   private saveTimeInterval: ReturnType<typeof setInterval> | undefined;
   private lastAnnouncedSaveKey = '';
-  private draftRestoreChecked = false;
+  private isDraftRestoreChecked = false;
   private readonly createdObjectUrls = new Set<string>();
   private transformRequestId = 0;
   private lastResolvedMentionsKey = '';
@@ -1627,10 +1627,10 @@ export class WarTextArea extends WarElement {
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private tooltipShowTimer: ReturnType<typeof setTimeout> | undefined;
   private tooltipHideTimer: ReturnType<typeof setTimeout> | undefined;
-  private tooltipDismissed = false;
-  private tooltipHovered = false;
-  private lastInputMethodKeyboard = false;
-  private warnedMissingLabel = false;
+  private isTooltipDismissed = false;
+  private isTooltipHovered = false;
+  private isLastInputMethodKeyboard = false;
+  private hasWarnedMissingLabel = false;
   private changeBaseline: WarTextAreaChangeSnapshot | undefined;
   private lastAnnouncedLineCount: number | undefined;
   private lastFocusedPopupId: 'emoji' | 'snippets' | 'find' | 'versions' | 'recent' | 'annotation' | null = null;
@@ -1639,18 +1639,18 @@ export class WarTextArea extends WarElement {
   private themeMutationObserver: MutationObserver | undefined;
   private dynamicStyleSheet: CSSStyleSheet | undefined;
   private dynamicStyleElement: HTMLStyleElement | undefined;
-  private densityExplicitlySet = false;
+  private isDensityExplicitlySet = false;
   private lastCspStyleText = '';
   private perfTracker = createPerfTracker();
   private renderStartTimeMs = 0;
   private layoutSyncFrameId: number | undefined;
-  private layoutSyncMicrotaskPending = false;
+  private isLayoutSyncMicrotaskPending = false;
   private layoutSyncPendingReasons = new Set<'autogrow' | 'scroll' | 'gutter'>();
   private unobserveSharedResize: (() => void) | undefined;
   private unobserveSharedIntersection: (() => void) | undefined;
   private containerWidthPx = 0;
   private containerHeightPx = 0;
-  private containerHidden = false;
+  private isContainerHidden = false;
   private lastReportedSizeKey = '';
   private pendingIncrementalPatch: WarTextAreaIncrementalUpdate | undefined;
   private incrementalAnimTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1659,9 +1659,9 @@ export class WarTextArea extends WarElement {
   private idCounter = 0;
   private lastGoodValue = '';
   private lastGoodPreviewNode: Node | undefined;
-  private destroyedState = false;
+  private isDestroyedState = false;
   private previouslyFocusedElement: HTMLElement | null = null;
-  private hadFocusOnDisconnect = false;
+  private hasHadFocusOnDisconnect = false;
   private activePointerDrag:
     | {
         pointerId: number;
@@ -2281,7 +2281,7 @@ export class WarTextArea extends WarElement {
       width: this.containerWidthPx,
       height: this.containerHeightPx,
       tier,
-      hidden: this.containerHidden,
+      hidden: this.isContainerHidden,
     };
   }
 
@@ -2417,7 +2417,7 @@ export class WarTextArea extends WarElement {
       Boolean(activeShadowEl) ||
       this.ownerDocument.activeElement === this;
     const restoreTarget = this.previouslyFocusedElement;
-    this.destroyedState = true;
+    this.isDestroyedState = true;
     this.cleanupResources();
     this.historyEntries = [];
     this.historyIndex = 0;
@@ -2604,7 +2604,7 @@ export class WarTextArea extends WarElement {
         `Boundary error in ${this.boundaryErrorState.source}: ${this.boundaryErrorState.message}`,
       );
     }
-    if (this.warnedMissingLabel) {
+    if (this.hasWarnedMissingLabel) {
       warnings.push('Missing accessible label.');
     }
     return {
@@ -2716,7 +2716,7 @@ export class WarTextArea extends WarElement {
       const hidden = width === 0 || height === 0;
       this.containerWidthPx = width;
       this.containerHeightPx = height;
-      this.containerHidden = hidden;
+      this.isContainerHidden = hidden;
       if (hidden) return;
 
       const { minWidthPx } = parseMinSizeConstraint(this.minSize);
@@ -2772,7 +2772,7 @@ export class WarTextArea extends WarElement {
     for (const r of reasons) this.layoutSyncPendingReasons.add(r);
     if (
       this.layoutSyncFrameId !== undefined ||
-      this.layoutSyncMicrotaskPending
+      this.isLayoutSyncMicrotaskPending
     ) {
       return;
     }
@@ -2789,9 +2789,9 @@ export class WarTextArea extends WarElement {
       });
       return;
     }
-    this.layoutSyncMicrotaskPending = true;
+    this.isLayoutSyncMicrotaskPending = true;
     queueMicrotask(() => {
-      this.layoutSyncMicrotaskPending = false;
+      this.isLayoutSyncMicrotaskPending = false;
       this.flushBatchedLayoutSync();
     });
   }
@@ -2946,7 +2946,7 @@ export class WarTextArea extends WarElement {
 
   /** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. */
   get resolvedDensity(): 'compact' | 'comfortable' | 'spacious' {
-    if (this.densityExplicitlySet) return normalizeDensity(this.density);
+    if (this.isDensityExplicitlySet) return normalizeDensity(this.density);
     if (this.scopedDensityState) return this.scopedDensityState;
     return normalizeDensity(this.density);
   }
@@ -3266,7 +3266,7 @@ export class WarTextArea extends WarElement {
   showTooltip(): void {
     if (!this.hasTooltipContent() || this.isEffectivelyDisabled) return;
     this.clearTooltipTimers();
-    this.tooltipDismissed = false;
+    this.isTooltipDismissed = false;
     this.tooltipOpen = true;
     this.ownerDocument.dispatchEvent(
       new CustomEvent('war-text-area-tooltip-open', { detail: { source: this } }),
@@ -3276,7 +3276,7 @@ export class WarTextArea extends WarElement {
   /** Dismisses the tooltip without moving focus away from the text area. */
   hideTooltip(markDismissed = true): void {
     this.clearTooltipTimers();
-    if (markDismissed) this.tooltipDismissed = true;
+    if (markDismissed) this.isTooltipDismissed = true;
     this.tooltipOpen = false;
   }
 
@@ -3291,7 +3291,7 @@ export class WarTextArea extends WarElement {
       composed: true,
       cancelable: options.cancelable ?? false,
     });
-    if (this.testHooks && !this.destroyedState) {
+    if (this.testHooks && !this.isDestroyedState) {
       this.eventLogSeq += 1;
       this.eventLogEntries.push({
         seq: this.eventLogSeq,
@@ -3378,11 +3378,11 @@ export class WarTextArea extends WarElement {
     const isCommentPreview =
       (this.pattern === 'comment' && this.preview !== false) ||
       Boolean(this.preview);
-    const autoGrow = this.autoGrow || (isChat && !this.autoGrowExplicitlySet);
+    const autoGrow = this.autoGrow || (isChat && !this.isAutoGrowExplicitlySet);
     const rows =
-      isChat && !this.rowsExplicitlySet ? 1 : this.rows;
+      isChat && !this.isRowsExplicitlySet ? 1 : this.rows;
     const maxRows =
-      isChat && !this.maxRowsExplicitlySet && this.maxRows === undefined
+      isChat && !this.isMaxRowsExplicitlySet && this.maxRows === undefined
         ? 6
         : this.maxRows;
     const sendMode = resolveSendOnEnter(
@@ -3392,25 +3392,25 @@ export class WarTextArea extends WarElement {
     const effectiveSendMode =
       isEmail && this.sendOnEnter === undefined ? 'mod-enter' : sendMode;
     const lineNumbers =
-      this.lineNumbers || (isCode && !this.lineNumbersExplicitlySet);
+      this.lineNumbers || (isCode && !this.isLineNumbersExplicitlySet);
     const wrap =
-      isCode && !this.wrapExplicitlySet ? 'off' : normalizeWrap(this.wrap);
+      isCode && !this.isWrapExplicitlySet ? 'off' : normalizeWrap(this.wrap);
     const copyButton =
-      this.copyButton || (isCode && !this.copyButtonExplicitlySet);
+      this.copyButton || (isCode && !this.isCopyButtonExplicitlySet);
     const tabBehavior =
-      isCode && !this.tabBehaviorExplicitlySet ? 'indent' : this.tabBehavior;
+      isCode && !this.isTabBehaviorExplicitlySet ? 'indent' : this.tabBehavior;
     const showCount =
       this.showCount ||
-      ((isTicket || isBio) && !this.showCountExplicitlySet);
+      ((isTicket || isBio) && !this.isShowCountExplicitlySet);
     const attachable =
-      this.attachable || (isTicket && !this.attachableExplicitlySet);
+      this.attachable || (isTicket && !this.isAttachableExplicitlySet);
     const fontFamily =
-      isCode && !this.fontFamilyExplicitlySet && !this.fontFamily
+      isCode && !this.isFontFamilyExplicitlySet && !this.fontFamily
         ? 'mono'
         : this.fontFamily;
     const maxLength =
       isBio &&
-      !this.maxLengthExplicitlySet &&
+      !this.isMaxLengthExplicitlySet &&
       this.maxLength === undefined &&
       this.hardLimit === undefined &&
       this.softLimit === undefined
@@ -3615,7 +3615,7 @@ export class WarTextArea extends WarElement {
   }
 
   private scheduleTooltipShow(): void {
-    if (!this.hasTooltipContent() || this.tooltipDismissed) return;
+    if (!this.hasTooltipContent() || this.isTooltipDismissed) return;
     this.clearTooltipTimers();
     const delay =
       typeof this.tooltipDelay === 'number' && Number.isFinite(this.tooltipDelay)
@@ -3636,13 +3636,13 @@ export class WarTextArea extends WarElement {
       clearTimeout(this.tooltipShowTimer);
       this.tooltipShowTimer = undefined;
     }
-    if (!this.tooltipOpen || this.tooltipHovered) return;
+    if (!this.tooltipOpen || this.isTooltipHovered) return;
     if (this.tooltipHideTimer !== undefined) {
       clearTimeout(this.tooltipHideTimer);
     }
     this.tooltipHideTimer = setTimeout(() => {
       this.tooltipHideTimer = undefined;
-      if (!this.tooltipHovered && (!this.focused || !this.showOnFocus)) {
+      if (!this.isTooltipHovered && (!this.focused || !this.showOnFocus)) {
         this.tooltipOpen = false;
       }
     }, 100);
@@ -3655,7 +3655,7 @@ export class WarTextArea extends WarElement {
       this.syncHostFlags();
     }
     if (!this.showOnHover || !this.hasTooltipContent()) return;
-    this.tooltipDismissed = false;
+    this.isTooltipDismissed = false;
     this.scheduleTooltipShow();
   };
 
@@ -3665,18 +3665,18 @@ export class WarTextArea extends WarElement {
       this.syncHostFlags();
     }
     if (this.pointerDisabled) return;
-    this.tooltipDismissed = false;
+    this.isTooltipDismissed = false;
     this.scheduleTooltipHide();
   };
 
   private handleTooltipPointerEnter = (): void => {
     if (this.pointerDisabled) return;
-    this.tooltipHovered = true;
+    this.isTooltipHovered = true;
     this.clearTooltipTimers();
   };
 
   private handleTooltipPointerLeave = (): void => {
-    this.tooltipHovered = false;
+    this.isTooltipHovered = false;
     this.scheduleTooltipHide();
   };
 
@@ -3803,12 +3803,12 @@ export class WarTextArea extends WarElement {
   }
 
   private handleHostKeyDownCapture = (): void => {
-    this.lastInputMethodKeyboard = true;
+    this.isLastInputMethodKeyboard = true;
     if (this.focused) this.focusVisible = true;
   };
 
   private handleHostPointerDownCapture = (): void => {
-    this.lastInputMethodKeyboard = false;
+    this.isLastInputMethodKeyboard = false;
   };
 
   override attributeChangedCallback(
@@ -3816,23 +3816,23 @@ export class WarTextArea extends WarElement {
     oldValue: string | null,
     newValue: string | null,
   ): void {
-    if (name === 'spellcheck') this.spellcheckSet = newValue !== null;
-    if (name === 'autocorrect') this.autocorrectSet = newValue !== null;
-    if (name === 'autocapitalize') this.autocapitalizeSet = newValue !== null;
-    if (name === 'autocomplete') this.autocompleteSet = newValue !== null;
-    if (name === 'rows') this.rowsExplicitlySet = newValue !== null;
-    if (name === 'auto-grow') this.autoGrowExplicitlySet = newValue !== null;
-    if (name === 'max-rows') this.maxRowsExplicitlySet = newValue !== null;
-    if (name === 'wrap') this.wrapExplicitlySet = newValue !== null;
-    if (name === 'line-numbers') this.lineNumbersExplicitlySet = newValue !== null;
-    if (name === 'copy-button') this.copyButtonExplicitlySet = newValue !== null;
-    if (name === 'tab-behavior') this.tabBehaviorExplicitlySet = newValue !== null;
-    if (name === 'show-count') this.showCountExplicitlySet = newValue !== null;
-    if (name === 'attachable') this.attachableExplicitlySet = newValue !== null;
-    if (name === 'font-family') this.fontFamilyExplicitlySet = newValue !== null;
-    if (name === 'max-length') this.maxLengthExplicitlySet = newValue !== null;
+    if (name === 'spellcheck') this.isSpellcheckSet = newValue !== null;
+    if (name === 'autocorrect') this.isAutocorrectSet = newValue !== null;
+    if (name === 'autocapitalize') this.isAutocapitalizeSet = newValue !== null;
+    if (name === 'autocomplete') this.isAutocompleteSet = newValue !== null;
+    if (name === 'rows') this.isRowsExplicitlySet = newValue !== null;
+    if (name === 'auto-grow') this.isAutoGrowExplicitlySet = newValue !== null;
+    if (name === 'max-rows') this.isMaxRowsExplicitlySet = newValue !== null;
+    if (name === 'wrap') this.isWrapExplicitlySet = newValue !== null;
+    if (name === 'line-numbers') this.isLineNumbersExplicitlySet = newValue !== null;
+    if (name === 'copy-button') this.isCopyButtonExplicitlySet = newValue !== null;
+    if (name === 'tab-behavior') this.isTabBehaviorExplicitlySet = newValue !== null;
+    if (name === 'show-count') this.isShowCountExplicitlySet = newValue !== null;
+    if (name === 'attachable') this.isAttachableExplicitlySet = newValue !== null;
+    if (name === 'font-family') this.isFontFamilyExplicitlySet = newValue !== null;
+    if (name === 'max-length') this.isMaxLengthExplicitlySet = newValue !== null;
     if (name === 'density' && (!this.isConnected || this.hasUpdated)) {
-      this.densityExplicitlySet = newValue !== null;
+      this.isDensityExplicitlySet = newValue !== null;
     }
     if (name === 'data-theme-owner' && this.isConnected) {
       this.syncScopedInheritance();
@@ -3850,7 +3850,7 @@ export class WarTextArea extends WarElement {
 
   override connectedCallback(): void {
     if (this.hasAttribute('density')) {
-      this.densityExplicitlySet = true;
+      this.isDensityExplicitlySet = true;
     }
     const ssrFallback = this.querySelector('textarea[data-war-ssr-fallback]');
     if (ssrFallback instanceof HTMLTextAreaElement) {
@@ -3860,12 +3860,12 @@ export class WarTextArea extends WarElement {
       ssrFallback.remove();
     }
     super.connectedCallback();
-    this.destroyedState = false;
+    this.isDestroyedState = false;
     WarTextArea.instances.add(this);
     this.lastNotifiedLocale = this.activeLocale();
     this.preloadCatalogFor(this.lastNotifiedLocale);
-    if (!this.initializedDefault) {
-      this.initializedDefault = true;
+    if (!this.isInitializedDefault) {
+      this.isInitializedDefault = true;
       const initialDefault = safeString(this.defaultValue) ?? '';
       if (this.value === '' && initialDefault !== '') {
         this.value = initialDefault;
@@ -3887,7 +3887,7 @@ export class WarTextArea extends WarElement {
     this.selectedLineEnding = this.defaultLineEnding;
     this.loadRecentValues();
     this.syncSaveTimeTicker();
-    if (!this.draftRestoreChecked && (this.draftKey || this.draftStorage)) {
+    if (!this.isDraftRestoreChecked && (this.draftKey || this.draftStorage)) {
       void this.checkAndRestoreDraft();
     }
     this.syncFormValue();
@@ -3943,14 +3943,14 @@ export class WarTextArea extends WarElement {
 
   override disconnectedCallback(): void {
     const activeShadowEl = this.getShadowActiveElement();
-    this.hadFocusOnDisconnect =
+    this.hasHadFocusOnDisconnect =
       this.focused ||
       Boolean(activeShadowEl) ||
       this.ownerDocument.activeElement === this;
     const restoreTarget = this.previouslyFocusedElement;
     this.cleanupResources();
     super.disconnectedCallback();
-    if (this.hadFocusOnDisconnect && restoreTarget) {
+    if (this.hasHadFocusOnDisconnect && restoreTarget) {
       queueMicrotask(() => {
         if (!this.isConnected && restoreTarget.isConnected) {
           restoreTarget.focus();
@@ -4075,14 +4075,14 @@ export class WarTextArea extends WarElement {
       this.colorScale = normalizeColorScale(this.colorScale);
     }
     if (changed.has('density') && this.hasUpdated) {
-      this.densityExplicitlySet = true;
+      this.isDensityExplicitlySet = true;
     }
     if (changed.has('value') && this.value.length === 0) {
       this.hasSelection = false;
     }
     if (changed.has('pointerDisabled') && this.pointerDisabled) {
       this.activePointerDrag = undefined;
-      this.tooltipHovered = false;
+      this.isTooltipHovered = false;
       if (!this.focused) this.tooltipOpen = false;
     }
     if (changed.has('tooltip') && !this.hasTooltipContent()) {
@@ -4113,21 +4113,21 @@ export class WarTextArea extends WarElement {
       };
     }
     if (this.hasUpdated) {
-      if (changed.has('spellcheck')) this.spellcheckSet = true;
-      if (changed.has('autocorrect')) this.autocorrectSet = true;
-      if (changed.has('autocapitalize')) this.autocapitalizeSet = true;
-      if (changed.has('autocomplete')) this.autocompleteSet = true;
-      if (changed.has('rows')) this.rowsExplicitlySet = true;
-      if (changed.has('autoGrow')) this.autoGrowExplicitlySet = true;
-      if (changed.has('maxRows')) this.maxRowsExplicitlySet = true;
-      if (changed.has('wrap')) this.wrapExplicitlySet = true;
-      if (changed.has('lineNumbers')) this.lineNumbersExplicitlySet = true;
-      if (changed.has('copyButton')) this.copyButtonExplicitlySet = true;
-      if (changed.has('tabBehavior')) this.tabBehaviorExplicitlySet = true;
-      if (changed.has('showCount')) this.showCountExplicitlySet = true;
-      if (changed.has('attachable')) this.attachableExplicitlySet = true;
-      if (changed.has('fontFamily')) this.fontFamilyExplicitlySet = true;
-      if (changed.has('maxLength')) this.maxLengthExplicitlySet = true;
+      if (changed.has('spellcheck')) this.isSpellcheckSet = true;
+      if (changed.has('autocorrect')) this.isAutocorrectSet = true;
+      if (changed.has('autocapitalize')) this.isAutocapitalizeSet = true;
+      if (changed.has('autocomplete')) this.isAutocompleteSet = true;
+      if (changed.has('rows')) this.isRowsExplicitlySet = true;
+      if (changed.has('autoGrow')) this.isAutoGrowExplicitlySet = true;
+      if (changed.has('maxRows')) this.isMaxRowsExplicitlySet = true;
+      if (changed.has('wrap')) this.isWrapExplicitlySet = true;
+      if (changed.has('lineNumbers')) this.isLineNumbersExplicitlySet = true;
+      if (changed.has('copyButton')) this.isCopyButtonExplicitlySet = true;
+      if (changed.has('tabBehavior')) this.isTabBehaviorExplicitlySet = true;
+      if (changed.has('showCount')) this.isShowCountExplicitlySet = true;
+      if (changed.has('attachable')) this.isAttachableExplicitlySet = true;
+      if (changed.has('fontFamily')) this.isFontFamilyExplicitlySet = true;
+      if (changed.has('maxLength')) this.isMaxLengthExplicitlySet = true;
     }
     if (changed.has('translations')) {
       this.internalTranslations = { ...this.translations };
@@ -4167,12 +4167,12 @@ export class WarTextArea extends WarElement {
         this.codeMode ||
         this.fontFamily === 'mono' ||
         this.fontFamily === 'monospace';
-      if (!this.spellcheckSet) this.spellcheck = !isCode;
-      if (!this.autocorrectSet) this.autocorrect = !isCode;
-      if (!this.autocapitalizeSet) {
+      if (!this.isSpellcheckSet) this.spellcheck = !isCode;
+      if (!this.isAutocorrectSet) this.autocorrect = !isCode;
+      if (!this.isAutocapitalizeSet) {
         this.autocapitalize = isCode ? 'off' : 'sentences';
       }
-      if (!this.autocompleteSet) {
+      if (!this.isAutocompleteSet) {
         this.autocomplete = isCode ? 'off' : '';
       }
     }
@@ -4232,7 +4232,7 @@ export class WarTextArea extends WarElement {
     }
     if (
       (changed.has('draftKey') || changed.has('draftStorage')) &&
-      !this.draftRestoreChecked &&
+      !this.isDraftRestoreChecked &&
       (this.draftKey || this.draftStorage)
     ) {
       void this.checkAndRestoreDraft();
@@ -4344,8 +4344,8 @@ export class WarTextArea extends WarElement {
       this.syncGutterHeights();
     }
 
-    if (this.inlinePendingFocusTextarea && this.editing && textarea) {
-      this.inlinePendingFocusTextarea = false;
+    if (this.isInlinePendingFocusTextarea && this.editing && textarea) {
+      this.isInlinePendingFocusTextarea = false;
       queueMicrotask(() => {
         if (!this.isConnected || !this.editing) return;
         const ta = this.textareaElement;
@@ -4366,15 +4366,15 @@ export class WarTextArea extends WarElement {
       !(this.ariaLabel?.trim() ?? '') &&
       !(this.ariaLabelledby?.trim() ?? '') &&
       !(this.getAttribute('title')?.trim() ?? '');
-    if (hasMissingLabel && !this.warnedMissingLabel) {
-      this.warnedMissingLabel = true;
+    if (hasMissingLabel && !this.hasWarnedMissingLabel) {
+      this.hasWarnedMissingLabel = true;
       devWarn(
         'war-text-area',
         'missing accessible label; provide label, aria-label, or aria-labelledby.',
         isDevMode() || WarTextArea.development,
       );
     } else if (!hasMissingLabel) {
-      this.warnedMissingLabel = false;
+      this.hasWarnedMissingLabel = false;
     }
 
     if (!this.changeBaseline) {
@@ -4924,7 +4924,7 @@ export class WarTextArea extends WarElement {
         this.findWholeWord = options.wholeWord;
       }
       if (options.regex !== undefined) {
-        this.findRegex = options.regex;
+        this.isFindRegex = options.regex;
       }
     }
     return this.refreshFindMatches(true);
@@ -4998,7 +4998,7 @@ export class WarTextArea extends WarElement {
         this.findWholeWord = options.wholeWord;
       }
       if (options.regex !== undefined) {
-        this.findRegex = options.regex;
+        this.isFindRegex = options.regex;
       }
     }
     if (!targetQuery) return 0;
@@ -5010,7 +5010,7 @@ export class WarTextArea extends WarElement {
       {
         caseSensitive: this.findCaseSensitive,
         wholeWord: this.findWholeWord,
-        regex: this.findRegex,
+        regex: this.isFindRegex,
       },
     );
     if (result.count === 0) return 0;
@@ -7777,7 +7777,7 @@ export class WarTextArea extends WarElement {
       ? findTextMatches(this.value, this.findQuery, {
           caseSensitive: this.findCaseSensitive,
           wholeWord: this.findWholeWord,
-          regex: this.findRegex,
+          regex: this.isFindRegex,
         })
       : [];
     if (this.findMatches.length === 0) {
@@ -8539,10 +8539,10 @@ export class WarTextArea extends WarElement {
     }
     this.focused = true;
     this.syncHostFlags();
-    if (this.lastInputMethodKeyboard) {
+    if (this.isLastInputMethodKeyboard) {
       this.focusVisible = true;
     }
-    if (this.showOnFocus && this.hasTooltipContent() && !this.tooltipDismissed) {
+    if (this.showOnFocus && this.hasTooltipContent() && !this.isTooltipDismissed) {
       this.showTooltip();
     }
     if (this.selectOnFocus && this.value.length > 0) {
@@ -8558,8 +8558,8 @@ export class WarTextArea extends WarElement {
     this.focusVisible = false;
     this.touched = true;
     this.tabEscaped = false;
-    this.tooltipDismissed = false;
-    if (!this.tooltipHovered) {
+    this.isTooltipDismissed = false;
+    if (!this.isTooltipHovered) {
       this.hideTooltip(false);
     }
     this.pendingTypographyRevert = undefined;
@@ -9217,7 +9217,7 @@ export class WarTextArea extends WarElement {
   }
 
   private async checkAndRestoreDraft(): Promise<void> {
-    this.draftRestoreChecked = true;
+    this.isDraftRestoreChecked = true;
     const record = await this.readStoredDraft();
     if (!record || !record.value) return;
     const defaultVal = safeString(this.defaultValue) ?? '';
@@ -10752,7 +10752,7 @@ export class WarTextArea extends WarElement {
     if (this.isEffectivelyDisabled || this.readOnly) return false;
     if (this.editing) return true;
     this.inlineOriginalValue = this.value;
-    this.inlinePendingFocusTextarea = true;
+    this.isInlinePendingFocusTextarea = true;
     this.editing = true;
     this.announce(this.t('textAreaInlineEditingAnnounce'));
     return true;
@@ -11604,22 +11604,22 @@ export class WarTextArea extends WarElement {
       box.isCode ||
       box.fontFamily === 'mono' ||
       box.fontFamily === 'monospace';
-    const effectiveSpellcheck = this.spellcheckSet
+    const effectiveSpellcheck = this.isSpellcheckSet
       ? this.spellcheck
       : isCodeDefaults
         ? false
         : this.spellcheck;
-    const effectiveAutocorrect = this.autocorrectSet
+    const effectiveAutocorrect = this.isAutocorrectSet
       ? this.autocorrect
       : isCodeDefaults
         ? false
         : this.autocorrect;
-    const effectiveAutocapitalize = this.autocapitalizeSet
+    const effectiveAutocapitalize = this.isAutocapitalizeSet
       ? this.autocapitalize
       : isCodeDefaults
         ? 'off'
         : this.autocapitalize;
-    const effectiveAutocomplete = this.autocompleteSet
+    const effectiveAutocomplete = this.isAutocompleteSet
       ? this.autocomplete
       : isCodeDefaults
         ? 'off'
