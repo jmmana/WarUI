@@ -1,0 +1,201 @@
+import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
+import { type GridGeometry, itemPixelRect } from '@warlockcode/warui-core/dashboard/grid-geometry';
+import type { DashboardItem } from './dashboard-layout-types.js';
+import { type TemplateResult, html, nothing } from 'lit';
+import { dashboardChromeParts, dashboardHeaderModel, dashboardSplitActions, dashboardBodyOverflow } from '@warlockcode/warui-core/dashboard/panel-definitions';
+import { repeat } from 'lit/directives/repeat.js';
+import { getDashboardLayoutHost } from './dashboard-layout-host.js';
+import { DashboardLayoutBaseLifecycle } from './dashboard-layout-base-lifecycle.js';
+
+/** Tile and grid rendering of the dashboard layout.
+ *
+ * @csspart grid
+ * @csspart tile
+ * @csspart header
+ * @csspart title
+ * @csspart grip
+ * @csspart body
+ * @csspart handle
+ * @csspart placeholder
+ * @csspart hidden-menu
+ */
+export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifecycle {
+  private place(
+    el: HTMLElement,
+    item: LayoutItem,
+    geometry: GridGeometry,
+  ): void {
+    const rect = itemPixelRect(geometry, item);
+    el.style.setProperty('--_x', `${rect.left}px`);
+    el.style.setProperty('--_y', `${rect.top}px`);
+    el.style.setProperty('--_w', `${rect.width}px`);
+    el.style.setProperty('--_h', `${rect.height}px`);
+  }
+
+
+  // --------------------------------------------------------- render
+
+  private tile(item: DashboardItem): TemplateResult {
+    const host = getDashboardLayoutHost(this);
+    const view = host.view;
+    const title = item.title ?? item.id;
+    const grabbed = host.drag?.keyboard && host.drag.id === item.id;
+    const dragging = host.drag?.id === item.id;
+    const editing = host.canEdit(item);
+    const state = {
+      w: item.w,
+      h: item.h,
+      x: item.x,
+      y: item.y,
+      dragging: dragging && host.drag?.mode === 'move',
+    };
+    const extra = host.tileClass?.(item, state) ?? '';
+    const parts = dashboardChromeParts(item.chrome);
+    const headerModel = dashboardHeaderModel({
+      id: item.id,
+      title: item.title,
+      icon: item.icon,
+      subtitle: item.subtitle,
+      chrome: item.chrome,
+    });
+    const split = dashboardSplitActions(
+      item.actions ?? [],
+      host.maxHeaderActions ?? 2,
+    );
+    const first = host.focusId
+      ? host.focusId === item.id
+      : host.order()[0]?.id === item.id;
+    return html`<section
+      class=${`tile ${extra}`.trim()}
+      part="tile"
+      data-id=${item.id}
+      data-chrome=${item.chrome ?? 'card'}
+      ?data-no-border=${!parts.border}
+      ?data-flat=${!parts.elevated}
+      ?data-no-background=${!parts.background}
+      role="group"
+      tabindex=${first ? 0 : -1}
+      aria-labelledby=${`t-${item.id}`}
+      aria-roledescription=${host.editable ? 'movable panel' : nothing}
+      aria-describedby=${item.description ? `d-${item.id}` : nothing}
+      aria-description=${item.locked || item.static ? `${this.text('dashLockedBadge')}. ${this.getPanelPositionText(item.id)}` : editing ? `${this.getPanelPositionText(item.id)}. ${this.text('dashKeyMove')}` : this.getPanelPositionText(item.id)}
+      aria-posinset=${host.order().findIndex((p) => p.id === item.id) + 1}
+      aria-setsize=${view.items.length}
+      ?data-dragging=${dragging && host.drag?.mode === 'move'}
+      ?data-resizing=${dragging && host.drag?.mode === 'resize'}
+      ?data-selected=${grabbed}
+      ?data-locked=${Boolean(item.locked || item.static || host.locked)}
+      ?data-derived=${item.derived}
+      @focusin=${() => (host.focusId = item.id)}
+      @keydown=${(e: KeyboardEvent) => host.onKeyDown(e, item)}
+    >
+      ${
+        parts.header && headerModel.visible
+          ? html`<header part="header" data-part="header">
+              ${headerModel.icon ? html`<span class="icon" part="icon" aria-hidden="true">${headerModel.icon}</span>` : nothing}
+              <slot name=${`header-${item.id}`}
+                ><span class="title" part="title" id=${`t-${item.id}`}
+                  >${this.isolate(title)}</span
+                >${headerModel.subtitle ? html`<span class="subtitle" part="subtitle">${headerModel.subtitle}</span>` : nothing}</slot
+              >
+              ${item.locked || item.static ? html`<span class="lock" part="lock" role="img" aria-label=${this.text('dashLockedBadge')}>${this.text('dashLockedBadge')}</span>` : nothing}
+              <slot name="actions"></slot>
+              ${split.visible.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}
+              ${split.overflow.length ? html`<details class="overflow" part="overflow"><summary aria-label=${this.text('dashHidden')}>…</summary>${split.overflow.map((a) => html`<button type="button" class="action" part="action" data-action=${a.id} ?disabled=${a.disabled} @click=${() => this.send('panel-action', { id: item.id, action: a.id })}>${a.label}</button>`)}</details>` : nothing}
+              <button
+                type="button"
+                class="grip"
+                part="grip"
+                tabindex="-1"
+                aria-label=${this.text('dashGrip', { title })}
+                aria-pressed=${grabbed ? 'true' : 'false'}
+                ?disabled=${!host.canDrag(item)}
+                @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'move')}
+              >
+                ⠿
+              </button>
+            </header>`
+          : html`<span class="sr-only" id=${`t-${item.id}`}>${title}</span>${host.editable ? html`<button type="button" class="grip" part="grip" tabindex="-1" aria-label=${this.text('dashGrip', { title })} aria-pressed=${grabbed ? 'true' : 'false'} ?disabled=${!host.canDrag(item)} @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'move')}>⠿</button>` : nothing}`
+      }
+      ${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}
+      <div class=${`body overflow-${dashboardBodyOverflow(item.bodyOverflow)}`} part="body">
+        <slot name=${`slot-${item.id}`}>${item.content ?? ''}</slot>
+      </div>
+      ${
+        host.canResize(item)
+          ? html`<button
+              type="button"
+              class="handle"
+              part="handle"
+              tabindex="-1"
+              aria-label=${this.text('dashHandle', { title })}
+              @pointerdown=${(e: PointerEvent) => host.onPointerDown(e, item, 'resize')}
+            ></button>`
+          : nothing
+      }
+    </section>`;
+  }
+
+
+  protected override render(): TemplateResult {
+    const host = getDashboardLayoutHost(this);
+    const view = host.view ?? host.buildView();
+    const list = host.drag?.preview ?? view.items;
+    const opened = view.hidden.find((p) => p.id === host.opened);
+    return this.kit(
+      html`<div
+          class="grid"
+          part="grid"
+          role="region"
+          aria-label=${this.label || this.text('dashLabel')}
+          aria-roledescription="dashboard"
+          aria-colcount=${view.columns}
+          data-breakpoint=${view.bp.name}
+          ?data-stacked=${view.stacked}
+          ?data-unstyled=${host.unstyled}
+        >
+          ${
+            host.editable && host.editOverlay
+              ? html`<div class="guides" part="guides" aria-hidden="true">
+                  ${view.geometry.columnOffsets.map((_, i) => html`<i data-col=${i}></i>`)}
+                </div>`
+              : nothing
+          }
+          ${
+            list.length === 0
+              ? html`<slot name="empty"><p>${this.text('dashEmpty')}</p></slot>`
+              : nothing
+          }
+          ${repeat(
+            [...list.filter((i) => view.items.some((v) => v.id === i.id))].sort(
+              (a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id),
+            ),
+            (item) => item.id,
+            (item) => this.tile(item),
+          )}
+          ${
+            host.drag
+              ? html`<div
+                  class="placeholder"
+                  part="placeholder"
+                  aria-hidden="true"
+                  ?data-invalid=${host.drag.invalid}
+                ></div>`
+              : nothing
+          }
+          <slot @slotchange=${() => this.requestUpdate()}></slot>
+        </div>
+        ${this.renderFeature('hidden', view, opened)}
+        ${this.renderExtras()}`,
+    );
+  }
+
+
+  protected override get defaultKeys(): Record<string, string> {
+    return {
+      'Arrow keys': this.text('dashKeyFocus'),
+      Space: this.text('dashKeyMove'),
+      'Shift+Arrow': this.text('dashKeyResize'),
+    };
+  }
+}
