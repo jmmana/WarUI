@@ -8,10 +8,6 @@ import { handleCancelHold } from './slider-hold.js';
 
 /** Renders the before/after image comparison stage for compareImages mode. */
 export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysResult) {
-  const {
-    compareCfg, compareBeforeAlt, compareAfterAlt,
-    compareBeforeLabel, compareAfterLabel, thumbElementNode,
-  } = overlays;
   return html`<div class="track-column">
         <div
           class="compare-stage"
@@ -32,7 +28,17 @@ export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysR
             handleCancelHold(host, true);
           }}
         >
-          <div class="compare-layer" part="compare-before">
+          ${renderCompareBeforeLayer(overlays)}
+          ${renderCompareAfterLayer(overlays)}
+          ${renderCompareLabelsAndDivider(overlays)}
+        </div>
+      </div>`;
+}
+
+/** Renders the before layer of the comparison. */
+function renderCompareBeforeLayer(overlays: ThumbAndOverlaysResult) {
+  const { compareCfg, compareBeforeAlt } = overlays;
+  return html`<div class="compare-layer" part="compare-before">
             <slot name="before">
               ${compareCfg.beforeSrc
                 ? html`<img
@@ -41,8 +47,13 @@ export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysR
                   />`
                 : nothing}
             </slot>
-          </div>
-          <div
+          </div>`;
+}
+
+/** Renders the after layer of the comparison. */
+function renderCompareAfterLayer(overlays: ThumbAndOverlaysResult) {
+  const { compareCfg, compareAfterAlt } = overlays;
+  return html`<div
             class="compare-layer"
             part="compare-after"
           >
@@ -54,8 +65,13 @@ export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysR
                   />`
                 : nothing}
             </slot>
-          </div>
-          <span
+          </div>`;
+}
+
+/** Renders the before and after labels and the divider with its thumb. */
+function renderCompareLabelsAndDivider(overlays: ThumbAndOverlaysResult) {
+  const { compareBeforeLabel, compareAfterLabel, thumbElementNode } = overlays;
+  return html`<span
             class="compare-label"
             part="compare-before-label"
             data-side="before"
@@ -72,7 +88,5 @@ export function renderCompareStage(host: SliderHost, overlays: ThumbAndOverlaysR
             part="compare-divider"
           >
             ${thumbElementNode}
-          </div>
-        </div>
-      </div>`;
+          </div>`;
 }

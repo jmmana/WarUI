@@ -13,10 +13,30 @@ export function renderFooterPanels(
   data: DataAndAriaContext,
   printSummaryText: string,
 ) {
-  const { activeReason, textAlternativeMode, textAlternativeContent, hasEmptyVisible } = core;
-  const { dataSummaryText, resolvedPreviewSummary, showEndLabels, resolvedMinLabel, resolvedMaxLabel } = data;
+  const { activeReason } = core;
   return html`
-      ${textAlternativeContent
+      ${renderFooterAlternatives(host, core, printSummaryText, data)}
+
+      ${renderFooterStatusNotes(host, data)}
+
+      ${renderFooterDiagnostics(host)}
+
+      ${renderFooterEmptyState(host, core)}
+
+      ${activeReason
+        ? html`<p class="reason" part="reason" id=${host.reasonId}>
+            ${activeReason}
+          </p>`
+        : nothing}
+    </div>
+  `;
+}
+
+/** Renders the text alternative, print summary and screen-reader summaries. */
+function renderFooterAlternatives(host: SliderHost, core: CoreRenderContext, printSummaryText: string, data: DataAndAriaContext) {
+  const { textAlternativeContent, textAlternativeMode } = core;
+  const { resolvedPreviewSummary, showEndLabels, resolvedMinLabel, resolvedMaxLabel } = data;
+  return html`${textAlternativeContent
         ? html`<p
             class=${textAlternativeMode === 'visible'
               ? 'text-alternative'
@@ -43,9 +63,13 @@ export function renderFooterPanels(
               max: resolvedMaxLabel,
             })}</span
           >`
-        : nothing}
+        : nothing}`;
+}
 
-      ${host.debug
+/** Renders the debug panel, data summary, partial-data notice and lazy-loading notice. */
+function renderFooterStatusNotes(host: SliderHost, data: DataAndAriaContext) {
+  const { dataSummaryText } = data;
+  return html`${host.debug
         ? html`<pre
             class="debug-panel"
             part="debug"
@@ -87,9 +111,12 @@ export function renderFooterPanels(
               feature: host.lazyFeatureLoading,
             })}
           </p>`
-        : nothing}
+        : nothing}`;
+}
 
-      ${host.diagnosticsPanel
+/** Renders the diagnostics panel when it is enabled. */
+function renderFooterDiagnostics(host: SliderHost) {
+  return host.diagnosticsPanel
         ? (() => {
             const report = host.diagnostics();
             return html`<section
@@ -136,9 +163,13 @@ export function renderFooterPanels(
               )}</pre>
             </section>`;
           })()
-        : nothing}
+        : nothing;
+}
 
-      <div
+/** Renders the empty state slot and its action hint. */
+function renderFooterEmptyState(host: SliderHost, core: CoreRenderContext) {
+  const { hasEmptyVisible } = core;
+  return html`<div
         class="empty-state"
         part="empty"
         data-testid=${getTestId(host, 'empty')}
@@ -161,13 +192,5 @@ export function renderFooterPanels(
         ? html`<p class="empty-hint" part="empty-hint">
             ${host.getMessage('sliderEmptyAction')}
           </p>`
-        : nothing}
-
-      ${activeReason
-        ? html`<p class="reason" part="reason" id=${host.reasonId}>
-            ${activeReason}
-          </p>`
-        : nothing}
-    </div>
-  `;
+        : nothing}`;
 }

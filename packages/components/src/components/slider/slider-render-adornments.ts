@@ -7,8 +7,22 @@ import type { DataAndAriaContext } from './slider-render-data.js';
 
 /** Renders histogram, preview strip, ticks, zone labels, and end labels. */
 export function renderAdornments(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
-  const { min, max, scale, pct, orientation, reversed, sizeTier, ticks, zones, currentZone } = core;
-  const { hist, hasHistogram, previewItems, previewText, hasPreview, showEndLabels, startEndText, endEndText } = data;
+  const histogramNode = renderAdornmentHistogram(data, core);
+
+  const previewNode = renderAdornmentPreview(data, core);
+
+  const { tickLefts, ticksNode } = renderAdornmentTicks(host, core);
+
+  const { zoneLabelLefts, zoneLabelsNode } = renderAdornmentZoneLabels(host, core);
+
+  const endLabelsNode = renderAdornmentEndLabels(host, data, core);
+  return { histogramNode, previewNode, tickLefts, ticksNode, zoneLabelLefts, zoneLabelsNode, endLabelsNode };
+}
+
+/** Renders the histogram behind the track. */
+function renderAdornmentHistogram(data: DataAndAriaContext, core: CoreRenderContext) {
+  const { hasHistogram, hist } = data;
+  const { reversed, pct } = core;
   const histogramNode = hasHistogram
     ? html`<div class="histogram" part="histogram" aria-hidden="true">
         <svg
@@ -34,7 +48,13 @@ export function renderAdornments(host: SliderHost, core: CoreRenderContext, data
         </svg>
       </div>`
     : nothing;
+  return histogramNode;
+}
 
+/** Renders the preview strip. */
+function renderAdornmentPreview(data: DataAndAriaContext, core: CoreRenderContext) {
+  const { hasPreview, previewItems, previewText } = data;
+  const { reversed, pct } = core;
   const previewNode = hasPreview
     ? html`<div class="preview" part="preview" aria-hidden="true">
         ${previewItems.length > 0
@@ -68,7 +88,12 @@ export function renderAdornments(host: SliderHost, core: CoreRenderContext, data
             >`}
       </div>`
     : nothing;
+  return previewNode;
+}
 
+/** Renders the tick marks and labels. */
+function renderAdornmentTicks(host: SliderHost, core: CoreRenderContext) {
+  const { ticks, orientation, reversed } = core;
   const tickLefts: string[] = [];
   const ticksNode =
     ticks.length > 0 && orientation === 'horizontal'
@@ -99,7 +124,12 @@ export function renderAdornments(host: SliderHost, core: CoreRenderContext, data
           })}
         </div>`
       : nothing;
+  return { tickLefts, ticksNode };
+}
 
+/** Renders the zone labels along the track. */
+function renderAdornmentZoneLabels(host: SliderHost, core: CoreRenderContext) {
+  const { zones, orientation, min, max, scale, reversed, currentZone } = core;
   const zoneLabelLefts: string[] = [];
   const zoneLabelsNode =
     zones.some((z) => z.label) && orientation === 'horizontal'
@@ -139,7 +169,13 @@ export function renderAdornments(host: SliderHost, core: CoreRenderContext, data
           })}
         </div>`
       : nothing;
+  return { zoneLabelLefts, zoneLabelsNode };
+}
 
+/** Renders the min and max end labels. */
+function renderAdornmentEndLabels(host: SliderHost, data: DataAndAriaContext, core: CoreRenderContext) {
+  const { showEndLabels, startEndText, endEndText } = data;
+  const { orientation, sizeTier } = core;
   const endLabelsNode =
     showEndLabels && orientation === 'horizontal' && sizeTier !== 'minimal'
       ? html`<div class="end-labels" part="end-labels" aria-hidden="true">
@@ -161,7 +197,7 @@ export function renderAdornments(host: SliderHost, core: CoreRenderContext, data
           >
         </div>`
       : nothing;
-  return { histogramNode, previewNode, tickLefts, ticksNode, zoneLabelLefts, zoneLabelsNode, endLabelsNode };
+  return endLabelsNode;
 }
 
 export type AdornmentsResult = ReturnType<typeof renderAdornments>;

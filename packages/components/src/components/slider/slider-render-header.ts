@@ -20,16 +20,25 @@ export function renderHeaderAndControl(
   track: TrackSectionResult,
   arc: ArcSectionResult,
 ) {
-  const {
-    pct, formatted, accessibleName, showHint, hintText,
-    decDisabled, incDisabled, isArc, hasLabelSlotOrText,
-  } = core;
-  const {
-    resolvedMinLabel, resolvedMaxLabel, showTimeZone, resolvedTz,
-    readoutPos, readoutNode,
-  } = data;
-  const { trackNode } = track;
-  const { arcNode } = arc;
+  const { formatted, accessibleName } = core;
+  const { resolvedMinLabel, resolvedMaxLabel } = data;
+  const headerNode = renderHeaderRow(host, core, data);
+
+  const primaryControl = renderPrimaryControl(host, core, data, arc, track);
+
+  const printSummaryText = host.getMessage('sliderPrintSummary', {
+    label: accessibleName,
+    value: formatted,
+    min: resolvedMinLabel,
+    max: resolvedMaxLabel,
+  });
+  return { headerNode, primaryControl, printSummaryText };
+}
+
+/** Renders the header with its label, time zone, hint and value. */
+function renderHeaderRow(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
+  const { hasLabelSlotOrText, showHint } = core;
+  const { showTimeZone } = data;
   const headerNode =
     hasLabelSlotOrText ||
     host.isSlottedHeader ||
@@ -55,7 +64,18 @@ export function renderHeaderAndControl(
                   ></span
                 >`
               : html`<span></span>`}
-            <span class="header-meta">
+            ${renderHeaderMeta(host, data, core)}
+          </slot>
+        </div>`
+      : nothing;
+  return headerNode;
+}
+
+/** Renders the time zone, step hint and value shown beside the label. */
+function renderHeaderMeta(host: SliderHost, data: DataAndAriaContext, core: CoreRenderContext) {
+  const { showTimeZone, resolvedTz } = data;
+  const { showHint, hintText, formatted } = core;
+  return html`<span class="header-meta">
               ${showTimeZone
                 ? html`<span
                     class="timezone"
@@ -79,11 +99,15 @@ export function renderHeaderAndControl(
                     )}</span
                   >`
                 : nothing}
-            </span>
-          </slot>
-        </div>`
-      : nothing;
+            </span>`;
+}
 
+/** Renders the control row with mute, step buttons, icons and track, or the arc. */
+function renderPrimaryControl(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext, arc: ArcSectionResult, track: TrackSectionResult) {
+  const { isArc, pct } = core;
+  const { readoutPos, readoutNode } = data;
+  const { arcNode } = arc;
+  const { trackNode } = track;
   const showMuteControl =
     !isArc && (host.muteButton || (Boolean(host.media) && !host.seek));
   const mediaIconName = getMediaIconName(host, pct);
@@ -103,7 +127,21 @@ export function renderHeaderAndControl(
     : needsControlRow
       ? html`<div class="control-row" part="control-row">
           ${readoutPos === 'start' ? readoutNode : nothing}
-          ${showMuteControl
+          ${renderMuteButton(host, showMuteControl, mediaIconPath)}
+          ${renderEndIcon(host, host.startIcon, host.startIconLabel, 'start-icon')}
+          ${renderDecrementButton(host, core)}
+          ${trackNode}
+          ${renderIncrementButton(host, core)}
+          ${renderEndIcon(host, host.endIcon, host.endIconLabel, 'end-icon')}
+          ${readoutPos === 'end' ? readoutNode : nothing}
+        </div>`
+      : trackNode;
+  return primaryControl;
+}
+
+/** Renders the mute toggle button. */
+function renderMuteButton(host: SliderHost, showMuteControl: boolean, mediaIconPath: string) {
+  return showMuteControl
             ? html`<button
                 type="button"
                 class="icon-btn"
@@ -119,9 +157,13 @@ export function renderHeaderAndControl(
                   <path d=${mediaIconPath}></path>
                 </svg>
               </button>`
-            : nothing}
-          ${renderEndIcon(host, host.startIcon, host.startIconLabel, 'start-icon')}
-          ${host.buttons
+            : nothing;
+}
+
+/** Renders the decrement step button. */
+function renderDecrementButton(host: SliderHost, core: CoreRenderContext) {
+  const { decDisabled } = core;
+  return host.buttons
             ? html`<button
                 type="button"
                 class="step-btn"
@@ -139,9 +181,13 @@ export function renderHeaderAndControl(
               >
                 &minus;
               </button>`
-            : nothing}
-          ${trackNode}
-          ${host.buttons
+            : nothing;
+}
+
+/** Renders the increment step button. */
+function renderIncrementButton(host: SliderHost, core: CoreRenderContext) {
+  const { incDisabled } = core;
+  return host.buttons
             ? html`<button
                 type="button"
                 class="step-btn"
@@ -159,17 +205,5 @@ export function renderHeaderAndControl(
               >
                 +
               </button>`
-            : nothing}
-          ${renderEndIcon(host, host.endIcon, host.endIconLabel, 'end-icon')}
-          ${readoutPos === 'end' ? readoutNode : nothing}
-        </div>`
-      : trackNode;
-
-  const printSummaryText = host.getMessage('sliderPrintSummary', {
-    label: accessibleName,
-    value: formatted,
-    min: resolvedMinLabel,
-    max: resolvedMaxLabel,
-  });
-  return { headerNode, primaryControl, printSummaryText };
+            : nothing;
 }
