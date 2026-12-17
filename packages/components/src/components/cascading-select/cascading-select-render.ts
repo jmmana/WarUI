@@ -1,3 +1,4 @@
+import type { CascadingNode } from './cascading-model.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
 import { cascadingSelectFormatMessage, cascadingSelectPath, cascadingSelectPathText } from './cascading-model.js';
@@ -57,6 +58,102 @@ export function renderResults(host: CascadingSelectHost): TemplateResult {
   </ul>`;
 }
 
+/** Renders the breadcrumb header and the back button. */
+function renderPathHeader(host: CascadingSelectHost, compact: boolean) {
+  const internals = getCascadingSelectInternals(host);
+  return host.pathHeader || compact
+        ? html`<div class="header" part="path-header">
+            ${compact && internals.path.length > 0 ? html`<button type="button" class="back" @click=${() => goBack(host)}>‹ ${host.msgs.back}</button>` : nothing}
+            ${internals.path.map(
+              (n) =>
+                html`<button
+                  type="button"
+                  class="crumb"
+                  @click=${() => {
+                    internals.path = cascadingSelectPath(n);
+                    host.emit('pathclick', { node: n });
+                    host.requestUpdate();
+                  }}
+                >
+                  ${n.label}
+                </button>`,
+            )}
+          </div>`
+        : nothing;
+}
+
+/** Renders the search input of the popup. */
+function renderSearchInput(host: CascadingSelectHost, activeId: string | undefined) {
+  const internals = getCascadingSelectInternals(host);
+  return host.showSearch
+        ? html`<input
+            class="search"
+            part="search"
+            type="search"
+            role="searchbox"
+            aria-label=${host.msgs.search}
+            placeholder=${host.msgs.search}
+            aria-controls=${`${internals.id}-list`}
+            aria-activedescendant=${activeId ?? nothing}
+            .value=${internals.query}
+            @input=${(e: Event) => setQuery(host, (e.target as HTMLInputElement).value)}
+          />`
+        : nothing;
+}
+
+/** Renders the results, accordion or column views of the popup. */
+function renderColumns(host: CascadingSelectHost, searching: boolean, visible: CascadingNode[][], base: number) {
+  const internals = getCascadingSelectInternals(host);
+  return searching
+          ? renderResults(host)
+          : host.display === 'accordion'
+            ? renderAccordion(host, internals.tree.roots)
+            : visible.map((nodes, i) =>
+                renderColumn(host, 
+                  nodes,
+                  base + i,
+                  base + i > 0 ? internals.path[base + i - 1] : undefined,
+                ),
+              );
+}
+
+/** Renders the clear button when the field can be cleared. */
+function renderClearButton(host: CascadingSelectHost, count: number) {
+  return host.clearable && count > 0 && !host.disabled && !host.readOnly
+          ? html`<button
+              type="button"
+              class="clear"
+              part="clear"
+              aria-label=${host.msgs.clear}
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                host.clear();
+              }}
+            >
+              ×
+            </button>`
+          : nothing;
+}
+
+/** Renders the error or help status message under the field. */
+function renderStatus(host: CascadingSelectHost) {
+  const internals = getCascadingSelectInternals(host);
+  return internals.touched && !internals.valid
+        ? html`<div
+            class="status error"
+            id=${`${internals.id}-msg`}
+            part="status"
+            role="alert"
+          >
+            ${internals.message}
+          </div>`
+        : host.statusMessage
+          ? html`<div class="status" id=${`${internals.id}-msg`} part="status">
+              ${host.statusMessage}
+            </div>`
+          : nothing;
+}
+
 /** Executes renderPopup for WarCascadingSelect. */
 export function renderPopup(host: CascadingSelectHost): TemplateResult | typeof nothing {
   const internals = getCascadingSelectInternals(host);
@@ -78,43 +175,8 @@ export function renderPopup(host: CascadingSelectHost): TemplateResult | typeof 
     style=${cssomStyle({ '--_offset': `${host.offset}px`, '--_col-width': host.columnWidth === 'auto' ? 'max-content' : host.columnWidth, '--_max-height': host.maxHeight ?? host.height })}
     @keydown=${internals.onKeydown}
   >
-    ${
-      host.pathHeader || compact
-        ? html`<div class="header" part="path-header">
-            ${compact && internals.path.length > 0 ? html`<button type="button" class="back" @click=${() => goBack(host)}>‹ ${host.msgs.back}</button>` : nothing}
-            ${internals.path.map(
-              (n) =>
-                html`<button
-                  type="button"
-                  class="crumb"
-                  @click=${() => {
-                    internals.path = cascadingSelectPath(n);
-                    host.emit('pathclick', { node: n });
-                    host.requestUpdate();
-                  }}
-                >
-                  ${n.label}
-                </button>`,
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.showSearch
-        ? html`<input
-            class="search"
-            part="search"
-            type="search"
-            role="searchbox"
-            aria-label=${host.msgs.search}
-            placeholder=${host.msgs.search}
-            aria-controls=${`${internals.id}-list`}
-            aria-activedescendant=${activeId ?? nothing}
-            .value=${internals.query}
-            @input=${(e: Event) => setQuery(host, (e.target as HTMLInputElement).value)}
-          />`
-        : nothing
-    }
+    ${renderPathHeader(host, compact)}
+    ${renderSearchInput(host, activeId)}
     ${host.multiple && host.showSelectAll ? html`<button type="button" class="select-all" @click=${() => host.selectAll()}>${host.msgs.selectAll}</button>` : nothing}
     <div
       id=${`${internals.id}-list`}
@@ -124,19 +186,7 @@ export function renderPopup(host: CascadingSelectHost): TemplateResult | typeof 
       aria-multiselectable=${host.multiple ? 'true' : nothing}
       aria-label=${host.label || host.msgs.placeholder}
     >
-      ${
-        searching
-          ? renderResults(host)
-          : host.display === 'accordion'
-            ? renderAccordion(host, internals.tree.roots)
-            : visible.map((nodes, i) =>
-                renderColumn(host, 
-                  nodes,
-                  base + i,
-                  base + i > 0 ? internals.path[base + i - 1] : undefined,
-                ),
-              )
-      }
+      ${renderColumns(host, searching, visible, base)}
     </div>
     ${host.error !== undefined && host.error !== null ? html`<div class="message error" role="alert">${host.errorTemplate ? host.errorTemplate(host.error) : host.msgs.loadError}</div>` : nothing}
     ${internals.tree.roots.length === 0 && !searching ? html`<div class="message">${host.emptyTemplate ? host.emptyTemplate() : host.msgs.empty}</div>` : nothing}
@@ -173,41 +223,11 @@ export function render(host: CascadingSelectHost): TemplateResult {
     >
       <slot name="prefix"></slot>
       ${renderValue(host)}
-      ${
-        host.clearable && nodes.length > 0 && !host.disabled && !host.readOnly
-          ? html`<button
-              type="button"
-              class="clear"
-              part="clear"
-              aria-label=${host.msgs.clear}
-              @click=${(e: Event) => {
-                e.stopPropagation();
-                host.clear();
-              }}
-            >
-              ×
-            </button>`
-          : nothing
-      }
+      ${renderClearButton(host, nodes.length)}
       <slot name="suffix"></slot>
       <span class="arrow" part="arrow" aria-hidden="true">▾</span>
     </div>
-    ${
-      internals.touched && !internals.valid
-        ? html`<div
-            class="status error"
-            id=${`${internals.id}-msg`}
-            part="status"
-            role="alert"
-          >
-            ${internals.message}
-          </div>`
-        : host.statusMessage
-          ? html`<div class="status" id=${`${internals.id}-msg`} part="status">
-              ${host.statusMessage}
-            </div>`
-          : nothing
-    }
+    ${renderStatus(host)}
     ${renderPopup(host)}
     <div class="live" role="status" aria-live="polite" aria-atomic="true">
       ${internals.live}

@@ -27,46 +27,92 @@ export function rtl(host: CascadingSelectHost): boolean {
   return (host.dir || host.direction) === 'rtl';
 }
 
-/** Handles onKeydown callback for WarCascadingSelect. */
-export function onKeydown(host: CascadingSelectHost, event: KeyboardEvent): void {
-  const internals = getCascadingSelectInternals(host);
-  if (host.disabled) return;
-  const keys = getKeys(host);
+/** Emits keyconflict for every key mapped to more than one action. */
+function reportKeyConflicts(host: CascadingSelectHost, keys: Record<string, string>): void {
   const seen = new Map<string, string>();
   for (const [action, key] of Object.entries(keys)) {
     const other = seen.get(key);
     if (other) host.emit('keyconflict', { key, actions: [other, action] });
     seen.set(key, action);
   }
+}
+
+/** Opens the popup when an opening key is pressed on a closed select. */
+function openOnKey(host: CascadingSelectHost, event: KeyboardEvent, is: (action: string) => boolean): void {
+  if (
+    is('next') ||
+    is('previous') ||
+    is('select') ||
+    is('toggle') ||
+    event.key === 'ArrowDown'
+  ) {
+    event.preventDefault();
+    host.show();
+  }
+}
+
+/** Handles the close key: clears the query, goes back or hides. */
+function closeOnKey(host: CascadingSelectHost, event: KeyboardEvent): void {
+  const internals = getCascadingSelectInternals(host);
+  event.preventDefault();
+  if (internals.query) setQuery(host, '');
+  else if (host.escapeBehavior === 'back' && internals.path.length > 0)
+    goBack(host);
+  else host.hide();
+}
+
+/** Expands the active node and focuses its first enabled child. */
+function expandActive(host: CascadingSelectHost, active: CascadingNode): void {
+  if (!hasChildren(host, active)) return;
+  void host.expand(active).then(() => {
+    const first =
+      active.children.find((n) => !n.disabled) ?? active.children[0];
+    if (first) focusNode(host, first);
+  });
+}
+
+/** Selects or expands the active node for the select and toggle keys. */
+function activateNode(host: CascadingSelectHost, active: CascadingNode, is: (action: string) => boolean): void {
+  const internals = getCascadingSelectInternals(host);
+  if (is('toggle') && internals.query) return;
+  if (
+    is('select') &&
+    host.enterBehavior === 'expand' &&
+    hasChildren(host, active)
+  )
+    void host.expand(active);
+  else host.select(active);
+}
+
+/** Focuses the sibling matching the typed prefix. */
+function typeAhead(host: CascadingSelectHost, event: KeyboardEvent, siblings: CascadingNode[]): void {
+  const internals = getCascadingSelectInternals(host);
+  const key = event.key;
+  if (
+    !host.typeAhead ||
+    key.length !== 1 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    host.showSearch
+  )
+    return;
+  const now = Date.now();
+  internals.typed =
+    now - internals.typedAt > host.typeAheadDelay ? key : internals.typed + key;
+  internals.typedAt = now;
+  const norm = (s: string) => s.toLocaleLowerCase(lang(host));
+  const hit = siblings.find(
+    (n) => norm(n.label).startsWith(norm(internals.typed)) && !n.disabled,
+  );
+  if (hit) focusNode(host, hit);
+}
+
+/** Handles a key press while the column view is focused. */
+function onColumnKey(host: CascadingSelectHost, event: KeyboardEvent, keys: Record<string, string>): void {
+  const internals = getCascadingSelectInternals(host);
   const key = event.key;
   const is = (action: string) => keys[action] === key;
-  if (!host.open) {
-    if (
-      is('next') ||
-      is('previous') ||
-      is('select') ||
-      is('toggle') ||
-      key === 'ArrowDown'
-    ) {
-      event.preventDefault();
-      host.show();
-    }
-    return;
-  }
-  if (is('close')) {
-    event.preventDefault();
-    if (internals.query) setQuery(host, '');
-    else if (host.escapeBehavior === 'back' && internals.path.length > 0)
-      goBack(host);
-    else host.hide();
-    return;
-  }
-  if (key === 'Tab') {
-    host.hide();
-    return;
-  }
-  if (internals.query.trim()) return onResultKey(host, event);
-  const columns = handleColumns(host);
+  handleColumns(host);
   const active = internals.active ?? internals.tree.roots[0];
   if (!active) return;
   const siblings = (active.parent?.children ?? internals.tree.roots).filter(
@@ -92,13 +138,7 @@ export function onKeydown(host: CascadingSelectHost, event: KeyboardEvent): void
   if (is('pageUp')) return move(at - host.pageSize);
   if (mapped('expand', forward)) {
     event.preventDefault();
-    if (hasChildren(host, active)) {
-      void host.expand(active).then(() => {
-        const first =
-          active.children.find((n) => !n.disabled) ?? active.children[0];
-        if (first) focusNode(host, first);
-      });
-    }
+    expandActive(host, active);
     return;
   }
   if (mapped('collapse', backward)) {
@@ -108,34 +148,24 @@ export function onKeydown(host: CascadingSelectHost, event: KeyboardEvent): void
   }
   if (is('select') || is('toggle')) {
     event.preventDefault();
-    if (is('toggle') && internals.query) return;
-    if (
-      is('select') &&
-      host.enterBehavior === 'expand' &&
-      hasChildren(host, active)
-    )
-      void host.expand(active);
-    else host.select(active);
+    activateNode(host, active, is);
     return;
   }
-  if (
-    host.typeAhead &&
-    key.length === 1 &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !host.showSearch
-  ) {
-    const now = Date.now();
-    internals.typed =
-      now - internals.typedAt > host.typeAheadDelay ? key : internals.typed + key;
-    internals.typedAt = now;
-    const norm = (s: string) => s.toLocaleLowerCase(lang(host));
-    const hit = siblings.find(
-      (n) => norm(n.label).startsWith(norm(internals.typed)) && !n.disabled,
-    );
-    if (hit) focusNode(host, hit);
-  }
-  void columns;
+  typeAhead(host, event, siblings);
+}
+
+/** Handles onKeydown callback for WarCascadingSelect. */
+export function onKeydown(host: CascadingSelectHost, event: KeyboardEvent): void {
+  const internals = getCascadingSelectInternals(host);
+  if (host.disabled) return;
+  const keys = getKeys(host);
+  reportKeyConflicts(host, keys);
+  const is = (action: string) => keys[action] === event.key;
+  if (!host.open) return openOnKey(host, event, is);
+  if (is('close')) return closeOnKey(host, event);
+  if (event.key === 'Tab') return host.hide();
+  if (internals.query.trim()) return onResultKey(host, event);
+  onColumnKey(host, event, keys);
 }
 
 /** Executes onResultKey for WarCascadingSelect. */

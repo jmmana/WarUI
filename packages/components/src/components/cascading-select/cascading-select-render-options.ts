@@ -12,32 +12,8 @@ import { fieldText } from './cascading-select-theme.js';
 import { removeTag } from './cascading-select-form.js';
 import { onOptionClick, onHover } from './cascading-select-interaction.js';
 
-/** Executes renderValue for WarCascadingSelect. */
-export function renderValue(host: CascadingSelectHost): TemplateResult {
-  const nodes = host.selectedNodes;
-  const placeholder = host.placeholder ?? host.msgs.placeholder;
-  if (nodes.length === 0)
-    return html`<span class="value placeholder" part="placeholder"
-      >${placeholder}</span
-    >`;
-  if (host.displayRender)
-    return html`<span class="value" part="value"
-      >${host.displayRender(
-        cascadingSelectPath(nodes[0]!).map((n) => n.label),
-        cascadingSelectPath(nodes[0]!),
-      )}</span
-    >`;
-  if (!host.multiple || host.tagMode === 'text') {
-    const node = nodes[0]!;
-    const shown = host.showPath ? fieldText(host, node) : node.label;
-    const clamp = host.maxLines !== undefined;
-    return html`<span
-      class=${`value${clamp ? ' clamp' : ''}`}
-      part="value"
-      title=${host.truncate ? shown : nothing}
-      >${node.icon ? html`<span aria-hidden="true">${node.icon} </span>` : nothing}${shown}</span
-    >`;
-  }
+/** Renders the tag list of a multiple select with overflow count. */
+function renderTags(host: CascadingSelectHost, nodes: CascadingNode[]): TemplateResult {
   const limit =
     host.maxTagCount === 'responsive'
       ? 3
@@ -73,6 +49,35 @@ export function renderValue(host: CascadingSelectHost): TemplateResult {
   </span>`;
 }
 
+/** Executes renderValue for WarCascadingSelect. */
+export function renderValue(host: CascadingSelectHost): TemplateResult {
+  const nodes = host.selectedNodes;
+  const placeholder = host.placeholder ?? host.msgs.placeholder;
+  if (nodes.length === 0)
+    return html`<span class="value placeholder" part="placeholder"
+      >${placeholder}</span
+    >`;
+  if (host.displayRender)
+    return html`<span class="value" part="value"
+      >${host.displayRender(
+        cascadingSelectPath(nodes[0]!).map((n) => n.label),
+        cascadingSelectPath(nodes[0]!),
+      )}</span
+    >`;
+  if (!host.multiple || host.tagMode === 'text') {
+    const node = nodes[0]!;
+    const shown = host.showPath ? fieldText(host, node) : node.label;
+    const clamp = host.maxLines !== undefined;
+    return html`<span
+      class=${`value${clamp ? ' clamp' : ''}`}
+      part="value"
+      title=${host.truncate ? shown : nothing}
+      >${node.icon ? html`<span aria-hidden="true">${node.icon} </span>` : nothing}${shown}</span
+    >`;
+  }
+  return renderTags(host, nodes);
+}
+
 /** Executes renderLabel for WarCascadingSelect. */
 export function renderLabel(host: CascadingSelectHost, node: CascadingNode): TemplateResult | string {
   const internals = getCascadingSelectInternals(host);
@@ -86,6 +91,23 @@ export function renderLabel(host: CascadingSelectHost, node: CascadingNode): Tem
 export function optionId(host: CascadingSelectHost, node: CascadingNode): string {
   const internals = getCascadingSelectInternals(host);
   return `${internals.id}-${[...internals.tree.nodes.keys()].indexOf(node.key)}`;
+}
+
+/** Renders the checkbox, icon, label, badge and arrow of an option. */
+function renderOptionBody(host: CascadingSelectHost, node: CascadingNode, selected: string, hasKids: boolean, loading: boolean, extra?: TemplateResult): TemplateResult {
+  return html`
+    ${host.multiple ? html`<input type="checkbox" tabindex="-1" aria-hidden="true" .checked=${selected === 'checked'} .indeterminate=${selected === 'indeterminate'} />` : nothing}
+    ${node.icon ? html`<span class="icon" aria-hidden="true">${node.icon}</span>` : nothing}
+    <span
+      class="label"
+      part="label"
+      dir=${host.labelDir ?? (host.autoDetectDir ? 'auto' : nothing)}
+      >${renderLabel(host, node)}${node.description ? html`<span class="desc"> ${node.description}</span>` : nothing}</span
+    >
+    ${node.badge ? html`<span class="badge" part="badge">${node.badge}</span>` : nothing}
+    ${extra ?? nothing}
+    ${hasKids ? html`<span class="expand" part="arrow" aria-hidden="true">${loading ? host.loadingIcon : host.expandIcon}</span>` : nothing}
+  `;
 }
 
 /** Executes renderOption for WarCascadingSelect. */
@@ -128,25 +150,33 @@ export function renderOption(host: CascadingSelectHost, node: CascadingNode, ind
     @click=${(e: Event) => onOptionClick(host, node, e)}
     @mouseenter=${() => onHover(host, node)}
   >
-    ${host.multiple ? html`<input type="checkbox" tabindex="-1" aria-hidden="true" .checked=${selected === 'checked'} .indeterminate=${selected === 'indeterminate'} />` : nothing}
-    ${node.icon ? html`<span class="icon" aria-hidden="true">${node.icon}</span>` : nothing}
-    <span
-      class="label"
-      part="label"
-      dir=${host.labelDir ?? (host.autoDetectDir ? 'auto' : nothing)}
-      >${renderLabel(host, node)}${node.description ? html`<span class="desc"> ${node.description}</span>` : nothing}</span
-    >
-    ${node.badge ? html`<span class="badge" part="badge">${node.badge}</span>` : nothing}
-    ${extra ?? nothing}
-    ${hasKids ? html`<span class="expand" part="arrow" aria-hidden="true">${loading ? host.loadingIcon : host.expandIcon}</span>` : nothing}
+    ${renderOptionBody(host, node, selected, hasKids, loading, extra)}
   </li>`;
+}
+
+/** Builds the option and group heading templates of a column slice. */
+function buildColumnItems(host: CascadingSelectHost, visible: CascadingNode[], start: number, end: number): TemplateResult[] {
+  const items: TemplateResult[] = [];
+  let previousGroup: string | undefined;
+  visible.slice(start, end).forEach((node, i) => {
+    if (node.group !== undefined && node.group !== previousGroup) {
+      items.push(
+        html`${previousGroup !== undefined ? html`<li class="separator" role="separator"></li>` : nothing}
+          <li class="heading" role="presentation" part="heading">
+            ${node.group}
+          </li>`,
+      );
+    }
+    previousGroup = node.group;
+    items.push(renderOption(host, node, start + i, visible.length));
+  });
+  return items;
 }
 
 /** Executes renderColumn for WarCascadingSelect. */
 export function renderColumn(host: CascadingSelectHost, nodes: CascadingNode[], level: number, parent?: CascadingNode,): TemplateResult {
   const internals = getCascadingSelectInternals(host);
   const visible = nodes;
-  const items: TemplateResult[] = [];
   const virtual = host.virtualize && visible.length > 40;
   const win = virtual
     ? cascadingSelectWindow(
@@ -157,19 +187,7 @@ export function renderColumn(host: CascadingSelectHost, nodes: CascadingNode[], 
         256,
       )
     : { start: 0, end: visible.length, before: 0, after: 0 };
-  let previousGroup: string | undefined;
-  visible.slice(win.start, win.end).forEach((node, i) => {
-    if (node.group !== undefined && node.group !== previousGroup) {
-      items.push(
-        html`${previousGroup !== undefined ? html`<li class="separator" role="separator"></li>` : nothing}
-          <li class="heading" role="presentation" part="heading">
-            ${node.group}
-          </li>`,
-      );
-    }
-    previousGroup = node.group;
-    items.push(renderOption(host, node, win.start + i, visible.length));
-  });
+  const items = buildColumnItems(host, visible, win.start, win.end);
   const loading = parent ? internals.loading.has(parent.key) : false;
   const failed = parent ? internals.errors.get(parent.key) : undefined;
   return html`<ul

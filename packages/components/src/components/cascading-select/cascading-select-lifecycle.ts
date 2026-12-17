@@ -9,6 +9,22 @@ import { afterOpenChange, focus, place } from './cascading-select-popup.js';
 import { generateTheme } from './cascading-select-theme.js';
 import { render } from './cascading-select-render.js';
 
+/** Rebuilds the option tree and re-resolves the path and active node. */
+function rebuildTree(host: CascadingSelectHost): void {
+  const internals = getCascadingSelectInternals(host);
+  const before = new Set(internals.tree.nodes.keys());
+  internals.tree = cascadingSelectBuildTree(host.options, getConfig(host));
+  internals.index = undefined;
+  internals.path = internals.path
+    .map((n) => internals.tree.nodes.get(n.key))
+    .filter((n): n is CascadingNode => Boolean(n));
+  if (internals.active) internals.active = internals.tree.nodes.get(internals.active.key);
+  if (internals.tree.problems.length > 0 && before.size !== internals.tree.size)
+    host.emit('dataerror', { problems: internals.tree.problems });
+  else if (internals.tree.problems.length > 0)
+    host.emit('dataerror', { problems: internals.tree.problems });
+}
+
 /** Executes willUpdate for WarCascadingSelect. */
 export function willUpdate(host: CascadingSelectHost, changed: PropertyValues): void {
   const internals = getCascadingSelectInternals(host);
@@ -33,19 +49,7 @@ export function willUpdate(host: CascadingSelectHost, changed: PropertyValues): 
     'labelLocale',
   ];
   const rebuilt = configKeys.some((key) => changed.has(key));
-  if (rebuilt) {
-    const before = new Set(internals.tree.nodes.keys());
-    internals.tree = cascadingSelectBuildTree(host.options, getConfig(host));
-    internals.index = undefined;
-    internals.path = internals.path
-      .map((n) => internals.tree.nodes.get(n.key))
-      .filter((n): n is CascadingNode => Boolean(n));
-    if (internals.active) internals.active = internals.tree.nodes.get(internals.active.key);
-    if (internals.tree.problems.length > 0 && before.size !== internals.tree.size)
-      host.emit('dataerror', { problems: internals.tree.problems });
-    else if (internals.tree.problems.length > 0)
-      host.emit('dataerror', { problems: internals.tree.problems });
-  }
+  if (rebuilt) rebuildTree(host);
   if (
     changed.has('value') ||
     rebuilt ||

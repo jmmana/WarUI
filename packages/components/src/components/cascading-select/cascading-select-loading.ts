@@ -12,6 +12,35 @@ export function setOptions(host: CascadingSelectHost, options: readonly unknown[
   host.options = options;
 }
 
+/** Merges freshly loaded raw items into the node's children. */
+function mergeLoaded(host: CascadingSelectHost, node: CascadingNode, raw: readonly unknown[], append: boolean): void {
+  const internals = getCascadingSelectInternals(host);
+  const previous = append ? node.children : [];
+  const config = getConfig(host);
+  cascadingSelectBuildTree(
+    raw,
+    {
+      ...config,
+      idField: undefined as unknown as string,
+      parentField: undefined as unknown as string,
+    },
+    { parent: node, nodes: internals.tree.nodes },
+  );
+  node.children = [...previous, ...node.children];
+  node.lazy = false;
+  node.leaf = node.children.length === 0;
+  internals.loaded.set(node.key, Date.now());
+  internals.index = undefined;
+  syncFromValue(host);
+  say(host, 
+    cascadingSelectFormatMessage(
+      host.msgs.loaded,
+      { count: node.children.length },
+      lang(host),
+    ),
+  );
+}
+
 /** Executes load for WarCascadingSelect. */
 export async function load(host: CascadingSelectHost, node: CascadingNode, force = false, append = false,): Promise<void> {
   const internals = getCascadingSelectInternals(host);
@@ -45,30 +74,7 @@ export async function load(host: CascadingSelectHost, node: CascadingNode, force
       ? undefined
       : (result as { total?: number }).total;
     if (total !== undefined) internals.totals.set(node.key, total);
-    const previous = append ? node.children : [];
-    const config = getConfig(host);
-    cascadingSelectBuildTree(
-      raw,
-      {
-        ...config,
-        idField: undefined as unknown as string,
-        parentField: undefined as unknown as string,
-      },
-      { parent: node, nodes: internals.tree.nodes },
-    );
-    node.children = [...previous, ...node.children];
-    node.lazy = false;
-    node.leaf = node.children.length === 0;
-    internals.loaded.set(node.key, Date.now());
-    internals.index = undefined;
-    syncFromValue(host);
-    say(host, 
-      cascadingSelectFormatMessage(
-        host.msgs.loaded,
-        { count: node.children.length },
-        lang(host),
-      ),
-    );
+    mergeLoaded(host, node, raw, append);
   } catch (error) {
     if (!controller.signal.aborted) {
       internals.errors.set(node.key, error);
