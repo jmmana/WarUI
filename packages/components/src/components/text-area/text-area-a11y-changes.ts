@@ -26,7 +26,7 @@ export function createChangeSnapshot(options: {
 }
 
 /** Summarises what changed between two snapshots in concise words. */
-export function summarizeChangesOverTime(
+export function getChangesOverTimeSummary(
   before: WarTextAreaChangeSnapshot,
   after: WarTextAreaChangeSnapshot,
   label: string,
@@ -111,3 +111,5 @@ export function summarizeChangesOverTime(
     changed: true,
   };
 }
+
+export { getChangesOverTimeSummary as summarizeChangesOverTime };

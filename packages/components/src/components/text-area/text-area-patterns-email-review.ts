@@ -9,7 +9,7 @@ import {
   normalizeNonNegativeLimit,
   countText,
   normalizeCountMode,
-  normalizePositiveLimit,
+  getPositiveLimit,
 } from './text-area-helpers.js';
 import { nothing, html, type TemplateResult } from 'lit';
 import { handleCaptureBoundaryError } from './text-area-reliability.js';
@@ -140,7 +140,7 @@ export function renderReviewControls(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {
   if (host.pattern !== 'review') return nothing;
-  const maxStars = normalizePositiveLimit(host.maxRating) ?? 5;
+  const maxStars = getPositiveLimit(host.maxRating) ?? 5;
   const tags =
     host.reviewTags.length > 0
       ? host.reviewTags

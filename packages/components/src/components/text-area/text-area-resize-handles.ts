@@ -1,5 +1,5 @@
 import {
-  normalizeResize,
+  getNormalizedResize,
   KEYBOARD_RESIZE_STEP_PX,
 } from './text-area-helpers.js';
 import type { WarTextAreaResizeDetail } from './text-area-event-types.js';
@@ -16,7 +16,7 @@ export function handleResizePointerDown(
   if (
     host.pointerDisabled ||
     host.disabled ||
-    normalizeResize(host.resize) === 'none'
+    getNormalizedResize(host.resize) === 'none'
   ) {
     return;
   }
@@ -48,7 +48,7 @@ export function handleResizePointerMove(
 ): void {
   const drag = host.activePointerDrag;
   if (!drag || drag.pointerId !== event.pointerId) return;
-  const mode = normalizeResize(host.resize);
+  const mode = getNormalizedResize(host.resize);
   const rtlFactor = host.resolvedDirection === 'rtl' ? -1 : 1;
   const dx = (event.clientX - drag.startX) * rtlFactor;
   const dy = event.clientY - drag.startY;
@@ -77,7 +77,7 @@ export function handleResizeKeyDown(
   event: KeyboardEvent,
 ): void {
   if (host.disabled) return;
-  const mode = normalizeResize(host.resize);
+  const mode = getNormalizedResize(host.resize);
   if (mode === 'none') return;
 
   if (event.key === 'Escape') {

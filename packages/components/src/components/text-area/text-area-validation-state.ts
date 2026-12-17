@@ -5,7 +5,7 @@ import {
   countWords,
   countLines,
   normalizeNonNegativeLimit,
-  normalizePositiveLimit,
+  getPositiveLimit,
   normalizeLineLimitMode,
   normalizeWarnThreshold,
   type WarTextAreaHighlightKind,
@@ -40,8 +40,8 @@ export function computeValidationState(
     normalizeNonNegativeLimit(host.hardLimit) ??
     normalizeNonNegativeLimit(box.maxLength);
   const minLen = normalizeNonNegativeLimit(host.minLength);
-  const maxLinesLim = normalizePositiveLimit(host.maxLines);
-  const maxLineLenLim = normalizePositiveLimit(host.maxLineLength);
+  const maxLinesLim = getPositiveLimit(host.maxLines);
+  const maxLineLenLim = getPositiveLimit(host.maxLineLength);
   const lineMode = normalizeLineLimitMode(host.lineLimitMode);
   const threshold = normalizeWarnThreshold(host.warnThreshold);
 

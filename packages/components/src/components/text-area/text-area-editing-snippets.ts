@@ -23,7 +23,7 @@ export function applySkinTone(
 }
 
 /** Filters built-in local emojis and symbols by query. */
-export function filterEmojis(query: string): WarTextAreaEmojiEntry[] {
+export function getFilteredEmojis(query: string): WarTextAreaEmojiEntry[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [...WAR_TEXT_AREA_EMOJIS];
   return WAR_TEXT_AREA_EMOJIS.filter(
@@ -35,7 +35,7 @@ export function filterEmojis(query: string): WarTextAreaEmojiEntry[] {
 }
 
 /** Replaces a completed `:shortcode:` immediately before `caret` with its emoji. */
-export function replaceShortcodeAtCaret(
+export function applyShortcodeAtCaret(
   text: string,
   caret: number,
   toneIndex = 0,
@@ -118,3 +118,7 @@ export function resolveSnippetShortcut(
   }
   return undefined;
 }
+
+export { getFilteredEmojis as filterEmojis };
+
+export { applyShortcodeAtCaret as replaceShortcodeAtCaret };

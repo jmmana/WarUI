@@ -29,7 +29,7 @@ export async function handleAddAnnotation(
     id?: string;
   },
 ): Promise<WarTextAreaAnnotation | undefined> {
-  return (await handleApiFeature(host)).addAnnotation(host, input);
+  return (await handleApiFeature(host)).createAnnotation(host, input);
 }
 
 /** Adds a reply to an existing annotation thread. */

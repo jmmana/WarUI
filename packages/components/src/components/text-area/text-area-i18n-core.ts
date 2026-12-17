@@ -13,11 +13,11 @@ export type {
   WarTextAreaQuantityOptions,
 } from './text-area-i18n-types.js';
 export {
-  normalizeBidi,
-  normalizeUnitSystem,
-  normalizeWritingMode,
-  validBcp47Locale,
-  withNumberingSystem,
+  getNormalizedBidi, getNormalizedBidi as normalizeBidi,
+  getNormalizedUnitSystem, getNormalizedUnitSystem as normalizeUnitSystem,
+  getNormalizedWritingMode, getNormalizedWritingMode as normalizeWritingMode,
+  getValidBcp47Locale, getValidBcp47Locale as validBcp47Locale,
+  applyNumberingSystem, applyNumberingSystem as withNumberingSystem,
   parseLocalizedNumber,
   formatTextAreaNumber,
 } from './text-area-i18n-normalize.js';
@@ -28,9 +28,9 @@ export {
   formatTextAreaMessage,
 } from './text-area-i18n-format.js';
 export {
-  truncateBidiMiddle,
-  abbreviateTextAreaLabel,
-  sortTextAreaLabels,
-  toPseudoLocaleText,
+  getTruncatedBidiMiddle, getTruncatedBidiMiddle as truncateBidiMiddle,
+  getAbbreviatedTextAreaLabel, getAbbreviatedTextAreaLabel as abbreviateTextAreaLabel,
+  getSortedTextAreaLabels, getSortedTextAreaLabels as sortTextAreaLabels,
+  getPseudoLocaleText, getPseudoLocaleText as toPseudoLocaleText,
   hasTallScript,
 } from './text-area-i18n-labels.js';

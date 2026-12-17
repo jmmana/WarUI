@@ -42,10 +42,10 @@ export {
   parseBioSegments,
 } from './text-area-patterns-language-bio.js';
 export {
-  simulateTextAreaType,
-  simulateTextAreaPaste,
+  applySimulatedTextAreaType, applySimulatedTextAreaType as simulateTextAreaType,
+  applySimulatedTextAreaPaste, applySimulatedTextAreaPaste as simulateTextAreaPaste,
   getTextAreaDebugState,
-  assertTextAreaState,
+  handleTextAreaStateAssertion, handleTextAreaStateAssertion as assertTextAreaState,
 } from './text-area-patterns-testing.js';
 export type {
   WarTextAreaSimulateOptions,

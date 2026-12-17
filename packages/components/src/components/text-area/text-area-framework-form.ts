@@ -1,5 +1,5 @@
 import type { WarTextArea } from './war-text-area.js';
-import { listenTextArea } from './text-area-framework-events.js';
+import { createTextAreaListener } from './text-area-framework-events.js';
 
 // ---------------------------------------------------------------------------
 // F06 — Forms & State Store Integration
@@ -131,10 +131,10 @@ export function createTextAreaFormBinding(
     options.onChange?.(readSnapshot());
   };
 
-  const stopInput = listenTextArea(element, 'war-text-area-input', notify);
-  const stopChange = listenTextArea(element, 'war-change', notify);
-  const stopBlur = listenTextArea(element, 'war-text-area-blur', notify);
-  const stopReset = listenTextArea(element, 'war-text-area-reset', notify);
+  const stopInput = createTextAreaListener(element, 'war-text-area-input', notify);
+  const stopChange = createTextAreaListener(element, 'war-change', notify);
+  const stopBlur = createTextAreaListener(element, 'war-text-area-blur', notify);
+  const stopReset = createTextAreaListener(element, 'war-text-area-reset', notify);
 
   return {
     getSnapshot: readSnapshot,

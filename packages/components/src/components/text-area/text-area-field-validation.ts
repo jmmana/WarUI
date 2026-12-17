@@ -5,7 +5,7 @@ import {
   type WarTextAreaHighlightSegment,
   type WarTextAreaValidator,
 } from './text-area-field-types.js';
-import { clampSelectionIndex } from './text-area-field-normalize.js';
+import { getClampedSelectionIndex } from './text-area-field-normalize.js';
 
 function getCompileRegex(
   source: string | RegExp,
@@ -154,8 +154,8 @@ export function createHighlightSegments(
   if (!text) return [];
   const clean = spans
     .map((span) => ({
-      start: clampSelectionIndex(span.start, text.length),
-      end: clampSelectionIndex(span.end, text.length),
+      start: getClampedSelectionIndex(span.start, text.length),
+      end: getClampedSelectionIndex(span.end, text.length),
       kind: span.kind,
     }))
     .filter((span) => span.end > span.start)

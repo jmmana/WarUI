@@ -3,7 +3,7 @@ import {
   resolveMentionsFromText,
 } from './text-area-collaboration-helpers.js';
 import {
-  normalizeMentionTriggers,
+  getNormalizedMentionTriggers,
   detectMentionTrigger,
   filterMentionItems,
   type WarTextAreaMentionItem,
@@ -24,7 +24,7 @@ import type { WarTextAreaHost } from './text-area-host.js';
 export function resolveMentions(
   host: WarTextAreaHost,
 ): readonly WarTextAreaResolvedMention[] {
-  const activeTriggers = normalizeMentionTriggers(
+  const activeTriggers = getNormalizedMentionTriggers(
     host.triggers,
     host.mentions.length > 0,
   );
@@ -38,7 +38,7 @@ export function resolveMentions(
 
 /** Update mention state for the text area. */
 export function updateMentionState(host: WarTextAreaHost, caret: number): void {
-  const activeTriggers = normalizeMentionTriggers(
+  const activeTriggers = getNormalizedMentionTriggers(
     host.triggers,
     host.mentions.length > 0,
   );

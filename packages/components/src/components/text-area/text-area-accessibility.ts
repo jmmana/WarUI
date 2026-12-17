@@ -10,7 +10,7 @@ import {
   normalizeCountMode,
   countText,
   countLines,
-  normalizeResize,
+  getNormalizedResize,
 } from './text-area-helpers.js';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { resolveEffectiveBoxConfig } from './text-area-layout-sizing.js';
@@ -98,7 +98,7 @@ export function getKeymap(
     shortcutsEnabled: host.shortcuts,
     tabBehavior: box.tabBehavior,
     sendMode: box.sendMode,
-    resizeEnabled: normalizeResize(host.resize) !== 'none',
+    resizeEnabled: getNormalizedResize(host.resize) !== 'none',
     emojiPicker: host.emojiPicker,
     snippetsEnabled: host.snippets.length > 0,
     fullscreenEnabled: host.fullscreen,

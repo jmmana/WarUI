@@ -1,6 +1,6 @@
 import {
   type WarTextAreaLargeDataSummary,
-  summarizeLargeText,
+  getLargeTextSummary,
   normalizeSamplingMode,
   getSharedObserverStats,
   type WarTextAreaDiagnosticsReport,
@@ -28,7 +28,7 @@ export function getLargeDataSummary(
   host: WarTextAreaHost,
 ): WarTextAreaLargeDataSummary {
   const anchorOffset = host.selectionStart ?? host.savedSelection?.start ?? 0;
-  return summarizeLargeText(host.value, {
+  return getLargeTextSummary(host.value, {
     maxPoints: host.maxPoints,
     sampling: normalizeSamplingMode(host.sampling),
     windowing: host.windowing,

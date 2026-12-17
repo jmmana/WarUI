@@ -37,7 +37,7 @@ export interface WarTextAreaAdapter<TData, TMeta = unknown> {
 }
 
 /** Adapts a nullable or optional string value cleanly. */
-export function textAreaStringAdapter(): WarTextAreaAdapter<
+export function createTextAreaStringAdapter(): WarTextAreaAdapter<
   string | null | undefined
 > {
   return {
@@ -60,7 +60,7 @@ export interface WarTextAreaRowAdapterFields<TRow extends object> {
 }
 
 /** Adapts a flat row/record object while preserving every unmapped property. */
-export function textAreaRowAdapter<TRow extends object>(
+export function createTextAreaRowAdapter<TRow extends object>(
   fields: WarTextAreaRowAdapterFields<TRow>,
 ): WarTextAreaAdapter<TRow, TRow> {
   return {
@@ -138,3 +138,7 @@ export function textAreaRowAdapter<TRow extends object>(
     },
   };
 }
+
+export { createTextAreaStringAdapter as textAreaStringAdapter };
+
+export { createTextAreaRowAdapter as textAreaRowAdapter };

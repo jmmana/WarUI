@@ -2,9 +2,9 @@ import {
   normalizeHistoryLimit,
   normalizeHistoryProgrammatic,
   type WarTextAreaHistoryEntry,
-  reconcileMentionTokens,
+  getReconciledMentionTokens,
 } from './text-area-editing-helpers.js';
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import type {
   WarTextAreaInputDetail,
   WarTextAreaHistoryDetail,
@@ -205,15 +205,15 @@ export function applyHistoryEntry(
   host.pendingInternalValue = entry.value;
   host.value = entry.value;
   host.transientNotice = '';
-  host.mentionTokens = reconcileMentionTokens(host.mentionTokens, entry.value);
+  host.mentionTokens = getReconciledMentionTokens(host.mentionTokens, entry.value);
   if (host.findOpen && host.findQuery) {
     updateFindMatches(host, false);
   }
 
   const textarea = host.textareaElement;
   if (textarea) textarea.value = entry.value;
-  const s = clampSelectionIndex(entry.selectionStart, entry.value.length);
-  const e = clampSelectionIndex(entry.selectionEnd, entry.value.length);
+  const s = getClampedSelectionIndex(entry.selectionStart, entry.value.length);
+  const e = getClampedSelectionIndex(entry.selectionEnd, entry.value.length);
   host.savedSelection = { start: s, end: e };
   applySelectionToElement(host, s, e);
   host.selectionStart = s;

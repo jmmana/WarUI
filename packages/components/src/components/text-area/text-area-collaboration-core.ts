@@ -26,12 +26,12 @@ export {
   parseDraftRecord,
   formatSavedTimestamp,
   computeTextEditDelta,
-  reconcileAnnotations,
+  getReconciledAnnotations, getReconciledAnnotations as reconcileAnnotations,
   createAnnotationSegments as buildAnnotationSegments,
 } from './text-area-collab-drafts-annotations.js';
 export {
   computeTextDiff,
-  trimVersionsToLimit,
+  getVersionsWithinLimit, getVersionsWithinLimit as trimVersionsToLimit,
 } from './text-area-collab-diff.js';
 export {
   applyRemoteEditToText,
@@ -39,8 +39,8 @@ export {
 } from './text-area-collab-remote.js';
 export { resolveMentionsFromText } from './text-area-collab-mentions.js';
 export {
-  normalizeLineEndings,
-  encodeTextBytes,
+  getNormalizedLineEndings, getNormalizedLineEndings as normalizeLineEndings,
+  getTextBytes, getTextBytes as encodeTextBytes,
   parseTextBytes as decodeTextBytes,
   parseRecentValuesStorage,
   applyRecentValue as pushRecentValue,

@@ -11,14 +11,14 @@ import {
 } from './text-area-i18n-types.js';
 
 /** Normalize bidi for the text area. */
-export function normalizeBidi(value: unknown): WarTextAreaBidi {
+export function getNormalizedBidi(value: unknown): WarTextAreaBidi {
   if (typeof value !== 'string') return 'isolate';
   const norm = value.trim().toLowerCase();
   return BIDI_SET.has(norm) ? (norm as WarTextAreaBidi) : 'isolate';
 }
 
 /** Normalize unit system for the text area. */
-export function normalizeUnitSystem(
+export function getNormalizedUnitSystem(
   value: unknown,
 ): WarTextAreaUnitSystem | undefined {
   if (typeof value !== 'string') return undefined;
@@ -29,7 +29,7 @@ export function normalizeUnitSystem(
 }
 
 /** Normalize writing mode for the text area. */
-export function normalizeWritingMode(value: unknown): WarTextAreaWritingMode {
+export function getNormalizedWritingMode(value: unknown): WarTextAreaWritingMode {
   if (typeof value !== 'string') return 'horizontal-tb';
   const norm = value.trim().toLowerCase();
   return WRITING_MODE_SET.has(norm)
@@ -38,7 +38,7 @@ export function normalizeWritingMode(value: unknown): WarTextAreaWritingMode {
 }
 
 /** Valid bcp47 locale for the text area. */
-export function validBcp47Locale(value: unknown): string | undefined {
+export function getValidBcp47Locale(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   if (!trimmed) return undefined;
@@ -50,11 +50,11 @@ export function validBcp47Locale(value: unknown): string | undefined {
 }
 
 /** Validates and applies an optional `numberingSystem` to a locale string. */
-export function withNumberingSystem(
+export function applyNumberingSystem(
   locale: string,
   numberingSystem?: string,
 ): string {
-  const base = validBcp47Locale(locale) ?? 'en';
+  const base = getValidBcp47Locale(locale) ?? 'en';
   const nu = numberingSystem?.trim().toLowerCase();
   if (!nu || !/^[a-z0-9]{3,8}$/.test(nu)) return base;
   try {
@@ -85,7 +85,7 @@ export function formatTextAreaNumber(
   options: WarTextAreaNumberOptions,
 ): string {
   if (!Number.isFinite(value)) return '';
-  const locale = withNumberingSystem(options.locale, options.numberingSystem);
+  const locale = applyNumberingSystem(options.locale, options.numberingSystem);
   const nf = options.numberFormat;
   if (nf) {
     try {
@@ -108,3 +108,13 @@ export function formatTextAreaNumber(
     return String(value);
   }
 }
+
+export { getNormalizedBidi as normalizeBidi };
+
+export { getNormalizedUnitSystem as normalizeUnitSystem };
+
+export { getNormalizedWritingMode as normalizeWritingMode };
+
+export { getValidBcp47Locale as validBcp47Locale };
+
+export { applyNumberingSystem as withNumberingSystem };

@@ -83,7 +83,7 @@ export function handleProcessUserInput(
   if (host.emojiPicker && caretStart === caretEnd) {
     const replaced = host
       .feature<typeof Emoji>('emoji')
-      ?.replaceShortcodeAtCaret(proposed, caretStart, host.emojiSkinTone);
+      ?.applyShortcodeAtCaret(proposed, caretStart, host.emojiSkinTone);
     if (replaced) {
       proposed = replaced.text;
       caretStart = replaced.caret;

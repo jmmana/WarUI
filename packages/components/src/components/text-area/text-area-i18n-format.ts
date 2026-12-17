@@ -10,8 +10,8 @@ import {
 } from './text-area-i18n-types.js';
 import {
   formatTextAreaNumber,
-  validBcp47Locale,
-  withNumberingSystem,
+  getValidBcp47Locale,
+  applyNumberingSystem,
 } from './text-area-i18n-normalize.js';
 
 /** Formats a currency, measurement unit, or plain localized quantity with safe fallbacks. */
@@ -20,7 +20,7 @@ export function formatTextAreaQuantity(
   options: WarTextAreaQuantityOptions,
 ): string {
   if (!Number.isFinite(amount)) return '';
-  const locale = withNumberingSystem(options.locale, options.numberingSystem);
+  const locale = applyNumberingSystem(options.locale, options.numberingSystem);
   const baseOpts: Intl.NumberFormatOptions = { ...options.numberFormat };
   delete baseOpts.style;
   delete baseOpts.currency;
@@ -85,7 +85,7 @@ export function formatTextAreaDate(
   if (value === undefined || value === '') return undefined;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
-  const locale = withNumberingSystem(options.locale, options.numberingSystem);
+  const locale = applyNumberingSystem(options.locale, options.numberingSystem);
   const base: Intl.DateTimeFormatOptions = {
     dateStyle: options.dateFormat ? undefined : 'medium',
     ...options.dateFormat,
@@ -107,7 +107,7 @@ export function formatTextAreaDate(
 
 /** Returns the first day of the week (1 = Monday .. 7 = Sunday) for a locale. */
 export function getLocaleWeekStart(locale: string): number {
-  const valid = validBcp47Locale(locale) ?? 'en';
+  const valid = getValidBcp47Locale(locale) ?? 'en';
   try {
     const loc = new Intl.Locale(valid) as Intl.Locale & {
       getWeekInfo?: () => { firstDay?: number };
@@ -157,7 +157,7 @@ export function formatTextAreaMessage(
   } = {},
 ): string {
   if (validateMessage(message).length > 0) return '';
-  const effectiveLocale = withNumberingSystem(locale, options.numberingSystem);
+  const effectiveLocale = applyNumberingSystem(locale, options.numberingSystem);
 
   const renderNode = (node: Message, pluralCount?: number): string => {
     if (typeof node === 'string') {

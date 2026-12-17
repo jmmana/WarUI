@@ -7,9 +7,9 @@ import {
   normalizeResizeMode,
 } from './text-area-reliability-helpers.js';
 import {
-  normalizeBidi,
-  normalizeUnitSystem,
-  normalizeWritingMode,
+  getNormalizedBidi,
+  getNormalizedUnitSystem,
+  getNormalizedWritingMode,
   parseLocalizedNumber,
 } from './text-area-i18n-helpers.js';
 import { validateMessage } from '@warlockcode/warui-core';
@@ -23,8 +23,8 @@ import {
   normalizeColorScale,
 } from './text-area-theming-helpers.js';
 import { normalizeLanguageItems } from './text-area-patterns-helpers.js';
-import { reconcileMentionTokens } from './text-area-editing-helpers.js';
-import { reconcileAnnotations } from './text-area-collaboration-helpers.js';
+import { getReconciledMentionTokens } from './text-area-editing-helpers.js';
+import { getReconciledAnnotations } from './text-area-collaboration-helpers.js';
 import { applyResizeObservation } from './text-area-layout-observation.js';
 import { applyLazyPartsObserver } from './text-area-lazy-features.js';
 import {
@@ -105,13 +105,13 @@ export function handleWillUpdate(
     handlePreloadCatalogFor(host, getLocale(host));
   }
   if (changed.has('bidi')) {
-    host.bidi = normalizeBidi(host.bidi);
+    host.bidi = getNormalizedBidi(host.bidi);
   }
   if (changed.has('unitSystem') && host.unitSystem !== undefined) {
-    host.unitSystem = normalizeUnitSystem(host.unitSystem);
+    host.unitSystem = getNormalizedUnitSystem(host.unitSystem);
   }
   if (changed.has('writingMode')) {
-    host.writingMode = normalizeWritingMode(host.writingMode);
+    host.writingMode = getNormalizedWritingMode(host.writingMode);
   }
   if (changed.has('messageFormat') && host.messageFormat != null) {
     if (validateMessage(host.messageFormat).length > 0) {
@@ -280,11 +280,11 @@ export function handleWillUpdate(
       const previousVal = host.committedValue;
       host.pendingInternalValue = undefined;
       applyProgrammaticHistoryRule(host, host.value);
-      host.mentionTokens = reconcileMentionTokens(
+      host.mentionTokens = getReconciledMentionTokens(
         host.mentionTokens,
         host.value,
       );
-      host.annotations = reconcileAnnotations(
+      host.annotations = getReconciledAnnotations(
         host.annotations,
         previousVal,
         host.value,

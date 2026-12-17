@@ -17,7 +17,7 @@ export interface WarTextAreaTestableElement extends HTMLElement {
 }
 
 /** Simulates user typing into a `<war-text-area>` element in tests. */
-export async function simulateTextAreaType(
+export async function applySimulatedTextAreaType(
   el: WarTextAreaTestableElement,
   text: string,
   options: WarTextAreaSimulateOptions = {},
@@ -41,7 +41,7 @@ export async function simulateTextAreaType(
 }
 
 /** Simulates a paste action into a `<war-text-area>` element in tests. */
-export async function simulateTextAreaPaste(
+export async function applySimulatedTextAreaPaste(
   el: WarTextAreaTestableElement,
   pastedText: string,
 ): Promise<WarTextAreaDebugState> {
@@ -116,7 +116,7 @@ export function getTextAreaDebugState(
 }
 
 /** Asserts that `<war-text-area>` state matches all expected fields. */
-export function assertTextAreaState(
+export function handleTextAreaStateAssertion(
   el: WarTextAreaTestableElement,
   expected: Partial<WarTextAreaDebugState>,
 ): WarTextAreaDebugState {
@@ -135,3 +135,9 @@ export function assertTextAreaState(
   }
   return actual;
 }
+
+export { applySimulatedTextAreaType as simulateTextAreaType };
+
+export { applySimulatedTextAreaPaste as simulateTextAreaPaste };
+
+export { handleTextAreaStateAssertion as assertTextAreaState };

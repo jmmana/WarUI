@@ -223,7 +223,7 @@ export const textAreaEventNames: readonly WarTextAreaEventName[] =
   ]);
 
 /** Subscribes to any `WarTextArea` event with typed `CustomEvent<Detail>` inference. */
-export function listenTextArea<K extends WarTextAreaEventName>(
+export function createTextAreaListener<K extends WarTextAreaEventName>(
   element: EventTarget,
   name: K,
   listener: (event: WarTextAreaEventMap[K]) => void,
@@ -235,3 +235,5 @@ export function listenTextArea<K extends WarTextAreaEventName>(
   element.addEventListener(name, handler, options);
   return () => element.removeEventListener(name, handler, options);
 }
+
+export { createTextAreaListener as listenTextArea };

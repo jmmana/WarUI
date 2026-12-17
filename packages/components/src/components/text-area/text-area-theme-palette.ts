@@ -110,7 +110,7 @@ export function createTextAreaTheme(
 }
 
 /** Defines a custom color palette for WarTextArea scales and limit previews. */
-export function defineTextAreaPalette(
+export function createTextAreaPalette(
   kind: PaletteKind,
   colors: readonly string[],
   colorBlindSafe = false,
@@ -235,3 +235,5 @@ export function getTextAreaFontScaleTokens(
   }
   return scaled;
 }
+
+export { createTextAreaPalette as defineTextAreaPalette };

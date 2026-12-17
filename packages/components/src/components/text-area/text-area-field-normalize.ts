@@ -61,7 +61,7 @@ export function resolveNonNegativeLimit(
 }
 
 /** Normalizes an optional positive integer limit (`maxLines`, `maxLineLength`). */
-export function normalizePositiveLimit(
+export function getPositiveLimit(
   value: number | undefined,
 ): number | undefined {
   if (
@@ -109,7 +109,7 @@ export function resolveMaxRows(
 }
 
 /** Validates resize direction, defaulting to `vertical`. */
-export function normalizeResize(value: string | undefined): WarTextAreaResize {
+export function getNormalizedResize(value: string | undefined): WarTextAreaResize {
   if (value && RESIZE_VALUES.has(value)) return value as WarTextAreaResize;
   return 'vertical';
 }
@@ -204,7 +204,7 @@ export function resolveFontSize(value: string | undefined): string {
 }
 
 /** Clamps a caret/selection index into `[0, length]`. */
-export function clampSelectionIndex(index: number, length: number): number {
+export function getClampedSelectionIndex(index: number, length: number): number {
   if (!Number.isFinite(index)) return 0;
   return Math.max(0, Math.min(length, Math.floor(index)));
 }
@@ -234,3 +234,9 @@ export function resolveDimension(
   if (max !== undefined) result = Math.min(max, result);
   return result;
 }
+
+export { getPositiveLimit as normalizePositiveLimit };
+
+export { getNormalizedResize as normalizeResize };
+
+export { getClampedSelectionIndex as clampSelectionIndex };

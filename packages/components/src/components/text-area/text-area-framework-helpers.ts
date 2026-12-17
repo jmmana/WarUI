@@ -1,7 +1,7 @@
 export {
   TEXT_AREA_SLOTS,
   textAreaEventNames,
-  listenTextArea,
+  createTextAreaListener, createTextAreaListener as listenTextArea,
 } from './text-area-framework-events.js';
 export type {
   WarTextAreaSlotName,
@@ -10,8 +10,8 @@ export type {
   WarTextAreaEventDetail,
 } from './text-area-framework-events.js';
 export {
-  textAreaStringAdapter,
-  textAreaRowAdapter,
+  createTextAreaStringAdapter, createTextAreaStringAdapter as textAreaStringAdapter,
+  createTextAreaRowAdapter, createTextAreaRowAdapter as textAreaRowAdapter,
 } from './text-area-framework-adapters.js';
 export type {
   WarTextAreaBinding,
@@ -19,14 +19,14 @@ export type {
   WarTextAreaRowAdapterFields,
 } from './text-area-framework-adapters.js';
 export {
-  textAreaApiResponseAdapter,
-  textAreaDataAdapter,
+  createTextAreaApiResponseAdapter, createTextAreaApiResponseAdapter as textAreaApiResponseAdapter,
+  createTextAreaDataAdapter, createTextAreaDataAdapter as textAreaDataAdapter,
 } from './text-area-framework-api-adapter.js';
 export type { WarTextAreaApiResponseAdapterOptions } from './text-area-framework-api-adapter.js';
 export {
   applyTextAreaBinding,
-  readTextAreaBinding,
-  bindTextAreaAdapter,
+  getTextAreaBinding, getTextAreaBinding as readTextAreaBinding,
+  createTextAreaAdapterBinding, createTextAreaAdapterBinding as bindTextAreaAdapter,
 } from './text-area-framework-binding.js';
 export {
   TEXT_AREA_FORM_RECIPES,

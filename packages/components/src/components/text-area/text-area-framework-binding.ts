@@ -3,7 +3,7 @@ import type {
   WarTextAreaAdapter,
   WarTextAreaBinding,
 } from './text-area-framework-adapters.js';
-import { listenTextArea } from './text-area-framework-events.js';
+import { createTextAreaListener } from './text-area-framework-events.js';
 
 /** Applies defined binding fields onto a `WarTextArea` instance; absent fields are left untouched. */
 export function applyTextAreaBinding<TMeta = unknown>(
@@ -32,7 +32,7 @@ export function applyTextAreaBinding<TMeta = unknown>(
 }
 
 /** Extracts the current `WarTextAreaBinding` from a `WarTextArea` instance. */
-export function readTextAreaBinding(element: WarTextArea): WarTextAreaBinding {
+export function getTextAreaBinding(element: WarTextArea): WarTextAreaBinding {
   return {
     value: element.value,
     defaultValue: element.defaultValue,
@@ -55,7 +55,7 @@ export function readTextAreaBinding(element: WarTextArea): WarTextAreaBinding {
 }
 
 /** Connects a `WarTextArea` element to a data adapter with two-way synchronization. */
-export function bindTextAreaAdapter<TData, TMeta = unknown>(
+export function createTextAreaAdapterBinding<TData, TMeta = unknown>(
   element: WarTextArea,
   adapter: WarTextAreaAdapter<TData, TMeta>,
   initialData: TData,
@@ -73,22 +73,22 @@ export function bindTextAreaAdapter<TData, TMeta = unknown>(
   syncFromData(initialData);
 
   const handleUpdate = (): void => {
-    const model = readTextAreaBinding(element) as WarTextAreaBinding<TMeta>;
+    const model = getTextAreaBinding(element) as WarTextAreaBinding<TMeta>;
     current = adapter.fromModel(model, current);
     onChange?.(current, model);
   };
 
-  const stopInput = listenTextArea(
+  const stopInput = createTextAreaListener(
     element,
     'war-text-area-input',
     handleUpdate,
   );
-  const stopChange = listenTextArea(element, 'war-change', handleUpdate);
+  const stopChange = createTextAreaListener(element, 'war-change', handleUpdate);
 
   return {
     setData: syncFromData,
     getData: () => {
-      const model = readTextAreaBinding(element) as WarTextAreaBinding<TMeta>;
+      const model = getTextAreaBinding(element) as WarTextAreaBinding<TMeta>;
       current = adapter.fromModel(model, current);
       return current;
     },
@@ -98,3 +98,7 @@ export function bindTextAreaAdapter<TData, TMeta = unknown>(
     },
   };
 }
+
+export { getTextAreaBinding as readTextAreaBinding };
+
+export { createTextAreaAdapterBinding as bindTextAreaAdapter };

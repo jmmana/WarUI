@@ -1,7 +1,7 @@
 import {
   resolveVisibleRows,
   normalizeCols,
-  normalizeResize,
+  getNormalizedResize,
   resolveLabelPlacement,
   resolveFontFamily,
   resolveFontSize,
@@ -17,12 +17,12 @@ import {
 } from './text-area-presentation-helpers.js';
 import {
   normalizeTabBehavior,
-  normalizeMentionTriggers,
+  getNormalizedMentionTriggers,
 } from './text-area-editing-helpers.js';
 import {
-  normalizeWritingMode,
+  getNormalizedWritingMode,
   type WarTextAreaBidi,
-  normalizeBidi,
+  getNormalizedBidi,
   hasTallScript,
 } from './text-area-i18n-helpers.js';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -119,7 +119,7 @@ export function renderTextArea(host: WarTextAreaHost): TemplateResult<1> {
   const box = resolveEffectiveBoxConfig(host);
   const visibleRows = resolveVisibleRows(box.rows, host.minRows);
   const cols = normalizeCols(host.cols);
-  const resizeMode = normalizeResize(host.resize);
+  const resizeMode = getNormalizedResize(host.resize);
   const wrapMode = box.wrap;
   const sizeMode = normalizeSize(host.size);
   const densityMode = host.resolvedDensity;
@@ -222,9 +222,9 @@ export function renderTextArea(host: WarTextAreaHost): TemplateResult<1> {
         ? 'state-success'
         : '';
 
-  const activeWritingMode = normalizeWritingMode(host.writingMode);
+  const activeWritingMode = getNormalizedWritingMode(host.writingMode);
   const effectiveBidi: WarTextAreaBidi = host.isolate
-    ? normalizeBidi(host.bidi)
+    ? getNormalizedBidi(host.bidi)
     : 'none';
   const resolvedDir = host.resolvedDirection;
   const activeLocaleStr = getLocale(host);
@@ -451,7 +451,7 @@ export function renderTextArea(host: WarTextAreaHost): TemplateResult<1> {
     : [];
 
   const hasMentionFeature =
-    normalizeMentionTriggers(host.triggers, host.mentions.length > 0).length >
+    getNormalizedMentionTriggers(host.triggers, host.mentions.length > 0).length >
     0;
   const activeDescendantId =
     host.isMentionOpen && host.mentionResults.length > 0

@@ -27,7 +27,7 @@ export {
 } from './text-area-theme-css.js';
 export {
   createTextAreaTheme,
-  defineTextAreaPalette,
+  createTextAreaPalette, createTextAreaPalette as defineTextAreaPalette,
   resolveTextAreaPalette,
   getTextAreaPaletteColors,
   getTextAreaPaletteTokens,
@@ -42,5 +42,5 @@ export {
   WarTextAreaThemeProvider,
   createTextAreaThemeProvider,
   applyTextAreaTokens,
-  exportTextAreaTokens,
+  getExportedTextAreaTokens, getExportedTextAreaTokens as exportTextAreaTokens,
 } from './text-area-theme-provider.js';

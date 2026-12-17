@@ -1,4 +1,4 @@
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import type {
   WarTextAreaCursorSegment,
   WarTextAreaRemoteChange,
@@ -20,10 +20,10 @@ export function applyRemoteEditToText(
   appliedEnd: number;
   insertedLength: number;
 } {
-  const safeSelStart = clampSelectionIndex(selStart, currentValue.length);
+  const safeSelStart = getClampedSelectionIndex(selStart, currentValue.length);
   const safeSelEnd = Math.max(
     safeSelStart,
-    clampSelectionIndex(selEnd, currentValue.length),
+    getClampedSelectionIndex(selEnd, currentValue.length),
   );
 
   if (typeof change.value === 'string') {
@@ -51,10 +51,10 @@ export function applyRemoteEditToText(
     };
   }
 
-  const start = clampSelectionIndex(change.start, currentValue.length);
+  const start = getClampedSelectionIndex(change.start, currentValue.length);
   const end = Math.max(
     start,
-    clampSelectionIndex(change.end, currentValue.length),
+    getClampedSelectionIndex(change.end, currentValue.length),
   );
   const inserted = change.text ?? '';
   const nextValue =
@@ -107,8 +107,8 @@ function getAdjustSelectionAroundEdit(
     nextEnd = selEnd >= editEnd ? selEnd + delta : editStart + insertedLength;
   }
 
-  nextStart = clampSelectionIndex(nextStart, maxLen);
-  nextEnd = Math.max(nextStart, clampSelectionIndex(nextEnd, maxLen));
+  nextStart = getClampedSelectionIndex(nextStart, maxLen);
+  nextEnd = Math.max(nextStart, getClampedSelectionIndex(nextEnd, maxLen));
   return { start: nextStart, end: nextEnd };
 }
 
@@ -118,10 +118,10 @@ export function createRemoteCursorSegments(
   cursors: readonly WarTextAreaRemoteCursor[],
 ): WarTextAreaCursorSegment[] {
   const normalized = cursors.map((c) => {
-    const idx = clampSelectionIndex(c.index, text.length);
+    const idx = getClampedSelectionIndex(c.index, text.length);
     const end =
       c.selectionEnd !== undefined
-        ? Math.max(idx, clampSelectionIndex(c.selectionEnd, text.length))
+        ? Math.max(idx, getClampedSelectionIndex(c.selectionEnd, text.length))
         : idx;
     return { ...c, index: idx, selectionEnd: end };
   });

@@ -23,7 +23,7 @@ export {
 } from './text-area-a11y-description.js';
 export { createKeymap as buildKeymap } from './text-area-a11y-keymap.js';
 export {
-  buildKeyboardAlternatives,
+  createKeyboardAlternatives, createKeyboardAlternatives as buildKeyboardAlternatives,
   computeActiveLineIndex,
   computeLineStartOffset,
   createLineItems as buildLineItems,
@@ -31,5 +31,5 @@ export {
 } from './text-area-a11y-line-items.js';
 export {
   createChangeSnapshot,
-  summarizeChangesOverTime,
+  getChangesOverTimeSummary, getChangesOverTimeSummary as summarizeChangesOverTime,
 } from './text-area-a11y-changes.js';

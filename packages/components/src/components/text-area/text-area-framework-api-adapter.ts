@@ -47,7 +47,7 @@ export interface WarTextAreaApiResponseAdapterOptions {
 }
 
 /** Adapts nested API response envelopes immutably via dot-separated paths. */
-export function textAreaApiResponseAdapter<TResponse extends object>(
+export function createTextAreaApiResponseAdapter<TResponse extends object>(
   options: WarTextAreaApiResponseAdapterOptions,
 ): WarTextAreaAdapter<TResponse, TResponse> {
   const valueSegments = options.valuePath.split('.').filter(Boolean);
@@ -101,7 +101,7 @@ export function textAreaApiResponseAdapter<TResponse extends object>(
 }
 
 /** Creates a custom two-way adapter from `read` and `write` functions. */
-export function textAreaDataAdapter<TData, TMeta = unknown>(
+export function createTextAreaDataAdapter<TData, TMeta = unknown>(
   read: (data: TData) => WarTextAreaBinding<TMeta> | undefined,
   write: (data: TData, model: WarTextAreaBinding<TMeta>) => TData,
 ): WarTextAreaAdapter<TData, TMeta> {
@@ -110,3 +110,7 @@ export function textAreaDataAdapter<TData, TMeta = unknown>(
     fromModel: (model, previous) => write(previous, model),
   };
 }
+
+export { createTextAreaApiResponseAdapter as textAreaApiResponseAdapter };
+
+export { createTextAreaDataAdapter as textAreaDataAdapter };

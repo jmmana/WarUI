@@ -115,7 +115,7 @@ export function computeTextDiff(
 }
 
 /** Keeps the most recent versions up to `limit`. */
-export function trimVersionsToLimit(
+export function getVersionsWithinLimit(
   versions: readonly WarTextAreaVersion[],
   limit = DEFAULT_MAX_VERSIONS,
 ): WarTextAreaVersion[] {
@@ -123,3 +123,5 @@ export function trimVersionsToLimit(
   if (versions.length <= safeLimit) return [...versions];
   return versions.slice(versions.length - safeLimit);
 }
+
+export { getVersionsWithinLimit as trimVersionsToLimit };

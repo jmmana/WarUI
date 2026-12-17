@@ -1,5 +1,5 @@
 import { formatTextAreaDate } from './text-area-i18n-helpers.js';
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import {
   DEFAULT_AUTOSAVE_MS,
   type WarTextAreaAnnotation,
@@ -123,7 +123,7 @@ export function computeTextEditDelta(
 }
 
 /** Reconciles annotation character ranges when document text is edited. */
-export function reconcileAnnotations(
+export function getReconciledAnnotations(
   annotations: readonly WarTextAreaAnnotation[],
   prevText: string,
   nextText: string,
@@ -138,10 +138,10 @@ export function reconcileAnnotations(
     delta,
   } = computeTextEditDelta(prevText, nextText);
   return annotations.map((ann) => {
-    const rawStart = clampSelectionIndex(ann.start, prevText.length);
+    const rawStart = getClampedSelectionIndex(ann.start, prevText.length);
     const rawEnd = Math.max(
       rawStart,
-      clampSelectionIndex(ann.end, prevText.length),
+      getClampedSelectionIndex(ann.end, prevText.length),
     );
     let nextStart = rawStart;
     let nextEnd = rawEnd;
@@ -164,10 +164,10 @@ export function reconcileAnnotations(
       }
     }
 
-    nextStart = clampSelectionIndex(nextStart, nextText.length);
+    nextStart = getClampedSelectionIndex(nextStart, nextText.length);
     nextEnd = Math.max(
       nextStart,
-      clampSelectionIndex(nextEnd, nextText.length),
+      getClampedSelectionIndex(nextEnd, nextText.length),
     );
     return {
       ...ann,
@@ -191,8 +191,8 @@ export function createAnnotationSegments(
     .filter((a) => !a.resolved)
     .map((a) => ({
       id: a.id,
-      start: clampSelectionIndex(a.start, text.length),
-      end: clampSelectionIndex(a.end, text.length),
+      start: getClampedSelectionIndex(a.start, text.length),
+      end: getClampedSelectionIndex(a.end, text.length),
     }))
     .filter((a) => a.end > a.start);
 
@@ -222,3 +222,5 @@ export function createAnnotationSegments(
   }
   return segments;
 }
+
+export { getReconciledAnnotations as reconcileAnnotations };

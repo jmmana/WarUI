@@ -1,10 +1,10 @@
 import type { WarTextAreaBinding } from './text-area-framework-helpers.js';
 import { applyTextAreaBinding } from './text-area-framework-helpers.js';
 import {
-  assertTextAreaState,
+  handleTextAreaStateAssertion,
   getTextAreaDebugState,
-  simulateTextAreaPaste,
-  simulateTextAreaType,
+  applySimulatedTextAreaPaste,
+  applySimulatedTextAreaType,
   type WarTextAreaDebugState,
   type WarTextAreaSimulateOptions,
 } from './text-area-patterns-helpers.js';
@@ -97,7 +97,7 @@ export function readTextArea(element: WarTextArea): WarTextAreaDebugState {
  * Triggers user interactions on a `WarTextArea` through public/accessible surfaces
  * (no internal shadow selectors required in caller tests).
  */
-export async function interactWithTextArea(
+export async function handleTextAreaInteraction(
   element: WarTextArea,
   action: WarTextAreaInteraction,
 ): Promise<WarTextAreaDebugState> {
@@ -120,9 +120,9 @@ export async function interactWithTextArea(
       break;
     }
     case 'type':
-      return simulateTextAreaType(testable, action.text, action.options);
+      return applySimulatedTextAreaType(testable, action.text, action.options);
     case 'paste':
-      return simulateTextAreaPaste(testable, action.text);
+      return applySimulatedTextAreaPaste(testable, action.text);
     case 'clear': {
       const clearBtn = element.shadowRoot?.querySelector<HTMLButtonElement>(
         'button[part="clear-button"]',
@@ -183,19 +183,19 @@ export async function interactWithTextArea(
 export interface WarTextAreaTestUtils {
   readonly findByLabel: typeof findTextAreaByLabel;
   readonly setData: typeof setTextAreaData;
-  readonly interact: typeof interactWithTextArea;
+  readonly interact: typeof handleTextAreaInteraction;
   readonly read: typeof readTextArea;
-  readonly assertState: typeof assertTextAreaState;
+  readonly assertState: typeof handleTextAreaStateAssertion;
   readonly plain: {
     findByLabel: typeof findTextAreaByLabel;
     setData: typeof setTextAreaData;
-    interact: typeof interactWithTextArea;
+    interact: typeof handleTextAreaInteraction;
     read: typeof readTextArea;
   };
   readonly react: {
     findByLabel: typeof findTextAreaByLabel;
     setData: typeof setTextAreaData;
-    interact: typeof interactWithTextArea;
+    interact: typeof handleTextAreaInteraction;
     read: typeof readTextArea;
     triggerChange: (
       element: WarTextArea,
@@ -205,7 +205,7 @@ export interface WarTextAreaTestUtils {
   readonly angular: {
     findByLabel: typeof findTextAreaByLabel;
     setData: typeof setTextAreaData;
-    interact: typeof interactWithTextArea;
+    interact: typeof handleTextAreaInteraction;
     read: typeof readTextArea;
     writeFormControl: (
       element: WarTextArea,
@@ -216,7 +216,7 @@ export interface WarTextAreaTestUtils {
   readonly vue: {
     findByLabel: typeof findTextAreaByLabel;
     setData: typeof setTextAreaData;
-    interact: typeof interactWithTextArea;
+    interact: typeof handleTextAreaInteraction;
     read: typeof readTextArea;
     updateModelValue: (
       element: WarTextArea,
@@ -226,7 +226,7 @@ export interface WarTextAreaTestUtils {
   readonly blazor: {
     findByLabel: typeof findTextAreaByLabel;
     setData: typeof setTextAreaData;
-    interact: typeof interactWithTextArea;
+    interact: typeof handleTextAreaInteraction;
     read: typeof readTextArea;
     receiveBindValue: (
       element: WarTextArea,
@@ -239,28 +239,28 @@ export interface WarTextAreaTestUtils {
 export const warTextAreaTestUtils: WarTextAreaTestUtils = Object.freeze<WarTextAreaTestUtils>({
   findByLabel: findTextAreaByLabel,
   setData: setTextAreaData,
-  interact: interactWithTextArea,
+  interact: handleTextAreaInteraction,
   read: readTextArea,
-  assertState: assertTextAreaState,
+  assertState: handleTextAreaStateAssertion,
   plain: {
     findByLabel: findTextAreaByLabel,
     setData: setTextAreaData,
-    interact: interactWithTextArea,
+    interact: handleTextAreaInteraction,
     read: readTextArea,
   },
   react: {
     findByLabel: findTextAreaByLabel,
     setData: setTextAreaData,
-    interact: interactWithTextArea,
+    interact: handleTextAreaInteraction,
     read: readTextArea,
     async triggerChange(element: WarTextArea, nextValue: string) {
-      return simulateTextAreaType(element, nextValue);
+      return applySimulatedTextAreaType(element, nextValue);
     },
   },
   angular: {
     findByLabel: findTextAreaByLabel,
     setData: setTextAreaData,
-    interact: interactWithTextArea,
+    interact: handleTextAreaInteraction,
     read: readTextArea,
     async writeFormControl(element: WarTextArea, value: string | null) {
       element.value = value ?? '';
@@ -276,19 +276,19 @@ export const warTextAreaTestUtils: WarTextAreaTestUtils = Object.freeze<WarTextA
   vue: {
     findByLabel: findTextAreaByLabel,
     setData: setTextAreaData,
-    interact: interactWithTextArea,
+    interact: handleTextAreaInteraction,
     read: readTextArea,
     async updateModelValue(element: WarTextArea, nextValue: string) {
-      return simulateTextAreaType(element, nextValue);
+      return applySimulatedTextAreaType(element, nextValue);
     },
   },
   blazor: {
     findByLabel: findTextAreaByLabel,
     setData: setTextAreaData,
-    interact: interactWithTextArea,
+    interact: handleTextAreaInteraction,
     read: readTextArea,
     async receiveBindValue(element: WarTextArea, nextValue: string) {
-      return simulateTextAreaType(element, nextValue);
+      return applySimulatedTextAreaType(element, nextValue);
     },
   },
 });
@@ -296,4 +296,6 @@ export const warTextAreaTestUtils: WarTextAreaTestUtils = Object.freeze<WarTextA
 /** Convenience aliases for direct subpath imports from `text-area-testing-helpers.js`. */
 export const warTestUtils = warTextAreaTestUtils;
 export const setData = setTextAreaData;
-export const interact = interactWithTextArea;
+export const interact = handleTextAreaInteraction;
+
+export { handleTextAreaInteraction as interactWithTextArea };

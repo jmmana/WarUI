@@ -12,7 +12,7 @@ export type {
 export {
   DEFAULT_LARGE_DATA_THRESHOLD,
   resolveSamplingMode as normalizeSamplingMode,
-  summarizeLargeText,
+  getLargeTextSummary, getLargeTextSummary as summarizeLargeText,
   getWindowLineSlice as windowLineSlice,
 } from './text-area-reliability-large-data.js';
 export type {

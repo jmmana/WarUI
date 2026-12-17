@@ -1,4 +1,4 @@
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import type {
   WarTextAreaGutterLine,
   WarTextAreaGutterMarker,
@@ -117,8 +117,8 @@ export function getSyntaxHighlightSpans(
     const spans = raw
       .slice(0, MAX_SYNTAX_MATCHES)
       .map((span) => ({
-        start: clampSelectionIndex(span.start, target.length),
-        end: clampSelectionIndex(span.end, target.length),
+        start: getClampedSelectionIndex(span.start, target.length),
+        end: getClampedSelectionIndex(span.end, target.length),
         token: span.token ?? 'accent',
         decoration: span.decoration ?? 'underline',
         label: span.label,
@@ -180,8 +180,8 @@ export function createSyntaxHighlightSegments(
   if (!text) return [];
   const clean = spans
     .map((span) => ({
-      start: clampSelectionIndex(span.start, text.length),
-      end: clampSelectionIndex(span.end, text.length),
+      start: getClampedSelectionIndex(span.start, text.length),
+      end: getClampedSelectionIndex(span.end, text.length),
       token: span.token ?? 'accent',
       decoration: span.decoration ?? 'underline',
       label: span.label,

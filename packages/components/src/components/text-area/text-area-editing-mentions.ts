@@ -34,7 +34,7 @@ export function resolveTabBehavior(
 }
 
 /** Normalizes trigger configuration from attribute or array. */
-export function normalizeMentionTriggers(
+export function getNormalizedMentionTriggers(
   input: readonly (string | WarTextAreaMentionTrigger)[] | string | undefined,
   hasMentions: boolean,
 ): WarTextAreaMentionTrigger[] {
@@ -129,7 +129,7 @@ export function getMentionItems(
 }
 
 /** Reconciles tracked mention tokens after text changes, dropping deleted or modified tokens. */
-export function reconcileMentionTokens(
+export function getReconciledMentionTokens(
   tokens: readonly WarTextAreaMentionToken[],
   nextValue: string,
 ): WarTextAreaMentionToken[] {
@@ -155,3 +155,7 @@ export function reconcileMentionTokens(
   }
   return nextTokens;
 }
+
+export { getNormalizedMentionTriggers as normalizeMentionTriggers };
+
+export { getReconciledMentionTokens as reconcileMentionTokens };

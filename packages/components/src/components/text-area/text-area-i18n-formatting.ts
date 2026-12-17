@@ -4,14 +4,14 @@ import {
 } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute } from '../../base/locale-watch.js';
 import {
-  validBcp47Locale,
+  getValidBcp47Locale,
   formatTextAreaDate,
   formatTextAreaNumber,
   formatTextAreaQuantity,
-  normalizeUnitSystem,
+  getNormalizedUnitSystem,
   formatTextAreaMessage,
-  truncateBidiMiddle,
-  abbreviateTextAreaLabel,
+  getTruncatedBidiMiddle,
+  getAbbreviatedTextAreaLabel,
 } from './text-area-i18n-helpers.js';
 import {
   getSharedNumberFormatter,
@@ -43,8 +43,8 @@ export function getResolvedDirection(host: WarTextAreaHost): 'ltr' | 'rtl' {
   )?.toLowerCase();
   if (inherited === 'ltr' || inherited === 'rtl') return inherited;
   const ownLocale =
-    validBcp47Locale(host.locale) ??
-    validBcp47Locale(host.getAttribute('lang'));
+    getValidBcp47Locale(host.locale) ??
+    getValidBcp47Locale(host.getAttribute('lang'));
   if (ownLocale) return resolveDirection(ownLocale);
   return host.direction;
 }
@@ -94,7 +94,7 @@ export function formatQuantity(
     locale: getLocale(host),
     currency: host.currency,
     unit: host.unit,
-    unitSystem: normalizeUnitSystem(host.unitSystem),
+    unitSystem: getNormalizedUnitSystem(host.unitSystem),
     numberingSystem: host.numberingSystem,
     numberFormat: host.numberFormat,
     unitDisplay: options?.unitDisplay,
@@ -154,6 +154,6 @@ export function handleAbbreviateLabel(
   if (!maxLength || maxLength <= 0) return label;
   const locale = getLocale(host);
   return middle
-    ? truncateBidiMiddle(label, maxLength, locale)
-    : abbreviateTextAreaLabel(label, maxLength, locale);
+    ? getTruncatedBidiMiddle(label, maxLength, locale)
+    : getAbbreviatedTextAreaLabel(label, maxLength, locale);
 }

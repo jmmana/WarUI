@@ -132,7 +132,7 @@ export function applyTextAreaTokens(
 }
 
 /** Exports all documented WarTextArea tokens, base theme tokens, and contrast metadata. */
-export function exportTextAreaTokens(
+export function getExportedTextAreaTokens(
   options: WarTextAreaExportTokensOptions = {},
 ): string {
   const theme: WarTextAreaResolvedTheme =
@@ -165,3 +165,5 @@ export function exportTextAreaTokens(
   );
   return `/* WarTextArea tokens (${theme} theme)\n${report.join('\n')}\n */\n${body}`;
 }
+
+export { getExportedTextAreaTokens as exportTextAreaTokens };

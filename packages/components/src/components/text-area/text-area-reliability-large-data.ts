@@ -48,7 +48,7 @@ function computeLinesFast(text: string): number {
  * Summarises, samples, or windows large text for auxiliary rendering layers
  * (gutter, highlights, previews) while reporting exact hidden counts and rules.
  */
-export function summarizeLargeText(
+export function getLargeTextSummary(
   text: string,
   options: {
     maxPoints?: number;
@@ -255,3 +255,5 @@ export function getWindowLineSlice<T>(
     windowed: true,
   };
 }
+
+export { getLargeTextSummary as summarizeLargeText };

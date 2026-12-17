@@ -7,9 +7,9 @@ import {
   type WarTextAreaLineEnding,
   DEFAULT_LARGE_IMPORT_WARN_BYTES,
   decodeTextBytes,
-  normalizeLineEndings,
+  getNormalizedLineEndings,
 } from './text-area-collaboration-helpers.js';
-import { normalizePositiveLimit } from './text-area-helpers.js';
+import { getPositiveLimit } from './text-area-helpers.js';
 import { formatByteSize } from './text-area-editing-helpers.js';
 import type {
   WarTextAreaImportDetail,
@@ -91,7 +91,7 @@ export async function handleImportFile(
     options?.encoding ?? host.selectedEncoding ?? host.defaultEncoding;
   const lineEnding = options?.lineEnding ?? host.selectedLineEnding ?? 'lf';
   const warnLimit =
-    normalizePositiveLimit(host.importLargeFileWarnBytes) ??
+    getPositiveLimit(host.importLargeFileWarnBytes) ??
     DEFAULT_LARGE_IMPORT_WARN_BYTES;
 
   try {
@@ -118,7 +118,7 @@ export async function handleImportFile(
       });
     }
 
-    const normalized = normalizeLineEndings(decoded, lineEnding);
+    const normalized = getNormalizedLineEndings(decoded, lineEnding);
     const warning =
       file.size > warnLimit
         ? getMessage(host, 'textAreaImportLargeWarning', {
@@ -182,7 +182,7 @@ export async function handleExportFile(
   content: string;
   error?: string;
 }> {
-  return (await handleApiFeature(host)).exportFile(host, options);
+  return (await handleApiFeature(host)).handleExportFile(host, options);
 }
 
 /** Emits a chat or email send event and clears the draft when `clearOnSend` is enabled. */

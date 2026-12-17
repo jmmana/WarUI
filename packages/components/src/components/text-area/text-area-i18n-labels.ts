@@ -18,7 +18,7 @@ function getSegmentGraphemesValue(text: string, locale = 'en'): string[] {
  * Grapheme-safe middle truncation that keeps both prefix and suffix intact
  * without splitting surrogate pairs, combining marks, or reordering bidi runs.
  */
-export function truncateBidiMiddle(
+export function getTruncatedBidiMiddle(
   text: string,
   maxLength: number,
   locale = 'en',
@@ -36,7 +36,7 @@ export function truncateBidiMiddle(
 }
 
 /** Grapheme-safe end abbreviation; keeps original text when within `maxLength`. */
-export function abbreviateTextAreaLabel(
+export function getAbbreviatedTextAreaLabel(
   text: string,
   maxLength: number,
   locale = 'en',
@@ -50,7 +50,7 @@ export function abbreviateTextAreaLabel(
 }
 
 /** Sorts string labels using `Intl.Collator` for the active locale without mutating the input. */
-export function sortTextAreaLabels(
+export function getSortedTextAreaLabels(
   labels: readonly (string | null | undefined)[],
   locale = 'en',
   options?: Intl.CollatorOptions,
@@ -76,7 +76,7 @@ export function sortTextAreaLabels(
  * Expands and accents text into a pseudo-locale marker string (`[... !!!]`)
  * for overflow and untranslated-string detection during QA.
  */
-export function toPseudoLocaleText(text: string, untranslated = false): string {
+export function getPseudoLocaleText(text: string, untranslated = false): string {
   if (!text) return text;
   const mapped = [...text].map((ch) => PSEUDO_MAP[ch] ?? ch).join('');
   const padCount = Math.max(1, Math.ceil(text.length * 0.3));
@@ -88,3 +88,11 @@ export function toPseudoLocaleText(text: string, untranslated = false): string {
 export function hasTallScript(text: string): boolean {
   return Boolean(text && TALL_SCRIPT_PATTERN.test(text));
 }
+
+export { getTruncatedBidiMiddle as truncateBidiMiddle };
+
+export { getAbbreviatedTextAreaLabel as abbreviateTextAreaLabel };
+
+export { getSortedTextAreaLabels as sortTextAreaLabels };
+
+export { getPseudoLocaleText as toPseudoLocaleText };

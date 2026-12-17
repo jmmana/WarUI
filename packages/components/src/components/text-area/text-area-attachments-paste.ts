@@ -10,7 +10,7 @@ import type {
   WarTextAreaAttachmentsChangeDetail,
 } from './text-area-event-types.js';
 import {
-  normalizePositiveLimit,
+  getPositiveLimit,
   normalizeNonNegativeLimit,
 } from './text-area-helpers.js';
 import type { WarTextAreaAttachment } from './text-area-presentation-helpers.js';
@@ -81,8 +81,8 @@ export async function handleProcessPastedImages(
 ): Promise<void> {
   const mode: 'attachment' | 'inline' =
     host.pasteImages === 'inline' ? 'inline' : 'attachment';
-  const maxFilesLim = normalizePositiveLimit(host.maxFiles);
-  const maxImagesLim = normalizePositiveLimit(host.maxImages);
+  const maxFilesLim = getPositiveLimit(host.maxFiles);
+  const maxImagesLim = getPositiveLimit(host.maxImages);
   const maxSizeLim =
     normalizeNonNegativeLimit(host.maxFileSize) ??
     normalizeNonNegativeLimit(host.maxDropFileSize);

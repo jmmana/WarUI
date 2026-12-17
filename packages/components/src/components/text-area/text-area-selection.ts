@@ -1,4 +1,4 @@
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import type {
   WarTextAreaSelectDetail,
   WarTextAreaFocusDetail,
@@ -41,8 +41,8 @@ export function setSelectionRange(
   direction?: 'forward' | 'backward' | 'none',
 ): void {
   const length = host.value.length;
-  const clampedStart = clampSelectionIndex(start, length);
-  const clampedEnd = Math.max(clampedStart, clampSelectionIndex(end, length));
+  const clampedStart = getClampedSelectionIndex(start, length);
+  const clampedEnd = Math.max(clampedStart, getClampedSelectionIndex(end, length));
   host.selectionStart = clampedStart;
   host.selectionEnd = clampedEnd;
   host.savedSelection = { start: clampedStart, end: clampedEnd };
@@ -94,8 +94,8 @@ export function applySelectionToElement(
   const textarea = host.textareaElement;
   if (!textarea) return;
   const length = textarea.value.length;
-  const s = clampSelectionIndex(start, length);
-  const e = Math.max(s, clampSelectionIndex(end, length));
+  const s = getClampedSelectionIndex(start, length);
+  const e = Math.max(s, getClampedSelectionIndex(end, length));
   try {
     textarea.setSelectionRange(s, e, direction);
   } catch {
@@ -138,15 +138,15 @@ export function getActiveSelectionRange(host: WarTextAreaHost): {
   const textarea = host.textareaElement;
   if (textarea) {
     return {
-      start: clampSelectionIndex(textarea.selectionStart, host.value.length),
-      end: clampSelectionIndex(textarea.selectionEnd, host.value.length),
+      start: getClampedSelectionIndex(textarea.selectionStart, host.value.length),
+      end: getClampedSelectionIndex(textarea.selectionEnd, host.value.length),
     };
   }
-  const start = clampSelectionIndex(
+  const start = getClampedSelectionIndex(
     host.selectionStart ?? host.value.length,
     host.value.length,
   );
-  const end = clampSelectionIndex(
+  const end = getClampedSelectionIndex(
     host.selectionEnd ?? start,
     host.value.length,
   );

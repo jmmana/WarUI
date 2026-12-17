@@ -61,7 +61,7 @@ type WarTextAreaLineItem
 import {
 createTextAreaTheme,
 createTextAreaThemeProvider,
-exportTextAreaTokens,textAreaParts,
+getExportedTextAreaTokens,textAreaParts,
 textAreaStates,
 textAreaTokens,
 type WarTextAreaBrandInput,
@@ -70,7 +70,7 @@ type WarTextAreaResolvedTheme,
 type WarTextAreaStateName
 } from './text-area-theming-helpers.js';
 import {
-getLocaleWeekStart,sortTextAreaLabels,type WarTextAreaLocaleChangeDetail
+getLocaleWeekStart,getSortedTextAreaLabels,type WarTextAreaLocaleChangeDetail
 } from './text-area-i18n-helpers.js';
 import {
 DEFAULT_RENDER_BUDGET_MS,WAR_TEXT_AREA_ENGINE_NOTES,
@@ -2084,7 +2084,7 @@ export class WarTextArea extends WarElement {
 
   /** Sorts labels by the active locale's collation rules and `collator` options without mutating input. */
   sortLabels(labels: readonly (string | null | undefined)[]): string[] {
-    return sortTextAreaLabels(labels, getLocale(getTextAreaHost(this)), this.collator);
+    return getSortedTextAreaLabels(labels, getLocale(getTextAreaHost(this)), this.collator);
   }
 
   /** Shortens a label grapheme-safely using end or bidi-safe middle truncation. */
@@ -2108,7 +2108,7 @@ export class WarTextArea extends WarElement {
   static exportTokens(
     options: WarTextAreaExportTokensOptions = {},
   ): string {
-    return exportTextAreaTokens(options);
+    return getExportedTextAreaTokens(options);
   }
 
   /** Exports all tokens including this instance's resolved theme, brand, palette, and overrides. */
@@ -2283,7 +2283,7 @@ export class WarTextArea extends WarElement {
 
   /** Summarises what changed since the last update in concise words and announces politely. */
   async describeChanges(options: { announce?: boolean } = {}): Promise<string> {
-    return (await handleApiFeature(getTextAreaHost(this))).describeChanges(this, options);
+    return (await handleApiFeature(getTextAreaHost(this))).getChangesDescription(this, options);
   }
 
   /**
@@ -2802,7 +2802,7 @@ export class WarTextArea extends WarElement {
 
   /** Saves a revision snapshot locally, enforcing `maxVersions`. */
   async saveVersion(label?: string, author?: string): Promise<WarTextAreaVersion> {
-    return (await handleApiFeature(getTextAreaHost(this))).saveVersion(this, label, author);
+    return (await handleApiFeature(getTextAreaHost(this))).createVersion(this, label, author);
   }
 
   /** Computes a local diff between two versions or raw text strings. */

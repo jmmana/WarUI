@@ -1,6 +1,6 @@
 import type { WarTextAreaAttachment } from './text-area-presentation-helpers.js';
 import {
-  normalizePositiveLimit,
+  getPositiveLimit,
   normalizeNonNegativeLimit,
 } from './text-area-helpers.js';
 import type {
@@ -36,8 +36,8 @@ export function handleAddAttachments(
   const list = Array.from(files as Iterable<File | WarTextAreaAttachment>);
   if (list.length === 0) return;
 
-  const maxFilesLim = normalizePositiveLimit(host.maxFiles);
-  const maxImagesLim = normalizePositiveLimit(host.maxImages);
+  const maxFilesLim = getPositiveLimit(host.maxFiles);
+  const maxImagesLim = getPositiveLimit(host.maxImages);
   const maxSizeLim = normalizeNonNegativeLimit(host.maxFileSize);
   const acceptRule = host.acceptFiles.trim();
 

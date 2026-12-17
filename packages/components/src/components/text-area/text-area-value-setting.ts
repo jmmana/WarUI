@@ -5,8 +5,8 @@ import type {
   WarTextAreaInputDetail,
   WarTextAreaClearDetail,
 } from './text-area-event-types.js';
-import { reconcileMentionTokens } from './text-area-editing-helpers.js';
-import { reconcileAnnotations } from './text-area-collaboration-helpers.js';
+import { getReconciledMentionTokens } from './text-area-editing-helpers.js';
+import { getReconciledAnnotations } from './text-area-collaboration-helpers.js';
 import { getNow } from './text-area-host-utilities.js';
 import {
   resolveEffectiveBoxConfig,
@@ -160,8 +160,8 @@ export function setValue(host: WarTextAreaHost, nextValue: string): void {
   host.activePlaceholderIndex = -1;
   host.committedValue = valid;
   applyProgrammaticHistoryRule(host, valid);
-  host.mentionTokens = reconcileMentionTokens(host.mentionTokens, valid);
-  host.annotations = reconcileAnnotations(host.annotations, previous, valid);
+  host.mentionTokens = getReconciledMentionTokens(host.mentionTokens, valid);
+  host.annotations = getReconciledAnnotations(host.annotations, previous, valid);
   if (host.findOpen && host.findQuery) {
     updateFindMatches(host, false);
   }

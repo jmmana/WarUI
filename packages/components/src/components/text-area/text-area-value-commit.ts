@@ -1,7 +1,7 @@
 import {
   type WarTextAreaEventSource,
   normalizeCountMode,
-  normalizePositiveLimit,
+  getPositiveLimit,
   normalizeLineLimitMode,
   enforceLineLimitsOnText,
   normalizeBlocklist,
@@ -10,12 +10,12 @@ import {
   normalizeNonNegativeLimit,
   countText,
   sliceTextByUnits,
-  clampSelectionIndex,
+  getClampedSelectionIndex,
 } from './text-area-helpers.js';
 import type { WarTextAreaInputDetail } from './text-area-event-types.js';
 import { extractEmailBodyWithoutSignature } from './text-area-patterns-helpers.js';
-import { reconcileMentionTokens } from './text-area-editing-helpers.js';
-import { reconcileAnnotations } from './text-area-collaboration-helpers.js';
+import { getReconciledMentionTokens } from './text-area-editing-helpers.js';
+import { getReconciledAnnotations } from './text-area-collaboration-helpers.js';
 import {
   resolveEffectiveBoxConfig,
   syncAutoGrow,
@@ -56,8 +56,8 @@ export function applyEditedValue(
   let notice = options.notice ?? '';
 
   if (!options.skipEnforce) {
-    const maxLinesLim = normalizePositiveLimit(host.maxLines);
-    const maxLineLenLim = normalizePositiveLimit(host.maxLineLength);
+    const maxLinesLim = getPositiveLimit(host.maxLines);
+    const maxLineLenLim = getPositiveLimit(host.maxLineLength);
     if (
       normalizeLineLimitMode(host.lineLimitMode) === 'block' &&
       (maxLinesLim !== undefined || maxLineLenLim !== undefined)
@@ -115,16 +115,16 @@ export function applyEditedValue(
         mode,
         locale,
       ).sliced;
-      caretStart = clampSelectionIndex(caretStart, proposed.length);
-      caretEnd = clampSelectionIndex(caretEnd, proposed.length);
+      caretStart = getClampedSelectionIndex(caretStart, proposed.length);
+      caretEnd = getClampedSelectionIndex(caretEnd, proposed.length);
       host.announce(
         getMessage(host, 'textAreaLimitReached', { max: effectiveHardLimit }),
       );
     }
   }
 
-  caretStart = clampSelectionIndex(caretStart, proposed.length);
-  caretEnd = clampSelectionIndex(caretEnd, proposed.length);
+  caretStart = getClampedSelectionIndex(caretStart, proposed.length);
+  caretEnd = getClampedSelectionIndex(caretEnd, proposed.length);
 
   if (host.controlled) {
     const allowed = host.emit<WarTextAreaInputDetail>(
@@ -154,8 +154,8 @@ export function applyEditedValue(
         applySelectionToElement(host, caretStart, caretEnd);
       } else {
         textarea.value = host.value;
-        const cs = clampSelectionIndex(caretStart, host.value.length);
-        const ce = clampSelectionIndex(caretEnd, host.value.length);
+        const cs = getClampedSelectionIndex(caretStart, host.value.length);
+        const ce = getClampedSelectionIndex(caretEnd, host.value.length);
         host.savedSelection = { start: cs, end: ce };
         applySelectionToElement(host, cs, ce);
       }
@@ -189,11 +189,11 @@ export function applyEditedValue(
     if (textarea && textarea.value !== previous) {
       textarea.value = previous;
     }
-    const prevStart = clampSelectionIndex(
+    const prevStart = getClampedSelectionIndex(
       host.selectionStart ?? previous.length,
       previous.length,
     );
-    const prevEnd = clampSelectionIndex(
+    const prevEnd = getClampedSelectionIndex(
       host.selectionEnd ?? prevStart,
       previous.length,
     );
@@ -224,8 +224,8 @@ export function applyEditedValue(
     caretEnd,
     options.groupKind ?? 'discrete',
   );
-  host.mentionTokens = reconcileMentionTokens(host.mentionTokens, proposed);
-  host.annotations = reconcileAnnotations(host.annotations, previous, proposed);
+  host.mentionTokens = getReconciledMentionTokens(host.mentionTokens, proposed);
+  host.annotations = getReconciledAnnotations(host.annotations, previous, proposed);
 
   const textarea = host.textareaElement;
   if (textarea && textarea.value !== proposed) {

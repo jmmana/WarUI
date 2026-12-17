@@ -5,7 +5,7 @@ import {
 } from './text-area-collab-types.js';
 
 /** Normalizes line endings to LF, CRLF, or preserves input. */
-export function normalizeLineEndings(
+export function getNormalizedLineEndings(
   text: string,
   lineEnding: WarTextAreaLineEnding | 'preserve',
 ): string {
@@ -15,7 +15,7 @@ export function normalizeLineEndings(
 }
 
 /** Encodes text into bytes using UTF-8, UTF-16LE (with BOM), or ISO-8859-1. */
-export function encodeTextBytes(
+export function getTextBytes(
   text: string,
   encoding: WarTextAreaFileEncoding,
 ): Uint8Array {
@@ -93,3 +93,7 @@ export function applyRecentValue(
   const next = [value, ...list.filter((item) => item !== value)];
   return next.slice(0, safeMax);
 }
+
+export { getNormalizedLineEndings as normalizeLineEndings };
+
+export { getTextBytes as encodeTextBytes };

@@ -1,6 +1,6 @@
 import {
   type WarTextAreaExportTokensOptions,
-  exportTextAreaTokens,
+  getExportedTextAreaTokens,
   type WarTextAreaResolvedTheme,
   normalizeTheme,
   type WarTextAreaBrandTheme,
@@ -22,7 +22,7 @@ export function handleExportTokens(
   options: WarTextAreaExportTokensOptions = {},
 ): string {
   const resolvedTheme = options.theme ?? host.resolvedTheme;
-  return exportTextAreaTokens({
+  return getExportedTextAreaTokens({
     ...options,
     theme: resolvedTheme,
     overrides: {

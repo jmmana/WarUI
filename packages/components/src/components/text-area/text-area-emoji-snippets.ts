@@ -5,7 +5,7 @@ import {
   expandSnippetBody,
 } from './text-area-editing-helpers.js';
 import type { WarTextAreaSnippetInsertDetail } from './text-area-event-types.js';
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import { nothing, html, type TemplateResult } from 'lit';
 import { getMessage } from './text-area-i18n-messages.js';
 import {
@@ -127,7 +127,7 @@ export function handleNavigatePlaceholder(
   const nextIdx = host.activePlaceholderIndex + direction;
   if (nextIdx >= host.activePlaceholders.length) {
     const last = host.activePlaceholders.at(-1);
-    const endPos = clampSelectionIndex(
+    const endPos = getClampedSelectionIndex(
       last ? last.end : host.value.length,
       host.value.length,
     );

@@ -1,8 +1,8 @@
 import {
-  validBcp47Locale,
+  getValidBcp47Locale,
   type WarTextAreaLocaleChangeDetail,
   formatTextAreaMessage,
-  toPseudoLocaleText,
+  getPseudoLocaleText,
 } from './text-area-i18n-helpers.js';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute } from '../../base/locale-watch.js';
@@ -13,12 +13,12 @@ import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Active locale for the text area. */
 export function getLocale(host: WarTextAreaHost): string {
-  const fixed = validBcp47Locale(host.fixedLocale);
+  const fixed = getValidBcp47Locale(host.fixedLocale);
   if (fixed) return fixed;
   return resolveLocale(
-    validBcp47Locale(host.locale) ??
-      validBcp47Locale(closestAttribute(host, 'lang', () => true, true)),
-    validBcp47Locale(host.ownerDocument.documentElement.lang),
+    getValidBcp47Locale(host.locale) ??
+      getValidBcp47Locale(closestAttribute(host, 'lang', () => true, true)),
+    getValidBcp47Locale(host.ownerDocument.documentElement.lang),
   );
 }
 
@@ -133,7 +133,7 @@ export function handleTVisual(
   const base = getMessage(host, key, values);
   if (!host.pseudoLocale) return base;
   const { untranslated } = resolveMessageTemplate(host, key, getLocale(host));
-  return toPseudoLocaleText(base, untranslated);
+  return getPseudoLocaleText(base, untranslated);
 }
 
 /** Pseudo display for the text area. */
@@ -141,5 +141,5 @@ export function handlePseudoDisplay(
   host: WarTextAreaHost,
   text: string,
 ): string {
-  return host.pseudoLocale && text ? toPseudoLocaleText(text, false) : text;
+  return host.pseudoLocale && text ? getPseudoLocaleText(text, false) : text;
 }

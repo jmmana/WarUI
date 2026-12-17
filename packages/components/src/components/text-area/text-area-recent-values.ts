@@ -1,4 +1,4 @@
-import { normalizePositiveLimit } from './text-area-helpers.js';
+import { getPositiveLimit } from './text-area-helpers.js';
 import {
   DEFAULT_MAX_RECENT_VALUES,
   pushRecentValue,
@@ -29,7 +29,7 @@ export function handleSaveRecentValue(
   if (host.recentValues !== true || host.sensitive) return;
   if (host.autocomplete === 'off') return;
   const limit =
-    normalizePositiveLimit(host.maxRecentValues) ?? DEFAULT_MAX_RECENT_VALUES;
+    getPositiveLimit(host.maxRecentValues) ?? DEFAULT_MAX_RECENT_VALUES;
   const next = pushRecentValue(host.storedRecentValues, value, limit);
   host.storedRecentValues = next;
   const key = getRecentValuesKey(host);

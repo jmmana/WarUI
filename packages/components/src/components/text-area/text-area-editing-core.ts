@@ -32,15 +32,15 @@ export {
   resolveHistoryLimit as normalizeHistoryLimit,
   resolveHistoryProgrammatic as normalizeHistoryProgrammatic,
   resolveTabBehavior as normalizeTabBehavior,
-  normalizeMentionTriggers,
+  getNormalizedMentionTriggers, getNormalizedMentionTriggers as normalizeMentionTriggers,
   resolveMentionTrigger as detectMentionTrigger,
   getMentionItems as filterMentionItems,
-  reconcileMentionTokens,
+  getReconciledMentionTokens, getReconciledMentionTokens as reconcileMentionTokens,
 } from './text-area-editing-mentions.js';
 export {
   applySkinTone,
-  filterEmojis,
-  replaceShortcodeAtCaret,
+  getFilteredEmojis, getFilteredEmojis as filterEmojis,
+  applyShortcodeAtCaret, applyShortcodeAtCaret as replaceShortcodeAtCaret,
   resolveSnippetBody as expandSnippetBody,
   resolveSnippetShortcut as matchSnippetShortcut,
 } from './text-area-editing-snippets.js';

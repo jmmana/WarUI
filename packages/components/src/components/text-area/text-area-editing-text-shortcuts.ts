@@ -1,4 +1,4 @@
-import { clampSelectionIndex } from './text-area-helpers.js';
+import { getClampedSelectionIndex } from './text-area-helpers.js';
 import type { WarTextAreaPasteRules } from './text-area-editing-types.js';
 
 /** Wraps or unwraps the current selection with prefix/suffix markers (e.g. `**` or `*`). */
@@ -9,8 +9,8 @@ export function applyWrapShortcut(
   prefix: string,
   suffix: string,
 ): { text: string; selectionStart: number; selectionEnd: number } {
-  const s = clampSelectionIndex(start, text.length);
-  const e = Math.max(s, clampSelectionIndex(end, text.length));
+  const s = getClampedSelectionIndex(start, text.length);
+  const e = Math.max(s, getClampedSelectionIndex(end, text.length));
   const selected = text.slice(s, e);
 
   // Unwrap if the outer text directly surrounding selection already has prefix/suffix
@@ -145,8 +145,8 @@ export function applySelectedLines(
   unit: string,
   outdent: boolean,
 ): { text: string; selectionStart: number; selectionEnd: number } {
-  const s = clampSelectionIndex(start, text.length);
-  const e = Math.max(s, clampSelectionIndex(end, text.length));
+  const s = getClampedSelectionIndex(start, text.length);
+  const e = Math.max(s, getClampedSelectionIndex(end, text.length));
 
   if (!outdent && s === e) {
     const nextText = `${text.slice(0, s)}${unit}${text.slice(e)}`;

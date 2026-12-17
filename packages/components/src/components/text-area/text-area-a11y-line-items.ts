@@ -6,7 +6,7 @@ import {
 } from './text-area-a11y-types.js';
 
 /** Builds pointer-free keyboard and button alternatives for every pointer-based action. */
-export function buildKeyboardAlternatives(options: {
+export function createKeyboardAlternatives(options: {
   resizeEnabled: boolean;
   attachable: boolean;
   dropText: boolean;
@@ -239,3 +239,5 @@ export function getWindowLineItems(
   }
   return items.slice(start, start + maxItems);
 }
+
+export { createKeyboardAlternatives as buildKeyboardAlternatives };
