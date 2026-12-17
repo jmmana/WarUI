@@ -1,10 +1,9 @@
+import { type MdDocument, type MdBlock } from './md-parse-types.js';
 import { parseBlocks } from './md-parse-blocks.js';
 import { ABBRDEF, FOOTDEF, getIndent, isBlank, REFDEF } from './md-parse-lines.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
 
 /** Footnote definition block; returns the next line index, or null when the line is not one. */
-export function parseFootnoteDefinition(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n, line } = cursor;
+export function parseFootnoteDefinition(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (doc.dialect.footnotes) {
     const f = FOOTDEF.exec(line);
     if (f) {
@@ -41,8 +40,7 @@ export function parseFootnoteDefinition(cursor: BlockCursor): number | null {
 }
 
 /** Reference definition block; returns the next line index, or null when the line is not one. */
-export function parseReferenceDefinition(cursor: BlockCursor): number | null {
-  const { doc, i, line } = cursor;
+export function parseReferenceDefinition(_lines: string[], _base: number, doc: MdDocument, _out: MdBlock[], i: number, _n: number, line: string): number | null {
   const ref = REFDEF.exec(line);
   if (ref && !/^\[\^/.test(line.trim())) {
     const key = ref[1]!.toLowerCase().replace(/\s+/g, ' ');

@@ -1,12 +1,11 @@
+import { type MdDocument, type MdBlock } from './md-parse-types.js';
 import { getAdmonition, isBlockStart } from './md-parse-definitions.js';
 import { parseList } from './md-parse-list.js';
 import { parseBlocks } from './md-parse-blocks.js';
 import { isBlank, ITEM } from './md-parse-lines.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
 
 /** Block quote block; returns the next line index, or null when the line is not one. */
-export function parseBlockQuote(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n, line } = cursor;
+export function parseBlockQuote(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (/^ {0,3}>/.test(line)) {
     const inner: string[] = [];
     let j = i;
@@ -78,8 +77,7 @@ function parseContainerBody(lines: string[], from: number, markerLength: number)
 }
 
 /** Admonition / custom container block; returns the next line index, or null when the line is not one. */
-export function parseAdmonition(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n, line } = cursor;
+export function parseAdmonition(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (doc.dialect.containers || doc.dialect.admonitions) {
     const c = /^(:{3,})\s*([\w-]+)?\s*(.*)$/.exec(line);
     const adm = c?.[2] ? getAdmonition(c[2], doc) : null;
@@ -120,8 +118,7 @@ export function parseAdmonition(cursor: BlockCursor): number | null {
 }
 
 /** List block; returns the next line index, or null when the line is not one. */
-export function parseListBlock(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, line } = cursor;
+export function parseListBlock(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, _n: number, line: string): number | null {
   const item = ITEM.exec(line);
   if (item) {
     const r = parseList(lines, i, base, doc);

@@ -1,8 +1,7 @@
 import { parseBlocks } from './md-parse-blocks.js';
 import { parseInline } from './md-parse-inline.js';
 import { getIndent, isBlank } from './md-parse-lines.js';
-import { type MdBlock, type MdInline } from './md-parse-types.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
+import { type MdBlock, type MdInline, type MdDocument } from './md-parse-types.js';
 
 /** Appends the indented continuation lines of one definition to body; returns the index after them. */
 export function parseDefinitionBody(lines: string[], body: string[], from: number): number {
@@ -27,8 +26,7 @@ export function parseDefinitionBody(lines: string[], body: string[], from: numbe
 }
 
 /** Reads a definition list starting at the cursor line; returns the next line index, or null when there is none. */
-export function parseDefinitionList(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n } = cursor;
+export function parseDefinitionList(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, _line: string): number | null {
   const items: { term: MdInline[]; termRaw: string; defs: MdBlock[][] }[] =
     [];
   const DEF = /^ {0,3}:[ \t]+/;

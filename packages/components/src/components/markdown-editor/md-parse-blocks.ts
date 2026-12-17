@@ -1,5 +1,4 @@
 import { isBlank } from './md-parse-lines.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
 import { parseFencedCodeBlock, parseMathBlock, parseIndentedCode } from './md-parse-block-code.js';
 import { parseAtxHeading, parseTable, parseHtmlBlock } from './md-parse-block-leaves.js';
 import { parseBlockQuote, parseAdmonition, parseListBlock } from './md-parse-block-containers.js';
@@ -7,7 +6,17 @@ import { parseFootnoteDefinition, parseReferenceDefinition } from './md-parse-bl
 import { parseParagraph } from './md-parse-block-paragraph.js';
 import { type MdBlock, type MdDocument } from './md-parse-types.js';
 
-const BLOCK_PARSERS: Array<(cursor: BlockCursor) => number | null> = [
+type BlockParser = (
+  lines: string[],
+  base: number,
+  doc: MdDocument,
+  out: MdBlock[],
+  i: number,
+  n: number,
+  line: string,
+) => number | null;
+
+const BLOCK_PARSERS: BlockParser[] = [
   parseFencedCodeBlock,
   parseMathBlock,
   parseAtxHeading,
@@ -37,9 +46,8 @@ export function parseBlocks(
       i++;
       continue;
     }
-    const cursor: BlockCursor = { lines, base, doc, out, i, n, line };
     for (const parse of BLOCK_PARSERS) {
-      const next = parse(cursor);
+      const next = parse(lines, base, doc, out, i, n, line);
       if (next !== null) {
         i = next;
         break;

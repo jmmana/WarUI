@@ -2,12 +2,10 @@ import { isBlockStart } from './md-parse-definitions.js';
 import { parseInline } from './md-parse-inline.js';
 import { splitRow } from './md-parse-text.js';
 import { ATX, DELIM, HR, HTMLSTART, isBlank } from './md-parse-lines.js';
-import { type MdAlign } from './md-parse-types.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
+import { type MdAlign, type MdDocument, type MdBlock } from './md-parse-types.js';
 
 /** ATX heading block; returns the next line index, or null when the line is not one. */
-export function parseAtxHeading(cursor: BlockCursor): number | null {
-  const { base, doc, out, i, line } = cursor;
+export function parseAtxHeading(_lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, _n: number, line: string): number | null {
   const atx = ATX.exec(line);
   if (atx) {
     const raw = atx[2] ?? '';
@@ -34,8 +32,7 @@ export function parseAtxHeading(cursor: BlockCursor): number | null {
 }
 
 /** Table block; returns the next line index, or null when the line is not one. */
-export function parseTable(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n, line } = cursor;
+export function parseTable(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (
     doc.dialect.tables &&
     line.includes('|') &&
@@ -77,8 +74,7 @@ export function parseTable(cursor: BlockCursor): number | null {
 }
 
 /** HTML block block; returns the next line index, or null when the line is not one. */
-export function parseHtmlBlock(cursor: BlockCursor): number | null {
-  const { lines, base, out, i, n, line } = cursor;
+export function parseHtmlBlock(lines: string[], base: number, _doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (
     HTMLSTART.test(line) &&
     !/^ {0,3}<(?:a|span|em|strong|b|i|code)\b/i.test(line)

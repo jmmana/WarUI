@@ -1,9 +1,8 @@
+import { type MdDocument, type MdBlock } from './md-parse-types.js';
 import { FENCE, getIndent, isBlank } from './md-parse-lines.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
 
 /** Fenced code block; returns the next line index, or null when the line is not one. */
-export function parseFencedCodeBlock(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n, line } = cursor;
+export function parseFencedCodeBlock(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   const fence = FENCE.exec(line);
   if (fence && !(fence[2]![0] === '`' && fence[3]!.includes('`'))) {
     const marker = fence[2]!;
@@ -52,8 +51,7 @@ export function parseFencedCodeBlock(cursor: BlockCursor): number | null {
 }
 
 /** Math block block; returns the next line index, or null when the line is not one. */
-export function parseMathBlock(cursor: BlockCursor): number | null {
-  const { lines, base, doc, out, i, n, line } = cursor;
+export function parseMathBlock(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (doc.dialect.math && /^\s*\$\$/.test(line)) {
     const first = line.trim().slice(2);
     if (first.endsWith('$$') && first.length >= 2) {
@@ -85,8 +83,7 @@ export function parseMathBlock(cursor: BlockCursor): number | null {
 }
 
 /** Indented code block; returns the next line index, or null when the line is not one. */
-export function parseIndentedCode(cursor: BlockCursor): number | null {
-  const { lines, base, out, i, n, line } = cursor;
+export function parseIndentedCode(lines: string[], base: number, _doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number | null {
   if (getIndent(line) >= 4) {
     const body: string[] = [];
     let j = i;

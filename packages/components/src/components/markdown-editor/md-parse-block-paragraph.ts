@@ -1,12 +1,11 @@
+import { type MdDocument, type MdBlock } from './md-parse-types.js';
 import { isBlockStart } from './md-parse-definitions.js';
 import { parseInline } from './md-parse-inline.js';
 import { DELIM, isBlank } from './md-parse-lines.js';
 import { parseDefinitionList } from './md-parse-block-deflist.js';
-import type { BlockCursor } from './md-parse-block-cursor.js';
 
 /** Reads the lines of one paragraph from the cursor line; setext is 1 or 2 for a heading underline, else 0. */
-function parseParagraphLines(cursor: BlockCursor): { para: string[]; j: number; setext: number } {
-  const { lines, doc, i, n, line } = cursor;
+function parseParagraphLines(lines: string[], _base: number, doc: MdDocument, _out: MdBlock[], i: number, n: number, line: string): { para: string[]; j: number; setext: number } {
   const para: string[] = [line];
   let j = i + 1;
   let setext = 0;
@@ -40,9 +39,8 @@ function parseParagraphLines(cursor: BlockCursor): { para: string[]; j: number; 
 }
 
 /** Paragraph (with setext heading and definition list detection) block; returns the next line index. */
-export function parseParagraph(cursor: BlockCursor): number {
-  const { base, doc, out, i } = cursor;
-  const { para, j, setext } = parseParagraphLines(cursor);
+export function parseParagraph(lines: string[], base: number, doc: MdDocument, out: MdBlock[], i: number, n: number, line: string): number {
+  const { para, j, setext } = parseParagraphLines(lines, base, doc, out, i, n, line);
   if (setext) {
     const raw = para.map((l) => l.trim()).join(' ');
     out.push({
@@ -57,7 +55,7 @@ export function parseParagraph(cursor: BlockCursor): number {
     return j;
   }
   if (doc.dialect.definitionLists && para.length === 1) {
-    const next = parseDefinitionList(cursor);
+    const next = parseDefinitionList(lines, base, doc, out, i, n, line);
     if (next !== null) return next;
   }
   const raw = para.map((l) => l.replace(/^\s+/, '')).join('\n');
