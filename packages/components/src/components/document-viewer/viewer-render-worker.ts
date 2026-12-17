@@ -53,6 +53,18 @@ interface Pending {
 }
 
 /** One worker and the jobs running on it. */
+/** Settles a pending worker job promise from a worker message payload. */
+function settleWorkerJob(pending: Map<number, Pending>, message: Record<string, unknown>): void {
+  const job = pending.get(message['id'] as number);
+  if (!job) return;
+  pending.delete(message['id'] as number);
+  if (message['type'] === 'error') {
+    const msg = typeof message['message'] === 'string' ? message['message'] : 'Worker error';
+    const code = typeof message['code'] === 'string' ? message['code'] : 'worker';
+    job.reject(Object.assign(new Error(msg), { code }));
+  } else job.resolve(message);
+}
+
 export class WarDocumentViewerRenderWorkerClient {
   readonly src: string;
   #port: WarDocumentViewerWorkerPort | null = null;
@@ -117,41 +129,10 @@ export class WarDocumentViewerRenderWorkerClient {
       };
       port.addEventListener('message', (event) => {
         const message = event.data ?? {};
-        if (message['type'] === 'ready') {
-          isReady = true;
-          clearTimeout(timer);
-          resolve();
-          return;
-        }
-        const job = this.#pending.get(message['id'] as number);
-        if (!job) return;
-        this.#pending.delete(message['id'] as number);
-        if (message['type'] === 'error')
-          job.reject(
-            Object.assign(
-              new Error(
-                typeof message['message'] === 'string'
-                  ? message['message']
-                  : 'Worker error',
-              ),
-              {
-                code:
-                  typeof message['code'] === 'string'
-                    ? message['code']
-                    : 'worker',
-              },
-            ),
-          );
-        else job.resolve(message);
+        if (message['type'] === 'ready') { isReady = true; clearTimeout(timer); resolve(); return; }
+        settleWorkerJob(this.#pending, message);
       });
-      port.addEventListener('error', () =>
-        fail(
-          new WarDocumentViewerWorkerFailure(
-            isReady ? 'crashed' : 'script',
-            'The worker script failed.',
-          ),
-        ),
-      );
+      port.addEventListener('error', () => fail(new WarDocumentViewerWorkerFailure(isReady ? 'crashed' : 'script', 'The worker script failed.')));
     });
     return this.#ready;
   }
