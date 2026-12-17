@@ -14,10 +14,8 @@ import { renderHeatmapAxes, renderHeatmapOverlays } from './heatmap-draw-axes.js
 /** Draws the complete heatmap SVG including cells, axes, marginals, dendrogram, and titles. */
 export function draw(host: HeatmapHost, marks: WarChartMark[], box: ChartBox): SVGTemplateResult {
   const geom = computeHeatmapGeom(host, box);
-  if (host.tiles) {
-    const tiled = renderHeatmapTiles(host, geom);
-    if (tiled.length) return tiled[0]!;
-  }
+  const tiled = renderHeatmapTiles(host, geom);
+  if (tiled.length) return tiled[0]!;
   const out: SVGTemplateResult[] = [];
   const cells = renderHeatmapCells(host, marks, geom);
   renderHeatmapAxes(host, geom, box, out);
