@@ -1,3 +1,4 @@
+import { getNormalizedStops, getBounds } from './slider-option-getters.js';
 import { getNormalizedMarks, getEffectiveOrientation } from './slider-scale-getters.js';
 import { createSliderTheme, isValidSliderTokenName, isValidSliderTokenValue, pickReadableOnColor, sliderColorScale, sliderFontScale } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
@@ -35,7 +36,7 @@ export function syncCustomVars(host: SliderHost): void {
     try {
       const stopsCount = Math.max(
         5,
-        host.normalizedStops.length,
+        getNormalizedStops(host).length,
         getNormalizedMarks(host).length,
       );
       const colors = sliderColorScale(
@@ -46,7 +47,7 @@ export function syncCustomVars(host: SliderHost): void {
         if (c) nextVars[`--war-palette-${idx + 1}`] = c;
       });
       if (colors.length > 0) {
-        const { min, max } = host.bounds;
+        const { min, max } = getBounds(host);
         const ratio =
           max > min
             ? Math.min(1, Math.max(0, (host.internalRaw - min) / (max - min)))

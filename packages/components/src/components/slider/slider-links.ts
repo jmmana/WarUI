@@ -1,4 +1,5 @@
-import { getEffectivePrecision } from './slider-scale-getters.js';
+import { getBounds } from './slider-option-getters.js';
+import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
 import { rebalanceLinkedValues, type LinkedPeerSpec } from './slider-model.js';
 import { LINKED_SLIDER_GROUPS } from './slider-constants.js';
 import type { WarSliderLinkUpdateDetail } from './slider-event-types.js';
@@ -68,23 +69,23 @@ export function computeLinkedRebalance(host: SliderHost, desiredRaw: number): { 
   if (peers.length === 0) return null;
 
   const specs: LinkedPeerSpec[] = peers.map((peer) => {
-    const b = peer.bounds;
+    const b = getBounds(peer);
     return {
       value: peer.internalRaw,
       min: b.min,
       max: b.max,
-      step: peer.effectiveStep,
+      step: getEffectiveStep(peer),
       precision: getEffectivePrecision(peer),
       locked: peer.linkLocked || peer.disabled || peer.readOnly,
     };
   });
 
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const result = rebalanceLinkedValues(
     desiredRaw,
     min,
     max,
-    host.effectiveStep,
+    getEffectiveStep(host),
     getEffectivePrecision(host),
     specs,
     total,

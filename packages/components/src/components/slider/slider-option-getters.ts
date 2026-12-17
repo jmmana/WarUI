@@ -1,3 +1,4 @@
+import { getEffectiveType } from './slider-locale-props.js';
 import { compareSliderLabels } from './slider-i18n.js';
 import { DEFAULT_RATING_EMOJI, DEFAULT_SPEED_PRESETS, isPreviewEffectMode, normalizeBufferedRanges, normalizeChapters, normalizeStops, resolveBounds, type NormalizedSliderStop, type WarSliderBufferedRange, type WarSliderChapter, type WarSliderPreset, type WarSliderPreviewEffect, type WarSliderRatingStop, type WarSliderSpeedPreset, type WarSliderVolumeCurve } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -119,14 +120,14 @@ export function getEffectivePreviewEffect(host: SliderHost): WarSliderPreviewEff
 
 /** Computes the normalizedBuffered value for the slider. */
 export function getNormalizedBuffered(host: SliderHost): WarSliderBufferedRange[] {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const source = host.buffered !== null ? host.buffered : host.mediaBuffered;
   return normalizeBufferedRanges(source, min, max);
 }
 
 /** Computes the normalizedChapters value for the slider. */
 export function getNormalizedChapters(host: SliderHost): WarSliderChapter[] {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return normalizeChapters(host.chapters, min, max);
 }
 
@@ -138,8 +139,8 @@ export function isPendingStatus(host: SliderHost): boolean {
 /** Computes the bounds value for the slider. */
 export function getBounds(host: SliderHost) {
   if (
-    host.normalizedStops.length === 0 &&
-    host.effectiveType === 'number'
+    getNormalizedStops(host).length === 0 &&
+    getEffectiveType(host) === 'number'
   ) {
     const hasMin = host.min !== null && host.min !== undefined && host.min !== '';
     const hasMax = host.max !== null && host.max !== undefined && host.max !== '';
@@ -174,7 +175,7 @@ export function getBounds(host: SliderHost) {
   return resolveBounds(
     host.min,
     host.max,
-    host.effectiveType,
-    host.normalizedStops.length,
+    getEffectiveType(host),
+    getNormalizedStops(host).length,
   );
 }

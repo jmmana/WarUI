@@ -1352,25 +1352,11 @@ export class WarSlider extends WarElement {
   /** Effective writing direction (`ltr` or `rtl`). */
   get resolvedDirection(): 'ltr' | 'rtl' { return getResolvedDirection(getSliderHost(this)); }
 
-  private get effectiveType(): 'number' | 'date' | 'time' | 'duration' { return getEffectiveType(getSliderHost(this)); }
-
-  private get normalizedStops(): NormalizedSliderStop[] { return getNormalizedStops(getSliderHost(this)); }
-
   private get effectiveSpeedConfig(): { enabled: boolean; presets: readonly WarSliderSpeedPreset[]; defaultSpeed: number; allowPause: boolean; respectReducedMotion: boolean; } { return getEffectiveSpeedConfig(getSliderHost(this)); }
-
-  private get bounds() { return getBounds(getSliderHost(this)); }
 
   private get effectiveStep(): number { return getEffectiveStep(getSliderHost(this)); }
 
   private get isInteractionLocked(): boolean { return isInteractionLockedState(getSliderHost(this)); }
-
-  private get effectiveTooltipMode(): 'auto' | 'always' | 'never' { return getEffectiveTooltipMode(getSliderHost(this)); }
-
-  private get isNeutralUntouched(): boolean { return isNeutralUntouchedState(getSliderHost(this)); }
-
-  private get effectivePresets(): WarSliderPreset[] { return getEffectivePresets(getSliderHost(this)); }
-
-  private get normalizedRatingStops(): WarSliderRatingStop[] { return getNormalizedRatingStops(getSliderHost(this)); }
 
   /** Registers custom messages globally for a locale on WarSlider. */
   static setMessages(

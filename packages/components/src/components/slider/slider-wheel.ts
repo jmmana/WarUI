@@ -1,6 +1,6 @@
 import { isVisuallyReversedState } from './slider-locale-props.js';
-import { getEffectiveFineStep, getEffectiveCoarseStep } from './slider-scale-getters.js';
-import { getEffectiveWheelModifier, getEffectiveDebounce } from './slider-validation-getters.js';
+import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveStep } from './slider-scale-getters.js';
+import { getEffectiveWheelModifier, getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
 import { matchesWheelModifier, normalizeWheelDelta } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
@@ -17,7 +17,7 @@ export function isEventInsideBase(host: SliderHost, event: Event): boolean {
 
 /** Handles onHostWheel event on the slider host. */
 export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
-  if (!host.wheel || host.isInteractionLocked || host.holdToFill) {
+  if (!host.wheel || isInteractionLockedState(host) || host.holdToFill) {
     return;
   }
   const modifier = getEffectiveWheelModifier(host);
@@ -90,7 +90,7 @@ function computeWheelStepModifiers(host: SliderHost, modifier: "none" | "shift" 
     ? getEffectiveFineStep(host)
     : useCoarse
       ? getEffectiveCoarseStep(host)
-      : host.effectiveStep;
+      : getEffectiveStep(host);
   return { useFine, stepSize };
 }
 

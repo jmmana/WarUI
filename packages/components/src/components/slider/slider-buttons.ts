@@ -1,4 +1,6 @@
-import { getEffectiveDebounce } from './slider-validation-getters.js';
+import { getEffectiveStep } from './slider-scale-getters.js';
+import { getBounds } from './slider-option-getters.js';
+import { getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
 import type { SliderHost } from './slider-host.js';
 import { handleClearScheduledInterval, handleClearScheduledTimeout } from './slider-clock.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
@@ -6,8 +8,8 @@ import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes stepByButton for the slider. */
 export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
-  const { min, max } = host.bounds;
-  const next = host.internalRaw + dir * host.effectiveStep;
+  const { min, max } = getBounds(host);
+  const next = host.internalRaw + dir * getEffectiveStep(host);
   const moved = host.applyRawChange(next, {
     programmatic: false,
     source: 'user',
@@ -27,10 +29,10 @@ export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
 
 /** Executes onStepButtonPointerDown for the slider. */
 export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event: PointerEvent): void {
-  if (host.isInteractionLocked) return;
+  if (isInteractionLockedState(host)) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
 
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   if (
     (dir === -1 && host.internalRaw <= min) ||
     (dir === 1 && host.internalRaw >= max)
@@ -82,7 +84,7 @@ function handleStartButtonRepeat(host: SliderHost, dir: -1 | 1) {
     host.repeatDelayTimer = host.setScheduledTimeout(() => {
       host.repeatDelayTimer = null;
       host.repeatIntervalTimer = host.setScheduledInterval(() => {
-        if (host.isInteractionLocked || host.buttonActiveDir !== dir) {
+        if (isInteractionLockedState(host) || host.buttonActiveDir !== dir) {
           handleFinishButtonRepeat(host);
           return;
         }
@@ -105,8 +107,8 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
     host.isButtonPointerHandled = false;
     return;
   }
-  if (host.isInteractionLocked) return;
-  const { min, max } = host.bounds;
+  if (isInteractionLockedState(host)) return;
+  const { min, max } = getBounds(host);
   if (
     (dir === -1 && host.internalRaw <= min) ||
     (dir === 1 && host.internalRaw >= max)

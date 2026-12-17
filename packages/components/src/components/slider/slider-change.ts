@@ -1,4 +1,6 @@
-import { getEffectivePrecision } from './slider-scale-getters.js';
+import { getBounds } from './slider-option-getters.js';
+import { getEffectiveType } from './slider-locale-props.js';
+import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
 import { getEffectiveCommitOn, getEffectiveValidateOn, getEffectiveDebounce } from './slider-validation-getters.js';
 import { resolvePrecision, snapAndClamp } from './slider-model.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
@@ -21,8 +23,8 @@ export function syncReconcileModel(host: SliderHost, shouldEmitClamp: boolean): 
 
 /** Executes reconcileFromRaw for the slider. */
 export function syncReconcileFromRaw(host: SliderHost, raw: number, shouldEmitClamp: boolean): void {
-  const { min, max } = host.bounds;
-  const step = host.effectiveStep;
+  const { min, max } = getBounds(host);
+  const step = getEffectiveStep(host);
   const precision = getEffectivePrecision(host);
   const snapped = snapAndClamp(raw, min, max, step, precision);
   host.internalRaw = snapped.value;
@@ -34,15 +36,15 @@ export function syncReconcileFromRaw(host: SliderHost, raw: number, shouldEmitCl
 /** Executes applyRawChange for the slider. */
 export function applyRawChange(host: SliderHost, candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean {
   if (!Number.isFinite(candidateRaw)) return false;
-  const { min, max } = host.bounds;
-  const step = options.stepOverride ?? host.effectiveStep;
+  const { min, max } = getBounds(host);
+  const step = options.stepOverride ?? getEffectiveStep(host);
   const precision =
     options.stepOverride !== undefined
       ? resolvePrecision(
           host.precision,
           step,
           min,
-          host.effectiveType,
+          getEffectiveType(host),
         )
       : getEffectivePrecision(host);
   const prevRaw = host.internalRaw;

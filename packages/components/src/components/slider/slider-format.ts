@@ -1,7 +1,7 @@
 import { getNormalizedMarks, getNormalizedMarkers, getActiveZone, getEffectivePrecision } from './slider-scale-getters.js';
 import { getEffectiveDisplayAs } from './slider-validation-getters.js';
-import { getNormalizedRatingStops, isNeutralUntouchedState, getNormalizedChapters, isPendingStatus } from './slider-option-getters.js';
-import { getEffectiveNotation, getEffectiveAxis, getEffectiveScale } from './slider-locale-props.js';
+import { getNormalizedRatingStops, isNeutralUntouchedState, getNormalizedChapters, isPendingStatus, getNormalizedStops, getBounds } from './slider-option-getters.js';
+import { getEffectiveNotation, getEffectiveAxis, getEffectiveScale, getEffectiveType } from './slider-locale-props.js';
 import { formatSliderMessage } from './slider-i18n.js';
 import { applyValueTemplate, findActiveChapter, formatMediaTime, formatRemainingDuration, formatSliderValue, formatSpeedValue, scaledValueToPercent } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -13,10 +13,10 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
   if (
     host.seek &&
     !host.format &&
-    host.effectiveType === 'number' &&
-    host.normalizedStops.length === 0
+    getEffectiveType(host) === 'number' &&
+    getNormalizedStops(host).length === 0
   ) {
-    const { max } = host.bounds;
+    const { max } = getBounds(host);
     if (host.liveStream && Math.abs(rawValue - max) < 1e-6) {
       return host.getMessage('sliderLive');
     }
@@ -25,8 +25,8 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
   if (
     host.speed &&
     !host.format &&
-    host.effectiveType === 'number' &&
-    host.normalizedStops.length === 0
+    getEffectiveType(host) === 'number' &&
+    getNormalizedStops(host).length === 0
   ) {
     return formatSpeedValue(
       host.isSpeedPaused ? 0 : rawValue,
@@ -36,8 +36,8 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
   if (
     host.rating &&
     !host.format &&
-    host.effectiveType === 'number' &&
-    host.normalizedStops.length === 0
+    getEffectiveType(host) === 'number' &&
+    getNormalizedStops(host).length === 0
   ) {
     if (isNeutralUntouchedState(host)) {
       return host.getMessage('sliderRatingUnselected');
@@ -49,7 +49,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
       return spoken ? `${stop.value}, ${stop.label}` : stop.label;
     }
   }
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const base =
     host.relativeBase !== null && Number.isFinite(host.relativeBase)
       ? host.relativeBase
@@ -58,7 +58,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
         : 0;
   if (typeof host.format === 'function') {
     try {
-      const arg = host.effectiveType === 'date' ? new Date(rawValue) : rawValue;
+      const arg = getEffectiveType(host) === 'date' ? new Date(rawValue) : rawValue;
       const customRes = host.format(arg, host.resolvedLocale);
       if (typeof customRes === 'string' && customRes.length > 0) {
         host.lastGoodFormatted = customRes;
@@ -75,7 +75,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     rawValue,
     min,
     max,
-    type: host.effectiveType,
+    type: getEffectiveType(host),
     displayAs: getEffectiveDisplayAs(host),
     relativeBase: base,
     precision: getEffectivePrecision(host),
@@ -93,7 +93,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     currency: host.currency,
     notation: getEffectiveNotation(host),
     axis: getEffectiveAxis(host),
-    stops: host.normalizedStops,
+    stops: getNormalizedStops(host),
     spoken,
     nowMs: getCurrentTime(host),
     durationUnit: (unit, count) => {
@@ -120,8 +120,8 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     !host.unit &&
     !host.format &&
     getEffectiveDisplayAs(host) === 'value' &&
-    host.effectiveType === 'number' &&
-    host.normalizedStops.length === 0 &&
+    getEffectiveType(host) === 'number' &&
+    getNormalizedStops(host).length === 0 &&
     !out.endsWith('%')
   ) {
     return `${out}%`;
@@ -131,7 +131,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
 
 /** Executes formatTemplateVars for the slider. */
 export function formatTemplateVars(host: SliderHost, spoken = false) {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const pct = Math.round(
     scaledValueToPercent(
       host.internalRaw,
@@ -232,7 +232,7 @@ export function getTooltipText(host: SliderHost): string {
   if (typeof host.tooltipFormat === 'function') {
     try {
       const arg =
-        host.effectiveType === 'date'
+        getEffectiveType(host) === 'date'
           ? new Date(host.internalRaw)
           : host.internalRaw;
       const result = host.tooltipFormat(arg, host.resolvedLocale);

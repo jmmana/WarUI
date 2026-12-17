@@ -1,7 +1,8 @@
+import { getNormalizedStops, getBounds } from './slider-option-getters.js';
 import { isTooltipVisibleState } from './slider-modes.js';
 import { getEffectiveSamplingMethod } from './slider-reliability-ops.js';
-import { isResponsiveCompactState, getEffectiveTouchAction, getEffectiveSizeTier, isEmptyStateCheck } from './slider-validation-getters.js';
-import { getNormalizedZones, getComputedTicks, getEffectiveSize, getEffectiveVariant, getEffectiveThumbShape, getEffectiveLabelPosition, getEffectiveShape, getNormalizedMarks, getNormalizedMarkers, getActiveZone, getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation, getEffectiveDensity } from './slider-scale-getters.js';
+import { isResponsiveCompactState, getEffectiveTouchAction, getEffectiveSizeTier, isEmptyStateCheck, isInteractionLockedState } from './slider-validation-getters.js';
+import { getNormalizedZones, getComputedTicks, getEffectiveSize, getEffectiveVariant, getEffectiveThumbShape, getEffectiveLabelPosition, getEffectiveShape, getNormalizedMarks, getNormalizedMarkers, getActiveZone, getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation, getEffectiveDensity, getEffectiveStep } from './slider-scale-getters.js';
 import { getEffectiveFill, getEffectiveGradient, getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
 import { nothing } from 'lit';
 import { parseTrackImage, scaledValueToPercent } from './slider-model.js';
@@ -85,8 +86,8 @@ function computeStepControls(host: SliderHost, geometry: ReturnType<typeof compu
   const atMin = host.internalRaw <= min;
   const atMax = host.internalRaw >= max;
 
-  const decDisabled = host.isInteractionLocked || atMin;
-  const incDisabled = host.isInteractionLocked || atMax;
+  const decDisabled = isInteractionLockedState(host) || atMin;
+  const incDisabled = isInteractionLockedState(host) || atMax;
   return { trackTouchAction, decDisabled, incDisabled };
 }
 
@@ -160,7 +161,7 @@ function computeStepHint(host: SliderHost) {
         ? host.getVisualMessage('sliderCoarseStep', {
             step: formatStepNum(getEffectiveCoarseStep(host)),
           })
-        : formatStepNum(host.effectiveStep);
+        : formatStepNum(getEffectiveStep(host));
   return { showHint, hintText };
 }
 
@@ -216,7 +217,7 @@ function computeTextContext(host: SliderHost) {
 function computeSampledItems(host: SliderHost) {
   const showHeavyParts = !host.lazyParts || host.isVisibleInViewport;
   const sizeTier = getEffectiveSizeTier(host);
-  const allStops = host.normalizedStops;
+  const allStops = getNormalizedStops(host);
   const allMarks = getNormalizedMarks(host);
   const samplingMethod = getEffectiveSamplingMethod(host);
   const sampledStopsRes = sampleSliderItems(
@@ -247,7 +248,7 @@ function computeSampledItems(host: SliderHost) {
 
 /** Computes the bounds, scale, percentage, direction and orientation of the slider. */
 function computeScaleContext(host: SliderHost) {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const scale = getEffectiveScale(host);
   const pct = scaledValueToPercent(
     host.internalRaw,

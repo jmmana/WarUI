@@ -1,3 +1,4 @@
+import { isInteractionLockedState } from './slider-validation-getters.js';
 import { html, nothing } from 'lit';
 import { scaledValueToPercent } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -35,7 +36,7 @@ export function renderModeControls(host: SliderHost, context: ModeControlsContex
               class="action-btn"
               part="reset-button"
               data-testid=${getTestId(host, 'reset')}
-              ?disabled=${host.isInteractionLocked}
+              ?disabled=${isInteractionLockedState(host)}
               @click=${() => host.reset()}
             >
               ${host.getMessage('sliderResetButton')}

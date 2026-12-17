@@ -1,3 +1,5 @@
+import { getEffectiveStep } from './slider-scale-getters.js';
+import { getBounds } from './slider-option-getters.js';
 import { isDevMode } from '../../base/dev-warn.js';
 import { DEFAULT_SLIDER_RENDER_BUDGET_MS, loadSliderFeatureModule, getSliderSharedObserverStats, replaySliderSeed, type WarSliderDataSummary, type WarSliderDiagnosticsReport, type WarSliderLazyFeature, type WarSliderLazyFeatureStatus, type WarSliderPerfMetrics, type WarSliderSeedReplayResult } from './slider-reliability.js';
 import type { WarSliderFeatureDetail } from './slider-feature-event-types.js';
@@ -106,8 +108,8 @@ export function getDataSummary(host: SliderHost): WarSliderDataSummary {
 
 /** Executes replaySeed for the slider. */
 export function computeReplaySeed(host: SliderHost, seed: number | string = host.lastDiagnosticsSeed): WarSliderSeedReplayResult {
-  const { min, max } = host.bounds;
-  const res = replaySliderSeed(seed, min, max, host.effectiveStep);
+  const { min, max } = getBounds(host);
+  const res = replaySliderSeed(seed, min, max, getEffectiveStep(host));
   host.lastDiagnosticsSeed = res.seed;
   host.lastSeedReplay = res;
   host.diagnosticsNonce += 1;

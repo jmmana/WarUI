@@ -1,4 +1,6 @@
-import { getEffectivePrecision } from './slider-scale-getters.js';
+import { getNormalizedStops, getBounds } from './slider-option-getters.js';
+import { getEffectiveType } from './slider-locale-props.js';
+import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
 import { parseTypedValue, snapAndClamp } from './slider-model.js';
 import { type ValueKind, formatTimeString } from './slider-constants.js';
 import type { SliderHost } from './slider-host.js';
@@ -6,7 +8,7 @@ import { updateInteractionStats } from './slider-persistence.js';
 
 /** Executes parseExternalInput for the slider. */
 export function parseExternalInput(host: SliderHost, input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null {
-  const stops = host.normalizedStops;
+  const stops = getNormalizedStops(host);
   if (stops.length > 0) {
     if (input === null || input === undefined || input === '') return null;
     const byKey = stops.findIndex(
@@ -20,15 +22,15 @@ export function parseExternalInput(host: SliderHost, input: number | string | Da
     return null;
   }
 
-  const parsed = parseTypedValue(input, host.effectiveType);
+  const parsed = parseTypedValue(input, getEffectiveType(host));
   if (parsed === null) return null;
 
   let kind: ValueKind = 'number';
-  if (host.effectiveType === 'date') {
+  if (getEffectiveType(host) === 'date') {
     if (input instanceof Date) kind = 'date-object';
     else if (typeof input === 'string' && !/^-?\d+(\.\d+)?$/.test(input.trim()))
       kind = 'date-iso';
-  } else if (host.effectiveType === 'time') {
+  } else if (getEffectiveType(host) === 'time') {
     if (typeof input === 'string' && input.includes(':'))
       kind = 'time-string';
   }
@@ -37,18 +39,18 @@ export function parseExternalInput(host: SliderHost, input: number | string | Da
 
 /** Executes toExternalValue for the slider. */
 export function formatExternalValue(host: SliderHost, raw: number): number | string | Date {
-  const stops = host.normalizedStops;
+  const stops = getNormalizedStops(host);
   if (stops.length > 0) {
     const idx = Math.min(stops.length - 1, Math.max(0, Math.round(raw)));
     return stops[idx]?.key ?? idx;
   }
-  if (host.effectiveType === 'date') {
+  if (getEffectiveType(host) === 'date') {
     if (host.valueKind === 'date-object') return new Date(raw);
     if (host.valueKind === 'date-iso') {
       return new Date(raw).toISOString().slice(0, 10);
     }
   }
-  if (host.effectiveType === 'time' && host.valueKind === 'time-string') {
+  if (getEffectiveType(host) === 'time' && host.valueKind === 'time-string') {
     return formatTimeString(raw);
   }
   return raw;
@@ -56,8 +58,8 @@ export function formatExternalValue(host: SliderHost, raw: number): number | str
 
 /** Executes resolveDefaultRaw for the slider. */
 export function resolveDefaultRaw(host: SliderHost): number {
-  const { min, max } = host.bounds;
-  const step = host.effectiveStep;
+  const { min, max } = getBounds(host);
+  const step = getEffectiveStep(host);
   const precision = getEffectivePrecision(host);
   const parsed = host.parseExternalInput(host.defaultValue);
   if (parsed !== null) {
@@ -110,7 +112,7 @@ export function setValue(host: SliderHost, next: number | string | Date, options
 export function applyStepUp(host: SliderHost, steps = 1): boolean {
   if (!Number.isFinite(steps) || steps === 0) return false;
   return host.applyRawChange(
-    host.internalRaw + steps * host.effectiveStep,
+    host.internalRaw + steps * getEffectiveStep(host),
     {
       programmatic: true,
       source: 'programmatic',
@@ -125,7 +127,7 @@ export function applyStepUp(host: SliderHost, steps = 1): boolean {
 export function applyStepDown(host: SliderHost, steps = 1): boolean {
   if (!Number.isFinite(steps) || steps === 0) return false;
   return host.applyRawChange(
-    host.internalRaw - steps * host.effectiveStep,
+    host.internalRaw - steps * getEffectiveStep(host),
     {
       programmatic: true,
       source: 'programmatic',

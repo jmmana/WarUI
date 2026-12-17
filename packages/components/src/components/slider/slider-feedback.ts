@@ -1,3 +1,5 @@
+import { getNormalizedStops } from './slider-option-getters.js';
+import { getEffectiveType } from './slider-locale-props.js';
 import { getNormalizedMarks } from './slider-scale-getters.js';
 import { parseLocaleNumber } from './slider-model.js';
 import type { WarSliderSyncErrorDetail } from './slider-event-types.js';
@@ -11,7 +13,7 @@ export function handleTriggerFeedback(host: SliderHost, value: number, min: numb
   if (now - host.lastFeedbackAt < 30) return;
 
   const atLimit = value <= min || value >= max;
-  const atStop = host.normalizedStops.length > 0;
+  const atStop = getNormalizedStops(host).length > 0;
   const atMark = getNormalizedMarks(host).some(
     (m) => Math.abs(m.rawValue - value) < 1e-6,
   );
@@ -160,7 +162,7 @@ export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolea
   const rawText = target.value;
 
   const parsed =
-    host.effectiveType === 'number' && host.normalizedStops.length === 0
+    getEffectiveType(host) === 'number' && getNormalizedStops(host).length === 0
       ? parseLocaleNumber(rawText, host.resolvedLocale)
       : (host.parseExternalInput(rawText)?.raw ?? null);
 

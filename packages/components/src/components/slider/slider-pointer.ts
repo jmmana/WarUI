@@ -1,7 +1,8 @@
+import { getBounds } from './slider-option-getters.js';
 import { getEffectiveReducedMotion } from './slider-modes.js';
 import { getActiveRenderRoot } from './slider-observers.js';
 import { getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
-import { getEffectiveTouchAction } from './slider-validation-getters.js';
+import { getEffectiveTouchAction, isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectiveShape, getNormalizedMarks, getNormalizedMarkers, getEffectiveOrientation } from './slider-scale-getters.js';
 import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, resolveZoomConfig, type NormalizedSliderMark } from './slider-model.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
@@ -11,7 +12,7 @@ import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes applyPointerMagnet for the slider. */
 export function applyPointerMagnet(host: SliderHost, raw: number): number {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const targets: NormalizedSliderMark[] = [];
   if (host.zoom) {
     const zCfg = resolveZoomConfig(
@@ -58,7 +59,7 @@ export function applyPointerMagnet(host: SliderHost, raw: number): number {
 
 /** Executes rawFromPointer for the slider. */
 export function computeRawFromPointer(host: SliderHost, clientX: number, clientY: number, offsetPx = 0,): number | null {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const shape = getEffectiveShape(host);
   if (shape === 'arc' || shape === 'circle') {
     const arcEl = getActiveRenderRoot(host)?.querySelector<HTMLElement>('.arc-wrap');
@@ -143,7 +144,7 @@ export function handleClearJumpAnimation(host: SliderHost): void {
 
 /** Executes onTrackPointerDown for the slider. */
 export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): void {
-  if (host.isInteractionLocked || host.pointerDisabled) return;
+  if (isInteractionLockedState(host) || host.pointerDisabled) return;
   if (event.button !== 0 && event.pointerType === 'mouse') return;
 
   const track = event.currentTarget as HTMLElement;

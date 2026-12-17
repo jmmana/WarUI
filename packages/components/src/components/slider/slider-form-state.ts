@@ -1,4 +1,4 @@
-import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { isNeutralUntouchedState, getBounds } from './slider-option-getters.js';
 import { getEffectiveSubmitAs, isValueMissingState, getActiveErrorMessages, getActiveWarningMessages } from './slider-validation-getters.js';
 import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -91,7 +91,7 @@ export function getFormValue(host: SliderHost): string | null {
   if (isNeutralUntouchedState(host)) return null;
   if (isValueMissingState(host)) return null;
   const external = host.getValue();
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const pct =
     max === min
       ? 0

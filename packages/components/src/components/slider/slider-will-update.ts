@@ -1,4 +1,5 @@
-import { getEffectiveSizeTier } from './slider-validation-getters.js';
+import { getNormalizedStops, getBounds } from './slider-option-getters.js';
+import { getEffectiveSizeTier, isInteractionLockedState } from './slider-validation-getters.js';
 import { getActiveZone } from './slider-scale-getters.js';
 import type { PropertyValues } from 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
@@ -116,7 +117,7 @@ function handleWillUpdateInteraction(host: SliderHost, changed: PropertyValues) 
     changed.has('busy') ||
     changed.has('print')
   ) {
-    if (host.isInteractionLocked) {
+    if (isInteractionLockedState(host)) {
       handleCancelAllInteractions(host);
       if (host.disabled) host.cancelDebounce();
     }
@@ -178,7 +179,7 @@ function handleWillUpdateValue(host: SliderHost, changed: PropertyValues) {
         host.hasExplicitValue = false;
         host.internalRaw = host.resolveDefaultRaw();
       } else {
-        const { min, max } = host.bounds;
+        const { min, max } = getBounds(host);
         host.invalidDataHint = host.getMessage('sliderInvalidRangeHint', {
           min: formatRawValue(host, min, false),
           max: formatRawValue(host, max, false),
@@ -276,7 +277,7 @@ function handleWillUpdateText(host: SliderHost, changed: PropertyValues) {
     }
   }
 
-  if (changed.has('collator') && host.normalizedStops.length > 0 && host.hasExplicitValue) {
+  if (changed.has('collator') && getNormalizedStops(host).length > 0 && host.hasExplicitValue) {
     const currentVal = host.value;
     const reParsed = host.parseExternalInput(currentVal);
     if (reParsed !== null) {

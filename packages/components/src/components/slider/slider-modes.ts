@@ -1,5 +1,6 @@
-import { getEffectivePrecision } from './slider-scale-getters.js';
-import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { isInteractionLockedState } from './slider-validation-getters.js';
+import { getEffectivePrecision, getEffectiveStep } from './slider-scale-getters.js';
+import { isNeutralUntouchedState, getBounds } from './slider-option-getters.js';
 import { getEffectiveTooltipMode } from './slider-locale-props.js';
 import { formatSpeedValue, snapAndClamp } from './slider-model.js';
 import type { WarSliderSpeedDetail } from './slider-feature-event-types.js';
@@ -13,12 +14,12 @@ export function getRatingValue(host: SliderHost): number | null {
 
 /** Executes clearRating for the slider. */
 export function handleClearRating(host: SliderHost): void {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const mid = snapAndClamp(
     (min + max) / 2,
     min,
     max,
-    host.effectiveStep,
+    getEffectiveStep(host),
     getEffectivePrecision(host),
   ).value;
   host.hasExplicitValue = false;
@@ -35,7 +36,7 @@ export function handleClearRating(host: SliderHost): void {
 
 /** Executes selectRatingStop for the slider. */
 export function handleSelectRatingStop(host: SliderHost, val: number): void {
-  if (host.isInteractionLocked) return;
+  if (isInteractionLockedState(host)) return;
   host.isTouched = true;
   host.applyRawChange(val, {
     programmatic: false,
@@ -154,7 +155,7 @@ export function closeMediaQueryListeners(host: SliderHost): void {
 
 /** Executes togglePause for the slider. */
 export function togglePause(host: SliderHost): boolean {
-  if (host.isInteractionLocked) return host.isSpeedPaused;
+  if (isInteractionLockedState(host)) return host.isSpeedPaused;
   if (host.isSpeedPaused) {
     host.isSpeedPaused = false;
     const target = host.lastNonZeroSpeed > 0 ? host.lastNonZeroSpeed : 1;
@@ -174,7 +175,7 @@ export function togglePause(host: SliderHost): boolean {
       host.lastNonZeroSpeed = host.internalRaw;
     }
     host.isSpeedPaused = true;
-    if (host.effectiveSpeedConfig.allowPause && host.bounds.min <= 0) {
+    if (host.effectiveSpeedConfig.allowPause && getBounds(host).min <= 0) {
       host.applyRawChange(0, {
         programmatic: false,
         source: 'user',

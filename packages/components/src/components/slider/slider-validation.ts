@@ -1,4 +1,4 @@
-import { isValueMissingState, getActiveErrorMessages, getActiveWarningMessages } from './slider-validation-getters.js';
+import { isValueMissingState, getActiveErrorMessages, getActiveWarningMessages, isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectivePresets } from './slider-option-getters.js';
 import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
 import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
@@ -196,7 +196,7 @@ export function emitInvalidEvent(host: SliderHost): void {
 
 /** Executes applyPreset for the slider. */
 export function applyPreset(host: SliderHost, target: number | string | WarSliderPreset): boolean {
-  if (host.isInteractionLocked) return false;
+  if (isInteractionLockedState(host)) return false;
   const list = getEffectivePresets(host);
   let preset: WarSliderPreset | undefined;
   let index = -1;

@@ -1,3 +1,4 @@
+import { getBounds } from './slider-option-getters.js';
 import type { WarSliderRetryDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleClearBoundaryError } from './slider-reliability-ops.js';
@@ -53,7 +54,7 @@ function createHoldTickHandler(host: SliderHost, duration: number) {
       handleCancelHold(host, false);
       return;
     }
-    const { min, max } = host.bounds;
+    const { min, max } = getBounds(host);
     const elapsed = getCurrentTime(host) - host.holdStartedAt;
     const progress = Math.min(1, Math.max(0, elapsed / duration));
     const targetRaw =

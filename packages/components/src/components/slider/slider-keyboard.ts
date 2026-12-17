@@ -1,6 +1,7 @@
-import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation } from './slider-scale-getters.js';
+import { getBounds } from './slider-option-getters.js';
+import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation, getEffectiveStep } from './slider-scale-getters.js';
 import { getEffectiveScale, isVisuallyReversedState } from './slider-locale-props.js';
-import { getEffectiveCommitOn, getEffectiveDebounce } from './slider-validation-getters.js';
+import { getEffectiveCommitOn, getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
 import { ratioToValue, resolveKeyAction, valueToRatio } from './slider-model.js';
 import type { WarSliderKeyAction } from './slider-model.js';
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
@@ -20,7 +21,7 @@ export function syncKeyboardStepMode(host: SliderHost, event: KeyboardEvent): vo
 
 /** Executes onThumbKeyDown for the slider. */
 export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void {
-  if (host.isInteractionLocked) return;
+  if (isInteractionLockedState(host)) return;
   if (event.isComposing || event.key === 'Process' || event.keyCode === 229) {
     return;
   }
@@ -141,13 +142,13 @@ function computeKeyStepModifiers(host: SliderHost, action: WarSliderKeyAction, e
     ? getEffectiveFineStep(host)
     : useCoarse
       ? getEffectiveCoarseStep(host)
-      : host.effectiveStep;
+      : getEffectiveStep(host);
   return { useFine, useCoarse, stepSize };
 }
 
 /** Computes the next raw value for a keymap action. */
 function computeKeyboardNextRaw(host: SliderHost, action: WarSliderKeyAction, useFine: boolean, useCoarse: boolean, stepSize: number) {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   let nextRaw = host.internalRaw;
   const nonLinear = getEffectiveScale(host) !== 'linear';
   if (action === 'min') {

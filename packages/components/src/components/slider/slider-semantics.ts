@@ -1,6 +1,7 @@
+import { isInteractionLockedState } from './slider-validation-getters.js';
 import { isVisuallyReversedState } from './slider-locale-props.js';
 import { getEffectiveOrientation } from './slider-scale-getters.js';
-import { getNormalizedRatingStops, isNeutralUntouchedState } from './slider-option-getters.js';
+import { getNormalizedRatingStops, isNeutralUntouchedState, getNormalizedStops } from './slider-option-getters.js';
 import { buildSliderKeymapEntries, type WarSliderItemSemantics, type WarSliderKeymapEntry } from './slider-model.js';
 import type { WarSliderChangeSummaryDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -51,7 +52,7 @@ export function getFocusedTarget(host: SliderHost): string | null {
 
 /** Executes getItemSemantics for the slider. */
 export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
-  const stops = host.normalizedStops;
+  const stops = getNormalizedStops(host);
   if (stops.length > 0) {
     const currentIdx = Math.round(host.internalRaw);
     return stops.map((stop, idx) => ({
@@ -81,7 +82,7 @@ export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
       selected:
         !isNeutralUntouchedState(host) &&
         Math.abs(stop.value - host.internalRaw) < 1e-6,
-      disabled: host.isInteractionLocked,
+      disabled: isInteractionLockedState(host),
       hidden: false,
     }));
   }
@@ -99,7 +100,7 @@ export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
         value: String(preset.value),
         rawValue: raw,
         selected: parsed !== null && Math.abs(raw - host.internalRaw) < 1e-6,
-        disabled: host.isInteractionLocked || Boolean(preset.disabled),
+        disabled: isInteractionLockedState(host) || Boolean(preset.disabled),
         hidden: false,
       };
     });

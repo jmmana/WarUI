@@ -1,7 +1,7 @@
 import { isCurrentlyInvalidState, isEmptyStateCheck } from './slider-validation-getters.js';
-import { getEffectivePrecision, getEffectiveOrientation } from './slider-scale-getters.js';
-import { isPendingStatus } from './slider-option-getters.js';
-import { getEffectiveScale } from './slider-locale-props.js';
+import { getEffectivePrecision, getEffectiveOrientation, getEffectiveStep } from './slider-scale-getters.js';
+import { isPendingStatus, getBounds } from './slider-option-getters.js';
+import { getEffectiveScale, getEffectiveType } from './slider-locale-props.js';
 import { getEffectiveAnimate } from './slider-reliability-ops.js';
 import { nothing, render } from 'lit';
 import { scaledValueToPercent, type WarSliderDebugState } from './slider-model.js';
@@ -82,7 +82,7 @@ export function closePortal(host: SliderHost): void {
 
 /** Executes getState for the slider. */
 export function getState(host: SliderHost): WarSliderDebugState {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const pct = Math.round(
     scaledValueToPercent(
       host.internalRaw,
@@ -99,10 +99,10 @@ export function getState(host: SliderHost): WarSliderDebugState {
     defaultValue: host.getDefaultValue(),
     min,
     max,
-    step: host.effectiveStep,
+    step: getEffectiveStep(host),
     precision: getEffectivePrecision(host),
     percent: pct,
-    type: host.effectiveType,
+    type: getEffectiveType(host),
     scale: getEffectiveScale(host),
     orientation: getEffectiveOrientation(host),
     direction: host.resolvedDirection,

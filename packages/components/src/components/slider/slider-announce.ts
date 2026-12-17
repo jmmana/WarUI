@@ -1,5 +1,5 @@
 import { getNormalizedMarks, getActiveZone } from './slider-scale-getters.js';
-import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { isNeutralUntouchedState, getBounds } from './slider-option-getters.js';
 import { getEffectiveTooltipMode } from './slider-locale-props.js';
 import { buildSliderTextAlternative, groupAnnouncementMessages, type WarSliderAnnounceLevel, type WarSliderAnnouncementCategory } from './slider-model.js';
 import type { WarSliderAnnounceDetail } from './slider-feature-event-types.js';
@@ -136,7 +136,7 @@ export function getAccessibleName(host: SliderHost): string {
 
 /** Executes describe for the slider. */
 export function formatDescription(host: SliderHost): string {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const name = host.getAccessibleName();
   const valueText = isNeutralUntouchedState(host)
     ? host.getMessage('sliderRatingUnselected')

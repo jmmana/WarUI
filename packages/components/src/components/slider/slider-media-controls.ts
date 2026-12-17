@@ -1,4 +1,5 @@
-import { getEffectiveVolumeCurve, getEffectivePreviewEffect } from './slider-option-getters.js';
+import { isInteractionLockedState } from './slider-validation-getters.js';
+import { getEffectiveVolumeCurve, getEffectivePreviewEffect, getBounds } from './slider-option-getters.js';
 import { resolvePreviewEffectCss, resolveZoomConfig, sliderRatioToVolume } from './slider-model.js';
 import type { WarSliderMuteDetail, WarSliderZoomDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -31,7 +32,7 @@ export function setMuted(host: SliderHost, nextMuted: boolean, announce = true):
   host.requestUpdate();
 
   if (prev !== host.muted) {
-    const { min, max } = host.bounds;
+    const { min, max } = getBounds(host);
     const span = max - min;
     const ratio = span > 0 ? (host.internalRaw - min) / span : 0;
     const volume = host.muted
@@ -85,7 +86,7 @@ export function syncPreviewEffectTarget(host: SliderHost): void {
     targetEl = effect.target;
   }
   if (!targetEl) return;
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   const cssRes = resolvePreviewEffectCss(
     effect.mode,
     host.internalRaw,
@@ -109,8 +110,8 @@ export function syncPreviewEffectTarget(host: SliderHost): void {
 
 /** Executes fitZoom for the slider. */
 export function applyFitZoom(host: SliderHost): boolean {
-  if (host.isInteractionLocked) return false;
-  const { min, max } = host.bounds;
+  if (isInteractionLockedState(host)) return false;
+  const { min, max } = getBounds(host);
   const cfg = resolveZoomConfig(host.zoom, min, max, host.resolveDefaultRaw());
   const moved = host.applyRawChange(cfg.fitValue, {
     programmatic: false,
@@ -141,8 +142,8 @@ export function applyFitZoom(host: SliderHost): boolean {
 
 /** Executes resetZoom for the slider. */
 export function applyResetZoom(host: SliderHost): boolean {
-  if (host.isInteractionLocked) return false;
-  const { min, max } = host.bounds;
+  if (isInteractionLockedState(host)) return false;
+  const { min, max } = getBounds(host);
   const cfg = resolveZoomConfig(host.zoom, min, max, host.resolveDefaultRaw());
   const moved = host.applyRawChange(cfg.defaultValue, {
     programmatic: false,

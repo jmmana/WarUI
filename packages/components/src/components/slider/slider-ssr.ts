@@ -1,5 +1,6 @@
+import { getBounds } from './slider-option-getters.js';
 import { isEmptyStateCheck } from './slider-validation-getters.js';
-import { getEffectiveOrientation, getEffectiveDensity } from './slider-scale-getters.js';
+import { getEffectiveOrientation, getEffectiveDensity, getEffectiveStep } from './slider-scale-getters.js';
 import { extractSliderSsrState, renderSliderSsrMarkup } from './slider-model.js';
 import type { WarSliderHydrateDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -8,7 +9,7 @@ import { syncReconcileFromRaw } from './slider-change.js';
 
 /** Executes getSsrMarkup for the slider. */
 export function getSsrMarkup(host: SliderHost): string {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return renderSliderSsrMarkup({
     id: host.id || undefined,
     name: host.name || undefined,
@@ -22,7 +23,7 @@ export function getSsrMarkup(host: SliderHost): string {
         : undefined,
     min,
     max,
-    step: host.effectiveStep,
+    step: getEffectiveStep(host),
     unit: host.unit || undefined,
     locale: host.locale || undefined,
     timeZone: host.timeZone || undefined,
@@ -170,7 +171,7 @@ export function getModel<TModel = unknown>(host: SliderHost): TModel {
 
 /** Executes emitHydrateEvent for the slider. */
 export function emitHydrateEvent(host: SliderHost, matched: boolean): void {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   host.dispatchEvent(
     new CustomEvent<WarSliderHydrateDetail>('war-slider-hydrate', {
       detail: {

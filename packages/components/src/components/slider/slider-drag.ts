@@ -1,4 +1,5 @@
-import { getEffectiveDebounce } from './slider-validation-getters.js';
+import { getBounds } from './slider-option-getters.js';
+import { getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
 import { isVisuallyReversedState } from './slider-locale-props.js';
 import { getEffectiveFineStep, getEffectiveCoarseStep, getEffectiveOrientation } from './slider-scale-getters.js';
 import type { SliderHost } from './slider-host.js';
@@ -17,7 +18,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
       host.scrubHoverRaw = hoverRaw;
     }
   }
-  if (host.isInteractionLocked) return;
+  if (isInteractionLockedState(host)) return;
 
   if (handleTouchPendingMove(host, event)) return;
 
@@ -80,7 +81,7 @@ function computePointerCandidate(host: SliderHost, fineActive: boolean, vertical
     })();
     const trackLen = vertical ? rect.height : rect.width;
     if (trackLen > 0) {
-      const { min, max } = host.bounds;
+      const { min, max } = getBounds(host);
       const deltaPx = pos - host.precisionAnchorPos;
       const signedPx =
         (vertical

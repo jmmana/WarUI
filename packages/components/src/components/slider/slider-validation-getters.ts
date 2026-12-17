@@ -1,5 +1,5 @@
 import { getEffectiveOrientation } from './slider-scale-getters.js';
-import { isNeutralUntouchedState } from './slider-option-getters.js';
+import { isNeutralUntouchedState, getNormalizedStops } from './slider-option-getters.js';
 import { evaluateWarnCondition } from './slider-model.js';
 import { resolveSliderTheme, SLIDER_STATES, type WarSliderResolvedTheme, type WarSliderState } from './slider-theme.js';
 import type { WarSliderResizeMode } from './slider-reliability.js';
@@ -204,7 +204,7 @@ export function isEmptyStateCheck(host: SliderHost): boolean {
   return (
     isNeutralUntouchedState(host) ||
     isValueMissingState(host) ||
-    (Array.isArray(host.stops) && host.normalizedStops.length === 0) ||
+    (Array.isArray(host.stops) && getNormalizedStops(host).length === 0) ||
     (!host.hasExplicitValue &&
       host.value === '' &&
       host.defaultValue === null &&

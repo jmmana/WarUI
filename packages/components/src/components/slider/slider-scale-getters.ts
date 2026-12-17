@@ -1,4 +1,5 @@
-import { getEffectiveAxis, getEffectiveScale } from './slider-locale-props.js';
+import { getNormalizedStops, getBounds } from './slider-option-getters.js';
+import { getEffectiveAxis, getEffectiveScale, getEffectiveType } from './slider-locale-props.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { computeTicks, findActiveZone, normalizeMarkers, normalizeMarks, normalizeZones, resolveCoarseStep, resolveFineStep, resolvePrecision, resolveStep, type NormalizedSliderMark, type NormalizedSliderMarker, type NormalizedSliderZone, type WarSliderTick } from './slider-model.js';
 import { inheritedSliderDensity } from './slider-theme.js';
@@ -7,7 +8,7 @@ import { formatRawValue } from './slider-format.js';
 
 /** Computes the normalizedMarks value for the slider. */
 export function getNormalizedMarks(host: SliderHost): NormalizedSliderMark[] {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return normalizeMarks(
     host.marks,
     (input) => host.parseExternalInput(input)?.raw ?? null,
@@ -18,7 +19,7 @@ export function getNormalizedMarks(host: SliderHost): NormalizedSliderMark[] {
 
 /** Computes the normalizedZones value for the slider. */
 export function getNormalizedZones(host: SliderHost): NormalizedSliderZone[] {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return normalizeZones(
     host.zones,
     (input) => host.parseExternalInput(input)?.raw ?? null,
@@ -29,7 +30,7 @@ export function getNormalizedZones(host: SliderHost): NormalizedSliderZone[] {
 
 /** Computes the normalizedMarkers value for the slider. */
 export function getNormalizedMarkers(host: SliderHost): NormalizedSliderMarker[] {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return normalizeMarkers(
     host.markers,
     (input) => host.parseExternalInput(input)?.raw ?? null,
@@ -45,18 +46,18 @@ export function getActiveZone(host: SliderHost): NormalizedSliderZone | null {
 
 /** Computes the computedTicks value for the slider. */
 export function getComputedTicks(host: SliderHost): WarSliderTick[] {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return computeTicks({
     ticks: host.ticks,
     minorTicks: host.minorTicks,
     min,
     max,
-    step: host.effectiveStep,
+    step: getEffectiveStep(host),
     scale: getEffectiveScale(host),
     scaleExponent: host.scaleExponent,
     scaleFn: host.scaleFn,
     axis: getEffectiveAxis(host),
-    type: host.effectiveType,
+    type: getEffectiveType(host),
     locale: host.resolvedLocale,
     timeZone: host.timeZone,
     trackWidth: host.trackWidth,
@@ -67,14 +68,14 @@ export function getComputedTicks(host: SliderHost): WarSliderTick[] {
 
 /** Computes the effectiveStep value for the slider. */
 export function getEffectiveStep(host: SliderHost): number {
-  if (host.step === null && host.normalizedStops.length === 0) {
+  if (host.step === null && getNormalizedStops(host).length === 0) {
     if (host.speed) return 0.25;
     if (host.rating) return 1;
   }
   return resolveStep(
     host.step,
-    host.effectiveType,
-    host.normalizedStops.length,
+    getEffectiveType(host),
+    getNormalizedStops(host).length,
   );
 }
 
@@ -82,20 +83,20 @@ export function getEffectiveStep(host: SliderHost): number {
 export function getEffectiveFineStep(host: SliderHost): number {
   return resolveFineStep(
     host.fineStep,
-    host.effectiveStep,
-    host.effectiveType,
-    host.normalizedStops.length,
+    getEffectiveStep(host),
+    getEffectiveType(host),
+    getNormalizedStops(host).length,
   );
 }
 
 /** Computes the effectiveCoarseStep value for the slider. */
 export function getEffectiveCoarseStep(host: SliderHost): number {
-  const { min, max } = host.bounds;
+  const { min, max } = getBounds(host);
   return resolveCoarseStep(
     host.coarseStep,
-    host.effectiveStep,
+    getEffectiveStep(host),
     max - min,
-    host.normalizedStops.length,
+    getNormalizedStops(host).length,
   );
 }
 
@@ -103,9 +104,9 @@ export function getEffectiveCoarseStep(host: SliderHost): number {
 export function getEffectivePrecision(host: SliderHost): number {
   return resolvePrecision(
     host.precision,
-    host.effectiveStep,
-    host.bounds.min,
-    host.effectiveType,
+    getEffectiveStep(host),
+    getBounds(host).min,
+    getEffectiveType(host),
   );
 }
 
