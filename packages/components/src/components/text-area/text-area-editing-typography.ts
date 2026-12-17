@@ -42,11 +42,7 @@ export function applySmartTypography(
   caret: number,
   locale: string,
 ): TypographyReplacement | undefined {
-  if (
-    nextText.length !== prevText.length + 1 ||
-    caret < 1 ||
-    caret > nextText.length
-  ) {
+  if (nextText.length !== prevText.length + 1 || caret < 1 || caret > nextText.length) {
     return undefined;
   }
   const typed = nextText[caret - 1];

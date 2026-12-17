@@ -8,9 +8,7 @@ import { applyEditedValue } from './text-area-value-commit.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Handle toolbar item click for the text area. */
-export function handleToolbarItemClick(
-  host: WarTextAreaHost,
-  item: WarTextAreaToolbarItem,
+export function handleToolbarItemClick( host: WarTextAreaHost, item: WarTextAreaToolbarItem,
   position: 'header' | 'footer',
 ): void {
   if (host.disabled || item.disabled) return;
@@ -19,62 +17,47 @@ export function handleToolbarItemClick(
   switch (item.action) {
     case 'bold':
       if (!ro && ta) {
-        const wrapped = applyWrapShortcut(
-          host.value,
+        const wrapped = applyWrapShortcut( host.value,
           ta.selectionStart,
           ta.selectionEnd,
           '**',
           '**',
-        );
-        applyEditedValue(
-          host,
-          wrapped.text,
+        ); applyEditedValue( host, wrapped.text,
           wrapped.selectionStart,
           wrapped.selectionEnd,
           'shortcut',
           { groupKind: 'discrete' },
-        );
-        focusTextarea(host, undefined, false);
+        ); focusTextarea(host, undefined, false);
       }
       break;
     case 'italic':
       if (!ro && ta) {
-        const wrapped = applyWrapShortcut(
-          host.value,
+        const wrapped = applyWrapShortcut( host.value,
           ta.selectionStart,
           ta.selectionEnd,
           '*',
           '*',
-        );
-        applyEditedValue(
-          host,
-          wrapped.text,
+        ); applyEditedValue( host, wrapped.text,
           wrapped.selectionStart,
           wrapped.selectionEnd,
           'shortcut',
           { groupKind: 'discrete' },
-        );
-        focusTextarea(host, undefined, false);
+        ); focusTextarea(host, undefined, false);
       }
       break;
     case 'code':
       if (!ro && ta) {
-        const wrapped = applyWrapShortcut(
-          host.value,
+        const wrapped = applyWrapShortcut( host.value,
           ta.selectionStart,
           ta.selectionEnd,
           '`',
-          '`',
-        );
-        applyEditedValue(
-          host,
-          wrapped.text,
+            '`',
+        ); applyEditedValue( host, wrapped.text,
           wrapped.selectionStart,
           wrapped.selectionEnd,
           'shortcut',
           { groupKind: 'discrete' },
-        );
-        focusTextarea(host, undefined, false);
+        ); focusTextarea(host, undefined, false);
       }
       break;
     case 'link':
@@ -83,27 +66,21 @@ export function handleToolbarItemClick(
         const e = ta.selectionEnd;
         const selected = host.value.slice(s, e) || 'link';
         const nextText = `${host.value.slice(0, s)}[${selected}](url)${host.value.slice(e)}`;
-        const urlStart = s + selected.length + 3;
-        applyEditedValue(host, nextText, urlStart, urlStart + 3, 'shortcut', {
+        const urlStart = s + selected.length + 3; applyEditedValue(host, nextText, urlStart, urlStart + 3, 'shortcut', {
           groupKind: 'discrete',
-        });
-        focusTextarea(host, undefined, false);
+        }); focusTextarea(host, undefined, false);
       }
       break;
-    case 'clear':
-      host.clear();
+    case 'clear': host.clear();
       break;
     case 'copy':
       void host.copy();
       break;
-    case 'fullscreen':
-      host.toggleFullscreen();
+    case 'fullscreen': host.toggleFullscreen();
       break;
-    case 'undo':
-      host.undo();
+    case 'undo': host.undo();
       break;
-    case 'redo':
-      host.redo();
+    case 'redo': host.redo();
       break;
     case 'find':
       if (host.findOpen) host.closeFind();
@@ -115,9 +92,7 @@ export function handleToolbarItemClick(
 
   if (typeof item.onClick === 'function') {
     item.onClick(host);
-  }
-
-  host.emit<WarTextAreaToolbarActionDetail>('text-area-toolbar-action', {
+  } host.emit<WarTextAreaToolbarActionDetail>('text-area-toolbar-action', {
     id: item.id,
     item,
     position,

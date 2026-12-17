@@ -36,10 +36,7 @@ export function applyWrapShortcut(
     selected.startsWith(prefix) &&
     selected.endsWith(suffix)
   ) {
-    const inner = selected.slice(
-      prefix.length,
-      selected.length - suffix.length,
-    );
+    const inner = selected.slice(prefix.length, selected.length - suffix.length, );
     const nextText = text.slice(0, s) + inner + text.slice(e);
     return {
       text: nextText,

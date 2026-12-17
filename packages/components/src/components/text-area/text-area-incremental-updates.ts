@@ -11,24 +11,20 @@ import { syncFormValue } from './text-area-form-integration.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Applies an incremental text patch while reusing existing DOM elements. */
-export function applyIncrementalUpdate(
-  host: WarTextAreaHost,
-  patch: string | WarTextAreaIncrementalUpdate,
+export function applyIncrementalUpdate( host: WarTextAreaHost, patch: string | WarTextAreaIncrementalUpdate,
 ): boolean {
   const previousValue = host.value;
   if (host.paused) {
     const base = host.pendingIncrementalPatch
       ? applyIncrementalPatch(host.value, host.pendingIncrementalPatch)
       : host.value;
-    const merged = applyIncrementalPatch(base, patch);
-    host.pendingIncrementalPatch = {
+    const merged = applyIncrementalPatch(base, patch); host.pendingIncrementalPatch = {
       value: merged,
       source:
         typeof patch === 'object' && patch?.source
           ? patch.source
           : 'programmatic',
-    };
-    host.emit<WarTextAreaIncrementalUpdateDetail>(
+    }; host.emit<WarTextAreaIncrementalUpdateDetail>(
       'text-area-incremental-update',
       {
         value: merged,
@@ -48,23 +44,15 @@ export function applyIncrementalUpdate(
   if (!diff.changed) return false;
 
   const source: WarTextAreaEventSource =
-    typeof patch === 'object' && patch?.source ? patch.source : 'programmatic';
-
-  host.pendingInternalValue = nextValue;
-  host.value = nextValue;
-  host.committedValue = nextValue;
+    typeof patch === 'object' && patch?.source ? patch.source : 'programmatic'; host.pendingInternalValue = nextValue; host.value = nextValue; host.committedValue = nextValue;
   const ta = host.textareaElement;
   if (ta && ta.value !== nextValue) {
     ta.value = nextValue;
-  }
-  syncFormValue(host);
+  } syncFormValue(host);
 
   const shouldAnimate = Boolean(host.animated) && !host.isMotionReduced;
-  if (shouldAnimate) {
-    applyIncrementalAnimation(host);
-  }
-
-  host.emit<WarTextAreaIncrementalUpdateDetail>(
+  if (shouldAnimate) { applyIncrementalAnimation(host);
+  } host.emit<WarTextAreaIncrementalUpdateDetail>(
     'text-area-incremental-update',
     {
       value: nextValue,
@@ -81,10 +69,8 @@ export function applyIncrementalUpdate(
     previousValue,
     programmatic: true,
     source,
-  };
-  host.emit<WarTextAreaChangeDetail>('text-area-change', detail);
-  if (host.lastWarChangeValue !== nextValue) {
-    emitWarChange(host, detail);
+  }; host.emit<WarTextAreaChangeDetail>('text-area-change', detail);
+  if (host.lastWarChangeValue !== nextValue) { emitWarChange(host, detail);
   }
   return true;
 }

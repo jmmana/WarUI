@@ -102,28 +102,21 @@ export function syncCommentPreviewDom(
 }
 
 /** Sync pattern change notifications for the text area. */
-export function syncPatternChangeNotifications(
-  host: WarTextAreaHost,
-  changed: PropertyValues,
-): void {
+export function syncPatternChangeNotifications( host: WarTextAreaHost, changed: PropertyValues, ): void {
   if (host.pattern === 'sms') {
     const analysis = analyzeSmsText(host.value, host.smsRules);
     const key = `${analysis.encoding}:${analysis.segments}:${analysis.remaining}`;
     if (key !== host.lastSmsKey) {
-      const prevEncoding = host.lastSmsKey.split(':')[0];
-      host.lastSmsKey = key;
+      const prevEncoding = host.lastSmsKey.split(':')[0]; host.lastSmsKey = key;
       if (
         prevEncoding === 'gsm7' &&
         analysis.encoding === 'ucs2' &&
         analysis.encodingSwitched
-      ) {
-        host.announce(
-          getMessage(host, 'textAreaSmsEncodingWarning', {
+      ) { host.announce( getMessage(host, 'textAreaSmsEncodingWarning', {
             limit: analysis.singleLimit,
           }),
         );
-      }
-      host.emit<WarTextAreaSmsChangeDetail>('text-area-sms-change', {
+      } host.emit<WarTextAreaSmsChangeDetail>('text-area-sms-change', {
         analysis,
       });
     }
@@ -132,14 +125,11 @@ export function syncPatternChangeNotifications(
   if (host.pattern === 'note' || Boolean(host.deriveTitle)) {
     const parts = host.getNoteParts();
     const key = `${parts.title}\0${parts.summary}`;
-    if (key !== host.lastNoteKey) {
-      host.lastNoteKey = key;
-      host.emit<WarTextAreaNoteChangeDetail>('text-area-note-change', parts);
+    if (key !== host.lastNoteKey) { host.lastNoteKey = key; host.emit<WarTextAreaNoteChangeDetail>('text-area-note-change', parts);
     }
   }
 
-  if (
-    host.pattern === 'review' &&
+  if ( host.pattern === 'review' &&
     (changed.has('value') ||
       changed.has('rating') ||
       changed.has('selectedTags') ||
@@ -147,9 +137,7 @@ export function syncPatternChangeNotifications(
   ) {
     const review = host.getReviewValue();
     const key = `${review.rating}|${review.tags.join(',')}|${review.text}`;
-    if (key !== host.lastReviewKey) {
-      host.lastReviewKey = key;
-      host.emit<WarTextAreaReviewChangeDetail>(
+    if (key !== host.lastReviewKey) { host.lastReviewKey = key; host.emit<WarTextAreaReviewChangeDetail>(
         'text-area-review-change',
         review,
       );

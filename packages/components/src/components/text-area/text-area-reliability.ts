@@ -127,64 +127,53 @@ export function handleCaptureBoundaryError(
 }
 
 /** Render reliability states for the text area. */
-export function renderReliabilityStates(
-  host: WarTextAreaHost,
-  dataSummary: WarTextAreaLargeDataSummary,
-): TemplateResult<1> {
+export function renderReliabilityStates( host: WarTextAreaHost, dataSummary: WarTextAreaLargeDataSummary, ): TemplateResult<1> {
   const isInvalid = host.invalid || Boolean(host.invalidDataReasonState);
-  const invalidMsg =
-    host.invalidMessage.trim() ||
-    host.invalidDataReasonState ||
-    getMessage(host, 'textAreaInvalidDataGuidance');
-  const partialMsg =
-    host.partialMessage.trim() || getMessage(host, 'textAreaPartialState');
-  return html`${
-    host.loading
+  const invalidMsg = host.invalidMessage.trim() || host.invalidDataReasonState || getMessage(host, 'textAreaInvalidDataGuidance');
+  const partialMsg = host.partialMessage.trim() || getMessage(host, 'textAreaPartialState');
+  return html`${ host.loading
       ? html`<div
-          part="loading-state"
-          data-testid=${getTestIdAttr(host, 'loading')}
-          class="loading-state"
-          role="status"
-          aria-live="polite"
-        >
-          <span class="busy-spinner" aria-hidden="true"></span>
-          <span>${getMessage(host, 'textAreaLoadingState')}</span>
-        </div>`
-      : nothing
-  }${
-    host.partial
+        part="loading-state"
+        data-testid=${getTestIdAttr(host, 'loading')}
+        class="loading-state"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="busy-spinner" aria-hidden="true"></span>
+        <span>${getMessage(host, 'textAreaLoadingState')}</span>
+      </div>`
+      : nothing}${ host.partial
       ? html`<div
-          part="partial-state"
-          class="partial-state"
-          role="status"
-          aria-live="polite"
-        >
-          <span>${partialMsg}</span>
-        </div>`
-      : nothing
-  }${
-    isInvalid
-      ? html`<div part="invalid-state" class="invalid-state" role="alert">
-          <span>${invalidMsg}</span>
-        </div>`
-      : nothing
-  }${
-    dataSummary.summarized
+        part="partial-state"
+        class="partial-state"
+        role="status"
+        aria-live="polite"
+      >
+        <span>${partialMsg}</span>
+      </div>`
+      : nothing}${isInvalid
       ? html`<div
-          part="data-summary"
-          class="data-summary"
-          role="status"
-          aria-live="polite"
-        >
-          <span>
-            ${getMessage(host, 'textAreaDataSummarized', {
-              shown: host.formatNumber(dataSummary.shownChars),
-              total: host.formatNumber(dataSummary.totalChars),
-              hidden: host.formatNumber(dataSummary.hiddenChars),
-              method: dataSummary.method,
-            })}
-          </span>
-        </div>`
-      : nothing
-  }`;
+        part="invalid-state"
+        class="invalid-state"
+        role="alert"
+      >
+        <span>${invalidMsg}</span>
+      </div>`
+      : nothing}${dataSummary.summarized
+      ? html`<div
+        part="data-summary"
+        class="data-summary"
+        role="status"
+        aria-live="polite"
+      >
+        <span>
+          ${getMessage(host, 'textAreaDataSummarized', {
+            shown: host.formatNumber(dataSummary.shownChars),
+            total: host.formatNumber(dataSummary.totalChars),
+            hidden: host.formatNumber(dataSummary.hiddenChars),
+            method: dataSummary.method,
+          })}
+        </span>
+      </div>`
+      : nothing}`;
 }

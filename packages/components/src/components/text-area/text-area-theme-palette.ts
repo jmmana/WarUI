@@ -64,8 +64,7 @@ export function createTextAreaTheme(
     tokens['--war-text-area-radius'] = baseBrand.tokens['--war-radius-md'];
   }
   if (baseBrand.tokens['--war-font-family']) {
-    tokens['--war-text-area-font-family'] =
-      baseBrand.tokens['--war-font-family'];
+    tokens['--war-text-area-font-family'] = baseBrand.tokens['--war-font-family'];
     tokens['--war-text-area-label-font-family'] =
       baseBrand.tokens['--war-font-family'];
   }
@@ -120,11 +119,7 @@ export function createTextAreaPalette(
 
 /** Resolves a palette from `palette` prop and `colorScale` mode. */
 export function resolveTextAreaPalette(
-  palette:
-    | WarTextAreaPaletteName
-    | WarTextAreaColorPalette
-    | (string & {})
-    | undefined,
+  palette: | WarTextAreaPaletteName | WarTextAreaColorPalette | (string & {}) | undefined,
   colorScaleMode: WarTextAreaColorScale = 'auto',
 ): ColorPalette | undefined {
   if (palette && typeof palette === 'object' && Array.isArray(palette.colors)) {

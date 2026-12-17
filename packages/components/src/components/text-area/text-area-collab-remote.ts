@@ -22,8 +22,7 @@ export function applyRemoteEditToText(
 } {
   const safeSelStart = getClampedSelectionIndex(selStart, currentValue.length);
   const safeSelEnd = Math.max(
-    safeSelStart,
-    getClampedSelectionIndex(selEnd, currentValue.length),
+    safeSelStart, getClampedSelectionIndex(selEnd, currentValue.length),
   );
 
   if (typeof change.value === 'string') {
@@ -52,10 +51,7 @@ export function applyRemoteEditToText(
   }
 
   const start = getClampedSelectionIndex(change.start, currentValue.length);
-  const end = Math.max(
-    start,
-    getClampedSelectionIndex(change.end, currentValue.length),
-  );
+  const end = Math.max(start, getClampedSelectionIndex(change.end, currentValue.length), );
   const inserted = change.text ?? '';
   const nextValue =
     currentValue.slice(0, start) + inserted + currentValue.slice(end);

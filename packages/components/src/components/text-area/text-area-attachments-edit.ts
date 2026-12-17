@@ -98,99 +98,81 @@ export function handleClearAttachments(host: WarTextAreaHost): void {
 }
 
 /** Render attachments for the text area. */
-export function renderAttachments(
-  host: WarTextAreaHost,
-): typeof nothing | TemplateResult<1> {
+export function renderAttachments( host: WarTextAreaHost, ): typeof nothing | TemplateResult<1> {
   if (host.attachments.length === 0) return nothing;
   return html`<div
-    part="attachments"
-    class="attachments-bar"
-    role="list"
-    aria-label=${getMessage(host, 'textAreaAttachmentsLabel')}
-  >
-    ${host.attachments.map((att) => {
-      const isImage = Boolean(att.type?.startsWith('image/') || att.previewUrl);
-      const isEditingAlt = host.editingAltAttachmentId === att.id;
-      return html`<span
+      part="attachments"
+      class="attachments-bar"
+      role="list"
+      aria-label=${getMessage(host, 'textAreaAttachmentsLabel')}
+    >
+      ${host.attachments.map((att) => {
+        const isImage = Boolean(
+          att.type?.startsWith('image/') || att.previewUrl);
+        const isEditingAlt = host.editingAltAttachmentId === att.id;
+        return html`<span
         part="attachment-chip"
         class=${`attachment-chip ${att.status === 'error' ? 'is-error' : ''}`}
         role="listitem"
       >
-        ${
-          isImage && att.previewUrl
-            ? html`<img
+        ${isImage && att.previewUrl
+          ? html`<img
                 part="attachment-preview"
                 class="attachment-preview"
                 src=${att.previewUrl}
                 alt=${att.alt || att.name || getMessage(host, 'textAreaImageDefaultAlt')}
               />`
-            : nothing
-        }
+          : nothing}
         <span>${att.name}</span>
         <span class="option-meta">(${formatByteSize(att.size)})</span>
-        ${
-          att.status === 'error' && att.error
-            ? html`<span class="option-meta">${att.error}</span>`
-            : nothing
-        }
-        ${
-          isImage && !host.disabled && !host.readOnly
-            ? isEditingAlt
-              ? html`<span class="attachment-alt-editor">
+        ${att.status === 'error' && att.error
+          ? html`<span class="option-meta">${att.error}</span>`
+          : nothing}
+        ${isImage && !host.disabled && !host.readOnly
+          ? isEditingAlt
+            ? html`<span class="attachment-alt-editor">
                   <input
                     type="text"
                     part="attachment-alt-input"
                     class="inline-mini-input"
-                    aria-label=${getMessage(
-                      host,
-                      'textAreaAttachmentAltLabel',
-                      {
-                        name: att.name,
-                      },
-                    )}
+                    aria-label=${getMessage( host, 'textAreaAttachmentAltLabel', {
+                      name: att.name,
+                    }, )}
                     placeholder=${getMessage(host, 'textAreaAttachmentAltPlaceholder')}
                     .value=${host.altDraftText}
-                    @input=${(e: Event) => {
-                      host.altDraftText = (e.target as HTMLInputElement).value;
+                    @input=${(e: Event) => { host.altDraftText = (e.target as HTMLInputElement).value;
                     }}
                     @keydown=${(e: KeyboardEvent) => {
                       if (e.key === 'Enter') {
-                        e.preventDefault();
-                        host.setAttachmentAlt(att.id, host.altDraftText);
+                        e.preventDefault(); host.setAttachmentAlt(att.id, host.altDraftText);
                       } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        host.editingAltAttachmentId = null;
+                        e.preventDefault(); host.editingAltAttachmentId = null;
                       }
                     }}
                   />
                   <button
                     type="button"
                     class="action-btn"
-                    @click=${() =>
-                      host.setAttachmentAlt(att.id, host.altDraftText)}
+                    @click=${() => host.setAttachmentAlt(att.id, host.altDraftText)}
                   >
                     ✓
                   </button>
                 </span>`
-              : html`<button
+            : html`<button
                   type="button"
                   part="attachment-alt-button"
                   class="action-btn"
                   aria-label=${getMessage(host, 'textAreaAttachmentAltLabel', {
                     name: att.name,
                   })}
-                  @click=${() => {
-                    host.editingAltAttachmentId = att.id;
-                    host.altDraftText = att.alt ?? '';
+                  @click=${() => { host.editingAltAttachmentId = att.id; host.altDraftText = att.alt ?? '';
                   }}
                 >
                   ${getMessage(host, 'textAreaAttachmentAltButton')}
                 </button>`
-            : nothing
-        }
-        ${
-          !host.disabled && !host.readOnly
-            ? html`<button
+          : nothing}
+        ${!host.disabled && !host.readOnly
+          ? html`<button
                 type="button"
                 class="action-btn"
                 aria-label=${getMessage(host, 'textAreaRemoveAttachment', {
@@ -200,9 +182,8 @@ export function renderAttachments(
               >
                 ×
               </button>`
-            : nothing
-        }
+          : nothing}
       </span>`;
-    })}
-  </div>`;
+      })}
+    </div>`;
 }

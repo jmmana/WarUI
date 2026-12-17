@@ -24,15 +24,14 @@ import { getLocale, getMessage } from './text-area-i18n-messages.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Compute validation state for the text area. */
-export function computeValidationState(
-  host: WarTextAreaHost,
-): ValidationSnapshot {
+export function computeValidationState( host: WarTextAreaHost, ): ValidationSnapshot {
   const locale = getLocale(host);
   const mode = normalizeCountMode(host.countMode);
   const charCount = countText(host.value, mode, locale);
   const wordCount = host.showWords ? countWords(host.value, locale) : 0;
-  const lineCount =
-    host.showLines || host.maxLines !== undefined ? countLines(host.value) : 0;
+  const lineCount = host.showLines || host.maxLines !== undefined
+      ? countLines(host.value)
+      : 0;
 
   const box = resolveEffectiveBoxConfig(host);
   const softLim = normalizeNonNegativeLimit(host.softLimit);
@@ -61,42 +60,31 @@ export function computeValidationState(
 
   const externalError = host.error.trim();
   if (externalError) {
-    ruleErrors.push(externalError);
-    isCustomError = true;
+    ruleErrors.push(externalError); isCustomError = true;
   }
 
   if (host.emailGuardError) {
-    ruleErrors.push(host.emailGuardError);
-    isCustomError = true;
+    ruleErrors.push(host.emailGuardError); isCustomError = true;
   }
 
-  if (host.required && host.value.trim().length === 0) {
-    isValueMissing = true;
+  if (host.required && host.value.trim().length === 0) { isValueMissing = true;
     ruleErrors.push(getMessage(host, 'textAreaRequired'));
   } else if (
     minLen !== undefined &&
-    minLen > 0 &&
-    host.value.length > 0 &&
+    minLen > 0 && host.value.length > 0 &&
     (host.value.trim().length === 0 || charCount < minLen)
-  ) {
-    isTooShort = true;
+  ) { isTooShort = true;
     const effectiveCount = host.value.trim().length === 0 ? 0 : charCount;
-    ruleErrors.push(
-      getMessage(host, 'textAreaMinLength', {
-        min: minLen,
-        count: effectiveCount,
-      }),
+    ruleErrors.push( getMessage(host, 'textAreaMinLength', { min: minLen, count: effectiveCount, }),
     );
   }
 
-  if (hardLim !== undefined && charCount > hardLim) {
-    isTooLong = true;
+  if (hardLim !== undefined && charCount > hardLim) { isTooLong = true;
     ruleErrors.push(getMessage(host, 'textAreaLimitReached', { max: hardLim }));
   }
 
   if (maxLinesLim !== undefined || maxLineLenLim !== undefined) {
-    const lineCheck = checkLineLimits(
-      host.value,
+    const lineCheck = checkLineLimits( host.value,
       maxLinesLim,
       maxLineLenLim,
       mode,
@@ -107,8 +95,7 @@ export function computeValidationState(
         max: maxLinesLim,
         count: lineCheck.lineCount,
       });
-      if (lineMode === 'flag') {
-        isCustomError = true;
+      if (lineMode === 'flag') { isCustomError = true;
         ruleErrors.push(msg);
       }
     }
@@ -120,54 +107,39 @@ export function computeValidationState(
         line: lineCheck.firstOverlongLine,
         max: maxLineLenLim,
       });
-      if (lineMode === 'flag') {
-        isCustomError = true;
+      if (lineMode === 'flag') { isCustomError = true;
         ruleErrors.push(msg);
       }
     }
   }
 
-  if (
-    host.pattern &&
-    !isBuiltinPattern(host.pattern) &&
-    host.value.length > 0 &&
+  if ( host.pattern &&
+    !isBuiltinPattern(host.pattern) && host.value.length > 0 &&
     !testPatternAttribute(host.value, host.pattern)
-  ) {
-    isPatternMismatch = true;
-    ruleErrors.push(
-      host.patternMessage.trim() || getMessage(host, 'textAreaPatternMismatch'),
+  ) { isPatternMismatch = true;
+    ruleErrors.push( host.patternMessage.trim() || getMessage(host, 'textAreaPatternMismatch'),
     );
   }
 
   if (Array.isArray(host.validators) && host.validators.length > 0) {
     try {
-      const evaluated = evaluateValidatorList(
-        host.value,
-        host.validators,
-        getMessage(host, 'textAreaPatternMismatch'),
+      const evaluated = evaluateValidatorList( host.value, host.validators, getMessage(host, 'textAreaPatternMismatch'),
       );
-      if (evaluated.messages.length > 0) {
-        isCustomError = true;
+      if (evaluated.messages.length > 0) { isCustomError = true;
         ruleErrors.push(...evaluated.messages);
       }
       for (const range of evaluated.highlights) {
         highlights.push({ ...range, kind: 'error' });
       }
-    } catch (err) {
-      handleCaptureBoundaryError(host, 'validators', err);
+    } catch (err) { handleCaptureBoundaryError(host, 'validators', err);
     }
   }
 
   const blockTerms = normalizeBlocklist(host.blocklist);
   if (blockTerms.length > 0 && !host.sanitizeBlocklist) {
     const matches = findBlocklistMatches(host.value, blockTerms, locale);
-    if (matches.length > 0) {
-      isCustomError = true;
-      ruleErrors.push(
-        host.blocklistMessage.trim() ||
-          getMessage(host, 'textAreaBlocklistFlagged', {
-            count: matches.length,
-          }),
+    if (matches.length > 0) { isCustomError = true;
+      ruleErrors.push( host.blocklistMessage.trim() || getMessage(host, 'textAreaBlocklistFlagged', { count: matches.length, }),
       );
       for (const match of matches) {
         highlights.push({
@@ -179,11 +151,8 @@ export function computeValidationState(
     }
   }
 
-  if (host.asyncResult && !host.asyncResult.valid) {
-    isCustomError = true;
-    ruleErrors.push(
-      host.asyncResult.message?.trim() ||
-        getMessage(host, 'textAreaPatternMismatch'),
+  if (host.asyncResult && !host.asyncResult.valid) { isCustomError = true;
+    ruleErrors.push( host.asyncResult.message?.trim() || getMessage(host, 'textAreaPatternMismatch'),
     );
     for (const range of host.asyncResult.highlights ?? []) {
       highlights.push({ ...range, kind: 'error' });
@@ -197,14 +166,16 @@ export function computeValidationState(
 
   const overSoftLimit = softLim !== undefined && charCount > softLim;
   if (overSoftLimit && softLim !== undefined) {
-    warnings.push(
-      getMessage(host, 'textAreaSoftLimitExceeded', {
+    warnings.push( getMessage(host, 'textAreaSoftLimitExceeded', {
         over: charCount - softLim,
         count: charCount,
         max: softLim,
       }),
     );
-    const { splitIndex } = sliceTextByUnits(host.value, softLim, mode, locale);
+    const { splitIndex } = sliceTextByUnits(host.value,
+      softLim,
+      mode,
+      locale);
     if (splitIndex < host.value.length) {
       highlights.push({
         start: splitIndex,
@@ -216,9 +187,7 @@ export function computeValidationState(
 
   if (Array.isArray(host.warnRules) && host.warnRules.length > 0) {
     try {
-      const evaluatedWarns = evaluateValidatorList(
-        host.value,
-        host.warnRules,
+      const evaluatedWarns = evaluateValidatorList( host.value, host.warnRules,
         '',
       );
       for (let i = 0; i < evaluatedWarns.messages.length; i += 1) {
@@ -226,8 +195,7 @@ export function computeValidationState(
         const sug = evaluatedWarns.suggestions[i];
         warnings.push(sug ? `${msg} ${sug}` : msg);
       }
-    } catch (err) {
-      handleCaptureBoundaryError(host, 'warnRules', err);
+    } catch (err) { handleCaptureBoundaryError(host, 'warnRules', err);
     }
   }
 
@@ -249,17 +217,14 @@ export function computeValidationState(
 
   const timing = normalizeValidateOn(host.validateOn);
   const shouldShowRuleErrors =
-    timing === 'always' ||
-    host.reported ||
+    timing === 'always' || host.reported ||
     (timing === 'blur' && host.touched) ||
     (timing === 'input' && (host.dirty || host.touched));
 
   const visibleErrors: string[] = [];
   if (externalError) visibleErrors.push(externalError);
   if (host.asyncResult && !host.asyncResult.valid) {
-    const asyncMsg =
-      host.asyncResult.message?.trim() ||
-      getMessage(host, 'textAreaPatternMismatch');
+    const asyncMsg = host.asyncResult.message?.trim() || getMessage(host, 'textAreaPatternMismatch');
     if (!visibleErrors.includes(asyncMsg)) visibleErrors.push(asyncMsg);
   }
   if (shouldShowRuleErrors) {

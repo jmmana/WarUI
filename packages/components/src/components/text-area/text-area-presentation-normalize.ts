@@ -93,20 +93,16 @@ export function resolveToolbarItems(
     return {
       headerItems: [],
       footerItems: [],
-      showHeaderSlot:
-        toolbarPosition === 'header' || toolbarPosition === 'both',
-      showFooterSlot:
-        toolbarPosition === 'footer' || toolbarPosition === 'both',
+      showHeaderSlot: toolbarPosition === 'header' || toolbarPosition === 'both',
+      showFooterSlot: toolbarPosition === 'footer' || toolbarPosition === 'both',
     };
   }
   if (typeof toolbar === 'boolean') {
     return {
       headerItems: [],
       footerItems: [],
-      showHeaderSlot:
-        toolbarPosition === 'header' || toolbarPosition === 'both',
-      showFooterSlot:
-        toolbarPosition === 'footer' || toolbarPosition === 'both',
+      showHeaderSlot: toolbarPosition === 'header' || toolbarPosition === 'both',
+      showFooterSlot: toolbarPosition === 'footer' || toolbarPosition === 'both',
     };
   }
   if (typeof toolbar === 'string') {

@@ -55,8 +55,7 @@ export function createKeyboardAlternatives(options: {
         'Tab to the Upload or Attach file button',
         'Press Enter or Space to browse files, or paste with Ctrl/Cmd+V',
       ],
-      label:
-        'Upload or drop file: Activate Upload/Attach button with Enter or Space',
+      label: 'Upload or drop file: Activate Upload/Attach button with Enter or Space',
     });
   }
 
@@ -69,17 +68,11 @@ export function createKeyboardAlternatives(options: {
         'Focus the text area or press F1 / Alt+H to open details',
         'Press Escape to dismiss without leaving the field',
       ],
-      label:
-        'Tooltip details: Focus field or press F1 / Alt+H; Escape to dismiss',
+      label: 'Tooltip details: Focus field or press F1 / Alt+H; Escape to dismiss',
     });
   }
 
-  if (
-    options.clearable ||
-    options.copyButton ||
-    options.fullscreenEnabled ||
-    options.hasToolbar
-  ) {
+  if (options.clearable || options.copyButton || options.fullscreenEnabled || options.hasToolbar) {
     list.push({
       id: 'action-buttons',
       pointerAction: 'Click toolbar or corner actions',
@@ -101,8 +94,7 @@ export function createKeyboardAlternatives(options: {
         'Insert a template from the Templates button or shortcut',
         'Press Tab to jump to each placeholder, Escape when finished',
       ],
-      label:
-        'Template placeholders: Tab for next placeholder, Escape to finish',
+      label: 'Template placeholders: Tab for next placeholder, Escape to finish',
     });
   }
 

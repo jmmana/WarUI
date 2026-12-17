@@ -136,38 +136,29 @@ export function renderEmailControls(
 }
 
 /** Render review controls for the text area. */
-export function renderReviewControls(
-  host: WarTextAreaHost,
-): typeof nothing | TemplateResult<1> {
+export function renderReviewControls( host: WarTextAreaHost, ): typeof nothing | TemplateResult<1> {
   if (host.pattern !== 'review') return nothing;
   const maxStars = getPositiveLimit(host.maxRating) ?? 5;
-  const tags =
-    host.reviewTags.length > 0
+  const tags = host.reviewTags.length > 0
       ? host.reviewTags
-      : [
-          getMessage(host, 'textAreaReviewTagQuality'),
-          getMessage(host, 'textAreaReviewTagValue'),
-          getMessage(host, 'textAreaReviewTagEasyToUse'),
-          getMessage(host, 'textAreaReviewTagSupport'),
+      : [ getMessage(host, 'textAreaReviewTagQuality'), getMessage(host, 'textAreaReviewTagValue'), getMessage(host, 'textAreaReviewTagEasyToUse'), getMessage(host, 'textAreaReviewTagSupport'),
         ];
   const minLen = normalizeNonNegativeLimit(host.minLength) ?? 20;
-  const chars = countText(
-    host.value,
-    normalizeCountMode(host.countMode),
-    getLocale(host),
+  const chars = countText( host.value,
+    normalizeCountMode(host.countMode), getLocale(host),
   );
   const remaining = Math.max(0, minLen - chars);
 
   return html`<div part="review-controls" class="review-controls">
-    <div
-      class="review-stars"
-      role="radiogroup"
-      aria-label=${getMessage(host, 'textAreaReviewRatingLabel')}
-    >
-      ${Array.from({ length: maxStars }, (_, idx) => {
-        const star = idx + 1;
-        const active = star <= host.rating;
-        return html`<button
+      <div
+        class="review-stars"
+        role="radiogroup"
+        aria-label=${getMessage(host, 'textAreaReviewRatingLabel')}
+      >
+        ${Array.from({ length: maxStars }, (_, idx) => {
+          const star = idx + 1;
+          const active = star <= host.rating;
+          return html`<button
           type="button"
           class=${`review-star ${active ? 'is-active' : ''}`}
           role="radio"
@@ -177,48 +168,42 @@ export function renderReviewControls(
             max: maxStars,
           })}
           ?disabled=${host.isEffectivelyDisabled || host.readOnly}
-          @click=${() => {
-            host.rating = host.rating === star ? 0 : star;
+          @click=${() => { host.rating = host.rating === star ? 0 : star;
           }}
         >
           ${active ? '★' : '☆'}
         </button>`;
-      })}
-    </div>
-    <div
-      class="review-tags"
-      role="group"
-      aria-label=${getMessage(host, 'textAreaReviewTagsLabel')}
-    >
-      ${tags.map((tag) => {
-        const pressed = host.selectedTags.includes(tag);
-        return html`<button
+        })}
+      </div>
+      <div
+        class="review-tags"
+        role="group"
+        aria-label=${getMessage(host, 'textAreaReviewTagsLabel')}
+      >
+        ${tags.map((tag) => {
+          const pressed = host.selectedTags.includes(tag);
+          return html`<button
           type="button"
           class="review-tag"
           aria-pressed=${pressed ? 'true' : 'false'}
           ?disabled=${host.isEffectivelyDisabled || host.readOnly}
-          @click=${() => {
-            host.selectedTags = pressed
+          @click=${() => { host.selectedTags = pressed
               ? host.selectedTags.filter((t) => t !== tag)
               : [...host.selectedTags, tag];
           }}
         >
           ${tag}
         </button>`;
-      })}
-    </div>
-    ${
-      minLen > 0
+        })}
+      </div>
+      ${minLen > 0
         ? html`<span id=${host.reviewHintId} class="option-meta">
-            ${
-              remaining > 0
-                ? getMessage(host, 'textAreaReviewMinHint', { remaining })
-                : getMessage(host, 'textAreaReviewMinMet')
-            }
-          </span>`
-        : nothing
-    }
-  </div>`;
+          ${remaining > 0
+            ? getMessage(host, 'textAreaReviewMinHint', { remaining })
+            : getMessage(host, 'textAreaReviewMinMet')}
+        </span>`
+        : nothing}
+    </div>`;
 }
 
 /** Render note preview for the text area. */

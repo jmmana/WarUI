@@ -60,20 +60,15 @@ export interface WarTextAreaSsrOptions {
  */
 export function renderTextAreaHtml(options: WarTextAreaSsrOptions): string {
   const safeTag =
-    (options.tag ?? 'war-text-area').replace(/[^a-z0-9-]/gi, '') ||
-    'war-text-area';
+    (options.tag ?? 'war-text-area').replace(/[^a-z0-9-]/gi, '') || 'war-text-area';
   const attrs: string[] = [];
-  if (options.id !== undefined)
-    attrs.push(`id="${formatHtmlAttr(options.id)}"`);
-  if (options.name !== undefined)
-    attrs.push(`name="${formatHtmlAttr(options.name)}"`);
-  if (options.value !== undefined)
-    attrs.push(`value="${formatHtmlAttr(options.value)}"`);
+  if (options.id !== undefined) attrs.push(`id="${formatHtmlAttr(options.id)}"`);
+  if (options.name !== undefined) attrs.push(`name="${formatHtmlAttr(options.name)}"`);
+  if (options.value !== undefined) attrs.push(`value="${formatHtmlAttr(options.value)}"`);
   if (options.defaultValue !== undefined) {
     attrs.push(`default-value="${formatHtmlAttr(options.defaultValue)}"`);
   }
-  if (options.label !== undefined)
-    attrs.push(`label="${formatHtmlAttr(options.label)}"`);
+  if (options.label !== undefined) attrs.push(`label="${formatHtmlAttr(options.label)}"`);
   if (options.labelPlacement !== undefined) {
     attrs.push(`label-placement="${formatHtmlAttr(options.labelPlacement)}"`);
   }
@@ -91,49 +86,33 @@ export function renderTextAreaHtml(options: WarTextAreaSsrOptions): string {
   if (options.variant !== undefined) {
     attrs.push(`variant="${formatHtmlAttr(options.variant)}"`);
   }
-  if (options.size !== undefined)
-    attrs.push(`size="${formatHtmlAttr(options.size)}"`);
+  if (options.size !== undefined) attrs.push(`size="${formatHtmlAttr(options.size)}"`);
   if (options.resize !== undefined) {
     attrs.push(`resize="${formatHtmlAttr(options.resize)}"`);
   }
-  if (options.wrap !== undefined)
-    attrs.push(`wrap="${formatHtmlAttr(options.wrap)}"`);
-  if (options.error !== undefined)
-    attrs.push(`error="${formatHtmlAttr(options.error)}"`);
-  if (options.hint !== undefined)
-    attrs.push(`hint="${formatHtmlAttr(options.hint)}"`);
-  if (options.lang !== undefined)
-    attrs.push(`lang="${formatHtmlAttr(options.lang)}"`);
-  if (options.dir !== undefined)
-    attrs.push(`dir="${formatHtmlAttr(options.dir)}"`);
+  if (options.wrap !== undefined) attrs.push(`wrap="${formatHtmlAttr(options.wrap)}"`);
+  if (options.error !== undefined) attrs.push(`error="${formatHtmlAttr(options.error)}"`);
+  if (options.hint !== undefined) attrs.push(`hint="${formatHtmlAttr(options.hint)}"`);
+  if (options.lang !== undefined) attrs.push(`lang="${formatHtmlAttr(options.lang)}"`);
+  if (options.dir !== undefined) attrs.push(`dir="${formatHtmlAttr(options.dir)}"`);
 
   const children: string[] = [];
   if (options.label !== undefined) {
     children.push(`<span slot="label">${formatHtmlAttr(options.label)}</span>`);
   }
   if (options.prefix !== undefined) {
-    children.push(
-      `<span slot="prefix">${formatHtmlAttr(options.prefix)}</span>`,
-    );
+    children.push(`<span slot="prefix">${formatHtmlAttr(options.prefix)}</span>`, );
   }
   if (options.suffix !== undefined) {
-    children.push(
-      `<span slot="suffix">${formatHtmlAttr(options.suffix)}</span>`,
-    );
+    children.push(`<span slot="suffix">${formatHtmlAttr(options.suffix)}</span>`, );
   }
   if (options.empty !== undefined) {
     children.push(`<span slot="empty">${formatHtmlAttr(options.empty)}</span>`);
   }
   if (options.staticFallback) {
-    const fallbackValue = formatHtmlAttr(
-      options.value ?? options.defaultValue ?? '',
-    );
-    const fallbackLabel = options.label
-      ? ` aria-label="${formatHtmlAttr(options.label)}"`
-      : '';
-    const fallbackName = options.name
-      ? ` name="${formatHtmlAttr(options.name)}"`
-      : '';
+    const fallbackValue = formatHtmlAttr(options.value ?? options.defaultValue ?? '', );
+    const fallbackLabel = options.label ? ` aria-label="${formatHtmlAttr(options.label)}"` : '';
+    const fallbackName = options.name ? ` name="${formatHtmlAttr(options.name)}"` : '';
     const fallbackDisabled = options.disabled ? ' disabled' : '';
     const fallbackReadOnly = options.readOnly ? ' readonly' : '';
     children.push(

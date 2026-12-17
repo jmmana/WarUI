@@ -146,41 +146,34 @@ export function handleCleanupPortal(host: WarTextAreaHost): void {
 
 /** Sync portal for the text area. */
 export function syncPortal(textAreaHost: WarTextAreaHost): void {
-  if (!textAreaHost.isConnected || !textAreaHost.container) {
-    handleCleanupPortal(textAreaHost);
+  if (!textAreaHost.isConnected || !textAreaHost.container) { handleCleanupPortal(textAreaHost);
     return;
   }
-  const target = resolvePortalContainer(
-    textAreaHost.container,
-    textAreaHost.ownerDocument,
-  );
-  if (!target) {
-    handleCleanupPortal(textAreaHost);
+  const target = resolvePortalContainer( textAreaHost.container, textAreaHost.ownerDocument, );
+  if (!target) { handleCleanupPortal(textAreaHost);
     return;
   }
   const mentionTpl = renderMentionList(textAreaHost);
   const emojiTpl = renderEmojiPicker(textAreaHost);
   const snippetsTpl = renderSnippetsMenu(textAreaHost);
-  const tooltipTpl =
-    textAreaHost.isTooltipOpen && hasTooltipContent(textAreaHost)
+  const tooltipTpl = textAreaHost.isTooltipOpen && hasTooltipContent(textAreaHost)
       ? html`<div
-          part="tooltip"
-          id=${textAreaHost.tooltipId}
-          role="tooltip"
-          class="tooltip"
-          @pointerenter=${textAreaHost.handleTooltipPointerEnter}
-          @pointerleave=${textAreaHost.handleTooltipPointerLeave}
-        >
-          ${textAreaHost.tooltip}
-        </div>`
+            part="tooltip"
+            id=${textAreaHost.tooltipId}
+            role="tooltip"
+            class="tooltip"
+            @pointerenter=${textAreaHost.handleTooltipPointerEnter}
+            @pointerleave=${textAreaHost.handleTooltipPointerLeave}
+          >
+            ${textAreaHost.tooltip}
+          </div>`
       : nothing;
   const hasPopup =
     mentionTpl !== nothing ||
     emojiTpl !== nothing ||
     snippetsTpl !== nothing ||
     tooltipTpl !== nothing;
-  if (!hasPopup) {
-    handleCleanupPortal(textAreaHost);
+  if (!hasPopup) { handleCleanupPortal(textAreaHost);
     return;
   }
   if (!textAreaHost.portalHost || !textAreaHost.portalShadow) {
@@ -191,29 +184,14 @@ export function syncPortal(textAreaHost: WarTextAreaHost): void {
     );
     host.setAttribute('data-tag-prefix', textAreaHost.resolvedTagPrefix);
     host.setAttribute('role', 'region');
-    host.setAttribute(
-      'aria-label',
-      getMessage(textAreaHost, 'textAreaPortalLabel'),
-    );
+    host.setAttribute('aria-label', getMessage(textAreaHost, 'textAreaPortalLabel'), );
     if (textAreaHost.theme && textAreaHost.theme !== 'auto') {
       host.setAttribute('data-theme', textAreaHost.theme);
     }
-    const shadow = host.attachShadow({ mode: 'open' });
-    textAreaHost.portalHost = host;
-    textAreaHost.portalShadow = shadow;
-  } else {
-    textAreaHost.portalHost.setAttribute(
-      'data-tag-prefix',
-      textAreaHost.resolvedTagPrefix,
-    );
-    textAreaHost.portalHost.setAttribute(
-      'aria-label',
-      getMessage(textAreaHost, 'textAreaPortalLabel'),
-    );
-    if (textAreaHost.theme && textAreaHost.theme !== 'auto') {
-      textAreaHost.portalHost.setAttribute('data-theme', textAreaHost.theme);
-    } else {
-      textAreaHost.portalHost.removeAttribute('data-theme');
+    const shadow = host.attachShadow({ mode: 'open' }); textAreaHost.portalHost = host; textAreaHost.portalShadow = shadow;
+  } else { textAreaHost.portalHost.setAttribute('data-tag-prefix', textAreaHost.resolvedTagPrefix, ); textAreaHost.portalHost.setAttribute('aria-label', getMessage(textAreaHost, 'textAreaPortalLabel'), );
+    if (textAreaHost.theme && textAreaHost.theme !== 'auto') { textAreaHost.portalHost.setAttribute('data-theme', textAreaHost.theme);
+    } else { textAreaHost.portalHost.removeAttribute('data-theme');
     }
   }
   if (textAreaHost.portalHost.parentNode !== target) {
@@ -229,12 +207,11 @@ export function syncPortal(textAreaHost: WarTextAreaHost): void {
   const nonce = getEffectiveNonce(textAreaHost);
   render(
     html`<style nonce=${nonce || nothing}>
-        :host { display: block; ${tokenLines} }
-        ${baseCss}
-      </style>
-      <div class="portal-content" dir=${textAreaHost.resolvedDirection}>
-        ${mentionTpl}${emojiTpl}${snippetsTpl}${tooltipTpl}
-      </div>`,
-    textAreaHost.portalShadow,
+          :host { display: block; ${tokenLines} }
+          ${baseCss}
+        </style>
+        <div class="portal-content" dir=${textAreaHost.resolvedDirection}>
+          ${mentionTpl}${emojiTpl}${snippetsTpl}${tooltipTpl}
+        </div>`, textAreaHost.portalShadow,
   );
 }

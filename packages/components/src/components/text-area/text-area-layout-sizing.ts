@@ -106,11 +106,11 @@ export function syncGutterHeights(host: WarTextAreaHost): void {
   const textarea = host.textareaElement;
   const gutter = host.gutterElement;
   if (!textarea || !gutter) return;
-  const rows = Array.from(gutter.querySelectorAll<HTMLElement>('.gutter-line'));
+  const rows = Array.from(
+    gutter.querySelectorAll<HTMLElement>('.gutter-line'));
   if (rows.length === 0) return;
 
-  const wrapMode = normalizeWrap(host.wrap);
-  host.perfTracker.layoutReadCount += 1;
+  const wrapMode = normalizeWrap(host.wrap); host.perfTracker.layoutReadCount += 1;
   const taWidth = textarea.clientWidth;
   if (wrapMode === 'off' || taWidth <= 0) {
     for (const row of rows) row.style.blockSize = '';
@@ -138,19 +138,14 @@ export function syncGutterHeights(host: WarTextAreaHost): void {
     mirror.style.whiteSpace = 'pre-wrap';
     mirror.style.overflowWrap = 'anywhere';
     mirror.style.wordBreak = 'break-word';
-    mirror.style.boxSizing = 'content-box';
-    host.shadowRoot?.append(mirror);
-    host.gutterMirror = mirror;
+    mirror.style.boxSizing = 'content-box'; host.shadowRoot?.append(mirror); host.gutterMirror = mirror;
   }
 
   const mirror = host.gutterMirror;
   mirror.style.inlineSize = `${innerWidth}px`;
-  mirror.style.fontFamily =
-    computed?.fontFamily || resolveFontFamily(host.fontFamily);
-  mirror.style.fontSize =
-    computed?.fontSize || resolveFontSize(host.fontSize || host.size);
-  mirror.style.lineHeight =
-    computed?.lineHeight || resolveLineHeight(host.lineHeight);
+  mirror.style.fontFamily = computed?.fontFamily || resolveFontFamily(host.fontFamily);
+  mirror.style.fontSize = computed?.fontSize || resolveFontSize(host.fontSize || host.size);
+  mirror.style.lineHeight = computed?.lineHeight || resolveLineHeight(host.lineHeight);
 
   const summary = host.getLargeDataSummary();
   const rawLines = summary.summarized
@@ -171,8 +166,7 @@ export function syncGutterHeights(host: WarTextAreaHost): void {
   const measuredHeights: number[] = [];
   for (let i = 0; i < rows.length; i += 1) {
     measuredHeights.push(probes[i]?.getBoundingClientRect().height ?? 0);
-  }
-  host.perfTracker.layoutReadCount += 1;
+  } host.perfTracker.layoutReadCount += 1;
   for (let i = 0; i < rows.length; i += 1) {
     const h = measuredHeights[i] ?? 0;
     rows[i]!.style.blockSize = h > 0 ? `${h}px` : '';

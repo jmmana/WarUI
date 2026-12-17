@@ -99,9 +99,7 @@ export function handleDiscardTransformPreview(host: WarTextAreaHost): void {
 }
 
 /** Render transform preview for the text area. */
-export function renderTransformPreview(
-  host: WarTextAreaHost,
-): typeof nothing | TemplateResult<1> {
+export function renderTransformPreview( host: WarTextAreaHost, ): typeof nothing | TemplateResult<1> {
   if (
     !host.isTransformLoading &&
     !host.transformPreview &&
@@ -110,56 +108,51 @@ export function renderTransformPreview(
     return nothing;
   }
   return html`<div
-    part="transform-preview"
-    class="panel-section"
-    role="region"
-    aria-label=${getMessage(host, 'textAreaTransformPreviewTitle')}
-  >
-    ${
-      host.isTransformLoading
-        ? html`<span class="message message-busy">
-            <span class="busy-spinner" aria-hidden="true"></span>
-            <span>${getMessage(host, 'textAreaTransformLoading')}</span>
-          </span>`
+      part="transform-preview"
+      class="panel-section"
+      role="region"
+      aria-label=${getMessage(host, 'textAreaTransformPreviewTitle')}
+    >
+      ${ host.isTransformLoading ? html`<span class="message message-busy">
+          <span class="busy-spinner" aria-hidden="true"></span>
+          <span>${getMessage(host, 'textAreaTransformLoading')}</span>
+        </span>`
         : host.transformError
           ? html`<p class="message message-error" role="alert">
-              ${host.transformError}
-            </p>`
+            ${host.transformError}
+          </p>`
           : host.transformPreview
             ? html`
-                <div class="panel-header">
-                  <span>
-                    ${getMessage(host, 'textAreaTransformPreviewTitle')}
-                    ${
-                      host.transformPreview.language
-                        ? ` (${host.transformPreview.language})`
-                        : ''
-                    }
-                  </span>
-                  <span class="draft-bar-actions">
-                    <button
-                      type="button"
-                      part="transform-apply"
-                      class="tool-btn"
-                      @click=${() => host.applyTransformPreview()}
-                    >
-                      ${getMessage(host, 'textAreaTransformApply')}
-                    </button>
-                    <button
-                      type="button"
-                      part="transform-discard"
-                      class="tool-btn"
-                      @click=${() => host.discardTransformPreview()}
-                    >
-                      ${getMessage(host, 'textAreaTransformDiscard')}
-                    </button>
-                  </span>
-                </div>
-                <p class="transform-preview-text">
-                  ${host.transformPreview.text}
-                </p>
-              `
-            : nothing
-    }
-  </div>`;
+              <div class="panel-header">
+                <span>
+                  ${getMessage(host, 'textAreaTransformPreviewTitle')}
+                  ${ host.transformPreview.language
+                    ? ` (${host.transformPreview.language})`
+                    : ''}
+                </span>
+                <span class="draft-bar-actions">
+                  <button
+                    type="button"
+                    part="transform-apply"
+                    class="tool-btn"
+                    @click=${() => host.applyTransformPreview()}
+                  >
+                    ${getMessage(host, 'textAreaTransformApply')}
+                  </button>
+                  <button
+                    type="button"
+                    part="transform-discard"
+                    class="tool-btn"
+                    @click=${() => host.discardTransformPreview()}
+                  >
+                    ${getMessage(host, 'textAreaTransformDiscard')}
+                  </button>
+                </span>
+              </div>
+              <p class="transform-preview-text">
+                ${host.transformPreview.text}
+              </p>
+            `
+            : nothing}
+    </div>`;
 }

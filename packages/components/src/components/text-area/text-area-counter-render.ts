@@ -25,16 +25,10 @@ export function handleCountRuleLabel(host: WarTextAreaHost): string {
 }
 
 /** Render counter for the text area. */
-export function renderCounter(
-  host: WarTextAreaHost,
-  snapshot: ValidationSnapshot,
-  showCountOverride?: boolean,
-): typeof nothing | TemplateResult<1> {
+export function renderCounter( host: WarTextAreaHost, snapshot: ValidationSnapshot, showCountOverride?: boolean, ): typeof nothing | TemplateResult<1> {
   const showCount = showCountOverride ?? host.showCount;
   const hasCounter =
-    showCount ||
-    host.showWords ||
-    host.showLines ||
+    showCount || host.showWords || host.showLines ||
     Boolean(host.messageFormat);
   if (!hasCounter) return nothing;
 
@@ -80,11 +74,9 @@ export function renderCounter(
   }
 
   if (host.showWords) {
-    parts.push(
-      handleTVisual(host, 'textAreaWordsCount', { count: snapshot.wordCount }),
+    parts.push( handleTVisual(host, 'textAreaWordsCount', { count: snapshot.wordCount }),
     );
-    a11yParts.push(
-      getMessage(host, 'textAreaWordsCount', { count: snapshot.wordCount }),
+    a11yParts.push( getMessage(host, 'textAreaWordsCount', { count: snapshot.wordCount }),
     );
     const reading = estimateReadingTime(snapshot.wordCount);
     if (reading.bucket === 'zero') {
@@ -94,25 +86,19 @@ export function renderCounter(
       parts.push(handleTVisual(host, 'textAreaReadingTimeUnderMinute'));
       a11yParts.push(getMessage(host, 'textAreaReadingTimeUnderMinute'));
     } else {
-      parts.push(
-        handleTVisual(host, 'textAreaReadingTimeMinutes', {
+      parts.push( handleTVisual(host, 'textAreaReadingTimeMinutes', {
           minutes: reading.minutes,
         }),
       );
-      a11yParts.push(
-        getMessage(host, 'textAreaReadingTimeMinutes', {
-          minutes: reading.minutes,
-        }),
+      a11yParts.push( getMessage(host, 'textAreaReadingTimeMinutes', { minutes: reading.minutes, }),
       );
     }
   }
 
   if (host.showLines) {
-    parts.push(
-      handleTVisual(host, 'textAreaLinesCount', { count: snapshot.lineCount }),
+    parts.push( handleTVisual(host, 'textAreaLinesCount', { count: snapshot.lineCount }),
     );
-    a11yParts.push(
-      getMessage(host, 'textAreaLinesCount', { count: snapshot.lineCount }),
+    a11yParts.push( getMessage(host, 'textAreaLinesCount', { count: snapshot.lineCount }),
     );
   }
 
@@ -149,31 +135,25 @@ export function renderCounter(
           });
 
   return html`<div
-    part="counter"
-    data-testid=${getTestIdAttr(host, 'counter')}
-    id=${host.counterId}
-    class=${['counter', counterTone].filter(Boolean).join(' ')}
-    title=${ruleNote || nothing}
-    aria-label=${accessibleSummary}
-  >
-    ${
-      showPaletteMeter
+      part="counter"
+      data-testid=${getTestIdAttr(host, 'counter')}
+      id=${host.counterId}
+      class=${['counter', counterTone].filter(Boolean).join(' ')}
+      title=${ruleNote || nothing}
+      aria-label=${accessibleSummary}
+    >
+      ${showPaletteMeter
         ? html`<span
-            part="limit-meter"
-            class=${`limit-meter limit-${meterTone}`}
-            data-limit-state=${meterTone}
-            ><span class="limit-swatch" aria-hidden="true"></span
-            ><span aria-hidden="true">${meterSymbol}</span
-            ><span>${meterText}</span></span
-          >`
-        : nothing
-    }
-    <span>${parts[0] ?? ''}</span>${
-      parts.length > 1
-        ? html`<span class="counter-detail-extra"
-            >${` · ${parts.slice(1).join(' · ')}`}</span
-          >`
-        : nothing
-    }
-  </div>`;
+          part="limit-meter"
+          class=${`limit-meter limit-${meterTone}`}
+          data-limit-state=${meterTone}
+          ><span class="limit-swatch" aria-hidden="true"></span
+          ><span aria-hidden="true">${meterSymbol}</span
+          ><span>${meterText}</span></span
+        >`
+        : nothing}
+      <span>${parts[0] ?? ''}</span>${parts.length > 1
+        ? html`<span class="counter-detail-extra">${` · ${parts.slice(1).join(' · ')}`}</span>`
+        : nothing}
+    </div>`;
 }

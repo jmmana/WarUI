@@ -55,14 +55,9 @@ export function renderStatusIcon(
 }
 
 /** Render corner actions for the text area. */
-export function renderCornerActions(
-  host: WarTextAreaHost,
-  box: ReturnType<typeof resolveEffectiveBoxConfig>,
-): TemplateResult<1> {
+export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<typeof resolveEffectiveBoxConfig>, ): TemplateResult<1> {
   const isChat = box.isChat;
-  const showClear =
-    host.clearable &&
-    host.value.length > 0 &&
+  const showClear = host.clearable && host.value.length > 0 &&
     !host.isEffectivelyDisabled &&
     !host.readOnly;
   const showCopy =
@@ -70,17 +65,18 @@ export function renderCornerActions(
   const showFullscreenEnter = host.fullscreen && !host.fullscreenOpen;
   const showFullscreenClose = host.fullscreenOpen;
   const showAttach =
-    (isChat || box.attachable) && !host.isEffectivelyDisabled && !host.readOnly;
+    (isChat || box.attachable) &&
+    !host.isEffectivelyDisabled &&
+    !host.readOnly;
   const showSend = isChat || box.isEmail;
   const showCodeLang = box.isCode;
 
   const actionsSlotEl = html`<slot
-    name="actions"
-    @slotchange=${(e: Event) => handleSlotChange(host, 'actions', e)}
-  ></slot>`;
+      name="actions"
+      @slotchange=${(e: Event) => handleSlotChange(host, 'actions', e)}
+    ></slot>`;
 
-  const hasActionsContent =
-    host.hasActionsSlot || handleSlotHasLightChild(host, 'actions');
+  const hasActionsContent = host.hasActionsSlot || handleSlotHasLightChild(host, 'actions');
 
   if (
     !showClear &&
@@ -98,138 +94,113 @@ export function renderCornerActions(
   const canSend =
     !host.isEffectivelyDisabled &&
     !host.readOnly &&
-    (box.isEmail ||
-      host.value.trim().length > 0 ||
-      host.attachments.length > 0);
+    (box.isEmail || host.value.trim().length > 0 || host.attachments.length > 0);
 
   return html`<div
-    part="actions"
-    class=${`corner-actions ${isChat ? 'is-chat' : ''}`}
-  >
-    ${actionsSlotEl}
-    ${
-      showCodeLang
+      part="actions"
+      class=${`corner-actions ${isChat ? 'is-chat' : ''}`}
+    >
+      ${actionsSlotEl}
+      ${showCodeLang
         ? html`<span part="code-language" class="code-language-badge"
-            >${
-              host.codeLanguage.trim() ||
-              getMessage(host, 'textAreaCodeLanguageDefault')
-            }</span
-          >`
-        : nothing
-    }
-    ${
-      showClear
+          >${ host.codeLanguage.trim() || getMessage(host, 'textAreaCodeLanguageDefault')}</span
+        >`
+        : nothing}
+      ${showClear
+        ? html`<button
+          type="button"
+          part="clear-button"
+          data-testid=${getTestIdAttr(host, 'clear')}
+          class="action-btn"
+          aria-label=${getMessage(host, 'textAreaClearButton')}
+          title=${getMessage(host, 'textAreaClearButton')}
+          @mousedown=${(e: MouseEvent) => e.preventDefault()}
+          @click=${() => host.clear()}
+        >
+          ✕
+        </button>`
+        : nothing}
+      ${showCopy
+        ? html`<button
+          type="button"
+          part="copy-button"
+          class=${`action-btn ${host.copyState === 'copied' ? 'is-copied' : ''}`}
+          aria-label=${ host.copyState === 'copied'
+            ? getMessage(host, 'textAreaCopied')
+            : getMessage(host, 'textAreaCopyButton')}
+          title=${ host.copyState === 'copied'
+            ? getMessage(host, 'textAreaCopied')
+            : getMessage(host, 'textAreaCopyButton')}
+          @click=${() => void host.copy()}
+        >
+          ${ host.copyState === 'copied'
+            ? `✓ ${getMessage(host, 'textAreaCopied')}`
+            : getMessage(host, 'textAreaCopyButton')}
+        </button>`
+        : nothing}
+      ${ host.fullscreen
+        ? html`<button
+          type="button"
+          part="fullscreen-button"
+          class="action-btn"
+          aria-label=${getMessage(host, 'textAreaFullscreenEnter')}
+          title=${getMessage(host, 'textAreaFullscreenEnter')}
+          ?hidden=${!showFullscreenEnter}
+          ?disabled=${host.disabled}
+          @click=${() => host.openFullscreen()}
+        >
+          ⤢
+        </button>`
+        : nothing}
+      ${showFullscreenClose
+        ? html`<button
+          type="button"
+          part="fullscreen-close"
+          class="action-btn"
+          aria-label=${getMessage(host, 'textAreaFullscreenExit')}
+          title=${getMessage(host, 'textAreaFullscreenExit')}
+          @click=${() => host.closeFullscreen()}
+        >
+          ✕ ${getMessage(host, 'textAreaFullscreenExit')}
+        </button>`
+        : nothing}
+      ${showAttach
         ? html`<button
             type="button"
-            part="clear-button"
-            data-testid=${getTestIdAttr(host, 'clear')}
+            part="attach-button"
             class="action-btn"
-            aria-label=${getMessage(host, 'textAreaClearButton')}
-            title=${getMessage(host, 'textAreaClearButton')}
-            @mousedown=${(e: MouseEvent) => e.preventDefault()}
-            @click=${() => host.clear()}
-          >
-            ✕
-          </button>`
-        : nothing
-    }
-    ${
-      showCopy
-        ? html`<button
-            type="button"
-            part="copy-button"
-            class=${`action-btn ${host.copyState === 'copied' ? 'is-copied' : ''}`}
-            aria-label=${
-              host.copyState === 'copied'
-                ? getMessage(host, 'textAreaCopied')
-                : getMessage(host, 'textAreaCopyButton')
-            }
-            title=${
-              host.copyState === 'copied'
-                ? getMessage(host, 'textAreaCopied')
-                : getMessage(host, 'textAreaCopyButton')
-            }
-            @click=${() => void host.copy()}
-          >
-            ${
-              host.copyState === 'copied'
-                ? `✓ ${getMessage(host, 'textAreaCopied')}`
-                : getMessage(host, 'textAreaCopyButton')
-            }
-          </button>`
-        : nothing
-    }
-    ${
-      host.fullscreen
-        ? html`<button
-            type="button"
-            part="fullscreen-button"
-            class="action-btn"
-            aria-label=${getMessage(host, 'textAreaFullscreenEnter')}
-            title=${getMessage(host, 'textAreaFullscreenEnter')}
-            ?hidden=${!showFullscreenEnter}
-            ?disabled=${host.disabled}
-            @click=${() => host.openFullscreen()}
-          >
-            ⤢
-          </button>`
-        : nothing
-    }
-    ${
-      showFullscreenClose
-        ? html`<button
-            type="button"
-            part="fullscreen-close"
-            class="action-btn"
-            aria-label=${getMessage(host, 'textAreaFullscreenExit')}
-            title=${getMessage(host, 'textAreaFullscreenExit')}
-            @click=${() => host.closeFullscreen()}
-          >
-            ✕ ${getMessage(host, 'textAreaFullscreenExit')}
-          </button>`
-        : nothing
-    }
-    ${
-      showAttach
-        ? html`<button
-              type="button"
-              part="attach-button"
-              class="action-btn"
-              aria-label=${getMessage(host, 'textAreaAttachButton')}
-              title=${getMessage(host, 'textAreaAttachButton')}
-              @click=${() => {
-                const input = host.shadowRoot?.querySelector<HTMLInputElement>(
+            aria-label=${getMessage(host, 'textAreaAttachButton')}
+            title=${getMessage(host, 'textAreaAttachButton')}
+            @click=${() => {
+              const input = host.shadowRoot?.querySelector<HTMLInputElement>(
                   'input.chat-file-input',
                 );
-                input?.click();
-              }}
-            >
-              📎
-            </button>
-            <input
-              type="file"
-              class="hidden-file-input chat-file-input"
-              multiple
-              accept=${host.acceptFiles || nothing}
-              tabindex="-1"
-              aria-hidden="true"
-              @change=${host.handleChatAttachChange}
-            />`
-        : nothing
-    }
-    ${
-      showSend
-        ? html`<button
-            type="button"
-            part="send-button"
-            class="action-btn is-primary"
-            aria-label=${getMessage(host, 'textAreaSendButton')}
-            ?disabled=${!canSend}
-            @click=${() => host.send('button')}
+              input?.click();
+            }}
           >
-            ${getMessage(host, 'textAreaSendButton')}
-          </button>`
-        : nothing
-    }
-  </div>`;
+            📎
+          </button>
+          <input
+            type="file"
+            class="hidden-file-input chat-file-input"
+            multiple
+            accept=${host.acceptFiles || nothing}
+            tabindex="-1"
+            aria-hidden="true"
+            @change=${host.handleChatAttachChange}
+          />`
+        : nothing}
+      ${showSend
+        ? html`<button
+          type="button"
+          part="send-button"
+          class="action-btn is-primary"
+          aria-label=${getMessage(host, 'textAreaSendButton')}
+          ?disabled=${!canSend}
+          @click=${() => host.send('button')}
+        >
+          ${getMessage(host, 'textAreaSendButton')}
+        </button>`
+        : nothing}
+    </div>`;
 }
