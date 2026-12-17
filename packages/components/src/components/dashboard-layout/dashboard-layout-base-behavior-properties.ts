@@ -69,23 +69,21 @@ export abstract class DashboardLayoutBaseBehaviorProperties extends DashboardLay
 
   constructor() {
     super();
-    Object.assign(this, {
-      deriveLayouts: true,
-      deriveStrategy: 'scale',
-      deriveFrom: null,
-      stackBelow: '',
-      stackOrder: 'reading',
-      stackHeight: 0,
-      hiddenPanelAccess: false,
-      editable: false,
-      locked: false,
-      collisionMode: 'push',
-      compact: 'none',
-      handleVisibility: 'always',
-      transitionDuration: 200,
-      hysteresis: 0,
-      panelSizeClasses: { sm: 0, md: 320, lg: 640 },
-    });
+    this.deriveLayouts = true;
+    this.deriveStrategy = 'scale';
+    this.deriveFrom = null;
+    this.stackBelow = '';
+    this.stackOrder = 'reading';
+    this.stackHeight = 0;
+    this.hiddenPanelAccess = false;
+    this.editable = false;
+    this.locked = false;
+    this.collisionMode = 'push';
+    this.compact = 'none';
+    this.handleVisibility = 'always';
+    this.transitionDuration = 200;
+    this.hysteresis = 0;
+    this.panelSizeClasses = { sm: 0, md: 320, lg: 640 };
   }
 
 }

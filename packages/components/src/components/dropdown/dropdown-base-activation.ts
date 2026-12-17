@@ -44,7 +44,7 @@ export abstract class DropdownBaseActivation extends DropdownBaseForm {
         if (!(await host.commit(value, []))) return;
       }
     }
-    this.recordActivation(found);
+    this.updateRecentItems(found);
     this.emitSelect(found, value);
     this.requestUpdate();
     if (!this.canStayOpen(found)) void this.hide('select');
@@ -54,13 +54,13 @@ export abstract class DropdownBaseActivation extends DropdownBaseForm {
   private applyItemState(found: WarDropdownItem): boolean {
     if (found.type === 'checkbox' || found.type === 'switch')
       found.checked = !found.checked;
-    else if (found.type === 'radio') this.selectRadio(found);
+    else if (found.type === 'radio') this.applyRadioChoice(found);
     else return false;
     return true;
   }
 
   /** Checks one radio item and clears the others of its group. */
-  private selectRadio(found: WarDropdownItem): void {
+  private applyRadioChoice(found: WarDropdownItem): void {
     const host = getDropdownHost(this);
     const clear = (items: readonly WarDropdownItem[]) => {
       for (const other of items) {
@@ -92,7 +92,7 @@ export abstract class DropdownBaseActivation extends DropdownBaseForm {
   }
 
   /** Remembers the last action and the recent items after an activation. */
-  private recordActivation(found: WarDropdownItem): void {
+  private updateRecentItems(found: WarDropdownItem): void {
     const host = getDropdownHost(this);
     if (host.rememberLast) host.lastAction = found.id;
     if (!host.recent) return;

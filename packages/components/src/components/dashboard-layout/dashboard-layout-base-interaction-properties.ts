@@ -58,19 +58,17 @@ export abstract class DashboardLayoutBaseInteractionProperties extends Dashboard
 
   constructor() {
     super();
-    Object.assign(this, {
-      tileClass: null,
-      unstyled: false,
-      editOverlay: false,
-      moveStep: 1,
-      resizeStep: 1,
-      acceleratorMultiplier: 4,
-      editShortcut: true,
-      focusOnAdd: false,
-      modality: 'none',
-      tokens: null,
-      opened: '',
-    });
+    this.tileClass = null;
+    this.unstyled = false;
+    this.editOverlay = false;
+    this.moveStep = 1;
+    this.resizeStep = 1;
+    this.acceleratorMultiplier = 4;
+    this.editShortcut = true;
+    this.focusOnAdd = false;
+    this.modality = 'none';
+    this.tokens = null;
+    this.opened = '';
   }
 
 }

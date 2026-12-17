@@ -15,46 +15,12 @@ export abstract class DashboardLayoutBaseModel extends DashboardLayoutBaseState 
     const host = getDashboardLayoutHost(this);
     const base = host.declared();
     const columns = host.columnsFor(bp);
-    const order = host.bps.map((b) => b.name);
     const cfg = this.config(columns);
-    const merge = (positions: readonly LayoutItem[]) =>
-      base.map((item) => {
-        const at = positions.find((p) => p.id === item.id);
-        return at ? { ...item, x: at.x, y: at.y, w: at.w, h: at.h } : item;
-      });
     const stored = host.explicit(bp.name);
     let items: DashboardItem[];
-    if (stored) items = merge(stored);
-    else if (host.deriveLayouts) {
-      const named = host.deriveFrom?.[bp.name];
-      const sources = named
-        ? [named]
-        : [
-            ...order.slice(order.indexOf(bp.name) + 1),
-            ...order.slice(0, order.indexOf(bp.name)).reverse(),
-          ];
-      const source = sources.find((name) => host.explicit(name));
-      const sourceBp = host.bps.find((b) => b.name === source);
-      const from = sourceBp ? host.columnsFor(sourceBp) : host.baseColumns;
-      const start = source
-        ? merge(host.explicit(source) as DashboardItem[])
-        : base;
-      const strategy = pick(
-        host.deriveStrategy,
-        bp.name,
-        order,
-        'scale',
-      );
-      items =
-        from === columns
-          ? start.map((item) => ({ ...item, derived: true }))
-          : reflowLayout(start, { from, to: columns, strategy }).map(
-              (item) => ({
-                ...item,
-                derived: true,
-              }),
-            );
-    } else items = base.map((item) => ({ ...item }));
+    if (stored) items = this.applyPositions(base, stored);
+    else if (host.deriveLayouts) items = this.resolveDerivedItems(bp, base, columns);
+    else items = base.map((item) => ({ ...item }));
     return resolveLayout(
       items
         .map((item) => host.withConstraints(item, bp.name))
@@ -66,6 +32,46 @@ export abstract class DashboardLayoutBaseModel extends DashboardLayoutBaseState 
     );
   }
 
+  /** The declared items placed at the stored positions of a layout. */
+  private applyPositions(
+    base: DashboardItem[],
+    positions: readonly LayoutItem[],
+  ): DashboardItem[] {
+    return base.map((item) => {
+      const at = positions.find((p) => p.id === item.id);
+      return at ? { ...item, x: at.x, y: at.y, w: at.w, h: at.h } : item;
+    });
+  }
+
+  /** Items for a breakpoint without a stored layout, reflowed from the nearest stored one. */
+  private resolveDerivedItems(
+    bp: WarDashboardBreakpoint,
+    base: DashboardItem[],
+    columns: number,
+  ): DashboardItem[] {
+    const host = getDashboardLayoutHost(this);
+    const order = host.bps.map((b) => b.name);
+    const named = host.deriveFrom?.[bp.name];
+    const sources = named
+      ? [named]
+      : [
+          ...order.slice(order.indexOf(bp.name) + 1),
+          ...order.slice(0, order.indexOf(bp.name)).reverse(),
+        ];
+    const source = sources.find((name) => host.explicit(name));
+    const sourceBp = host.bps.find((b) => b.name === source);
+    const from = sourceBp ? host.columnsFor(sourceBp) : host.baseColumns;
+    const start = source
+      ? this.applyPositions(base, host.explicit(source) as DashboardItem[])
+      : base;
+    const strategy = pick(host.deriveStrategy, bp.name, order, 'scale');
+    return from === columns
+      ? start.map((item) => ({ ...item, derived: true }))
+      : reflowLayout(start, { from, to: columns, strategy }).map((item) => ({
+          ...item,
+          derived: true,
+        }));
+  }
 
   private config(columns: number): CollisionConfig {
     const host = getDashboardLayoutHost(this);

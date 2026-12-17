@@ -62,20 +62,18 @@ export abstract class DashboardLayoutBaseGridProperties extends DashboardLayoutB
 
   constructor() {
     super();
-    Object.assign(this, {
-      items: [],
-      layouts: null,
-      breakpoints: null,
-      columns: null,
-      baseColumns: 12,
-      rowHeight: 60,
-      gap: 8,
-      padding: 0,
-      sizingMode: 'container',
-      containerWidth: 0,
-      forceBreakpoint: '',
-      initialBreakpoint: '',
-    });
+    this.items = [];
+    this.layouts = null;
+    this.breakpoints = null;
+    this.columns = null;
+    this.baseColumns = 12;
+    this.rowHeight = 60;
+    this.gap = 8;
+    this.padding = 0;
+    this.sizingMode = 'container';
+    this.containerWidth = 0;
+    this.forceBreakpoint = '';
+    this.initialBreakpoint = '';
   }
 
 }

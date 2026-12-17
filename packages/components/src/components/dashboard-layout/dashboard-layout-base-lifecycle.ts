@@ -1,7 +1,7 @@
 import type { PropertyValues } from 'lit';
 import { itemPixelRect, containerHeight } from '@warlockcode/warui-core/dashboard/grid-geometry';
 import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
-import type { View } from './dashboard-layout-types.js';
+import type { DashboardItem, View } from './dashboard-layout-types.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBaseKeyboard } from './dashboard-layout-base-keyboard.js';
 
@@ -18,36 +18,47 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     const view = host.view;
     if (before && before !== view.bp.name && focused)
       host.restoreFocus = focused;
-    if (view.bp.name !== host.lastBreakpoint) {
-      const previous = host.lastBreakpoint;
-      host.lastBreakpoint = view.bp.name;
-      if (previous) {
-        const duration = this.reducedMotionActive ? 0 : host.transitionDuration;
-        this.send('breakpoint-change', {
-          from: previous,
-          to: view.bp.name,
-          columns: view.columns,
-          width: this.measuredWidth,
-        });
-        this.send('transition-start', {
-          from: previous,
-          to: view.bp.name,
-          duration,
-        });
-        this.later(
-          'transition',
-          () => this.send('transition-end', { to: view.bp.name }),
-          duration,
-        );
-        this.speak(
-          this.text('dashBreakpoint', {
-            name: view.bp.name,
-            columns: view.columns,
-          }),
-          'verbose',
-        );
-      }
-    }
+    this.syncBreakpoint(view);
+    this.syncStacking(view);
+    this.syncEditMode();
+  }
+
+  /** Announces a breakpoint change and the transition that follows it. */
+  private syncBreakpoint(view: View): void {
+    const host = getDashboardLayoutHost(this);
+    if (view.bp.name === host.lastBreakpoint) return;
+    const previous = host.lastBreakpoint;
+    host.lastBreakpoint = view.bp.name;
+    if (!previous) return;
+    const duration = this.reducedMotionActive ? 0 : host.transitionDuration;
+    this.send('breakpoint-change', {
+      from: previous,
+      to: view.bp.name,
+      columns: view.columns,
+      width: this.measuredWidth,
+    });
+    this.send('transition-start', {
+      from: previous,
+      to: view.bp.name,
+      duration,
+    });
+    this.later(
+      'transition',
+      () => this.send('transition-end', { to: view.bp.name }),
+      duration,
+    );
+    this.speak(
+      this.text('dashBreakpoint', {
+        name: view.bp.name,
+        columns: view.columns,
+      }),
+      'verbose',
+    );
+  }
+
+  /** Dispatches the stack and panel visibility changes of the new view. */
+  private syncStacking(view: View): void {
+    const host = getDashboardLayoutHost(this);
     if (view.stacked !== host.lastStacked) {
       host.lastStacked = view.stacked;
       this.send('stack-change', {
@@ -65,13 +76,16 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
         });
       host.lastVisible = visible;
     }
-    if (host.editable !== host.lastEdit) {
-      host.lastEdit = host.editable;
-      this.send('edit-mode-change', { editable: host.editable });
-      this.speak(this.text(host.editable ? 'dashEditOn' : 'dashEditOff'));
-    }
   }
 
+  /** Dispatches and announces a change of edit mode. */
+  private syncEditMode(): void {
+    const host = getDashboardLayoutHost(this);
+    if (host.editable === host.lastEdit) return;
+    host.lastEdit = host.editable;
+    this.send('edit-mode-change', { editable: host.editable });
+    this.speak(this.text(host.editable ? 'dashEditOn' : 'dashEditOff'));
+  }
 
   protected override updated(): void {
     const host = getDashboardLayoutHost(this);
@@ -79,6 +93,26 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
     const drag = host.drag;
     const list = drag?.preview ?? view.items;
     this.applyHostTokens(view);
+    this.updateTiles(view, list);
+    this.updateGuides(view);
+    const holder = this.renderRoot.querySelector<HTMLElement>('.placeholder');
+    if (holder && drag)
+      host.place(
+        holder,
+        drag.target as LayoutItem & { id: string },
+        view.geometry,
+      );
+    const grid = this.renderRoot.querySelector<HTMLElement>('.grid');
+    grid?.style.setProperty(
+      'block-size',
+      `${containerHeight(view.geometry, list) || 0}px`,
+    );
+    this.focusRestoredTile();
+  }
+
+  /** Positions every tile, applies its tokens and reports a size class change. */
+  private updateTiles(view: View, list: readonly DashboardItem[]): void {
+    const host = getDashboardLayoutHost(this);
     for (const tile of host.tiles()) {
       const item = list.find((p) => p.id === tile.dataset['id']);
       if (!item) continue;
@@ -103,6 +137,10 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
           });
       }
     }
+  }
+
+  /** Sets the offset and width of every column guide from the geometry. */
+  private updateGuides(view: View): void {
     this.renderRoot
       .querySelectorAll<HTMLElement>('.guides i')
       .forEach((guide, i) => {
@@ -115,30 +153,21 @@ export abstract class DashboardLayoutBaseLifecycle extends DashboardLayoutBaseKe
           `${view.geometry.columnWidths[i] ?? 0}px`,
         );
       });
-    const holder = this.renderRoot.querySelector<HTMLElement>('.placeholder');
-    if (holder && drag)
-      host.place(
-        holder,
-        drag.target as LayoutItem & { id: string },
-        view.geometry,
-      );
-    const grid = this.renderRoot.querySelector<HTMLElement>('.grid');
-    grid?.style.setProperty(
-      'block-size',
-      `${containerHeight(view.geometry, list) || 0}px`,
-    );
-    if (host.restoreFocus) {
-      const id = host.restoreFocus;
-      host.restoreFocus = '';
-      const target = host.tileFor(id) ?? host.tiles()[0];
-      target?.focus();
-      this.send('focus-restored', {
-        id: target?.dataset['id'] ?? '',
-        requested: id,
-      });
-    }
   }
 
+  /** Moves focus back to the panel that had it before a breakpoint change. */
+  private focusRestoredTile(): void {
+    const host = getDashboardLayoutHost(this);
+    if (!host.restoreFocus) return;
+    const id = host.restoreFocus;
+    host.restoreFocus = '';
+    const target = host.tileFor(id) ?? host.tiles()[0];
+    target?.focus();
+    this.send('focus-restored', {
+      id: target?.dataset['id'] ?? '',
+      requested: id,
+    });
+  }
 
   private hostSheet: CSSStyleSheet | undefined;
 
