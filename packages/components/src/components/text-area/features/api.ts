@@ -241,6 +241,19 @@ export function handleExportFile(h: Host, options?: { fileName?: string; encodin
   }
 }
 
+/** Announces a remote edit, at most once every 1.2 seconds. */
+function announceRemoteChange(h: Host, change: WarTextAreaRemoteChange): void {
+  const now = h.now();
+  if (now - h.lastRemoteAnnounceAt > 1200) {
+    h.lastRemoteAnnounceAt = now;
+    h.announce(
+      change.author
+        ? h.t('textAreaRemoteEditedBy', { author: change.author })
+        : h.t('textAreaRemoteUpdated'),
+    );
+  }
+}
+
 /** Applies a change made by a remote collaborator and reports whether it was applied. */
 export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boolean {
   if (!change || typeof change !== 'object') return false;
@@ -278,15 +291,7 @@ export function applyRemoteChange(h: Host, change: WarTextAreaRemoteChange): boo
   if (h.resolveEffectiveBoxConfig().autoGrow) h.syncAutoGrow();
   h.emitMentionsIfChanged();
 
-  const now = h.now();
-  if (now - h.lastRemoteAnnounceAt > 1200) {
-    h.lastRemoteAnnounceAt = now;
-    h.announce(
-      change.author
-        ? h.t('textAreaRemoteEditedBy', { author: change.author })
-        : h.t('textAreaRemoteUpdated'),
-    );
-  }
+  announceRemoteChange(h, change);
 
   h.emit('text-area-remote-change', {
     change,
