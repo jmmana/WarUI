@@ -60,6 +60,13 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Always pass the model explicitly** when launching a sub-agent. An agent launched without one, or as a fork, inherits the parent's model, which is usually the most expensive one.
    - **Enforcement.** A local Claude Code `PreToolUse` hook on the Agent tool denies a launch without `model`, with `opus` or `fable`, or with `subagent_type: "fork"`, unless the prompt carries `EXCEPCIÓN-MODELO: <reason>`. The same policy applies to Codex, Gemini, Kiro and any other agent (see "Token and model policy" in AGENTS.md).
 
+7. **Small files.** Owner, 2026-12-16: "si, apruebo la regla 7". No file may be so large that an AI cannot read it, so big files are split into helper files named by purpose.
+   - **Limits.** A source file has at most **300 lines** and a function at most **50 lines**.
+   - **Names.** Files are named after their purpose (`grid-sort.ts`, `slider-keyboard.ts`), never numbered (`grid-part2.ts`, `grid-functions-01.ts`).
+   - **Split first.** A file over the limit is split by purpose before any other work on it, function extraction included.
+   - **Enforcement.** `scripts/check-components.mjs` runs `tools/file-size/run.mjs` in CI, on every `.ts`, `.mjs` and `.js` file under `packages/*/src`, `tools/` and `scripts/`, tests included. New files and new functions must fit. Files and functions already over the limit are listed in `tools/file-size/baseline.json` and may only shrink: `node tools/file-size/run.mjs --update-baseline` lowers or removes entries, never raises or adds.
+   - **Exempt:** `*.generated.ts`, `*.d.ts`, `dist/`, `node_modules/` and files whose first lines say they are generated (listed in `tools/file-size/lib.mjs`, `EXEMPT`).
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
