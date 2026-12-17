@@ -44,18 +44,44 @@ function computeLinesFast(text: string): number {
   return count;
 }
 
+/** The reduction settings accepted by the large text summary. */
+type LargeTextOptions = {
+  maxPoints?: number;
+  sampling?: WarTextAreaSamplingMode;
+  windowing?: boolean;
+  anchorOffset?: number;
+};
+
+/** Creates the summary of a text that is shown whole, with nothing hidden. */
+function createUnreducedSummary(
+  text: string,
+  totalLines: number,
+  method: WarTextAreaSamplingMode | 'windowing',
+  accuracyRule: string,
+): WarTextAreaLargeDataSummary {
+  return {
+    totalChars: text.length,
+    totalLines,
+    shownChars: text.length,
+    shownLines: totalLines,
+    hiddenChars: 0,
+    hiddenLines: 0,
+    method,
+    summarized: false,
+    previewText: text,
+    windowStartOffset: 0,
+    windowEndOffset: text.length,
+    accuracyRule,
+  };
+}
+
 /**
  * Summarises, samples, or windows large text for auxiliary rendering layers
  * (gutter, highlights, previews) while reporting exact hidden counts and rules.
  */
 export function getLargeTextSummary(
   text: string,
-  options: {
-    maxPoints?: number;
-    sampling?: WarTextAreaSamplingMode;
-    windowing?: boolean;
-    anchorOffset?: number;
-  } = {},
+  options: LargeTextOptions = {},
 ): WarTextAreaLargeDataSummary {
   const safeText = typeof text === 'string' ? text : '';
   const totalChars = safeText.length;
@@ -76,39 +102,21 @@ export function getLargeTextSummary(
     (requestedSampling !== 'none' && totalChars > limit);
 
   if (totalChars === 0 || (!needsReduction && !useWindowing)) {
-    return {
-      totalChars,
+    return createUnreducedSummary(
+      safeText,
       totalLines,
-      shownChars: totalChars,
-      shownLines: totalLines,
-      hiddenChars: 0,
-      hiddenLines: 0,
-      method: useWindowing ? 'windowing' : requestedSampling,
-      summarized: false,
-      previewText: safeText,
-      windowStartOffset: 0,
-      windowEndOffset: totalChars,
-      accuracyRule:
-        'Exact mode: all characters and lines are rendered without reduction.',
-    };
+      useWindowing ? 'windowing' : requestedSampling,
+      'Exact mode: all characters and lines are rendered without reduction.',
+    );
   }
 
   if (useWindowing && totalChars <= limit) {
-    return {
-      totalChars,
+    return createUnreducedSummary(
+      safeText,
       totalLines,
-      shownChars: totalChars,
-      shownLines: totalLines,
-      hiddenChars: 0,
-      hiddenLines: 0,
-      method: 'windowing',
-      summarized: false,
-      previewText: safeText,
-      windowStartOffset: 0,
-      windowEndOffset: totalChars,
-      accuracyRule:
-        'Windowing enabled: full dataset fits within maxPoints budget.',
-    };
+      'windowing',
+      'Windowing enabled: full dataset fits within maxPoints budget.',
+    );
   }
 
   const effectiveMethod: WarTextAreaSamplingMode | 'windowing' = useWindowing
@@ -118,79 +126,105 @@ export function getLargeTextSummary(
       : requestedSampling;
 
   if (effectiveMethod === 'head-tail') {
-    const half = Math.max(1, Math.floor(limit / 2));
-    const head = safeText.slice(0, half);
-    const tail = safeText.slice(Math.max(half, totalChars - (limit - half)));
-    const previewText = `${head}\n…\n${tail}`;
-    const shownChars = Math.min(totalChars, limit);
-    const shownLines = Math.min(totalLines, computeLinesFast(previewText));
-    return {
-      totalChars,
-      totalLines,
-      shownChars,
-      shownLines,
-      hiddenChars: Math.max(0, totalChars - shownChars),
-      hiddenLines: Math.max(0, totalLines - shownLines),
-      method: 'head-tail',
-      summarized: true,
-      previewText,
-      windowStartOffset: 0,
-      windowEndOffset: totalChars,
-      accuracyRule:
-        'Head-tail sampling preserves the leading and trailing slices up to maxPoints.',
-    };
+    return getHeadTailSummary(safeText, limit, totalChars, totalLines);
   }
 
   if (effectiveMethod === 'stride') {
-    const step = Math.max(1, Math.ceil(totalChars / limit));
-    let out = '';
-    for (let i = 0; i < totalChars && out.length < limit; i += step) {
-      out += safeText[i] ?? '';
-    }
-    const shownChars = out.length;
-    const shownLines = Math.min(totalLines, computeLinesFast(out));
-    return {
-      totalChars,
-      totalLines,
-      shownChars,
-      shownLines,
-      hiddenChars: Math.max(0, totalChars - shownChars),
-      hiddenLines: Math.max(0, totalLines - shownLines),
-      method: 'stride',
-      summarized: true,
-      previewText: out,
-      windowStartOffset: 0,
-      windowEndOffset: totalChars,
-      accuracyRule:
-        'Uniform stride sampling selects every Nth character to bound DOM work.',
-    };
+    return getStrideSummary(safeText, limit, totalChars, totalLines);
   }
 
   if (effectiveMethod === 'summary') {
-    const sampleSize = Math.min(limit, Math.min(240, totalChars));
-    const previewText = safeText.slice(0, sampleSize);
-    const shownLines = Math.min(totalLines, computeLinesFast(previewText));
-    return {
-      totalChars,
-      totalLines,
-      shownChars: sampleSize,
-      shownLines,
-      hiddenChars: Math.max(0, totalChars - sampleSize),
-      hiddenLines: Math.max(0, totalLines - shownLines),
-      method: 'summary',
-      summarized: true,
-      previewText,
-      windowStartOffset: 0,
-      windowEndOffset: sampleSize,
-      accuracyRule:
-        'Aggregate summary reports exact total counts while rendering a short excerpt.',
-    };
+    return getExcerptSummary(safeText, limit, totalChars, totalLines);
   }
 
   // Default: windowing centered around anchorOffset
+  return getWindowSummary(
+    safeText,
+    limit,
+    totalChars,
+    totalLines,
+    options.anchorOffset,
+  );
+}
+
+/** Summarizes a large text with its leading and trailing slices. */
+function getHeadTailSummary(safeText: string, limit: number, totalChars: number, totalLines: number): WarTextAreaLargeDataSummary {
+  const half = Math.max(1, Math.floor(limit / 2));
+  const head = safeText.slice(0, half);
+  const tail = safeText.slice(Math.max(half, totalChars - (limit - half)));
+  const previewText = `${head}\n…\n${tail}`;
+  const shownChars = Math.min(totalChars, limit);
+  const shownLines = Math.min(totalLines, computeLinesFast(previewText));
+  return {
+    totalChars,
+    totalLines,
+    shownChars,
+    shownLines,
+    hiddenChars: Math.max(0, totalChars - shownChars),
+    hiddenLines: Math.max(0, totalLines - shownLines),
+    method: 'head-tail',
+    summarized: true,
+    previewText,
+    windowStartOffset: 0,
+    windowEndOffset: totalChars,
+    accuracyRule:
+      'Head-tail sampling preserves the leading and trailing slices up to maxPoints.',
+  };
+}
+
+/** Summarizes a large text with every Nth character. */
+function getStrideSummary(safeText: string, limit: number, totalChars: number, totalLines: number): WarTextAreaLargeDataSummary {
+  const step = Math.max(1, Math.ceil(totalChars / limit));
+  let out = '';
+  for (let i = 0; i < totalChars && out.length < limit; i += step) {
+    out += safeText[i] ?? '';
+  }
+  const shownChars = out.length;
+  const shownLines = Math.min(totalLines, computeLinesFast(out));
+  return {
+    totalChars,
+    totalLines,
+    shownChars,
+    shownLines,
+    hiddenChars: Math.max(0, totalChars - shownChars),
+    hiddenLines: Math.max(0, totalLines - shownLines),
+    method: 'stride',
+    summarized: true,
+    previewText: out,
+    windowStartOffset: 0,
+    windowEndOffset: totalChars,
+    accuracyRule:
+      'Uniform stride sampling selects every Nth character to bound DOM work.',
+  };
+}
+
+/** Summarizes a large text with a short leading excerpt. */
+function getExcerptSummary(safeText: string, limit: number, totalChars: number, totalLines: number): WarTextAreaLargeDataSummary {
+  const sampleSize = Math.min(limit, Math.min(240, totalChars));
+  const previewText = safeText.slice(0, sampleSize);
+  const shownLines = Math.min(totalLines, computeLinesFast(previewText));
+  return {
+    totalChars,
+    totalLines,
+    shownChars: sampleSize,
+    shownLines,
+    hiddenChars: Math.max(0, totalChars - sampleSize),
+    hiddenLines: Math.max(0, totalLines - shownLines),
+    method: 'summary',
+    summarized: true,
+    previewText,
+    windowStartOffset: 0,
+    windowEndOffset: sampleSize,
+    accuracyRule:
+      'Aggregate summary reports exact total counts while rendering a short excerpt.',
+  };
+}
+
+/** Summarizes a large text with a window centered on the anchor offset. */
+function getWindowSummary(safeText: string, limit: number, totalChars: number, totalLines: number, anchorOffset: number | undefined): WarTextAreaLargeDataSummary {
   const anchor = Math.max(
     0,
-    Math.min(totalChars, Math.floor(options.anchorOffset ?? 0)),
+    Math.min(totalChars, Math.floor(anchorOffset ?? 0)),
   );
   const halfWin = Math.floor(limit / 2);
   let start = Math.max(0, anchor - halfWin);
