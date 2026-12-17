@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarWindow } from './war-window.js';
 import { nothing, type PropertyValues } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -117,6 +118,6 @@ export interface WindowInternals {
 export type WindowHost = Pick<WarWindow, keyof WarWindow> & WindowInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getWindowHost(element: WarWindow): WindowHost {
+export function getWindowHost(element: WarElement): WindowHost {
   return element as unknown as WindowHost;
 }

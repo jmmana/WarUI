@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarSidebar } from './war-sidebar.js';
 import { nothing, type TemplateResult } from 'lit';
 import { storageKey } from '../../features/shared/persistence.js';
@@ -112,6 +113,6 @@ export interface SidebarInternals {
 export type SidebarHost = Pick<WarSidebar, keyof WarSidebar> & SidebarInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getSidebarHost(element: WarSidebar): SidebarHost {
+export function getSidebarHost(element: WarElement): SidebarHost {
   return element as unknown as SidebarHost;
 }
