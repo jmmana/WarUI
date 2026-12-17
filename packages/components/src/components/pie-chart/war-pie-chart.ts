@@ -1,6 +1,5 @@
 import { type ChartBox, WarChartElement } from '../chart-kit/chart-element.js';
 import type * as Effects from './features/effects.js';
-import { PIE_CHART_PROPERTIES } from './pie-chart-properties.js';
 import type { PropertyDeclarations, SVGTemplateResult } from 'lit';
 import type * as Rotate from './features/rotate.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
@@ -66,7 +65,38 @@ export type {
  * @cssprop --war-chart-dim-opacity - Opacity of unrelated slices.
  */
 export class WarPieChart extends WarChartElement {
-  static override properties: PropertyDeclarations = PIE_CHART_PROPERTIES;
+  static override properties: PropertyDeclarations = {
+    type: { type: String, reflect: true },
+    series: { attribute: false },
+    innerRadius: { type: Number, attribute: 'inner-radius' },
+    startAngle: { type: Number, attribute: 'start-angle' },
+    sweep: { type: Number },
+    counterClockwise: { type: Boolean, attribute: 'counter-clockwise' },
+    padAngle: { type: Number, attribute: 'pad-angle' },
+    cornerRadius: { type: Number, attribute: 'corner-radius' },
+    exploded: { attribute: false },
+    explodeOffset: { type: Number, attribute: 'explode-offset' },
+    labels: { type: String },
+    labelContent: { type: String, attribute: 'label-content' },
+    labelFormat: { attribute: false },
+    minLabelPercent: { type: Number, attribute: 'min-label-percent' },
+    highlightMax: { type: Boolean, attribute: 'highlight-max' },
+    centerLabel: { type: String, attribute: 'center-label' },
+    centerValue: { type: String, attribute: 'center-value' },
+    total: { type: Number },
+    percentPrecision: { type: Number, attribute: 'percent-precision' },
+    exactPercent: { type: Boolean, attribute: 'exact-percent' },
+    zeroPolicy: { type: String, attribute: 'zero-policy' },
+    negativePolicy: { type: String, attribute: 'negative-policy' },
+    groupBelow: { type: Number, attribute: 'group-below' },
+    maxSlices: { type: Number, attribute: 'max-slices' },
+    rotation: { type: Number },
+    rotatable: { type: Boolean },
+    tilt: { type: Number },
+    sliceShadow: { type: Boolean, attribute: 'slice-shadow' },
+    images: { attribute: false },
+    sliceShape: { attribute: false },
+  };
 
   /** Loaded when one of their properties leaves its default. */
   static override features = defineFeatures({
