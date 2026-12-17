@@ -1,6 +1,7 @@
 import { parseTypedValue, snapAndClamp } from './slider-model.js';
 import { type ValueKind, formatTimeString } from './slider-constants.js';
 import type { SliderHost } from './slider-host.js';
+import { updateInteractionStats } from './slider-persistence.js';
 
 /** Executes parseExternalInput for the slider. */
 export function parseExternalInput(host: SliderHost, input: number | string | Date | null | undefined,): { raw: number; kind: ValueKind } | null {
@@ -170,7 +171,7 @@ export function applyReset(host: SliderHost): boolean {
 
   if (changed) {
     const nextExternal = host.resolveExternalValue(defaultRaw);
-    host.updateInteraction('reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
+    updateInteractionStats(host, 'reset', nextExternal, defaultRaw, prevExternal, defaultRaw - prevRaw);
     host.emitSliderEvent('war-slider-change', {
       value: nextExternal,
       rawValue: defaultRaw,

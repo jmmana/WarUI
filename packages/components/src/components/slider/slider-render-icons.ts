@@ -2,6 +2,7 @@ import { html, nothing } from 'lit';
 import { applyValueTemplate } from './slider-model.js';
 import { BUILTIN_ICON_PATHS, STROKE_ICONS } from './slider-constants.js';
 import type { SliderHost } from './slider-host.js';
+import { handleCaptureBoundaryError } from './slider-reliability-ops.js';
 
 /** Executes renderThumbInner for the slider. */
 export function renderThumbInner(host: SliderHost, formatted: string) {
@@ -12,7 +13,7 @@ export function renderThumbInner(host: SliderHost, formatted: string) {
     try {
       text = String(host.thumbTemplate(host.getValue(), formatted) ?? '');
     } catch (err) {
-      host.setBoundaryError('renderer', err);
+      handleCaptureBoundaryError(host, 'renderer', err);
       text = formatted;
     }
   } else if (typeof host.thumbTemplate === 'string' && host.thumbTemplate) {

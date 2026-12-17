@@ -1799,11 +1799,9 @@ export class WarSlider extends WarElement {
   /** @private */
   set emptyContent(value: string) { setEmptyContent(getSliderHost(this), value); }
 
-  private getNow(): number { return getCurrentTime(getSliderHost(this)); }
 
   private setScheduledTimeout(cb: () => void, ms: number): number { return createScheduledTimeout(getSliderHost(this), cb, ms); }
 
-  private closeScheduledTimeout(id: number | null): void { handleClearScheduledTimeout(getSliderHost(this), id); }
 
   private setScheduledInterval(cb: () => void, ms: number): number { return createScheduledInterval(getSliderHost(this), cb, ms); }
 
@@ -2003,7 +2001,6 @@ export class WarSlider extends WarElement {
   /** Resolved default value in the slider's external representation. */
   getDefaultValue(): number | string | Date { return getDefaultValue(getSliderHost(this)); }
 
-  private formatRawValue(rawValue: number, spoken = false): string { return formatRawValue(getSliderHost(this), rawValue, spoken); }
 
 
   /** Locale-formatted display string for the current value. */
@@ -2050,12 +2047,11 @@ export class WarSlider extends WarElement {
     }
   }
 
-  private getShadowActiveElement(): Element | null { return getShadowActiveElement(getSliderHost(this)); }
 
   override blur(): void {
     if (!this.isConnected) return;
     const thumb = this.activeRenderRoot?.querySelector<HTMLElement>('.thumb');
-    if (thumb && this.getShadowActiveElement() === thumb) {
+    if (thumb && getShadowActiveElement(getSliderHost(this)) === thumb) {
       thumb.blur();
     } else {
       super.blur();
@@ -2117,7 +2113,6 @@ export class WarSlider extends WarElement {
   protected override willUpdate(changed: PropertyValues): void { handleWillUpdate(getSliderHost(this), changed); }
 
 
-  private syncFromRaw(raw: number, emitClamp: boolean): void { syncReconcileFromRaw(getSliderHost(this), raw, emitClamp); }
 
   private applyRawChange(candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; },): boolean { return applyRawChange(getSliderHost(this), candidateRaw, options); }
 
@@ -2162,7 +2157,6 @@ export class WarSlider extends WarElement {
   /** Applies `fontScale`, `brand`, `palette`, and `tokens` via CSSOM without inline style templates. */
 
 
-  private handleSlotChange(event: Event): void { handleSlotChange(getSliderHost(this), event); }
 
   private applyCssomMap(el: HTMLElement | null | undefined, props: Record<string, string>, clearKeys: readonly string[],): void { applyCssomMap(getSliderHost(this), el, props, clearKeys); }
 
@@ -2172,7 +2166,6 @@ export class WarSlider extends WarElement {
 
   private get effectiveDebounce(): number { return getEffectiveDebounce(getSliderHost(this)); }
 
-  private handleScheduledChange(detail: WarSliderEventDetail): boolean { return emitOrScheduleChange(getSliderHost(this), detail); }
 
 
 
@@ -2232,7 +2225,6 @@ export class WarSlider extends WarElement {
   /** Removes the persisted value stored under `persistKey`. */
   clearPersistedValue(): void { handleClearPersistedValue(getSliderHost(this)); }
 
-  private updateInteraction(type: WarSliderInteractionDetail['type'], value: number | string | Date, rawValue: number, previousValue: number | string | Date, delta: number,): void { updateInteractionStats(getSliderHost(this), type, value, rawValue, previousValue, delta); }
 
   /** Returns a plain clone of local in-memory interaction statistics (nothing is sent anywhere). */
   getStats(): WarSliderStats { return getStats(getSliderHost(this)); }
@@ -2255,7 +2247,6 @@ export class WarSlider extends WarElement {
 
 
 
-  private closeJumpAnimation(): void { handleClearJumpAnimation(getSliderHost(this)); }
 
 
 
@@ -2263,7 +2254,6 @@ export class WarSlider extends WarElement {
 
 
 
-  private closeDrag(): void { handleCancelDrag(getSliderHost(this)); }
 
 
   private readonly handleHostWheel = (event: WheelEvent): void => handleHostWheel(getSliderHost(this), event);
@@ -2277,13 +2267,10 @@ export class WarSlider extends WarElement {
 
 
 
-  private closeRepeatTimers(): void { handleClearRepeatTimers(getSliderHost(this)); }
-
-  private handleFinishButtonRepeat(): void { handleFinishButtonRepeat(getSliderHost(this)); }
 
 
 
-  private closeHold(announce: boolean): void { handleCancelHold(getSliderHost(this), announce); }
+
 
 
 
@@ -2319,7 +2306,6 @@ export class WarSlider extends WarElement {
 
 
 
-  private syncFromMediaPlayback(): void { syncFromMediaPlayback(getSliderHost(this)); }
 
 
   /** Programmatically seeks to `timeSeconds` when in seek mode. */
@@ -2332,7 +2318,6 @@ export class WarSlider extends WarElement {
   setMuted(nextMuted: boolean, announce = true): boolean { return setMuted(getSliderHost(this), nextMuted, announce); }
 
 
-  private syncPreviewEffectTarget(): void { syncPreviewEffectTarget(getSliderHost(this)); }
 
   /** Zooms to the configured fit level when `zoom` is enabled. */
   fitZoom(): boolean { return applyFitZoom(getSliderHost(this)); }
@@ -2349,7 +2334,6 @@ export class WarSlider extends WarElement {
   /** Cancels any pending throttled stream timer. */
   cancelStreamThrottle(): void { handleCancelStreamThrottle(getSliderHost(this)); }
 
-  private applyStreamRaw(raw: number): boolean { return applyStreamRaw(getSliderHost(this), raw); }
 
 
   /** Confirms a pending smart-device update and clears the local pending marker. */
@@ -2373,7 +2357,6 @@ export class WarSlider extends WarElement {
   /** Returns the current schedule timer state. */
   getScheduleState(): WarSliderScheduleState { return getScheduleState(getSliderHost(this)); }
 
-  private closeScheduleTimers(): void { handleClearScheduleTimers(getSliderHost(this)); }
 
   /** Returns the rating as a number once touched/selected, or `null` when `neutralStart` is untouched. */
   getRatingValue(): number | null { return getRatingValue(getSliderHost(this)); }
@@ -2401,7 +2384,6 @@ export class WarSlider extends WarElement {
   /** Resets playback speed back to the configured default speed (typically `1x`). */
   resetSpeed(): boolean { return applyResetSpeed(getSliderHost(this)); }
 
-  private emitSpeedChange(): void { emitSpeedChange(getSliderHost(this)); }
 
   /** Returns server-safe static HTML markup for SSR pre-rendering. */
   getSsrMarkup(): string { return getSsrMarkup(getSliderHost(this)); }
@@ -2449,7 +2431,6 @@ export class WarSlider extends WarElement {
 
   private get effectiveSamplingMethod(): WarSliderSamplingMethod { return getEffectiveSamplingMethod(getSliderHost(this)); }
 
-  private getTestId(partName: string): string | typeof nothing { return getTestId(getSliderHost(this), partName); }
 
   override dispatchEvent(event: Event): boolean {
     if (
@@ -2464,7 +2445,7 @@ export class WarSlider extends WarElement {
         seq: this.eventLogSeq,
         name: event.type,
         detail,
-        timestamp: this.getNow(),
+        timestamp: getCurrentTime(getSliderHost(this)),
       });
       if (this.eventLogEntries.length > 100) {
         this.eventLogEntries.shift();
@@ -2479,9 +2460,7 @@ export class WarSlider extends WarElement {
   /** Clears the in-memory `eventLog` buffer. */
   clearEventLog(): void { handleClearEventLog(getSliderHost(this)); }
 
-  private updateDiagnosticWarning(warning: string): void { updateDiagnosticWarning(getSliderHost(this), warning); }
 
-  private setBoundaryError(source: 'renderer' | 'adapter' | 'formatter' | 'handler', err: unknown,): void { handleCaptureBoundaryError(getSliderHost(this), source, err); }
 
 
   /** Applies incremental data updates, reusing existing DOM elements and queuing when paused or hidden. */
@@ -2511,7 +2490,6 @@ export class WarSlider extends WarElement {
   private get effectiveAnnounceLevel(): WarSliderAnnounceLevel { return getEffectiveAnnounceLevel(getSliderHost(this)); }
 
 
-  private emitValueChangeAnnouncement(): void { emitValueChangeAnnouncement(getSliderHost(this)); }
 
   private handleAnnouncementEnqueue(category: WarSliderAnnouncementCategory, text: string,): void { handleEnqueueAnnouncement(getSliderHost(this), category, text); }
 

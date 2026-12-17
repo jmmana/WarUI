@@ -1,6 +1,8 @@
 import { buildSliderKeymapEntries, type WarSliderItemSemantics, type WarSliderKeymapEntry } from './slider-model.js';
 import type { WarSliderChangeSummaryDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { getShadowActiveElement } from './slider-observers.js';
+import { formatRawValue } from './slider-format.js';
 
 /** Executes getKeymapEntries for the slider. */
 export function getKeymapEntries(host: SliderHost): WarSliderKeymapEntry[] {
@@ -35,7 +37,7 @@ export function getKeymapHelpText(host: SliderHost): string {
 
 /** Executes getFocusedTarget for the slider. */
 export function getFocusedTarget(host: SliderHost): string | null {
-  const active = host.getShadowActiveElement();
+  const active = getShadowActiveElement(host);
   if (!active) return null;
   return (
     active.getAttribute('part') ||
@@ -142,8 +144,8 @@ export function computeChangeSummaryData(host: SliderHost): { summary: string; d
     };
   }
   const label = host.getAccessibleName();
-  const fromText = host.formatRawValue(baseline, true);
-  const toText = host.formatRawValue(host.internalRaw, true);
+  const fromText = formatRawValue(host, baseline, true);
+  const toText = formatRawValue(host, host.internalRaw, true);
   const deltaAbs = Math.abs(delta);
   const baseSummary =
     delta > 0

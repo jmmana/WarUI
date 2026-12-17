@@ -4,7 +4,10 @@ import { handleClearBoundaryError } from './slider-reliability-ops.js';
 import { applyModelWithAdapter } from './slider-ssr.js';
 import { handleFinishKeyRepeat } from './slider-keyboard-release.js';
 import { emitHoldEvent } from './slider-events.js';
-import { handleClearScheduledInterval } from './slider-clock.js';
+import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
+import { handleClearRepeatTimers } from './slider-buttons.js';
+import { handleCancelDrag } from './slider-drag.js';
+import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes startHold for the slider. */
 export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard', pointerId?: number, captureEl?: HTMLElement,): void {
@@ -37,16 +40,16 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
   host.holdPointerId = pointerId ?? null;
   host.holdStartRaw = host.internalRaw;
   host.holdStartExternal = host.getValue();
-  host.holdStartedAt = host.getNow();
+  host.holdStartedAt = getCurrentTime(host);
   host.holdLastMilestone = 0;
 
   host.holdTimer = host.setScheduledInterval(() => {
     if (!host.isHolding || host.disabled || host.readOnly) {
-      host.closeHold(false);
+      handleCancelHold(host, false);
       return;
     }
     const { min, max } = host.bounds;
-    const elapsed = host.getNow() - host.holdStartedAt;
+    const elapsed = getCurrentTime(host) - host.holdStartedAt;
     const progress = Math.min(1, Math.max(0, elapsed / duration));
     const targetRaw =
       host.holdStartRaw + progress * (max - host.holdStartRaw);
@@ -109,7 +112,7 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
     cause: 'hold',
   });
 
-  const committed = host.handleScheduledChange({
+  const committed = emitOrScheduleChange(host, {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -140,7 +143,7 @@ export function handleCompleteHold(host: SliderHost, maxRaw: number, elapsed: nu
 export function handleCancelHold(host: SliderHost, announce: boolean): void {
   if (!host.isHolding) return;
   handleClearHoldTimer(host);
-  const elapsed = host.getNow() - host.holdStartedAt;
+  const elapsed = getCurrentTime(host) - host.holdStartedAt;
   const startRaw = host.holdStartRaw;
   const startExternal = host.holdStartExternal;
 
@@ -189,14 +192,14 @@ export function handleClearHoldTimer(host: SliderHost): void {
 
 /** Executes cancelAllInteractions for the slider. */
 export function handleCancelAllInteractions(host: SliderHost): void {
-  host.closeDrag();
+  handleCancelDrag(host);
   handleFinishKeyRepeat(host);
-  host.closeRepeatTimers();
+  handleClearRepeatTimers(host);
   host.buttonActiveDir = null;
   host.isButtonChanged = false;
-  host.closeHold(false);
+  handleCancelHold(host, false);
   if (host.wheelResetTimer !== null) {
-    host.closeScheduledTimeout(host.wheelResetTimer);
+    handleClearScheduledTimeout(host, host.wheelResetTimer);
     host.wheelResetTimer = null;
   }
   host.wheelDeltaAcc = 0;

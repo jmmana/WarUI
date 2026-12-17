@@ -9,6 +9,7 @@ import type { AdornmentsResult } from './slider-render-adornments.js';
 import type { ThumbAndOverlaysResult } from './slider-render-thumb.js';
 import type { TrackSectionResult } from './slider-render-track.js';
 import type { ArcSectionResult } from './slider-render-arc.js';
+import { getTestId } from './slider-reliability-ops.js';
 
 /** Renders stops, rating/zoom/speed/reset/preset controls, and populates pendingShadowStyles. */
 export function renderModeControls(
@@ -122,7 +123,7 @@ export function renderModeControls(
               type="button"
               class="action-btn"
               part="reset-button"
-              data-testid=${host.getTestId('reset')}
+              data-testid=${getTestId(host, 'reset')}
               ?disabled=${host.isInteractionLocked}
               @click=${() => host.reset()}
             >

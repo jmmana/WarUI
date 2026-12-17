@@ -164,7 +164,7 @@ export function togglePause(host: SliderHost): boolean {
         emitChange: true,
       });
     } else {
-      host.emitSpeedChange();
+      emitSpeedChange(host);
     }
   } else {
     if (host.internalRaw > 0) {
@@ -180,7 +180,7 @@ export function togglePause(host: SliderHost): boolean {
         emitChange: true,
       });
     } else {
-      host.emitSpeedChange();
+      emitSpeedChange(host);
     }
   }
   return host.isSpeedPaused;
@@ -198,7 +198,7 @@ export function applyResetSpeed(host: SliderHost): boolean {
     emitChange: true,
   });
   if (!moved) {
-    host.emitSpeedChange();
+    emitSpeedChange(host);
   }
   return moved;
 }

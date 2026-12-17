@@ -4,6 +4,7 @@ import { sampleSliderSeries, sanitizeSliderSeries } from './slider-reliability.j
 import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
+import { formatRawValue } from './slider-format.js';
 
 /** Computes histogram, preview, end labels, readout, and aria-describedby context for render. */
 export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderContext) {
@@ -96,8 +97,8 @@ export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderCont
   // End labels (SLID-A03-F11).
   const showEndLabels =
     host.endLabels || Boolean(host.minLabel) || Boolean(host.maxLabel);
-  const minFormatted = host.formatRawValue(min, false);
-  const maxFormatted = host.formatRawValue(max, false);
+  const minFormatted = formatRawValue(host, min, false);
+  const maxFormatted = formatRawValue(host, max, false);
   const resolvedMinLabel = host.minLabel
     ? applyValueTemplate(host.minLabel, { value: minFormatted, raw: min })
     : minFormatted;
@@ -144,8 +145,8 @@ export function computeDataAndAriaContext(host: SliderHost, core: CoreRenderCont
     isInvalidState && rawShownErrors.length === 0
       ? [
           host.getMessage('sliderInvalidRangeHint', {
-            min: host.formatRawValue(min, false),
-            max: host.formatRawValue(max, false),
+            min: formatRawValue(host, min, false),
+            max: formatRawValue(host, max, false),
           }),
         ]
       : rawShownErrors;

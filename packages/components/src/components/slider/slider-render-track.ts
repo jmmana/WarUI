@@ -6,8 +6,11 @@ import type { CoreRenderContext } from './slider-render-context.js';
 import type { AdornmentsResult } from './slider-render-adornments.js';
 import type { ThumbAndOverlaysResult } from './slider-render-thumb.js';
 import { renderCompareStage } from './slider-render-compare.js';
-import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture } from './slider-drag.js';
+import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture, handleCancelDrag } from './slider-drag.js';
 import { handleTrackPointerDown } from './slider-pointer.js';
+import { getTestId } from './slider-reliability-ops.js';
+import { handleCancelHold } from './slider-hold.js';
+import { formatRawValue } from './slider-format.js';
 
 /** Renders the linear track, rail, fill, buffered ranges, zones, chapters, marks, and markers. */
 export function renderTrackSection(
@@ -37,7 +40,7 @@ export function renderTrackSection(
       <div
         class="track"
         part="track"
-        data-testid=${host.getTestId('track')}
+        data-testid=${getTestId(host, 'track')}
         @pointerenter=${() => {
           host.isHovering = true;
         }}
@@ -51,8 +54,8 @@ export function renderTrackSection(
         @lostpointercapture=${(e: PointerEvent) =>
           handleTrackLostPointerCapture(host, e)}
         @pointercancel=${() => {
-          host.closeDrag();
-          host.closeHold(true);
+          handleCancelDrag(host);
+          handleCancelHold(host, true);
         }}
       >
         <div
@@ -145,7 +148,7 @@ export function renderTrackSection(
             ? html`<div
                 class="fill"
                 part="fill"
-                data-testid=${host.getTestId('fill')}
+                data-testid=${getTestId(host, 'fill')}
                 data-gradient=${gradientAttr}
               ></div>`
             : nothing}
@@ -194,7 +197,7 @@ export function renderTrackSection(
                 return html`<span
                   class="mark"
                   part="mark"
-                  title=${mark.label || host.formatRawValue(mark.rawValue, false)}
+                  title=${mark.label || formatRawValue(host, mark.rawValue, false)}
                 ></span>`;
               })}
             </div>`

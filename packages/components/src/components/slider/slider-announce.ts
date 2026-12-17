@@ -1,7 +1,8 @@
 import { buildSliderTextAlternative, groupAnnouncementMessages, type WarSliderAnnounceLevel, type WarSliderAnnouncementCategory } from './slider-model.js';
 import type { WarSliderAnnounceDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { getTooltipText } from './slider-format.js';
+import { getTooltipText, formatRawValue } from './slider-format.js';
+import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Computes the effectiveAnnounceLevel value for the slider. */
 export function getEffectiveAnnounceLevel(host: SliderHost): WarSliderAnnounceLevel {
@@ -19,7 +20,7 @@ export function getEffectiveAnnounceLevel(host: SliderHost): WarSliderAnnounceLe
 /** Executes clearAnnouncementTimers for the slider. */
 export function handleClearAnnouncementTimers(host: SliderHost): void {
   if (host.announceBurstTimer !== null) {
-    host.closeScheduledTimeout(host.announceBurstTimer);
+    handleClearScheduledTimeout(host, host.announceBurstTimer);
     host.announceBurstTimer = null;
   }
   host.announceQueue = [];
@@ -52,7 +53,7 @@ export function handleEnqueueAnnouncement(host: SliderHost, category: WarSliderA
 
   host.announceQueue.push({ category, text: clean });
   if (host.announceBurstTimer !== null) {
-    host.closeScheduledTimeout(host.announceBurstTimer);
+    handleClearScheduledTimeout(host, host.announceBurstTimer);
   }
   host.announceBurstTimer = host.setScheduledTimeout(() => {
     emitAnnouncementBurst(host);
@@ -137,8 +138,8 @@ export function formatDescription(host: SliderHost): string {
   const valueText = host.isNeutralUntouched
     ? host.getMessage('sliderRatingUnselected')
     : host.getFormattedValue(true);
-  const minText = host.formatRawValue(min, true);
-  const maxText = host.formatRawValue(max, true);
+  const minText = formatRawValue(host, min, true);
+  const maxText = formatRawValue(host, max, true);
   const summary = host.getMessage('sliderDescriptionSummary', {
     name,
     value: valueText,
@@ -159,7 +160,7 @@ export function formatDescription(host: SliderHost): string {
   return buildSliderTextAlternative({
     summary,
     marks: host.normalizedMarks,
-    formatMarkValue: (raw) => host.formatRawValue(raw, false),
+    formatMarkValue: (raw) => formatRawValue(host, raw, false),
     marksTemplate: (marks) =>
       host.getMessage('sliderDescriptionMarks', { marks }),
     moreMarksTemplate: (marks, count) =>

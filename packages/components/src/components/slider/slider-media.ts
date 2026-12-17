@@ -1,7 +1,7 @@
 import { findActiveChapter, sliderRatioToVolume, volumeToSliderRatio, type WarSliderBufferedRange } from './slider-model.js';
 import type { WarSliderSeekDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { syncReconcileModel } from './slider-change.js';
+import { syncReconcileModel, syncReconcileFromRaw } from './slider-change.js';
 
 /** Executes resolveMediaTarget for the slider. */
 export function resolveMediaTarget(host: SliderHost): HTMLMediaElement | null {
@@ -41,7 +41,7 @@ export function syncAttachMediaElement(host: SliderHost): void {
   const next = resolveMediaTarget(host);
   if (next === host.boundMediaEl) {
     if (next) {
-      if (host.seek) host.syncFromMediaPlayback();
+      if (host.seek) syncFromMediaPlayback(host);
       else syncToMediaVolume(host);
     }
     return;
@@ -56,7 +56,7 @@ export function syncAttachMediaElement(host: SliderHost): void {
   next.addEventListener('durationchange', host.handleMediaDurationChange);
 
   if (host.seek) {
-    host.syncFromMediaPlayback();
+    syncFromMediaPlayback(host);
   } else if (host.hasExplicitValue) {
     syncToMediaVolume(host);
   } else {
@@ -84,7 +84,7 @@ export function handleMediaVolumeChange(host: SliderHost): void {
 /** Handles onMediaTimeUpdate event on the slider host. */
 export function handleMediaTimeUpdate(host: SliderHost): void {
   if (host.isMediaSyncing || !host.seek || host.isDragging) return;
-  host.syncFromMediaPlayback();
+  syncFromMediaPlayback(host);
 }
 
 /** Handles onMediaProgress event on the slider host. */
@@ -107,7 +107,7 @@ export function handleMediaProgress(host: SliderHost): void {
 export function handleMediaDurationChange(host: SliderHost): void {
   if (!host.seek) return;
   syncReconcileModel(host, false);
-  host.syncFromMediaPlayback();
+  syncFromMediaPlayback(host);
   host.requestUpdate();
 }
 
@@ -121,7 +121,7 @@ export function syncFromMediaVolume(host: SliderHost): void {
     const vol = typeof media.volume === 'number' ? media.volume : 1;
     const ratio = volumeToSliderRatio(vol, host.effectiveVolumeCurve);
     const raw = min + ratio * (max - min);
-    host.syncFromRaw(raw, false);
+    syncReconcileFromRaw(host, raw, false);
     host.value = host.resolveExternalValue(host.internalRaw);
     host.muted = Boolean(media.muted);
     host.syncFormValue();
@@ -177,7 +177,7 @@ export function syncFromMediaPlayback(host: SliderHost): void {
   try {
     host.handleMediaProgress();
     if (typeof media.currentTime === 'number' && Number.isFinite(media.currentTime)) {
-      host.syncFromRaw(media.currentTime, false);
+      syncReconcileFromRaw(host, media.currentTime, false);
       host.value = host.resolveExternalValue(host.internalRaw);
       host.syncFormValue();
       host.syncHostAttrs();

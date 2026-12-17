@@ -2,6 +2,7 @@ import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, res
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleStartHold } from './slider-hold.js';
+import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes applyPointerMagnet for the slider. */
 export function applyPointerMagnet(host: SliderHost, raw: number): number {
@@ -112,7 +113,7 @@ export function computeRawFromPointer(host: SliderHost, clientX: number, clientY
 export function handleTriggerJumpAnimation(host: SliderHost): void {
   if (!host.animateTrackClick || !host.animateChanges || host.effectiveReducedMotion) return;
   if (host.jumpTimer !== null) {
-    host.closeScheduledTimeout(host.jumpTimer);
+    handleClearScheduledTimeout(host, host.jumpTimer);
   }
   host.isJumping = true;
   host.jumpTimer = host.setScheduledTimeout(() => {
@@ -124,7 +125,7 @@ export function handleTriggerJumpAnimation(host: SliderHost): void {
 /** Executes clearJumpAnimation for the slider. */
 export function handleClearJumpAnimation(host: SliderHost): void {
   if (host.jumpTimer !== null) {
-    host.closeScheduledTimeout(host.jumpTimer);
+    handleClearScheduledTimeout(host, host.jumpTimer);
     host.jumpTimer = null;
   }
   host.isJumping = false;
@@ -219,7 +220,7 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
   if (jumpToPointer) {
     handleTriggerJumpAnimation(host);
   } else {
-    host.closeJumpAnimation();
+    handleClearJumpAnimation(host);
   }
 
   try {

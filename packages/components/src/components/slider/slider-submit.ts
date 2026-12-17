@@ -1,6 +1,7 @@
 import type { WarSliderSubmitDetail } from './slider-event-types.js';
 import type { WarSliderErrorDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { updateInteractionStats } from './slider-persistence.js';
 
 /** Executes submit for the slider. */
 export async function handleSubmit(host: SliderHost): Promise<boolean> {
@@ -57,7 +58,7 @@ export async function handleSubmit(host: SliderHost): Promise<boolean> {
     host.isSubmitting = false;
     host.submitStatus = 'success';
     host.submitMessage = host.getMessage('sliderSubmitSuccess');
-    host.updateInteraction('submit', value, rawValue, value, 0);
+    updateInteractionStats(host, 'submit', value, rawValue, value, 0);
     host.syncHostAttrs();
     host.requestUpdate();
     host.dispatchEvent(

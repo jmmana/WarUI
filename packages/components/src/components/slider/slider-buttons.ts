@@ -1,5 +1,7 @@
 import type { SliderHost } from './slider-host.js';
-import { handleClearScheduledInterval } from './slider-clock.js';
+import { handleClearScheduledInterval, handleClearScheduledTimeout } from './slider-clock.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes stepByButton for the slider. */
 export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
@@ -17,7 +19,7 @@ export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
     (dir === -1 && host.internalRaw <= min) ||
     (dir === 1 && host.internalRaw >= max)
   ) {
-    host.closeRepeatTimers();
+    handleClearRepeatTimers(host);
   }
   return moved;
 }
@@ -65,12 +67,12 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
   if (host.repeat) {
     const delay = Math.max(50, Number(host.repeatDelay) || 400);
     const interval = Math.max(16, Number(host.repeatInterval) || 80);
-    host.closeRepeatTimers();
+    handleClearRepeatTimers(host);
     host.repeatDelayTimer = host.setScheduledTimeout(() => {
       host.repeatDelayTimer = null;
       host.repeatIntervalTimer = host.setScheduledInterval(() => {
         if (host.isInteractionLocked || host.buttonActiveDir !== dir) {
-          host.handleFinishButtonRepeat();
+          handleFinishButtonRepeat(host);
           return;
         }
         if (applyStepByButton(host, dir)) {
@@ -83,7 +85,7 @@ export function handleStepButtonPointerDown(host: SliderHost, dir: -1 | 1, event
 
 /** Executes onStepButtonPointerUp for the slider. */
 export function handleStepButtonPointerUp(host: SliderHost): void {
-  host.handleFinishButtonRepeat();
+  handleFinishButtonRepeat(host);
 }
 
 /** Executes onStepButtonClick for the slider. */
@@ -125,7 +127,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
   });
 
   if (moved) {
-    const committed = host.handleScheduledChange({
+    const committed = emitOrScheduleChange(host, {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -141,7 +143,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
       host.syncToLinked();
       host.requestUpdate();
     } else if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   }
 }
@@ -149,7 +151,7 @@ export function handleStepButtonClick(host: SliderHost, dir: -1 | 1): void {
 /** Executes clearRepeatTimers for the slider. */
 export function handleClearRepeatTimers(host: SliderHost): void {
   if (host.repeatDelayTimer !== null) {
-    host.closeScheduledTimeout(host.repeatDelayTimer);
+    handleClearScheduledTimeout(host, host.repeatDelayTimer);
     host.repeatDelayTimer = null;
   }
   if (host.repeatIntervalTimer !== null) {
@@ -160,7 +162,7 @@ export function handleClearRepeatTimers(host: SliderHost): void {
 
 /** Executes finishButtonRepeat for the slider. */
 export function handleFinishButtonRepeat(host: SliderHost): void {
-  host.closeRepeatTimers();
+  handleClearRepeatTimers(host);
   if (host.buttonActiveDir === null) return;
 
   const startRaw = host.buttonStartRaw;
@@ -180,7 +182,7 @@ export function handleFinishButtonRepeat(host: SliderHost): void {
   });
 
   if (wasChanged) {
-    const committed = host.handleScheduledChange({
+    const committed = emitOrScheduleChange(host, {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -196,7 +198,7 @@ export function handleFinishButtonRepeat(host: SliderHost): void {
       host.syncToLinked();
       host.requestUpdate();
     } else if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   }
 }

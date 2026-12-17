@@ -1,6 +1,9 @@
 import type { WarSliderEventDetail } from './slider-event-types.js';
 import type { WarSliderStreamDetail, WarSliderDeviceConfirmDetail, WarSliderDeviceErrorDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { syncPreviewEffectTarget } from './slider-media-controls.js';
+import { syncReconcileFromRaw } from './slider-change.js';
+import { getCurrentTime, handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes pushStreamValue for the slider. */
 export function handlePushStreamValue(host: SliderHost, next: number | string | Date): boolean {
@@ -25,14 +28,14 @@ export function handlePushStreamValue(host: SliderHost, next: number | string | 
     typeof document !== 'undefined' && document.hidden === true;
 
   if (throttleMs <= 0 && !isHidden) {
-    return host.applyStreamRaw(parsed.raw);
+    return applyStreamRaw(host, parsed.raw);
   }
 
-  const now = host.getNow();
+  const now = getCurrentTime(host);
   const elapsed = now - host.lastStreamAppliedAt;
 
   if (!isHidden && elapsed >= throttleMs && host.throttleTimer === null) {
-    return host.applyStreamRaw(parsed.raw);
+    return applyStreamRaw(host, parsed.raw);
   }
 
   host.pendingStreamRaw = parsed.raw;
@@ -53,13 +56,13 @@ export function handleFlushStreamUpdates(host: SliderHost): boolean {
   if (host.paused || (host.lockWhileDragging && host.isDragging)) return false;
   const nextRaw = host.pendingStreamRaw;
   host.pendingStreamRaw = null;
-  return host.applyStreamRaw(nextRaw);
+  return applyStreamRaw(host, nextRaw);
 }
 
 /** Executes cancelStreamThrottle for the slider. */
 export function handleCancelStreamThrottle(host: SliderHost): void {
   if (host.throttleTimer !== null) {
-    host.closeScheduledTimeout(host.throttleTimer);
+    handleClearScheduledTimeout(host, host.throttleTimer);
     host.throttleTimer = null;
   }
   host.pendingStreamRaw = null;
@@ -72,11 +75,11 @@ export function applyStreamRaw(host: SliderHost, raw: number): boolean {
   const dropped = host.streamDroppedWhileDragging;
   host.streamBatchedCount = 0;
   host.streamDroppedWhileDragging = 0;
-  host.lastStreamAppliedAt = host.getNow();
+  host.lastStreamAppliedAt = getCurrentTime(host);
 
-  host.syncFromRaw(raw, false);
+  syncReconcileFromRaw(host, raw, false);
   host.value = host.resolveExternalValue(host.internalRaw);
-  host.syncPreviewEffectTarget();
+  syncPreviewEffectTarget(host);
   host.syncFormValue();
   host.syncHostAttrs();
   host.syncToLinked();
@@ -147,7 +150,7 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
   if (confirmedValue !== undefined) {
     const parsed = host.parseExternalInput(confirmedValue);
     if (parsed !== null) {
-      host.syncFromRaw(parsed.raw, false);
+      syncReconcileFromRaw(host, parsed.raw, false);
       host.value = host.resolveExternalValue(host.internalRaw);
     }
   }
@@ -184,7 +187,7 @@ export function handleRejectPending(host: SliderHost, errorMessage?: string): bo
   host.isInternalPending = false;
   host.pending = false;
   host.pendingTargetRaw = null;
-  host.syncFromRaw(revertRaw, false);
+  syncReconcileFromRaw(host, revertRaw, false);
   host.value = host.resolveExternalValue(host.internalRaw);
   host.deviceErrorText =
     errorMessage?.trim() || host.getMessage('sliderDeviceError');

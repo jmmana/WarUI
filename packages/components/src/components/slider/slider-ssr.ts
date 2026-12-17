@@ -1,6 +1,8 @@
 import { extractSliderSsrState, renderSliderSsrMarkup } from './slider-model.js';
 import type { WarSliderHydrateDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { handleCaptureBoundaryError } from './slider-reliability-ops.js';
+import { syncReconcileFromRaw } from './slider-change.js';
 
 /** Executes getSsrMarkup for the slider. */
 export function getSsrMarkup(host: SliderHost): string {
@@ -68,7 +70,7 @@ export function applyHydrateFromSsr(host: SliderHost, emitEvent = true): boolean
     }
     if (ssrState.value !== null && !host.hasExplicitValue) {
       host.hasExplicitValue = true;
-      host.syncFromRaw(ssrState.value, false);
+      syncReconcileFromRaw(host, ssrState.value, false);
       host.value = host.resolveExternalValue(host.internalRaw);
     } else if (ssrState.value !== null) {
       isMatched = Math.abs(ssrState.value - host.internalRaw) < 1e-6;
@@ -129,7 +131,7 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
     if (parsed === null) return null;
     host.hasExplicitValue = true;
     host.valueKind = parsed.kind;
-    host.syncFromRaw(parsed.raw, false);
+    syncReconcileFromRaw(host, parsed.raw, false);
     host.value = host.resolveExternalValue(host.internalRaw);
     host.lastGoodRawValue = host.internalRaw;
     host.lastGoodExternalValue = host.getValue();
@@ -139,7 +141,7 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
     host.requestUpdate();
     return host.getValue();
   } catch (err) {
-    host.setBoundaryError('adapter', err);
+    handleCaptureBoundaryError(host, 'adapter', err);
     return host.lastGoodExternalValue;
   }
 }

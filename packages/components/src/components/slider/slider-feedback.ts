@@ -1,11 +1,12 @@
 import { parseLocaleNumber } from './slider-model.js';
 import type { WarSliderSyncErrorDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { getCurrentTime } from './slider-clock.js';
 
 /** Executes maybeTriggerFeedback for the slider. */
 export function handleTriggerFeedback(host: SliderHost, value: number, min: number, max: number): void {
   if (!host.haptics && !host.sound) return;
-  const now = host.getNow();
+  const now = getCurrentTime(host);
   if (now - host.lastFeedbackAt < 30) return;
 
   const atLimit = value <= min || value >= max;

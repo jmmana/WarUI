@@ -1,6 +1,7 @@
 import type { WarSliderPopoverDetail, WarSliderFocusDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleFlushPendingKeyRelease, handleFinishKeyRepeat } from './slider-keyboard-release.js';
+import { handleCancelHold } from './slider-hold.js';
 
 /** Executes openPopover for the slider. */
 export function openPopover(host: SliderHost): void {
@@ -142,7 +143,7 @@ export function handleThumbBlur(host: SliderHost): void {
   handleFlushPendingKeyRelease(host);
   handleFinishKeyRepeat(host);
   if (host.isHolding && host.holdSource === 'keyboard') {
-    host.closeHold(true);
+    handleCancelHold(host, true);
   }
   host.markTouched();
   host.syncHostAttrs();

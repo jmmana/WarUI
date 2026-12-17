@@ -1,6 +1,8 @@
 import { formatSliderMessage } from './slider-i18n.js';
 import { applyValueTemplate, findActiveChapter, formatMediaTime, formatRemainingDuration, formatSliderValue, formatSpeedValue, scaledValueToPercent } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
+import { handleCaptureBoundaryError } from './slider-reliability-ops.js';
+import { getCurrentTime } from './slider-clock.js';
 
 /** Executes formatRawValue for the slider. */
 export function formatRawValue(host: SliderHost, rawValue: number, spoken = false): string {
@@ -59,7 +61,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
         return customRes;
       }
     } catch (err) {
-      host.setBoundaryError('formatter', err);
+      handleCaptureBoundaryError(host, 'formatter', err);
       if (host.lastGoodFormatted) {
         return host.lastGoodFormatted;
       }
@@ -89,7 +91,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     axis: host.effectiveAxis,
     stops: host.normalizedStops,
     spoken,
-    nowMs: host.getNow(),
+    nowMs: getCurrentTime(host),
     durationUnit: (unit, count) => {
       const key =
         unit === 'hour'
@@ -149,18 +151,18 @@ export function formatTemplateVars(host: SliderHost, spoken = false) {
     }
   })();
   return {
-    value: host.formatRawValue(host.internalRaw, spoken),
+    value: formatRawValue(host, host.internalRaw, spoken),
     raw: host.internalRaw,
     percent: pctFormatted,
-    min: host.formatRawValue(min, false),
-    max: host.formatRawValue(max, false),
+    min: formatRawValue(host, min, false),
+    max: formatRawValue(host, max, false),
     zone: zone?.label ?? '',
   };
 }
 
 /** Executes getFormattedValue for the slider. */
 export function getFormattedValue(host: SliderHost, spoken = false): string {
-  let formatted = host.formatRawValue(host.internalRaw, spoken);
+  let formatted = formatRawValue(host, host.internalRaw, spoken);
   if (host.messageFormat) {
     const msgVars = formatTemplateVars(host, spoken);
     const formattedMsg = formatSliderMessage(
@@ -232,7 +234,7 @@ export function getTooltipText(host: SliderHost): string {
       const result = host.tooltipFormat(arg, host.resolvedLocale);
       if (typeof result === 'string' && result.length > 0) return result;
     } catch (err) {
-      host.setBoundaryError('formatter', err);
+      handleCaptureBoundaryError(host, 'formatter', err);
     }
   }
   if (typeof host.tooltipFormat === 'string' && host.tooltipFormat) {

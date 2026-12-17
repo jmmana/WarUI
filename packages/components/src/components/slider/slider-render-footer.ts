@@ -3,6 +3,8 @@ import type { SliderHost } from './slider-host.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
 import type { DataAndAriaContext } from './slider-render-data.js';
+import { getTestId } from './slider-reliability-ops.js';
+import { handleSlotChange } from './slider-shadow-dom.js';
 
 /** Renders text alternatives, print summary, debug/diagnostics panels, empty state, and reason note. */
 export function renderFooterPanels(
@@ -93,7 +95,7 @@ export function renderFooterPanels(
             return html`<section
               class="diagnostics-panel"
               part="diagnostics"
-              data-testid=${host.getTestId('diagnostics')}
+              data-testid=${getTestId(host, 'diagnostics')}
               id=${host.diagnosticsId}
               tabindex="0"
               role="region"
@@ -139,11 +141,11 @@ export function renderFooterPanels(
       <div
         class="empty-state"
         part="empty"
-        data-testid=${host.getTestId('empty')}
+        data-testid=${getTestId(host, 'empty')}
         id=${host.emptyId}
         ?hidden=${!hasEmptyVisible}
       >
-        <slot name="empty" @slotchange=${(e: Event) => host.handleSlotChange(e)}>
+        <slot name="empty" @slotchange=${(e: Event) => handleSlotChange(host, e)}>
           ${host.emptyMessage || host.emptyText
             ? html`<span>${host.renderBidi(
                 host.emptyMessage || host.emptyText,

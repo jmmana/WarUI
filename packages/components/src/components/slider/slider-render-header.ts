@@ -8,7 +8,9 @@ import type { TrackSectionResult } from './slider-render-track.js';
 import type { ArcSectionResult } from './slider-render-arc.js';
 import { renderEndIcon } from './slider-render-icons.js';
 import { getMediaIconName } from './slider-media-controls.js';
-import { handleStepButtonPointerDown, handleStepButtonPointerUp, handleStepButtonClick } from './slider-buttons.js';
+import { handleStepButtonPointerDown, handleStepButtonPointerUp, handleStepButtonClick, handleFinishButtonRepeat } from './slider-buttons.js';
+import { getTestId } from './slider-reliability-ops.js';
+import { handleSlotChange } from './slider-shadow-dom.js';
 
 /** Renders the slider header row, control row (mute, icons, steppers), and print summary text. */
 export function renderHeaderAndControl(
@@ -35,17 +37,17 @@ export function renderHeaderAndControl(
     showHint ||
     showTimeZone
       ? html`<div class="header" part="header" id=${host.headerId}>
-          <slot name="header" @slotchange=${(e: Event) => host.handleSlotChange(e)}>
+          <slot name="header" @slotchange=${(e: Event) => handleSlotChange(host, e)}>
             ${hasLabelSlotOrText
               ? html`<span
                   class="label"
                   part="label"
-                  data-testid=${host.getTestId('label')}
+                  data-testid=${getTestId(host, 'label')}
                   id=${host.labelId}
                   title=${host.label || nothing}
                   ><slot
                     name="label"
-                    @slotchange=${(e: Event) => host.handleSlotChange(e)}
+                    @slotchange=${(e: Event) => handleSlotChange(host, e)}
                     >${host.renderBidi(
                       host.label,
                       host.formatVisualText(host.label),
@@ -70,7 +72,7 @@ export function renderHeaderAndControl(
                   >`
                 : nothing}
               ${host.showValue
-                ? html`<span class="value" part="value" data-testid=${host.getTestId('value')}
+                ? html`<span class="value" part="value" data-testid=${getTestId(host, 'value')}
                     >${host.renderBidi(
                       formatted,
                       host.formatVisualText(formatted, { translated: true }),
@@ -124,15 +126,15 @@ export function renderHeaderAndControl(
                 type="button"
                 class="step-btn"
                 part="decrement-button"
-                data-testid=${host.getTestId('decrement')}
+                data-testid=${getTestId(host, 'decrement')}
                 tabindex=${host.keyboardAlternatives ? '0' : '-1'}
                 aria-label=${host.getMessage('sliderDecrease')}
                 ?disabled=${decDisabled}
                 @pointerdown=${(e: PointerEvent) =>
                   handleStepButtonPointerDown(host, -1, e)}
                 @pointerup=${() => handleStepButtonPointerUp(host)}
-                @pointercancel=${() => host.handleFinishButtonRepeat()}
-                @lostpointercapture=${() => host.handleFinishButtonRepeat()}
+                @pointercancel=${() => handleFinishButtonRepeat(host)}
+                @lostpointercapture=${() => handleFinishButtonRepeat(host)}
                 @click=${() => handleStepButtonClick(host, -1)}
               >
                 &minus;
@@ -144,15 +146,15 @@ export function renderHeaderAndControl(
                 type="button"
                 class="step-btn"
                 part="increment-button"
-                data-testid=${host.getTestId('increment')}
+                data-testid=${getTestId(host, 'increment')}
                 tabindex=${host.keyboardAlternatives ? '0' : '-1'}
                 aria-label=${host.getMessage('sliderIncrease')}
                 ?disabled=${incDisabled}
                 @pointerdown=${(e: PointerEvent) =>
                   handleStepButtonPointerDown(host, 1, e)}
                 @pointerup=${() => handleStepButtonPointerUp(host)}
-                @pointercancel=${() => host.handleFinishButtonRepeat()}
-                @lostpointercapture=${() => host.handleFinishButtonRepeat()}
+                @pointercancel=${() => handleFinishButtonRepeat(host)}
+                @lostpointercapture=${() => handleFinishButtonRepeat(host)}
                 @click=${() => handleStepButtonClick(host, 1)}
               >
                 +

@@ -1,6 +1,7 @@
 import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
+import { syncReconcileFromRaw } from './slider-change.js';
 
 /** Computes the dirty value for the slider. */
 export function isDirtyState(host: SliderHost): boolean {
@@ -140,7 +141,7 @@ export function handleFormStateRestore(host: SliderHost, state: string | File | 
   if (parsed !== null) {
     host.hasExplicitValue = true;
     host.valueKind = parsed.kind;
-    host.syncFromRaw(parsed.raw, false);
+    syncReconcileFromRaw(host, parsed.raw, false);
     host.value = host.resolveExternalValue(host.internalRaw);
     host.syncFormValue();
     host.syncValidity();

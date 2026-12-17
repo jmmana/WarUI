@@ -2,6 +2,8 @@ import { nothing } from 'lit';
 import type { WarSliderEventLogEntry, WarSliderIncrementalPatch, WarSliderSamplingMethod } from './slider-reliability.js';
 import type { WarSliderErrorDetail, WarSliderPauseDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { syncReconcileFromRaw } from './slider-change.js';
+import { getCurrentTime } from './slider-clock.js';
 
 /** Computes the effectiveAnimate value for the slider. */
 export function getEffectiveAnimate(host: SliderHost): boolean {
@@ -65,12 +67,12 @@ export function handleCaptureBoundaryError(host: SliderHost, source: 'renderer' 
     source,
     message,
     attempts,
-    timestamp: host.getNow(),
+    timestamp: getCurrentTime(host),
     recovered: false,
   };
   host.lastFailedSource = source;
   host.errorState = true;
-  host.updateDiagnosticWarning(`[${source}] ${message}`);
+  updateDiagnosticWarning(host, `[${source}] ${message}`);
   host.syncHostAttrs();
   host.dispatchEvent(
     new CustomEvent<WarSliderErrorDetail>('war-slider-error', {
@@ -149,7 +151,7 @@ export function applyIncrementalUpdate(host: SliderHost, patch: WarSliderIncreme
     if (parsed !== null && parsed.raw !== host.internalRaw) {
       host.hasExplicitValue = true;
       host.valueKind = parsed.kind;
-      host.syncFromRaw(parsed.raw, false);
+      syncReconcileFromRaw(host, parsed.raw, false);
       host.value = host.resolveExternalValue(host.internalRaw);
       host.lastGoodRawValue = host.internalRaw;
       host.lastGoodExternalValue = host.getValue();

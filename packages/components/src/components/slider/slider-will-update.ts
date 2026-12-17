@@ -12,13 +12,18 @@ import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js
 import { handleCancelAllInteractions } from './slider-hold.js';
 import { syncAttachLinkedElement } from './slider-feedback.js';
 import { syncRegisterLinkGroup } from './slider-links.js';
-import { syncReconcileModel } from './slider-change.js';
-import { createResizeObserver, createIntersectionObserver } from './slider-observers.js';
+import { syncReconcileModel, syncReconcileFromRaw } from './slider-change.js';
+import { createResizeObserver, createIntersectionObserver, getShadowActiveElement } from './slider-observers.js';
 import { syncCatalog } from './slider-messages.js';
+import { updateDiagnosticWarning } from './slider-reliability-ops.js';
+import { syncPreviewEffectTarget } from './slider-media-controls.js';
+import { handleClearJumpAnimation } from './slider-pointer.js';
+import { formatRawValue } from './slider-format.js';
+import { getCurrentTime } from './slider-clock.js';
 
 /** Executes willUpdate for the slider. */
 export function handleWillUpdate(host: SliderHost, changed: PropertyValues): void {
-  host.renderMeasureStartMs = host.getNow();
+  host.renderMeasureStartMs = getCurrentTime(host);
   if (changed.has('theme') && host.theme != null) {
     const valid = SLIDER_THEMES.includes(host.theme);
     if (!valid) host.theme = 'auto';
@@ -48,7 +53,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     void host.loadFeature('diagnostics');
   }
   host.hasShadowFocusBeforeUpdate = host.hasUpdated
-    ? Boolean(host.getShadowActiveElement())
+    ? Boolean(getShadowActiveElement(host))
     : false;
   if (
     (host.ssr || host.hasAttribute('data-ssr-value')) &&
@@ -57,7 +62,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
     host.hydrateFromSsr(false);
   }
   if (changed.has('motion') && host.effectiveReducedMotion) {
-    host.closeJumpAnimation();
+    handleClearJumpAnimation(host);
   }
   if (
     changed.has('disabled') ||
@@ -112,7 +117,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
         host.hasExplicitValue = true;
         host.valueKind = parsed.kind;
         if (parsed.raw !== host.internalRaw) {
-          host.syncFromRaw(parsed.raw, true);
+          syncReconcileFromRaw(host, parsed.raw, true);
         }
         host.lastGoodRawValue = host.internalRaw;
         host.lastGoodExternalValue = host.getValue();
@@ -127,10 +132,10 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
       } else {
         const { min, max } = host.bounds;
         host.invalidDataHint = host.getMessage('sliderInvalidRangeHint', {
-          min: host.formatRawValue(min, false),
-          max: host.formatRawValue(max, false),
+          min: formatRawValue(host, min, false),
+          max: formatRawValue(host, max, false),
         });
-        host.updateDiagnosticWarning(`Invalid value ignored: ${String(host.value)}`);
+        updateDiagnosticWarning(host, `Invalid value ignored: ${String(host.value)}`);
       }
     }
   }
@@ -170,7 +175,7 @@ export function handleWillUpdate(host: SliderHost, changed: PropertyValues): voi
   }
 
   if (changed.has('preview') || changed.has('value')) {
-    host.syncPreviewEffectTarget();
+    syncPreviewEffectTarget(host);
   }
 
   if (changed.has('zones')) {

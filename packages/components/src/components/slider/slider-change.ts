@@ -5,13 +5,16 @@ import { syncToMediaVolume } from './slider-media.js';
 import { handleTriggerFeedback } from './slider-feedback.js';
 import { handleWarnTransition } from './slider-validation.js';
 import { handleZoneTransition, emitClamp } from './slider-events.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { syncPreviewEffectTarget } from './slider-media-controls.js';
+import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes reconcileModel for the slider. */
 export function syncReconcileModel(host: SliderHost, shouldEmitClamp: boolean): void {
   const raw = host.hasExplicitValue
     ? host.internalRaw
     : host.resolveDefaultRaw();
-  host.syncFromRaw(raw, shouldEmitClamp);
+  syncReconcileFromRaw(host, raw, shouldEmitClamp);
 }
 
 /** Executes reconcileFromRaw for the slider. */
@@ -102,7 +105,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
       host.emitSliderEvent('war-slider-input', detail);
     }
     if (options.emitChange || (host.effectiveCommitOn === 'immediate' && options.source === 'user')) {
-      host.handleScheduledChange(detail);
+      emitOrScheduleChange(host, detail);
     }
     return true;
   }
@@ -129,7 +132,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     host.setMuted(false, false);
   }
   syncToMediaVolume(host);
-  host.syncPreviewEffectTarget();
+  syncPreviewEffectTarget(host);
   host.syncFormValue();
   host.syncValidity();
   host.syncHostAttrs();
@@ -159,7 +162,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     (host.effectiveCommitOn === 'immediate' && options.source === 'user');
 
   if (shouldEmitChange) {
-    const committed = host.handleScheduledChange(detail);
+    const committed = emitOrScheduleChange(host, detail);
     if (!committed) {
       host.internalRaw = prevRaw;
       host.hasExplicitValue = prevHasExplicit;
@@ -173,7 +176,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
       return false;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   }
   return true;

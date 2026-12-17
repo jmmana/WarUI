@@ -2,6 +2,7 @@ import { isDevMode } from '../../base/dev-warn.js';
 import { DEFAULT_SLIDER_RENDER_BUDGET_MS, loadSliderFeatureModule, getSliderSharedObserverStats, replaySliderSeed, type WarSliderDataSummary, type WarSliderDiagnosticsReport, type WarSliderLazyFeature, type WarSliderLazyFeatureStatus, type WarSliderPerfMetrics, type WarSliderSeedReplayResult } from './slider-reliability.js';
 import type { WarSliderFeatureDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { updateDiagnosticWarning } from './slider-reliability-ops.js';
 
 /** Executes loadFeature for the slider. */
 export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeature,): Promise<WarSliderLazyFeatureStatus> {
@@ -53,7 +54,7 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
       }
       host.lazyFeatureStatusStamp += 1;
       const msg = host.getMessage('sliderLazyFallback', { feature });
-      host.updateDiagnosticWarning(msg);
+      updateDiagnosticWarning(host, msg);
       if (host.isConnected) {
         host.handleAnnouncementEnqueue('status', msg);
       }

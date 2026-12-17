@@ -2,7 +2,10 @@ import type { WarSliderInteractionCause, WarSliderEventDetail, WarSliderInteract
 import type { SliderHost } from './slider-host.js';
 import { handleTriggerDeviceConfirmation } from './slider-streaming.js';
 import { handleCommitMediaSeek } from './slider-media.js';
-import { syncPersistedValue } from './slider-persistence.js';
+import { syncPersistedValue, updateInteractionStats } from './slider-persistence.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { emitSpeedChange } from './slider-modes.js';
+import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes scheduleOrDispatchChange for the slider. */
 export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDetail): boolean {
@@ -16,7 +19,7 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
   }
 
   if (host.debounceTimer !== null) {
-    host.closeScheduledTimeout(host.debounceTimer);
+    handleClearScheduledTimeout(host, host.debounceTimer);
     host.debounceTimer = null;
   }
 
@@ -39,7 +42,7 @@ export function emitOrScheduleChange(host: SliderHost, detail: WarSliderEventDet
       if (committed) {
         handleChangeCommitted(host, pending);
         if (host.isConnected) {
-          host.emitValueChangeAnnouncement();
+          emitValueChangeAnnouncement(host);
         }
       }
     }
@@ -57,13 +60,7 @@ export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDe
         ? detail.previousValue
         : host.parseExternalInput(detail.previousValue)?.raw ?? detail.rawValue;
     const interactionType = resolveInteractionType(host, detail.cause);
-    host.updateInteraction(
-      interactionType,
-      detail.value,
-      detail.rawValue,
-      detail.previousValue,
-      detail.rawValue - prevRaw,
-    );
+    updateInteractionStats(host, interactionType, detail.value, detail.rawValue, detail.previousValue, detail.rawValue - prevRaw);
   }
   host.stats.changes += 1;
   if (host.seek) {
@@ -75,7 +72,7 @@ export function handleChangeCommitted(host: SliderHost, detail: WarSliderEventDe
     host.confirmedRaw = detail.rawValue;
   }
   if (host.speed) {
-    host.emitSpeedChange();
+    emitSpeedChange(host);
   }
   if (
     host.effectiveValidateOn === 'change' ||
@@ -113,7 +110,7 @@ export function resolveInteractionType(host: SliderHost, cause?: WarSliderIntera
 /** Executes cancelDebounce for the slider. */
 export function handleCancelDebounce(host: SliderHost): void {
   if (host.debounceTimer !== null) {
-    host.closeScheduledTimeout(host.debounceTimer);
+    handleClearScheduledTimeout(host, host.debounceTimer);
     host.debounceTimer = null;
   }
   host.pendingDebouncedDetail = null;
@@ -128,7 +125,7 @@ export function handleFlushDebounce(host: SliderHost): boolean {
   if (host.debounceTimer === null || !host.pendingDebouncedDetail) {
     return false;
   }
-  host.closeScheduledTimeout(host.debounceTimer);
+  handleClearScheduledTimeout(host, host.debounceTimer);
   host.debounceTimer = null;
   const pending = host.pendingDebouncedDetail;
   host.pendingDebouncedDetail = null;

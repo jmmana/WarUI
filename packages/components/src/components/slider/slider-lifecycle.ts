@@ -9,7 +9,7 @@ import { handleClearAnnouncementTimers } from './slider-announce.js';
 import { emitHydrateEvent } from './slider-ssr.js';
 import { syncPortal, closePortal } from './slider-portal.js';
 import { syncReducedMotionPreference, syncForcedColorsPreference, closeMediaQueryListeners } from './slider-modes.js';
-import { handleAutoStartSchedule } from './slider-schedule.js';
+import { handleAutoStartSchedule, handleClearScheduleTimers } from './slider-schedule.js';
 import { syncAttachMediaElement, closeMediaElement } from './slider-media.js';
 import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
@@ -17,7 +17,10 @@ import { syncAttachLinkedElement, closeLinkedElement } from './slider-feedback.j
 import { syncRegisterLinkGroup, syncUnregisterLinkGroup } from './slider-links.js';
 import { syncInitialLightDomSlots, syncShadowStyles, syncNonce } from './slider-shadow-dom.js';
 import { syncReconcileModel } from './slider-change.js';
-import { createResizeObserver, closeResizeObservers, createIntersectionObserver, closeIntersectionObservers } from './slider-observers.js';
+import { createResizeObserver, closeResizeObservers, createIntersectionObserver, closeIntersectionObservers, getShadowActiveElement } from './slider-observers.js';
+import { updateDiagnosticWarning } from './slider-reliability-ops.js';
+import { syncPreviewEffectTarget } from './slider-media-controls.js';
+import { getCurrentTime } from './slider-clock.js';
 
 /** Handles connectedCallback setup after super.connectedCallback(). */
 export function handleConnected(host: SliderHost): void {
@@ -59,7 +62,7 @@ export function handleConnected(host: SliderHost): void {
   syncAttachLinkedElement(host);
   syncAttachMediaElement(host);
   handleAutoStartSchedule(host);
-  host.syncPreviewEffectTarget();
+  syncPreviewEffectTarget(host);
   host.syncFormValue();
   host.syncValidity();
   host.syncHostAttrs();
@@ -78,7 +81,7 @@ export function handleConnected(host: SliderHost): void {
 export function handleDisconnected(host: SliderHost, superDisconnected: () => void): void {
   try {
     const hadFocus =
-      host.isFocused || Boolean(host.getShadowActiveElement());
+      host.isFocused || Boolean(getShadowActiveElement(host));
     const restoreTarget = host.previousFocusTarget;
     host.previousFocusTarget = null;
     if (host.isHostListenersAttached) {
@@ -100,7 +103,7 @@ export function handleDisconnected(host: SliderHost, superDisconnected: () => vo
     host.cancelDebounce();
     host.cancelSubmit();
     host.cancelStreamThrottle();
-    host.closeScheduleTimers();
+    handleClearScheduleTimers(host);
     handleClearAnnouncementTimers(host);
     closeMediaQueryListeners(host);
     closeLinkedElement(host);
@@ -155,7 +158,7 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
   syncShadowStyles(host);
   syncNonce(host);
   if (host.renderMeasureStartMs > 0) {
-    const elapsed = Math.max(0, host.getNow() - host.renderMeasureStartMs);
+    const elapsed = Math.max(0, getCurrentTime(host) - host.renderMeasureStartMs);
     host.renderMeasureStartMs = 0;
     host.perfRenderCount += 1;
     host.perfLastRenderMs = elapsed;
@@ -169,9 +172,7 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
         : DEFAULT_SLIDER_RENDER_BUDGET_MS;
     if (host.perf && elapsed > budget) {
       host.perfBudgetExceededCount += 1;
-      host.updateDiagnosticWarning(
-        `Frame budget exceeded: ${elapsed.toFixed(2)}ms > ${budget}ms`,
-      );
+      updateDiagnosticWarning(host, `Frame budget exceeded: ${elapsed.toFixed(2)}ms > ${budget}ms`);
     }
   }
   host.perfPendingRequestsInCycle = 0;
@@ -182,7 +183,7 @@ export function handleUpdated(host: SliderHost, changed: PropertyValues): void {
     !host.print &&
     host.isConnected &&
     host.shadowRoot &&
-    !host.getShadowActiveElement()
+    !getShadowActiveElement(host)
   ) {
     const fallback = host.floating && !host.popoverOpen
       ? host.shadowRoot.querySelector<HTMLElement>('.popover-trigger')

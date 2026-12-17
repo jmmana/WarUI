@@ -1,5 +1,10 @@
 import { matchesWheelModifier, normalizeWheelDelta } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { applyStreamRaw } from './slider-streaming.js';
+import { emitOrScheduleChange } from './slider-commit.js';
+import { getShadowActiveElement } from './slider-observers.js';
+import { handleClearScheduledTimeout } from './slider-clock.js';
 
 /** Executes isEventInsideBase for the slider. */
 export function isEventInsideBase(host: SliderHost, event: Event): boolean {
@@ -19,7 +24,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   if (
     !host.isFocused &&
     !host.isHovering &&
-    !host.getShadowActiveElement() &&
+    !getShadowActiveElement(host) &&
     !isEventInsideBase(host, event)
   ) {
     return;
@@ -32,7 +37,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
 
   host.wheelDeltaAcc += delta;
   if (host.wheelResetTimer !== null) {
-    host.closeScheduledTimeout(host.wheelResetTimer);
+    handleClearScheduledTimeout(host, host.wheelResetTimer);
   }
   host.wheelResetTimer = host.setScheduledTimeout(() => {
     host.wheelDeltaAcc = 0;
@@ -84,7 +89,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   });
 
   if (moved) {
-    const committed = host.handleScheduledChange({
+    const committed = emitOrScheduleChange(host, {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -105,11 +110,11 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {
     const deferred = host.pendingStreamRaw;
     host.pendingStreamRaw = null;
-    host.applyStreamRaw(deferred);
+    applyStreamRaw(host, deferred);
   }
 }

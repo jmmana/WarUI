@@ -1,5 +1,8 @@
 import type { SliderHost } from './slider-host.js';
 import { syncKeyboardStepMode } from './slider-keyboard.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { handleCancelHold } from './slider-hold.js';
+import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes flushPendingKeyRelease for the slider. */
 export function handleFlushPendingKeyRelease(host: SliderHost): void {
@@ -7,7 +10,7 @@ export function handleFlushPendingKeyRelease(host: SliderHost): void {
   const startRaw = host.keyReleaseStartRaw;
   const startExternal = host.keyReleaseStartExternal;
   host.isKeyReleasePending = false;
-  const committed = host.handleScheduledChange({
+  const committed = emitOrScheduleChange(host, {
     value: host.getValue(),
     rawValue: host.internalRaw,
     previousValue: startExternal,
@@ -23,7 +26,7 @@ export function handleFlushPendingKeyRelease(host: SliderHost): void {
     host.syncToLinked();
     host.requestUpdate();
   } else if (host.isConnected && host.effectiveDebounce === 0) {
-    host.emitValueChangeAnnouncement();
+    emitValueChangeAnnouncement(host);
   }
 }
 
@@ -37,7 +40,7 @@ export function handleThumbKeyUp(host: SliderHost, event: KeyboardEvent): void {
     (event.key === ' ' || event.key === 'Enter')
   ) {
     host.isPressed = false;
-    host.closeHold(true);
+    handleCancelHold(host, true);
     return;
   }
 
@@ -66,7 +69,7 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
   });
 
   if (wasChanged) {
-    const committed = host.handleScheduledChange({
+    const committed = emitOrScheduleChange(host, {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -82,7 +85,7 @@ export function handleFinishKeyRepeat(host: SliderHost): void {
       host.syncToLinked();
       host.requestUpdate();
     } else if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   }
 }

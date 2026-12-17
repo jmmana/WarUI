@@ -2,6 +2,7 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { computeTicks, findActiveZone, normalizeMarkers, normalizeMarks, normalizeZones, resolveCoarseStep, resolveFineStep, resolvePrecision, resolveStep, type NormalizedSliderMark, type NormalizedSliderMarker, type NormalizedSliderZone, type WarSliderTick } from './slider-model.js';
 import { inheritedSliderDensity } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
+import { formatRawValue } from './slider-format.js';
 
 /** Computes the normalizedMarks value for the slider. */
 export function getNormalizedMarks(host: SliderHost): NormalizedSliderMark[] {
@@ -58,7 +59,7 @@ export function getComputedTicks(host: SliderHost): WarSliderTick[] {
     locale: host.resolvedLocale,
     timeZone: host.timeZone,
     trackWidth: host.trackWidth,
-    formatTick: (raw) => host.formatRawValue(raw, false),
+    formatTick: (raw) => formatRawValue(host, raw, false),
     tickFormat: host.tickFormat,
   });
 }

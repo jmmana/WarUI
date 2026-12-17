@@ -7,9 +7,7 @@ import type { SliderHost } from './slider-host.js';
 
 /** Private helper methods of WarSlider. */
 export interface SliderHostMethods {
-  getNow(): number;
   setScheduledTimeout(cb: () => void, ms: number): number;
-  closeScheduledTimeout(id: number | null): void;
   setScheduledInterval(cb: () => void, ms: number): number;
   formatVisualText(text: string, options?: { translated?: boolean; abbreviate?: boolean }): string;
   getVisualMessage(key: string, values?: Readonly<Record<string, string | number>>): string;
@@ -18,38 +16,18 @@ export interface SliderHostMethods {
   parseExternalInput(input: number | string | Date | null | undefined): { raw: number; kind: ValueKind } | null;
   resolveExternalValue(raw: number): number | string | Date;
   resolveDefaultRaw(): number;
-  formatRawValue(rawValue: number, spoken?: boolean): string;
-  getShadowActiveElement(): Element | null;
-  syncFromRaw(raw: number, emitClamp: boolean): void;
   applyRawChange(candidateRaw: number, options: { programmatic: boolean; source: WarSliderChangeSource; cause: WarSliderInteractionCause; emitInput: boolean; emitChange: boolean; stepOverride?: number; skipSnap?: boolean; feedback?: boolean; }): boolean;
   emitSliderEvent(name: | 'war-slider-input-start' | 'war-slider-input' | 'war-slider-input-end' | 'war-slider-change', detail: WarSliderEventDetail): boolean;
   syncFormValue(): void;
   syncHostAttrs(): void;
-  handleSlotChange(event: Event): void;
   applyCssomMap(el: HTMLElement | null | undefined, props: Record<string, string>, clearKeys: readonly string[]): void;
-  handleScheduledChange(detail: WarSliderEventDetail): boolean;
   syncValidity(): void;
   getLinkedPeers(): SliderHost[];
   computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: SliderHost; value: number }>; constrained: boolean; } | null;
   applyLinkedPeerUpdates(updates: Array<{ peer: SliderHost; value: number }>): void;
-  updateInteraction(type: WarSliderInteractionDetail['type'], value: number | string | Date, rawValue: number, previousValue: number | string | Date, delta: number): void;
   syncToLinked(): void;
-  closeJumpAnimation(): void;
-  closeDrag(): void;
-  closeRepeatTimers(): void;
-  handleFinishButtonRepeat(): void;
-  closeHold(announce: boolean): void;
-  syncFromMediaPlayback(): void;
-  syncPreviewEffectTarget(): void;
-  applyStreamRaw(raw: number): boolean;
-  closeScheduleTimers(): void;
   setRatingStop(val: number): void;
   toggleTooltipByKey(): void;
-  emitSpeedChange(): void;
-  getTestId(partName: string): string | typeof nothing;
-  updateDiagnosticWarning(warning: string): void;
-  setBoundaryError(source: 'renderer' | 'adapter' | 'formatter' | 'handler', err: unknown): void;
-  emitValueChangeAnnouncement(): void;
   handleAnnouncementEnqueue(category: WarSliderAnnouncementCategory, text: string): void;
   createChangeSummaryData(): { summary: string; delta: number; from: number | string | Date; to: number | string | Date; updates: number; };
   feature<T>(name: string): T | undefined;

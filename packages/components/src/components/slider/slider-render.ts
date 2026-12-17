@@ -14,6 +14,7 @@ import { renderFooterPanels } from './slider-render-footer.js';
 import { resolvePortalContainer } from './slider-portal.js';
 import { togglePopoverPanel, handlePopoverApply, handlePopoverKeyDown } from './slider-popover.js';
 import { isPseudoActive } from './slider-messages.js';
+import { getTestId } from './slider-reliability-ops.js';
 
 /** Renders the complete `<war-slider>` shadow DOM template. */
 export function renderSlider(host: SliderHost) {
@@ -43,7 +44,7 @@ export function renderSlider(host: SliderHost) {
     <div
       class="base"
       part="base"
-      data-testid=${host.getTestId('base')}
+      data-testid=${getTestId(host, 'base')}
       data-animate=${host.effectiveAnimate ? 'true' : 'false'}
       data-size-tier=${sizeTier}
       data-lazy-parts=${host.lazyParts

@@ -2,7 +2,10 @@ import { ratioToValue, resolveKeyAction, valueToRatio } from './slider-model.js'
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { closeTooltip } from './slider-modes.js';
-import { handleStartHold } from './slider-hold.js';
+import { handleStartHold, handleCancelHold } from './slider-hold.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { applyStreamRaw } from './slider-streaming.js';
+import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes syncKeyboardStepMode for the slider. */
 export function syncKeyboardStepMode(host: SliderHost, event: KeyboardEvent): void {
@@ -39,7 +42,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       event.preventDefault();
       event.stopPropagation();
       host.isPressed = false;
-      host.closeHold(true);
+      handleCancelHold(host, true);
       return;
     }
     if (host.isTooltipVisible) {
@@ -203,7 +206,7 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       }
       return;
     }
-    const committed = host.handleScheduledChange({
+    const committed = emitOrScheduleChange(host, {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: prevExternal,
@@ -221,11 +224,11 @@ export function handleThumbKeyDown(host: SliderHost, event: KeyboardEvent): void
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {
     const deferred = host.pendingStreamRaw;
     host.pendingStreamRaw = null;
-    host.applyStreamRaw(deferred);
+    applyStreamRaw(host, deferred);
   }
 }

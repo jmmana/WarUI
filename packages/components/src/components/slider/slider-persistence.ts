@@ -1,6 +1,7 @@
 import type { WarSliderStats } from './slider-model.js';
 import type { WarSliderRestoreDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { syncReconcileFromRaw } from './slider-change.js';
 
 /** Executes getPersistStorageArea for the slider. */
 export function getPersistStorageArea(host: SliderHost): Storage | null {
@@ -83,7 +84,7 @@ export function loadPersistedValue(host: SliderHost): boolean {
     if (candidate === null) return false;
 
     host.hasExplicitValue = true;
-    host.syncFromRaw(candidate, false);
+    syncReconcileFromRaw(host, candidate, false);
     host.value = host.resolveExternalValue(host.internalRaw);
     host.syncFormValue();
     host.syncValidity();

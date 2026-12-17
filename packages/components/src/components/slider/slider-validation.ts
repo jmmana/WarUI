@@ -1,6 +1,7 @@
 import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
 import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
+import { updateInteractionStats } from './slider-persistence.js';
 
 /** Executes setCustomValidity for the slider. */
 export function setCustomValidity(host: SliderHost, message: string): void {
@@ -206,13 +207,7 @@ export function applyPreset(host: SliderHost, target: number | string | WarSlide
   });
 
   if (!moved && Math.abs(parsed.raw - prevRaw) < 1e-6) {
-    host.updateInteraction(
-      'preset',
-      host.getValue(),
-      host.internalRaw,
-      prevExternal,
-      0,
-    );
+    updateInteractionStats(host, 'preset', host.getValue(), host.internalRaw, prevExternal, 0);
   }
 
   host.dispatchEvent(

@@ -1,6 +1,7 @@
 import { nothing, render } from 'lit';
 import { scaledValueToPercent, type WarSliderDebugState } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
+import { getCurrentTime } from './slider-clock.js';
 
 /** Executes resolvePortalContainer for the slider. */
 export function resolvePortalContainer(host: SliderHost): HTMLElement | null {
@@ -122,7 +123,7 @@ export function getState(host: SliderHost): WarSliderDebugState {
     paused: host.paused,
     animate: host.effectiveAnimate,
     locale: host.resolvedLocale,
-    clockTime: host.getNow(),
+    clockTime: getCurrentTime(host),
     eventLogCount: host.eventLogEntries.length,
     perf: host.getPerfMetrics(),
     dataSummary: host.getDataSummary(),

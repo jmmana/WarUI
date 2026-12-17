@@ -1,5 +1,9 @@
 import type { SliderHost } from './slider-host.js';
-import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag } from './slider-pointer.js';
+import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag, handleClearJumpAnimation } from './slider-pointer.js';
+import { emitValueChangeAnnouncement } from './slider-announce.js';
+import { applyStreamRaw } from './slider-streaming.js';
+import { handleCancelHold } from './slider-hold.js';
+import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes onTrackPointerMove for the slider. */
 export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): void {
@@ -29,7 +33,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
     return;
   }
 
-  host.closeJumpAnimation();
+  handleClearJumpAnimation(host);
 
   const vertical = host.effectiveOrientation === 'vertical';
   const crossDelta = vertical
@@ -100,7 +104,7 @@ export function handleTrackPointerMove(host: SliderHost, event: PointerEvent): v
 export function handleTrackPointerUp(host: SliderHost, event: PointerEvent): void {
   if (host.isHolding && host.holdSource === 'pointer') {
     if (host.holdPointerId === event.pointerId) {
-      host.closeHold(true);
+      handleCancelHold(host, true);
     }
     return;
   }
@@ -124,7 +128,7 @@ export function handleTrackPointerUp(host: SliderHost, event: PointerEvent): voi
 export function handleTrackLostPointerCapture(host: SliderHost, event: PointerEvent): void {
   if (host.isHolding && host.holdSource === 'pointer') {
     if (host.holdPointerId === event.pointerId) {
-      host.closeHold(true);
+      handleCancelHold(host, true);
     }
     return;
   }
@@ -168,7 +172,7 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
   });
 
   if (wasChanged) {
-    const committed = host.handleScheduledChange({
+    const committed = emitOrScheduleChange(host, {
       value: host.getValue(),
       rawValue: host.internalRaw,
       previousValue: startExternal,
@@ -186,12 +190,12 @@ export function handleFinishPointerDrag(host: SliderHost, track: HTMLElement, po
       return;
     }
     if (host.isConnected && host.effectiveDebounce === 0) {
-      host.emitValueChangeAnnouncement();
+      emitValueChangeAnnouncement(host);
     }
   } else if (host.pendingStreamRaw !== null && !host.controlled) {
     const deferred = host.pendingStreamRaw;
     host.pendingStreamRaw = null;
-    host.applyStreamRaw(deferred);
+    applyStreamRaw(host, deferred);
   }
 }
 
@@ -205,5 +209,5 @@ export function handleCancelDrag(host: SliderHost): void {
   host.touchPending = null;
   host.precisionAnchorRaw = null;
   host.activeStepMode = 'normal';
-  host.closeJumpAnimation();
+  handleClearJumpAnimation(host);
 }

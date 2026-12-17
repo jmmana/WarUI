@@ -5,6 +5,7 @@ import type { WarSlider } from './war-slider.js';
 
 import type { CoreRenderContext } from './slider-render-context.js';
 import type { DataAndAriaContext } from './slider-render-data.js';
+import { getTestId } from './slider-reliability-ops.js';
 
 /** Renders validation, warning, loading/error, pending, schedule, link, and keyboard-alternatives panels. */
 export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
@@ -18,7 +19,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
         ? html`<div
             class="validation-error"
             part="validation-error"
-            data-testid=${host.getTestId('validation-error')}
+            data-testid=${getTestId(host, 'validation-error')}
             id=${host.errorId}
             role="alert"
           >
@@ -61,7 +62,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
             aria-live="polite"
           >
             <span class="loader" part="loader" aria-hidden="true"></span>
-            <span part="loading-status" data-testid=${host.getTestId('loading')}
+            <span part="loading-status" data-testid=${getTestId(host, 'loading')}
               >${host.isValidating
                 ? host.getMessage('sliderValidating')
                 : host.isDebouncing && !host.loading && !host.busy && !host.isSubmitting
@@ -73,7 +74,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
           ? html`<div
               class="error-row"
               part="error"
-              data-testid=${host.getTestId('error')}
+              data-testid=${getTestId(host, 'error')}
               id=${host.loadingId}
               role="alert"
             >
@@ -82,7 +83,7 @@ export function renderStatusPanels(host: SliderHost, core: CoreRenderContext, da
                 type="button"
                 class="retry-btn"
                 part="retry-button"
-                data-testid=${host.getTestId('retry')}
+                data-testid=${getTestId(host, 'retry')}
                 @click=${() => host.retry()}
               >
                 ${host.getMessage('sliderRetry')}

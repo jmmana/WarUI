@@ -7,6 +7,8 @@ import type { DataAndAriaContext } from './slider-render-data.js';
 import { handleThumbFocus, handleThumbBlur } from './slider-popover.js';
 import { handleThumbKeyUp } from './slider-keyboard-release.js';
 import { handleThumbKeyDown } from './slider-keyboard.js';
+import { getTestId } from './slider-reliability-ops.js';
+import { handleSlotChange } from './slider-shadow-dom.js';
 
 /** Renders the interactive slider thumb and computes track overlay metadata. */
 export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
@@ -84,7 +86,7 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
   const thumbElementNode = html`<div
     class="thumb"
     part="thumb"
-    data-testid=${host.getTestId('thumb')}
+    data-testid=${getTestId(host, 'thumb')}
     role="slider"
     data-shape=${thumbShape}
     ?data-has-content=${thumbHasContent}
@@ -115,7 +117,7 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
       ? html`<span
           class="bubble"
           part="bubble tooltip"
-          data-testid=${host.getTestId('tooltip')}
+          data-testid=${getTestId(host, 'tooltip')}
           id=${host.tooltipId}
           role="tooltip"
           data-edge=${bubbleEdge || nothing}
@@ -125,7 +127,7 @@ export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext
           @pointerleave=${() => {
             host.isHoveringTooltip = false;
           }}
-          ><slot name="tooltip" @slotchange=${(e: Event) => host.handleSlotChange(e)}
+          ><slot name="tooltip" @slotchange=${(e: Event) => handleSlotChange(host, e)}
             >${bubbleDisplay}</slot
           ></span
         >`
