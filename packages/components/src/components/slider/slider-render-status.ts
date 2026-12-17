@@ -31,11 +31,8 @@ export function renderStatusPanels(
     ${
       shownErrors.length > 0
         ? html`<div
-            class="validation-error"
-            part="validation-error"
-            data-testid=${getTestId(host, 'validation-error')}
-            id=${host.errorId}
-            role="alert"
+            class="validation-error" part="validation-error"
+            data-testid=${getTestId(host, 'validation-error')} id=${host.errorId} role="alert"
           >
             ${shownErrors.map((msg) => html`<span>${msg}</span>`)}
           </div>`
@@ -46,10 +43,7 @@ export function renderStatusPanels(
     ${
       host.isPendingState
         ? html`<div
-            class="pending-status"
-            part="pending-status"
-            id=${host.pendingStatusId}
-            role="status"
+            class="pending-status" part="pending-status" id=${host.pendingStatusId} role="status"
             aria-live="polite"
           >
             ${host.getMessage('sliderPending')}
@@ -93,10 +87,7 @@ function renderStatusPanelsPart5(
 function renderStatusPanelsPart4(host: SliderHost): any {
   return host.isScheduleActive
     ? html`<div
-        class="schedule-row"
-        part="schedule-status"
-        id=${host.scheduleStatusId}
-        role="status"
+        class="schedule-row" part="schedule-status" id=${host.scheduleStatusId} role="status"
         aria-live="polite"
       >
         <span
@@ -106,9 +97,7 @@ function renderStatusPanelsPart4(host: SliderHost): any {
           )}</span
         >
         <button
-          type="button"
-          class="action-btn"
-          part="schedule-cancel"
+          type="button" class="action-btn" part="schedule-cancel"
           @click=${() => host.cancelSchedule(true)}
         >
           ${host.getMessage('sliderScheduleCancel')}
@@ -124,11 +113,7 @@ function renderStatusPanelsPart3(
 ): any {
   return activeWarnings.length > 0
     ? html`<div
-        class="warning-row"
-        part="warning"
-        id=${host.warningId}
-        role="status"
-        aria-live="polite"
+        class="warning-row" part="warning" id=${host.warningId} role="status" aria-live="polite"
       >
         <span>${activeWarnings[0]}</span>
         ${
@@ -141,9 +126,7 @@ function renderStatusPanelsPart3(
         ${
           host.warnConfirmable
             ? html`<button
-                type="button"
-                class="warning-confirm"
-                part="warning-confirm"
+                type="button" class="warning-confirm" part="warning-confirm"
                 @click=${() => host.confirmWarning()}
               >
                 ${host.getMessage('sliderWarningConfirm')}
@@ -163,10 +146,7 @@ function renderStatusPanelsPart2(
 ): any {
   return isBusyState || host.isValidating
     ? html`<div
-        class="loader-row"
-        id=${host.loadingId}
-        role="status"
-        aria-live="polite"
+        class="loader-row" id=${host.loadingId} role="status" aria-live="polite"
       >
         <span class="loader" part="loader" aria-hidden="true"></span>
         <span part="loading-status" data-testid=${getTestId(host, 'loading')}
@@ -184,29 +164,20 @@ function renderStatusPanelsPart2(
       </div>`
     : effectiveErrorText
       ? html`<div
-          class="error-row"
-          part="error"
-          data-testid=${getTestId(host, 'error')}
-          id=${host.loadingId}
-          role="alert"
+          class="error-row" part="error" data-testid=${getTestId(host, 'error')}
+          id=${host.loadingId} role="alert"
         >
           <span>${effectiveErrorText}</span>
           <button
-            type="button"
-            class="retry-btn"
-            part="retry-button"
-            data-testid=${getTestId(host, 'retry')}
-            @click=${() => host.retry()}
+            type="button" class="retry-btn" part="retry-button"
+            data-testid=${getTestId(host, 'retry')} @click=${() => host.retry()}
           >
             ${host.getMessage('sliderRetry')}
           </button>
         </div>`
       : host.submitStatus === 'success' && host.submitMessage
         ? html`<p
-            class="submit-status"
-            part="submit-status"
-            role="status"
-            aria-live="polite"
+            class="submit-status" part="submit-status" role="status" aria-live="polite"
           >
             ${host.submitMessage}
           </p>`
@@ -217,20 +188,14 @@ function renderStatusPanelsPart2(
 function renderStatusPanelsPart1(host: SliderHost): any {
   return host.linkMessage
     ? html`<p
-        class="link-note"
-        part="link-status"
-        id=${host.linkStatusId}
-        role="status"
+        class="link-note" part="link-status" id=${host.linkStatusId} role="status"
         aria-live="polite"
       >
         ${
           host.isPendingState
             ? html`<div
-                class="pending-status"
-                part="pending-status"
-                id=${host.pendingStatusId}
-                role="status"
-                aria-live="polite"
+                class="pending-status" part="pending-status" id=${host.pendingStatusId}
+                role="status" aria-live="polite"
               >
                 ${host.getMessage('sliderPending')}
               </div>`
@@ -245,10 +210,7 @@ function renderStatusPanelsPart1(host: SliderHost): any {
 function renderStatusPanelsPart6(host: SliderHost): any {
   return host.isScheduleActive
     ? html`<div
-        class="schedule-row"
-        part="schedule-status"
-        id=${host.scheduleStatusId}
-        role="status"
+        class="schedule-row" part="schedule-status" id=${host.scheduleStatusId} role="status"
         aria-live="polite"
       >
         <span
@@ -258,9 +220,7 @@ function renderStatusPanelsPart6(host: SliderHost): any {
           )}</span
         >
         <button
-          type="button"
-          class="action-btn"
-          part="schedule-cancel"
+          type="button" class="action-btn" part="schedule-cancel"
           @click=${() => host.cancelSchedule(true)}
         >
           ${host.getMessage('sliderScheduleCancel')}

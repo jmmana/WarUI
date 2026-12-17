@@ -92,12 +92,11 @@ export function handleThumbKeyDown(
     return;
   }
 
-  var {
-    nextRaw,
-    useFine,
-    stepSize,
-  }: { nextRaw: number; useFine: boolean; stepSize: number } =
-    handleThumbKeyDownPart3(host, action, event);
+  var { nextRaw, useFine, stepSize } = handleThumbKeyDownPart3(
+    host,
+    action,
+    event,
+  );
 
   if (!event.repeat && !host.isKeyRepeating) {
     const prevExternal = host.getValue();
@@ -206,7 +205,7 @@ function handleThumbKeyDownPart4(
 /** Runs part 3 of handleThumbKeyDown, split out to keep each function short. */
 function handleThumbKeyDownPart3(
   host: SliderHost,
-  action: WarSliderKeyAction,
+  action: WarSliderKeyAction | null,
   event: KeyboardEvent,
 ) {
   const { min, max } = host.bounds;
@@ -267,7 +266,7 @@ function handleThumbKeyDownPart2(
 
 /** Runs part 1 of handleThumbKeyDown, split out to keep each function short. */
 function handleThumbKeyDownPart1(
-  action: WarSliderKeyAction,
+  action: WarSliderKeyAction | null,
   nextRaw: number,
   min: number,
   max: number,

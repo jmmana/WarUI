@@ -64,11 +64,8 @@ export function renderModeControls(
       host.resetButton && !host.zoom && !host.speed
         ? html`<div class="utility-row">
             <button
-              type="button"
-              class="action-btn"
-              part="reset-button"
-              data-testid=${getTestId(host, 'reset')}
-              ?disabled=${host.isInteractionLocked}
+              type="button" class="action-btn" part="reset-button"
+              data-testid=${getTestId(host, 'reset')} ?disabled=${host.isInteractionLocked}
               @click=${() => host.reset()}
             >
               ${host.getMessage('sliderResetButton')}
@@ -95,7 +92,7 @@ function renderModeControlsPart2(
   host: SliderHost,
   reversed: boolean,
   accessibleName: string,
-  trackTouchAction: any,
+  trackTouchAction: 'none' | 'pan-y' | 'pan-x',
   compareCfg: WarSliderCompareConfig,
   arcSizePx: number,
   isCompare: boolean,
@@ -118,27 +115,18 @@ function renderModeControlsPart2(
   headerNode: unknown,
 ): any {
   return (() => {
-    const {
-      speedResult,
-      stopLefts,
-      speedDurations,
-      stopsBlock,
-    }: {
-      speedResult: { node: TemplateResult; speedDur: string } | null;
-      stopLefts: string[];
-      speedDurations: string[];
-      stopsBlock: any;
-    } = renderModeControlsPart1(
-      stops,
-      orientation,
-      isArc,
-      min,
-      max,
-      scale,
-      host,
-      reversed,
-      accessibleName,
-    );
+    const { speedResult, stopLefts, speedDurations, stopsBlock } =
+      renderModeControlsPart1(
+        stops,
+        orientation,
+        isArc,
+        min,
+        max,
+        scale,
+        host,
+        reversed,
+        accessibleName,
+      );
     const speedBlock = speedResult ? speedResult.node : nothing;
 
     host.pendingShadowStyles = {
@@ -217,10 +205,7 @@ function renderModeControlsPart1(
             const active = Math.round(host.internalRaw) === stop.index;
             stopLefts.push(`${pos}%`);
             return html`<span
-              class="stop"
-              part="stop"
-              title=${stop.label}
-              ?data-active=${active}
+              class="stop" part="stop" title=${stop.label} ?data-active=${active}
               >${host.renderBidi(
                 stop.label,
                 host.formatVisualText(stop.label, { abbreviate: true }),

@@ -107,16 +107,14 @@ function renderHeaderAndControlPart5(
     showTimeZone
     ? html`<div class="header" part="header" id=${host.headerId}>
         <slot
-          name="header"
-          @slotchange=${(e: Event) => handleSlotChange(host, e)}
+          name="header" @slotchange=${(e: Event) => handleSlotChange(host, e)}
         >
           ${renderHeaderAndControlPart4(hasLabelSlotOrText, host)}
           <span class="header-meta">
             ${
               showTimeZone
                 ? html`<span
-                    class="timezone"
-                    part="timezone"
+                    class="timezone" part="timezone"
                     title=${host.getMessage('sliderTimeZone', {
                       timeZone: resolvedTz,
                     })}
@@ -134,9 +132,7 @@ function renderHeaderAndControlPart5(
             ${
               host.showValue
                 ? html`<span
-                    class="value"
-                    part="value"
-                    data-testid=${getTestId(host, 'value')}
+                    class="value" part="value" data-testid=${getTestId(host, 'value')}
                     >${host.renderBidi(
                       formatted,
                       host.formatVisualText(formatted, { translated: true }),
@@ -157,14 +153,10 @@ function renderHeaderAndControlPart4(
 ): any {
   return hasLabelSlotOrText
     ? html`<span
-        class="label"
-        part="label"
-        data-testid=${getTestId(host, 'label')}
-        id=${host.labelId}
+        class="label" part="label" data-testid=${getTestId(host, 'label')} id=${host.labelId}
         title=${host.label || nothing}
         ><slot
-          name="label"
-          @slotchange=${(e: Event) => handleSlotChange(host, e)}
+          name="label" @slotchange=${(e: Event) => handleSlotChange(host, e)}
           >${host.renderBidi(
             host.label,
             host.formatVisualText(host.label),
@@ -200,22 +192,17 @@ function renderHeaderAndControlPart3(
           ${
             showMuteControl
               ? html`<button
-                  type="button"
-                  class="icon-btn"
-                  part="mute-button"
+                  type="button" class="icon-btn" part="mute-button"
                   aria-pressed=${host.muted ? 'true' : 'false'}
                   aria-label=${
                     host.muted
                       ? host.getMessage('sliderUnmute')
                       : host.getMessage('sliderMute')
                   }
-                  ?disabled=${host.disabled}
-                  @click=${() => host.toggleMute()}
+                  ?disabled=${host.disabled} @click=${() => host.toggleMute()}
                 >
                   <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    fill="currentColor"
+                    viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"
                   >
                     <path d=${mediaIconPath}></path>
                   </svg>
@@ -246,13 +233,10 @@ function renderHeaderAndControlPart2(
 ): any {
   return host.buttons
     ? html`<button
-        type="button"
-        class="step-btn"
-        part="increment-button"
+        type="button" class="step-btn" part="increment-button"
         data-testid=${getTestId(host, 'increment')}
         tabindex=${host.keyboardAlternatives ? '0' : '-1'}
-        aria-label=${host.getMessage('sliderIncrease')}
-        ?disabled=${incDisabled}
+        aria-label=${host.getMessage('sliderIncrease')} ?disabled=${incDisabled}
         @pointerdown=${(e: PointerEvent) => handleStepButtonPointerDown(host, 1, e)}
         @pointerup=${() => handleStepButtonPointerUp(host)}
         @pointercancel=${() => handleFinishButtonRepeat(host)}
@@ -271,13 +255,10 @@ function renderHeaderAndControlPart1(
 ): any {
   return host.buttons
     ? html`<button
-        type="button"
-        class="step-btn"
-        part="decrement-button"
+        type="button" class="step-btn" part="decrement-button"
         data-testid=${getTestId(host, 'decrement')}
         tabindex=${host.keyboardAlternatives ? '0' : '-1'}
-        aria-label=${host.getMessage('sliderDecrease')}
-        ?disabled=${decDisabled}
+        aria-label=${host.getMessage('sliderDecrease')} ?disabled=${decDisabled}
         @pointerdown=${(e: PointerEvent) => handleStepButtonPointerDown(host, -1, e)}
         @pointerup=${() => handleStepButtonPointerUp(host)}
         @pointercancel=${() => handleFinishButtonRepeat(host)}

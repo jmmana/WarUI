@@ -3,6 +3,7 @@ import {
   parseTrackImage,
   scaledValueToPercent,
   type NormalizedSliderStop,
+  type WarSliderTick,
 } from './slider-model.js';
 import { sampleSliderItems } from './slider-reliability.js';
 import type { SliderHost } from './slider-host.js';
@@ -48,45 +49,7 @@ export function computeCoreRenderContext(host: SliderHost) {
   const zones = showHeavyParts ? host.normalizedZones : [];
   const markers = showHeavyParts ? host.normalizedMarkers : [];
   const rawTicks = showHeavyParts ? host.computedTicks : [];
-  const ticks =
-    sizeTier === 'minimal'
-      ? []
-      : sizeTier === 'compact'
-        ? rawTicks.filter((t) => t.major)
-        : rawTicks;
-  const currentZone = host.activeZone;
-  const formatted = host.getFormattedValue(false);
-  const spoken = host.getFormattedValue(true);
-  const tooltipText = getTooltipText(host);
-
-  const accessibleName = host.getAccessibleName();
-
-  const activeReason = host.disabled
-    ? host.disabledReason
-    : host.readOnly
-      ? host.readOnlyReason
-      : '';
-
-  const showBubble = host.isTooltipVisible;
-  const keymapEntries = host.showKeymap ? host.getKeymapEntries() : [];
-  const keyShortcuts = host
-    .getKeymapEntries()
-    .filter((e) => !e.key.includes(' '))
-    .map((e) => e.key)
-    .join(' ');
-  const textAlternativeMode =
-    host.textAlternative === 'visible' || host.textAlternative === 'hidden'
-      ? host.textAlternative
-      : 'sr-only';
-  const textAlternativeContent =
-    textAlternativeMode !== 'hidden' ? host.describe() : '';
-  const externalDescText = resolveExternalAriaText(host, host.ariaDescribedby);
-  const thumbPosinset =
-    host.ariaPosinset !== null && Number.isFinite(host.ariaPosinset)
-      ? Math.max(1, Math.round(host.ariaPosinset))
-      : stops.length > 0
-        ? Math.max(1, Math.min(stops.length, Math.round(host.internalRaw) + 1))
-        : nothing;
+  const { formatted,ticks,currentZone,spoken,tooltipText,accessibleName,activeReason,showBubble,keymapEntries,keyShortcuts,textAlternativeMode,textAlternativeContent,externalDescText,thumbPosinset }=computeCoreRenderContextPart4(sizeTier,rawTicks,host,stops);
   var {
     thumbSetsize,
     bubbleEdge,
@@ -97,16 +60,6 @@ export function computeCoreRenderContext(host: SliderHost) {
     gradientAttr,
     thumbStyleMap,
     trackTouchAction,
-  }: {
-    thumbSetsize: any;
-    bubbleEdge: string | null;
-    showHint: boolean;
-    hintText: string;
-    fillMode: string;
-    fillStyleMap: Record<string, string> | undefined;
-    gradientAttr: any;
-    thumbStyleMap: Record<string, string> | undefined;
-    trackTouchAction: any;
   } = computeCoreRenderContextPart2(
     host,
     stops,
@@ -207,6 +160,46 @@ export function computeCoreRenderContext(host: SliderHost) {
 
 export type CoreRenderContext = ReturnType<typeof computeCoreRenderContext>;
 
+/** Runs part 4 of computeCoreRenderContext, split out to keep each function short. */
+function computeCoreRenderContextPart4(sizeTier: "full" | "compact" | "minimal",rawTicks: WarSliderTick[],host: SliderHost,stops: NormalizedSliderStop[]) {
+  const ticks=sizeTier==='minimal'
+    ? []
+    :sizeTier==='compact'
+      ? rawTicks.filter((t) => t.major)
+      :rawTicks;
+  const currentZone=host.activeZone;
+  const formatted=host.getFormattedValue(false);
+  const spoken=host.getFormattedValue(true);
+  const tooltipText=getTooltipText(host);
+
+  const accessibleName=host.getAccessibleName();
+
+  const activeReason=host.disabled
+    ? host.disabledReason
+    :host.readOnly
+      ? host.readOnlyReason
+      :'';
+
+  const showBubble=host.isTooltipVisible;
+  const keymapEntries=host.showKeymap? host.getKeymapEntries():[];
+  const keyShortcuts=host
+    .getKeymapEntries()
+    .filter((e) => !e.key.includes(' '))
+    .map((e) => e.key)
+    .join(' ');
+  const textAlternativeMode=host.textAlternative==='visible'||host.textAlternative==='hidden'
+    ? host.textAlternative
+    :'sr-only';
+  const textAlternativeContent=textAlternativeMode!=='hidden'? host.describe():'';
+  const externalDescText=resolveExternalAriaText(host,host.ariaDescribedby);
+  const thumbPosinset=host.ariaPosinset!==null&&Number.isFinite(host.ariaPosinset)
+    ? Math.max(1,Math.round(host.ariaPosinset))
+    :stops.length>0
+      ? Math.max(1,Math.min(stops.length,Math.round(host.internalRaw)+1))
+      :nothing;
+  return { formatted,ticks,currentZone,spoken,tooltipText,accessibleName,activeReason,showBubble,keymapEntries,keyShortcuts,textAlternativeMode,textAlternativeContent,externalDescText,thumbPosinset };
+}
+
 /** Runs part 3 of computeCoreRenderContext, split out to keep each function short. */
 function computeCoreRenderContextPart3(
   host: SliderHost,
@@ -283,8 +276,8 @@ function computeCoreRenderContextPart2(
   pct: number,
   max: number,
   min: number,
-  scale: 'linear' | 'log' | 'power' | 'custom',
-  orientation: 'horizontal' | 'vertical',
+  scale: "linear" | "log" | "power" | "custom",
+  orientation: "horizontal" | "vertical",
 ) {
   const thumbSetsize =
     host.ariaSetsize !== null && Number.isFinite(host.ariaSetsize)
@@ -362,15 +355,15 @@ function computeCoreRenderContextPart2(
 
 /** Runs part 1 of computeCoreRenderContext, split out to keep each function short. */
 function computeCoreRenderContextPart1(
-  fillMode: 'none' | 'start' | 'origin',
+  fillMode: "none" | "start" | "origin",
   host: SliderHost,
   max: number,
   min: number,
-  scale: 'linear' | 'log' | 'power' | 'custom',
+  scale: "linear" | "log" | "power" | "custom",
   fillStartPct: number,
   pct: number,
   fillEndPct: number,
-  orientation: 'horizontal' | 'vertical',
+  orientation: "horizontal" | "vertical",
   reversed: boolean,
 ) {
   if (fillMode === 'origin') {
