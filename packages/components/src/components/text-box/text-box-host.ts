@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarTextBox } from './war-text-box.js';
 import type { PropertyValues } from 'lit';
 import type { WarTextBoxMetrics } from './text-box-multiline.js';
@@ -95,6 +96,6 @@ export interface TextBoxInternals {
 export type TextBoxHost = Pick<WarTextBox, keyof WarTextBox> & TextBoxInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getTextBoxHost(element: WarTextBox): TextBoxHost {
+export function getTextBoxHost(element: WarElement): TextBoxHost {
   return element as unknown as TextBoxHost;
 }
