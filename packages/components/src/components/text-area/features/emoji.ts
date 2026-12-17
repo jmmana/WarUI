@@ -7,13 +7,13 @@ import { css, html, nothing } from 'lit';
 import {
   applySkinTone,
   EMOJI_SKIN_TONES,
-  filterEmojis,
-  replaceShortcodeAtCaret,
+  getFilteredEmojis,
+  applyShortcodeAtCaret,
   type WarTextAreaEmojiEntry,
 } from '../text-area-editing-helpers.js';
 import type { WarTextAreaEmojiSelectDetail } from '../war-text-area.js';
 
-export { replaceShortcodeAtCaret };
+export { applyShortcodeAtCaret, applyShortcodeAtCaret as replaceShortcodeAtCaret };
 
 /** The host members this feature reads; private on the class, hence the cast. */
 export interface EmojiHost {
@@ -120,9 +120,10 @@ function insert(
     h.focusTextarea(undefined, false);
   }
 
+/** Renders the emoji picker panel. */
 export function render(h: EmojiHost) {
     if (!h.emojiPicker || !h.emojiPickerOpen) return nothing;
-    const filtered = filterEmojis(h.emojiSearchQuery);
+    const filtered = getFilteredEmojis(h.emojiSearchQuery);
     const toneLabels = [
       h.t('textAreaEmojiSkinToneDefault'),
       h.t('textAreaEmojiSkinTone', { tone: 1 }),

@@ -1,7 +1,7 @@
 import { r as e, t } from "./warui-lit-html.mjs";
 import { n, r, t as i } from "./warui-directive.mjs";
 import { i as a, r as o } from "./warui-directive-helpers.mjs";
-// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/live.js
+// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/live.js
 var s = i(class extends n {
 	constructor(e) {
 		if (super(e), e.type !== r.PROPERTY && e.type !== r.ATTRIBUTE && e.type !== r.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");

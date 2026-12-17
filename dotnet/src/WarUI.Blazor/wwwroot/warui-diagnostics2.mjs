@@ -1,115 +1,49 @@
-import { r as e } from "./warui-lit.mjs";
-import { a as t, t as n } from "./warui-lit-html.mjs";
-// packages/components/dist/components/text-area/features/diagnostics.js
-var r = e`
-  .debug-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--war-space-sm, 0.5rem);
-  }
-
-  .diagnostics-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--war-space-xs, 0.35rem);
-  }
-
-  .diagnostics-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--war-space-xs, 0.25rem);
-    max-block-size: 10rem;
-    overflow-y: auto;
-  }
-`;
+import { t as e } from "./warui-color.mjs";
+// packages/components/dist/components/context-menu/context-menu-contrast.js
+var t = (e) => Math.max(0, Math.min(255, Math.round(e))).toString(16).padStart(2, "0");
+function n(e) {
+	let n = e.trim();
+	if (/^#[0-9a-f]{6}$/i.test(n)) return n.toLowerCase();
+	let r = /^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i.exec(n);
+	if (r) return `#${t(+r[1])}${t(+r[2])}${t(+r[3])}`;
+	let i = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/i.exec(n);
+	if (i) return `#${t(i[1] * 255)}${t(i[2] * 255)}${t(i[3] * 255)}`;
+}
+function r(t, r, i, a) {
+	let o = n(r), s = n(i);
+	if (!o || !s) return;
+	let c = Math.round((e(o, s) ?? 0) * 100) / 100;
+	return {
+		name: t,
+		foreground: o,
+		background: s,
+		ratio: c,
+		required: a,
+		pass: c >= a
+	};
+}
+// packages/components/dist/components/context-menu/features/diagnostics.js
 function i(e) {
-	if (!e.testing || !e.testHooks) return n;
-	let r = e.getState();
-	return t`<div
-    part="debug-panel"
-    class="debug-panel"
-    role="region"
-    aria-label=${e.t("textAreaDebugLabel")}
-  >
-    <div class="debug-grid">
-      <span>len:${r.charCount}</span>
-      <span>words:${r.wordCount}</span>
-      <span>lines:${r.lineCount}</span>
-      <span>sel:${r.selectionStart}..${r.selectionEnd}</span>
-      <span>valid:${String(r.valid)}</span>
-      <span>dirty:${String(r.dirty)}</span>
-      <span>touched:${String(r.touched)}</span>
-    </div>
-  </div>`;
+	let t = e.shadowRoot, n = t?.querySelector("[part=\"panel\"]");
+	if (!n) return [];
+	let i = (e) => e ? getComputedStyle(e) : void 0, a = i(n)?.backgroundColor ?? "", o = i(e.ownerDocument.body)?.backgroundColor ?? "rgb(255,255,255)", s = [], c = t?.querySelector("[part~=\"item\"]");
+	s.push(r("item label on surface", i(c)?.color ?? "", a, 4.5));
+	let l = t?.querySelector("[part=\"shortcut\"]");
+	l && s.push(r("shortcut hint on surface", i(l)?.color ?? "", a, 4.5));
+	let u = t?.querySelector("[part=\"group-label\"]");
+	u && s.push(r("group label on surface", i(u)?.color ?? "", a, 4.5));
+	let d = t?.querySelector("[data-item-tone=\"danger\"]");
+	d && s.push(r("destructive item on surface", i(d)?.color ?? "", a, 4.5)), s.push(r("border on page", i(n)?.borderTopColor ?? "", o, 3));
+	let f = t?.querySelector("[role=\"separator\"]");
+	return f && s.push(r("divider on surface", i(f)?.borderTopColor ?? "", a, 3)), s.filter((e) => !!e);
 }
 function a(e) {
-	if (!e.diagnosticsPanel || !e.testHooks) return n;
-	let r = e.diagnostics(), i = [
-		"timings",
-		"warnings",
-		"events"
-	];
-	return t`<div
-    part="diagnostics-panel"
-    data-testid=${e.testIdAttr("diagnostics")}
-    class="diagnostics-panel"
-    role="region"
-    aria-label=${e.t("textAreaDiagnosticsLabel")}
-  >
-    <div class="panel-header">
-      <div
-        class="diagnostics-tabs"
-        role="tablist"
-        aria-label=${e.t("textAreaDiagnosticsLabel")}
-        @keydown=${(t) => {
-		let n = i.indexOf(e.diagnosticsTab);
-		if (n === -1) return;
-		let r = -1;
-		t.key === "ArrowRight" ? r = (n + 1) % i.length : t.key === "ArrowLeft" ? r = (n - 1 + i.length) % i.length : t.key === "Home" ? r = 0 : t.key === "End" && (r = i.length - 1), r >= 0 && (t.preventDefault(), e.diagnosticsTab = i[r], e.updateComplete.then(() => {
-			e.shadowRoot?.querySelector(`[data-diag-tab="${e.diagnosticsTab}"]`)?.focus();
-		}));
-	}}
-      >
-        ${i.map((n) => t`<button
-            type="button"
-            role="tab"
-            class="pattern-tab"
-            data-diag-tab=${n}
-            aria-selected=${e.diagnosticsTab === n ? "true" : "false"}
-            tabindex=${e.diagnosticsTab === n ? "0" : "-1"}
-            @click=${() => {
-		e.diagnosticsTab = n;
-	}}
-          >
-            ${n}
-          </button>`)}
-      </div>
-      <span class="draft-bar-actions">
-        <button
-          type="button"
-          class="tool-btn"
-          @click=${() => e.replaySeed(r.seed)}
-        >
-          ${e.t("textAreaDiagnosticsReplay")}
-        </button>
-        <button
-          type="button"
-          class="tool-btn"
-          @click=${() => {
-		e.clearEventLog(), e.requestUpdate();
-	}}
-        >
-          ${e.t("textAreaDiagnosticsClear")}
-        </button>
-      </span>
-    </div>
-    <div class="diagnostics-body" role="tabpanel">
-      ${e.diagnosticsTab === "timings" ? t`<span>
-              render:${r.perf.lastRenderMs}ms / budget:${r.perf.renderBudgetMs}ms
-              (avg:${r.perf.avgRenderMs}ms, reads:${r.perf.layoutReadCount},
-              batched:${r.perf.batchedUpdates}, instances:${r.resources.activeInstances})
-            </span>` : e.diagnosticsTab === "warnings" ? r.warnings.length > 0 ? r.warnings.map((e) => t`<span>• ${e}</span>`) : t`<span>No warnings</span>` : r.eventLog.length > 0 ? r.eventLog.slice(-8).map((e) => t`<span>#${e.seq} ${e.name} @${e.timestamp}</span>`) : t`<span>No events recorded</span>`}
-    </div>
-  </div>`;
+	let t = [], n = /* @__PURE__ */ new Set(), r = (e) => {
+		for (let i of e) {
+			let e = i;
+			!e || typeof e != "object" || !e.id ? t.push("item without an id was ignored") : (n.has(e.id) && t.push(`duplicate id "${e.id}"`), n.add(e.id), e.type !== "separator" && !e.label && t.push(`item "${e.id}" has no label`), e.children && r(e.children));
+		}
+	};
+	return r(e.items ?? []), t;
 }
-export { i as renderDebugPanel, a as renderDiagnosticsPanel, r as styles };
+export { i as contrastReport, a as validate };

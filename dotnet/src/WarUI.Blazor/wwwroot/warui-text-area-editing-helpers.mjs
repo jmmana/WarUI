@@ -1,6 +1,6 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-import { a as t } from "./warui-text-area-helpers.mjs";
-// packages/components/dist/components/text-area/text-area-editing-core.js
+import { t } from "./warui-text-area-field-normalize.mjs";
+// packages/components/dist/components/text-area/text-area-editing-types.js
 var n = 100, r = 1048576, i = 5e3, a = 12, o = [
 	"",
 	"🏻",
@@ -246,6 +246,7 @@ var n = 100, r = 1048576, i = 5e3, a = 12, o = [
 		category: "symbols"
 	}
 ];
+// packages/components/dist/components/text-area/text-area-editing-mentions.js
 function c(e) {
 	return typeof e != "number" || !Number.isFinite(e) ? 100 : Math.max(0, Math.floor(e));
 }
@@ -314,6 +315,7 @@ function m(e, t) {
 	}
 	return n;
 }
+// packages/components/dist/components/text-area/text-area-editing-snippets.js
 function h(e, t) {
 	if (!e.supportsSkinTone) return e.char;
 	let n = o[Math.max(0, Math.min(o.length - 1, Math.floor(t)))] ?? "";
@@ -370,6 +372,7 @@ function y(e, t, n) {
 		};
 	}
 }
+// packages/components/dist/components/text-area/text-area-editing-find.js
 function b(e) {
 	return e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -406,6 +409,7 @@ function S(e, t, n, r = {}) {
 		count: i.length
 	};
 }
+// packages/components/dist/components/text-area/text-area-editing-text-shortcuts.js
 function C(e, n, r, i, a) {
 	let o = t(n, e.length), s = Math.max(o, t(r, e.length)), c = e.slice(o, s);
 	if (o >= i.length && e.slice(o - i.length, o) === i && e.slice(s, s + a.length) === a) return {
@@ -499,8 +503,8 @@ function T(e, n, r, i, a) {
 	}
 	let c = e.lastIndexOf("\n", Math.max(0, o - 1)) + 1, l = e.indexOf("\n", s), u = l === -1 ? e.length : l, d = e.slice(c, u).split("\n"), f = 0, p = 0, m = d.map((e, t) => {
 		if (!a) return t === 0 && (f = i.length), p += i.length, `${i}${e}`;
-		let n = 0;
-		return n = e.startsWith(i) ? i.length : e.startsWith("	") ? 1 : e.match(/^ {1,2}/)?.[0].length ?? 0, t === 0 && (f = -n), p -= n, e.slice(n);
+		let n = E(e, i);
+		return t === 0 && (f = -n), p -= n, e.slice(n);
 	}), h = e.slice(0, c) + m.join("\n") + e.slice(u), g = Math.max(c, o + f);
 	return {
 		text: h,
@@ -509,12 +513,12 @@ function T(e, n, r, i, a) {
 	};
 }
 function E(e, t) {
+	let n = 0;
+	return n = e.startsWith(t) ? t.length : e.startsWith("	") ? 1 : e.match(/^ {1,2}/)?.[0].length ?? 0, n;
+}
+function D(e, t) {
 	let n = e;
-	if (t.stripHtml && (n = n.replace(/<[^>]+>/g, "")), t.stripControlChars !== !1 && (n = n.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\uFEFF]/g, "")), t.normalizeLineEndings) {
-		let e = t.normalizeLineEndings === "crlf" ? "\r\n" : "\n";
-		n = n.replace(/\r\n|\r|\n/g, e);
-	}
-	t.smartQuotesToPlain && (n = n.replace(/[\u201C\u201D\u00AB\u00BB\u201E]/g, "\"").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "--").replace(/\u2013/g, "-").replace(/\u2026/g, "...")), t.collapseWhitespace && (n = n.replace(/[^\S\r\n]+/g, " ").replace(/(\r?\n){3,}/g, "$1$1")), t.trim && (n = n.trim());
+	n = O(t, n);
 	let r = !1;
 	if (typeof t.maxLength == "number" && Number.isFinite(t.maxLength) && t.maxLength >= 0) {
 		let e = Math.floor(t.maxLength);
@@ -529,7 +533,15 @@ function E(e, t) {
 		truncated: r
 	};
 }
-function D(e) {
+function O(e, t) {
+	if (e.stripHtml && (t = t.replace(/<[^>]+>/g, "")), e.stripControlChars !== !1 && (t = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\uFEFF]/g, "")), e.normalizeLineEndings) {
+		let n = e.normalizeLineEndings === "crlf" ? "\r\n" : "\n";
+		t = t.replace(/\r\n|\r|\n/g, n);
+	}
+	return e.smartQuotesToPlain && (t = t.replace(/[\u201C\u201D\u00AB\u00BB\u201E]/g, "\"").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "--").replace(/\u2013/g, "-").replace(/\u2026/g, "...")), e.collapseWhitespace && (t = t.replace(/[^\S\r\n]+/g, " ").replace(/(\r?\n){3,}/g, "$1$1")), e.trim && (t = t.trim()), t;
+}
+// packages/components/dist/components/text-area/text-area-editing-typography.js
+function k(e) {
 	let t = e.split("-")[0]?.toLowerCase() ?? "en";
 	return t === "es" || t === "fr" ? {
 		doubleOpen: "«",
@@ -548,9 +560,9 @@ function D(e) {
 		singleClose: "’"
 	};
 }
-function O(e, t, n, r) {
+function A(e, t, n, r) {
 	if (t.length !== e.length + 1 || n < 1 || n > t.length) return;
-	let i = t[n - 1], a = t.slice(0, n - 1), o = t.slice(n), s = D(r);
+	let i = t[n - 1], a = t.slice(0, n - 1), o = t.slice(n), s = k(r);
 	if (i === "\"") {
 		let e = a.length === 0 || /[\s([{\-\u2013\u2014]/.test(a.at(-1)) ? s.doubleOpen : s.doubleClose;
 		return {
@@ -592,11 +604,11 @@ function O(e, t, n, r) {
 		};
 	}
 }
-function k(e) {
+function j(e) {
 	return e.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
-function A(e, t) {
-	let n = k(t);
+function M(e, t) {
+	let n = j(t);
 	if (n.length === 0) return !1;
 	let r = e.name.toLowerCase(), i = e.type.toLowerCase();
 	return n.some((e) => {
@@ -609,10 +621,10 @@ function A(e, t) {
 		return i === e;
 	});
 }
-function j(e) {
+function N(e) {
 	return e < 1024 ? `${e} B` : e < 1048576 ? `${Math.round(e / 1024)} KB` : `${(e / 1048576).toFixed(1)} MB`;
 }
-function M() {
+function P() {
 	return [
 		{
 			keys: "Ctrl/Cmd+B",
@@ -648,7 +660,7 @@ function M() {
 		}
 	];
 }
-function N(e, t, n, r, i) {
+function F(e, t, n, r, i) {
 	if (!e || i === "discrete" || e.groupKind !== i || r - e.timestamp > 600) return !1;
 	let a = t.length - e.value.length;
 	if (i === "insert" && a === 1) {
@@ -658,7 +670,7 @@ function N(e, t, n, r, i) {
 	return i === "delete" && a === -1 ? n === e.selectionStart - 1 || n === e.selectionStart : !1;
 }
 // packages/components/dist/components/text-area/text-area-editing-helpers.js
-var P = /* @__PURE__ */ e({
+var I = /* @__PURE__ */ e({
 	DEFAULT_DROP_MAX_BYTES: () => r,
 	DEFAULT_HISTORY_LIMIT: () => 100,
 	EMOJI_SKIN_TONES: () => o,
@@ -666,30 +678,34 @@ var P = /* @__PURE__ */ e({
 	MAX_EMOJI_RECENTS: () => 12,
 	MAX_FIND_MATCHES: () => i,
 	WAR_TEXT_AREA_EMOJIS: () => s,
+	applyShortcodeAtCaret: () => _,
 	applySkinTone: () => h,
-	applySmartTypography: () => O,
+	applySmartTypography: () => A,
 	applyWrapShortcut: () => C,
-	cleanPastedText: () => E,
+	cleanPastedText: () => D,
 	continueListOnEnter: () => w,
 	detectMentionTrigger: () => f,
 	expandSnippetBody: () => v,
 	filterEmojis: () => g,
 	filterMentionItems: () => p,
 	findTextMatches: () => x,
-	formatByteSize: () => j,
-	getFormattingShortcutDocs: () => M,
-	getTypographyQuotePair: () => D,
+	formatByteSize: () => N,
+	getFilteredEmojis: () => g,
+	getFormattingShortcutDocs: () => P,
+	getNormalizedMentionTriggers: () => d,
+	getReconciledMentionTokens: () => m,
+	getTypographyQuotePair: () => k,
 	indentSelectedLines: () => T,
-	isAcceptedDropFile: () => A,
+	isAcceptedDropFile: () => M,
 	matchSnippetShortcut: () => y,
 	normalizeHistoryLimit: () => c,
 	normalizeHistoryProgrammatic: () => l,
 	normalizeMentionTriggers: () => d,
 	normalizeTabBehavior: () => u,
-	parseAcceptTokens: () => k,
+	parseAcceptTokens: () => j,
 	reconcileMentionTokens: () => m,
 	replaceAllTextMatches: () => S,
 	replaceShortcodeAtCaret: () => _,
-	shouldCoalesceHistoryEdit: () => N
+	shouldCoalesceHistoryEdit: () => F
 });
-export { d as C, _ as D, S as E, l as S, m as T, M as _, a, y as b, C as c, f as d, v as f, j as g, x as h, o as i, E as l, p as m, r as n, h as o, g as p, n as r, O as s, P as t, w as u, T as v, u as w, c as x, A as y };
+export { u as C, a as D, n as E, f as S, r as T, p as _, M as a, c as b, D as c, x as d, _ as f, y as g, v as h, P as i, w as l, g as m, A as n, T as o, h as p, N as r, C as s, I as t, S as u, d as v, o as w, l as x, m as y };

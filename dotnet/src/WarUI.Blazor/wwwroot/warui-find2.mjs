@@ -1,112 +1,100 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-// packages/components/dist/components/text-area/features/find.js
-function n(n) {
-	if (!n.findOpen) return t;
-	let r = n.findQuery ? n.findMatches.length > 0 ? n.t("textAreaFindCount", {
-		current: n.findCurrentIndex + 1,
-		total: n.findMatches.length
-	}) : n.t("textAreaFindNoMatches") : "";
-	return e`<div part="find-bar" class="find-bar" role="search">
+import { n, r } from "./warui-code-view-messages.mjs";
+// packages/components/dist/components/code-view/features/find.js
+function i(i) {
+	let a = i;
+	if (!a.searchable || !a._findOpen) return t;
+	let o = a.msg, s = a.hits.length, c = a._query ? a.searchErr === "invalid" ? o.invalidPattern : a.searchErr === "slow" && s === 0 ? o.searchTooSlow : s === 0 ? o.noMatches : `${r(o.matchPosition, {
+		i: a._matchIndex + 1,
+		n: s
+	})}` : "";
+	return e`<div class="find" part="find" role="search">
     <input
       type="search"
-      part="find-input"
       class="find-input"
-      .value=${n.findQuery}
-      placeholder=${n.t("textAreaFindPlaceholder")}
-      aria-label=${n.t("textAreaFindPlaceholder")}
+      part="find-input"
+      aria-label=${o.findPlaceholder}
+      .value=${a._query}
       @input=${(e) => {
-		n.find(e.target.value);
+		a._query = e.target.value, a._matchIndex = a._query ? 0 : -1, a.rebuildMarks(), a.notifySearch("ui"), a.hits.length && a.revealMatch(), a.live.announce(a._query ? s === 0 && a.hits.length === 0 ? o.noMatches : n(o, a.hits.length, a.locale || a.ownerDocument.documentElement.lang || "en") : "");
 	}}
       @keydown=${(e) => {
-		e.key === "Enter" ? (e.preventDefault(), e.shiftKey ? n.findPrevious() : n.findNext()) : e.key === "Escape" && (e.preventDefault(), n.closeFind());
+		e.key === "Enter" && (e.preventDefault(), e.shiftKey ? a.findPrevious() : a.findNext());
 	}}
     />
-    ${r ? e`<span part="find-count" class="find-count" aria-live="polite"
-          >${r}</span
-        >` : t}
+    ${[
+		"caseSensitive",
+		"wholeWord",
+		"regex"
+	].map((t) => e`<button
+          type="button"
+          part="button find-option"
+          class="find-option"
+          aria-pressed=${String(!!a.findOpts[t])}
+          aria-label=${t === "caseSensitive" ? o.matchCase : t === "wholeWord" ? o.wholeWord : o.useRegex}
+          @click=${() => {
+		a.findOpts = {
+			...a.findOpts,
+			[t]: !a.findOpts[t]
+		}, a._matchIndex = a._query ? 0 : -1, a.rebuildMarks(), a.notifySearch("ui");
+	}}
+        >
+          ${t === "caseSensitive" ? "Aa" : t === "wholeWord" ? "ab" : ".*"}
+        </button>`)}
+    <select
+      class="find-category"
+      part="find-category"
+      aria-label=${o.categoryFilter}
+      @change=${(e) => {
+		let t = e.target.value;
+		a.findOpts = {
+			...a.findOpts,
+			categories: t ? [t] : []
+		}, a._matchIndex = a._query ? 0 : -1, a.rebuildMarks(), a.notifySearch("ui");
+	}}
+    >
+      <option value="">*</option>
+      ${[
+		"identifier",
+		"string",
+		"keyword",
+		"number",
+		"comment"
+	].map((t) => e`<option
+            value=${t}
+            ?selected=${a.findOpts.categories?.[0] === t}
+          >
+            ${t}
+          </option>`)}
+    </select>
+    <span class="find-count" part="find-count" aria-hidden="true"
+      >${c}</span
+    >
     <button
       type="button"
-      part="find-prev"
-      class="tool-btn"
-      aria-label=${n.t("textAreaFindPrevious")}
-      ?disabled=${n.findMatches.length === 0}
-      @click=${() => n.findPrevious()}
+      part="button"
+      aria-label=${o.findPrevious}
+      @click=${() => a.findPrevious()}
     >
       ↑
     </button>
     <button
       type="button"
-      part="find-next"
-      class="tool-btn"
-      aria-label=${n.t("textAreaFindNext")}
-      ?disabled=${n.findMatches.length === 0}
-      @click=${() => n.findNext()}
+      part="button"
+      aria-label=${o.findNext}
+      @click=${() => a.findNext()}
     >
       ↓
     </button>
     <button
       type="button"
-      class="tool-btn"
-      aria-label=${n.t("textAreaFindCaseSensitive")}
-      aria-pressed=${n.findCaseSensitive ? "true" : "false"}
-      @click=${() => {
-		n.findCaseSensitive = !n.findCaseSensitive, n.refreshFindMatches(!0);
-	}}
-    >
-      Aa
-    </button>
-    <button
-      type="button"
-      class="tool-btn"
-      aria-label=${n.t("textAreaFindWholeWord")}
-      aria-pressed=${n.findWholeWord ? "true" : "false"}
-      @click=${() => {
-		n.findWholeWord = !n.findWholeWord, n.refreshFindMatches(!0);
-	}}
-    >
-      \\b
-    </button>
-    ${n.readOnly ? t : e`<input
-            type="text"
-            part="replace-input"
-            class="find-input"
-            .value=${n.findReplaceText}
-            placeholder=${n.t("textAreaReplacePlaceholder")}
-            aria-label=${n.t("textAreaReplacePlaceholder")}
-            @input=${(e) => {
-		n.findReplaceText = e.target.value;
-	}}
-            @keydown=${(e) => {
-		e.key === "Escape" && (e.preventDefault(), n.closeFind());
-	}}
-          />
-          <button
-            type="button"
-            part="replace-one"
-            class="tool-btn"
-            ?disabled=${n.disabled || n.findMatches.length === 0}
-            @click=${() => n.replaceNext()}
-          >
-            ${n.t("textAreaReplaceOne")}
-          </button>
-          <button
-            type="button"
-            part="replace-all"
-            class="tool-btn"
-            ?disabled=${n.disabled || n.findMatches.length === 0}
-            @click=${() => n.replaceAll()}
-          >
-            ${n.t("textAreaReplaceAll")}
-          </button>`}
-    <button
-      type="button"
-      class="tool-btn"
-      aria-label=${n.t("textAreaFindClose")}
-      @click=${() => n.closeFind()}
+      part="button"
+      aria-label=${o.findClose}
+      @click=${() => a.closeFind()}
     >
       ×
     </button>
   </div>`;
 }
-export { n as renderFindBar };
+export { i as render };

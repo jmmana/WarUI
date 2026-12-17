@@ -1,5 +1,5 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
-// packages/components/dist/components/text-area/text-area-reliability-core.js
+// packages/components/dist/components/text-area/text-area-reliability-perf.js
 var t = 16;
 function n() {
 	return {
@@ -38,119 +38,137 @@ function a(e, t) {
 		withinBudget: e.lastRenderMs <= n
 	};
 }
-var o = 5e4;
-function s(e) {
-	return e === "head-tail" || e === "stride" || e === "summary" || e === "none" ? e : "none";
+// packages/components/dist/components/text-area/text-area-reliability-sampling.js
+function o(e, t, n, r) {
+	let i = Math.max(1, Math.floor(t / 2)), a = `${e.slice(0, i)}\n…\n${e.slice(Math.max(i, n - (t - i)))}`, o = Math.min(n, t), s = Math.min(r, u(a));
+	return {
+		totalChars: n,
+		totalLines: r,
+		shownChars: o,
+		shownLines: s,
+		hiddenChars: Math.max(0, n - o),
+		hiddenLines: Math.max(0, r - s),
+		method: "head-tail",
+		summarized: !0,
+		previewText: a,
+		windowStartOffset: 0,
+		windowEndOffset: n,
+		accuracyRule: "Head-tail sampling preserves the leading and trailing slices up to maxPoints."
+	};
 }
-function c(e) {
+function s(e, t, n, r) {
+	let i = Math.max(1, Math.ceil(n / t)), a = "";
+	for (let r = 0; r < n && a.length < t; r += i) a += e[r] ?? "";
+	let o = a.length, s = Math.min(r, u(a));
+	return {
+		totalChars: n,
+		totalLines: r,
+		shownChars: o,
+		shownLines: s,
+		hiddenChars: Math.max(0, n - o),
+		hiddenLines: Math.max(0, r - s),
+		method: "stride",
+		summarized: !0,
+		previewText: a,
+		windowStartOffset: 0,
+		windowEndOffset: n,
+		accuracyRule: "Uniform stride sampling selects every Nth character to bound DOM work."
+	};
+}
+function c(e, t, n, r) {
+	let i = Math.min(t, Math.min(240, n)), a = e.slice(0, i), o = Math.min(r, u(a));
+	return {
+		totalChars: n,
+		totalLines: r,
+		shownChars: i,
+		shownLines: o,
+		hiddenChars: Math.max(0, n - i),
+		hiddenLines: Math.max(0, r - o),
+		method: "summary",
+		summarized: !0,
+		previewText: a,
+		windowStartOffset: 0,
+		windowEndOffset: i,
+		accuracyRule: "Aggregate summary reports exact total counts while rendering a short excerpt."
+	};
+}
+function l(e, t, n, r, i) {
+	let a = Math.max(0, Math.min(n, Math.floor(i ?? 0))), o = Math.floor(t / 2), s = Math.max(0, a - o), c = Math.min(n, s + t);
+	c - s < t && (s = Math.max(0, c - t));
+	let l = e.slice(s, c), d = l.length, f = Math.min(r, u(l));
+	return {
+		totalChars: n,
+		totalLines: r,
+		shownChars: d,
+		shownLines: f,
+		hiddenChars: Math.max(0, n - d),
+		hiddenLines: Math.max(0, r - f),
+		method: "windowing",
+		summarized: !0,
+		previewText: l,
+		windowStartOffset: s,
+		windowEndOffset: c,
+		accuracyRule: "Viewport/caret windowing renders only maxPoints characters around the active position."
+	};
+}
+function u(e) {
 	if (!e) return 0;
 	let t = 1;
 	for (let n = 0; n < e.length; n += 1) e.charCodeAt(n) === 10 && (t += 1);
 	return t;
 }
-function l(e, t = {}) {
-	let n = typeof e == "string" ? e : "", r = n.length, i = c(n), a = t.maxPoints, l = typeof a == "number" && Number.isFinite(a) && a > 0, u = l ? Math.max(1, Math.floor(a)) : o, d = s(t.sampling), f = !!t.windowing;
-	if (r === 0 || !(r > u || l && i > u || d !== "none" && r > u) && !f) return {
-		totalChars: r,
-		totalLines: i,
-		shownChars: r,
-		shownLines: i,
-		hiddenChars: 0,
-		hiddenLines: 0,
-		method: f ? "windowing" : d,
-		summarized: !1,
-		previewText: n,
-		windowStartOffset: 0,
-		windowEndOffset: r,
-		accuracyRule: "Exact mode: all characters and lines are rendered without reduction."
-	};
-	if (f && r <= u) return {
-		totalChars: r,
-		totalLines: i,
-		shownChars: r,
-		shownLines: i,
-		hiddenChars: 0,
-		hiddenLines: 0,
-		method: "windowing",
-		summarized: !1,
-		previewText: n,
-		windowStartOffset: 0,
-		windowEndOffset: r,
-		accuracyRule: "Windowing enabled: full dataset fits within maxPoints budget."
-	};
-	let p = f || d === "none" ? "windowing" : d;
-	if (p === "head-tail") {
-		let e = Math.max(1, Math.floor(u / 2)), t = `${n.slice(0, e)}\n…\n${n.slice(Math.max(e, r - (u - e)))}`, a = Math.min(r, u), o = Math.min(i, c(t));
-		return {
-			totalChars: r,
-			totalLines: i,
-			shownChars: a,
-			shownLines: o,
-			hiddenChars: Math.max(0, r - a),
-			hiddenLines: Math.max(0, i - o),
-			method: "head-tail",
-			summarized: !0,
-			previewText: t,
-			windowStartOffset: 0,
-			windowEndOffset: r,
-			accuracyRule: "Head-tail sampling preserves the leading and trailing slices up to maxPoints."
-		};
-	}
-	if (p === "stride") {
-		let e = Math.max(1, Math.ceil(r / u)), t = "";
-		for (let i = 0; i < r && t.length < u; i += e) t += n[i] ?? "";
-		let a = t.length, o = Math.min(i, c(t));
-		return {
-			totalChars: r,
-			totalLines: i,
-			shownChars: a,
-			shownLines: o,
-			hiddenChars: Math.max(0, r - a),
-			hiddenLines: Math.max(0, i - o),
-			method: "stride",
-			summarized: !0,
-			previewText: t,
-			windowStartOffset: 0,
-			windowEndOffset: r,
-			accuracyRule: "Uniform stride sampling selects every Nth character to bound DOM work."
-		};
-	}
-	if (p === "summary") {
-		let e = Math.min(u, Math.min(240, r)), t = n.slice(0, e), a = Math.min(i, c(t));
-		return {
-			totalChars: r,
-			totalLines: i,
-			shownChars: e,
-			shownLines: a,
-			hiddenChars: Math.max(0, r - e),
-			hiddenLines: Math.max(0, i - a),
-			method: "summary",
-			summarized: !0,
-			previewText: t,
-			windowStartOffset: 0,
-			windowEndOffset: e,
-			accuracyRule: "Aggregate summary reports exact total counts while rendering a short excerpt."
-		};
-	}
-	let m = Math.max(0, Math.min(r, Math.floor(t.anchorOffset ?? 0))), h = Math.floor(u / 2), g = Math.max(0, m - h), _ = Math.min(r, g + u);
-	_ - g < u && (g = Math.max(0, _ - u));
-	let v = n.slice(g, _), y = v.length, b = Math.min(i, c(v));
+// packages/components/dist/components/text-area/text-area-reliability-large-data.js
+var d = 5e4;
+function f(e) {
+	return e === "head-tail" || e === "stride" || e === "summary" || e === "none" ? e : "none";
+}
+function p(e) {
+	let t = typeof e == "number" && Number.isFinite(e) && e > 0;
 	return {
-		totalChars: r,
-		totalLines: i,
-		shownChars: y,
-		shownLines: b,
-		hiddenChars: Math.max(0, r - y),
-		hiddenLines: Math.max(0, i - b),
-		method: "windowing",
-		summarized: !0,
-		previewText: v,
-		windowStartOffset: g,
-		windowEndOffset: _,
-		accuracyRule: "Viewport/caret windowing renders only maxPoints characters around the active position."
+		limit: t ? Math.max(1, Math.floor(e)) : d,
+		hasExplicitMax: t
 	};
 }
-function u(e, t, n = 0) {
+function m(e, t, n, r, i) {
+	return e > n || r && t > n || i !== "none" && e > n;
+}
+function h(e, t, n) {
+	let { limit: r, hasExplicitMax: i } = p(e.maxPoints), a = f(e.sampling);
+	return {
+		limit: r,
+		requestedSampling: a,
+		useWindowing: !!e.windowing,
+		needsReduction: m(t, n, r, i, a)
+	};
+}
+function g(e, t, n, r) {
+	return {
+		totalChars: e.length,
+		totalLines: t,
+		shownChars: e.length,
+		shownLines: t,
+		hiddenChars: 0,
+		hiddenLines: 0,
+		method: n,
+		summarized: !1,
+		previewText: e,
+		windowStartOffset: 0,
+		windowEndOffset: e.length,
+		accuracyRule: r
+	};
+}
+function _(e, t = {}) {
+	let n = typeof e == "string" ? e : "", r = n.length, i = u(n), { limit: a, requestedSampling: d, useWindowing: f, needsReduction: p } = h(t, r, i);
+	if (r === 0 || !p && !f) return g(n, i, f ? "windowing" : d, "Exact mode: all characters and lines are rendered without reduction.");
+	if (f && r <= a) return g(n, i, "windowing", "Windowing enabled: full dataset fits within maxPoints budget.");
+	switch (f ? "windowing" : d) {
+		case "head-tail": return o(n, a, r, i);
+		case "stride": return s(n, a, r, i);
+		case "summary": return c(n, a, r, i);
+		default: return l(n, a, r, i, t.anchorOffset);
+	}
+}
+function v(e, t, n = 0) {
 	let r = e.length;
 	if (t <= 0 || r <= t) return {
 		items: e,
@@ -168,7 +186,8 @@ function u(e, t, n = 0) {
 		windowed: !0
 	};
 }
-function d(e, t) {
+// packages/components/dist/components/text-area/text-area-reliability-incremental.js
+function y(e, t) {
 	if (e === t) return {
 		start: 0,
 		end: 0,
@@ -186,7 +205,7 @@ function d(e, t) {
 		changed: !0
 	};
 }
-function f(e, t) {
+function b(e, t) {
 	if (typeof t == "string") return t;
 	if (typeof t.value == "string") return t.value;
 	if (typeof t.append == "string") return `${e}${t.append}`;
@@ -196,19 +215,20 @@ function f(e, t) {
 	}
 	return e;
 }
-var p = /* @__PURE__ */ new WeakMap();
-function m(e) {
-	let t = p.get(e);
+// packages/components/dist/components/text-area/text-area-reliability-shared-observers.js
+var x = /* @__PURE__ */ new WeakMap();
+function S(e) {
+	let t = x.get(e);
 	return t || (t = {
 		resizeObserver: null,
 		resizeCallbacks: /* @__PURE__ */ new Map(),
 		intersectionObserver: null,
 		intersectionCallbacks: /* @__PURE__ */ new Map()
-	}, p.set(e, t)), t;
+	}, x.set(e, t)), t;
 }
-function h(e, t) {
+function C(e, t) {
 	if (typeof ResizeObserver > "u") return () => {};
-	let n = m(e.ownerDocument);
+	let n = S(e.ownerDocument);
 	return n.resizeObserver ||= new ResizeObserver((e) => {
 		for (let t of e) {
 			let e = n.resizeCallbacks.get(t.target);
@@ -218,9 +238,9 @@ function h(e, t) {
 		n.resizeCallbacks.delete(e), n.resizeObserver?.unobserve(e), n.resizeCallbacks.size === 0 && (n.resizeObserver?.disconnect(), n.resizeObserver = null);
 	};
 }
-function g(e, t) {
+function w(e, t) {
 	if (typeof IntersectionObserver > "u") return t(!0), () => {};
-	let n = m(e.ownerDocument);
+	let n = S(e.ownerDocument);
 	return n.intersectionObserver ||= new IntersectionObserver((e) => {
 		for (let t of e) {
 			let e = n.intersectionCallbacks.get(t.target);
@@ -230,45 +250,46 @@ function g(e, t) {
 		n.intersectionCallbacks.delete(e), n.intersectionObserver?.unobserve(e), n.intersectionCallbacks.size === 0 && (n.intersectionObserver?.disconnect(), n.intersectionObserver = null);
 	};
 }
-var _ = 64, v = /* @__PURE__ */ new Map();
-function y(e, t) {
-	if (v.has(e)) return v.get(e);
-	if (v.size >= _) {
-		let e = v.keys().next().value;
-		e !== void 0 && v.delete(e);
+var T = 64, E = /* @__PURE__ */ new Map();
+function D(e, t) {
+	if (E.has(e)) return E.get(e);
+	if (E.size >= T) {
+		let e = E.keys().next().value;
+		e !== void 0 && E.delete(e);
 	}
 	let n = t();
-	return v.set(e, n), n;
+	return E.set(e, n), n;
 }
-function b(e, t) {
-	return y(`num:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.NumberFormat(e, t));
+function O(e, t) {
+	return D(`num:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.NumberFormat(e, t));
 }
-function x(e, t) {
-	return y(`pl:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.PluralRules(e, t));
+function k(e, t) {
+	return D(`pl:${e}:${t ? JSON.stringify(t) : ""}`, () => new Intl.PluralRules(e, t));
 }
-function S(e = globalThis.document) {
-	let t = e ? p.get(e) : void 0;
+function A(e = globalThis.document) {
+	let t = e ? x.get(e) : void 0;
 	return {
 		resizeObserverCount: +!!t?.resizeObserver,
 		intersectionObserverCount: +!!t?.intersectionObserver,
 		observedResizeTargets: t?.resizeCallbacks.size ?? 0,
 		observedIntersectionTargets: t?.intersectionCallbacks.size ?? 0,
-		cachedFormatterCount: v.size
+		cachedFormatterCount: E.size
 	};
 }
-async function C(e, t) {
+// packages/components/dist/components/text-area/text-area-reliability-boundary.js
+async function j(e, t) {
 	if (typeof t == "function") return t(e);
 	switch (e) {
 		case "editing": return import("./warui-text-area-editing-helpers.mjs").then((e) => e.t);
 		case "collaboration": return import("./warui-text-area-collaboration-helpers.mjs").then((e) => e.t);
 		case "import-export": return import("./warui-text-area-i18n-helpers.mjs").then((e) => e.t);
-		case "diagnostics": return Promise.resolve().then(() => N);
+		case "diagnostics": return Promise.resolve().then(() => V);
 	}
 }
-function w(e) {
+function M(e) {
 	return e instanceof Error && e.message.trim() ? e.message.trim() : typeof e == "string" && e.trim() ? e.trim() : "Unexpected component error";
 }
-function T(e) {
+function N(e) {
 	return e == null ? {
 		value: "",
 		invalidReason: null
@@ -286,7 +307,7 @@ function T(e) {
 		invalidReason: "Unsupported non-string value"
 	};
 }
-function E(e) {
+function P(e) {
 	if (e == null || e === "") return {
 		value: void 0,
 		invalidReason: null
@@ -300,10 +321,10 @@ function E(e) {
 		invalidReason: null
 	};
 }
-function D(e) {
+function F(e) {
 	return e === "auto" || e === "observer" || e === "compact" || e === "none" ? e : "auto";
 }
-function O(e) {
+function I(e) {
 	let t = (e ?? "").trim();
 	if (!t) return {
 		minWidthPx: 280,
@@ -319,16 +340,17 @@ function O(e) {
 		minHeightPx: r(n[1], 0)
 	};
 }
-function k(e, t = 280) {
+function L(e, t = 280) {
 	if (e <= 0) return "compact";
 	let n = Math.max(120, t);
 	return e < n ? "compact" : e < Math.max(n + 120, 480) ? "medium" : "full";
 }
-var A = 50, j = /* @__PURE__ */ Object.freeze([
+// packages/components/dist/components/text-area/text-area-reliability-diagnostics.js
+var R = 50, z = /* @__PURE__ */ Object.freeze([
 	"Grapheme counting uses Intl.Segmenter when available and falls back to Unicode code-point iteration in older JS engines.",
 	"Date and number punctuation can vary slightly across ICU versions unless fixedLocale and explicit timeZone are provided.",
 	"Animation and debounce tests should inject clock() or fake timers and set motion=\"reduce\" for deterministic completion."
-]), M = Object.freeze([
+]), B = Object.freeze([
 	{
 		id: "default",
 		label: "Default",
@@ -475,34 +497,35 @@ var A = 50, j = /* @__PURE__ */ Object.freeze([
 		},
 		value: "High contrast content"
 	}
-]), N = /* @__PURE__ */ e({
+]), V = /* @__PURE__ */ e({
 	DEFAULT_COMPACT_WIDTH_PX: () => 280,
-	DEFAULT_LARGE_DATA_THRESHOLD: () => o,
+	DEFAULT_LARGE_DATA_THRESHOLD: () => d,
 	DEFAULT_MEDIUM_WIDTH_PX: () => 480,
 	DEFAULT_RENDER_BUDGET_MS: () => 16,
 	MAX_EVENT_LOG_ENTRIES: () => 50,
-	WAR_TEXT_AREA_ENGINE_NOTES: () => j,
-	WAR_TEXT_AREA_REFERENCE_STATES: () => M,
-	applyIncrementalPatch: () => f,
-	computeIncrementalDiff: () => d,
+	WAR_TEXT_AREA_ENGINE_NOTES: () => z,
+	WAR_TEXT_AREA_REFERENCE_STATES: () => B,
+	applyIncrementalPatch: () => b,
+	computeIncrementalDiff: () => y,
 	createPerfTracker: () => n,
-	formatBoundaryError: () => w,
-	getSharedNumberFormatter: () => b,
-	getSharedObserverStats: () => S,
-	getSharedPluralRules: () => x,
-	loadTextAreaFeatureModule: () => C,
+	formatBoundaryError: () => M,
+	getLargeTextSummary: () => _,
+	getSharedNumberFormatter: () => O,
+	getSharedObserverStats: () => A,
+	getSharedPluralRules: () => k,
+	loadTextAreaFeatureModule: () => j,
 	normalizeRenderBudget: () => r,
-	normalizeResizeMode: () => D,
-	normalizeSamplingMode: () => s,
-	observeSharedIntersection: () => g,
-	observeSharedResize: () => h,
-	parseMinSizeConstraint: () => O,
+	normalizeResizeMode: () => F,
+	normalizeSamplingMode: () => f,
+	observeSharedIntersection: () => w,
+	observeSharedResize: () => C,
+	parseMinSizeConstraint: () => I,
 	recordRenderSample: () => i,
-	resolveContainerTier: () => k,
-	sanitizeNumericConstraint: () => E,
-	sanitizeTextAreaValueInput: () => T,
+	resolveContainerTier: () => L,
+	sanitizeNumericConstraint: () => P,
+	sanitizeTextAreaValueInput: () => N,
 	snapshotPerfMetrics: () => a,
-	summarizeLargeText: () => l,
-	windowLineSlice: () => u
+	summarizeLargeText: () => _,
+	windowLineSlice: () => v
 });
-export { T as C, u as E, E as S, l as T, g as _, M as a, i as b, n as c, S as d, x as f, s as g, D as h, j as i, w as l, r as m, t as n, f as o, C as p, A as r, d as s, o as t, b as u, h as v, a as w, k as x, O as y };
+export { a as C, i as E, t as S, r as T, y as _, L as a, v as b, j as c, w as d, C as f, b as g, k as h, I as i, P as l, A as m, z as n, F as o, O as p, B as r, M as s, R as t, N as u, d as v, n as w, f as x, _ as y };
