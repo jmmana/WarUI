@@ -1,3 +1,4 @@
+import type { WarElement } from '../../base/war-element.js';
 import type { WarCollapse } from './war-collapse.js';
 import type { PropertyValues } from 'lit';
 import { FrameMeter, LazyFeature } from './reliability.js';
@@ -121,6 +122,6 @@ export interface CollapseInternals {
 export type CollapseHost = Pick<WarCollapse, keyof WarCollapse> & CollapseInternals;
 
 /** Gives the split modules typed access to the element's private members. */
-export function getCollapseHost(element: WarCollapse): CollapseHost {
+export function getCollapseHost(element: WarElement): CollapseHost {
   return element as unknown as CollapseHost;
 }
