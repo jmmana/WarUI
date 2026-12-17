@@ -14,29 +14,10 @@ export interface GradientContrastEvaluation {
   readonly warning?: WarButtonContrastWarning;
 }
 
-/** Evaluates contrast across both gradient stops and picks or enforces a safe label color. */
-export function computeGradientContrast(
-  fromColor: string,
-  toColor: string,
-  options: {
-    dark?: boolean;
-    inverse?: boolean;
-    labelColor?: string;
-    contrastMode?: ButtonContrastMode;
-    intent?: string;
-  } = {},
-): GradientContrastEvaluation | undefined {
-  const fromParsed = parseButtonColor(fromColor);
-  const toParsed = parseButtonColor(toColor);
-  if (!fromParsed || !toParsed) return undefined;
+type Rgb = [number, number, number];
 
-  const surfaceRgb = getThemeSurfaceRgb(
-    Boolean(options.dark),
-    Boolean(options.inverse),
-  );
-  const fromRgb = computeCompositeColor(fromParsed, surfaceRgb);
-  const toRgb = computeCompositeColor(toParsed, surfaceRgb);
-
+/** The white, dark or black label colour with the best worst-case contrast on both stops. */
+function pickAutoLabelRgb(fromRgb: Rgb, toRgb: Rgb): Rgb {
   const whiteWorst = Math.min(
     computeWcagContrast(WHITE_RGB, fromRgb),
     computeWcagContrast(WHITE_RGB, toRgb),
@@ -56,7 +37,30 @@ export function computeGradientContrast(
   } else if (blackWorst > whiteWorst) {
     autoRgb = [...BLACK_RGB];
   }
+  return autoRgb;
+}
 
+interface GradientLabel {
+  chosenRgb: Rgb;
+  fromRatio: number;
+  toRatio: number;
+  worstRatio: number;
+  warning: WarButtonContrastWarning | undefined;
+}
+
+/** Chooses the label colour for both stops and builds a warning when contrast is low. */
+function resolveGradientLabel(
+  fromRgb: Rgb,
+  toRgb: Rgb,
+  options: {
+    dark?: boolean;
+    inverse?: boolean;
+    labelColor?: string;
+    contrastMode?: ButtonContrastMode;
+    intent?: string;
+  },
+): GradientLabel {
+  const autoRgb = pickAutoLabelRgb(fromRgb, toRgb);
   const parsedManual = options.labelColor
     ? parseButtonColor(options.labelColor)
     : undefined;
@@ -64,13 +68,11 @@ export function computeGradientContrast(
     ? computeCompositeColor(parsedManual, fromRgb)
     : undefined;
   let chosenRgb = manualRgb ?? autoRgb;
-
   let fromRatio = computeWcagContrast(chosenRgb, fromRgb);
   let toRatio = computeWcagContrast(chosenRgb, toRgb);
   let worstRatio = Math.min(fromRatio, toRatio);
   const mode = options.contrastMode ?? 'auto';
   let warning: WarButtonContrastWarning | undefined;
-
   if (worstRatio < MIN_TEXT_CONTRAST) {
     const offendingFg = formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
     const worstBg = fromRatio <= toRatio ? fromRgb : toRgb;
@@ -94,6 +96,34 @@ export function computeGradientContrast(
       intent: options.intent ?? 'primary',
     };
   }
+  return { chosenRgb, fromRatio, toRatio, worstRatio, warning };
+}
+
+/** Evaluates contrast across both gradient stops and picks or enforces a safe label color. */
+export function computeGradientContrast(
+  fromColor: string,
+  toColor: string,
+  options: {
+    dark?: boolean;
+    inverse?: boolean;
+    labelColor?: string;
+    contrastMode?: ButtonContrastMode;
+    intent?: string;
+  } = {},
+): GradientContrastEvaluation | undefined {
+  const fromParsed = parseButtonColor(fromColor);
+  const toParsed = parseButtonColor(toColor);
+  if (!fromParsed || !toParsed) return undefined;
+
+  const surfaceRgb = getThemeSurfaceRgb(
+    Boolean(options.dark),
+    Boolean(options.inverse),
+  );
+  const fromRgb = computeCompositeColor(fromParsed, surfaceRgb);
+  const toRgb = computeCompositeColor(toParsed, surfaceRgb);
+
+  const label = resolveGradientLabel(fromRgb, toRgb, options);
+  const { chosenRgb, fromRatio, toRatio, worstRatio, warning } = label;
 
   return {
     fromHex: formatRgbHex(fromRgb[0], fromRgb[1], fromRgb[2]),

@@ -12,6 +12,7 @@ export const WHITE_RGB: readonly [number, number, number] = [255, 255, 255];
 export const BLACK_RGB: readonly [number, number, number] = [0, 0, 0];
 export const DARK_INK_RGB: readonly [number, number, number] = [17, 24, 39];
 export const MIN_TEXT_CONTRAST = 4.5;
+/** The surface colour of the active theme as [r, g, b], with a light or dark fallback. */
 export function getThemeSurfaceRgb(
   dark: boolean,
   inverse: boolean,
@@ -33,6 +34,63 @@ export interface DerivePaletteOptions {
   readonly contrastMode?: ButtonContrastMode;
   readonly variant?: string;
   readonly intent?: string;
+}
+
+type Rgb = [number, number, number];
+
+/** The soft (tonal) background and its readable foreground for a hue and chroma. */
+function computeSoftRgb(C: number, H: number, isDark: boolean): { softBgRgb: Rgb; softFgRgb: Rgb } {
+  const softBgL = isDark ? 0.24 : 0.94;
+  const softBgC = Math.min(C, 0.06);
+  const softBgRgb = computeRgbFromOklch(softBgL, softBgC, H);
+  const softFgCandidate = computeRgbFromOklch(
+    isDark ? 0.9 : 0.28,
+    Math.min(C, 0.12),
+    H,
+  );
+  const softFgRgb =
+    computeWcagContrast(softFgCandidate, softBgRgb) >= MIN_TEXT_CONTRAST
+      ? softFgCandidate
+      : resolveContrastLabel(softBgRgb).rgb;
+  return { softBgRgb, softFgRgb };
+}
+
+/** Picks the label colour on the solid background and builds a warning when contrast is low. */
+function resolveLabelContrast(
+  solidRgb: Rgb,
+  options: DerivePaletteOptions,
+): { chosenRgb: Rgb; ratio: number; warning: WarButtonContrastWarning | undefined } {
+  const mode = options.contrastMode ?? 'auto';
+  const bestLabel = resolveContrastLabel(solidRgb);
+  const parsedManual = options.labelColor
+    ? parseButtonColor(options.labelColor)
+    : undefined;
+  const manualRgb = parsedManual
+    ? computeCompositeColor(parsedManual, solidRgb)
+    : undefined;
+
+  let chosenRgb = manualRgb ?? bestLabel.rgb;
+  let ratio = computeWcagContrast(chosenRgb, solidRgb);
+  let warning: WarButtonContrastWarning | undefined;
+
+  if (ratio < MIN_TEXT_CONTRAST) {
+    const offendingFg = formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
+    const bgHex = formatRgbHex(solidRgb[0], solidRgb[1], solidRgb[2]);
+    if (mode === 'enforce') {
+      chosenRgb = bestLabel.rgb;
+      ratio = bestLabel.ratio;
+    }
+    warning = {
+      ratio: Number(ratio.toFixed(2)),
+      required: MIN_TEXT_CONTRAST,
+      foreground: offendingFg,
+      background: bgHex,
+      tokens: ['--war-button-foreground', '--war-button-background'],
+      variant: options.variant ?? 'solid',
+      intent: options.intent ?? 'custom',
+    };
+  }
+  return { chosenRgb, ratio, warning };
 }
 
 /**
@@ -63,56 +121,14 @@ export function computeIntentPalette(
   const hoverRgb = computeRgbFromOklch(hoverL, C, H);
   const activeRgb = computeRgbFromOklch(activeL, C, H);
 
-  const softBgL = dark || inverse ? 0.24 : 0.94;
-  const softBgC = Math.min(C, 0.06);
-  const softBgRgb = computeRgbFromOklch(softBgL, softBgC, H);
-  const softFgCandidate = computeRgbFromOklch(
-    dark || inverse ? 0.9 : 0.28,
-    Math.min(C, 0.12),
-    H,
-  );
-  const softFgRgb =
-    computeWcagContrast(softFgCandidate, softBgRgb) >= MIN_TEXT_CONTRAST
-      ? softFgCandidate
-      : resolveContrastLabel(softBgRgb).rgb;
+  const { softBgRgb, softFgRgb } = computeSoftRgb(C, H, dark || inverse);
 
   const borderRgb = resolveNonTextBorder(L, C, H, surfaceRgb);
 
   const gradFromRgb = computeRgbFromOklch(computeClampedUnit(L + 0.05), C, H);
   const gradToRgb = computeRgbFromOklch(computeClampedUnit(L - 0.07), C, H);
 
-  const mode = options.contrastMode ?? 'auto';
-  const bestLabel = resolveContrastLabel(solidRgb);
-  const parsedManual = options.labelColor
-    ? parseButtonColor(options.labelColor)
-    : undefined;
-  const manualRgb = parsedManual
-    ? computeCompositeColor(parsedManual, solidRgb)
-    : undefined;
-
-  let chosenRgb = manualRgb ?? bestLabel.rgb;
-  let ratio = computeWcagContrast(chosenRgb, solidRgb);
-  let warning: WarButtonContrastWarning | undefined;
-
-  if (ratio < MIN_TEXT_CONTRAST) {
-    const offendingFg = formatRgbHex(chosenRgb[0], chosenRgb[1], chosenRgb[2]);
-    const bgHex = formatRgbHex(solidRgb[0], solidRgb[1], solidRgb[2]);
-    if (mode === 'enforce') {
-      chosenRgb = bestLabel.rgb;
-      ratio = bestLabel.ratio;
-    }
-    warning = {
-      ratio: Number(ratio.toFixed(2)),
-      required: MIN_TEXT_CONTRAST,
-      foreground: offendingFg,
-      background: bgHex,
-      tokens: ['--war-button-foreground', '--war-button-background'],
-      variant: options.variant ?? 'solid',
-      intent: options.intent ?? 'custom',
-    };
-  } else if (manualRgb && mode === 'auto') {
-    // Manual override met 4.5:1; keep it.
-  }
+  const { chosenRgb, ratio, warning } = resolveLabelContrast(solidRgb, options);
 
   return {
     base: formatRgbHex(solidRgb[0], solidRgb[1], solidRgb[2]),

@@ -1,4 +1,5 @@
 import type { WarButton } from './war-button.js';
+import { renderButtonContents, renderButtonExtras, renderButtonTail } from './button-render.js';
 import type { PropertyDeclarations } from 'lit';
 import { html } from 'lit';
 import { loadFeature } from '../../base/features.js';
@@ -7,14 +8,13 @@ import type * as AsChild from './features/as-child.js';
 import type * as Click from './features/click.js';
 import type * as Element from './features/href.js';
 import type * as Intent from './features/intent.js';
-import type * as Label from './features/label.js';
 import type * as Locale from './features/locale.js';
-import type * as RenderContent from './features/render-content.js';
 import type * as State from './features/state.js';
 import type * as Type from './features/type.js';
 import type * as Variant from './features/variant.js';
 import type { WarButtonVisualVariant } from './war-button.js';
 import { WarElement } from '../../base/war-element.js';
+
 
 
 /** Views the element as the finished button, for the feature modules. */
@@ -147,25 +147,10 @@ export class ButtonBaseApi extends WarElement {
   }
 
   override render() {
-    const contents =
-      this.feature<typeof RenderContent>('renderContent')?.render(getButton(this)) ??
-      html`${this.renderFeature('loading')}<span part="start"
-          ><slot name="start"
-            >${this.renderFeature('avatar')}${this.renderFeature('image')}${this.renderFeature('iconSprite')}${this.renderFeature('icon', 'start')}${this.renderFeature('intentIcon')}</slot
-          ></span
-        ><span part="text"
-          ><span part="label" dir="auto" data-isolate
-            >${this.feature<typeof Label>('label')?.renderBody(getButton(this)) ?? html`<slot name="label"><slot></slot></slot>`}</span
-          ><slot name="description"
-            >${this.renderFeature('description')}</slot
-          ></span
-        ><span part="end"
-          >${this.renderFeature('icon', 'end')}<slot name="end"></slot></span
-        ><slot name="shortcut">${this.renderFeature('shortcut')}</slot
-        ><slot name="badge">${this.renderFeature('badge')}</slot
-        >${this.renderFeature('dot')}${this.renderFeature('caret')}`;
-    const extras = html`${this.renderFeature('holdToConfirmMs')}${this.renderFeature('newTabIndicator')}`;
-    const tail = html`${this.renderFeature('truncateTooltip')}${this.renderFeature('disabledReason')}${this.renderFeature('confirmMode')}`;
+    const button = getButton(this);
+    const contents = renderButtonContents(button);
+    const extras = renderButtonExtras(button);
+    const tail = renderButtonTail(button);
     return (
       this.feature<typeof AsChild>('asChild')?.render(getButton(this)) ??
       this.feature<typeof Element>('href')?.render(

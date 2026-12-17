@@ -37,34 +37,8 @@ function emitRuleWarning(
   emitWarning(host, { code, prop, value: '', suggestion: prop, message }, code);
 }
 
-/** Checks the accessible name and slot content rules. */
-export function emitContentWarnings(host: WarButton): void {
-  const named = Boolean(
-    host.label.trim() ||
-      host.getAttribute('aria-label')?.trim() ||
-      host.getAttribute('aria-labelledby')?.trim(),
-  );
-  if (host.iconOnly && !named && host.a11yWarnings)
-    emitRuleWarning(
-      host,
-      'icon-only-missing-name',
-      'aria-label',
-      'icon-only buttons require an accessible name via label, aria-label or aria-labelledby.',
-    );
-  const spoken = (host.label || host.getAttribute('aria-label') || '')
-    .trim()
-    .toLowerCase();
-  const visible = (host.textContent ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-  if (!host.iconOnly && spoken && visible && !spoken.includes(visible))
-    emitRuleWarning(
-      host,
-      'label-not-in-name',
-      'aria-label',
-      'the accessible name must contain the visible label (WCAG 2.5.3).',
-    );
+/** Checks the dot, image, caret and slot rules that do not depend on the label. */
+function emitContentRuleWarnings(host: WarButton, named: boolean): void {
   if (host.iconOnly && host.dot && !host.dotLabel)
     emitRuleWarning(
       host,
@@ -97,6 +71,37 @@ export function emitContentWarnings(host: WarButton): void {
       'slot',
       'button slots must not contain focusable elements.',
     );
+}
+
+/** Checks the accessible name and slot content rules. */
+export function emitContentWarnings(host: WarButton): void {
+  const named = Boolean(
+    host.label.trim() ||
+      host.getAttribute('aria-label')?.trim() ||
+      host.getAttribute('aria-labelledby')?.trim(),
+  );
+  if (host.iconOnly && !named && host.a11yWarnings)
+    emitRuleWarning(
+      host,
+      'icon-only-missing-name',
+      'aria-label',
+      'icon-only buttons require an accessible name via label, aria-label or aria-labelledby.',
+    );
+  const spoken = (host.label || host.getAttribute('aria-label') || '')
+    .trim()
+    .toLowerCase();
+  const visible = (host.textContent ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  if (!host.iconOnly && spoken && visible && !spoken.includes(visible))
+    emitRuleWarning(
+      host,
+      'label-not-in-name',
+      'aria-label',
+      'the accessible name must contain the visible label (WCAG 2.5.3).',
+    );
+  emitContentRuleWarnings(host, named);
 }
 
 /** Checks props that have no effect in the current combination. */

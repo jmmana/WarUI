@@ -45,6 +45,28 @@ import { emitStateChange, applyFeedbackSoon } from './state.js';
 import { handlePressEnd, handlePointerMove, handlePointerDown } from '../button-click-pointer.js';
 import { handleKeydown, handleKeyup } from '../button-click-keyboard.js';
 
+/** True when the click is dropped: swallowed, double-clicked, throttled or already pending. */
+export function isClickGuarded(host: WarButton): boolean {
+  const runtime = getButtonRuntime(host);
+  if (runtime.swallowClick) {
+    runtime.swallowClick = false;
+    return true;
+  }
+  if (isRateLimited(runtime.lastAccepted, host.doubleClickGuard)) {
+    emitIgnored(host, 'double-click');
+    return true;
+  }
+  if (isRateLimited(runtime.lastAccepted, host.throttleMs)) {
+    emitIgnored(host, 'throttle');
+    return true;
+  }
+  if (runtime.checking || runtime.asking) {
+    emitIgnored(host, 'pending');
+    return true;
+  }
+  return false;
+}
+
 /**
  * Decides what a click does: `now` runs it synchronously, `deferred` runs
  * `perform` later, `rejected` drops it.
@@ -54,23 +76,8 @@ export function resolveClickVerdict(
   native: Event,
   perform: () => void,
 ): 'now' | 'deferred' | 'rejected' {
+  if (isClickGuarded(host)) return 'rejected';
   const runtime = getButtonRuntime(host);
-  if (runtime.swallowClick) {
-    runtime.swallowClick = false;
-    return 'rejected';
-  }
-  if (isRateLimited(runtime.lastAccepted, host.doubleClickGuard)) {
-    emitIgnored(host, 'double-click');
-    return 'rejected';
-  }
-  if (isRateLimited(runtime.lastAccepted, host.throttleMs)) {
-    emitIgnored(host, 'throttle');
-    return 'rejected';
-  }
-  if (runtime.checking || runtime.asking) {
-    emitIgnored(host, 'pending');
-    return 'rejected';
-  }
   const accept = () => {
     runtime.lastAccepted = Date.now();
     featureModule<typeof Haptic>(host, 'haptic')?.applyHaptic(host);

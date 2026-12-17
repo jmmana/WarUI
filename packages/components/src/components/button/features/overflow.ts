@@ -101,6 +101,38 @@ export function measureLabelOverflow(host: WarButton): void {
   if (isChanged) host.requestUpdate();
 }
 
+/** Writes the overflow, line clamp and multiline marks on the base part. */
+function writeOverflowMarks(host: WarButton): void {
+  const base = getButtonBase(host);
+  const overflow = getBaseLayoutValue(
+    host,
+    getLayoutValue(host, 'overflow'),
+    'visible',
+    (value) => enumOr(value, BUTTON_OVERFLOWS, undefined),
+  );
+  const lines = host.maxLines ?? host.labelLines;
+  const clamped =
+    overflow === 'wrap' &&
+    lines !== undefined &&
+    Number.isFinite(lines) &&
+    lines > 1
+      ? String(Math.round(lines))
+      : undefined;
+  setAttributeValue(base, 'data-overflow', overflow);
+  setAttributeValue(
+    base,
+    'data-max-lines',
+    host.maxLines === undefined ? undefined : String(host.maxLines),
+  );
+  setAttributeValue(base, 'data-clamped', clamped !== undefined);
+  setAttributeValue(
+    base,
+    'data-multiline',
+    Boolean(getButtonRuntime(host).isMultiline),
+  );
+  setBaseStyles(host, 'overflow', { '--_btn-max-lines': clamped });
+}
+
 /** Repairs the mode, writes the overflow marks and re-measures on resize, fonts and slot changes. */
 export function createController(host: WarButton): WarFeatureController {
   let observer: ResizeObserver | undefined;
@@ -123,34 +155,7 @@ export function createController(host: WarButton): WarFeatureController {
       applyLayoutFallback(host, changed, 'overflow', BUTTON_OVERFLOWS, 'visible');
     },
     updated() {
-      const base = getButtonBase(host);
-      const overflow = getBaseLayoutValue(
-        host,
-        getLayoutValue(host, 'overflow'),
-        'visible',
-        (value) => enumOr(value, BUTTON_OVERFLOWS, undefined),
-      );
-      const lines = host.maxLines ?? host.labelLines;
-      const clamped =
-        overflow === 'wrap' &&
-        lines !== undefined &&
-        Number.isFinite(lines) &&
-        lines > 1
-          ? String(Math.round(lines))
-          : undefined;
-      setAttributeValue(base, 'data-overflow', overflow);
-      setAttributeValue(
-        base,
-        'data-max-lines',
-        host.maxLines === undefined ? undefined : String(host.maxLines),
-      );
-      setAttributeValue(base, 'data-clamped', clamped !== undefined);
-      setAttributeValue(
-        base,
-        'data-multiline',
-        Boolean(getButtonRuntime(host).isMultiline),
-      );
-      setBaseStyles(host, 'overflow', { '--_btn-max-lines': clamped });
+      writeOverflowMarks(host);
       applyListeners(
         host.renderRoot?.querySelector('[part=label] slot:not([name])'),
         'overflow',

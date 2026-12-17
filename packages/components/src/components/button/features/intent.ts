@@ -1,3 +1,4 @@
+import type { PropertyValues } from 'lit';
 /**
  * Semantic intents (`intent`, legacy `tone`): the resolved intent, its colour
  * styles and the `data-intent` mark; custom and registered intents load the
@@ -94,6 +95,41 @@ export function resolveIntent(host: WarButton): string {
   return variant === 'secondary' || variant === 'danger' ? variant : 'primary';
 }
 
+/** Warns in development about an unknown intent or a custom intent without a colour. */
+function warnInvalidIntent(host: WarButton, changed: PropertyValues): void {
+  const raw = host.intent;
+  if (changed.has('intent') && raw !== undefined) {
+    if (
+      !isBuiltinIntent(raw) &&
+      raw !== 'custom' &&
+      getRegisteredIntent(raw) === undefined
+    ) {
+      const suggestion =
+        getClosestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
+      emitDevWarning(host, {
+        code: 'invalid-intent',
+        prop: 'intent',
+        value: raw,
+        suggestion,
+        message: `unknown intent "${raw}", falling back to "primary". Did you mean "${suggestion}"?`,
+      });
+    }
+  }
+  if (
+    (changed.has('intent') || changed.has('customColor')) &&
+    raw === 'custom' &&
+    !parseButtonColor(host.customColor)
+  )
+    emitDevWarning(host, {
+      code: 'missing-custom-color',
+      prop: 'customColor',
+      value: String(host.customColor ?? ''),
+      suggestion: 'neutral',
+      message:
+        'intent="custom" requires a valid custom-color; falling back to "neutral".',
+    });
+}
+
 /** Repairs `tone`, warns about unknown intents and marks the base element. */
 export function createController(host: WarButton): WarFeatureController {
   const handleRegistryChange = () => host.requestUpdate();
@@ -106,37 +142,7 @@ export function createController(host: WarButton): WarFeatureController {
     },
     willUpdate(changed) {
       applyEnumFallback(host, changed, 'tone', WAR_TONES, undefined);
-      const raw = host.intent;
-      if (changed.has('intent') && raw !== undefined) {
-        if (
-          !isBuiltinIntent(raw) &&
-          raw !== 'custom' &&
-          getRegisteredIntent(raw) === undefined
-        ) {
-          const suggestion =
-            getClosestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
-          emitDevWarning(host, {
-            code: 'invalid-intent',
-            prop: 'intent',
-            value: raw,
-            suggestion,
-            message: `unknown intent "${raw}", falling back to "primary". Did you mean "${suggestion}"?`,
-          });
-        }
-      }
-      if (
-        (changed.has('intent') || changed.has('customColor')) &&
-        raw === 'custom' &&
-        !parseButtonColor(host.customColor)
-      )
-        emitDevWarning(host, {
-          code: 'missing-custom-color',
-          prop: 'customColor',
-          value: String(host.customColor ?? ''),
-          suggestion: 'neutral',
-          message:
-            'intent="custom" requires a valid custom-color; falling back to "neutral".',
-        });
+      warnInvalidIntent(host, changed);
     },
     updated() {
       const intent = resolveIntent(host);
