@@ -39,7 +39,7 @@ export function getNormalizedMarkers(host: SliderHost): NormalizedSliderMarker[]
 
 /** Computes the activeZone value for the slider. */
 export function getActiveZone(host: SliderHost): NormalizedSliderZone | null {
-  return findActiveZone(host.internalRaw, host.normalizedZones);
+  return findActiveZone(host.internalRaw, getNormalizedZones(host));
 }
 
 /** Computes the computedTicks value for the slider. */

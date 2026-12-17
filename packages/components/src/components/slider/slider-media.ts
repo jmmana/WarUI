@@ -1,3 +1,4 @@
+import { getEffectiveVolumeCurve, getNormalizedBuffered } from './slider-option-getters.js';
 import { findActiveChapter, sliderRatioToVolume, volumeToSliderRatio, type WarSliderBufferedRange } from './slider-model.js';
 import type { WarSliderSeekDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -119,7 +120,7 @@ export function syncFromMediaVolume(host: SliderHost): void {
   try {
     const { min, max } = host.bounds;
     const vol = typeof media.volume === 'number' ? media.volume : 1;
-    const ratio = volumeToSliderRatio(vol, host.effectiveVolumeCurve);
+    const ratio = volumeToSliderRatio(vol, getEffectiveVolumeCurve(host));
     const raw = min + ratio * (max - min);
     syncReconcileFromRaw(host, raw, false);
     host.value = host.resolveExternalValue(host.internalRaw);
@@ -141,7 +142,7 @@ export function syncToMediaVolume(host: SliderHost): void {
     const { min, max } = host.bounds;
     const span = max - min;
     const ratio = span > 0 ? (host.internalRaw - min) / span : 0;
-    const vol = sliderRatioToVolume(ratio, host.effectiveVolumeCurve);
+    const vol = sliderRatioToVolume(ratio, getEffectiveVolumeCurve(host));
     try {
       media.volume = vol;
       media.muted = host.muted;
@@ -213,7 +214,7 @@ export function handleCommitMediaSeek(host: SliderHost, targetSeconds: number): 
         time: targetSeconds,
         value: host.getValue(),
         rawValue: host.internalRaw,
-        buffered: host.normalizedBuffered,
+        buffered: getNormalizedBuffered(host),
         chapter,
       },
       bubbles: true,

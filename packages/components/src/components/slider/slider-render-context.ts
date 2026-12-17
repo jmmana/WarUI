@@ -1,3 +1,7 @@
+import { getEffectiveSamplingMethod } from './slider-reliability-ops.js';
+import { isResponsiveCompactState, getEffectiveTouchAction } from './slider-validation-getters.js';
+import { getNormalizedZones, getComputedTicks, getEffectiveSize, getEffectiveVariant, getEffectiveThumbShape, getEffectiveLabelPosition, getEffectiveShape } from './slider-scale-getters.js';
+import { getEffectiveFill, getEffectiveGradient } from './slider-locale-props.js';
 import { nothing } from 'lit';
 import { parseTrackImage, scaledValueToPercent } from './slider-model.js';
 import { sampleSliderItems } from './slider-reliability.js';
@@ -62,21 +66,21 @@ function computeThumbContent(host: SliderHost, formatted: string) {
 
 /** Computes the size, density, variant, thumb shape, label position and shape. */
 function computeAppearanceContext(host: SliderHost) {
-  const size = host.effectiveSize;
+  const size = getEffectiveSize(host);
   const density = host.effectiveDensity;
-  const variant = host.effectiveVariant;
-  const thumbShape = host.effectiveThumbShape;
-  const labelPos = host.effectiveLabelPosition;
-  const shape = host.effectiveShape;
+  const variant = getEffectiveVariant(host);
+  const thumbShape = getEffectiveThumbShape(host);
+  const labelPos = getEffectiveLabelPosition(host);
+  const shape = getEffectiveShape(host);
   const isArc = shape === 'arc' || shape === 'circle';
-  const compact = host.isResponsiveCompact;
+  const compact = isResponsiveCompactState(host);
   return { size, density, variant, thumbShape, labelPos, shape, isArc, compact };
 }
 
 /** Computes the touch action and the disabled state of the step buttons. */
 function computeStepControls(host: SliderHost, geometry: ReturnType<typeof computeScaleContext>) {
   const { min, max } = geometry;
-  const trackTouchAction = host.effectiveTouchAction;
+  const trackTouchAction = getEffectiveTouchAction(host);
   const atMin = host.internalRaw <= min;
   const atMax = host.internalRaw >= max;
 
@@ -88,7 +92,7 @@ function computeStepControls(host: SliderHost, geometry: ReturnType<typeof compu
 /** Computes the fill mode, fill and thumb style maps and the gradient attribute. */
 function computeFillContext(host: SliderHost, geometry: ReturnType<typeof computeScaleContext>) {
   const { pct, max, min, scale, orientation, reversed } = geometry;
-  const fillMode = host.effectiveFill;
+  const fillMode = getEffectiveFill(host);
   let fillStartPct = 0;
   let fillEndPct = pct;
   if (fillMode === 'origin') {
@@ -120,7 +124,7 @@ function computeFillContext(host: SliderHost, geometry: ReturnType<typeof comput
         : { left: `${fillStartPct}%`, width: `${fillSpanPct}%` };
 
   const gradientAttr =
-    host.effectiveGradient !== 'none' ? host.effectiveGradient : nothing;
+    getEffectiveGradient(host) !== 'none' ? getEffectiveGradient(host) : nothing;
 
   const thumbStyleMap: Record<string, string> =
     orientation === 'vertical'
@@ -213,7 +217,7 @@ function computeSampledItems(host: SliderHost) {
   const sizeTier = host.effectiveSizeTier;
   const allStops = host.normalizedStops;
   const allMarks = host.normalizedMarks;
-  const samplingMethod = host.effectiveSamplingMethod;
+  const samplingMethod = getEffectiveSamplingMethod(host);
   const sampledStopsRes = sampleSliderItems(
     allStops,
     host.maxPoints,
@@ -228,9 +232,9 @@ function computeSampledItems(host: SliderHost) {
   );
   const stops = sampledStopsRes.items;
   const marks = showHeavyParts && sizeTier !== 'minimal' ? sampledMarksRes.items : [];
-  const zones = showHeavyParts ? host.normalizedZones : [];
+  const zones = showHeavyParts ? getNormalizedZones(host) : [];
   const markers = showHeavyParts ? host.normalizedMarkers : [];
-  const rawTicks = showHeavyParts ? host.computedTicks : [];
+  const rawTicks = showHeavyParts ? getComputedTicks(host) : [];
   const ticks =
     sizeTier === 'minimal'
       ? []

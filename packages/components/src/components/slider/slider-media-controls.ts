@@ -1,3 +1,4 @@
+import { getEffectiveVolumeCurve, getEffectivePreviewEffect } from './slider-option-getters.js';
 import { resolvePreviewEffectCss, resolveZoomConfig, sliderRatioToVolume } from './slider-model.js';
 import type { WarSliderMuteDetail, WarSliderZoomDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -35,7 +36,7 @@ export function setMuted(host: SliderHost, nextMuted: boolean, announce = true):
     const ratio = span > 0 ? (host.internalRaw - min) / span : 0;
     const volume = host.muted
       ? 0
-      : sliderRatioToVolume(ratio, host.effectiveVolumeCurve);
+      : sliderRatioToVolume(ratio, getEffectiveVolumeCurve(host));
     host.dispatchEvent(
       new CustomEvent<WarSliderMuteDetail>('war-slider-mute-change', {
         detail: {
@@ -68,7 +69,7 @@ export function getMediaIconName(host: SliderHost, pct: number): 'volume-mute' |
 
 /** Executes syncPreviewEffectTarget for the slider. */
 export function syncPreviewEffectTarget(host: SliderHost): void {
-  const effect = host.effectivePreviewEffect;
+  const effect = getEffectivePreviewEffect(host);
   if (!effect || !effect.target) return;
   let targetEl: HTMLElement | null = null;
   if (typeof effect.target === 'string') {

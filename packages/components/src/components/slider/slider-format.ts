@@ -1,3 +1,6 @@
+import { getEffectiveDisplayAs } from './slider-validation-getters.js';
+import { getNormalizedRatingStops } from './slider-option-getters.js';
+import { getEffectiveNotation } from './slider-locale-props.js';
 import { formatSliderMessage } from './slider-i18n.js';
 import { applyValueTemplate, findActiveChapter, formatMediaTime, formatRemainingDuration, formatSliderValue, formatSpeedValue, scaledValueToPercent } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -38,7 +41,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     if (host.isNeutralUntouched) {
       return host.getMessage('sliderRatingUnselected');
     }
-    const stop = host.normalizedRatingStops.find(
+    const stop = getNormalizedRatingStops(host).find(
       (s) => Math.abs(s.value - rawValue) < 1e-6,
     );
     if (stop) {
@@ -72,7 +75,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     min,
     max,
     type: host.effectiveType,
-    displayAs: host.effectiveDisplayAs,
+    displayAs: getEffectiveDisplayAs(host),
     relativeBase: base,
     precision: host.effectivePrecision,
     precisionExplicit: host.precision !== null,
@@ -87,7 +90,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     unitSystem: host.unitSystem,
     abbreviate: host.abbreviate,
     currency: host.currency,
-    notation: host.effectiveNotation,
+    notation: getEffectiveNotation(host),
     axis: host.effectiveAxis,
     stops: host.normalizedStops,
     spoken,
@@ -115,7 +118,7 @@ export function formatRawValue(host: SliderHost, rawValue: number, spoken = fals
     host.zoom &&
     !host.unit &&
     !host.format &&
-    host.effectiveDisplayAs === 'value' &&
+    getEffectiveDisplayAs(host) === 'value' &&
     host.effectiveType === 'number' &&
     host.normalizedStops.length === 0 &&
     !out.endsWith('%')

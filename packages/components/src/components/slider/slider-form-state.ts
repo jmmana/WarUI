@@ -1,3 +1,4 @@
+import { getEffectiveSubmitAs } from './slider-validation-getters.js';
 import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
@@ -94,7 +95,7 @@ export function getFormValue(host: SliderHost): string | null {
     max === min
       ? 0
       : Math.round(((host.internalRaw - min) / (max - min)) * 10000) / 100;
-  switch (host.effectiveSubmitAs) {
+  switch (getEffectiveSubmitAs(host)) {
     case 'number':
       return String(host.internalRaw);
     case 'percentage':

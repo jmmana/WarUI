@@ -117,7 +117,7 @@ export function isCurrentlyInvalidState(host: SliderHost): boolean {
   if (host.invalid || host.error.trim().length > 0 || Boolean(host.invalidDataHint)) {
     return true;
   }
-  if (!host.shouldShowValidationErrors) return false;
+  if (!canShowValidationErrors(host)) return false;
   return host.activeErrorMessages.length > 0;
 }
 
@@ -135,7 +135,7 @@ export function getEffectiveResizeMode(host: SliderHost): WarSliderResizeMode {
 
 /** Computes the effectiveSizeTier value for the slider. */
 export function getEffectiveSizeTier(host: SliderHost): 'full' | 'compact' | 'minimal' {
-  const mode = host.effectiveResizeMode;
+  const mode = getEffectiveResizeMode(host);
   if (mode === 'minimal') return 'minimal';
   if (mode === 'compact') return 'compact';
   if (mode === 'full') return 'full';

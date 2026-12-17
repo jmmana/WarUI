@@ -1,3 +1,4 @@
+import { getEffectiveAnimate } from './slider-reliability-ops.js';
 import { nothing, render } from 'lit';
 import { scaledValueToPercent, type WarSliderDebugState } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -121,7 +122,7 @@ export function getState(host: SliderHost): WarSliderDebugState {
     errorState: host.errorState || host.boundaryErrorState !== null,
     empty: host.isEmptyState,
     paused: host.paused,
-    animate: host.effectiveAnimate,
+    animate: getEffectiveAnimate(host),
     locale: host.resolvedLocale,
     clockTime: getCurrentTime(host),
     eventLogCount: host.eventLogEntries.length,

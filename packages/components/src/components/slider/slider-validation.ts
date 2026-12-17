@@ -1,3 +1,4 @@
+import { getEffectivePresets } from './slider-option-getters.js';
 import type { WarSliderPreset, WarSliderValidationResult } from './slider-model.js';
 import type { WarSliderInvalidDetail, WarSliderPresetDetail, WarSliderWarningConfirmDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -195,7 +196,7 @@ export function emitInvalidEvent(host: SliderHost): void {
 /** Executes applyPreset for the slider. */
 export function applyPreset(host: SliderHost, target: number | string | WarSliderPreset): boolean {
   if (host.isInteractionLocked) return false;
-  const list = host.effectivePresets;
+  const list = getEffectivePresets(host);
   let preset: WarSliderPreset | undefined;
   let index = -1;
 

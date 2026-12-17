@@ -1,3 +1,6 @@
+import { getEffectiveForcedColors } from './slider-modes.js';
+import { getEffectivePopoverPlacement } from './slider-scale-getters.js';
+import { getEffectiveWritingMode, getEffectiveBidi } from './slider-locale-props.js';
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import type { SliderHost } from './slider-host.js';
@@ -15,7 +18,7 @@ import { renderFooterPanels } from './slider-render-footer.js';
 import { resolvePortalContainer } from './slider-portal.js';
 import { togglePopoverPanel, handlePopoverApply, handlePopoverKeyDown } from './slider-popover.js';
 import { isPseudoActive } from './slider-messages.js';
-import { getTestId } from './slider-reliability-ops.js';
+import { getTestId, getEffectiveAnimate } from './slider-reliability-ops.js';
 
 /** Renders the complete `<war-slider>` shadow DOM template. */
 export function renderSlider(host: SliderHost) {
@@ -40,11 +43,11 @@ function renderSliderBody(host: SliderHost, context: ReturnType<typeof computeSl
   const sliderBody = html`
     <div
       class="base" part="base" data-testid=${getTestId(host, 'base')}
-      data-animate=${host.effectiveAnimate ? 'true' : 'false'} data-size-tier=${sizeTier}
+      data-animate=${getEffectiveAnimate(host) ? 'true' : 'false'} data-size-tier=${sizeTier}
       data-lazy-parts=${host.lazyParts ? host.isVisibleInViewport ? 'hydrated' : 'pending' : nothing}
       ?data-paused=${host.paused} ?data-error-state=${host.errorState || host.boundaryErrorState !== null}
-      dir=${direction} data-dir=${direction} data-bidi=${host.effectiveBidi}
-      data-writing-mode=${host.effectiveWritingMode}
+      dir=${direction} data-dir=${direction} data-bidi=${getEffectiveBidi(host)}
+      data-writing-mode=${getEffectiveWritingMode(host)}
       ?data-has-line-height=${host.lineHeight !== null && host.lineHeight !== undefined && String(host.lineHeight).trim() !== ''}
       data-pseudo-locale=${isPseudoActive(host) ? String(host.pseudoLocale) : nothing}
       data-orientation=${orientation} data-scale=${scale} data-size=${size} data-density=${density}
@@ -58,7 +61,7 @@ function renderSliderBody(host: SliderHost, context: ReturnType<typeof computeSl
       ?data-warning=${activeWarnings.length > 0} ?data-busy=${isBusyState} ?data-muted=${host.muted}
       ?data-pending=${host.isPendingState} ?data-untouched=${host.isNeutralUntouched}
       ?data-hydrated=${host.isHydrated} ?data-reduced-motion=${host.effectiveReducedMotion}
-      data-motion=${host.motion} ?data-forced-colors=${host.effectiveForcedColors}
+      data-motion=${host.motion} ?data-forced-colors=${getEffectiveForcedColors(host)}
       data-forced-colors-mode=${host.forcedColors} data-touch-targets=${host.touchTargets}
       aria-busy=${isBusyState ? 'true' : nothing}
     >
@@ -105,7 +108,7 @@ function renderFloatingPopover(host: SliderHost, context: ReturnType<typeof comp
   const { accessibleName, formatted, direction } = core;
   const triggerText =
       host.popoverLabel || `${accessibleName}: ${formatted}`;
-    const placement = host.effectivePopoverPlacement;
+    const placement = getEffectivePopoverPlacement(host);
     const portalTarget = host.popoverOpen ? resolvePortalContainer(host) : null;
     const buildPopoverPanel = createPopoverPanelBuilder(host, context, placement, sliderBody);
 

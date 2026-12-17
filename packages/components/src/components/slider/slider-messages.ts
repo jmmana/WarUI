@@ -1,3 +1,4 @@
+import { getEffectiveBidi } from './slider-locale-props.js';
 import { html } from 'lit';
 import { detectDirection } from '@warlockcode/warui-core/i18n/locale';
 import { formatMessage } from '@warlockcode/warui-core';
@@ -137,11 +138,11 @@ export function formatVisualMessage(host: SliderHost, key: string, values: Reado
 
 /** Executes renderBidi for the slider. */
 export function renderBidi(host: SliderHost, rawText: string, displayText = rawText) {
-  if (!host.isolate || host.effectiveBidi === 'off') {
+  if (!host.isolate || getEffectiveBidi(host) === 'off') {
     return displayText;
   }
   const dir =
-    host.effectiveBidi === 'plaintext'
+    getEffectiveBidi(host) === 'plaintext'
       ? 'auto'
       : (detectDirection(rawText) ?? 'auto');
   return html`<bdi class="bidi-isolate" dir=${dir}>${displayText}</bdi>`;

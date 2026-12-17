@@ -1,3 +1,4 @@
+import { getNormalizedZones } from './slider-scale-getters.js';
 import { findActiveZone, type NormalizedSliderZone } from './slider-model.js';
 import type { WarSliderEventDetail, WarSliderHoldDetail, WarSliderClampDetail, WarSliderZoneChangeDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -38,7 +39,7 @@ export function emitZoneChange(host: SliderHost, zone: NormalizedSliderZone | nu
 
 /** Executes checkZoneTransition for the slider. */
 export function handleZoneTransition(host: SliderHost, rawValue: number, externalValue: number | string | Date, userTriggered: boolean,): void {
-  const zones = host.normalizedZones;
+  const zones = getNormalizedZones(host);
   if (zones.length === 0) {
     host.lastActiveZone = null;
     return;

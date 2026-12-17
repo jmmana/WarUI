@@ -1,3 +1,4 @@
+import { getEffectiveWheelModifier } from './slider-validation-getters.js';
 import { matchesWheelModifier, normalizeWheelDelta } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
@@ -17,7 +18,7 @@ export function handleHostWheel(host: SliderHost, event: WheelEvent): void {
   if (!host.wheel || host.isInteractionLocked || host.holdToFill) {
     return;
   }
-  const modifier = host.effectiveWheelModifier;
+  const modifier = getEffectiveWheelModifier(host);
   if (!matchesWheelModifier(event, modifier)) {
     return;
   }

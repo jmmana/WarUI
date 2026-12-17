@@ -1,3 +1,4 @@
+import { getEffectiveCommitOn } from './slider-validation-getters.js';
 import { resolvePrecision, snapAndClamp } from './slider-model.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -104,7 +105,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     if (options.emitInput) {
       host.emitSliderEvent('war-slider-input', detail);
     }
-    if (options.emitChange || (host.effectiveCommitOn === 'immediate' && options.source === 'user')) {
+    if (options.emitChange || (getEffectiveCommitOn(host) === 'immediate' && options.source === 'user')) {
       emitOrScheduleChange(host, detail);
     }
     return true;
@@ -159,7 +160,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
 
   const shouldEmitChange =
     options.emitChange ||
-    (host.effectiveCommitOn === 'immediate' && options.source === 'user');
+    (getEffectiveCommitOn(host) === 'immediate' && options.source === 'user');
 
   if (shouldEmitChange) {
     const committed = emitOrScheduleChange(host, detail);

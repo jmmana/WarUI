@@ -30,14 +30,14 @@ export function getEffectiveSamplingMethod(host: SliderHost): WarSliderSamplingM
 
 /** Executes tid for the slider. */
 export function getTestId(host: SliderHost, partName: string): string | typeof nothing {
-  if (!host.effectiveTestHooks) return nothing;
+  if (!getEffectiveTestHooks(host)) return nothing;
   const hostTid = host.getAttribute('data-testid')?.trim();
   return hostTid ? `${hostTid}-${partName}` : `war-slider-${partName}`;
 }
 
 /** Computes the eventLog value for the slider. */
 export function getEventLog(host: SliderHost): readonly WarSliderEventLogEntry[] {
-  if (!host.effectiveTestHooks) return [];
+  if (!getEffectiveTestHooks(host)) return [];
   return host.eventLogEntries.slice();
 }
 

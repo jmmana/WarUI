@@ -1,3 +1,4 @@
+import { getEffectiveAnimate } from './slider-reliability-ops.js';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { exportSliderTokens, SLIDER_STATES, sliderColorScale, type WarSliderBrandInput, type WarSliderContrastCheck, type WarSliderExportOptions } from './slider-theme.js';
 import type { SliderHost } from './slider-host.js';
@@ -33,7 +34,7 @@ export function syncHostAttrs(host: SliderHost): void {
   toggle('data-hydrated', host.isHydrated);
   toggle('data-focus-visible', host.isFocusVisible);
   toggle('data-error-state', host.errorState || host.boundaryErrorState !== null);
-  set('data-animate', host.effectiveAnimate ? 'true' : 'false');
+  set('data-animate', getEffectiveAnimate(host) ? 'true' : 'false');
   toggle('data-paused', host.paused);
   set('data-size-tier', host.effectiveSizeTier);
   if (WarUITestMode.instantTransitions) set('data-war-test-mode', '');

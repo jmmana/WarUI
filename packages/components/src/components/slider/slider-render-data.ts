@@ -1,3 +1,4 @@
+import { getEffectivePreviewEffect } from './slider-option-getters.js';
 import { html, nothing } from 'lit';
 import { applyValueTemplate, isPreviewEffectMode, normalizeHistogram, resolvePreviewEffectCss } from './slider-model.js';
 import { sampleSliderSeries, sanitizeSliderSeries } from './slider-reliability.js';
@@ -210,7 +211,7 @@ function computeHistogramContext(host: SliderHost, core: CoreRenderContext) {
 /** Resolves the preview effect and its CSS filter and opacity. */
 function computePreviewEffect(host: SliderHost, core: CoreRenderContext) {
   const { min, max } = core;
-  const previewEffect = host.effectivePreviewEffect;
+  const previewEffect = getEffectivePreviewEffect(host);
   const previewEffectCss = previewEffect
     ? resolvePreviewEffectCss(
         previewEffect.mode,

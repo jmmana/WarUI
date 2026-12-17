@@ -1352,39 +1352,19 @@ export class WarSlider extends WarElement {
   /** Effective writing direction (`ltr` or `rtl`). */
   get resolvedDirection(): 'ltr' | 'rtl' { return getResolvedDirection(getSliderHost(this)); }
 
-  private get effectiveWritingMode(): WarSliderWritingMode { return getEffectiveWritingMode(getSliderHost(this)); }
-
-  private get effectiveBidi(): WarSliderBidiMode { return getEffectiveBidi(getSliderHost(this)); }
-
   private get effectiveAxis(): 'none' | 'number' | 'date' | 'time' | 'datetime' { return getEffectiveAxis(getSliderHost(this)); }
 
   private get effectiveType(): 'number' | 'date' | 'time' | 'duration' { return getEffectiveType(getSliderHost(this)); }
 
   private get effectiveScale(): 'linear' | 'log' | 'power' | 'custom' { return getEffectiveScale(getSliderHost(this)); }
 
-  private get effectiveNotation(): | 'standard' | 'compact' | 'scientific' | 'engineering' { return getEffectiveNotation(getSliderHost(this)); }
-
-  private get effectiveFill(): 'start' | 'origin' | 'none' { return getEffectiveFill(getSliderHost(this)); }
-
-  private get effectiveGradient(): | 'none' | 'temperature' | 'spectrum' | 'semantic' | 'accent' { return getEffectiveGradient(getSliderHost(this)); }
-
   private get effectiveTooltipMode(): 'auto' | 'always' | 'never' { return getEffectiveTooltipMode(getSliderHost(this)); }
 
   private get normalizedStops(): NormalizedSliderStop[] { return getNormalizedStops(getSliderHost(this)); }
 
-  private get effectivePresets(): WarSliderPreset[] { return getEffectivePresets(getSliderHost(this)); }
-
-  private get effectiveVolumeCurve(): WarSliderVolumeCurve { return getEffectiveVolumeCurve(getSliderHost(this)); }
-
   private get effectiveSpeedConfig(): { enabled: boolean; presets: readonly WarSliderSpeedPreset[]; defaultSpeed: number; allowPause: boolean; respectReducedMotion: boolean; } { return getEffectiveSpeedConfig(getSliderHost(this)); }
 
-  private get normalizedRatingStops(): WarSliderRatingStop[] { return getNormalizedRatingStops(getSliderHost(this)); }
-
   private get isNeutralUntouched(): boolean { return isNeutralUntouchedState(getSliderHost(this)); }
-
-  private get effectivePreviewEffect(): WarSliderPreviewEffect | null { return getEffectivePreviewEffect(getSliderHost(this)); }
-
-  private get normalizedBuffered(): WarSliderBufferedRange[] { return getNormalizedBuffered(getSliderHost(this)); }
 
   private get normalizedChapters(): WarSliderChapter[] { return getNormalizedChapters(getSliderHost(this)); }
 
@@ -1394,13 +1374,9 @@ export class WarSlider extends WarElement {
 
   private get normalizedMarks(): NormalizedSliderMark[] { return getNormalizedMarks(getSliderHost(this)); }
 
-  private get normalizedZones(): NormalizedSliderZone[] { return getNormalizedZones(getSliderHost(this)); }
-
   private get normalizedMarkers(): NormalizedSliderMarker[] { return getNormalizedMarkers(getSliderHost(this)); }
 
   private get activeZone(): NormalizedSliderZone | null { return getActiveZone(getSliderHost(this)); }
-
-  private get computedTicks(): WarSliderTick[] { return getComputedTicks(getSliderHost(this)); }
 
   private get effectiveStep(): number { return getEffectiveStep(getSliderHost(this)); }
 
@@ -1412,27 +1388,11 @@ export class WarSlider extends WarElement {
 
   private get effectiveOrientation(): 'horizontal' | 'vertical' { return getEffectiveOrientation(getSliderHost(this)); }
 
-  private get effectiveSize(): 'sm' | 'md' | 'lg' { return getEffectiveSize(getSliderHost(this)); }
-
   private get effectiveDensity(): | 'default' | 'compact' | 'comfortable' | 'spacious' { return getEffectiveDensity(getSliderHost(this)); }
-
-  private get effectiveVariant(): 'filled' | 'outlined' | 'minimal' { return getEffectiveVariant(getSliderHost(this)); }
-
-  private get effectiveThumbShape(): | 'circle' | 'square' | 'pill' | 'diamond' | 'bar' { return getEffectiveThumbShape(getSliderHost(this)); }
-
-  private get effectiveLabelPosition(): 'top' | 'bottom' | 'start' | 'end' { return getEffectiveLabelPosition(getSliderHost(this)); }
-
-  private get effectiveShape(): 'linear' | 'arc' | 'circle' { return getEffectiveShape(getSliderHost(this)); }
-
-  private get effectivePopoverPlacement(): 'bottom' | 'top' | 'start' | 'end' { return getEffectivePopoverPlacement(getSliderHost(this)); }
 
   private get isInteractionLocked(): boolean { return isInteractionLockedState(getSliderHost(this)); }
 
-  private get effectiveSubmitAs(): 'string' | 'number' | 'percentage' | 'json' { return getEffectiveSubmitAs(getSliderHost(this)); }
-
   private get effectiveValidateOn(): | 'blur' | 'change' | 'input' | 'submit' | 'always' { return getEffectiveValidateOn(getSliderHost(this)); }
-
-  private get effectiveCommitOn(): 'change' | 'release' | 'immediate' { return getEffectiveCommitOn(getSliderHost(this)); }
 
   private get isValueMissing(): boolean { return isValueMissingState(getSliderHost(this)); }
 
@@ -1440,24 +1400,16 @@ export class WarSlider extends WarElement {
 
   private get activeWarningMessages(): string[] { return getActiveWarningMessages(getSliderHost(this)); }
 
-  private get shouldShowValidationErrors(): boolean { return canShowValidationErrors(getSliderHost(this)); }
-
   private get isCurrentlyInvalid(): boolean { return isCurrentlyInvalidState(getSliderHost(this)); }
-
-  private get effectiveResizeMode(): WarSliderResizeMode { return getEffectiveResizeMode(getSliderHost(this)); }
 
   private get effectiveSizeTier(): 'full' | 'compact' | 'minimal' { return getEffectiveSizeTier(getSliderHost(this)); }
 
-  private get isResponsiveCompact(): boolean { return isResponsiveCompactState(getSliderHost(this)); }
-
-  private get effectiveDisplayAs(): 'value' | 'percentage' | 'relative' { return getEffectiveDisplayAs(getSliderHost(this)); }
-
-  private get effectiveTouchAction(): 'pan-y' | 'pan-x' | 'none' { return getEffectiveTouchAction(getSliderHost(this)); }
-
-  private get effectiveWheelModifier(): | 'none' | 'shift' | 'alt' | 'ctrl' | 'meta' { return getEffectiveWheelModifier(getSliderHost(this)); }
-
   /** True when horizontal visual progression goes from right to left. */
   private get isVisuallyReversed(): boolean { return isVisuallyReversedState(getSliderHost(this)); }
+
+  private get effectivePresets(): WarSliderPreset[] { return getEffectivePresets(getSliderHost(this)); }
+
+  private get normalizedRatingStops(): WarSliderRatingStop[] { return getNormalizedRatingStops(getSliderHost(this)); }
 
   /** Registers custom messages globally for a locale on WarSlider. */
   static setMessages(
@@ -1872,8 +1824,6 @@ export class WarSlider extends WarElement {
 
   private get effectiveReducedMotion(): boolean { return getEffectiveReducedMotion(getSliderHost(this)); }
 
-  private get effectiveForcedColors(): boolean { return getEffectiveForcedColors(getSliderHost(this)); }
-
   private get isTooltipVisible(): boolean { return isTooltipVisibleState(getSliderHost(this)); }
 
 
@@ -1929,16 +1879,10 @@ export class WarSlider extends WarElement {
   /** Returns a plain JSON-serializable snapshot of the slider's full model, bounds, and interaction state. */
   getState(): WarSliderDebugState { return getState(getSliderHost(this)); }
 
-  private get effectiveAnimate(): boolean { return getEffectiveAnimate(getSliderHost(this)); }
-
-  private get effectiveTestHooks(): boolean { return getEffectiveTestHooks(getSliderHost(this)); }
-
-  private get effectiveSamplingMethod(): WarSliderSamplingMethod { return getEffectiveSamplingMethod(getSliderHost(this)); }
-
 
   override dispatchEvent(event: Event): boolean {
     if (
-      this.effectiveTestHooks &&
+      getEffectiveTestHooks(getSliderHost(this)) &&
       typeof event.type === 'string' &&
       event.type.startsWith('war-slider-')
     ) {

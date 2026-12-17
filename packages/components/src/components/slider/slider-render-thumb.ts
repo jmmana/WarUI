@@ -1,3 +1,4 @@
+import { getNormalizedBuffered } from './slider-option-getters.js';
 import { html, nothing } from 'lit';
 import { findActiveChapter, formatMediaTime, scaledValueToPercent, type WarSliderCompareConfig, type WarSliderChapter } from './slider-model.js';
 import type { SliderHost } from './slider-host.js';
@@ -12,7 +13,7 @@ import { handleSlotChange } from './slider-shadow-dom.js';
 
 /** Renders the interactive slider thumb and computes track overlay metadata. */
 export function renderThumbAndOverlays(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
-  const bufferedRanges = host.normalizedBuffered;
+  const bufferedRanges = getNormalizedBuffered(host);
   const chapters = host.normalizedChapters;
   const bubbleDisplay = renderBubbleDisplay(host, chapters, core);
 

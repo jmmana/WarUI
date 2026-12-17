@@ -1,3 +1,4 @@
+import { getNormalizedRatingStops } from './slider-option-getters.js';
 import { buildSliderKeymapEntries, type WarSliderItemSemantics, type WarSliderKeymapEntry } from './slider-model.js';
 import type { WarSliderChangeSummaryDetail } from './slider-feature-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -66,7 +67,7 @@ export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
   }
 
   if (host.rating) {
-    const rStops = host.normalizedRatingStops;
+    const rStops = getNormalizedRatingStops(host);
     return rStops.map((stop, idx) => ({
       index: idx,
       posinset: idx + 1,

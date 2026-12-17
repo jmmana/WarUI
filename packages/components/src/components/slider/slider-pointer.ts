@@ -1,3 +1,5 @@
+import { getEffectiveTouchAction } from './slider-validation-getters.js';
+import { getEffectiveShape } from './slider-scale-getters.js';
 import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, resolveZoomConfig, type NormalizedSliderMark } from './slider-model.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
@@ -54,7 +56,7 @@ export function applyPointerMagnet(host: SliderHost, raw: number): number {
 /** Executes rawFromPointer for the slider. */
 export function computeRawFromPointer(host: SliderHost, clientX: number, clientY: number, offsetPx = 0,): number | null {
   const { min, max } = host.bounds;
-  const shape = host.effectiveShape;
+  const shape = getEffectiveShape(host);
   if (shape === 'arc' || shape === 'circle') {
     const arcEl = host.activeRenderRoot?.querySelector<HTMLElement>('.arc-wrap');
     if (!arcEl) return null;
@@ -171,7 +173,7 @@ export function handleTrackPointerDown(host: SliderHost, event: PointerEvent): v
 function handleDeferTouchPress(host: SliderHost, event: PointerEvent, onThumb: boolean, track: HTMLElement, cause: WarSliderInteractionCause): boolean {
   if (
     event.pointerType === 'touch' &&
-    host.effectiveTouchAction !== 'none' &&
+    getEffectiveTouchAction(host) !== 'none' &&
     !onThumb
   ) {
     host.isPressed = true;
@@ -221,7 +223,7 @@ export function handleBeginPointerDrag(host: SliderHost, pointerId: number, clie
   if (host.perf && host.perfPendingRequestsInCycle > 0) {
     host.perfYieldedToInputCount += 1;
   }
-  if (host.effectiveShape === 'linear') {
+  if (getEffectiveShape(host) === 'linear') {
     host.perfLayoutReadCount += 1;
     host.dragTrackRect = track.getBoundingClientRect();
   }

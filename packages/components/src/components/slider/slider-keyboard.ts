@@ -1,3 +1,4 @@
+import { getEffectiveCommitOn } from './slider-validation-getters.js';
 import { ratioToValue, resolveKeyAction, valueToRatio } from './slider-model.js';
 import type { WarSliderKeyAction } from './slider-model.js';
 import type { WarSliderKeymapActionDetail } from './slider-feature-event-types.js';
@@ -251,7 +252,7 @@ function applyKeyboardStep(host: SliderHost, nextRaw: number, useFine: boolean, 
 /** Commits a keyboard change after release rules, or rolls it back when rejected. */
 function emitKeyboardCommit(host: SliderHost, moved: boolean, prevRaw: number, prevExternal: string | number | Date) {
   if (moved) {
-    if (host.effectiveCommitOn === 'release') {
+    if (getEffectiveCommitOn(host) === 'release') {
       if (!host.isKeyReleasePending) {
         host.isKeyReleasePending = true;
         host.keyReleaseStartRaw = prevRaw;
