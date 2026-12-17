@@ -1,4 +1,9 @@
-import type { ChatPart, ChatMessage, ChatRole, ChatStatus } from './chat-types.js';
+import type {
+  ChatPart,
+  ChatMessage,
+  ChatRole,
+  ChatStatus,
+} from './chat-types.js';
 import { partTypes, roles, chatStatuses } from './chat-vocabulary.js';
 
 /** Keeps only well-formed parts; unknown part types are dropped, never rendered. */
@@ -16,7 +21,6 @@ export function normalizeParts(parts: unknown): ChatPart[] {
         typeof (part as { text?: unknown }).text === 'string'),
   );
 }
-
 
 /** Fills defaults so any host object becomes a safe message. Returns null without an id. */
 export function normalizeMessage(raw: unknown): ChatMessage | null {
@@ -36,12 +40,10 @@ export function normalizeMessage(raw: unknown): ChatMessage | null {
   };
 }
 
-
 /** Concatenated text of all `text` parts. */
 export function messageText(message: ChatMessage): string {
   return message.parts.map((p) => (p.type === 'text' ? p.text : '')).join('');
 }
-
 
 export function appendText(
   parts: ChatPart[],
@@ -57,9 +59,7 @@ export function appendText(
   ];
 }
 
-
 const normalized = new WeakMap<object, ChatMessage | null>();
-
 
 /** `normalizeMessage` with a per-object cache, so unchanged messages keep their identity and skip re-rendering. */
 export function normalizeMessageCached(raw: unknown): ChatMessage | null {
@@ -69,7 +69,6 @@ export function normalizeMessageCached(raw: unknown): ChatMessage | null {
   normalized.set(raw, value);
   return value;
 }
-
 
 /** Local calendar day of a timestamp, as `YYYY-M-D`. */
 export function dayKey(time: number): string {
