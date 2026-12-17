@@ -1,6 +1,7 @@
 import { WarChatExtra, extraStyles } from './base.js';
 import { type ChatAttachment, type AttachmentRules, validateAttachment, type AttachmentProblem, formatBytes } from './core.js';
-import { html, nothing } from 'lit';
+import { html } from 'lit';
+import { renderAttachmentChip } from './attachment-chip.js';
 import { listStyles } from './input-list-styles.js';
 
 /**
@@ -151,34 +152,13 @@ export class WarChatAttachments extends WarChatExtra {
       <span part="drop">${t.dropHere}</span>
       <ul part="list">
         ${this.items.map(
-          (a) => html`<li part="chip" data-id=${a.id}>
-            <span part="name" title=${a.name}>${a.name}</span>
-            <span>${formatBytes(a.size, this.tongue)}</span>
-            ${a.progress !== undefined && !a.error
-              ? html`<progress
-                  part="progress"
-                  max="1"
-                  .value=${a.progress}
-                  aria-label=${this.f(t.uploading, {
-                    name: a.name,
-                    percent: Math.round(a.progress * 100),
-                  })}
-                ></progress>`
-              : nothing}
-            ${a.error
-              ? html`<span part="error" role="alert"
-                  >${this.f(t.uploadFailed, { name: a.name })}</span
-                >`
-              : nothing}
-            <button
-              part="remove"
-              type="button"
-              aria-label=${this.f(t.removeFile, { name: a.name })}
-              @click=${() => this.emit('chat-attach-remove', { id: a.id })}
-            >
-              <span aria-hidden="true">&times;</span>
-            </button>
-          </li>`,
+          (a) =>
+            renderAttachmentChip(a, {
+              t,
+              tongue: this.tongue,
+              fill: (template, values) => this.f(template, values),
+              remove: (id) => this.emit('chat-attach-remove', { id }),
+            }),
         )}
       </ul>
       <span role="status" aria-live="polite">${this.notice}</span>`;

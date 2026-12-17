@@ -1,5 +1,13 @@
 import type { MarkdownParseOptions, Block, Inline } from './markdown-types.js';
-import { LONG_LINE, FENCE, HEADING, HR, ITEM, DELIM, isBlockStart } from './markdown-patterns.js';
+import {
+  LONG_LINE,
+  FENCE,
+  HEADING,
+  HR,
+  ITEM,
+  DELIM,
+  isBlockStart,
+} from './markdown-patterns.js';
 import { parseInline } from './markdown-inline.js';
 
 function splitRow(line: string): string[] {
@@ -21,6 +29,221 @@ function splitRow(line: string): string[] {
   return cells;
 }
 
+/** Scanner state of one block parse: the lines, the output and the cursor. */
+interface BlockScan {
+  lines: string[];
+  options: MarkdownParseOptions;
+  depth: number;
+  blocks: Block[];
+  i: number;
+}
+
+/** Reads a fenced code block; returns whether it consumed input. */
+function scanFence(scan: BlockScan, line: string): boolean {
+  const fence = FENCE.exec(line);
+  if (!fence) return false;
+  const { lines } = scan;
+  const marker = fence[1]!;
+  const body: string[] = [];
+  scan.i++;
+  let closed = false;
+  while (scan.i < lines.length) {
+    const l = lines[scan.i]!;
+    if (
+      new RegExp(
+        `^ {0,3}${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`,
+      ).test(l)
+    ) {
+      closed = true;
+      scan.i++;
+      break;
+    }
+    body.push(l);
+    scan.i++;
+  }
+  scan.blocks.push({
+    t: 'code',
+    lang: fence[2] ?? '',
+    text: body.join('\n'),
+    closed,
+  });
+  return true;
+}
+
+/** Reads an over-long line as one paragraph; returns whether it consumed input. */
+function scanLongLine(scan: BlockScan, line: string): boolean {
+  if (line.length <= LONG_LINE) return false;
+  scan.blocks.push({
+    t: 'paragraph',
+    children: parseInline(line.trim(), scan.options),
+  });
+  scan.i++;
+  return true;
+}
+
+/** Reads a heading or a rule; returns whether it consumed input. */
+function scanHeading(scan: BlockScan, line: string): boolean {
+  const heading = HEADING.exec(line);
+  if (heading) {
+    scan.blocks.push({
+      t: 'heading',
+      level: heading[1]!.length,
+      children: parseInline(heading[2] ?? '', scan.options),
+    });
+  } else if (HR.test(line)) {
+    scan.blocks.push({ t: 'hr' });
+  } else return false;
+  scan.i++;
+  return true;
+}
+
+/** Reads a block quote; returns whether it consumed input. */
+function scanQuote(scan: BlockScan, line: string): boolean {
+  if (!/^ {0,3}>/.test(line)) return false;
+  const { lines } = scan;
+  const body: string[] = [];
+  while (scan.i < lines.length && /^ {0,3}>/.test(lines[scan.i]!)) {
+    body.push(lines[scan.i]!.replace(/^ {0,3}> ?/, ''));
+    scan.i++;
+  }
+  scan.blocks.push({
+    t: 'quote',
+    children: parseMarkdown(body.join('\n'), scan.options, scan.depth + 1),
+  });
+  return true;
+}
+
+/** Collects the continuation lines of one list item. */
+function readItemContent(
+  scan: BlockScan,
+  first: string,
+  baseIndent: number,
+  inner: number,
+) {
+  const { lines } = scan;
+  const content = [first];
+  while (scan.i < lines.length) {
+    const l = lines[scan.i]!;
+    if (!l.trim()) {
+      const next = lines.slice(scan.i + 1).find((x) => x.trim());
+      if (
+        next !== undefined &&
+        /^\s+\S/.test(next) &&
+        next.search(/\S/) > baseIndent
+      ) {
+        content.push('');
+        scan.i++;
+        continue;
+      }
+      break;
+    }
+    const indent = l.search(/\S/);
+    if (indent > baseIndent) {
+      content.push(l.slice(Math.min(inner, indent)));
+      scan.i++;
+    } else break;
+  }
+  return content;
+}
+
+/** Reads a bulleted, numbered or task list; returns whether it consumed input. */
+function scanList(scan: BlockScan, line: string): boolean {
+  const item = ITEM.exec(line);
+  if (!item) return false;
+  const { lines, options, depth } = scan;
+  const baseIndent = item[1]!.length;
+  const ordered = /\d/.test(item[2]!);
+  const items: { task: boolean | null; children: Block[] }[] = [];
+  const start = ordered ? parseInt(item[2]!, 10) : 1;
+  while (scan.i < lines.length) {
+    const m = ITEM.exec(lines[scan.i]!);
+    if (!m || m[1]!.length !== baseIndent || /\d/.test(m[2]!) !== ordered)
+      break;
+    const inner = baseIndent + m[2]!.length + 1;
+    scan.i++;
+    const content = readItemContent(scan, m[3]!, baseIndent, inner);
+    let task: boolean | null = null;
+    const t = /^\[([ xX])\]\s+/.exec(content[0]!);
+    if (t) {
+      task = t[1] !== ' ';
+      content[0] = content[0]!.slice(t[0].length);
+    }
+    items.push({
+      task,
+      children: parseMarkdown(content.join('\n'), options, depth + 1),
+    });
+  }
+  scan.blocks.push({ t: 'list', ordered, start, items });
+  return true;
+}
+
+/** Reads a pipe table; returns whether it consumed input. */
+function scanTable(scan: BlockScan, line: string): boolean {
+  const { lines, options } = scan;
+  const i = scan.i;
+  if (
+    !line.includes('|') ||
+    i + 1 >= lines.length ||
+    !DELIM.test(lines[i + 1]!) ||
+    !lines[i + 1]!.includes('-')
+  )
+    return false;
+  const head = splitRow(line);
+  const delim = splitRow(lines[i + 1]!);
+  if (head.length !== delim.length) return false;
+  const align = delim.map((d) =>
+    d.startsWith(':') && d.endsWith(':')
+      ? 'center'
+      : d.endsWith(':')
+        ? 'right'
+        : d.startsWith(':')
+          ? 'left'
+          : null,
+  );
+  scan.i += 2;
+  const rows: Inline[][][] = [];
+  while (
+    scan.i < lines.length &&
+    lines[scan.i]!.trim() &&
+    lines[scan.i]!.includes('|')
+  ) {
+    const cells = splitRow(lines[scan.i]!);
+    rows.push(head.map((_, c) => parseInline(cells[c] ?? '', options)));
+    scan.i++;
+  }
+  scan.blocks.push({
+    t: 'table',
+    align,
+    head: head.map((h) => parseInline(h, options)),
+    rows,
+  });
+  return true;
+}
+
+/** Reads a paragraph of consecutive plain lines. */
+function scanParagraph(scan: BlockScan, line: string): void {
+  const { lines } = scan;
+  const text: string[] = [line.trim()];
+  scan.i++;
+  while (
+    scan.i < lines.length &&
+    lines[scan.i]!.trim() &&
+    !isBlockStart(lines[scan.i]!)
+  ) {
+    if (
+      lines[scan.i]!.includes('|') &&
+      scan.i + 1 < lines.length &&
+      DELIM.test(lines[scan.i + 1]!)
+    )
+      break;
+    text.push(lines[scan.i]!.trim());
+    scan.i++;
+  }
+  scan.blocks.push({
+    t: 'paragraph',
+    children: parseInline(text.join('\n'), scan.options),
+  });
+}
 
 /** Parses markdown into blocks. Never throws, for any input. */
 export function parseMarkdown(
@@ -31,179 +254,23 @@ export function parseMarkdown(
   if (depth > 40)
     return [{ t: 'paragraph', children: [{ t: 'text', text: source }] }];
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
-  const blocks: Block[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i]!;
+  const scan: BlockScan = { lines, options, depth, blocks: [], i: 0 };
+  while (scan.i < lines.length) {
+    const line = lines[scan.i]!;
     if (!line.trim()) {
-      i++;
-      continue;
-    }
-    if (line.length > LONG_LINE) {
-      blocks.push({
-        t: 'paragraph',
-        children: parseInline(line.trim(), options),
-      });
-      i++;
-      continue;
-    }
-    const fence = FENCE.exec(line);
-    if (fence) {
-      const marker = fence[1]!;
-      const body: string[] = [];
-      i++;
-      let closed = false;
-      while (i < lines.length) {
-        const l = lines[i]!;
-        if (
-          new RegExp(
-            `^ {0,3}${marker[0] === '`' ? '`' : '~'}{${marker.length},}\\s*$`,
-          ).test(l)
-        ) {
-          closed = true;
-          i++;
-          break;
-        }
-        body.push(l);
-        i++;
-      }
-      blocks.push({
-        t: 'code',
-        lang: fence[2] ?? '',
-        text: body.join('\n'),
-        closed,
-      });
-      continue;
-    }
-    const heading = HEADING.exec(line);
-    if (heading) {
-      blocks.push({
-        t: 'heading',
-        level: heading[1]!.length,
-        children: parseInline(heading[2] ?? '', options),
-      });
-      i++;
-      continue;
-    }
-    if (HR.test(line)) {
-      blocks.push({ t: 'hr' });
-      i++;
-      continue;
-    }
-    if (/^ {0,3}>/.test(line)) {
-      const body: string[] = [];
-      while (i < lines.length && /^ {0,3}>/.test(lines[i]!)) {
-        body.push(lines[i]!.replace(/^ {0,3}> ?/, ''));
-        i++;
-      }
-      blocks.push({
-        t: 'quote',
-        children: parseMarkdown(body.join('\n'), options, depth + 1),
-      });
-      continue;
-    }
-    const item = ITEM.exec(line);
-    if (item) {
-      const baseIndent = item[1]!.length;
-      const ordered = /\d/.test(item[2]!);
-      const items: { task: boolean | null; children: Block[] }[] = [];
-      const start = ordered ? parseInt(item[2]!, 10) : 1;
-      while (i < lines.length) {
-        const m = ITEM.exec(lines[i]!);
-        if (!m || m[1]!.length !== baseIndent || /\d/.test(m[2]!) !== ordered)
-          break;
-        const content = [m[3]!];
-        const inner = baseIndent + m[2]!.length + 1;
-        i++;
-        while (i < lines.length) {
-          const l = lines[i]!;
-          if (!l.trim()) {
-            const next = lines.slice(i + 1).find((x) => x.trim());
-            if (
-              next !== undefined &&
-              /^\s+\S/.test(next) &&
-              next.search(/\S/) > baseIndent
-            ) {
-              content.push('');
-              i++;
-              continue;
-            }
-            break;
-          }
-          const indent = l.search(/\S/);
-          if (indent > baseIndent) {
-            content.push(l.slice(Math.min(inner, indent)));
-            i++;
-          } else break;
-        }
-        let task: boolean | null = null;
-        const t = /^\[([ xX])\]\s+/.exec(content[0]!);
-        if (t) {
-          task = t[1] !== ' ';
-          content[0] = content[0]!.slice(t[0].length);
-        }
-        items.push({
-          task,
-          children: parseMarkdown(content.join('\n'), options, depth + 1),
-        });
-      }
-      blocks.push({ t: 'list', ordered, start, items });
+      scan.i++;
       continue;
     }
     if (
-      line.includes('|') &&
-      i + 1 < lines.length &&
-      DELIM.test(lines[i + 1]!) &&
-      lines[i + 1]!.includes('-')
-    ) {
-      const head = splitRow(line);
-      const delim = splitRow(lines[i + 1]!);
-      if (head.length === delim.length) {
-        const align = delim.map((d) =>
-          d.startsWith(':') && d.endsWith(':')
-            ? 'center'
-            : d.endsWith(':')
-              ? 'right'
-              : d.startsWith(':')
-                ? 'left'
-                : null,
-        );
-        i += 2;
-        const rows: Inline[][][] = [];
-        while (
-          i < lines.length &&
-          lines[i]!.trim() &&
-          lines[i]!.includes('|')
-        ) {
-          const cells = splitRow(lines[i]!);
-          rows.push(head.map((_, c) => parseInline(cells[c] ?? '', options)));
-          i++;
-        }
-        blocks.push({
-          t: 'table',
-          align,
-          head: head.map((h) => parseInline(h, options)),
-          rows,
-        });
-        continue;
-      }
-    }
-    const text: string[] = [line.trim()];
-    i++;
-    while (i < lines.length && lines[i]!.trim() && !isBlockStart(lines[i]!)) {
-      if (
-        lines[i]!.includes('|') &&
-        i + 1 < lines.length &&
-        DELIM.test(lines[i + 1]!)
-      )
-        break;
-      text.push(lines[i]!.trim());
-      i++;
-    }
-    blocks.push({
-      t: 'paragraph',
-      children: parseInline(text.join('\n'), options),
-    });
+      scanLongLine(scan, line) ||
+      scanFence(scan, line) ||
+      scanHeading(scan, line) ||
+      scanQuote(scan, line) ||
+      scanList(scan, line) ||
+      scanTable(scan, line)
+    )
+      continue;
+    scanParagraph(scan, line);
   }
-  return blocks;
+  return scan.blocks;
 }
