@@ -41,35 +41,13 @@ export const colorDelta = (
       0.114 * (a[i + 2]! - b[i + 2]!) ** 2,
   ) / 255;
 
-export function diffPixels(
-  before: ArrayLike<number>,
-  after: ArrayLike<number>,
+/** Joins touching cells of the diff grid into regions, each as one pixel box. */
+function groupCellsIntoRegions(
+  cells: Set<number>,
+  columns: number,
   width: number,
   height: number,
-  options: WarImageComparerOptions = {},
-): WarImageComparerResult {
-  const { threshold = 0.05, tolerance = 0, ignore = [] } = options;
-  const columns = Math.ceil(width / CELL);
-  const cells = new Set<number>();
-  let [changed, total, sum, max] = [0, 0, 0, 0];
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      if (
-        ignore.some(
-          (r) =>
-            x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height,
-        )
-      )
-        continue;
-      total++;
-      const delta = colorDelta(before, after, (y * width + x) * 4);
-      if (delta <= threshold) continue;
-      changed++;
-      sum += delta;
-      max = Math.max(max, delta);
-      cells.add(Math.floor(y / CELL) * columns + Math.floor(x / CELL));
-    }
-  // Touching cells form one region.
+): WarImageComparerArea[] {
   const regions: WarImageComparerArea[] = [];
   for (const start of cells) {
     cells.delete(start);
@@ -98,6 +76,38 @@ export function diffPixels(
       height: Math.min(height, (bottom + 1) * CELL) - top * CELL,
     });
   }
+  return regions;
+}
+
+export function diffPixels(
+  before: ArrayLike<number>,
+  after: ArrayLike<number>,
+  width: number,
+  height: number,
+  options: WarImageComparerOptions = {},
+): WarImageComparerResult {
+  const { threshold = 0.05, tolerance = 0, ignore = [] } = options;
+  const columns = Math.ceil(width / CELL);
+  const cells = new Set<number>();
+  let [changed, total, sum, max] = [0, 0, 0, 0];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (
+        ignore.some(
+          (r) =>
+            x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height,
+        )
+      )
+        continue;
+      total++;
+      const delta = colorDelta(before, after, (y * width + x) * 4);
+      if (delta <= threshold) continue;
+      changed++;
+      sum += delta;
+      max = Math.max(max, delta);
+      cells.add(Math.floor(y / CELL) * columns + Math.floor(x / CELL));
+    }
+  const regions = groupCellsIntoRegions(cells, columns, width, height);
   const score = total ? ((total - changed) / total) * 100 : 100;
   return {
     score: Math.round(score * 100) / 100,
