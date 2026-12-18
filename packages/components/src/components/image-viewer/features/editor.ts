@@ -9,6 +9,20 @@ import type { ImageViewerInternals } from './internals.js';
 const internal = (host: WarImageViewer) =>
   host as unknown as ImageViewerInternals;
 
+/** The preview of the edited image, once one was saved. */
+function renderEdited(
+  self: ImageViewerInternals,
+  item: { alt?: string },
+) {
+  return self.edited
+    ? html`<img
+        part="edited"
+        src=${self.edited.url}
+        alt="Edited ${item.alt ?? ''} ${self.edited.width} by ${self.edited.height}"
+      />`
+    : nothing;
+}
+
 export function render(host: WarImageViewer) {
   if (!host.editor || host.permissions?.edit === false) return nothing;
   const self = internal(host);
@@ -49,14 +63,6 @@ export function render(host: WarImageViewer) {
       />
     </label>
     <button type="submit">Save as new image</button>
-    ${
-      self.edited
-        ? html`<img
-            part="edited"
-            src=${self.edited.url}
-            alt="Edited ${item.alt ?? ''} ${self.edited.width} by ${self.edited.height}"
-          />`
-        : nothing
-    }
+    ${renderEdited(self, item)}
   </form>`;
 }
