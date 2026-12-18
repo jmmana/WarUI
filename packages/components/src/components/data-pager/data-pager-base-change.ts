@@ -71,6 +71,14 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     if (changed.has('persistKey')) host.restoreSize();
     if (changed.has('syncUrl') && host.syncUrl) host.restoreUrl();
     if (changed.has('group') && this.isConnected) host.joinGroup();
+    this.syncResetKeys(changed);
+    this.syncPageCorrection();
+    this.syncAnnouncement();
+  }
+
+  /** Clears the cache and resets to the first page when a reset, filter or sort key changed. */
+  private syncResetKeys(changed: PropertyValues): void {
+    const host = getDataPagerHost(this);
     const reset = (name: 'resetKey' | 'filterKey' | 'sortKey') =>
       changed.has(name) && changed.get(name) !== undefined;
     const wants =
@@ -82,26 +90,35 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
       host.cancelPrefetch();
     }
     if (wants && host.index > 0) this.change('reset', 0, host.perPage, 'data');
+  }
+
+  /** Moves an out-of-range or invalid page into range and reports the correction once. */
+  private syncPageCorrection(): void {
+    const host = getDataPagerHost(this);
     const index = host.index;
     if (host.rawIndex === index && Number(host.page) === index + host.base) {
       host.lastCorrection = '';
-    } else {
-      const from = Number(host.page);
-      const key = `${from}>${index + host.base}`;
-      if (key !== host.lastCorrection) {
-        host.lastCorrection = key;
-        host.emit('page-correct', {
-          from,
-          to: index + host.base,
-          reason:
-            Number.isFinite(from) && from >= host.base
-              ? ('range' as const)
-              : ('invalid' as const),
-        });
-      }
-      if (!host.controlled) host.page = index + host.base;
+      return;
     }
+    const from = Number(host.page);
+    const key = `${from}>${index + host.base}`;
+    if (key !== host.lastCorrection) {
+      host.lastCorrection = key;
+      host.emit('page-correct', {
+        from,
+        to: index + host.base,
+        reason:
+          Number.isFinite(from) && from >= host.base
+            ? ('range' as const)
+            : ('invalid' as const),
+      });
+    }
+    if (!host.controlled) host.page = index + host.base;
+  }
 
+  /** Announces the page text when it changed since the last update. */
+  private syncAnnouncement(): void {
+    const host = getDataPagerHost(this);
     const state = this.state;
     const text = host.pageText(state);
     if (

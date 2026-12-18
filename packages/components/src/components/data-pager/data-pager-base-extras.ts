@@ -31,22 +31,38 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
 
-  private renderExtras(state: WarPagerState) {
+    private renderExtras(state: WarPagerState) {
+    return [
+      this.renderTotalInfo(state),
+      this.renderPageLabel(state),
+      this.renderFilteredInfo(state),
+      this.renderSpinner(state),
+      this.renderProgress(state),
+      this.renderSelection(state),
+      this.renderUpdated(state),
+      this.renderSizeHint(state),
+      this.renderExportButtons(state),
+      this.renderErrorRetry(state),
+    ].filter((bit) => bit !== undefined);
+  }
+
+  /** The total item count, or a note that it is unknown. */
+  private renderTotalInfo(state: WarPagerState) {
     const host = getDataPagerHost(this);
-    const bits = [];
-    if (host.totalLabel !== undefined)
-      bits.push(
-        html`<span part="total"
+    if (host.totalLabel !== undefined) return html`<span part="total"
           >${
             state.total === undefined
               ? host.text('pagerTotalUnknown')
               : `${host.totalText(state.total)} ${host.totalLabel}`.trim()
           }</span
-        >`,
-      );
-    if (host.pageLabel && state.pageCount) {
-      bits.push(
-        html`<span part="page-label"
+        >`;
+    return undefined;
+  }
+
+  /** The "page x of y" label. */
+  private renderPageLabel(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (host.pageLabel && state.pageCount) return html`<span part="page-label"
           >${
             host.pageLabel === 'compact'
               ? host.text('pagerCompactPage', {
@@ -58,31 +74,39 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
                   count: state.pageCount,
                 })
           }</span
-        >`,
-      );
-    }
+        >`;
+    return undefined;
+  }
+
+  /** The filtered count next to the full total. */
+  private renderFilteredInfo(state: WarPagerState) {
+    const host = getDataPagerHost(this);
     const full = totalOf(host.total);
-    if (host.filteredTotal !== undefined && full !== undefined)
-      bits.push(
-        html`<span part="filtered"
+    if (host.filteredTotal !== undefined && full !== undefined) return html`<span part="filtered"
           >${host.text('pagerFiltered', {
             filtered: host.num(host.filteredTotal),
             total: host.num(full),
           })}</span
-        >`,
-      );
-    if (host.busyIndicator || host.loading)
-      bits.push(
-        html`<span
+        >`;
+    return undefined;
+  }
+
+  /** The loading spinner. */
+  private renderSpinner(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (host.busyIndicator || host.loading) return html`<span
           part="spinner"
           class="spinner"
           aria-hidden="true"
           ?data-idle=${!host.loading}
-        ></span>`,
-      );
-    if (host.progress && state.pageCount)
-      bits.push(
-        html`<input
+        ></span>`;
+    return undefined;
+  }
+
+  /** The range slider that jumps to a page. */
+  private renderProgress(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (host.progress && state.pageCount) return html`<input
           type="range"
           part="progress"
           aria-label=${host.text('pagerProgress')}
@@ -96,11 +120,14 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
               host.perPage,
               'ui',
             )}
-        />`,
-      );
-    if (host.selectedCount > 0)
-      bits.push(
-        html`<span part="selected"
+        />`;
+    return undefined;
+  }
+
+  /** The selected-item count with its clear button. */
+  private renderSelection(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (host.selectedCount > 0) return html`<span part="selected"
           >${host.text('pagerSelected', {
             count: host.num(host.selectedCount),
           })}
@@ -111,11 +138,14 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
           >
             ${host.text('pagerClearSelection')}
           </button></span
-        >`,
-      );
-    if (host.updatedAt !== undefined && this.updatedText())
-      bits.push(
-        html`<span part="updated"
+        >`;
+    return undefined;
+  }
+
+  /** The last update time with its refresh button. */
+  private renderUpdated(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (host.updatedAt !== undefined && this.updatedText()) return html`<span part="updated"
           >${host.text('pagerUpdated', { time: this.updatedText() })}
           <button
             type="button"
@@ -124,27 +154,32 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
           >
             ${host.text('pagerRefresh')}
           </button></span
-        >`,
-      );
-    if (
-      wholeOr(host.maxRecommended, 0) > 0 &&
+        >`;
+    return undefined;
+  }
+
+  /** The hint shown when the page size is larger than recommended. */
+  private renderSizeHint(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (wholeOr(host.maxRecommended, 0) > 0 &&
       (host.perPage > host.maxRecommended ||
-        (host.perPage === 0 && (state.total ?? 0) > host.maxRecommended))
-    )
-      bits.push(
-        html`<span part="hint" role="note"
+        (host.perPage === 0 && (state.total ?? 0) > host.maxRecommended))) return html`<span part="hint" role="note"
           >${host.text('pagerLargeSize', {
             size: host.perPage === 0 ? host.text('pagerAll') : host.perPage,
             max: host.maxRecommended,
           })}</span
-        >`,
-      );
+        >`;
+    return undefined;
+  }
+
+  /** The buttons that export the page or every row. */
+  private renderExportButtons(state: WarPagerState) {
+    const host = getDataPagerHost(this);
     if (host.exportOptions !== undefined) {
-      const scopes = host.exportOptions.trim().toLowerCase();
-      const page = scopes !== 'all';
-      const all = scopes !== 'page';
-      bits.push(
-        html`<span part="export"
+    const scopes = host.exportOptions.trim().toLowerCase();
+    const page = scopes !== 'all';
+    const all = scopes !== 'page';
+      return html`<span part="export"
           >${
             page
               ? html`<button
@@ -166,18 +201,20 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
                 </button>`
               : ''
           }</span
-        >`,
-      );
+        >`;
     }
-    if (host.error)
-      bits.push(
-        html`<span part="error" role="alert"
+    return undefined;
+  }
+
+  /** The error message with its retry button. */
+  private renderErrorRetry(state: WarPagerState) {
+    const host = getDataPagerHost(this);
+    if (host.error) return html`<span part="error" role="alert"
           >${host.error}
           <button type="button" part="retry" @click=${() => host.retry()}>
             ${host.text('pagerRetry')}
           </button></span
-        >`,
-      );
-    return bits;
+        >`;
+    return undefined;
   }
 }
