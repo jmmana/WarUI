@@ -99,11 +99,31 @@ export interface WarMasonryAuditTarget extends HTMLElement {
 export function auditMasonryAccessibility(
   masonry: WarMasonryAuditTarget,
 ): WarMasonryAtFinding[] {
+  const container = masonry.shadowRoot?.querySelector('.container');
+  const containerRole = container?.getAttribute('role') ?? null;
+  const snapshot = masonry.getAccessibilitySnapshot();
+  return [
+    ...getContainerFindings(container, containerRole),
+    ...getItemFindings(masonry, snapshot, containerRole),
+    ...getElementFindings(masonry, container),
+    ...getTabStopFindings(masonry, snapshot),
+  ];
+}
+
+/** Creates a finding list with the function that appends to it. */
+function createFindings() {
   const findings: WarMasonryAtFinding[] = [];
   const add = (rule: string, message: string) =>
     findings.push({ rule, message });
-  const container = masonry.shadowRoot?.querySelector('.container');
-  const containerRole = container?.getAttribute('role') ?? null;
+  return { findings, add };
+}
+
+/** Findings about the container: it exists, has a list role and a name. */
+function getContainerFindings(
+  container: Element | null | undefined,
+  containerRole: string | null,
+): WarMasonryAtFinding[] {
+  const { findings, add } = createFindings();
   if (!container) add('container', 'The container is not rendered.');
   else {
     if (!containerRole || !(containerRole in LIST_ITEM))
@@ -117,7 +137,16 @@ export function auditMasonryAccessibility(
     )
       add('container-name', 'The container has no accessible name.');
   }
-  const snapshot = masonry.getAccessibilitySnapshot();
+  return findings;
+}
+
+/** Findings about the role and position of every item of the snapshot. */
+function getItemFindings(
+  masonry: WarMasonryAuditTarget,
+  snapshot: ReturnType<WarMasonryAuditTarget['getAccessibilitySnapshot']>,
+  containerRole: string | null,
+): WarMasonryAtFinding[] {
+  const { findings, add } = createFindings();
   const expected = LIST_ITEM[containerRole ?? ''];
   snapshot.forEach((item, index) => {
     const where = `item ${item.key}`;
@@ -132,6 +161,15 @@ export function auditMasonryAccessibility(
         `${where} reports ${item.position} of ${item.count}, expected ${index + 1} of ${snapshot.length}.`,
       );
   });
+  return findings;
+}
+
+/** Findings about hidden items, application roles and positive tab indexes. */
+function getElementFindings(
+  masonry: WarMasonryAuditTarget,
+  container: Element | null | undefined,
+): WarMasonryAtFinding[] {
+  const { findings, add } = createFindings();
   const items = [...masonry.querySelectorAll<HTMLElement>('[aria-setsize]')];
   const roots = [masonry, ...(container ? [container as HTMLElement] : [])];
   for (const element of [...items, ...roots]) {
@@ -151,6 +189,15 @@ export function auditMasonryAccessibility(
         'A positive tabindex breaks the reading and focus order.',
       );
   }
+  return findings;
+}
+
+/** Finding when the roving tabindex leaves more or fewer than one tab stop. */
+function getTabStopFindings(
+  masonry: WarMasonryAuditTarget,
+  snapshot: ReturnType<WarMasonryAuditTarget['getAccessibilitySnapshot']>,
+): WarMasonryAtFinding[] {
+  const { findings, add } = createFindings();
   const stops = snapshot.filter((item) => item.tabindex >= 0).length;
   if (masonry.keyboardNavigation && snapshot.length && stops !== 1)
     add(
