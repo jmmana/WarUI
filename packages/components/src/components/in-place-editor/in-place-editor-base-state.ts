@@ -2,7 +2,7 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 
 /** Private state shared by every part of the in-place editor. */
 export abstract class InPlaceEditorBaseState extends WarKitElement {
-  private draft: unknown = '';
+  protected draft: unknown = '';
 
   private errors: string[] = [];
 

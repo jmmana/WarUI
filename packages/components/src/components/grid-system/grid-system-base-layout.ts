@@ -3,13 +3,7 @@ import { columnsFor, breakpointFor, responsive, type WarGridSystemCellSpec, plac
 import { getGridSystemHost, type GridSystemHost } from './grid-system-host.js';
 import { GridSystemBaseCells } from './grid-system-base-cells.js';
 
-/** Column resolution and layout application of the grid system.
- *
- * @fires war-breakpoint-change - The grid crossed a breakpoint.
- * @fires war-layout-change - Cells moved or changed size.
- * @fires war-cell-move - A cell was moved.
- * @fires war-cell-resize - A cell changed its span.
- */
+/** Column resolution and layout application of the grid system. */
 export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   /** Columns in use at the moment. */
   get columnCount(): number {
@@ -68,7 +62,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     this.labelVisibleCells(host);
     this.pack(grid);
     if (host.animated) this.flip();
-    this.requestStats();
+    host.requestStats();
   }
 
   /** Sends `breakpoint-change` when the width crossed into another breakpoint. */
@@ -204,16 +198,6 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   private pack(grid: HTMLElement): void {
     const host = getGridSystemHost(this);
     this.feature<Masonry>('masonry')?.pack(grid, host.cells(), host.masonry);
-  }
-
-
-  private requestStats(): void {
-    const host = getGridSystemHost(this);
-    this.dispatchEvent(
-      new CustomEvent('war-measure', {
-        detail: { width: Math.round(host.width), columns: host.trackCount },
-      }),
-    );
   }
 
 

@@ -21,7 +21,7 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
 
 
   /** Runs every rule on a value and returns the messages. */
-  validate(value: unknown = getInPlaceEditorHost(this).fromDraft(getInPlaceEditorHost(this).draft)): string[] {
+  validate(value: unknown = this.fromDraft(this.draft)): string[] {
     const host = getInPlaceEditorHost(this);
     const errors: string[] = [];
     if (

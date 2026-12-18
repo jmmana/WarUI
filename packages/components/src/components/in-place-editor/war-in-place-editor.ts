@@ -245,6 +245,22 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     }
     this.fitFieldSize();
   }
+
+  /** Applies the saved value to many editors at once. */
+  bulkEdit(
+    targets: Iterable<WarInPlaceEditor>,
+    value: unknown = this.value,
+  ): number {
+    let count = 0;
+    for (const target of targets) {
+      if ((target as unknown) !== this && target.editable) {
+        target.value = value;
+        count++;
+      }
+    }
+    this.send('bulk', { count });
+    return count;
+  }
 }
 
 defineWarElement('in-place-editor', WarInPlaceEditor);

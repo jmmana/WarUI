@@ -4,6 +4,7 @@ import type { WarGridSystem } from './war-grid-system.js';
 
 /** Every private member the chain classes of the grid-system share. */
 export interface GridSystemHostInternals {
+  requestStats: () => void;
   apply: () => void;
   trackCount: number;
   current: string;

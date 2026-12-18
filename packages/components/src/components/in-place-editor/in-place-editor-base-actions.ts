@@ -60,24 +60,6 @@ export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidati
   }
 
 
-  /** Applies the saved value to many editors at once. */
-  bulkEdit(
-    targets: Iterable<WarInPlaceEditor>,
-    value: unknown = getInPlaceEditorHost(this).value,
-  ): number {
-    const host = getInPlaceEditorHost(this);
-    let count = 0;
-    for (const target of targets) {
-      if ((target as unknown) !== this && target.editable) {
-        target.value = value;
-        count++;
-      }
-    }
-    this.send('bulk', { count });
-    return count;
-  }
-
-
   focusField(): void {
     (this.shadowRoot?.querySelector('.field') as HTMLElement | null)?.focus();
   }

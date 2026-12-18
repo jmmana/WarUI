@@ -59,6 +59,15 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
 
 
 
+  private requestStats(): void {
+    const host = getGridSystemHost(this);
+    this.dispatchEvent(
+      new CustomEvent('war-measure', {
+        detail: { width: Math.round(host.width), columns: host.trackCount },
+      }),
+    );
+  }
+
   // ---------------------------------------------------------- lifecycle
 
   override connectedCallback(): void {

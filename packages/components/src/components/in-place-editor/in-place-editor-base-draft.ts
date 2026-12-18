@@ -48,7 +48,7 @@ export abstract class InPlaceEditorBaseDraft extends InPlaceEditorBaseAccessors 
   }
 
 
-  private fromDraft(draft: unknown): unknown {
+  protected fromDraft(draft: unknown): unknown {
     const host = getInPlaceEditorHost(this);
     switch (host.type) {
       case 'number': {
