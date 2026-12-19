@@ -1,6 +1,6 @@
 export default {
   globs: ['src/**/*.ts'],
-  exclude: ['src/**/*.test.ts'],
+  exclude: ['src/**/*.test.ts', 'src/**/__fixtures__/**'],
   outdir: 'dist',
   litelement: true,
   packagejson: false,
