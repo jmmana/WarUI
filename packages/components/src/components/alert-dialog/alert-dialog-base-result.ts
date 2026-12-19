@@ -5,7 +5,7 @@ import { AlertDialogBaseState } from './alert-dialog-base-state.js';
 
 /** Result building, settling, storage, language and timers of the alert dialog. */
 export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
-  private result(reason: WarAlertDialogReason): WarAlertDialogResult {
+  private getResult(reason: WarAlertDialogReason): WarAlertDialogResult {
     const host = getAlertDialogHost(this);
     return {
       confirmed: reason === 'confirm',
@@ -45,7 +45,7 @@ export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
     return { ...warAlertDialogLabels(this.language), ...host.messages };
   }
 
-  private later(name: string, run: () => void, ms: number): void {
+  private applyLater(name: string, run: () => void, ms: number): void {
     const host = getAlertDialogHost(this);
     clearTimeout(host.timers.get(name));
     host.timers.set(name, setTimeout(run, ms));

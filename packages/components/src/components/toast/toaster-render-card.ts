@@ -95,7 +95,6 @@ function renderFrameClose(host: ToasterHost, toast: WarToastSnapshot, hasClose: 
 
 /** Executes renderFrame for WarToaster. */
 export function renderFrame(host: ToasterHost, toast: WarToastSnapshot, content: Node | null | undefined, icon: unknown, hasClose: boolean, failed: string | undefined,) {
-  const names = host.classNames;
   return html`
     ${host.renderAvatar(toast)}
     ${renderFrameIcon(host, toast, icon)}

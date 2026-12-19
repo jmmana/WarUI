@@ -42,7 +42,7 @@ export interface PopoverInternals {
   readonly onFocusIn: (event: FocusEvent) => void;
   loaded: boolean;
   say: (message: string) => void;
-  text: (key: string, values?: Record<string, string | number> | undefined) => string;
+  text: (key: string, values?: Record<string, string | number>  ) => string;
   accessibleName: () => string;
   frame: number;
   frames: number;

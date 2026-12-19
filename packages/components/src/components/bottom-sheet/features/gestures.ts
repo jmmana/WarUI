@@ -192,7 +192,7 @@ export function moveGesture(
 }
 
 /** Completes a horizontal swipe gesture by dismissing or snapping back. */
-function finishHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternals, gesture: SheetGesture, velocity: number): boolean {
+function handleHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternals, gesture: SheetGesture, velocity: number): boolean {
   if (gesture.mode === 'horizontal') {
     const width = self.surface?.offsetWidth || self.hostSize.width;
     const away =
@@ -224,7 +224,7 @@ export function endGesture(
     return;
   }
   const velocity = velocityOf(gesture.samples, time, host.velocityWindow);
-  if (finishHorizontalGesture(host, self, gesture, velocity)) return;
+  if (handleHorizontalGesture(host, self, gesture, velocity)) return;
   const target = settleDetent({
     detents: self.resolved,
     start: host.snapPoint,

@@ -1,4 +1,4 @@
-import { connectAppBar } from './app-bar-lifecycle.js';
+import { applyAppBar } from './app-bar-lifecycle.js';
 import type { PropertyValues } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -9,7 +9,7 @@ import './app-bar-config.js';
 import type { WarAppBarEntry, WarAppBarState } from './app-bar-types.js';
 import { PROVIDED } from './app-bar-constants.js';
 import { getAppBarHost } from './app-bar-host.js';
-import { applyProvider, mac, format, text, count, fire, scroller, watchScroll, onScroll, spy, syncPadding, restorePadding, willUpdate, updated } from './app-bar-lifecycle.js';
+import { applyProvider, isMac, format, text, count, fire, scroller, watchScroll, handleScroll, spy, syncPadding, restorePadding, willUpdate, updated } from './app-bar-lifecycle.js';
 import './app-bar-state.js';
 import { renderNav, drawerList, dropdown, heading, renderStart } from './app-bar-render-start.js';
 import { renderSearch } from './app-bar-render-search.js';
@@ -46,9 +46,9 @@ export class AppBarBaseLifecycle extends WarElement {
   /** Properties the page set itself; the provider never overrides them. */
   private readonly explicit = new Set<string>();
 
-  private constructed = false;
+  private isConstructed = false;
 
-  private applyingProvider = false;
+  private isApplyingProvider = false;
 
   override requestUpdate(
     name?: PropertyKey,
@@ -67,12 +67,12 @@ export class AppBarBaseLifecycle extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    connectAppBar(getAppBarHost(this));
+    applyAppBar(getAppBarHost(this));
   }
 
   private applyProvider = (): void => applyProvider(getAppBarHost(this));
 
-  private get mac(): boolean { return mac(); }
+  private get mac(): boolean { return isMac(); }
 
   /** Locale-aware helpers for the current language. */
   get format(): WarPopoverFormatters { return format(getAppBarHost(this)); }
@@ -83,18 +83,18 @@ export class AppBarBaseLifecycle extends WarElement {
 
   private fire(name: string, detail: unknown, cancelable = false): boolean { return fire(getAppBarHost(this), name, detail, cancelable); }
 
-  private scroller(): HTMLElement | null { return scroller(getAppBarHost(this)); }
+  private getScroller(): HTMLElement | null { return scroller(getAppBarHost(this)); }
 
-  private watchScroll(): void { watchScroll(getAppBarHost(this)); }
+  private applyWatchScroll(): void { watchScroll(getAppBarHost(this)); }
 
   /** Recomputes the scroll dependent state. */
-  onScroll(): void { onScroll(getAppBarHost(this)); }
+  onScroll(): void { handleScroll(getAppBarHost(this)); }
 
-  private spy(): void { spy(getAppBarHost(this)); }
+  private applySpy(): void { spy(getAppBarHost(this)); }
 
   private syncPadding(): void { syncPadding(getAppBarHost(this)); }
 
-  private restorePadding(): void { restorePadding(getAppBarHost(this)); }
+  private applyPadding(): void { restorePadding(getAppBarHost(this)); }
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getAppBarHost(this), changed); }
 
@@ -104,9 +104,9 @@ export class AppBarBaseLifecycle extends WarElement {
 
   private renderNav(): unknown { return renderNav(getAppBarHost(this)); }
 
-  private drawerList(items: readonly WarMenuBarItem[]): unknown { return drawerList(getAppBarHost(this), items); }
+  private getDrawerList(items: readonly WarMenuBarItem[]): unknown { return drawerList(getAppBarHost(this), items); }
 
-  private dropdown(label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options: { searchable?: boolean; value?: string; header?: string } = {},): unknown { return dropdown(getAppBarHost(this), label, trigger, entries, choose, options); }
+  private getDropdown(label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options: { searchable?: boolean; value?: string; header?: string } = {},): unknown { return dropdown(getAppBarHost(this), label, trigger, entries, choose, options); }
 
   private renderEnd(): unknown { return renderEnd(getAppBarHost(this)); }
 

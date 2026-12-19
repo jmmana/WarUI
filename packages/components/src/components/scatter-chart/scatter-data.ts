@@ -31,7 +31,7 @@ function collectScatterMarks(host: ScatterChartHost, records: unknown[]): WarCha
   const groups: { name?: string; data: unknown[] }[] = host.series?.length
     ? host.series
     : [{ data: records }];
-  let marks: WarChartMark[] = [];
+  const marks: WarChartMark[] = [];
   const seen = new Set<string>();
   for (const group of groups)
     group.data.forEach((raw, index) => {

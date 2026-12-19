@@ -175,7 +175,9 @@ export function paste(host: RichTextEditorHost, payload: { html?: string; text?:
   const schema = core.schema;
   const html = payload.html ?? '';
   const text = payload.text ?? '';
-  let { nodes, removed } = parsePastedNodes(host, schema, html, text);
+  const parsedNodes = parsePastedNodes(host, schema, html, text);
+  const { removed } = parsedNodes;
+  let { nodes } = parsedNodes;
   if (host.transformPastedContent) nodes = host.transformPastedContent(nodes);
   host.onPaste?.({ html, text, nodes, removed });
   const fitted =

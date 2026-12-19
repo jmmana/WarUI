@@ -47,7 +47,7 @@ export function setLifecycle(host: AlertHost, next: 'closed' | 'entering' | 'ope
 }
 
 /** Executes dismiss for WarAlert. */
-export function dismiss(host: AlertHost): boolean {
+export function closeValue(host: AlertHost): boolean {
   const internals = getAlertInternals(host);
   if (host.composing) {
     host.pendingClose = true;
@@ -75,12 +75,12 @@ export function dismiss(host: AlertHost): boolean {
 }
 
 /** Handles onDismiss callback for WarAlert. */
-export function onDismiss(host: AlertHost): void {
+export function handleDismiss(host: AlertHost): void {
   host.dismiss();
 }
 
 /** Computes target for WarAlert. */
-export function target(host: AlertHost): Element | null {
+export function getTarget(host: AlertHost): Element | null {
   const target = host.indicatorTarget;
   let found: Element | null | undefined;
   if (typeof target === 'string' && target.trim()) {

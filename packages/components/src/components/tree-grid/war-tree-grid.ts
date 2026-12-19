@@ -90,7 +90,7 @@ export class WarTreeGrid extends TreeGridCells {
   }
 
   /** Body of a notice row by kind: placeholder, loading, error, load more or empty. */
-  protected renderNoticeBody(row: TreeRow): TemplateResult | unknown {
+  protected renderNoticeBody(row: TreeRow): unknown {
     const id = row.node.id;
     if (row.kind === 'placeholder')
       return html`<span class="notice" aria-hidden="true">...</span>`;

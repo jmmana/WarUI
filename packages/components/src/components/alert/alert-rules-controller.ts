@@ -1,5 +1,5 @@
 import type { ReactiveController } from 'lit';
-import { type WarAlertStore, type WarAlertSelection, type RulesHost, RANK, groups, read, write } from './alert-rules-storage.js';
+import { type WarAlertStore, type WarAlertSelection, type RulesHost, RANK, groups, read, applyWrite } from './alert-rules-storage.js';
 
 export class RulesController implements ReactiveController {
   private storeOff?: () => void;
@@ -7,15 +7,15 @@ export class RulesController implements ReactiveController {
   private groupName = '';
   private windowTimer?: ReturnType<typeof setTimeout>;
   private escalateTimer?: ReturnType<typeof setTimeout>;
-  private escalationDone = false;
-  private deferred = true;
+  private isEscalationDone = false;
+  private isDeferred = true;
   private deferStarted = '';
   private cancelDefer?: () => void;
   private channel?: BroadcastChannel;
   private channelName = '';
   private flag: boolean | undefined;
   private flagRequest = '';
-  private counted = false;
+  private isCounted = false;
   private selection: WarAlertSelection = {};
 
   constructor(private readonly host: RulesHost) {
@@ -37,15 +37,15 @@ export class RulesController implements ReactiveController {
     return Number(read(this.countKey)) || 0;
   }
   resetShowCount(): void {
-    write(this.countKey, null);
-    this.counted = false;
+    applyWrite(this.countKey, null);
+    this.isCounted = false;
     this.host.requestUpdate();
   }
   isSuppressed(): boolean {
     return read(this.suppressKey) !== null;
   }
   suppress(value: boolean): void {
-    write(this.suppressKey, value ? '1' : null);
+    applyWrite(this.suppressKey, value ? '1' : null);
     this.host.requestUpdate();
   }
 
@@ -53,38 +53,38 @@ export class RulesController implements ReactiveController {
   showNow(): void {
     this.cancelDefer?.();
     this.cancelDefer = undefined;
-    this.deferred = false;
+    this.isDeferred = false;
     this.host.requestUpdate();
   }
 
   cancelEscalation(): void {
     clearTimeout(this.escalateTimer);
     this.escalateTimer = undefined;
-    this.escalationDone = true;
+    this.isEscalationDone = true;
   }
 
-  private inWindow(): boolean {
+  private isInWindow(): boolean {
     const from = Date.parse(this.host.visibleFrom);
     const until = Date.parse(this.host.visibleUntil);
     const now = this.time;
     return !(now < from) && !(now > until);
   }
 
-  private ownAllowed(): boolean {
+  private isOwnAllowed(): boolean {
     const host = this.host;
     if (host.when === false || host.visible === false) return false;
     if (this.selection.visible === false) return false;
     if (host.suppressible && this.isSuppressed()) return false;
-    if (!this.inWindow()) return false;
-    if (host.maxShows > 0 && !this.counted && this.showCount >= host.maxShows)
+    if (!this.isInWindow()) return false;
+    if (host.maxShows > 0 && !this.isCounted && this.showCount >= host.maxShows)
       return false;
     if (
       host.frequency > 0 &&
-      !this.counted &&
+      !this.isCounted &&
       this.time - Number(read(`${this.countKey}:last`)) < host.frequency
     )
       return false;
-    if (host.deferUntil !== 'none' && this.deferred) return false;
+    if (host.deferUntil !== 'none' && this.isDeferred) return false;
     if ((host.featureFlag || host.experimentVariant) && !(this.flag ?? false))
       return false;
     return true;
@@ -92,11 +92,11 @@ export class RulesController implements ReactiveController {
 
   /** True when a rule keeps the alert off screen. */
   get blocked(): boolean {
-    if (!this.ownAllowed()) return true;
+    if (!this.isOwnAllowed()) return true;
     const { group, groupPolicy } = this.host;
     if (!group || groupPolicy === 'all') return false;
     const peers = [...(groups.get(group) ?? [])].filter(
-      (peer) => peer.host.open && peer.ownAllowed(),
+      (peer) => peer.host.open && peer.isOwnAllowed(),
     );
     if (groupPolicy === 'highest-severity')
       peers.sort(
@@ -117,12 +117,12 @@ export class RulesController implements ReactiveController {
   hostUpdated(): void {
     const host = this.host;
     const shown = host.open && !this.blocked;
-    if (shown && !this.counted && (host.maxShows > 0 || host.frequency > 0)) {
-      this.counted = true;
-      write(this.countKey, String(this.showCount + 1));
-      write(`${this.countKey}:last`, String(this.time));
+    if (shown && !this.isCounted && (host.maxShows > 0 || host.frequency > 0)) {
+      this.isCounted = true;
+      applyWrite(this.countKey, String(this.showCount + 1));
+      applyWrite(`${this.countKey}:last`, String(this.time));
     }
-    if (!host.open) this.counted = false;
+    if (!host.open) this.isCounted = false;
     this.syncWindow();
     this.syncEscalation(shown);
     this.syncChannel();
@@ -141,7 +141,7 @@ export class RulesController implements ReactiveController {
     this.channel = undefined;
     this.channelName = '';
     groups.get(this.groupName)?.delete(this);
-    this.notifyGroup();
+    this.emitGroup();
     this.groupName = '';
   }
 
@@ -172,7 +172,7 @@ export class RulesController implements ReactiveController {
     this.cancelDefer?.();
     this.cancelDefer = undefined;
     this.deferStarted = deferUntil;
-    this.deferred = deferUntil !== 'none';
+    this.isDeferred = deferUntil !== 'none';
     const done = () => this.showNow();
     const view = this.host.ownerDocument.defaultView;
     if (deferUntil === 'idle') {
@@ -225,7 +225,7 @@ export class RulesController implements ReactiveController {
     }
   }
 
-  private notifyGroup(): void {
+  private emitGroup(): void {
     for (const peer of groups.get(this.groupName) ?? [])
       if (peer !== this) peer.host.requestUpdate();
   }
@@ -233,20 +233,20 @@ export class RulesController implements ReactiveController {
   private syncGroup(): void {
     if (this.host.group !== this.groupName) {
       groups.get(this.groupName)?.delete(this);
-      this.notifyGroup();
+      this.emitGroup();
       this.groupName = this.host.group;
       if (this.groupName) {
         const set = groups.get(this.groupName) ?? new Set();
         groups.set(this.groupName, set.add(this));
-        this.notifyGroup();
+        this.emitGroup();
       }
       this.lastGroupState = '';
     }
     if (!this.groupName) return;
-    const state = `${this.host.open}|${this.host.severity}|${this.ownAllowed()}`;
+    const state = `${this.host.open}|${this.host.severity}|${this.isOwnAllowed()}`;
     if (state !== this.lastGroupState) {
       this.lastGroupState = state;
-      this.notifyGroup();
+      this.emitGroup();
     }
   }
   private lastGroupState = '';
@@ -272,9 +272,9 @@ export class RulesController implements ReactiveController {
       this.escalateTimer = undefined;
       return;
     }
-    if (this.escalateTimer || this.escalationDone) return;
+    if (this.escalateTimer || this.isEscalationDone) return;
     this.escalateTimer = setTimeout(() => {
-      this.escalationDone = true;
+      this.isEscalationDone = true;
       this.host.severity = escalatedSeverity;
       this.host.emitRule('escalate', { severity: escalatedSeverity });
     }, escalateAfter);

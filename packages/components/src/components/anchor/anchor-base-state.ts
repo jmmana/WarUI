@@ -36,5 +36,5 @@ export abstract class AnchorBaseState extends WarElement {
 
   private lastSummary = '';
 
-  private ready = false;
+  private isReady = false;
 }

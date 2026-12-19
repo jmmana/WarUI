@@ -18,13 +18,11 @@ export abstract class TextAreaBaseTheme extends TextAreaBaseRuntime {
 
   /** Shortens a label grapheme-safely using end or bidi-safe middle truncation. */
   abbreviateLabel(label: string, maxLength = getTextAreaHost(this).abbreviate ?? 0, middle = false): string {
-    const host = getTextAreaHost(this);
     return handleAbbreviateLabel(getTextAreaHost(this), label, maxLength, middle);
   }
 
   /** Normalizes native or mixed decimal digits (Arabic-Indic, Devanagari, etc.) to ASCII digits. */
   normalizeInputDigits(text = getTextAreaHost(this).value): string {
-    const host = getTextAreaHost(this);
     return normalizeDigits(text);
   }
 

@@ -1,7 +1,6 @@
 import { WarDocumentViewerError, type WarDocumentViewerDecoded, type WarDocumentViewerDecoder, type WarDocumentViewerInfo } from './viewer-types.js';
 import { decodeTextBytes, renderMarkdown, renderText } from './viewer-media.js';
 
-const IMAGE_FORMATS = ['png', 'jpeg', 'gif', 'webp', 'avif'];
 
 /** Settings and callbacks the viewer lends to the built-in decoders. */
 import { type BuiltInContext, countPdfPages, isPdfEncrypted, pageBox, singlePage } from './viewer-decoder-shared.js';

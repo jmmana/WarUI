@@ -27,7 +27,7 @@ export interface MenuBarHostInternals {
   hiddenCount: number;
   low: boolean;
   readonly widths: Map<string, number>;
-  step: (by: number, absolute?: number | undefined) => void;
+  step: (by: number, absolute?: number  ) => void;
   triggers: () => HTMLElement[];
   previousFocus: HTMLElement | undefined;
   readonly localize: LocalizeController;

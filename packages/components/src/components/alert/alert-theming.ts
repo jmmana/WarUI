@@ -11,7 +11,7 @@ export function applyBrandTokens(host: AlertHost, theme: { [token: string]: stri
 }
 
 /** Executes inspectTokens for WarAlert. */
-export function inspectTokens(host: AlertHost): { name: string; description: string; value: string }[] {
+export function getInspectTokens(host: AlertHost): { name: string; description: string; value: string }[] {
   return inspectAlertTokens(host);
 }
 
@@ -26,7 +26,7 @@ export function formatDate(host: AlertHost, value: string): string {
 }
 
 /** Computes locale for WarAlert. */
-export function locale(host: AlertHost): string {
+export function getLocale(host: AlertHost): string {
   return (
     host.closest('[lang]')?.getAttribute('lang') ??
     host.ownerDocument.documentElement.lang
@@ -54,19 +54,19 @@ export function syncTokens(host: AlertHost): void {
 }
 
 /** Executes partTestId for WarAlert. */
-export function partTestId(host: AlertHost, suffix: string): string | undefined {
+export function getPartTestId(host: AlertHost, suffix: string): string | undefined {
   return host.testId && !host.stripTestIds
     ? `${host.testId}-${suffix}`
     : undefined;
 }
 
 /** Computes effectiveSeverity for WarAlert. */
-export function effectiveSeverity(host: AlertHost): string {
+export function getEffectiveSeverity(host: AlertHost): string {
   return resolvedName(host.requestedSeverity);
 }
 
 /** Computes requestedSeverity for WarAlert. */
-export function requestedSeverity(host: AlertHost): string | undefined {
+export function getRequestedSeverity(host: AlertHost): string | undefined {
   const local = typeof host.severity === 'string' ? host.severity.trim() : '';
   return (
     local || (host.inheritSeverity ? host.severityContext.value : undefined)
@@ -74,23 +74,23 @@ export function requestedSeverity(host: AlertHost): string | undefined {
 }
 
 /** Executes severityLabel for WarAlert. */
-export function severityLabel(host: AlertHost, name: string, definition: Readonly<WarAlertSeverity>,): string {
+export function getSeverityLabel(host: AlertHost, name: string, definition: Readonly<WarAlertSeverity>,): string {
   return Object.hasOwn(severityMessages, name)
     ? host.localize.message(severityMessages[name as WarAlertBuiltinSeverity])
     : (definition.label ?? name);
 }
 
 /** Executes moreLabel for WarAlert. */
-export function moreLabel(host: AlertHost): string {
+export function getMoreLabel(host: AlertHost): string {
   return host.showMoreLabel || host.localize.message('alertShowMore');
 }
 
 /** Executes lessLabel for WarAlert. */
-export function lessLabel(host: AlertHost): string {
+export function getLessLabel(host: AlertHost): string {
   return host.showLessLabel || host.localize.message('alertShowLess');
 }
 
 /** Executes clamped for WarAlert. */
-export function clamped(host: AlertHost): boolean {
+export function isClamped(host: AlertHost): boolean {
   return host.maxLines > 0 && !(host.expandable && host.expanded);
 }

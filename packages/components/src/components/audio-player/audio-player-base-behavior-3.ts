@@ -1,11 +1,11 @@
 import type { WarAudioPlayer } from './war-audio-player.js';
 import { ashared } from './audio-player-shared.js';
-import { onTime, onEnded, onError, reload } from './audio-player-source.js';
+import { handleTime, handleEnded, handleError, applyReload } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { groups } from './audio-player-constants.js';
-import { play, pause, toggle, stop, seek, skipBackward, skipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, clearLoopSegment, cycleLoop, jumpToLive, behindLive, atLiveEdge, setSinkId, fadeTo } from './audio-player-playback.js';
-import { key, save, restore, clearSavedState, getUniqueListenedSeconds, flushListen, postSync, onSync, openChannel } from './audio-player-persistence.js';
-import { makeContext } from './audio-player-graph.js';
+import { applyPlay, applyPause, toggle, stop, applySeek, applySkipBackward, applySkipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, applyLoopSegment, applyCycleLoop, applyJumpToLive, getBehindLive, isAtLiveEdge, setSinkId, applyFadeTo } from './audio-player-playback.js';
+import { key, save, restore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
+import { createContext } from './audio-player-graph.js';
 import { AudioPlayerBaseBehavior2 } from './audio-player-base-behavior-2.js';
 
 /** Behavior group 3 of the audio-player. */
@@ -88,13 +88,13 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
     }
   }
 
-  protected onTime(): void { onTime(getAudioPlayerHost(this)); }
+  protected onTime(): void { handleTime(getAudioPlayerHost(this)); }
 
-  protected onEnded(): void { onEnded(getAudioPlayerHost(this)); }
+  protected onEnded(): void { handleEnded(getAudioPlayerHost(this)); }
 
-  protected onError(): void { onError(getAudioPlayerHost(this)); }
+  protected onError(): void { handleError(getAudioPlayerHost(this)); }
 
-  protected async reload(): Promise<void> { return reload(getAudioPlayerHost(this)); }
+  protected async reload(): Promise<void> { return applyReload(getAudioPlayerHost(this)); }
 
   /** Clears the error and tries the source again. */
   override retry(): void {
@@ -116,19 +116,19 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
     groups.set(getAudioPlayerHost(this).playbackGroup, set);
   }
 
-  async play(): Promise<void> { return play(getAudioPlayerHost(this)); }
+  async play(): Promise<void> { return applyPlay(getAudioPlayerHost(this)); }
 
-  pause(): void { pause(getAudioPlayerHost(this)); }
+  pause(): void { applyPause(getAudioPlayerHost(this)); }
 
   toggle(): void { toggle(getAudioPlayerHost(this)); }
 
   stop(): void { stop(getAudioPlayerHost(this)); }
 
-  seek(time: number): void { seek(getAudioPlayerHost(this), time); }
+  seek(time: number): void { applySeek(getAudioPlayerHost(this), time); }
 
-  skipBackward(seconds = getAudioPlayerHost(this).skipBackwardSeconds): void { skipBackward(getAudioPlayerHost(this), seconds); }
+  skipBackward(seconds = getAudioPlayerHost(this).skipBackwardSeconds): void { applySkipBackward(getAudioPlayerHost(this), seconds); }
 
-  skipForward(seconds = getAudioPlayerHost(this).skipForwardSeconds): void { skipForward(getAudioPlayerHost(this), seconds); }
+  skipForward(seconds = getAudioPlayerHost(this).skipForwardSeconds): void { applySkipForward(getAudioPlayerHost(this), seconds); }
 
   setPlaybackRate(rate: number): void { setPlaybackRate(getAudioPlayerHost(this), rate); }
 
@@ -140,20 +140,20 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   setLoopSegment(start: number, end: number): void { setLoopSegment(getAudioPlayerHost(this), start, end); }
 
-  clearLoopSegment(): void { clearLoopSegment(getAudioPlayerHost(this)); }
+  clearLoopSegment(): void { applyLoopSegment(getAudioPlayerHost(this)); }
 
-  cycleLoop(): void { cycleLoop(getAudioPlayerHost(this)); }
+  cycleLoop(): void { applyCycleLoop(getAudioPlayerHost(this)); }
 
-  jumpToLive(): void { jumpToLive(getAudioPlayerHost(this)); }
+  jumpToLive(): void { applyJumpToLive(getAudioPlayerHost(this)); }
 
-  get behindLive(): number { return behindLive(getAudioPlayerHost(this)); }
+  get behindLive(): number { return getBehindLive(getAudioPlayerHost(this)); }
 
-  get atLiveEdge(): boolean { return atLiveEdge(getAudioPlayerHost(this)); }
+  get atLiveEdge(): boolean { return isAtLiveEdge(getAudioPlayerHost(this)); }
 
   async setSinkId(id: string): Promise<void> { return setSinkId(getAudioPlayerHost(this), id); }
 
   /** Fades the element volume to a target gain over a time. */
-  fadeTo(target: number, ms: number): Promise<void> { return fadeTo(getAudioPlayerHost(this), target, ms); }
+  fadeTo(target: number, ms: number): Promise<void> { return applyFadeTo(getAudioPlayerHost(this), target, ms); }
 
   protected syncId = Math.random().toString(36).slice(2);
 
@@ -163,19 +163,19 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   protected restore(timeToo = false): void { restore(getAudioPlayerHost(this), timeToo); }
 
-  clearSavedState(): void { clearSavedState(getAudioPlayerHost(this)); }
+  clearSavedState(): void { applySavedState(getAudioPlayerHost(this)); }
 
   getUniqueListenedSeconds(): number { return getUniqueListenedSeconds(getAudioPlayerHost(this)); }
 
-  protected flushListen(): void { flushListen(getAudioPlayerHost(this)); }
+  protected flushListen(): void { applyListen(getAudioPlayerHost(this)); }
 
-  protected postSync(message: { type: string; id: string; at: number }): void { postSync(getAudioPlayerHost(this), message); }
+  protected postSync(message: { type: string; id: string; at: number }): void { applyPostSync(getAudioPlayerHost(this), message); }
 
   protected lastPlayAt = 0;
 
-  protected onSync = (d: { type?: string; id?: string; at?: number }): void => onSync(getAudioPlayerHost(this), d);
+  protected onSync = (d: { type?: string; id?: string; at?: number }): void => handleSync(getAudioPlayerHost(this), d);
 
   protected openChannel(): void { openChannel(getAudioPlayerHost(this)); }
 
-  protected makeContext(): AudioContext | undefined { return makeContext(getAudioPlayerHost(this)); }
+  protected makeContext(): AudioContext | undefined { return createContext(getAudioPlayerHost(this)); }
 }

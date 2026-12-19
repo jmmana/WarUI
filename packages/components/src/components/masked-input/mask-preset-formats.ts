@@ -187,7 +187,9 @@ export function formatAmount(
   decimals: number,
 ): MaskState {
   const { group, decimal } = separators(context.locale);
-  let { negative, whole, fraction, rejected, before } = parseAmountChars(text, group, decimal, decimals, caret, context.min);
+  const parsed = parseAmountChars(text, group, decimal, decimals, caret, context.min);
+  const { negative, fraction } = parsed;
+  let { whole, rejected, before } = parsed;
   whole = whole.replace(/^0+(?=\d)/, '');
   if (
     context.max !== undefined &&

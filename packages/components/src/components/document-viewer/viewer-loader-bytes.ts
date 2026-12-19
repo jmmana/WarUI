@@ -82,7 +82,7 @@ export async function loadBytes(o: LoaderOptions): Promise<LoadedBytes> {
   const memory = await loadMemorySource(o, source, limit);
   if (memory) return memory;
   if (typeof source === 'object' && 'getReader' in source)
-    return loadStreamSource(o, source as ReadableStream<Uint8Array>, signal, limit);
+    return loadStreamSource(o, source, signal, limit);
   const text = source as string;
   const enc = o.sourceEncoding;
   const looksData = /^data:/i.test(text);

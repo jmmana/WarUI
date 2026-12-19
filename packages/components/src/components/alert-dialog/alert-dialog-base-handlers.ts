@@ -36,11 +36,11 @@ import { AlertDialogBaseActions } from './alert-dialog-base-actions.js';
  * @fires war-commit - The undo grace period ended.
  */
 export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
-  private readonly onUnload = (event: Event): void => {
+  private readonly handleUnload = (event: Event): void => {
     event.preventDefault();
   };
 
-  private readonly onTrigger = (event: Event): void => {
+  private readonly handleTrigger = (event: Event): void => {
     const host = getAlertDialogHost(this);
     if (!host.trigger || host.open) return;
     const hit = event
@@ -49,7 +49,7 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
     if (hit) void host.show();
   };
 
-  private readonly onContentClick = (event: Event): void => {
+  private readonly handleContentClick = (event: Event): void => {
     const host = getAlertDialogHost(this);
     for (const node of event.composedPath()) {
       if (node === this) return;
@@ -91,7 +91,7 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
     }
   };
 
-  private readonly onRequest = (event: Event): void => {
+  private readonly handleRequest = (event: Event): void => {
     const host = getAlertDialogHost(this);
     if (event.target !== event.currentTarget) return;
     event.stopPropagation();
@@ -109,15 +109,15 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
     }
   };
 
-  private readonly swallow = (event: Event): void => {
+  private readonly applySwallow = (event: Event): void => {
     if (event.target === event.currentTarget) event.stopPropagation();
   };
 
-  private slotted(name: string): boolean {
+  private isSlotted(name: string): boolean {
     return this.querySelector(`:scope > [slot="${name}"]`) !== null;
   }
 
-  private outside(id: string): string {
+  private getOutside(id: string): string {
     const root = this.getRootNode() as Document | ShadowRoot;
     return id
       ? id

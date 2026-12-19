@@ -16,11 +16,11 @@ import './sheet-accessibility.js';
 export class SheetBaseLifecycle extends WarElement {
   private readonly i18n = new LocalizeController(this);
 
-  private target = false;
+  private isTarget = false;
 
   private phase: WarBottomSheetState = 'closed';
 
-  private mounted = false;
+  private isMounted = false;
 
   private token = 0;
 
@@ -68,7 +68,7 @@ export class SheetBaseLifecycle extends WarElement {
 
   private expiry: ReturnType<typeof setTimeout> | undefined;
 
-  private expired = false;
+  private isExpired = false;
 
   private confirming: WarBottomSheetReason | null = null;
 
@@ -78,7 +78,7 @@ export class SheetBaseLifecycle extends WarElement {
 
   private anchor: { element: Element; top: number } | null = null;
 
-  private historyEntry = false;
+  private isHistoryEntry = false;
 
   private pushed: { element: HTMLElement; padding: string } | null = null;
 
@@ -120,7 +120,7 @@ export class SheetBaseLifecycle extends WarElement {
     getBottomSheetHost(this).syncTheme();
     if (getBottomSheetHost(this).mounted) {
       this.requestUpdate();
-      if (getBottomSheetHost(this).target) void this.updateComplete.then(() => this.engage());
+      if (getBottomSheetHost(this).target) void this.updateComplete.then(() => this.applyEngage());
     }
   }
 
@@ -132,7 +132,7 @@ export class SheetBaseLifecycle extends WarElement {
     getBottomSheetHost(this).pendingRequest?.abort();
     getBottomSheetHost(this).pendingRequest = null;
     getBottomSheetHost(this).settleCurrent?.({ interrupted: true });
-    this.disengage();
+    this.applyDisengage();
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if (dialog?.open) dialog.close();
     getBottomSheetHost(this).phase = getBottomSheetHost(this).target ? 'open' : 'closed';
@@ -151,26 +151,26 @@ export class SheetBaseLifecycle extends WarElement {
 
   private request(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop',): Promise<WarBottomSheetOutcome> { return request(getBottomSheetHost(this), next, reason, source); }
 
-  private commit(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop',): Promise<WarBottomSheetOutcome> { return commit(getBottomSheetHost(this), next, reason, source); }
+  private applyValue(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop',): Promise<WarBottomSheetOutcome> { return commit(getBottomSheetHost(this), next, reason, source); }
 
-  private async transition(next: boolean, reason: WarBottomSheetReason, token: number, wasClosed: boolean,): Promise<void> { return transition(getBottomSheetHost(this), next, reason, token, wasClosed); }
+  private async applyTransition(next: boolean, reason: WarBottomSheetReason, token: number, wasClosed: boolean,): Promise<void> { return transition(getBottomSheetHost(this), next, reason, token, wasClosed); }
 
   private setPhase(phase: WarBottomSheetState): void { setPhase(getBottomSheetHost(this), phase); }
 
   private syncHooks(): void { syncHooks(getBottomSheetHost(this)); }
 
   /** Everything that lasts for as long as the sheet is open. */
-  private engage(): void { engage(getBottomSheetHost(this)); }
+  private applyEngage(): void { engage(getBottomSheetHost(this)); }
 
-  private disengage(): void { disengage(getBottomSheetHost(this)); }
+  private applyDisengage(): void { disengage(getBottomSheetHost(this)); }
 
-  private pushEntry(): void { pushEntry(getBottomSheetHost(this)); }
+  private applyEntry(): void { pushEntry(getBottomSheetHost(this)); }
 
-  private arm(): void { arm(getBottomSheetHost(this)); }
+  private applyArm(): void { arm(getBottomSheetHost(this)); }
 
-  private mountContent(): void { mountContent(getBottomSheetHost(this)); }
+  private applyContent(): void { mountContent(getBottomSheetHost(this)); }
 
-  private destroyContent(): void { destroyContent(getBottomSheetHost(this)); }
+  private applyDestroyContent(): void { destroyContent(getBottomSheetHost(this)); }
 
-  private readonly onPopState = (): void => onPopState(getBottomSheetHost(this));
+  private readonly handlePopState = (): void => onPopState(getBottomSheetHost(this));
 }

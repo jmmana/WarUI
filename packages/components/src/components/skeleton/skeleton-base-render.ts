@@ -36,7 +36,6 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
     lines: number,
     ratio: string | undefined,
   ): TemplateResult {
-    const host = getSkeletonHost(this);
     const shimmer = this.renderShimmer();
     const bars = this.renderLines(lines);
     const media = ratio ? 'block media ratio' : 'block media';

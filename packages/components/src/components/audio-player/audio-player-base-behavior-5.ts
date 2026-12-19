@@ -1,30 +1,30 @@
-import { onScrubMove, onScrubUp, preview, onScrubKey, onKey, onDrop } from './audio-player-interaction.js';
+import { handleScrubMove, handleScrubUp, applyPreview, handleScrubKey, onKey, onDrop } from './audio-player-interaction.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
-import { valueText } from './audio-player-locale.js';
+import { getValueText } from './audio-player-locale.js';
 import { type TemplateResult, nothing } from 'lit';
-import { btn, bdi, renderTimeline, renderTime, renderControls, renderMeta, renderPanels, render } from './audio-player-render.js';
+import { renderBtn, getBdi, renderTimeline, renderTime, renderControls, renderMeta, renderPanels, render } from './audio-player-render.js';
 import { AudioPlayerBaseBehavior4 } from './audio-player-base-behavior-4.js';
 
 /** Behavior group 5 of the audio-player. */
 export class AudioPlayerBaseBehavior5 extends AudioPlayerBaseBehavior4 {
-  protected onScrubMove = (event: PointerEvent): void => onScrubMove(getAudioPlayerHost(this), event);
+  protected onScrubMove = (event: PointerEvent): void => handleScrubMove(getAudioPlayerHost(this), event);
 
-  protected onScrubUp = (event: PointerEvent): void => onScrubUp(getAudioPlayerHost(this), event);
+  protected onScrubUp = (event: PointerEvent): void => handleScrubUp(getAudioPlayerHost(this), event);
 
-  protected preview(f: number): void { preview(getAudioPlayerHost(this), f); }
+  protected preview(f: number): void { applyPreview(getAudioPlayerHost(this), f); }
 
   /** The text a screen reader speaks for the timeline. */
-  get valueText(): string { return valueText(getAudioPlayerHost(this)); }
+  get valueText(): string { return getValueText(getAudioPlayerHost(this)); }
 
-  protected onScrubKey = (event: KeyboardEvent): void => onScrubKey(getAudioPlayerHost(this), event);
+  protected onScrubKey = (event: KeyboardEvent): void => handleScrubKey(getAudioPlayerHost(this), event);
 
   protected onKey = (event: KeyboardEvent): void => onKey(getAudioPlayerHost(this), event);
 
   protected onDrop = (event: DragEvent): void => onDrop(getAudioPlayerHost(this), event);
 
-  protected btn(part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = '',): TemplateResult { return btn(getAudioPlayerHost(this), part, label, onClick, body, pressed, extra); }
+  protected btn(part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = '',): TemplateResult { return renderBtn(getAudioPlayerHost(this), part, label, onClick, body, pressed, extra); }
 
-  protected bdi(text: string): TemplateResult | string { return bdi(getAudioPlayerHost(this), text); }
+  protected bdi(text: string): TemplateResult | string { return getBdi(getAudioPlayerHost(this), text); }
 
   protected renderTimeline(): TemplateResult { return renderTimeline(getAudioPlayerHost(this)); }
 

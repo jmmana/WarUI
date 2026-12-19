@@ -2,12 +2,12 @@ import { audioPlayerClamp } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes seekFraction for WarAudioPlayer. */
-export function seekFraction(host: AudioPlayerHost, f: number): void {
+export function applySeekFraction(host: AudioPlayerHost, f: number): void {
   if (host.duration > 0) host.seek(audioPlayerClamp(f, 0, 1) * host.duration);
 }
 
 /** Executes fractionAt for WarAudioPlayer. */
-export function fractionAt(host: AudioPlayerHost, event: PointerEvent): number {
+export function getFractionAt(host: AudioPlayerHost, event: PointerEvent): number {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   const f = rect.width ? (event.clientX - rect.left) / rect.width : 0;
   return audioPlayerClamp(
@@ -18,7 +18,7 @@ export function fractionAt(host: AudioPlayerHost, event: PointerEvent): number {
 }
 
 /** Handles onScrubDown callback for WarAudioPlayer. */
-export function onScrubDown(host: AudioPlayerHost, event: PointerEvent): void {
+export function handleScrubDown(host: AudioPlayerHost, event: PointerEvent): void {
   host.scrubbing = true;
   host.wasPlayingBeforeScrub = host.playing;
   (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -26,7 +26,7 @@ export function onScrubDown(host: AudioPlayerHost, event: PointerEvent): void {
 }
 
 /** Handles onScrubMove callback for WarAudioPlayer. */
-export function onScrubMove(host: AudioPlayerHost, event: PointerEvent): void {
+export function handleScrubMove(host: AudioPlayerHost, event: PointerEvent): void {
   const f = host.fractionAt(event);
   host.hovering = f;
   if (host.scrubbing) host.preview(f);
@@ -34,7 +34,7 @@ export function onScrubMove(host: AudioPlayerHost, event: PointerEvent): void {
 }
 
 /** Handles onScrubUp callback for WarAudioPlayer. */
-export function onScrubUp(host: AudioPlayerHost, event: PointerEvent): void {
+export function handleScrubUp(host: AudioPlayerHost, event: PointerEvent): void {
   if (!host.scrubbing) return;
   const f = host.fractionAt(event);
   host.scrubbing = false;
@@ -43,13 +43,13 @@ export function onScrubUp(host: AudioPlayerHost, event: PointerEvent): void {
 }
 
 /** Executes preview for WarAudioPlayer. */
-export function preview(host: AudioPlayerHost, f: number): void {
+export function applyPreview(host: AudioPlayerHost, f: number): void {
   host.currentTime = f * host.duration;
   if (host.scrubMode === 'live') host.media.currentTime = host.currentTime;
 }
 
 /** Handles onScrubKey callback for WarAudioPlayer. */
-export function onScrubKey(host: AudioPlayerHost, event: KeyboardEvent): void {
+export function handleScrubKey(host: AudioPlayerHost, event: KeyboardEvent): void {
   const step = host.keyboardSeekStep;
   const map: Record<string, () => void> = {
     ArrowRight: () =>

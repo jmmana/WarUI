@@ -2,7 +2,7 @@ import { audioPlayerFormatTime, audioPlayerIsRtl, audioPlayerLabels, audioPlayer
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes asText for WarAudioPlayer. */
-export function asText(host: AudioPlayerHost): string[] {
+export function getAsText(host: AudioPlayerHost): string[] {
   return [
     `${host.trackTitle || host.lbl('player')}${host.artist ? ` - ${host.artist}` : ''}`,
     `${host.tf(host.currentTime)} / ${host.tf(host.duration)}`,
@@ -11,7 +11,7 @@ export function asText(host: AudioPlayerHost): string[] {
 }
 
 /** Executes lbl for WarAudioPlayer. */
-export function lbl(host: AudioPlayerHost, key: string): string {
+export function getLbl(host: AudioPlayerHost, key: string): string {
   const lang =
     (host.locale || host.language || 'en').toLowerCase().split('-')[0] ??
     'en';
@@ -24,7 +24,7 @@ export function lbl(host: AudioPlayerHost, key: string): string {
 }
 
 /** Computes resolvedDir for WarAudioPlayer. */
-export function resolvedDir(host: AudioPlayerHost): 'ltr' | 'rtl' {
+export function getResolvedDir(host: AudioPlayerHost): 'ltr' | 'rtl' {
   if (host.dir === 'ltr' || host.dir === 'rtl') return host.dir;
   const lang =
     host.locale ||
@@ -34,7 +34,7 @@ export function resolvedDir(host: AudioPlayerHost): 'ltr' | 'rtl' {
 }
 
 /** Executes tf for WarAudioPlayer. */
-export function tf(host: AudioPlayerHost, seconds: number): string {
+export function getTf(host: AudioPlayerHost, seconds: number): string {
   return audioPlayerFormatTime(
     seconds,
     host.locale || host.language,
@@ -43,7 +43,7 @@ export function tf(host: AudioPlayerHost, seconds: number): string {
 }
 
 /** Executes nf for WarAudioPlayer. */
-export function nf(host: AudioPlayerHost, value: number): string {
+export function getNf(host: AudioPlayerHost, value: number): string {
   return new Intl.NumberFormat(
     host.locale || host.language,
     host.numberingSystem ? { numberingSystem: host.numberingSystem } : {},
@@ -51,7 +51,7 @@ export function nf(host: AudioPlayerHost, value: number): string {
 }
 
 /** Computes reduced for WarAudioPlayer. */
-export function reduced(host: AudioPlayerHost): boolean {
+export function isReduced(host: AudioPlayerHost): boolean {
   if (!host.respectReducedMotion) return false;
   return (
     host.motion === 'reduce' ||
@@ -63,11 +63,11 @@ export function reduced(host: AudioPlayerHost): boolean {
 }
 
 /** Executes say for WarAudioPlayer. */
-export function say(host: AudioPlayerHost, message: string): void {
+export function applySay(host: AudioPlayerHost, message: string): void {
   if (host.announceChanges) host.speak(message);
 }
 
 /** Computes valueText for WarAudioPlayer. */
-export function valueText(host: AudioPlayerHost): string {
+export function getValueText(host: AudioPlayerHost): string {
   return `${audioPlayerSpokenTime(host.currentTime, host.locale || host.language)} of ${audioPlayerSpokenTime(host.duration, host.locale || host.language)}`;
 }

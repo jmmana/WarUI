@@ -9,10 +9,6 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarColorPickerBaseRender } from './war-color-picker-base-render.js';
 
 
-type Surface =
-  WarColorPickerPanel | 'wheel' | 'ring' | 'inner' | 'tri' | 'value';
-
-let nextId = 0;
 
 /**
  * Inline or anchored color editor. Values accept HSV objects or parsed strings.

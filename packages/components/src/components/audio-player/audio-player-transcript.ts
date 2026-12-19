@@ -2,12 +2,12 @@ import { audioPlayerExport, audioPlayerParseCues, audioPlayerSearch, type WarAud
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Computes currentChapter for WarAudioPlayer. */
-export function currentChapter(host: AudioPlayerHost): number {
+export function getCurrentChapter(host: AudioPlayerHost): number {
   return host.chapterIndex;
 }
 
 /** Computes activeCue for WarAudioPlayer. */
-export function activeCue(host: AudioPlayerHost): number {
+export function getActiveCue(host: AudioPlayerHost): number {
   return host.cueIndex;
 }
 
@@ -35,7 +35,7 @@ export function syncChapter(host: AudioPlayerHost): void {
 }
 
 /** Executes goToChapter for WarAudioPlayer. */
-export function goToChapter(host: AudioPlayerHost, index: number): void {
+export function applyGoToChapter(host: AudioPlayerHost, index: number): void {
   const c = host.chapters[index];
   if (c) {
     host.seek(c.startTime);
@@ -44,12 +44,12 @@ export function goToChapter(host: AudioPlayerHost, index: number): void {
 }
 
 /** Executes nextChapter for WarAudioPlayer. */
-export function nextChapter(host: AudioPlayerHost): void {
+export function applyNextChapter(host: AudioPlayerHost): void {
   host.goToChapter(Math.min(host.chapters.length - 1, host.chapterIndex + 1));
 }
 
 /** Executes prevChapter for WarAudioPlayer. */
-export function prevChapter(host: AudioPlayerHost): void {
+export function applyPrevChapter(host: AudioPlayerHost): void {
   const c = host.chapters[host.chapterIndex];
   if (c && host.currentTime - c.startTime > 3)
     host.goToChapter(host.chapterIndex);
@@ -57,7 +57,7 @@ export function prevChapter(host: AudioPlayerHost): void {
 }
 
 /** Executes fetchCues for WarAudioPlayer. */
-export async function fetchCues(host: AudioPlayerHost, src: string): Promise<void> {
+export async function loadCues(host: AudioPlayerHost, src: string): Promise<void> {
   try {
     host.cues = audioPlayerParseCues(await (await fetch(src)).text());
   } catch (e) {
@@ -76,7 +76,7 @@ export async function setCaptionTrack(host: AudioPlayerHost, lang: string): Prom
 }
 
 /** Computes speakers for WarAudioPlayer. */
-export function speakers(host: AudioPlayerHost): string[] {
+export function getSpeakers(host: AudioPlayerHost): string[] {
   return [
     ...new Set(host.cues.map((c) => c.speaker).filter(Boolean) as string[]),
   ];
@@ -89,14 +89,14 @@ export function setSpeakerFilter(host: AudioPlayerHost, name: string): void {
 }
 
 /** Computes visibleCues for WarAudioPlayer. */
-export function visibleCues(host: AudioPlayerHost): WarAudioPlayerCue[] {
+export function getVisibleCues(host: AudioPlayerHost): WarAudioPlayerCue[] {
   return host.speakerFilter
     ? host.cues.filter((c) => c.speaker === host.speakerFilter)
     : host.cues;
 }
 
 /** Executes searchTranscript for WarAudioPlayer. */
-export function searchTranscript(host: AudioPlayerHost, query: string): number[] {
+export function getSearchTranscript(host: AudioPlayerHost, query: string): number[] {
   host.searchQuery = query;
   host.searchHits = audioPlayerSearch(
     host.cues,
@@ -109,18 +109,18 @@ export function searchTranscript(host: AudioPlayerHost, query: string): number[]
 }
 
 /** Executes jumpToHit for WarAudioPlayer. */
-export function jumpToHit(host: AudioPlayerHost, n = 0): void {
+export function applyJumpToHit(host: AudioPlayerHost, n = 0): void {
   const hit = host.cues[host.searchHits[n] ?? -1];
   if (hit) host.seek(hit.start);
 }
 
 /** Executes exportTranscript for WarAudioPlayer. */
-export function exportTranscript(host: AudioPlayerHost, format: 'txt' | 'vtt' | 'srt' | 'json' = 'txt'): string {
+export function createTranscript(host: AudioPlayerHost, format: 'txt' | 'vtt' | 'srt' | 'json' = 'txt'): string {
   return audioPlayerExport(host.cues, format);
 }
 
 /** Executes copyTranscript for WarAudioPlayer. */
-export async function copyTranscript(host: AudioPlayerHost): Promise<boolean> {
+export async function applyTranscript(host: AudioPlayerHost): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(host.exportTranscript('txt'));
     return true;
@@ -130,7 +130,7 @@ export async function copyTranscript(host: AudioPlayerHost): Promise<boolean> {
 }
 
 /** Computes activeWord for WarAudioPlayer. */
-export function activeWord(host: AudioPlayerHost): number {
+export function getActiveWord(host: AudioPlayerHost): number {
   const c = host.cues[host.cueIndex];
   return c?.words
     ? c.words.findIndex(
@@ -140,7 +140,7 @@ export function activeWord(host: AudioPlayerHost): number {
 }
 
 /** Computes caption for WarAudioPlayer. */
-export function caption(host: AudioPlayerHost): string {
+export function getCaption(host: AudioPlayerHost): string {
   return host.showCaptions ? (host.cues[host.cueIndex]?.text ?? '') : '';
 }
 

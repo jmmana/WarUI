@@ -9,7 +9,6 @@ import { ScrollAreaBaseBehaviorProperties } from './scroll-area-base-behavior-pr
 
 export type { WarScrollAreaOrientation, WarScrollAreaOverflow, WarScrollAreaGutter, WarScrollAreaScrollbar, WarScrollAreaVisibility, WarScrollAreaVariant, WarScrollAreaSize, WarScrollAreaColor, WarScrollAreaTheme, WarScrollAreaTrackClick, WarScrollAreaChain, WarScrollAreaOverscroll, WarScrollAreaPrintMode, WarScrollAreaEasing, WarScrollAreaAnchor, WarScrollAreaSnap, WarScrollAreaMomentum, WarScrollAreaShadows, WarScrollAreaEdgeFeedback, WarScrollAreaEdge, WarScrollAreaCommand, WarScrollAreaMarker, WarScrollAreaScrollOptions, WarScrollAreaElementOptions, WarScrollAreaMetrics, WarScrollAreaScrollState, WarScrollAreaEdgeDetail, WarScrollAreaTooltipFormat, WarScrollAreaOverflowDetail, WarScrollAreaDragDetail, WarScrollAreaStateDetail, WarScrollAreaPinDetail, WarScrollAreaSnapDetail, WarScrollAreaWindowDetail, WarScrollAreaOverscrollDetail, WarScrollAreaKeyDetail, WarScrollAreaZoomDetail } from './scroll-area-types.js';
 
-let ids = 0;
 
 /**
  * Scroll container with custom, accessible scrollbars, edge cues, programmatic

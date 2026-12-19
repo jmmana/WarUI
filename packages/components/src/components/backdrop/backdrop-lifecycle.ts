@@ -6,10 +6,10 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import { request } from './backdrop-visibility.js';
-import { throttleProgress, holdContainer, releaseContainer, startTracking, stopTracking, loadImage } from './backdrop-status.js';
+import { applyThrottleProgress, applyHoldContainer, applyReleaseContainer, startTracking, stopTracking, loadImage } from './backdrop-status.js';
 
 /** Computes eventLog for WarBackdrop. */
-export function eventLog(host: BackdropHost): readonly string[] {
+export function getEventLog(host: BackdropHost): readonly string[] {
   const internals = getBackdropInternals(host);
   return [...internals.eventLog];
 }
@@ -26,7 +26,7 @@ export function getState(host: BackdropHost): { state: string; visible: boolean;
 }
 
 /** Executes destroy for WarBackdrop. */
-export function destroy(host: BackdropHost): void {
+export function applyDestroy(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
   host.remove();
   internals.eventLog = [];
@@ -38,7 +38,7 @@ export function willUpdate(host: BackdropHost, changed: PropertyValues): void {
   if (changed.has('open') && host.isConnected && host.open !== internals.wanted)
     void request(host, host.open, 'property');
   if (changed.has('background') || changed.has('phase')) loadImage(host);
-  if (changed.has('progress')) throttleProgress(host);
+  if (changed.has('progress')) applyThrottleProgress(host);
 }
 
 /** Syncs state data attributes and test ids onto the host. */
@@ -93,8 +93,8 @@ function syncPortalRoute(host: BackdropHost, changed: PropertyValues): void {
 /** Holds or releases the container and restarts spotlight tracking. */
 function syncTracking(host: BackdropHost, changed: PropertyValues): void {
   const active = host.visible;
-  if (active) holdContainer(host);
-  else releaseContainer(host);
+  if (active) applyHoldContainer(host);
+  else applyReleaseContainer(host);
   if (
     changed.has('spotlight') ||
     changed.has('spotlightPadding') ||

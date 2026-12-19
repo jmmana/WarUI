@@ -19,7 +19,7 @@ export function applyProvider(host: AppBarHost): void {
 }
 
 /** Computes mac for WarAppBar. */
-export function mac(): boolean {
+export function isMac(): boolean {
   return /Mac|iPhone|iPad/.test(navigator.platform);
 }
 
@@ -57,7 +57,7 @@ export function hydrate(host: AppBarHost, properties: Partial<WarAppBar> = {}): 
 }
 
 /** Executes destroy for WarAppBar. */
-export function destroy(host: AppBarHost): void {
+export function applyDestroy(host: AppBarHost): void {
   host.remove();
 }
 
@@ -74,13 +74,13 @@ export function watchScroll(host: AppBarHost): void {
   const view = host.ownerDocument.defaultView;
   if (!view) return;
   const target: EventTarget = host.scroller() ?? view;
-  let queued = false;
+  let isQueued = false;
   const listener = () => {
     // Scroll events are batched to one update per frame.
-    if (queued) return;
-    queued = true;
+    if (isQueued) return;
+    isQueued = true;
     host.frame = view.requestAnimationFrame(() => {
-      queued = false;
+      isQueued = false;
       host.onScroll();
     });
   };
@@ -90,7 +90,7 @@ export function watchScroll(host: AppBarHost): void {
 }
 
 /** Executes onScroll for WarAppBar. */
-export function onScroll(host: AppBarHost): void {
+export function handleScroll(host: AppBarHost): void {
   const box = host.scroller() ?? host.ownerDocument.documentElement;
   const y = host.scrollTarget
     ? box.scrollTop
@@ -192,7 +192,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
 }
 
 /** Attaches config, viewport, resize, and shortcut listeners when connected. */
-export function connectAppBar(host: AppBarHost): void {
+export function applyAppBar(host: AppBarHost): void {
   host.applyProvider();
   host.disposables.add(subscribeAppBarConfig(host.applyProvider));
   const doc = host.ownerDocument;

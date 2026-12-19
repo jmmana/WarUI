@@ -129,7 +129,7 @@ export function setValue(host: DividerHost, value: number): void {
 
 /** Executes resizeHost for WarDivider. */
 export function resizeHost(host: DividerHost): Parameters<Resize["onKey"]>[0] {
-  return host as unknown as Parameters<Resize['onKey']>[0];
+  return host;
 }
 
 /** Computes resolvedOrientation for WarDivider. */

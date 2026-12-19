@@ -38,7 +38,7 @@ export interface CountdownHostInternals {
   evaluate: () => void;
   needsStart: () => boolean;
   begin: () => void;
-  t: (key: string, values?: Record<string, string | number> | undefined) => string;
+  t: (key: string, values?: Record<string, string | number>  ) => string;
   changeLog: string[];
   fireThresholds: (before: number | undefined, seconds: number, direction: WarCountdownDirection) => void;
   timer: number | undefined;

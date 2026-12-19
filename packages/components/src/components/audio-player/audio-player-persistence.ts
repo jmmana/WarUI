@@ -54,7 +54,7 @@ export function restore(host: AudioPlayerHost, timeToo = false): void {
 }
 
 /** Executes clearSavedState for WarAudioPlayer. */
-export function clearSavedState(host: AudioPlayerHost): void {
+export function applySavedState(host: AudioPlayerHost): void {
   localStorage.removeItem(host.key());
 }
 
@@ -64,7 +64,7 @@ export function getUniqueListenedSeconds(host: AudioPlayerHost): number {
 }
 
 /** Executes flushListen for WarAudioPlayer. */
-export function flushListen(host: AudioPlayerHost): void {
+export function applyListen(host: AudioPlayerHost): void {
   const seconds = host.listened.size;
   if (seconds !== host.listenAt) {
     host.listenAt = seconds;
@@ -73,7 +73,7 @@ export function flushListen(host: AudioPlayerHost): void {
 }
 
 /** Executes postSync for WarAudioPlayer. */
-export function postSync(host: AudioPlayerHost, message: { type: string; id: string; at: number }): void {
+export function applyPostSync(host: AudioPlayerHost, message: { type: string; id: string; at: number }): void {
   if (!host.crossTabSync) return;
   if (host.channel) host.channel.postMessage(message);
   else
@@ -82,7 +82,7 @@ export function postSync(host: AudioPlayerHost, message: { type: string; id: str
 }
 
 /** Handles onSync callback for WarAudioPlayer. */
-export function onSync(host: AudioPlayerHost, d: { type?: string; id?: string; at?: number }): void {
+export function handleSync(host: AudioPlayerHost, d: { type?: string; id?: string; at?: number }): void {
   if (
     d.type === 'play' &&
     d.id !== host.syncId &&
@@ -110,7 +110,7 @@ export function openChannel(host: AudioPlayerHost): void {
 }
 
 /** Executes addBookmark for WarAudioPlayer. */
-export function addBookmark(host: AudioPlayerHost, time = host.currentTime, label = ''): void {
+export function applyBookmark(host: AudioPlayerHost, time = host.currentTime, label = ''): void {
   host.bookmarks = [...host.bookmarks, { time, label }];
   host.send('bookmark-add', { time, label });
 }
@@ -137,7 +137,7 @@ export function syncUrl(host: AudioPlayerHost): void {
 }
 
 /** Executes mediaSession for WarAudioPlayer. */
-export function mediaSession(host: AudioPlayerHost): void {
+export function applyMediaSession(host: AudioPlayerHost): void {
   const ms = (navigator as Navigator & { mediaSession?: MediaSession })
     .mediaSession;
   if (!host.enableMediaSession || !ms) return;

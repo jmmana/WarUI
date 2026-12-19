@@ -145,7 +145,7 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
 }
 
 /** Applies the bounds and stops an adapter extracts from the model. */
-function applyAdapterExtras(adapter: { name?: string; fromModel(model: unknown): number | string | Date | null | undefined; toModel(value: number | string | Date, previousModel?: unknown): unknown; extractStops?(model: unknown): readonly (string | number | Record<string, unknown>)[] | null; extractBounds?(model: unknown): { min?: number; max?: number; step?: number; } | null; }, model: {}, host: SliderHost) {
+function applyAdapterExtras(adapter: { name?: string; fromModel(model: unknown): number | string | Date | null | undefined; toModel(value: number | string | Date, previousModel?: unknown): unknown; extractStops?(model: unknown): readonly (string | number | Record<string, unknown>)[] | null; extractBounds?(model: unknown): { min?: number; max?: number; step?: number; } | null; }, model: NonNullable<unknown>, host: SliderHost) {
   const extractedBounds = adapter.extractBounds?.(model);
   if (extractedBounds) {
     if (typeof extractedBounds.min === 'number') host.min = extractedBounds.min;

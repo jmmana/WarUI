@@ -3,19 +3,19 @@ import type { WarAlertDialogReason, WarAlertDialogResult } from './alert-dialog-
 
 /** Private state shared by every part of the alert dialog. */
 export abstract class AlertDialogBaseState extends WarElement {
-  private leaving = false;
+  private isLeaving = false;
 
   private animation?: Animation;
 
-  private shown = false;
+  private isShown = false;
 
-  private mounted = false;
+  private isMounted = false;
 
   private typed = '';
 
-  private ticked = false;
+  private isTicked = false;
 
-  private remember = false;
+  private isRemember = false;
 
   private excluded = new Set<string>();
 
@@ -23,7 +23,7 @@ export abstract class AlertDialogBaseState extends WarElement {
 
   private sessionLeft = 0;
 
-  private holding = false;
+  private isHolding = false;
 
   private failure = '';
 
@@ -31,11 +31,11 @@ export abstract class AlertDialogBaseState extends WarElement {
 
   private progressLabel = '';
 
-  private undoPending = false;
+  private isUndoPending = false;
 
-  private cooling = false;
+  private isCooling = false;
 
-  private running = false;
+  private isRunning = false;
 
   private reason: WarAlertDialogReason = 'api';
 

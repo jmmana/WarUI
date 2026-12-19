@@ -81,7 +81,6 @@ async function invokeDecoderWithTimeout(host: DocumentViewerHost, decoder: WarDo
 
 /** Executes openDocumentHandle. */
 export async function openDocumentHandle(host: DocumentViewerHost, decoder: WarDocumentViewerDecoder, bytes: Uint8Array, info: WarDocumentViewerInfo, id: number, controller: AbortController, diag: WarDocumentViewerDiagnostics,): Promise<WarDocumentViewerDocumentHandle> {
-  const internals = getDocumentViewerInternals(host);
   let password: string | undefined;
   let attempt = 0;
   const prepared = await runDecoderWorkerPrep(host, decoder, bytes, info, diag);

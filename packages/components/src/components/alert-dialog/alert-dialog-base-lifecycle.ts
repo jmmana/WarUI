@@ -19,7 +19,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
       warn('a danger dialog should not close on a backdrop click.');
   }
 
-  private async entered(): Promise<void> {
+  private async applyEntered(): Promise<void> {
     const host = getAlertDialogHost(this);
     this.diagnose();
     const timers = this.feature<typeof Timers>('timers');
@@ -31,11 +31,11 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
     void host.animateDialog(true);
     this.requestUpdate();
     await this.updateComplete;
-    this.initialTarget()?.focus();
+    this.getInitialTarget()?.focus();
     this.emit('after-open', {});
   }
 
-  private left(): void {
+  private applyLeft(): void {
     const host = getAlertDialogHost(this);
     const result = host.result(host.reason);
     host.release();
@@ -64,7 +64,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
   }
 
   /** Selector, among the nodes given to war-modal, of the preferred target. */
-  private initialSelector(): string {
+  private getInitialSelector(): string {
     const host = getAlertDialogHost(this);
     const target = host.initialFocus;
     if (
@@ -78,7 +78,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
       : '[part=confirm]';
   }
 
-  private initialTarget(): HTMLElement | null | undefined {
+  private getInitialTarget(): HTMLElement | null | undefined {
     const host = getAlertDialogHost(this);
     if (host.initialFocus === 'close')
       return host.modal?.shadowRoot?.querySelector<HTMLElement>('[part=close]');
@@ -90,7 +90,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
         : null;
     return (
       content ??
-      this.renderRoot.querySelector<HTMLElement>(this.initialSelector())
+      this.renderRoot.querySelector<HTMLElement>(this.getInitialSelector())
     );
   }
 }

@@ -17,10 +17,10 @@ export interface WarDashboardLayoutHostInternals {
   view: View;
   buildView: () => View;
   edits: Record<string, DashboardItem[]>;
-  commit: (layout: readonly DashboardItem[], reason: ChangeReason, id?: string | undefined) => void;
+  commit: (layout: readonly DashboardItem[], reason: ChangeReason, id?: string  ) => void;
   apply: (id: string, kind: "resize" | "move", a: number, b: number, reason: ChangeReason) => boolean;
   focusTile: (id: string) => void;
-  change: (reason: ChangeReason, phase: "preview" | "commit" | "cancel", id?: string | undefined) => DashboardChange;
+  change: (reason: ChangeReason, phase: "preview" | "commit" | "cancel", id?: string  ) => DashboardChange;
   order: () => DashboardItem[];
   config: (columns: number) => CollisionConfig;
   canDrag: (item: DashboardItem) => boolean;

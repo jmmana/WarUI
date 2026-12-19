@@ -1,14 +1,14 @@
 import { ashared } from './audio-player-shared.js';
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
-import { getAudioContext, disconnectCustomGraph, applyEq, startFrames, stopFrames, frameRunning, analyse, setLevelSamples, clipping, reportLevel, peakList, getPeaks, maybePeaks, cachedFromStorage, generatePeaks, readMetadata, setZoom, visiblePeaks } from './audio-player-graph.js';
+import { getAudioContext, applyCustomGraph, applyEq, applyFrames, stopFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, getGeneratePeaks, readMetadata, setZoom, getVisiblePeaks } from './audio-player-graph.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
-import { syncChapter, goToChapter, nextChapter, prevChapter, fetchCues, setCaptionTrack, speakers, setSpeakerFilter, visibleCues, searchTranscript, jumpToHit, exportTranscript, copyTranscript, activeWord, caption, toggleAudioDescription } from './audio-player-transcript.js';
+import { syncChapter, applyGoToChapter, applyNextChapter, applyPrevChapter, loadCues, setCaptionTrack, getSpeakers, setSpeakerFilter, getVisibleCues, getSearchTranscript, applyJumpToHit, createTranscript, applyTranscript, getActiveWord, getCaption, toggleAudioDescription } from './audio-player-transcript.js';
 import { type WarAudioPlayerCue, type WarAudioPlayerTrack } from './audio-player-model.js';
-import { addBookmark, getShareUrl, syncUrl, mediaSession } from './audio-player-persistence.js';
-import { syncTrack, hasNext, nextIndex, selectTrack, advance, nextTrack, previousTrack, toggleShuffle, shuffleOrder, moveTrack, removeTrack, toggleFavorite, filteredQueue, setQueueFilter } from './audio-player-queue.js';
+import { applyBookmark, getShareUrl, syncUrl, applyMediaSession } from './audio-player-persistence.js';
+import { syncTrack, hasNext, nextIndex, resolveTrack, applyAdvance, applyNextTrack, applyPreviousTrack, toggleShuffle, getShuffleOrder, updateTrack, applyTrack, toggleFavorite, getFilteredQueue, setQueueFilter } from './audio-player-queue.js';
 import './audio-player-playback.js';
-import { reportStreamQuality, download, setSleepTimer, setClip, inspect } from './audio-player-tools.js';
-import { seekFraction, fractionAt, onScrubDown } from './audio-player-interaction.js';
+import { applyReportStreamQuality, download, setSleepTimer, setClip, inspect } from './audio-player-tools.js';
+import { applySeekFraction, getFractionAt, handleScrubDown } from './audio-player-interaction.js';
 import { AudioPlayerBaseBehavior3 } from './audio-player-base-behavior-3.js';
 
 /** Behavior group 4 of the audio-player. */
@@ -48,7 +48,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   getAudioContext(): AudioContext | undefined { return getAudioContext(getAudioPlayerHost(this)); }
 
-  disconnectCustomGraph(): void { disconnectCustomGraph(getAudioPlayerHost(this)); }
+  disconnectCustomGraph(): void { applyCustomGraph(getAudioPlayerHost(this)); }
 
   protected releaseGraph(): void {
     if (!getAudioPlayerHost(this).graph) return;
@@ -61,73 +61,73 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   protected applyEq(): void { applyEq(getAudioPlayerHost(this)); }
 
-  protected startFrames(): void { startFrames(getAudioPlayerHost(this)); }
+  protected startFrames(): void { applyFrames(getAudioPlayerHost(this)); }
 
   protected stopFrames(): void { stopFrames(getAudioPlayerHost(this)); }
 
-  get frameRunning(): boolean { return frameRunning(getAudioPlayerHost(this)); }
+  get frameRunning(): boolean { return isFrameRunning(getAudioPlayerHost(this)); }
 
-  protected analyse(): void { analyse(getAudioPlayerHost(this)); }
+  protected analyse(): void { applyAnalyse(getAudioPlayerHost(this)); }
 
   /** Updates the level meter from raw samples. */
   setLevelSamples(samples: ArrayLike<number>): void { setLevelSamples(getAudioPlayerHost(this), samples); }
 
-  get clipping(): boolean { return clipping(getAudioPlayerHost(this)); }
+  get clipping(): boolean { return isClipping(getAudioPlayerHost(this)); }
 
   /** Skips silence by speeding up while the level is below the threshold. */
-  reportLevel(db: number, dt: number): void { reportLevel(getAudioPlayerHost(this), db, dt); }
+  reportLevel(db: number, dt: number): void { applyReportLevel(getAudioPlayerHost(this), db, dt); }
 
-  get peakList(): number[] { return peakList(getAudioPlayerHost(this)); }
+  get peakList(): number[] { return getPeakList(getAudioPlayerHost(this)); }
 
   getPeaks(): number[] { return getPeaks(getAudioPlayerHost(this)); }
 
-  protected maybePeaks(): void { maybePeaks(getAudioPlayerHost(this)); }
+  protected maybePeaks(): void { applyMaybePeaks(getAudioPlayerHost(this)); }
 
-  protected cachedFromStorage(): number[] | undefined { return cachedFromStorage(getAudioPlayerHost(this)); }
+  protected cachedFromStorage(): number[] | undefined { return getCachedFromStorage(getAudioPlayerHost(this)); }
 
-  async generatePeaks(): Promise<number[]> { return generatePeaks(getAudioPlayerHost(this)); }
+  async generatePeaks(): Promise<number[]> { return getGeneratePeaks(getAudioPlayerHost(this)); }
 
   protected async readMetadata(url: string): Promise<void> { return readMetadata(getAudioPlayerHost(this), url); }
 
   protected syncChapter(): void { syncChapter(getAudioPlayerHost(this)); }
 
-  goToChapter(index: number): void { goToChapter(getAudioPlayerHost(this), index); }
+  goToChapter(index: number): void { applyGoToChapter(getAudioPlayerHost(this), index); }
 
-  nextChapter(): void { nextChapter(getAudioPlayerHost(this)); }
+  nextChapter(): void { applyNextChapter(getAudioPlayerHost(this)); }
 
-  prevChapter(): void { prevChapter(getAudioPlayerHost(this)); }
+  prevChapter(): void { applyPrevChapter(getAudioPlayerHost(this)); }
 
-  protected async fetchCues(src: string): Promise<void> { return fetchCues(getAudioPlayerHost(this), src); }
+  protected async fetchCues(src: string): Promise<void> { return loadCues(getAudioPlayerHost(this), src); }
 
   async setCaptionTrack(lang: string): Promise<void> { return setCaptionTrack(getAudioPlayerHost(this), lang); }
 
-  get speakers(): string[] { return speakers(getAudioPlayerHost(this)); }
+  get speakers(): string[] { return getSpeakers(getAudioPlayerHost(this)); }
 
   setSpeakerFilter(name: string): void { setSpeakerFilter(getAudioPlayerHost(this), name); }
 
-  get visibleCues(): WarAudioPlayerCue[] { return visibleCues(getAudioPlayerHost(this)); }
+  get visibleCues(): WarAudioPlayerCue[] { return getVisibleCues(getAudioPlayerHost(this)); }
 
-  searchTranscript(query: string): number[] { return searchTranscript(getAudioPlayerHost(this), query); }
+  searchTranscript(query: string): number[] { return getSearchTranscript(getAudioPlayerHost(this), query); }
 
-  jumpToHit(n = 0): void { jumpToHit(getAudioPlayerHost(this), n); }
+  jumpToHit(n = 0): void { applyJumpToHit(getAudioPlayerHost(this), n); }
 
-  exportTranscript(format: 'txt' | 'vtt' | 'srt' | 'json' = 'txt'): string { return exportTranscript(getAudioPlayerHost(this), format); }
+  exportTranscript(format: 'txt' | 'vtt' | 'srt' | 'json' = 'txt'): string { return createTranscript(getAudioPlayerHost(this), format); }
 
-  async copyTranscript(): Promise<boolean> { return copyTranscript(getAudioPlayerHost(this)); }
+  async copyTranscript(): Promise<boolean> { return applyTranscript(getAudioPlayerHost(this)); }
 
-  get activeWord(): number { return activeWord(getAudioPlayerHost(this)); }
+  get activeWord(): number { return getActiveWord(getAudioPlayerHost(this)); }
 
-  get caption(): string { return caption(getAudioPlayerHost(this)); }
+  get caption(): string { return getCaption(getAudioPlayerHost(this)); }
 
   toggleAudioDescription(): void { toggleAudioDescription(getAudioPlayerHost(this)); }
 
-  addBookmark(time = getAudioPlayerHost(this).currentTime, label = ''): void { addBookmark(getAudioPlayerHost(this), time, label); }
+  addBookmark(time = getAudioPlayerHost(this).currentTime, label = ''): void { applyBookmark(getAudioPlayerHost(this), time, label); }
 
   getShareUrl(time = getAudioPlayerHost(this).currentTime): string { return getShareUrl(getAudioPlayerHost(this), time); }
 
   protected syncUrl(): void { syncUrl(getAudioPlayerHost(this)); }
 
-  protected mediaSession(): void { mediaSession(getAudioPlayerHost(this)); }
+  protected mediaSession(): void { applyMediaSession(getAudioPlayerHost(this)); }
 
   protected syncTrack(): void { syncTrack(getAudioPlayerHost(this)); }
 
@@ -135,29 +135,29 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   protected nextIndex(): number { return nextIndex(getAudioPlayerHost(this)); }
 
-  selectTrack(index: number): void { selectTrack(getAudioPlayerHost(this), index); }
+  selectTrack(index: number): void { resolveTrack(getAudioPlayerHost(this), index); }
 
-  protected advance(play: boolean): void { advance(getAudioPlayerHost(this), play); }
+  protected advance(play: boolean): void { applyAdvance(getAudioPlayerHost(this), play); }
 
-  nextTrack(): void { nextTrack(getAudioPlayerHost(this)); }
+  nextTrack(): void { applyNextTrack(getAudioPlayerHost(this)); }
 
-  previousTrack(): void { previousTrack(getAudioPlayerHost(this)); }
+  previousTrack(): void { applyPreviousTrack(getAudioPlayerHost(this)); }
 
   toggleShuffle(): void { toggleShuffle(getAudioPlayerHost(this)); }
 
-  get shuffleOrder(): number[] { return shuffleOrder(getAudioPlayerHost(this)); }
+  get shuffleOrder(): number[] { return getShuffleOrder(getAudioPlayerHost(this)); }
 
-  moveTrack(from: number, to: number): void { moveTrack(getAudioPlayerHost(this), from, to); }
+  moveTrack(from: number, to: number): void { updateTrack(getAudioPlayerHost(this), from, to); }
 
-  removeTrack(index: number): void { removeTrack(getAudioPlayerHost(this), index); }
+  removeTrack(index: number): void { applyTrack(getAudioPlayerHost(this), index); }
 
   toggleFavorite(index: number): void { toggleFavorite(getAudioPlayerHost(this), index); }
 
-  get filteredQueue(): { track: WarAudioPlayerTrack; index: number }[] { return filteredQueue(getAudioPlayerHost(this)); }
+  get filteredQueue(): { track: WarAudioPlayerTrack; index: number }[] { return getFilteredQueue(getAudioPlayerHost(this)); }
 
   setQueueFilter(q: string): void { setQueueFilter(getAudioPlayerHost(this), q); }
 
-  reportStreamQuality(quality: string): void { reportStreamQuality(getAudioPlayerHost(this), quality); }
+  reportStreamQuality(quality: string): void { applyReportStreamQuality(getAudioPlayerHost(this), quality); }
 
   download(): void { download(getAudioPlayerHost(this)); }
 
@@ -168,14 +168,14 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
   setZoom(level: number): void { setZoom(getAudioPlayerHost(this), level); }
 
   /** The peaks visible at the current zoom, centred on the position. */
-  get visiblePeaks(): number[] { return visiblePeaks(getAudioPlayerHost(this)); }
+  get visiblePeaks(): number[] { return getVisiblePeaks(getAudioPlayerHost(this)); }
 
   /** Problems found with the current setup, for developers. */
   inspect(): string[] { return inspect(getAudioPlayerHost(this)); }
 
-  seekFraction(f: number): void { seekFraction(getAudioPlayerHost(this), f); }
+  seekFraction(f: number): void { applySeekFraction(getAudioPlayerHost(this), f); }
 
-  protected fractionAt(event: PointerEvent): number { return fractionAt(getAudioPlayerHost(this), event); }
+  protected fractionAt(event: PointerEvent): number { return getFractionAt(getAudioPlayerHost(this), event); }
 
-  protected onScrubDown = (event: PointerEvent): void => onScrubDown(getAudioPlayerHost(this), event);
+  protected onScrubDown = (event: PointerEvent): void => handleScrubDown(getAudioPlayerHost(this), event);
 }

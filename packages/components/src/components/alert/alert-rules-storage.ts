@@ -76,7 +76,7 @@ export const read = (key: string): string | null => {
   }
 };
 
-export const write = (key: string, value: string | null): void => {
+export const applyWrite = (key: string, value: string | null): void => {
   try {
     if (value === null) storage()?.removeItem(key);
     else storage()?.setItem(key, value);

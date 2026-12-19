@@ -10,9 +10,9 @@ export const localBus = new Map<
   Set<(m: { type?: string; id?: string; at?: number }) => void>
 >();
 
-export const kebab = (n: string) => n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+export const getKebab = (n: string) => n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-export function props(spec: string): Spec {
+export function getProps(spec: string): Spec {
   const out: Spec = {};
   for (const item of spec.split(/\s+/).filter(Boolean)) {
     const [name = '', kind = 'S'] = item.split(':');
@@ -23,7 +23,7 @@ export function props(spec: string): Spec {
         ? { attribute: false }
         : {
             type: k === 'N' ? Number : k === 'B' ? Boolean : String,
-            attribute: kebab(name),
+            attribute: getKebab(name),
             reflect,
           };
   }

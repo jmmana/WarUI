@@ -11,22 +11,22 @@ export function state(host: BottomSheetHost): WarBottomSheetState {
 }
 
 /** Computes detents for WarBottomSheet. */
-export function detents(host: BottomSheetHost): WarBottomSheetDetent[] {
+export function getDetents(host: BottomSheetHost): WarBottomSheetDetent[] {
   return host.resolved.map((detent) => ({ ...detent }));
 }
 
 /** Computes height for WarBottomSheet. */
-export function height(host: BottomSheetHost): number {
+export function getHeight(host: BottomSheetHost): number {
   return host.lastHeight;
 }
 
 /** Computes sessionId for WarBottomSheet. */
-export function sessionId(host: BottomSheetHost): number {
+export function getSessionId(host: BottomSheetHost): number {
   return host.session;
 }
 
 /** Computes stackDepth for WarBottomSheet. */
-export function stackDepth(host: BottomSheetHost): number {
+export function getStackDepth(host: BottomSheetHost): number {
   return (stacks.get(host.ownerDocument)?.indexOf(host) ?? -1) + 1;
 }
 
@@ -67,7 +67,7 @@ export function openForResult(host: BottomSheetHost, data?: unknown): Promise<Wa
 }
 
 /** Executes completeWith for WarBottomSheet. */
-export function completeWith(host: BottomSheetHost, value: unknown, sessionId = host.session): boolean {
+export function isCompleteWith(host: BottomSheetHost, value: unknown, sessionId = host.session): boolean {
   if (sessionId !== host.session || !host.target) return false;
   host.result = { cancelled: false, value };
   void host.request(false, 'complete', 'method');
@@ -104,7 +104,7 @@ export function refresh(host: BottomSheetHost): void {
 }
 
 /** Executes scrollBodyTo for WarBottomSheet. */
-export function scrollBodyTo(host: BottomSheetHost, target: number | string): boolean {
+export function updateBodyTo(host: BottomSheetHost, target: number | string): boolean {
   const body = host.body;
   if (!body) return false;
   if (typeof target === 'number') {
@@ -153,7 +153,7 @@ export function next(host: BottomSheetHost): boolean {
 }
 
 /** Executes skip for WarBottomSheet. */
-export function skip(host: BottomSheetHost): boolean {
+export function isSkip(host: BottomSheetHost): boolean {
   const panels = host.panels;
   const index = panels.findIndex(
     (element) => element.dataset.warPanel === host.panel,
@@ -180,13 +180,13 @@ export async function run<T>(host: BottomSheetHost, work: () => Promise<T>): Pro
 }
 
 /** Executes extendSession for WarBottomSheet. */
-export function extendSession(host: BottomSheetHost, milliseconds: number): boolean {
+export function isExtendSession(host: BottomSheetHost, milliseconds: number): boolean {
   if (host.expired || !host.expiresAt) return false;
   host.expiresAt += milliseconds;
   return true;
 }
 
 /** Executes resetPreference for WarBottomSheet. */
-export function resetPreference(host: BottomSheetHost): void {
+export function applyPreference(host: BottomSheetHost): void {
   host.feature<typeof Persistence>('persistence')?.clearSnap(host as unknown as WarBottomSheet);
 }

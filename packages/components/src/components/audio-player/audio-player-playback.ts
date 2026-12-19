@@ -3,12 +3,12 @@ import type { AudioPlayerHost } from './audio-player-host.js';
 import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Computes paused for WarAudioPlayer. */
-export function paused(host: AudioPlayerHost): boolean {
+export function isPaused(host: AudioPlayerHost): boolean {
   return !host.playing;
 }
 
 /** Computes ended for WarAudioPlayer. */
-export function ended(host: AudioPlayerHost): boolean {
+export function isEnded(host: AudioPlayerHost): boolean {
   return host.media.ended === true;
 }
 
@@ -22,7 +22,7 @@ export function state(host: AudioPlayerHost): 'idle' | 'loading' | 'playing' | '
 }
 
 /** Computes buffered for WarAudioPlayer. */
-export function buffered(host: AudioPlayerHost): [number, number][] {
+export function getBuffered(host: AudioPlayerHost): [number, number][] {
   const out: [number, number][] = [];
   const r = host.media.buffered;
   for (let i = 0; r && i < r.length; i++) out.push([r.start(i), r.end(i)]);
@@ -30,17 +30,17 @@ export function buffered(host: AudioPlayerHost): [number, number][] {
 }
 
 /** Computes effectiveVolume for WarAudioPlayer. */
-export function effectiveVolume(host: AudioPlayerHost): number {
+export function getEffectiveVolume(host: AudioPlayerHost): number {
   return host.muted ? 0 : host.volume;
 }
 
 /** Computes autoplayBlocked for WarAudioPlayer. */
-export function autoplayBlocked(host: AudioPlayerHost): boolean {
+export function isAutoplayBlocked(host: AudioPlayerHost): boolean {
   return host.autoplayBlockedState;
 }
 
 /** Executes play for WarAudioPlayer. */
-export async function play(host: AudioPlayerHost): Promise<void> {
+export async function applyPlay(host: AudioPlayerHost): Promise<void> {
   host.joinGroup();
   host.wanted = true;
   await host.ensureLoaded();
@@ -74,7 +74,7 @@ export async function play(host: AudioPlayerHost): Promise<void> {
 }
 
 /** Executes pause for WarAudioPlayer. */
-export function pause(host: AudioPlayerHost): void {
+export function applyPause(host: AudioPlayerHost): void {
   if (host.fadeDuration > 0 && host.playing) {
     void host.fadeTo(0, host.fadeDuration * 1000).then(() => {
       host.media.pause();
@@ -100,7 +100,7 @@ export function stop(host: AudioPlayerHost): void {
 }
 
 /** Executes seek for WarAudioPlayer. */
-export function seek(host: AudioPlayerHost, time: number): void {
+export function applySeek(host: AudioPlayerHost, time: number): void {
   const max = host.duration > 0 ? host.duration : Infinity;
   let t = audioPlayerClamp(Number(time) || 0, 0, max);
   if (host.clipMode && host.clipEnd > 0)
@@ -113,13 +113,13 @@ export function seek(host: AudioPlayerHost, time: number): void {
 }
 
 /** Executes skipBackward for WarAudioPlayer. */
-export function skipBackward(host: AudioPlayerHost, seconds = host.skipBackwardSeconds): void {
+export function applySkipBackward(host: AudioPlayerHost, seconds = host.skipBackwardSeconds): void {
   host.seek(host.currentTime - seconds);
   host.say(`-${host.nf(seconds)}`);
 }
 
 /** Executes skipForward for WarAudioPlayer. */
-export function skipForward(host: AudioPlayerHost, seconds = host.skipForwardSeconds): void {
+export function applySkipForward(host: AudioPlayerHost, seconds = host.skipForwardSeconds): void {
   host.seek(host.currentTime + seconds);
   host.say(`+${host.nf(seconds)}`);
 }
@@ -168,35 +168,35 @@ export function setLoopSegment(host: AudioPlayerHost, start: number, end: number
 }
 
 /** Executes clearLoopSegment for WarAudioPlayer. */
-export function clearLoopSegment(host: AudioPlayerHost): void {
+export function applyLoopSegment(host: AudioPlayerHost): void {
   host.loopStart = -1;
   host.loopEnd = -1;
   host.send('loop-change', { start: -1, end: -1 });
 }
 
 /** Executes cycleLoop for WarAudioPlayer. */
-export function cycleLoop(host: AudioPlayerHost): void {
+export function applyCycleLoop(host: AudioPlayerHost): void {
   const modes = ['none', 'one', 'all'] as const;
   host.loop = modes[(modes.indexOf(host.loop) + 1) % 3]!;
   host.send('loop-change', { loop: host.loop });
 }
 
 /** Executes jumpToLive for WarAudioPlayer. */
-export function jumpToLive(host: AudioPlayerHost): void {
+export function applyJumpToLive(host: AudioPlayerHost): void {
   const s = host.media.seekable;
   const end = s && s.length ? s.end(s.length - 1) : host.duration;
   host.seek(end);
 }
 
 /** Computes behindLive for WarAudioPlayer. */
-export function behindLive(host: AudioPlayerHost): number {
+export function getBehindLive(host: AudioPlayerHost): number {
   const s = host.media.seekable;
   const end = s && s.length ? s.end(s.length - 1) : host.duration;
   return Math.max(0, end - host.currentTime);
 }
 
 /** Computes atLiveEdge for WarAudioPlayer. */
-export function atLiveEdge(host: AudioPlayerHost): boolean {
+export function isAtLiveEdge(host: AudioPlayerHost): boolean {
   return host.behindLive <= host.liveEdgeTolerance;
 }
 
@@ -211,7 +211,7 @@ export async function setSinkId(host: AudioPlayerHost, id: string): Promise<void
 }
 
 /** Executes fadeTo for WarAudioPlayer. */
-export function fadeTo(host: AudioPlayerHost, target: number, ms: number): Promise<void> {
+export function applyFadeTo(host: AudioPlayerHost, target: number, ms: number): Promise<void> {
   return new Promise((resolve) => {
     const start = host.media.volume;
     const steps = (host.constructor as unknown as typeof WarAudioPlayer).testMode

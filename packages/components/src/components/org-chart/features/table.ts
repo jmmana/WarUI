@@ -35,8 +35,8 @@ function renderTableBody(host: Host, columns: string[], rows: Row[]) {
 }
 
 export function render(host: Host) {
-  const columns = host.columnsOf();
-  const rows = host.getTableRows();
+  const columns: string[] = host.columnsOf();
+  const rows: Row[] = host.getTableRows();
   return html`<table
     class="org-table"
     part="table-view"

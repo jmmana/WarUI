@@ -10,7 +10,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     return this.ownerDocument.defaultView;
   }
 
-  private detach(): void {
+  private applyValue(): void {
     const host = getAnchorHost(this);
     host.unwatch?.();
     host.mutations?.disconnect();
@@ -41,7 +41,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
 
   private attach(): void {
     const host = getAnchorHost(this);
-    this.detach();
+    this.applyValue();
     const scroller = this.scroller;
     host.unwatch = watch(scroller ?? this.ownerDocument, () => this.schedule());
     if (
@@ -65,12 +65,12 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
   /** Rebuilds the list from its source and measures again. */
   refresh(): void {
     const host = getAnchorHost(this);
-    if (host.autoDiscover) this.discover();
+    if (host.autoDiscover) this.applyDiscover();
     this.requestUpdate();
     void this.updateComplete.then(() => host.measure());
   }
 
-  private discover(): void {
+  private applyDiscover(): void {
     const host = getAnchorHost(this);
     const root = this.scroller ?? this.ownerDocument.body;
     const headings = [...root.querySelectorAll<HTMLElement>(host.selector)]
@@ -95,7 +95,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
       host.discovered = next;
   }
 
-  private source(): readonly WarAnchorItem[] {
+  private getSource(): readonly WarAnchorItem[] {
     const host = getAnchorHost(this);
     if (host.loadItems) return host.loaded ?? [];
     if (host.adapter && host.rawItems) return host.rawItems.map(host.adapter);
@@ -116,7 +116,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
   /** Visible entries in order. */
   entries(): WarAnchorEntry[] {
     const host = getAnchorHost(this);
-    let items = this.source();
+    let items = this.getSource();
     if (host.sortLabels) {
       const collator = new Intl.Collator(host.locale);
       items = [...items].sort((a, b) => collator.compare(a.label, b.label));

@@ -80,7 +80,7 @@ export abstract class TreeEditingUiCommit extends TreeEditingUiSession {
     const ed = this.ed;
     const row = ed.rows.get(id);
     if (!row) return true;
-    var { waits, finish }: {
+    const { waits, finish }: {
       waits: Promise<TreeValidationIssue | undefined>[];
       blocked: boolean;
       finish: () => boolean;

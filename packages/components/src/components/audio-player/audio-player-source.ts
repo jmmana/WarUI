@@ -72,13 +72,13 @@ export async function loadSource(host: AudioPlayerHost): Promise<void> {
 }
 
 /** Executes ensureLoaded for WarAudioPlayer. */
-export function ensureLoaded(host: AudioPlayerHost): Promise<void> {
+export function applyLoaded(host: AudioPlayerHost): Promise<void> {
   if (!host.loaded) return host.loadSource();
   return Promise.resolve();
 }
 
 /** Executes onTime for WarAudioPlayer. */
-export function onTime(host: AudioPlayerHost): void {
+export function handleTime(host: AudioPlayerHost): void {
   const m = host.media;
   const t = m.currentTime || 0;
   const from = host.lastTime;
@@ -140,7 +140,7 @@ export function onTime(host: AudioPlayerHost): void {
 }
 
 /** Executes onEnded for WarAudioPlayer. */
-export function onEnded(host: AudioPlayerHost): void {
+export function handleEnded(host: AudioPlayerHost): void {
   host.playing = false;
   host.requestUpdate();
   host.flushListen();
@@ -168,7 +168,7 @@ export function onEnded(host: AudioPlayerHost): void {
 }
 
 /** Executes onError for WarAudioPlayer. */
-export function onError(host: AudioPlayerHost): void {
+export function handleError(host: AudioPlayerHost): void {
   const code = host.media.error?.code ?? 0;
   if (host.sources.length > host.sourceIndex + 1) {
     host.sourceIndex++;
@@ -196,7 +196,7 @@ export function onError(host: AudioPlayerHost): void {
 }
 
 /** Executes reload for WarAudioPlayer. */
-export async function reload(host: AudioPlayerHost): Promise<void> {
+export async function applyReload(host: AudioPlayerHost): Promise<void> {
   if (host.onRefreshSource) host.src = await host.onRefreshSource(host.src);
   const at = host.currentTime;
   host.loaded = '';

@@ -2,7 +2,7 @@ import type { WarAudioPlayer } from './war-audio-player.js';
 import { localBus, groups } from './audio-player-constants.js';
 import { type PropertyValues } from 'lit';
 import { audioPlayerClamp, audioPlayerGain } from './audio-player-model.js';
-import { resolveSrc, loadSource, ensureLoaded } from './audio-player-source.js';
+import { resolveSrc, loadSource, applyLoaded } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { AudioPlayerBaseBehavior1 } from './audio-player-base-behavior-1.js';
 
@@ -189,5 +189,5 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
   /** Loads the current source into the audio element. */
   async loadSource(): Promise<void> { return loadSource(getAudioPlayerHost(this)); }
 
-  protected ensureLoaded(): Promise<void> { return ensureLoaded(getAudioPlayerHost(this)); }
+  protected ensureLoaded(): Promise<void> { return applyLoaded(getAudioPlayerHost(this)); }
 }

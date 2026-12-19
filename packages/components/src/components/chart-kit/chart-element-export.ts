@@ -43,7 +43,7 @@ export function loadedFeatures(host: ChartElementHost): WarChartFeature[] {
 
 /** Executes exportTokens for WarChartElement. */
 export async function exportTokens(host: ChartElementHost): Promise<string> {
-  return (await import('./features/export.js')).exportTokens(host as unknown as WarChartElement);
+  return (await import('./features/export.js')).exportTokens(host);
 }
 
 /** Executes toPNG for WarChartElement. */

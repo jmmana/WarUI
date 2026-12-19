@@ -9,7 +9,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     try {
       await navigator.clipboard.writeText(this.hrefOf(id));
       host.note = host.text('copied');
-      this.interaction('copy', id);
+      this.applyInteraction('copy', id);
       return true;
     } catch (error) {
       this.fire('error', { id, error: String(error) });
@@ -17,7 +17,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     }
   }
 
-  private markRead(id: string): void {
+  private applyMarkRead(id: string): void {
     const host = getAnchorHost(this);
     if (host.read.has(id)) return;
     host.read.add(id);
@@ -33,7 +33,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     this.requestUpdate();
   }
 
-  private restoreRead(): void {
+  private applyRead(): void {
     const host = getAnchorHost(this);
     if (!host.persistKey) return;
     try {
@@ -70,7 +70,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     return this.emit(name, detail, { cancelable });
   }
 
-  private interaction(type: string, id: string): void {
+  private applyInteraction(type: string, id: string): void {
     const host = getAnchorHost(this);
     host.stats.set(id, (host.stats.get(id) ?? 0) + 1);
     this.fire('interaction', { type, id });

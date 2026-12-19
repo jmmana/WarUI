@@ -4,7 +4,7 @@ import './alert-theming.js';
 import './alert-visibility.js';
 
 /** Computes remainingTime for WarAlert. */
-export function remainingTime(host: AlertHost): number {
+export function getRemainingTime(host: AlertHost): number {
   const internals = getAlertInternals(host);
   if (!internals.armed) return 0;
   if (host.paused || !internals.timer) return Math.max(0, internals.remaining);
@@ -12,13 +12,13 @@ export function remainingTime(host: AlertHost): number {
 }
 
 /** Executes effectiveDuration for WarAlert. */
-export function effectiveDuration(host: AlertHost): number {
+export function getEffectiveDuration(host: AlertHost): number {
   const own = host.durationBySeverity?.[host.effectiveSeverity];
   return typeof own === 'number' ? own : host.duration;
 }
 
 /** Executes armTimer for WarAlert. */
-export function armTimer(host: AlertHost): void {
+export function applyArmTimer(host: AlertHost): void {
   const internals = getAlertInternals(host);
   clearTimeout(internals.timer);
   internals.timer = undefined;
@@ -35,7 +35,7 @@ export function armTimer(host: AlertHost): void {
 }
 
 /** Executes runTimer for WarAlert. */
-export function runTimer(host: AlertHost): void {
+export function handleTimer(host: AlertHost): void {
   const internals = getAlertInternals(host);
   internals.startedAt = Date.now();
   internals.timer = setTimeout(() => {
@@ -59,28 +59,28 @@ export function syncPause(host: AlertHost): void {
 }
 
 /** Handles onEnter callback for WarAlert. */
-export function onEnter(host: AlertHost): void {
+export function handleEnter(host: AlertHost): void {
   const internals = getAlertInternals(host);
   internals.hover = true;
   host.syncPause();
 }
 
 /** Handles onLeave callback for WarAlert. */
-export function onLeave(host: AlertHost): void {
+export function handleLeave(host: AlertHost): void {
   const internals = getAlertInternals(host);
   internals.hover = false;
   host.syncPause();
 }
 
 /** Handles onFocusIn callback for WarAlert. */
-export function onFocusIn(host: AlertHost): void {
+export function handleFocusIn(host: AlertHost): void {
   const internals = getAlertInternals(host);
   internals.focus = true;
   host.syncPause();
 }
 
 /** Handles onFocusOut callback for WarAlert. */
-export function onFocusOut(host: AlertHost): void {
+export function handleFocusOut(host: AlertHost): void {
   const internals = getAlertInternals(host);
   internals.focus = false;
   host.syncPause();

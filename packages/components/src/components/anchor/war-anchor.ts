@@ -121,11 +121,11 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       changed.has('container')
     ) {
       if (host.ready) host.schedule();
-      if (this.strict) this.check();
+      if (this.strict) this.isValue();
     }
   }
 
-  private check(): void {
+  private isValue(): void {
     const host = getAnchorHost(this);
     const seen = new Set<string>();
     for (const { item } of this.entries()) {
@@ -146,7 +146,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       host.attach();
       host.ready = true;
       if (this.autoDiscover) this.refresh();
-      if (this.strict) this.check();
+      if (this.strict) this.isValue();
       this.measure();
       void host.openHash();
       host.fire('ready', { count: this.entries().length });

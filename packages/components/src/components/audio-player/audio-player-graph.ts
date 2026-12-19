@@ -3,7 +3,7 @@ import { peakCache } from './audio-player-constants.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes makeContext for WarAudioPlayer. */
-export function makeContext(host: AudioPlayerHost): AudioContext | undefined {
+export function createContext(host: AudioPlayerHost): AudioContext | undefined {
   if (host.audioContextFactory) return host.audioContextFactory();
   const C = (globalThis as { AudioContext?: new () => AudioContext })
     .AudioContext;
@@ -16,7 +16,7 @@ export function getAudioContext(host: AudioPlayerHost): AudioContext | undefined
 }
 
 /** Executes disconnectCustomGraph for WarAudioPlayer. */
-export function disconnectCustomGraph(host: AudioPlayerHost): void {
+export function applyCustomGraph(host: AudioPlayerHost): void {
   host.graph?.analyser.disconnect();
   host.graph?.analyser.connect(host.graph.context.destination);
 }
@@ -32,7 +32,7 @@ export function applyEq(host: AudioPlayerHost): void {
 }
 
 /** Executes startFrames for WarAudioPlayer. */
-export function startFrames(host: AudioPlayerHost): void {
+export function applyFrames(host: AudioPlayerHost): void {
   const view = host.ownerDocument.defaultView;
   const live =
     ['spectrum', 'oscilloscope'].includes(host.visualizer) ||
@@ -62,12 +62,12 @@ export function stopFrames(host: AudioPlayerHost): void {
 }
 
 /** Computes frameRunning for WarAudioPlayer. */
-export function frameRunning(host: AudioPlayerHost): boolean {
+export function isFrameRunning(host: AudioPlayerHost): boolean {
   return host.frame !== 0;
 }
 
 /** Executes analyse for WarAudioPlayer. */
-export function analyse(host: AudioPlayerHost): void {
+export function applyAnalyse(host: AudioPlayerHost): void {
   const g = host.getAudioGraph();
   if (!g) return;
   if (host.visualizer === 'spectrum') {
@@ -93,12 +93,12 @@ export function setLevelSamples(host: AudioPlayerHost, samples: ArrayLike<number
 }
 
 /** Computes clipping for WarAudioPlayer. */
-export function clipping(host: AudioPlayerHost): boolean {
+export function isClipping(host: AudioPlayerHost): boolean {
   return host.levelPeakDb >= host.clipThresholdDb;
 }
 
 /** Executes reportLevel for WarAudioPlayer. */
-export function reportLevel(host: AudioPlayerHost, db: number, dt: number): void {
+export function applyReportLevel(host: AudioPlayerHost, db: number, dt: number): void {
   const quiet = host.skipSilence && db < host.silenceThresholdDb;
   if (quiet !== host.silent) {
     host.silent = quiet;
@@ -110,7 +110,7 @@ export function reportLevel(host: AudioPlayerHost, db: number, dt: number): void
 }
 
 /** Computes peakList for WarAudioPlayer. */
-export function peakList(host: AudioPlayerHost): number[] {
+export function getPeakList(host: AudioPlayerHost): number[] {
   return Array.isArray(host.peaks) ? host.peaks : host.peaks.left;
 }
 
@@ -120,7 +120,7 @@ export function getPeaks(host: AudioPlayerHost): number[] {
 }
 
 /** Executes maybePeaks for WarAudioPlayer. */
-export function maybePeaks(host: AudioPlayerHost): void {
+export function applyMaybePeaks(host: AudioPlayerHost): void {
   if (
     host.peakList.length ||
     !host.autoGeneratePeaks ||
@@ -139,7 +139,7 @@ export function maybePeaks(host: AudioPlayerHost): void {
 }
 
 /** Executes cachedFromStorage for WarAudioPlayer. */
-export function cachedFromStorage(host: AudioPlayerHost): number[] | undefined {
+export function getCachedFromStorage(host: AudioPlayerHost): number[] | undefined {
   if (!host.cachePeaks) return undefined;
   try {
     const raw = localStorage.getItem(`war-audio-peaks:${host.src}`);
@@ -150,7 +150,7 @@ export function cachedFromStorage(host: AudioPlayerHost): number[] | undefined {
 }
 
 /** Executes generatePeaks for WarAudioPlayer. */
-export async function generatePeaks(host: AudioPlayerHost): Promise<number[]> {
+export async function getGeneratePeaks(host: AudioPlayerHost): Promise<number[]> {
   try {
     const data = await (await fetch(host.src)).arrayBuffer();
     const decode =
@@ -198,7 +198,7 @@ export function setZoom(host: AudioPlayerHost, level: number): void {
 }
 
 /** Computes visiblePeaks for WarAudioPlayer. */
-export function visiblePeaks(host: AudioPlayerHost): number[] {
+export function getVisiblePeaks(host: AudioPlayerHost): number[] {
   const all = host.peakList;
   if (host.zoomLevel <= 1 || !all.length) return all;
   const size = Math.ceil(all.length / host.zoomLevel);

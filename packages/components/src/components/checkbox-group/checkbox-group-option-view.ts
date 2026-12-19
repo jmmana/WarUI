@@ -88,7 +88,7 @@ export function buildOptionViewState(
     custom,
     customTemplate:
       custom && typeof custom === 'object' && 'strings' in custom
-        ? (custom as TemplateResult)
+        ? (custom)
         : nothing,
   };
 }

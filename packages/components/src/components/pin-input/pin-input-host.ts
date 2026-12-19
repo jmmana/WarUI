@@ -42,7 +42,7 @@ export interface PinInputHostInternals {
   boxDisabled: (index: number) => boolean;
   masked: boolean;
   changeLog: { filled: number; state: string; }[];
-  t: (key: string, values?: Readonly<Record<string, string | number>> | undefined) => string;
+  t: (key: string, values?: Readonly<Record<string, string | number>>  ) => string;
   readonly live: LiveRegionController;
   idText: (ids: string | null) => string;
   tooltipOpen: boolean;

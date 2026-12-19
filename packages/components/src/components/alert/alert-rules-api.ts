@@ -6,32 +6,32 @@ import type { AlertHost } from './alert-host.js';
 import type { WarAlert } from './war-alert.js';
 
 /** Computes rules for WarAlert. */
-export function rules(host: AlertHost): RulesController | undefined {
+export function getRules(host: AlertHost): RulesController | undefined {
   return host.feature<typeof Rules>('rules')?.controller(host as unknown as WarAlert);
 }
 
 /** Computes placer for WarAlert. */
-export function placer(host: AlertHost): PlacementController | undefined {
+export function getPlacer(host: AlertHost): PlacementController | undefined {
   return host.feature<typeof Placement>('placement')?.controller(host as unknown as WarAlert);
 }
 
 /** Computes showCount for WarAlert. */
-export function showCount(host: AlertHost): number {
+export function renderCount(host: AlertHost): number {
   return host.rules?.showCount ?? 0;
 }
 
 /** Executes resetShowCount for WarAlert. */
-export function resetShowCount(host: AlertHost): void {
+export function applyShowCount(host: AlertHost): void {
   host.rules?.resetShowCount();
 }
 
 /** Executes suppress for WarAlert. */
-export function suppress(host: AlertHost): void {
+export function applySuppress(host: AlertHost): void {
   host.rules?.suppress(true);
 }
 
 /** Executes clearSuppression for WarAlert. */
-export function clearSuppression(host: AlertHost): void {
+export function applySuppression(host: AlertHost): void {
   host.rules?.suppress(false);
 }
 
@@ -41,12 +41,12 @@ export function isSuppressed(host: AlertHost): boolean {
 }
 
 /** Executes showNow for WarAlert. */
-export function showNow(host: AlertHost): void {
+export function renderNow(host: AlertHost): void {
   host.rules?.showNow();
 }
 
 /** Executes cancelEscalation for WarAlert. */
-export function cancelEscalation(host: AlertHost): void {
+export function handleEscalation(host: AlertHost): void {
   host.rules?.cancelEscalation();
 }
 

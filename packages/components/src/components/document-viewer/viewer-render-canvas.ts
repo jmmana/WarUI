@@ -61,7 +61,7 @@ function preparePaintedCanvas(host: WarDocumentViewerRenderer, doc: Document, fr
   const internals = getRendererInternals(host);
   const { zoom } = settings;
     frame.tiles.clear();
-    let canvas = doc.createElement('canvas');
+    const canvas = doc.createElement('canvas');
     const requested = zoom * ratio;
     const fit = clampRenderScale(page.width!, page.height!, requested, {
       maxPixels: settings.maxCanvasPixels || DEFAULT_MAX_CANVAS_PIXELS,
@@ -153,7 +153,9 @@ export async function buildPageCanvas(host: WarDocumentViewerRenderer, frame: Pa
     if (!page.width || !page.height) throw new WarDocumentViewerError('decoder', 'A painted page needs a size.');
     const ratio = host.pixelRatio();
     if (host.tilingActive()) { await buildPageTiles(host, frame, page, signal, settings.zoom * ratio, ratio); return; }
-    let { canvas, applied } = preparePaintedCanvas(host, doc, frame, page, settings, ratio);
+    const prepared = preparePaintedCanvas(host, doc, frame, page, settings, ratio);
+    let canvas = prepared.canvas;
+    const applied = prepared.applied;
     const whole = { x: 0, y: 0, width: page.width, height: page.height };
     const off = await offloadPageWork(host, 
       frame,

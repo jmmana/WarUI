@@ -115,7 +115,7 @@ export abstract class TreeModelLoad extends TreeModelMove {
       try {
         const raw = await o.loadChildren!(node, {
           signal: controller.signal,
-          cursor: cursor as string | undefined,
+          cursor: cursor,
           pageSize: o.childPageSize,
         });
         if (!s.loader || s.loader.token !== token || this.destroyed) return;

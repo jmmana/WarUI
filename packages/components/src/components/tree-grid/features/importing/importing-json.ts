@@ -37,7 +37,7 @@ function resolveImportShape(
     : list.some((x) => Array.isArray(treeRead(x, key)))
       ? 'nested'
       : list.some(
-            (x) => x && typeof x === 'object' && parentName in (x as object),
+            (x) => x && typeof x === 'object' && parentName in (x),
           )
         ? 'flat'
         : 'nested';

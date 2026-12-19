@@ -2,8 +2,8 @@ import { AppBarBaseLifecycle } from './app-bar-base-lifecycle.js';
 import type { WarAppBarPageMeta } from './app-bar-context.js';
 import type { WarAppBarState } from './app-bar-types.js';
 import { getAppBarHost } from './app-bar-host.js';
-import { hydrate, destroy } from './app-bar-lifecycle.js';
-import { getSnapshot, subscribe, rememberFocus, restoreImperativeFocus, expandSearch, collapseSearch, openMobileDrawer, closeAllMenus, setPageMeta, getState, validate, diagnostics, clean, say, selectionText, toolbarItems, rove, onKey, navigate, onSearch, options, submit } from './app-bar-state.js';
+import { hydrate, applyDestroy } from './app-bar-lifecycle.js';
+import { getSnapshot, applyValue, rememberFocus, restoreImperativeFocus, openSearch, closeSearch, openMobileDrawer, closeAllMenus, setPageMeta, getState, validate, diagnostics, clean, say, selectionText, toolbarItems, rove, onKey, navigate, onSearch, options, submit } from './app-bar-state.js';
 import type { WarAppBar } from './war-app-bar.js';
 
 /** API pública de hidratación, estado, foco, búsqueda, navegación de teclado y diagnóstico de `WarAppBar`. */
@@ -12,21 +12,21 @@ export class AppBarBaseApi extends AppBarBaseLifecycle {
   hydrate(properties: Partial<WarAppBar> = {}): Promise<boolean> { return hydrate(getAppBarHost(this), properties); }
 
   /** Removes the bar and undoes what it changed in the document. */
-  destroy(): void { destroy(getAppBarHost(this)); }
+  destroy(): void { applyDestroy(getAppBarHost(this)); }
 
   /** Stable external-store snapshot; unchanged scroll pixels keep the same identity. */
   getSnapshot(): Readonly<WarAppBarState> { return getSnapshot(getAppBarHost(this)); }
 
   /** Subscribe to semantic state changes. Call the returned disposer on unmount. */
-  subscribe(listener: () => void): () => void { return subscribe(getAppBarHost(this), listener); }
+  subscribe(listener: () => void): () => void { return applyValue(getAppBarHost(this), listener); }
 
-  private rememberFocus(): void { rememberFocus(getAppBarHost(this)); }
+  private applyRememberFocus(): void { rememberFocus(getAppBarHost(this)); }
 
-  private restoreImperativeFocus(): void { restoreImperativeFocus(getAppBarHost(this)); }
+  private applyImperativeFocus(): void { restoreImperativeFocus(getAppBarHost(this)); }
 
-  expandSearch(): void { expandSearch(getAppBarHost(this)); }
+  expandSearch(): void { openSearch(getAppBarHost(this)); }
 
-  collapseSearch(): void { collapseSearch(getAppBarHost(this)); }
+  collapseSearch(): void { closeSearch(getAppBarHost(this)); }
 
   openMobileDrawer(): void { openMobileDrawer(getAppBarHost(this)); }
 
@@ -45,21 +45,21 @@ export class AppBarBaseApi extends AppBarBaseLifecycle {
 
   private clean<T extends { label?: string }>(list: readonly T[] | undefined,): T[] { return clean<T>(getAppBarHost(this), list); }
 
-  private say(message: string): void { say(getAppBarHost(this), message); }
+  private applySay(message: string): void { say(getAppBarHost(this), message); }
 
-  private selectionText(): string { return selectionText(getAppBarHost(this)); }
+  private getSelectionText(): string { return selectionText(getAppBarHost(this)); }
 
-  private toolbarItems(): HTMLElement[] { return toolbarItems(getAppBarHost(this)); }
+  private getToolbarItems(): HTMLElement[] { return toolbarItems(getAppBarHost(this)); }
 
-  private rove(from?: HTMLElement): void { rove(getAppBarHost(this), from); }
+  private applyRove(from?: HTMLElement): void { rove(getAppBarHost(this), from); }
 
   private readonly onKey = (event: KeyboardEvent): void => onKey(getAppBarHost(this), event);
 
   private navigate(entry: { id: string; href?: string }, event?: Event): void { navigate(getAppBarHost(this), entry, event); }
 
-  private onSearch(value: string): void { onSearch(getAppBarHost(this), value); }
+  private handleSearch(value: string): void { onSearch(getAppBarHost(this), value); }
 
-  private options(): string[] { return options(getAppBarHost(this)); }
+  private getOptions(): string[] { return options(getAppBarHost(this)); }
 
-  private submit(value: string, event?: Event): void { submit(getAppBarHost(this), value, event); }
+  private applySubmit(value: string, event?: Event): void { submit(getAppBarHost(this), value, event); }
 }

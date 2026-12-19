@@ -1,7 +1,6 @@
 import { type WarDocumentViewerDocumentHandle, type WarDocumentViewerImageOptions, type WarDocumentViewerMarkdownOptions, type WarDocumentViewerSvgOptions, type WarDocumentViewerTextOptions } from './viewer-types.js';
 import './viewer-media.js';
 
-const IMAGE_FORMATS = ['png', 'jpeg', 'gif', 'webp', 'avif'];
 
 /** Settings and callbacks the viewer lends to the built-in decoders. */
 export interface BuiltInContext {

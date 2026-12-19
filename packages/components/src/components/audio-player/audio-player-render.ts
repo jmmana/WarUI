@@ -3,7 +3,7 @@ import { audioPlayerEqPresets } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes btn for WarAudioPlayer. */
-export function btn(host: AudioPlayerHost, part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = '',): TemplateResult {
+export function renderBtn(host: AudioPlayerHost, part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = '',): TemplateResult {
   return html`<button
     type="button"
     part=${part}
@@ -19,7 +19,7 @@ export function btn(host: AudioPlayerHost, part: string, label: string, onClick:
 }
 
 /** Executes bdi for WarAudioPlayer. */
-export function bdi(host: AudioPlayerHost, text: string): TemplateResult | string {
+export function getBdi(host: AudioPlayerHost, text: string): TemplateResult | string {
   return host.isolateBidi ? html`<bdi>${text}</bdi>` : text;
 }
 

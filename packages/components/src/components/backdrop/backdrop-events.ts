@@ -6,24 +6,24 @@ import { MAX_DELAY, parseMs, toNumber } from './backdrop-values.js';
 import { stackPosition } from './backdrop-stack.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
-import { dismiss, isTop } from './backdrop-visibility.js';
+import { closeValue, isTop } from './backdrop-visibility.js';
 
 /** Handles onHover callback for WarBackdrop. */
-export function onHover(host: BackdropHost, event: Event): void {
+export function handleHover(host: BackdropHost, event: Event): void {
   const internals = getBackdropInternals(host);
   internals.hovered = event.type === 'mouseenter';
   host.toggleAttribute('data-hovered', internals.hovered);
 }
 
 /** Handles onFocusState callback for WarBackdrop. */
-export function onFocusState(host: BackdropHost, event: Event): void {
+export function handleFocusState(host: BackdropHost, event: Event): void {
   const internals = getBackdropInternals(host);
   internals.focused = event.type === 'focusin';
   host.toggleAttribute('data-focused', internals.focused);
 }
 
 /** Handles onRegister callback for WarBackdrop. */
-export function onRegister(host: BackdropHost, event: Event): void {
+export function handleRegister(host: BackdropHost, event: Event): void {
   const dialog =
     (event as CustomEvent<{ dialog?: HTMLElement }>).detail?.dialog ??
     (event.target as HTMLElement);
@@ -31,7 +31,7 @@ export function onRegister(host: BackdropHost, event: Event): void {
 }
 
 /** Executes contentArea for WarBackdrop. */
-export function contentArea(host: BackdropHost): number {
+export function getContentArea(host: BackdropHost): number {
   const slot = host.shadowRoot?.querySelector<HTMLSlotElement>('slot');
   const el = slot?.assignedElements({ flatten: true })[0];
   const box = el?.getBoundingClientRect();
@@ -39,19 +39,19 @@ export function contentArea(host: BackdropHost): number {
 }
 
 /** Executes adaptive for WarBackdrop. */
-export function adaptive(host: BackdropHost): void {
+export function applyAdaptive(host: BackdropHost): void {
   const light = Number(host.adaptiveDim);
   if (!Number.isFinite(light)) {
     host.lightDim = undefined;
     return;
   }
   const big =
-    contentArea(host) >= Math.max(Number(host.adaptiveThreshold) || 0, 0);
+    getContentArea(host) >= Math.max(Number(host.adaptiveThreshold) || 0, 0);
   host.lightDim = big ? Math.min(Math.max(light, 0), 1) : 0;
 }
 
 /** Handles onLayerKey callback for WarBackdrop. */
-export function onLayerKey(host: BackdropHost, event: KeyboardEvent): void {
+export function handleLayerKey(host: BackdropHost, event: KeyboardEvent): void {
   if (event.key === 'Escape' && host.hintOpen) {
     host.hintOpen = false;
     event.stopPropagation();
@@ -60,7 +60,7 @@ export function onLayerKey(host: BackdropHost, event: KeyboardEvent): void {
   const keys = SWIPE_KEYS[String(host.swipe)];
   if (keys?.includes(event.key) && !host.passive && event.target !== host) {
     event.preventDefault();
-    void dismiss(host, 'swipe');
+    void closeValue(host, 'swipe');
     return;
   }
   if (event.key === 'Tab' && (host.trapFocus || host.modal)) {
@@ -84,14 +84,14 @@ export function onLayerKey(host: BackdropHost, event: KeyboardEvent): void {
 }
 
 /** Executes handoff for WarBackdrop. */
-export function handoff(host: BackdropHost): void {
+export function applyHandoff(host: BackdropHost): void {
   if (!(host.focusContent || host.modal)) return;
   const target = findFocusTarget(host, host.focusTarget);
   target?.focus({ preventScroll: true });
 }
 
 /** Executes stepTour for WarBackdrop. */
-export function stepTour(host: BackdropHost, index: number): void {
+export function applyStepTour(host: BackdropHost, index: number): void {
   const steps = host.tour ?? [];
   if (!steps.length) return;
   const next = Math.min(Math.max(index, 0), steps.length - 1);
@@ -101,17 +101,17 @@ export function stepTour(host: BackdropHost, index: number): void {
 }
 
 /** Executes nextStep for WarBackdrop. */
-export function nextStep(host: BackdropHost): void {
-  stepTour(host, host.tourStep + 1);
+export function applyNextStep(host: BackdropHost): void {
+  applyStepTour(host, host.tourStep + 1);
 }
 
 /** Executes prevStep for WarBackdrop. */
-export function prevStep(host: BackdropHost): void {
-  stepTour(host, host.tourStep - 1);
+export function applyPrevStep(host: BackdropHost): void {
+  applyStepTour(host, host.tourStep - 1);
 }
 
 /** Executes endTour for WarBackdrop. */
-export function endTour(host: BackdropHost): Promise<boolean> {
+export function handleTour(host: BackdropHost): Promise<boolean> {
   host.emit('tour-end', { index: host.tourStep });
   return host.hide();
 }
@@ -125,11 +125,11 @@ export function onKey(host: BackdropHost, event: KeyboardEvent): void {
   )
     return;
   if (!isTop(host) || stackPosition(host) < 0) return;
-  void dismiss(host, 'escape');
+  void closeValue(host, 'escape');
 }
 
 /** Handles onBaseClick callback for WarBackdrop. */
-export function onBaseClick(host: BackdropHost, event: MouseEvent): void {
+export function handleBaseClick(host: BackdropHost, event: MouseEvent): void {
   const onDim =
     (event.composedPath()[0] as HTMLElement | undefined)?.getAttribute?.(
       'part',
@@ -143,20 +143,20 @@ export function onBaseClick(host: BackdropHost, event: MouseEvent): void {
   if (enumOr(host.propagation, ['pass', 'stop'], 'pass') === 'stop')
     event.stopPropagation();
   if (host.passive || host.pointer === 'pass') return;
-  if (passThrough(host, event)) return;
+  if (isPassThrough(host, event)) return;
   if (host.dismissOnClick && event.target === event.currentTarget)
-    void dismiss(host, 'outside-click');
+    void closeValue(host, 'outside-click');
   else if (
     host.dismissOnClick &&
     (event.composedPath()[0] as HTMLElement | undefined)?.getAttribute?.(
       'part',
     ) === 'dim'
   )
-    void dismiss(host, 'outside-click');
+    void closeValue(host, 'outside-click');
 }
 
 /** Executes passThrough for WarBackdrop. */
-export function passThrough(host: BackdropHost, event: MouseEvent): boolean {
+export function isPassThrough(host: BackdropHost, event: MouseEvent): boolean {
   const selector = host.passZones.trim();
   if (!selector) return false;
   let hit: Element | undefined;
@@ -174,7 +174,7 @@ export function passThrough(host: BackdropHost, event: MouseEvent): boolean {
 }
 
 /** Handles onPointerDown callback for WarBackdrop. */
-export function onPointerDown(host: BackdropHost, event: PointerEvent): void {
+export function handlePointerDown(host: BackdropHost, event: PointerEvent): void {
   const internals = getBackdropInternals(host);
   if (enumOr(host.propagation, ['pass', 'stop'], 'pass') === 'stop')
     event.stopPropagation();
@@ -182,7 +182,7 @@ export function onPointerDown(host: BackdropHost, event: PointerEvent): void {
 }
 
 /** Handles onPointerUp callback for WarBackdrop. */
-export function onPointerUp(host: BackdropHost, event: PointerEvent): void {
+export function handlePointerUp(host: BackdropHost, event: PointerEvent): void {
   const internals = getBackdropInternals(host);
   const start = internals.swipeStart;
   internals.swipeStart = undefined;
@@ -203,11 +203,11 @@ export function onPointerUp(host: BackdropHost, event: PointerEvent): void {
     Math.max(Math.abs(dx), Math.abs(dy)) >= min &&
     (mode === 'any' || mode === dir)
   )
-    void dismiss(host, 'swipe');
+    void closeValue(host, 'swipe');
 }
 
 /** Handles onContentLeave callback for WarBackdrop. */
-export function onContentLeave(host: BackdropHost, event: PointerEvent): void {
+export function handleContentLeave(host: BackdropHost, event: PointerEvent): void {
   const internals = getBackdropInternals(host);
   if (
     event.relatedTarget instanceof Node &&
@@ -217,11 +217,11 @@ export function onContentLeave(host: BackdropHost, event: PointerEvent): void {
   const ms = parseMs(host.hoverDismiss, 0, MAX_DELAY);
   if (ms === 0) return;
   clearTimeout(internals.hoverTimer);
-  internals.hoverTimer = setTimeout(() => void dismiss(host, 'hover'), ms);
+  internals.hoverTimer = setTimeout(() => void closeValue(host, 'hover'), ms);
 }
 
 /** Handles onContentEnter callback for WarBackdrop. */
-export function onContentEnter(host: BackdropHost): void {
+export function handleContentEnter(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
   clearTimeout(internals.hoverTimer);
   internals.hoverTimer = undefined;

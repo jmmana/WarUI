@@ -6,25 +6,25 @@ import './alert-theming.js';
 import './alert-visibility.js';
 
 /** Handles onSeverityRegistered callback for WarAlert. */
-export function onSeverityRegistered(host: AlertHost, event: Event): void {
+export function handleSeverityRegistered(host: AlertHost, event: Event): void {
   if ((event as CustomEvent<string>).detail === host.requestedSeverity)
     host.requestUpdate();
 }
 
 /** Handles onIconError callback for WarAlert. */
-export function onIconError(host: AlertHost, event: Event): void {
+export function handleIconError(host: AlertHost, event: Event): void {
   host.failedImages.add(event.currentTarget as HTMLImageElement);
   host.requestUpdate();
 }
 
 /** Handles onIconLoad callback for WarAlert. */
-export function onIconLoad(host: AlertHost, event: Event): void {
+export function handleIconLoad(host: AlertHost, event: Event): void {
   if (host.failedImages.delete(event.currentTarget as HTMLImageElement))
     host.requestUpdate();
 }
 
 /** Executes clearIconListeners for WarAlert. */
-export function clearIconListeners(host: AlertHost): void {
+export function applyIconListeners(host: AlertHost): void {
   for (const image of host.iconImages) {
     image.removeEventListener('error', host.onIconError);
     image.removeEventListener('load', host.onIconLoad);
@@ -64,7 +64,7 @@ export function syncIconListeners(host: AlertHost): void {
 }
 
 /** Handles onIconSlot callback for WarAlert. */
-export function onIconSlot(host: AlertHost): void {
+export function handleIconSlot(host: AlertHost): void {
   host.requestUpdate();
 }
 

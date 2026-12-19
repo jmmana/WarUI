@@ -5,10 +5,10 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import './backdrop-visibility.js';
-import { later } from './backdrop-motion.js';
+import { applyLater } from './backdrop-motion.js';
 
 /** Executes t for WarBackdrop. */
-export function t(host: BackdropHost, key: string, values?: Record<string, string | number>): string {
+export function getT(host: BackdropHost, key: string, values?: Record<string, string | number>): string {
   const fmt = host.feature<typeof Formatting>('formatting');
   if (fmt)
     return fmt.formatMessage(host as unknown as WarBackdrop, host.i18n.locale, key, values, (k, v) =>
@@ -31,18 +31,18 @@ export function setLocale(host: BackdropHost, locale: string, direction?: 'ltr' 
 }
 
 /** Executes eta for WarBackdrop. */
-export function eta(host: BackdropHost): string {
+export function getEta(host: BackdropHost): string {
   return (
     host.feature<typeof Formatting>('formatting')?.formatEta(
       host as unknown as WarBackdrop,
       host.i18n.locale,
-      (k, v) => t(host, k, v),
+      (k, v) => getT(host, k, v),
     ) ?? ''
   );
 }
 
 /** Executes short for WarBackdrop. */
-export function short(host: BackdropHost, label: string): string {
+export function getShort(host: BackdropHost, label: string): string {
   return (
     host.feature<typeof Formatting>('formatting')?.shorten(
       host as unknown as WarBackdrop,
@@ -53,11 +53,11 @@ export function short(host: BackdropHost, label: string): string {
 }
 
 /** Executes say for WarBackdrop. */
-export function say(host: BackdropHost, text: string): void {
+export function applySay(host: BackdropHost, text: string): void {
   const internals = getBackdropInternals(host);
   if (host.verbosity === 'off' || !text) return;
   internals.burst.push(text);
-  later(host, 
+  applyLater(host, 
     'burst',
     () => {
       announce(host, mergeBurst(internals.burst));
@@ -68,7 +68,7 @@ export function say(host: BackdropHost, text: string): void {
 }
 
 /** Executes note for WarBackdrop. */
-export function note(host: BackdropHost, text: string): void {
+export function applyNote(host: BackdropHost, text: string): void {
   const internals = getBackdropInternals(host);
   internals.changes.push(text);
   if (internals.changes.length > 20) internals.changes.shift();
@@ -83,13 +83,13 @@ export function describe(host: BackdropHost): string {
       : [];
   return joinParts([
     host.label,
-    t(host, 'backdropState', {
-      state: t(host, 
+    getT(host, 'backdropState', {
+      state: getT(host, 
         host.visible ? 'backdropStateShown' : 'backdropStateHidden',
       ),
     }),
     host.layerPosition
-      ? t(host, 'backdropPosition', {
+      ? getT(host, 'backdropPosition', {
           position: host.layerPosition,
           size: stackSize(host.ownerDocument),
         })
@@ -97,12 +97,12 @@ export function describe(host: BackdropHost): string {
     host.message,
     host.detail,
     typeof host.shownProgress === 'number'
-      ? t(host, 'backdropProgress', {
+      ? getT(host, 'backdropProgress', {
           value: num(host, Math.round(host.shownProgress)),
         })
       : undefined,
     steps.length
-      ? t(host, 'backdropStepOf', {
+      ? getT(host, 'backdropStepOf', {
           step: num(host, host.step + 1),
           total: num(host, steps.length),
         })
@@ -112,12 +112,12 @@ export function describe(host: BackdropHost): string {
 }
 
 /** Executes describeChanges for WarBackdrop. */
-export function describeChanges(host: BackdropHost): string {
+export function getDescribeChanges(host: BackdropHost): string {
   const internals = getBackdropInternals(host);
   const label = host.label ?? '';
   const summary = internals.changes.length
-    ? t(host, 'backdropChanges', { label, changes: internals.changes.join(', ') })
-    : t(host, 'backdropNoChanges', { label });
+    ? getT(host, 'backdropChanges', { label, changes: internals.changes.join(', ') })
+    : getT(host, 'backdropNoChanges', { label });
   internals.changes = [];
   host.emit('change-summary', { summary });
   return summary;

@@ -87,7 +87,6 @@ function createAlphaInput(host: Host): HTMLInputElement {
 
 
 export function inputs(host: Host, box: Element): void {
-  const doc = host.ownerDocument;
   const r = rec(host);
   const p = priv(host);
   const items = (r.localizedReadout as string[]) ?? [];

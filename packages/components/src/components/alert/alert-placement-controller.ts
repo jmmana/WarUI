@@ -3,10 +3,10 @@ import { type PlacementHost, stacks, OWNED, resolveElement, fitSide } from './al
 
 export class PlacementController implements ReactiveController {
   private stackName = '';
-  private touched = false;
+  private isTouched = false;
   private origin?: Comment;
   private moving = false;
-  private listening = false;
+  private isListening = false;
 
   constructor(private readonly host: PlacementHost) {
     host.addController(this);
@@ -29,8 +29,8 @@ export class PlacementController implements ReactiveController {
 
   private listen(on: boolean): void {
     const view = this.host.ownerDocument.defaultView;
-    if (!view || on === this.listening) return;
-    this.listening = on;
+    if (!view || on === this.isListening) return;
+    this.isListening = on;
     const method = on ? 'addEventListener' : 'removeEventListener';
     view[method]('resize', this.onViewport);
   }
@@ -51,11 +51,11 @@ export class PlacementController implements ReactiveController {
 
   hostUpdated(): void {
     this.listen(Boolean(this.host.placementBreakpoints));
-    this.movePortal();
+    this.updatePortal();
     this.apply();
   }
 
-  private movePortal(): void {
+  private updatePortal(): void {
     const host = this.host;
     if (!host.isConnected) return;
     const banner = this.effective === 'banner';
@@ -88,7 +88,7 @@ export class PlacementController implements ReactiveController {
     for (const other of set) other.requestUpdate();
   }
 
-  private stackedOffset(): number {
+  private getStackedOffset(): number {
     const host = this.host;
     const key = host.stack ? `${host.stack}:${host.position}` : '';
     if (key !== this.stackName || !host.open) {
@@ -110,7 +110,7 @@ export class PlacementController implements ReactiveController {
     return total;
   }
 
-  private collisionOffset(edge: 'top' | 'bottom'): number {
+  private getCollisionOffset(edge: 'top' | 'bottom'): number {
     const { avoidCollisions, collisionPadding, ownerDocument } = this.host;
     if (!avoidCollisions) return 0;
     let obstacles: Element[];
@@ -134,10 +134,10 @@ export class PlacementController implements ReactiveController {
     const placement = this.effective;
     const css: Partial<Record<(typeof OWNED)[number], string>> = {};
     const offset = `${host.offset}px`;
-    const stacked = this.stackedOffset();
+    const stacked = this.getStackedOffset();
     const edge = host.position.startsWith('bottom') ? 'bottom' : 'top';
     const block = edge === 'top' ? 'inset-block-start' : 'inset-block-end';
-    const distance = `${Math.max(host.offset, this.collisionOffset(edge)) + stacked}px`;
+    const distance = `${Math.max(host.offset, this.getCollisionOffset(edge)) + stacked}px`;
     if (host.sticky) {
       css.position = 'sticky';
       css['inset-block-start'] = offset;
@@ -178,11 +178,11 @@ export class PlacementController implements ReactiveController {
         `calc(env(safe-area-inset-left, 0px) + ${pad}) calc(env(safe-area-inset-right, 0px) + ${pad})`;
     }
     if (placement === 'contextual') this.applyContextual(css);
-    if (host.dataset.placement !== placement && this.touched)
+    if (host.dataset.placement !== placement && this.isTouched)
       host.dataset.placement = placement;
     const keys = OWNED.filter((key) => css[key] !== undefined);
-    if (!keys.length && !this.touched) return;
-    this.touched = true;
+    if (!keys.length && !this.isTouched) return;
+    this.isTouched = true;
     host.dataset.placement = placement;
     for (const key of OWNED) {
       const value = css[key];

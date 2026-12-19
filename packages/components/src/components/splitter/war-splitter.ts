@@ -11,7 +11,6 @@ export type { WarSplitterOrientation, WarSplitterCause, WarSplitterLayout, WarSp
 
 registerMessages('splitter', 'en', splitterMessages);
 
-const links = new Map<string, Set<WarSplitter>>();
 
 /**
  * @tag war-splitter

@@ -7,9 +7,6 @@ export abstract class TreeMenuColumnItems extends TreeMenuItems {
   protected columnBuiltIn(id: string, col: string): ContextMenuItem | undefined {
     const g = this.grid;
     const t = (k: string, d: string) => this.msg(`columnMenu.${k}`, d);
-    const visible = g.fieldsInOrder();
-    const isTree = col === g.treeField;
-    const cfg = this.columnConfig();
     switch (id) {
       case 'separator':
         return { id, separator: true };

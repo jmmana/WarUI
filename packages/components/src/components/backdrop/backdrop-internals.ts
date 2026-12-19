@@ -3,7 +3,7 @@ import { getBackdropHost } from './backdrop-host.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import './backdrop-lifecycle.js';
 import './backdrop-visibility.js';
-import { onHover, onFocusState, onRegister, onLayerKey, onKey, onBaseClick, onPointerDown, onPointerUp, onContentLeave, onContentEnter } from './backdrop-events.js';
+import { handleHover, handleFocusState, handleRegister, handleLayerKey, onKey, handleBaseClick, handlePointerDown, handlePointerUp, handleContentLeave, handleContentEnter } from './backdrop-events.js';
 
 /** Private `#` field state of WarBackdrop. */
 export interface BackdropInternals {
@@ -80,21 +80,21 @@ function createBackdropStatePart(element: object) {
     positioned: undefined,
     requestedImage: undefined,
     eventLog: [],
-    onHover: (event: Event): void => onHover(getBackdropHost(element as WarBackdrop), event),
-    onFocusState: (event: Event): void => onFocusState(getBackdropHost(element as WarBackdrop), event),
+    onHover: (event: Event): void => handleHover(getBackdropHost(element as WarBackdrop), event),
+    onFocusState: (event: Event): void => handleFocusState(getBackdropHost(element as WarBackdrop), event),
   };
 }
 /** Creates a subset of private fields for WarBackdrop. */
 function createBackdropRuntimeState(element: object) {
   return {
-    onRegister: (event: Event): void => onRegister(getBackdropHost(element as WarBackdrop), event),
-    onLayerKey: (event: KeyboardEvent): void => onLayerKey(getBackdropHost(element as WarBackdrop), event),
+    onRegister: (event: Event): void => handleRegister(getBackdropHost(element as WarBackdrop), event),
+    onLayerKey: (event: KeyboardEvent): void => handleLayerKey(getBackdropHost(element as WarBackdrop), event),
     onKey: (event: KeyboardEvent): void => onKey(getBackdropHost(element as WarBackdrop), event),
-    onBaseClick: (event: MouseEvent): void => onBaseClick(getBackdropHost(element as WarBackdrop), event),
-    onPointerDown: (event: PointerEvent): void => onPointerDown(getBackdropHost(element as WarBackdrop), event),
-    onPointerUp: (event: PointerEvent): void => onPointerUp(getBackdropHost(element as WarBackdrop), event),
-    onContentLeave: (event: PointerEvent): void => onContentLeave(getBackdropHost(element as WarBackdrop), event),
-    onContentEnter: (): void => onContentEnter(getBackdropHost(element as WarBackdrop)),
+    onBaseClick: (event: MouseEvent): void => handleBaseClick(getBackdropHost(element as WarBackdrop), event),
+    onPointerDown: (event: PointerEvent): void => handlePointerDown(getBackdropHost(element as WarBackdrop), event),
+    onPointerUp: (event: PointerEvent): void => handlePointerUp(getBackdropHost(element as WarBackdrop), event),
+    onContentLeave: (event: PointerEvent): void => handleContentLeave(getBackdropHost(element as WarBackdrop), event),
+    onContentEnter: (): void => handleContentEnter(getBackdropHost(element as WarBackdrop)),
   };
 }
 

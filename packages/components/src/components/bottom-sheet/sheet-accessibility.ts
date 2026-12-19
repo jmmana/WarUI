@@ -14,7 +14,7 @@ export function panels(host: BottomSheetHost): HTMLElement[] {
 }
 
 /** Executes panelElement for WarBottomSheet. */
-export function panelElement(host: BottomSheetHost, id: string): HTMLElement | undefined {
+export function getPanelElement(host: BottomSheetHost, id: string): HTMLElement | undefined {
   return host.panels.find((element) => element.dataset.warPanel === id);
 }
 
@@ -56,7 +56,7 @@ export function syncTheme(host: BottomSheetHost): void {
 }
 
 /** Computes language for WarBottomSheet. */
-export function language(host: BottomSheetHost): string {
+export function getLanguage(host: BottomSheetHost): string {
   return (
     host.locale ||
     WarUIConfig.get().locale ||
@@ -75,13 +75,13 @@ export function text(host: BottomSheetHost, key: string): string {
 }
 
 /** Executes percent for WarBottomSheet. */
-export function percent(host: BottomSheetHost, detent: WarBottomSheetDetent): number {
+export function getPercent(host: BottomSheetHost, detent: WarBottomSheetDetent): number {
   const { height } = host.hostSize;
   return height ? Math.round((detent.height / height) * 100) : 0;
 }
 
 /** Executes valueText for WarBottomSheet. */
-export function valueText(host: BottomSheetHost, detent: WarBottomSheetDetent): string {
+export function getValueText(host: BottomSheetHost, detent: WarBottomSheetDetent): string {
   const index = host.resolved.findIndex((entry) => entry.id === detent.id);
   const named = host.snapPointLabels[index] ?? detent.label;
   if (named) return named;
@@ -98,7 +98,7 @@ export function valueText(host: BottomSheetHost, detent: WarBottomSheetDetent): 
 }
 
 /** Executes fail for WarBottomSheet. */
-export function fail(host: BottomSheetHost, message: string): void {
+export function applyFail(host: BottomSheetHost, message: string): void {
   devWarn('war-bottom-sheet', message);
   host.emit<WarBottomSheetErrorDetail>('config-error', { message });
 }

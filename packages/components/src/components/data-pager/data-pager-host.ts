@@ -37,7 +37,7 @@ export interface WarDataPagerHostInternals {
   sentinel: IntersectionObserver | undefined;
   pending: number | undefined;
   confirmed: { page: number; pageSize: number; cursor: string | undefined; } | undefined;
-  text: (key: string, values?: Readonly<Record<string, string | number>> | undefined) => string;
+  text: (key: string, values?: Readonly<Record<string, string | number>>  ) => string;
   knownTotal: number | undefined;
   requests: number;
   afterApplied: (detail: WarPageChange) => void;

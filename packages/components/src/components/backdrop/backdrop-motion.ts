@@ -5,7 +5,7 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 
 /** Executes motionMs for WarBackdrop. */
-export function motionMs(host: BackdropHost): number {
+export function getMotionMs(host: BackdropHost): number {
   if (host.motion === 'reduce') return 0;
   const view = host.ownerDocument.defaultView;
   if (
@@ -30,16 +30,16 @@ export function settle(host: BackdropHost, want: boolean, done: boolean): void {
 }
 
 /** Executes later for WarBackdrop. */
-export function later(host: BackdropHost, name: string, run?: () => void, ms = 0): void {
+export function applyLater(host: BackdropHost, name: string, run?: () => void, ms = 0): void {
   const internals = getBackdropInternals(host);
   clearTimeout(internals.statusTimers[name]);
   internals.statusTimers[name] = run ? setTimeout(run, ms) : undefined;
 }
 
 /** Executes clearTimers for WarBackdrop. */
-export function clearTimers(host: BackdropHost): void {
+export function applyTimers(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
-  for (const name of Object.keys(internals.statusTimers)) later(host, name);
+  for (const name of Object.keys(internals.statusTimers)) applyLater(host, name);
   internals.busyHost?.removeAttribute('aria-busy');
   clearTimeout(internals.timer);
   clearTimeout(internals.minTimer);

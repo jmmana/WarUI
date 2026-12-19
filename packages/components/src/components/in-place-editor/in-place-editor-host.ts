@@ -37,7 +37,7 @@ export interface InPlaceEditorHostInternals {
   onDisplayKey: (event: KeyboardEvent) => void;
   onFieldKey: (event: KeyboardEvent) => void;
   onBlurOut: (event: FocusEvent) => void;
-  renderField: (input: (type: string, extra?: Record<string, unknown> | undefined) => TemplateResult, label: string, invalid: boolean) => TemplateResult;
+  renderField: (input: (type: string, extra?: Record<string, unknown>  ) => TemplateResult, label: string, invalid: boolean) => TemplateResult;
   renderCounter: () => TemplateResult;
   queryLookup: (query: string) => void;
   joinGroup: () => void;

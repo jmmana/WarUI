@@ -190,7 +190,7 @@ function ensurePortalHost(textAreaHost: WarTextAreaHost): { portalHost: HTMLElem
     } else { textAreaHost.portalHost.removeAttribute('data-theme');
     }
   }
-  return { portalHost: textAreaHost.portalHost!, portalShadow: textAreaHost.portalShadow! };
+  return { portalHost: textAreaHost.portalHost, portalShadow: textAreaHost.portalShadow };
 }
 
 /** Sync portal for the text area. */

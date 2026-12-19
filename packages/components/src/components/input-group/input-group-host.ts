@@ -30,7 +30,7 @@ export interface InputGroupInternals {
   partValue: (part: WarInputGroupPart) => string;
   move: (step: number) => void;
   suggest: (query: string) => Promise<void>;
-  control: (part?: string | undefined) => HTMLInputElement | null;
+  control: (part?: string  ) => HTMLInputElement | null;
   queued: string[];
   announcement: string;
   open: '' | 'menu' | 'suggest' | 'confirm';

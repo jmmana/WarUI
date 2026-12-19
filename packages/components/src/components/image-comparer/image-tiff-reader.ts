@@ -1,9 +1,9 @@
 export interface TiffReader {
-  u16(offset: number): number;
-  u32(offset: number): number;
-  text(offset: number, count: number): string;
-  rational(offset: number, index: number): number;
-  entries(ifd: number): { tag: number; type: number; count: number; o: number }[];
+  u16: (offset: number) => number;
+  u32: (offset: number) => number;
+  text: (offset: number, count: number) => string;
+  rational: (offset: number, index: number) => number;
+  entries: (ifd: number) => { tag: number; type: number; count: number; o: number }[];
 }
 
 /** Creates a reader for the values of a TIFF block, in its byte order. */

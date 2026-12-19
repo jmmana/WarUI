@@ -1,6 +1,6 @@
 import { type WarChatItem, type ChatPart, formatJson } from './chat-core.js';
 import { formatChat, type WarChatMessages } from './chat-messages.js';
-import { nothing, html } from 'lit';
+import { type TemplateResult, nothing, html } from 'lit';
 import { runRenderer } from './chat-renderers.js';
 import type { WarChatMessageHost } from './war-chat-message-internals.js';
 import { getMessageStrings } from './message-text-render.js';
@@ -71,7 +71,7 @@ function renderToolApproval(
       | 'denied';
     approved?: boolean;
   },
-): any {
+): TemplateResult | typeof nothing {
   return pendingApproval
     ? html`<div part="approval">
         <label><input type="checkbox" part="remember" /> ${t.remember}</label>

@@ -19,7 +19,7 @@ export function getSnapshot(host: AppBarHost): Readonly<WarAppBarState> {
 }
 
 /** Executes subscribe for WarAppBar. */
-export function subscribe(host: AppBarHost, listener: () => void): () => void {
+export function applyValue(host: AppBarHost, listener: () => void): () => void {
   host.stateListeners.add(listener);
   return () => {
     host.stateListeners.delete(listener);
@@ -40,14 +40,14 @@ export function restoreImperativeFocus(host: AppBarHost): void {
 }
 
 /** Executes expandSearch for WarAppBar. */
-export function expandSearch(host: AppBarHost): void {
+export function openSearch(host: AppBarHost): void {
   host.rememberFocus();
   host.showSearch = true;
   host.searching = true;
 }
 
 /** Executes collapseSearch for WarAppBar. */
-export function collapseSearch(host: AppBarHost): void {
+export function closeSearch(host: AppBarHost): void {
   host.searching = false;
   host.restoreImperativeFocus();
 }

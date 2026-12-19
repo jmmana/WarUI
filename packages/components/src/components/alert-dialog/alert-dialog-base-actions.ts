@@ -38,7 +38,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     );
   }
 
-  private valid(): boolean {
+  private isValid(): boolean {
     const host = getAlertDialogHost(this);
     const forms = [
       ...this.querySelectorAll('form'),
@@ -52,19 +52,19 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
   /** Runs the confirm flow, as the Confirm button does. */
   async confirm(): Promise<void> {
     const host = getAlertDialogHost(this);
-    if (host.running || host.loading || this.blocked || !this.valid()) return;
+    if (host.running || host.loading || this.blocked || !this.isValid()) return;
     if (host.step < host.steps.length - 1) {
       host.step++;
       return;
     }
     if (!this.emit('confirm', host.result('confirm'), { cancelable: true }))
       return;
-    if (!(await this.runConfirmAction())) return;
-    await this.finishConfirm();
+    if (!(await this.handleConfirmAction())) return;
+    await this.handleConfirm();
   }
 
   /** Runs `confirmAction` and reports whether it succeeded. */
-  private async runConfirmAction(): Promise<boolean> {
+  private async handleConfirmAction(): Promise<boolean> {
     const host = getAlertDialogHost(this);
     host.running = true;
     host.failure = '';
@@ -97,7 +97,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
   }
 
   /** Stores the remembered choice, closes and runs the after-confirm steps. */
-  private async finishConfirm(): Promise<void> {
+  private async handleConfirm(): Promise<void> {
     const host = getAlertDialogHost(this);
     host.loading = false;
     host.progressValue = -1;
@@ -116,7 +116,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     this.feature<typeof Timers>('timers')?.startUndo(this as unknown as WarAlertDialog, result);
   }
 
-  private async secondary(): Promise<void> {
+  private async applySecondary(): Promise<void> {
     const host = getAlertDialogHost(this);
     if (host.loading || !this.emit('secondary', null, { cancelable: true }))
       return;

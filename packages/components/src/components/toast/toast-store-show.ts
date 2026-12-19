@@ -112,7 +112,7 @@ export function show(host: ToasterStoreHost, message: WarToastContent, options: 
   const definition = customTypes.get(type);
   let resolve!: (close: WarToastClose) => void;
   const closed = new Promise<WarToastClose>((done) => (resolve = done));
-  const snapshot = createInitialToastSnapshot(host, id, message, options, type, definition, closed);
+  const snapshot = createInitialToastSnapshot(host, id, message, options, type, definition);
   if (host.config.debugTiming) host.traces.set(id, host.lastTrace);
   const item: Item = {
     snapshot,

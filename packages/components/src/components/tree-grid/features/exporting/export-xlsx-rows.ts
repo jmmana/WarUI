@@ -72,7 +72,7 @@ function xlsxDataCell(
     v: t === 's' && v !== null && typeof v !== 'string' ? toText(v) : v,
     t,
     style,
-  } as TreeXlsxCell;
+  };
 }
 
 /** Builds one data cell with its style, indent and tracked width. */

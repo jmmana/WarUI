@@ -6,7 +6,7 @@ import { AnchorBaseHandlers } from './anchor-base-handlers.js';
 
 /** Row and list templates of the anchor. */
 export abstract class AnchorBaseRender extends AnchorBaseHandlers {
-  private row(entry: WarAnchorEntry, color: string): unknown {
+  private getRow(entry: WarAnchorEntry, color: string): unknown {
     const host = getAnchorHost(this);
     const { item } = entry;
     const fold = host.collapsible && !!item.children?.length;
@@ -113,7 +113,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
   override render(): unknown {
     const host = getAnchorHost(this);
     host.renders++;
-    const entries = this.visibleEntries();
+    const entries = this.getVisibleEntries();
     const groups = entries.filter((entry) => entry.level === 1);
     const total = entries.length;
     const title = host.headingText(host.pluralMessages ? total : groups.length);
@@ -134,7 +134,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
   }
 
   /** Entries whose ancestors are all expanded. */
-  private visibleEntries(): WarAnchorEntry[] {
+  private getVisibleEntries(): WarAnchorEntry[] {
     const host = getAnchorHost(this);
     let entries: WarAnchorEntry[] = [];
     try {
@@ -156,7 +156,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
   }
 
   /** Palette color of each entry, by top-level group. */
-  private colorEntries(entries: WarAnchorEntry[]): Map<string, string> {
+  private getColorEntries(entries: WarAnchorEntry[]): Map<string, string> {
     const host = getAnchorHost(this);
     const colorOf = new Map<string, string>();
     let group = -1;
@@ -197,7 +197,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
   /** The list, windowed when `virtual` is set. */
   private renderList(entries: WarAnchorEntry[]) {
     const host = getAnchorHost(this);
-    const colorOf = this.colorEntries(entries);
+    const colorOf = this.getColorEntries(entries);
     const total = entries.length;
     // Only the rows in view of a very long list are in the DOM.
     const start = host.virtual
@@ -221,7 +221,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
                   : nothing
               }
               ${shown.map((entry) =>
-                this.row(entry, colorOf.get(entry.item.id) ?? ''),
+                this.getRow(entry, colorOf.get(entry.item.id) ?? ''),
               )}
               ${
                 host.virtual && start + shown.length < total

@@ -72,7 +72,7 @@ export function createIncrementalUpdater(apply: (diff: BackdropDiff) => void): {
   animate: boolean;
 } {
   let current: Record<string, string> = {};
-  let paused = false;
+  let isPaused = false;
   let queued: Record<string, string> | undefined;
   const run = (next: Record<string, string>): BackdropDiff => {
     const diff: BackdropDiff = { added: [], removed: [], changed: [] };
@@ -90,17 +90,17 @@ export function createIncrementalUpdater(apply: (diff: BackdropDiff) => void): {
   return {
     animate: true,
     update(next) {
-      if (paused) {
+      if (isPaused) {
         queued = next;
         return { added: [], removed: [], changed: [] };
       }
       return run(next);
     },
     pause() {
-      paused = true;
+      isPaused = true;
     },
     resume() {
-      paused = false;
+      isPaused = false;
       if (queued) {
         const next = queued;
         queued = undefined;

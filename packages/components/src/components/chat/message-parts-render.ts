@@ -21,7 +21,7 @@ import { renderTool } from './message-tool-render.js';
 export function renderParts(
   element: WarChatMessageHost,
   m: WarChatItem,
-): TemplateResult[] {
+): (TemplateResult | typeof nothing)[] {
   const typewriter =
     element.reveal === 'typewriter' &&
     m.status === 'streaming' &&
@@ -47,7 +47,7 @@ export function renderParts(
       case 'tool':
         return renderTool(element, m, part, index);
       case 'source':
-        return nothing as unknown as TemplateResult;
+        return nothing;
       case 'file':
         return html`<span part="part-chip">${part.name}</span>`;
       case 'custom': {
@@ -55,7 +55,7 @@ export function renderParts(
       }
       case 'step': {
         if (m.parts.findIndex((p) => p.type === 'step') !== index)
-          return nothing as unknown as TemplateResult;
+          return nothing;
         return renderStepsPart(m, element);
       }
     }
@@ -67,7 +67,7 @@ function renderMarkdownPart(
   part: { type: 'text'; text: string },
   m: ChatMessage,
   element: WarChatMessageHost,
-): any {
+): TemplateResult | typeof nothing {
   return html`<war-chat-markdown
     part="content"
     .source=${part.text}
@@ -115,7 +115,7 @@ function renderCustomPart(
 }
 
 /** Renders the steps list once, at the first step part. */
-function renderStepsPart(m: ChatMessage, element: WarChatMessageHost): any {
+function renderStepsPart(m: ChatMessage, element: WarChatMessageHost): TemplateResult | typeof nothing {
   return html`<war-chat-steps
     part="steps"
     .steps=${m.parts.filter(

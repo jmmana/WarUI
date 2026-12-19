@@ -51,10 +51,10 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
           )
           .map((section) => section.id)
       : [current.id];
-    this.activate(current.id, visible);
+    this.applyActivate(current.id, visible);
   }
 
-  private activate(id: string, values = [id]): void {
+  private applyActivate(id: string, values = [id]): void {
     const host = getAnchorHost(this);
     if (id === host.value && values.join() === host.values.join()) return;
     host.value = id;
@@ -88,7 +88,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     );
   }
 
-  private scrollingAncestors(target: HTMLElement): HTMLElement[] {
+  private getScrollingAncestors(target: HTMLElement): HTMLElement[] {
     const out: HTMLElement[] = [];
     let node = target.parentElement;
     while (node && node !== this.ownerDocument.documentElement) {
@@ -132,16 +132,16 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     return new Promise((done) => {
       const start = performance.now();
       const target = box ?? view;
-      let stopped = false;
+      let isStopped = false;
       const stop = () => {
-        if (host.interruptible) stopped = true;
+        if (host.interruptible) isStopped = true;
       };
       target.addEventListener('wheel', stop, { passive: true });
       target.addEventListener('touchstart', stop, { passive: true });
       const step = (now: number) => {
         const t = Math.min(1, Math.max(0, (now - start) / host.duration));
-        if (!stopped) write(from + (to - from) * EASINGS[host.easing](t));
-        if (t < 1 && !stopped) host.frame = view.requestAnimationFrame(step);
+        if (!isStopped) write(from + (to - from) * EASINGS[host.easing](t));
+        if (t < 1 && !isStopped) host.frame = view.requestAnimationFrame(step);
         else {
           target.removeEventListener('wheel', stop);
           target.removeEventListener('touchstart', stop);
@@ -161,10 +161,10 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
       return false;
     }
     host.lockedUntil = host.lockOnClick ? id : '';
-    this.activate(id);
+    this.applyActivate(id);
     const box = host.scroller;
     if (host.scrollAncestors)
-      for (const inner of this.scrollingAncestors(target).reverse())
+      for (const inner of this.getScrollingAncestors(target).reverse())
         if (inner !== box)
           inner.scrollTop +=
             target.getBoundingClientRect().top -

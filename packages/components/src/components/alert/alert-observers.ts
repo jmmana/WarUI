@@ -7,7 +7,7 @@ import './alert-rules-api.js';
 import './alert-visibility.js';
 
 /** Handles onValidity callback for WarAlert. */
-export function onValidity(host: AlertHost, event: Event): void {
+export function handleValidity(host: AlertHost, event: Event): void {
   const control = event.currentTarget as Element;
   const invalid = [
     control,
@@ -59,7 +59,7 @@ export function syncSizeObserver(host: AlertHost): void {
 }
 
 /** Executes releaseResources for WarAlert. */
-export function releaseResources(host: AlertHost): void {
+export function applyReleaseResources(host: AlertHost): void {
   host.feature<typeof Actions>('actions')?.release(host as unknown as WarAlert);
   host.sizeObserver?.disconnect();
   host.sizeObserver = undefined;
@@ -77,14 +77,14 @@ export function report(host: AlertHost, name: string, since: number): void {
 }
 
 /** Executes reportContentError for WarAlert. */
-export function reportContentError(host: AlertHost, error: unknown): void {
+export function applyReportContentError(host: AlertHost, error: unknown): void {
   host.failed = true;
   host.contentErrorCallback?.(error);
   host.emit('content-error', { error });
 }
 
 /** Handles onSlottedError callback for WarAlert. */
-export function onSlottedError(host: AlertHost, event: Event): void {
+export function handleSlottedError(host: AlertHost, event: Event): void {
   if (!host.fallback || event.target === host) return;
   if ((event.target as Element).getAttribute?.('slot') === 'icon') return;
   host.reportContentError((event as ErrorEvent).error ?? event.type);

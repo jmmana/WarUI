@@ -5,10 +5,10 @@ import { getAlertInternals } from './alert-internals.js';
 import type * as Actions from './features/actions.js';
 import { releaseOpenSlot } from './scheduler.js';
 import { alertHistory, dismissedHistory } from './alert-shared-state.js';
-import { dismiss, onDismiss, target } from './alert-visibility.js';
-import { onSeverityRegistered, onIconError, onIconLoad, clearIconListeners, syncIconListeners, onIconSlot, syncIndicator, renderIcon } from './alert-icons.js';
+import { closeValue, handleDismiss, getTarget } from './alert-visibility.js';
+import { handleSeverityRegistered, handleIconError, handleIconLoad, applyIconListeners, syncIconListeners, handleIconSlot, syncIndicator, renderIcon } from './alert-icons.js';
 import { type WarAlertSeverity } from './severity.js';
-import { severityLabel, moreLabel, lessLabel, clamped } from './alert-theming.js';
+import { getSeverityLabel, getMoreLabel, getLessLabel, isClamped } from './alert-theming.js';
 import { renderMessages, renderSecondary } from './alert-render.js';
 import { render } from './alert-render-shell.js';
 import { AlertQueueBase } from './alert-base-queue.js';
@@ -114,35 +114,35 @@ export class AlertRenderBase extends AlertQueueBase {
   }
 
   /** Dismisses the message and its indicator. Returns false when closed or canceled. */
-  dismiss(): boolean { return dismiss(getAlertHost(this)); }
+  dismiss(): boolean { return closeValue(getAlertHost(this)); }
 
-  protected readonly onDismiss = (): void => onDismiss(getAlertHost(this));
+  protected readonly onDismiss = (): void => handleDismiss(getAlertHost(this));
 
-  protected readonly onSeverityRegistered = (event: Event): void => onSeverityRegistered(getAlertHost(this), event);
+  protected readonly onSeverityRegistered = (event: Event): void => handleSeverityRegistered(getAlertHost(this), event);
 
-  protected readonly onIconError = (event: Event): void => onIconError(getAlertHost(this), event);
+  protected readonly onIconError = (event: Event): void => handleIconError(getAlertHost(this), event);
 
-  protected readonly onIconLoad = (event: Event): void => onIconLoad(getAlertHost(this), event);
+  protected readonly onIconLoad = (event: Event): void => handleIconLoad(getAlertHost(this), event);
 
-  protected clearIconListeners(): void { clearIconListeners(getAlertHost(this)); }
+  protected clearIconListeners(): void { applyIconListeners(getAlertHost(this)); }
 
   protected syncIconListeners(): void { syncIconListeners(getAlertHost(this)); }
 
-  protected readonly onIconSlot = (): void => onIconSlot(getAlertHost(this));
+  protected readonly onIconSlot = (): void => handleIconSlot(getAlertHost(this));
 
-  protected get target(): Element | null { return target(getAlertHost(this)); }
+  protected get target(): Element | null { return getTarget(getAlertHost(this)); }
 
   protected syncIndicator(): void { syncIndicator(getAlertHost(this)); }
 
   protected renderIcon(defaultIcon: string) { return renderIcon(getAlertHost(this), defaultIcon); }
 
-  protected severityLabel(name: string, definition: Readonly<WarAlertSeverity>,): string { return severityLabel(getAlertHost(this), name, definition); }
+  protected severityLabel(name: string, definition: Readonly<WarAlertSeverity>,): string { return getSeverityLabel(getAlertHost(this), name, definition); }
 
-  protected moreLabel(): string { return moreLabel(getAlertHost(this)); }
+  protected moreLabel(): string { return getMoreLabel(getAlertHost(this)); }
 
-  protected lessLabel(): string { return lessLabel(getAlertHost(this)); }
+  protected lessLabel(): string { return getLessLabel(getAlertHost(this)); }
 
-  protected clamped(): boolean { return clamped(getAlertHost(this)); }
+  protected clamped(): boolean { return isClamped(getAlertHost(this)); }
 
   protected renderMessages() { return renderMessages(getAlertHost(this)); }
 

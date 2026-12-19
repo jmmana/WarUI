@@ -48,7 +48,7 @@ export interface WarAppBarController {
  * attributes each part needs. Build any header on top of it.
  */
 /** Partitions navigation items into inline visible and overflow indices for a container width. */
-function partitionAppBarItems(widths: readonly number[], width: number, gap: number, overflowWidth: number): Pick<WarAppBarControllerState, 'visible' | 'overflow'> {
+function getPartitionAppBarItems(widths: readonly number[], width: number, gap: number, overflowWidth: number): Pick<WarAppBarControllerState, 'visible' | 'overflow'> {
   const total = widths.reduce((sum, w, i) => sum + w + (i ? gap : 0), 0);
   if (total <= width)
     return { visible: widths.map((_, index) => index), overflow: [] };
@@ -74,7 +74,7 @@ function createAppBarScrollMethods(options: WarAppBarControllerOptions, gap: num
   return {
     getState: getState,
     setContainerWidth(width: number) {
-      const parts = partitionAppBarItems(options.itemWidths, width, gap, overflowWidth);
+      const parts = getPartitionAppBarItems(options.itemWidths, width, gap, overflowWidth);
       update({
         containerWidth: width,
         ...parts,

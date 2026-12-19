@@ -5,7 +5,7 @@ import { AnchorBaseDiagnostics } from './anchor-base-diagnostics.js';
 
 /** Link, locale, text and meta helpers of the anchor. */
 export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
-  private link(id: string): HTMLElement | null {
+  private getLink(id: string): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>(
       `[data-id="${CSS.escape(id)}"]`,
     );
@@ -35,7 +35,7 @@ export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
     return host.pseudoLocale ? `[${text.replace(/[aeiou]/g, '$&$&')}]` : text;
   }
 
-  private meta(item: WarAnchorItem): string {
+  private getMeta(item: WarAnchorItem): string {
     const host = getAnchorHost(this);
     const locale = this.locale;
     const digits = host.numberingSystem
@@ -72,7 +72,7 @@ export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
     return parts.join(' · ');
   }
 
-  private headingText(count: number): string {
+  private getHeadingText(count: number): string {
     const host = getAnchorHost(this);
     if (!host.pluralMessages) return host.heading;
     const rule = new Intl.PluralRules(this.locale).select(count);

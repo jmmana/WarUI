@@ -84,7 +84,7 @@ export function applyRawChange(host: SliderHost, candidateRaw: number, options: 
     emitClamp(host, candidateRaw, snapped.value, min, max, snapped.bound);
   }
 
-  let { finalRaw, linkedPeersToSync }: { finalRaw: number; linkedPeersToSync: { peer: SliderHost; value: number; }[] | null; } = rebalanceLinkedFinal(snapped, host);
+  const { finalRaw, linkedPeersToSync }: { finalRaw: number; linkedPeersToSync: { peer: SliderHost; value: number; }[] | null; } = rebalanceLinkedFinal(snapped, host);
 
   if (finalRaw === prevRaw) return false;
 

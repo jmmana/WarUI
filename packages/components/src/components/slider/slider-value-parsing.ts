@@ -167,7 +167,7 @@ export function parseLocaleNumber(raw: string, locale: string): number | null {
     .trim();
   if (!trimmed) return null;
 
-  let { group, decimal } = resolveLocaleSeparators(locale);
+  const { group, decimal } = resolveLocaleSeparators(locale);
 
   // Normalize unicode minus and strip whitespace / percent / currency characters.
   let cleaned = trimmed

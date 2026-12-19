@@ -124,7 +124,7 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
         recent: (value) => has(this.recentValues, value, this.equal),
       });
     }
-    var { sections, main }: { sections: Record<"selected" | "pinned" | "recent", Item[]>; main: Item[]; } = this.createSectionLists(items);
+    const { sections, main }: { sections: Record<"selected" | "pinned" | "recent", Item[]>; main: Item[]; } = this.createSectionLists(items);
     if (!Object.values(sections).some((list) => list.length)) return main;
     const { parts, hidden } = this.computeSectionParts(sections);
     return parts.flatMap(([name, list]) => {

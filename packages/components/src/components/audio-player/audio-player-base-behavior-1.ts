@@ -1,11 +1,11 @@
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
-import { asText, lbl, resolvedDir, tf, nf, reduced, say } from './audio-player-locale.js';
+import { getAsText, getLbl, getResolvedDir, getTf, getNf, isReduced, applySay } from './audio-player-locale.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import './audio-player-persistence.js';
-import { paused, ended, state, buffered, effectiveVolume, autoplayBlocked } from './audio-player-playback.js';
-import { currentChapter, activeCue } from './audio-player-transcript.js';
+import { isPaused, isEnded, state, getBuffered, getEffectiveVolume, isAutoplayBlocked } from './audio-player-playback.js';
+import { getCurrentChapter, getActiveCue } from './audio-player-transcript.js';
 import { type WarAudioPlayerTrack } from './audio-player-model.js';
-import { queue, displayTitle, activeTrack } from './audio-player-queue.js';
+import { queue, renderTitle, getActiveTrack } from './audio-player-queue.js';
 import { setVisible } from './audio-player-source.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 
@@ -99,42 +99,42 @@ export class AudioPlayerBaseBehavior1 extends WarKitElement {
 
   protected loadedLang = '';
 
-  override asText(): string[] { return asText(getAudioPlayerHost(this)); }
+  override asText(): string[] { return getAsText(getAudioPlayerHost(this)); }
 
   /** A label in the active language. */
-  lbl(key: string): string { return lbl(getAudioPlayerHost(this), key); }
+  lbl(key: string): string { return getLbl(getAudioPlayerHost(this), key); }
 
-  get resolvedDir(): 'ltr' | 'rtl' { return resolvedDir(getAudioPlayerHost(this)); }
+  get resolvedDir(): 'ltr' | 'rtl' { return getResolvedDir(getAudioPlayerHost(this)); }
 
-  protected tf(seconds: number): string { return tf(getAudioPlayerHost(this), seconds); }
+  protected tf(seconds: number): string { return getTf(getAudioPlayerHost(this), seconds); }
 
-  protected nf(value: number): string { return nf(getAudioPlayerHost(this), value); }
+  protected nf(value: number): string { return getNf(getAudioPlayerHost(this), value); }
 
-  get reduced(): boolean { return reduced(getAudioPlayerHost(this)); }
+  get reduced(): boolean { return isReduced(getAudioPlayerHost(this)); }
 
-  protected say(message: string): void { say(getAudioPlayerHost(this), message); }
+  protected say(message: string): void { applySay(getAudioPlayerHost(this), message); }
 
-  get paused(): boolean { return paused(getAudioPlayerHost(this)); }
+  get paused(): boolean { return isPaused(getAudioPlayerHost(this)); }
 
-  get ended(): boolean { return ended(getAudioPlayerHost(this)); }
+  get ended(): boolean { return isEnded(getAudioPlayerHost(this)); }
 
   get state(): 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error' { return state(getAudioPlayerHost(this)); }
 
-  get buffered(): [number, number][] { return buffered(getAudioPlayerHost(this)); }
+  get buffered(): [number, number][] { return getBuffered(getAudioPlayerHost(this)); }
 
-  get currentChapter(): number { return currentChapter(getAudioPlayerHost(this)); }
+  get currentChapter(): number { return getCurrentChapter(getAudioPlayerHost(this)); }
 
-  get activeCue(): number { return activeCue(getAudioPlayerHost(this)); }
+  get activeCue(): number { return getActiveCue(getAudioPlayerHost(this)); }
 
-  get effectiveVolume(): number { return effectiveVolume(getAudioPlayerHost(this)); }
+  get effectiveVolume(): number { return getEffectiveVolume(getAudioPlayerHost(this)); }
 
   get queue(): WarAudioPlayerTrack[] { return queue(getAudioPlayerHost(this)); }
 
-  get displayTitle(): string { return displayTitle(getAudioPlayerHost(this)); }
+  get displayTitle(): string { return renderTitle(getAudioPlayerHost(this)); }
 
-  get activeTrack(): WarAudioPlayerTrack | undefined { return activeTrack(getAudioPlayerHost(this)); }
+  get activeTrack(): WarAudioPlayerTrack | undefined { return getActiveTrack(getAudioPlayerHost(this)); }
 
-  get autoplayBlocked(): boolean { return autoplayBlocked(getAudioPlayerHost(this)); }
+  get autoplayBlocked(): boolean { return isAutoplayBlocked(getAudioPlayerHost(this)); }
 
   override attributeChangedCallback(
     name: string,

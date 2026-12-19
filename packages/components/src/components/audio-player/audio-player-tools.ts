@@ -3,7 +3,7 @@ import type { AudioPlayerHost } from './audio-player-host.js';
 import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Executes reportStreamQuality for WarAudioPlayer. */
-export function reportStreamQuality(host: AudioPlayerHost, quality: string): void {
+export function applyReportStreamQuality(host: AudioPlayerHost, quality: string): void {
   host.send('stream-quality-change', { quality });
 }
 

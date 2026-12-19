@@ -136,13 +136,13 @@ export abstract class TreeQueryEval extends TreeQueryFilter {
     const model = this.grid.model;
     const mode = this.mode;
     const all: TreeNode[] = collectAllNodes(model);
-    var { direct, leafOnly, evals } = this.evaluateFilterNodes(
+    const { direct, leafOnly, evals } = this.evaluateFilterNodes(
       all,
       model,
       mode,
       c,
     );
-    var { state, sub, matches, context, inherited } = this.buildFilterState(
+    const { state, sub, matches, context, inherited } = this.buildFilterState(
       direct,
       model,
       mode,

@@ -92,7 +92,7 @@ export function audioPlayerSliderFromGain(
 }
 
 
-export function stamp(raw: string): number {
+export function getStamp(raw: string): number {
   const parts = raw.trim().replace(',', '.').split(':').map(Number);
   return parts.reduce((total, part) => total * 60 + (part || 0), 0);
 }
@@ -110,8 +110,8 @@ export function audioPlayerParseCues(text: string): WarAudioPlayerCue[] {
     const body = lines.slice(at + 1).join('\n');
     const voice = /^<v\s+([^>]+)>/.exec(body);
     const cue: WarAudioPlayerCue = {
-      start: stamp(a ?? '0'),
-      end: stamp((b ?? '0').trim().split(/\s/)[0] ?? '0'),
+      start: getStamp(a ?? '0'),
+      end: getStamp((b ?? '0').trim().split(/\s/)[0] ?? '0'),
       text: body.replace(/<[^>]+>/g, '').trim(),
     };
     if (voice) cue.speaker = voice[1]!.trim();

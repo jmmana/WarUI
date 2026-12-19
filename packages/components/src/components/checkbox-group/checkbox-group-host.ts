@@ -41,7 +41,7 @@ export interface CheckboxGroupHostInternals {
   adapt: (adapter: (data: unknown) => readonly unknown[], source: readonly unknown[]) => readonly unknown[];
   sortOptions: (options: WarCheckboxGroupOption[]) => WarCheckboxGroupOption[];
   limitError: string | undefined;
-  text: (key: string, values?: Readonly<Record<string, string | number>> | undefined) => string;
+  text: (key: string, values?: Readonly<Record<string, string | number>>  ) => string;
   selectedSet: Set<unknown>;
   renderedTotal: number;
   customContent: (option: WarCheckboxGroupOption) => unknown;

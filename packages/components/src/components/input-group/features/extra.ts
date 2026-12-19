@@ -5,7 +5,7 @@ import { defaultRules } from '../input-group-model.js';
 type Host = Record<string, any>;
 type Row = Record<string, any>;
 export function render(host: Host) {
-  const values = host.values;
+  const values: Row = host.values;
   if (host.pattern === 'password') return renderPasswordMeter(host, values);
   if (host.pattern === 'search' && host.filters) return renderFilterChips(host);
   if (host.pattern === 'tags') return renderTagChips(host);

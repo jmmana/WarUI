@@ -51,7 +51,6 @@ export abstract class CountdownBaseListeners extends CountdownBaseRender {
   /** Keyboard shortcuts of the countdown. */
   protected bindKeyboard(): void {
     const host = getCountdownHost(this);
-    const doc = this.ownerDocument;
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && host.hintOpen) {
         host.hintOpen = false;
@@ -122,7 +121,6 @@ export abstract class CountdownBaseListeners extends CountdownBaseRender {
   /** Loads persisted state, schedules the start and releases channels on disconnect. */
   protected bindSync(): void {
     const host = getCountdownHost(this);
-    const doc = this.ownerDocument;
     host.persistLoaded = undefined;
     host.syncPersist();
     host.scheduleStart();

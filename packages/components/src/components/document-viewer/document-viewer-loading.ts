@@ -91,7 +91,6 @@ export async function load(host: DocumentViewerHost, source?: WarDocumentViewerS
 /** Executes runDocumentLoad for WarDocumentViewer. */
 /** Builds LoaderOptions wired to the viewer's progress, retry, chunk, and prefix callbacks. */
 function buildLoaderOptions(host: DocumentViewerHost, given: WarDocumentViewerSource, id: number, controller: AbortController): LoaderOptions {
-  const internals = getDocumentViewerInternals(host);
   const retry = host.retry ?? {};
   const options: LoaderOptions = {
     source: given,

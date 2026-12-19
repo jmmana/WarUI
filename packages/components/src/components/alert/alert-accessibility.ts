@@ -4,7 +4,7 @@ import type { WarAlert } from './war-alert.js';
 import './alert-visibility.js';
 
 /** Executes reannounce for WarAlert. */
-export function reannounce(host: AlertHost): void {
+export function applyReannounce(host: AlertHost): void {
   const live = host.renderRoot.querySelector('[data-announce]');
   if (!live) return;
   live.setAttribute('aria-live', 'polite');
@@ -43,7 +43,7 @@ export function getAccessibilitySnapshot(host: AlertHost): { role: string; name:
 }
 
 /** Executes focusables for WarAlert. */
-export function focusables(host: AlertHost): HTMLElement[] {
+export function getFocusables(host: AlertHost): HTMLElement[] {
   return [
     ...host.renderRoot.querySelectorAll<HTMLElement>(
       'button:not(:disabled), a[href], input:not(:disabled)',
@@ -72,12 +72,12 @@ export function onKeyDown(host: AlertHost, event: KeyboardEvent): void {
 }
 
 /** Handles onCompositionStart callback for WarAlert. */
-export function onCompositionStart(host: AlertHost): void {
+export function handleCompositionStart(host: AlertHost): void {
   host.composing = true;
 }
 
 /** Handles onCompositionEnd callback for WarAlert. */
-export function onCompositionEnd(host: AlertHost): void {
+export function handleCompositionEnd(host: AlertHost): void {
   host.composing = false;
   if (host.pendingClose) {
     host.pendingClose = false;

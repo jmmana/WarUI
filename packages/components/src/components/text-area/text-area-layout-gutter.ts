@@ -17,7 +17,7 @@ function ensureGutterMirror(host: WarTextAreaHost): HTMLElement {
     mirror.style.wordBreak = 'break-word';
     mirror.style.boxSizing = 'content-box'; host.shadowRoot?.append(mirror); host.gutterMirror = mirror;
   }
-  return host.gutterMirror!;
+  return host.gutterMirror;
 }
 
 /** Fills the mirror with one probe per visible line and returns the probes. */

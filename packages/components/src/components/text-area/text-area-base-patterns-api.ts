@@ -21,7 +21,6 @@ export abstract class TextAreaBasePatternsApi extends TextAreaBaseCollabApi {
 
   /** Inserts an email signature block without duplicating an existing signature. */
   insertSignature(sig = getTextAreaHost(this).signature): boolean {
-    const host = getTextAreaHost(this);
     return handleInsertSignature(getTextAreaHost(this), sig);
   }
 

@@ -152,8 +152,7 @@ function paint(h: PickerHost, canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const image = ctx.createImageData(size, size);
-  const g = geometry(h),
-    c = h.color;
+  const g = geometry(h);
   const rad = (g.rotation * Math.PI) / 180,
     cos = Math.cos(rad),
     sin = Math.sin(rad);

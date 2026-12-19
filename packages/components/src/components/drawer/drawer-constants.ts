@@ -1,7 +1,5 @@
 import type { WarDrawerReason, WarDrawerOutcome } from './drawer-types.js';
 
-let unlockPage: (() => void) | undefined;
-
 export const PLACEMENTS = ['left', 'right', 'top', 'bottom', 'start', 'end'] as const;
 
 export const MODES = ['temporary', 'persistent', 'permanent'] as const;

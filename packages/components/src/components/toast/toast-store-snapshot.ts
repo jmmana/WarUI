@@ -3,7 +3,7 @@ import './toast-registry.js';
 import './toast-deprecations.js';
 import './toast-warnings.js';
 import type { WarToastContent } from './toast-store-types.js';
-import type { WarToastClose, WarToastOptions, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
+import type { WarToastOptions, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
 import type { Item } from './toast-store-config.js';
 import { clampProgress, customTypes, groupsOf, tokenStyle } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
@@ -42,7 +42,7 @@ function createInitialSnapshotBase(host: ToasterStoreHost, id: string, message: 
 }
 
 /** Builds the frozen initial WarToastSnapshot for a newly created toast. */
-export function createInitialToastSnapshot(host: ToasterStoreHost, id: string, message: WarToastContent, options: WarToastOptions, type: WarToastTypeName, definition: ReturnType<typeof customTypes.get>, closed: Promise<WarToastClose>): WarToastSnapshot {
+export function createInitialToastSnapshot(host: ToasterStoreHost, id: string, message: WarToastContent, options: WarToastOptions, type: WarToastTypeName, definition: ReturnType<typeof customTypes.get>): WarToastSnapshot {
   return Object.freeze({
     ...createInitialSnapshotBase(host, id, message, options, type, definition),
     input: options.input,

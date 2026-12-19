@@ -6,18 +6,18 @@ import { enumOr } from '../../base/variants.js';
 import { WAR_BACKDROP_ALIGNS, WAR_BACKDROP_CORNERS } from './backdrop-interaction.js';
 import { WAR_BACKDROP_LAYERS, WAR_BACKDROP_STACKS, WAR_BACKDROP_TRANSITIONS, parseBackground, parseBlur, parseColor, parseEasing, parseOpacity, parseZIndex, type WarBackdropLayer } from './backdrop-values.js';
 import { stackPosition } from './backdrop-stack.js';
-import { edgeOf } from './backdrop-constants.js';
+import { getEdgeOf } from './backdrop-constants.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { dismiss, isTop } from './backdrop-visibility.js';
-import { t, num, eta, short } from './backdrop-locale.js';
+import { closeValue, isTop } from './backdrop-visibility.js';
+import { getT, num, getEta, getShort } from './backdrop-locale.js';
 import { pending } from './backdrop-status.js';
 import './backdrop-events.js';
-import { motionMs } from './backdrop-motion.js';
+import { getMotionMs } from './backdrop-motion.js';
 
 /** Builds the inline style map and returns the parsed blur radius. */
-function buildStyle(host: BackdropHost): { style: ReturnType<typeof styleMap>; blur: number } {
+function createStyle(host: BackdropHost): { style: ReturnType<typeof styleMap>; blur: number } {
   const internals = getBackdropInternals(host);
   const layer = enumOr(
     host.layer,
@@ -43,7 +43,7 @@ function buildStyle(host: BackdropHost): { style: ReturnType<typeof styleMap>; b
   const style = styleMap({
     'z-index': `calc(${baseZ} + ${position})`,
     '--_opacity': String(host.lightDim ?? parseOpacity(host.opacity)),
-    '--_duration': `${motionMs(host)}ms`,
+    '--_duration': `${getMotionMs(host)}ms`,
     '--_easing': parseEasing(host.easing),
     ...(color ? { '--_color': color } : {}),
     ...(blur > 0 ? { '--_blur': `${blur}px` } : {}),
@@ -53,14 +53,14 @@ function buildStyle(host: BackdropHost): { style: ReturnType<typeof styleMap>; b
 }
 
 /** Builds the class list of the base element. */
-function buildClasses(host: BackdropHost): string {
+function createClasses(host: BackdropHost): string {
   const transition = enumOr(
     host.transition,
     WAR_BACKDROP_TRANSITIONS,
     'fade',
   );
   const align =
-    edgeOf(host.edge) ?? enumOr(host.align, WAR_BACKDROP_ALIGNS, 'center');
+    getEdgeOf(host.edge) ?? enumOr(host.align, WAR_BACKDROP_ALIGNS, 'center');
   const through = host.passive || host.pointer === 'pass';
   const classes = [
     host.phase,
@@ -68,7 +68,7 @@ function buildClasses(host: BackdropHost): string {
     host.visible ? 'visible' : '',
     host.scope === 'container' || !host.fixed ? 'absolute' : '',
     host.safeArea ? 'safe' : '',
-    edgeOf(host.edge) ? `edge-${edgeOf(host.edge)}` : '',
+    getEdgeOf(host.edge) ? `edge-${getEdgeOf(host.edge)}` : '',
     host.print === 'show' ? 'print-show' : '',
   ]
     .filter(Boolean)
@@ -79,20 +79,20 @@ function buildClasses(host: BackdropHost): string {
 /** Renders the status and tour feature slots. */
 function renderFeatureSlots(host: BackdropHost) {
   return html`${host.renderFeature('status', {
-    t: (k: string, v?: Record<string, string | number>) => t(host, k, v),
+    t: (k: string, v?: Record<string, string | number>) => getT(host, k, v),
     num: (value: number, percent?: boolean) => num(host, value, percent),
-    eta: () => eta(host),
+    eta: () => getEta(host),
     quantity: () =>
       host.feature<typeof Formatting>('formatting')?.formatQuantity(
         host as unknown as WarBackdrop,
         host.i18n.locale,
       ) ?? '',
     pending: (count: number) => pending(host, count),
-    short: (label: string) => short(host, label),
+    short: (label: string) => getShort(host, label),
     onCancel: () => host.emit('cancel', {}),
   })}
       ${host.renderFeature('tour', {
-        t: (k: string, v?: Record<string, string | number>) => t(host, k, v),
+        t: (k: string, v?: Record<string, string | number>) => getT(host, k, v),
         num: (value: number, percent?: boolean) => num(host, value, percent),
       })}`;
 }
@@ -104,13 +104,13 @@ function renderCloseButton(host: BackdropHost, corner: string | undefined) {
         part="close"
         type="button"
         class=${'close ' + corner}
-        aria-label=${host.closeLabel || t(host, 'backdropClose')}
+        aria-label=${host.closeLabel || getT(host, 'backdropClose')}
         aria-describedby=${host.closeHint ? 'hint' : nothing}
         @mouseenter=${() => (host.hintOpen = true)}
         @mouseleave=${() => (host.hintOpen = false)}
         @focus=${() => (host.hintOpen = true)}
         @blur=${() => (host.hintOpen = false)}
-        @click=${() => void dismiss(host, 'close-button')}
+        @click=${() => void closeValue(host, 'close-button')}
       >
         &times;
       </button>
@@ -150,7 +150,7 @@ function renderTexts(host: BackdropHost) {
 export function render(host: BackdropHost) {
   const internals = getBackdropInternals(host);
   const stack = enumOr(host.stack, WAR_BACKDROP_STACKS, 'shared');
-  const { style, blur } = buildStyle(host);
+  const { style, blur } = createStyle(host);
   const dim = [
     blur > 0 ? 'blurred' : '',
     stack === 'shared' && !isTop(host) ? 'covered' : '',
@@ -161,7 +161,7 @@ export function render(host: BackdropHost) {
   const corner = enumOr(host.closeButton, WAR_BACKDROP_CORNERS, undefined);
   return html`<div
     part="base"
-    class=${buildClasses(host)}
+    class=${createClasses(host)}
     style=${style}
     @click=${internals.onBaseClick}
     @pointerdown=${internals.onPointerDown}

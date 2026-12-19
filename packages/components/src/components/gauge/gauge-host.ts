@@ -31,7 +31,7 @@ export interface GaugeHostInternals {
   syncForm: () => void;
   ratio: (value: number) => number;
   rangeOf: (value: number) => WarGaugeRange | undefined;
-  fit: (width?: number | undefined) => void;
+  fit: (width?: number  ) => void;
   paintCanvas: () => void;
   resolvedLocale: string;
   lastLocale: string;
@@ -47,7 +47,7 @@ export interface GaugeHostInternals {
   corner: (thickness: number) => number;
   canvasDraw: boolean;
   scene: WarGaugePrimitive[];
-  path: (part: string, d: string, color?: string | undefined, extra?: string) => typeof nothing | TemplateResult<2>;
+  path: (part: string, d: string, color?: string  , extra?: string) => typeof nothing | TemplateResult<2>;
   readonly uid: string;
   mix: (ratio: number) => string;
   view: { x: number; y: number; width: number; height: number; };

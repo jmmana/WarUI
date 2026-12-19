@@ -180,7 +180,6 @@ export abstract class TextAreaBaseCollabApi extends TextAreaBaseFieldApi {
 
   /** Saves a value into the per-field recent values list when enabled and not sensitive. */
   saveRecentValue(value = getTextAreaHost(this).value): void {
-    const host = getTextAreaHost(this);
     return handleSaveRecentValue(getTextAreaHost(this), value);
   }
 

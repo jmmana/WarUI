@@ -1,9 +1,9 @@
 import { getAlertInternals } from './alert-internals.js';
-import { queues, refreshAlertQueue } from './alert-shared-state.js';
-import { effectiveSeverity, requestedSeverity } from './alert-theming.js';
+import { queues, updateAlertQueue } from './alert-shared-state.js';
+import { getEffectiveSeverity, getRequestedSeverity } from './alert-theming.js';
 import { getAlertHost } from './alert-host.js';
 import { severityChanges } from './severity.js';
-import { reportContentError, onSlottedError } from './alert-observers.js';
+import { applyReportContentError, handleSlottedError } from './alert-observers.js';
 import { AlertTokensBase } from './alert-base-tokens.js';
 import type { WarAlert } from './war-alert.js';
 
@@ -14,7 +14,7 @@ export class AlertQueueBase extends AlertTokensBase {
     if (internals.queueName !== getAlertHost(this).queue) {
       if (internals.queueName) {
         queues.get(internals.queueName)?.delete(this as unknown as WarAlert);
-        refreshAlertQueue(internals.queueName);
+        updateAlertQueue(internals.queueName);
       }
       internals.queueName = getAlertHost(this).queue;
       if (getAlertHost(this).queue) {
@@ -22,13 +22,13 @@ export class AlertQueueBase extends AlertTokensBase {
         queues.get(getAlertHost(this).queue)?.add(this as unknown as WarAlert);
       }
     }
-    if (getAlertHost(this).queue) refreshAlertQueue(getAlertHost(this).queue);
+    if (getAlertHost(this).queue) updateAlertQueue(getAlertHost(this).queue);
   }
 
   /** Resolved name after severity registration, optional inheritance and fallback. */
-  get effectiveSeverity(): string { return effectiveSeverity(getAlertHost(this)); }
+  get effectiveSeverity(): string { return getEffectiveSeverity(getAlertHost(this)); }
 
-  protected get requestedSeverity(): string | undefined { return requestedSeverity(getAlertHost(this)); }
+  protected get requestedSeverity(): string | undefined { return getRequestedSeverity(getAlertHost(this)); }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -55,9 +55,9 @@ export class AlertQueueBase extends AlertTokensBase {
   }
 
   /** Reports a failure of slotted content and shows the fallback. */
-  reportContentError(error: unknown): void { reportContentError(getAlertHost(this), error); }
+  reportContentError(error: unknown): void { applyReportContentError(getAlertHost(this), error); }
 
-  protected readonly onSlottedError = (event: Event): void => onSlottedError(getAlertHost(this), event);
+  protected readonly onSlottedError = (event: Event): void => handleSlottedError(getAlertHost(this), event);
 
   override disconnectedCallback(): void {
     const internals = getAlertInternals(this);
@@ -82,7 +82,7 @@ export class AlertQueueBase extends AlertTokensBase {
     internals.armed = false;
     if (internals.queueName) {
       queues.get(internals.queueName)?.delete(this as unknown as WarAlert);
-      refreshAlertQueue(internals.queueName);
+      updateAlertQueue(internals.queueName);
       internals.queueName = '';
     }
     getAlertHost(this).clearIconListeners();

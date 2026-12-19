@@ -7,12 +7,12 @@ export function queue(host: AudioPlayerHost): WarAudioPlayerTrack[] {
 }
 
 /** Computes displayTitle for WarAudioPlayer. */
-export function displayTitle(host: AudioPlayerHost): string {
+export function renderTitle(host: AudioPlayerHost): string {
   return host.trackTitle || (host.src ? host.lbl('untitled') : '');
 }
 
 /** Computes activeTrack for WarAudioPlayer. */
-export function activeTrack(host: AudioPlayerHost): WarAudioPlayerTrack | undefined {
+export function getActiveTrack(host: AudioPlayerHost): WarAudioPlayerTrack | undefined {
   return host.playlist[host.activeTrackIndex];
 }
 
@@ -59,7 +59,7 @@ export function nextIndex(host: AudioPlayerHost): number {
 }
 
 /** Executes selectTrack for WarAudioPlayer. */
-export function selectTrack(host: AudioPlayerHost, index: number): void {
+export function resolveTrack(host: AudioPlayerHost, index: number): void {
   if (!host.playlist[index]) return;
   host.trackHistory.push(host.activeTrackIndex);
   host.activeTrackIndex = index;
@@ -75,7 +75,7 @@ export function selectTrack(host: AudioPlayerHost, index: number): void {
 }
 
 /** Executes advance for WarAudioPlayer. */
-export function advance(host: AudioPlayerHost, play: boolean): void {
+export function applyAdvance(host: AudioPlayerHost, play: boolean): void {
   const i = host.nextIndex();
   if (i < 0) return;
   host.selectTrack(i);
@@ -84,12 +84,12 @@ export function advance(host: AudioPlayerHost, play: boolean): void {
 }
 
 /** Executes nextTrack for WarAudioPlayer. */
-export function nextTrack(host: AudioPlayerHost): void {
+export function applyNextTrack(host: AudioPlayerHost): void {
   host.advance(host.playing);
 }
 
 /** Executes previousTrack for WarAudioPlayer. */
-export function previousTrack(host: AudioPlayerHost): void {
+export function applyPreviousTrack(host: AudioPlayerHost): void {
   if (host.currentTime > 3 || !host.playlist.length) return host.seek(0);
   const back = host.shuffle
     ? (host.trackHistory.pop() ?? host.activeTrackIndex - 1)
@@ -109,12 +109,12 @@ export function toggleShuffle(host: AudioPlayerHost): void {
 }
 
 /** Computes shuffleOrder for WarAudioPlayer. */
-export function shuffleOrder(host: AudioPlayerHost): number[] {
+export function getShuffleOrder(host: AudioPlayerHost): number[] {
   return host.shuffle ? (host.nextIndex(), [...host.order]) : [];
 }
 
 /** Executes moveTrack for WarAudioPlayer. */
-export function moveTrack(host: AudioPlayerHost, from: number, to: number): void {
+export function updateTrack(host: AudioPlayerHost, from: number, to: number): void {
   const current = host.activeTrack;
   host.playlist = audioPlayerMove(host.playlist, from, to);
   host.activeTrackIndex = Math.max(
@@ -125,7 +125,7 @@ export function moveTrack(host: AudioPlayerHost, from: number, to: number): void
 }
 
 /** Executes removeTrack for WarAudioPlayer. */
-export function removeTrack(host: AudioPlayerHost, index: number): void {
+export function applyTrack(host: AudioPlayerHost, index: number): void {
   const current = host.activeTrack;
   host.playlist = host.playlist.filter((_, i) => i !== index);
   host.activeTrackIndex = Math.max(
@@ -147,7 +147,7 @@ export function toggleFavorite(host: AudioPlayerHost, index: number): void {
 }
 
 /** Computes filteredQueue for WarAudioPlayer. */
-export function filteredQueue(host: AudioPlayerHost): { track: WarAudioPlayerTrack; index: number }[] {
+export function getFilteredQueue(host: AudioPlayerHost): { track: WarAudioPlayerTrack; index: number }[] {
   const all = host.playlist.map((track, index) => ({ track, index }));
   if (!host.queueFilter) return all;
   const keep = audioPlayerSearch(

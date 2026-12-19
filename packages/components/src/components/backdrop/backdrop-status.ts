@@ -5,19 +5,19 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import './backdrop-visibility.js';
-import { t, num, announce } from './backdrop-locale.js';
-import { later } from './backdrop-motion.js';
+import { getT, num, announce } from './backdrop-locale.js';
+import { applyLater } from './backdrop-motion.js';
 
 /** Executes pending for WarBackdrop. */
 export function pending(host: BackdropHost, count: number): string {
   const one = new Intl.PluralRules(host.i18n.locale).select(count) === 'one';
-  return t(host, one ? 'backdropPendingOne' : 'backdropPendingOther', {
+  return getT(host, one ? 'backdropPendingOne' : 'backdropPendingOther', {
     count: num(host, count),
   });
 }
 
 /** Executes throttleProgress for WarBackdrop. */
-export function throttleProgress(host: BackdropHost): void {
+export function applyThrottleProgress(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
   const value = host.progress;
   const apply = (): void => {
@@ -29,21 +29,21 @@ export function throttleProgress(host: BackdropHost): void {
   };
   const wait = internals.lastProgressAt + 100 - Date.now();
   if (host.shownProgress === undefined || wait <= 0) {
-    later(host, 'progress');
+    applyLater(host, 'progress');
     apply();
-  } else later(host, 'progress', apply, wait);
+  } else applyLater(host, 'progress', apply, wait);
 }
 
 /** Executes statusOpen for WarBackdrop. */
-export function statusOpen(self: BackdropHost): void {
+export function applyStatusOpen(self: BackdropHost): void {
   const internals = getBackdropInternals(self);
   self.failed = false;
   self.succeeded = false;
   self.canCancel = false;
   const cancel = parseMs(self.cancelAfter, 0, MAX_DELAY * 6);
-  if (cancel) later(self, 'cancel', () => (self.canCancel = true), cancel);
-  armTimeout(self);
-  const host = container(self) ?? self.ownerDocument.body;
+  if (cancel) applyLater(self, 'cancel', () => (self.canCancel = true), cancel);
+  applyArmTimeout(self);
+  const host = getContainer(self) ?? self.ownerDocument.body;
   if (host && self.loading) {
     internals.busyHost = host;
     host.setAttribute('aria-busy', 'true');
@@ -51,32 +51,32 @@ export function statusOpen(self: BackdropHost): void {
   announce(self, 
     self.message ||
       self.busyText ||
-      (self.loading ? t(self, 'backdropLoading') : ''),
+      (self.loading ? getT(self, 'backdropLoading') : ''),
   );
 }
 
 /** Executes statusClose for WarBackdrop. */
-export function statusClose(host: BackdropHost): void {
+export function applyStatusClose(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
-  for (const name of ['cancel', 'timeout', 'success']) later(host, name);
+  for (const name of ['cancel', 'timeout', 'success']) applyLater(host, name);
   internals.busyHost?.removeAttribute('aria-busy');
   internals.busyHost = undefined;
   announce(host, 
-    host.loading ? (host.doneText ?? t(host, 'backdropFinished')) : '',
+    host.loading ? (host.doneText ?? getT(host, 'backdropFinished')) : '',
   );
 }
 
 /** Executes armTimeout for WarBackdrop. */
-export function armTimeout(host: BackdropHost): void {
+export function applyArmTimeout(host: BackdropHost): void {
   const ms = parseMs(host.timeout, 0, MAX_DELAY * 6);
-  later(host, 'timeout');
+  applyLater(host, 'timeout');
   if (ms)
-    later(host, 
+    applyLater(host, 
       'timeout',
       () => {
         host.failed = true;
         host.emit('timeout', { after: ms });
-        announce(host, host.errorMessage || t(host, 'backdropError'));
+        announce(host, host.errorMessage || getT(host, 'backdropError'));
       },
       ms,
     );
@@ -88,8 +88,8 @@ export function retry(host: BackdropHost): void {
   host.failed = false;
   internals.lastAnnounced = '';
   host.emit('retry', {});
-  armTimeout(host);
-  announce(host, host.message || host.busyText || t(host, 'backdropLoading'));
+  applyArmTimeout(host);
+  announce(host, host.message || host.busyText || getT(host, 'backdropLoading'));
 }
 
 /** Computes pending for WarBackdrop. */
@@ -98,7 +98,7 @@ export function getPending(host: BackdropHost): number {
 }
 
 /** Executes beginLoading for WarBackdrop. */
-export function beginLoading(host: BackdropHost): number {
+export function handleLoading(host: BackdropHost): number {
   host.pendingCount++;
   host.emit('count-change', { pending: host.pendingCount });
   if (host.pendingCount === 1) void host.show();
@@ -115,13 +115,13 @@ export function endLoading(host: BackdropHost): number {
 }
 
 /** Executes succeed for WarBackdrop. */
-export function succeed(host: BackdropHost): Promise<boolean> {
+export function isSucceed(host: BackdropHost): Promise<boolean> {
   host.succeeded = true;
   host.failed = false;
-  later(host, 'timeout');
-  announce(host, host.doneText ?? t(host, 'backdropFinished'));
+  applyLater(host, 'timeout');
+  announce(host, host.doneText ?? getT(host, 'backdropFinished'));
   return new Promise((resolve) => {
-    later(host, 
+    applyLater(host, 
       'success',
       () => {
         void host.hide().then(resolve);
@@ -132,7 +132,7 @@ export function succeed(host: BackdropHost): Promise<boolean> {
 }
 
 /** Executes container for WarBackdrop. */
-export function container(host: BackdropHost): HTMLElement | undefined {
+export function getContainer(host: BackdropHost): HTMLElement | undefined {
   const value = host.container;
   let found: Element | null | undefined;
   if (value instanceof Element) found = value;
@@ -157,11 +157,11 @@ export function container(host: BackdropHost): HTMLElement | undefined {
 }
 
 /** Executes holdContainer for WarBackdrop. */
-export function holdContainer(host: BackdropHost): void {
+export function applyHoldContainer(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
-  const element = container(host);
+  const element = getContainer(host);
   if (internals.positioned && internals.positioned.element !== element)
-    releaseContainer(host);
+    applyReleaseContainer(host);
   if (!element || internals.positioned) return;
   const view = host.ownerDocument.defaultView;
   const position = view?.getComputedStyle(element).position;
@@ -172,7 +172,7 @@ export function holdContainer(host: BackdropHost): void {
 }
 
 /** Executes releaseContainer for WarBackdrop. */
-export function releaseContainer(host: BackdropHost): void {
+export function applyReleaseContainer(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
   if (!internals.positioned) return;
   const { element, previous } = internals.positioned;
@@ -204,13 +204,13 @@ export function loadImage(host: BackdropHost): void {
   if (internals.requestedImage === fill.url) return;
   const url = (internals.requestedImage = fill.url);
   void host.imageLoader(url).then(
-    (ok) => imageDone(host, url, ok),
-    () => imageDone(host, url, false),
+    (ok) => applyImageDone(host, url, ok),
+    () => applyImageDone(host, url, false),
   );
 }
 
 /** Executes imageDone for WarBackdrop. */
-export function imageDone(host: BackdropHost, url: string, ok: boolean): void {
+export function applyImageDone(host: BackdropHost, url: string, ok: boolean): void {
   const internals = getBackdropInternals(host);
   if (internals.requestedImage !== url) return;
   if (ok) {

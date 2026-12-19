@@ -1,8 +1,8 @@
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { eventLog, getState, destroy } from './backdrop-lifecycle.js';
+import { getEventLog, getState, applyDestroy } from './backdrop-lifecycle.js';
 import { getBackdropHost } from './backdrop-host.js';
 import { type WarBackdropState, type WarBackdropCause } from './backdrop-types.js';
-import { state, visible, scope, show, hide, refresh } from './backdrop-visibility.js';
+import { state, visible, getScope, show, hide, refresh } from './backdrop-visibility.js';
 import { WarElement } from '../../base/war-element.js';
 
 /** Holds the localisation handle, hooks and read-only state accessors of the backdrop. */
@@ -22,13 +22,13 @@ export class BackdropStateBase extends WarElement {
     });
 
   /** Recent visibility events, newest last (at most 50), for tests and diagnostics. */
-  get eventLog(): readonly string[] { return eventLog(getBackdropHost(this)); }
+  get eventLog(): readonly string[] { return getEventLog(getBackdropHost(this)); }
 
   /** A snapshot of the state for tests; it does not depend on the markup. */
   getState(): { state: string; visible: boolean; loading: boolean; failed: boolean; modal: boolean; } { return getState(getBackdropHost(this)); }
 
   /** Releases listeners, timers and observers now; the element can be attached again later. */
-  destroy(): void { destroy(getBackdropHost(this)); }
+  destroy(): void { applyDestroy(getBackdropHost(this)); }
 
   /** Lifecycle state: `hidden | pending (waiting for delay) | opening | open | closing`. */
   get state(): WarBackdropState { return state(getBackdropHost(this)); }
@@ -37,7 +37,7 @@ export class BackdropStateBase extends WarElement {
   get visible(): boolean { return visible(getBackdropHost(this)); }
 
   /** Where the layer sits: the viewport/positioned ancestor (`page`) or a `container`. */
-  get scope(): 'page' | 'container' { return scope(getBackdropHost(this)); }
+  get scope(): 'page' | 'container' { return getScope(getBackdropHost(this)); }
 
   /** Shows the backdrop. Resolves `true` once fully shown, `false` when cancelled, interrupted or hidden meanwhile. */
   show(): Promise<boolean> { return show(getBackdropHost(this)); }

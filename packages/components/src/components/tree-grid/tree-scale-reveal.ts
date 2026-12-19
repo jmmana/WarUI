@@ -105,7 +105,7 @@ export abstract class TreeScaleReveal extends TreeScaleWindow {
     const rows = grid.getRows();
     const index = rows.findIndex((r) => r.key === id);
     if (index < 0) return false;
-    let target = this.computeScrollTarget(grid, rows, index, options);
+    const target = this.computeScrollTarget(grid, rows, index, options);
     grid.setScrollTop(Math.max(0, target), options.behavior);
     this.highlightNode(options, id, grid);
     grid.requestUpdate();
