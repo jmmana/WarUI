@@ -1,46 +1,10 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { formatDate, formatNumber, safeMarkup } from './logic.js';
 import type { WarRadioGroupOption } from './types.js';
 import { tones } from './radio-group-constants.js';
 import type { RadioGroupHost } from './radio-group-host.js';
-import type { WarRadioGroup } from './war-radio-group.js';
 
-/** Executes priceText for WarRadioGroup. */
-export function priceText(host: RadioGroupHost, item: WarRadioGroupOption): string {
-  const price =
-    host.billing === 'yearly' && item.priceYearly !== undefined
-      ? item.priceYearly
-      : item.price;
-  if (price === undefined) return '';
-  return formatNumber(price, host.effectiveLocale, {
-    ...(host.currency ? { style: 'currency', currency: host.currency } : {}),
-    ...host.numberFormat,
-  });
-}
-
-/** Executes facts for WarRadioGroup. */
-export function facts(host: RadioGroupHost, item: WarRadioGroupOption): string[] {
-  const facts = [host.priceText(item)];
-  if (item.quantity !== undefined)
-    facts.push(
-      formatNumber(
-        item.quantity,
-        host.effectiveLocale,
-        host.unit
-          ? { style: 'unit', unit: host.unit, ...host.numberFormat }
-          : host.numberFormat,
-      ),
-    );
-  if (item.date)
-    facts.push(formatDate(item.date, host.effectiveLocale, host.dateFormat));
-  if (item.availability !== undefined)
-    facts.push(host.text('left', { count: item.availability }));
-  return facts.filter(Boolean);
-}
-
-import { computeOptionMeta, renderOptionBody, renderRadioInput, type OptionMeta } from './radio-group-render-options.js';
+import { computeOptionMeta, renderOptionBody, renderRadioInput } from './radio-group-render-options.js';
 
 /** Renders optional option tooltip, reveal panel, and audio/video media player. */
 function renderOptionOverlays(host: RadioGroupHost, item: WarRadioGroupOption, index: number, checked: boolean) {
