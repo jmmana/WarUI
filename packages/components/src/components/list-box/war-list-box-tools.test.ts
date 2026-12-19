@@ -43,7 +43,7 @@ describe('war-list-box tools and editing', () => {
     const element = await mount({ searchable: true, creatable: true });
     await element.search('kiwi');
     await element.updateComplete;
-    const create = buttons(element).find((b) => b.textContent!.includes('kiwi'))!;
+    const create = buttons(element).find((b) => b.textContent.includes('kiwi'))!;
     create.click();
     await element.updateComplete;
     expect(element.entries.map((e) => e.value)).toContain('kiwi');
