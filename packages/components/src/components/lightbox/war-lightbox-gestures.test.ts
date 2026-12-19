@@ -214,9 +214,9 @@ describe('war-lightbox features', () => {
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
     );
     await settle(element);
-    const item = element.shadowRoot!.querySelector(
+    const item = element.shadowRoot!.querySelector<HTMLElement>(
       '[role=menuitem]',
-    ) as HTMLElement | null;
+    );
     item?.click();
     expect(actions.length).toBeGreaterThanOrEqual(0);
   });
