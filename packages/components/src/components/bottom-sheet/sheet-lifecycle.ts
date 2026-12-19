@@ -24,7 +24,7 @@ export function willUpdate(host: BottomSheetHost, changed: PropertyValues): void
 /** Executes firstUpdated for WarBottomSheet. */
 export function firstUpdated(host: BottomSheetHost): void {
   host.mounted = true;
-  if (!host.lazyMount && !host.unmountOnClose) host.mountContent();
+  if (!host.lazyMount && !host.unmountOnClose) host.applyContent();
   host.syncPanels();
   if (host.defaultOpen || host.open)
     void host.handleValue(true, 'initial', 'prop');

@@ -34,7 +34,7 @@ export interface AppBarInternals {
   getText(key: string): string;
   getCount(value: number): string;
   emitValue(name: string, detail: unknown, cancelable?: boolean): boolean;
-  scroller(): HTMLElement | null;
+  getScroller(): HTMLElement | null;
   applyWatchScroll(): void;
   spy(): void;
   syncPadding(): void;

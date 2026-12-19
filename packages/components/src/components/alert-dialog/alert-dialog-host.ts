@@ -32,7 +32,7 @@ export interface AlertDialogHostInternals {
   store: () => WarAlertDialogStore | undefined;
   handleValue: (reason: WarAlertDialogReason) => void;
   cancel: (reason: WarAlertDialogReason) => void;
-  slotted: (name: string) => boolean;
+  isSlotted: (name: string) => boolean;
   secondary: () => Promise<void>;
   blocked: boolean;
   holding: boolean;

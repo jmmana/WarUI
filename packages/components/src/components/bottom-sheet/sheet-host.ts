@@ -51,7 +51,7 @@ export interface BottomSheetInternals {
   pushEntry(): void;
   onPopState: () => void;
   arm(): void;
-  mountContent(): void;
+  applyContent(): void;
   destroyContent(): void;
   readonly surface: HTMLElement | null;
   readonly body: HTMLElement | null;

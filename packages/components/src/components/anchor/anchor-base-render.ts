@@ -58,7 +58,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
         aria-posinset=${entry.position}
         aria-setsize=${entry.size}
         ?data-read=${host.read.has(item.id)}
-        @click=${(event: MouseEvent) => host.follow(event, item, href)}
+        @click=${(event: MouseEvent) => host.applyFollow(event, item, href)}
       >
         ${
           item.icon

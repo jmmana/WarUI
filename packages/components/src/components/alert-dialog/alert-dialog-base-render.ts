@@ -22,7 +22,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       data-war-group
     >
       <slot name="footer-start"></slot>
-      ${host.slotted('footer')
+      ${host.isSlotted('footer')
         ? html`<slot name="footer"></slot>`
         : html`${this.renderFeature('coordination', text)}${this.renderCancelButtons(text)}${this.renderConfirmButton(text)}`}
     </div>`;
@@ -102,7 +102,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       host.getOutside(host.labelledBy) || step?.heading || host.heading;
     const description =
       host.getOutside(host.describedBy) || step?.description || host.description;
-    const richTitle = host.slotted('title');
+    const richTitle = host.isSlotted('title');
     const sheet = host.placement === 'bottom-sheet';
     const transition = this.resolveTransition();
     return html`<war-modal
@@ -182,7 +182,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
           : nothing
       }
       ${
-        host.slotted('hero')
+        host.isSlotted('hero')
           ? html`<div slot="hero"><slot name="hero"></slot></div>`
           : nothing
       }

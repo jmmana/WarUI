@@ -73,7 +73,7 @@ export function updateWatchScroll(host: AppBarHost): void {
   host.scrollCleanup?.();
   const view = host.ownerDocument.defaultView;
   if (!view) return;
-  const target: EventTarget = host.scroller() ?? view;
+  const target: EventTarget = host.getScroller() ?? view;
   let isQueued = false;
   const listener = () => {
     // Scroll events are batched to one update per frame.
@@ -91,7 +91,7 @@ export function updateWatchScroll(host: AppBarHost): void {
 
 /** Executes onScroll for WarAppBar. */
 export function handleScroll(host: AppBarHost): void {
-  const box = host.scroller() ?? host.ownerDocument.documentElement;
+  const box = host.getScroller() ?? host.ownerDocument.documentElement;
   const y = host.scrollTarget
     ? box.scrollTop
     : (host.ownerDocument.defaultView?.scrollY ?? 0);
@@ -111,7 +111,7 @@ export function handleScroll(host: AppBarHost): void {
 /** Executes spy for WarAppBar. */
 export function updateSpy(host: AppBarHost): void {
   const top =
-    (host.scroller()?.getBoundingClientRect().top ?? 0) +
+    (host.getScroller()?.getBoundingClientRect().top ?? 0) +
     host.scrollSpyOffset;
   let current = '';
   for (const item of host.items ?? []) {

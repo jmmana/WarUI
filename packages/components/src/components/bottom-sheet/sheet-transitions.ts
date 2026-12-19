@@ -175,7 +175,7 @@ export async function transition(host: BottomSheetHost, next: boolean, reason: W
     reason,
   });
   if (next) {
-    host.mountContent();
+    host.applyContent();
     if (wasClosed) {
       host.engage();
       host.arm();
