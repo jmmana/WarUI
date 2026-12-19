@@ -1,24 +1,15 @@
-import { css, html, nothing, type CSSResultGroup } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
-import type { GridEventMap } from '@warlockcode/warui-core/grid/events';
-import type { GridGroupingOptions } from '@warlockcode/warui-core/grid/grouping';
+import type { CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import {
+  getGridGroupPanelHost,
+  type GroupColumn,
+  type GroupPanelApi,
+} from './grid-group-panel-host.js';
+import { gridGroupPanelStyles } from './grid-group-panel-styles.js';
+import { renderGroupPanel } from './grid-group-panel-template.js';
 
 const columnDragType = 'application/x-war-grid-group-column';
-
-type GroupColumn = { readonly id: string; readonly groupable?: boolean };
-
-interface GroupPanelApi {
-  getGroupBy(): readonly string[];
-  getGroupingOptions(): Readonly<GridGroupingOptions>;
-  getColumns(): readonly GroupColumn[];
-  on(
-    event: 'groupingChanged',
-    listener: (change: GridEventMap['groupingChanged']) => void,
-  ): () => void;
-  setGroupBy(ids: readonly string[]): void;
-}
 
 /** Draws grouping controls above a grid and binds them to the headless grouping API. */
 export class WarGridGroupPanel extends WarElement {
@@ -28,43 +19,7 @@ export class WarGridGroupPanel extends WarElement {
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
-    css`
-      :host {
-        display: block;
-      }
-      [role='toolbar'],
-      .columns,
-      ol {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-      }
-      [role='toolbar'] {
-        min-block-size: 2.75rem;
-        border: 1px dashed currentColor;
-        align-items: center;
-        padding: 0.5rem;
-      }
-      ol {
-        margin: 0;
-        padding-inline-start: 1rem;
-      }
-      li {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-      [draggable='true'] {
-        touch-action: none;
-      }
-      .announcement {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
-    `,
+    gridGroupPanelStyles,
   ];
 
   declare grid: GroupPanelApi | undefined;
@@ -260,100 +215,7 @@ export class WarGridGroupPanel extends WarElement {
   }
 
   protected override render() {
-    const grid = this.grid;
-    const panel = grid?.getGroupingOptions().panel;
-    if (!grid || !panel?.visible) return nothing;
-    const ids = grid.getGroupBy();
-    return html`
-      <div
-        role="toolbar"
-        aria-label="Group columns"
-        @dragover=${this.allowDrop}
-        @drop=${(event: DragEvent) => this.drop(event)}
-      >
-        ${
-          ids.length === 0
-            ? html`<span
-                >${panel.placeholderText ?? 'Drag a column here to group'}</span
-              >`
-            : html`<ol>
-                ${repeat(
-                  ids,
-                  (id) => id,
-                  (id, index) =>
-                    html` <li
-                      @dragover=${this.allowDrop}
-                      @drop=${(event: DragEvent) => this.drop(event, index)}
-                    >
-                      <button
-                        type="button"
-                        data-chip=${id}
-                        draggable="true"
-                        aria-label=${`Grouped by ${id}, level ${index + 1}`}
-                        @dragstart=${(event: DragEvent) => this.startDrag(event, { id }, true)}
-                        @dragend=${this.endDrag}
-                        @pointerdown=${(event: PointerEvent) => this.startTouch(event, { id }, true)}
-                        @pointerup=${this.finishTouch}
-                        @pointercancel=${this.cancelTouch}
-                        @keydown=${(event: KeyboardEvent) => {
-                          if (event.key === 'Delete') {
-                            event.preventDefault();
-                            this.removeColumn(id, index);
-                          } else if (
-                            event.ctrlKey &&
-                            (event.key === 'ArrowLeft' ||
-                              event.key === 'ArrowRight')
-                          ) {
-                            event.preventDefault();
-                            const forward =
-                              this.direction === 'rtl'
-                                ? 'ArrowLeft'
-                                : 'ArrowRight';
-                            this.move(
-                              id,
-                              index + (event.key === forward ? 1 : -1),
-                            );
-                          }
-                        }}
-                      >
-                        ${id}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label=${`Remove ${id} grouping`}
-                        @click=${() => this.removeColumn(id, index)}
-                      >
-                        ×
-                      </button>
-                    </li>`,
-                )}
-              </ol>`
-        }
-      </div>
-      <div class="columns" role="group" aria-label="Column grouping actions">
-        ${grid
-          .getColumns()
-          .map(
-            (column) =>
-              html` <button
-                type="button"
-                data-column=${column.id}
-                draggable="true"
-                aria-label=${`Group by ${column.id}`}
-                aria-disabled=${String(column.groupable === false || ids.includes(column.id))}
-                @click=${() => this.activateColumn(column)}
-                @pointerdown=${(event: PointerEvent) => this.startTouch(event, column, false)}
-                @pointerup=${this.finishTouch}
-                @pointercancel=${this.cancelTouch}
-                @dragstart=${(event: DragEvent) => this.startDrag(event, column, false)}
-                @dragend=${this.endDrag}
-              >
-                ${column.id}
-              </button>`,
-          )}
-      </div>
-      <div class="announcement" aria-live="polite">${this.announcement}</div>
-    `;
+    return renderGroupPanel(getGridGroupPanelHost(this));
   }
 }
 
