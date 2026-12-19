@@ -76,7 +76,7 @@ describe('war-timeline keyboard', () => {
     const el = await mount();
     const zooms: number[] = [];
     el.addEventListener('war-zoom-change', (e) =>
-      zooms.push((e as CustomEvent).detail.zoom),
+      zooms.push((e as CustomEvent<{ zoom: number }>).detail.zoom),
     );
     key(el, 'a', '+');
     key(el, 'a', '-');
@@ -192,7 +192,7 @@ describe('war-timeline api', () => {
 
   test('overrides messages and formats dates', async () => {
     const el = await mount();
-    el.setMessages({ search: 'Buscar' } as never);
+    el.setMessages({ search: 'Buscar' });
     expect(el.formatDate(Date.UTC(2026, 0, 1))).toContain('2026');
     expect(
       el.formatDate(Date.UTC(2026, 0, 1), { year: 'numeric' }),
@@ -201,7 +201,7 @@ describe('war-timeline api', () => {
 
   test('loads more events and reports the count', async () => {
     const el = await mount({
-      loadMore: async () => [{ id: 'z', title: 'Z', start: '2026-05-01' }],
+      loadMore: () => Promise.resolve([{ id: 'z', title: 'Z', start: '2026-05-01' }]),
     });
     const loaded: unknown[] = [];
     el.addEventListener('war-load-window', (e) => loaded.push((e as CustomEvent).detail));
@@ -239,7 +239,7 @@ describe('war-timeline render', () => {
 
   test('shows loading, error and empty states', async () => {
     const loading = await mount({ events: [], loading: true });
-    expect(loading.shadowRoot!.textContent!.length).toBeGreaterThan(0);
+    expect(loading.shadowRoot!.textContent.length).toBeGreaterThan(0);
     const empty = await mount({ events: [] });
     expect(empty.shadowRoot!.querySelectorAll('[data-id]')).toHaveLength(0);
     const failed = await mount({ error: 'boom' });
