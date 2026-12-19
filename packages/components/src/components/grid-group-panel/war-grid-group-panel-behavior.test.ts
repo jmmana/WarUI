@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-grid-group-panel.js';
-import type { WarGridGroupPanel } from './war-grid-group-panel.js';
 
 type Listener = (change: { groupBy: string[] }) => void;
 
@@ -32,7 +31,7 @@ function makeGrid(initial: string[] = [], visible = true) {
 async function make(grid?: ReturnType<typeof makeGrid>) {
   const panel = document.createElement(
     'war-grid-group-panel',
-  ) as WarGridGroupPanel;
+  );
   if (grid) panel.grid = grid.api as never;
   document.body.append(panel);
   await panel.updateComplete;
