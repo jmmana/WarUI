@@ -66,6 +66,28 @@ export const DEFAULT_SMS_RULES: Required<WarTextAreaSmsRules> = {
   gsm7ExtendedCharset: DEFAULT_GSM7_EXTENDED,
 };
 
+/** Counts the GSM-7 units of a text, and tells whether every character fits the GSM-7 charsets. */
+function countGsm7Units(
+  text: string,
+  gsm7Charset: string,
+  gsm7ExtendedCharset: string,
+): { isGsm7: boolean; gsm7Units: number } {
+  let isGsm7 = true;
+  let gsm7Units = 0;
+
+  for (const char of text) {
+    if (gsm7Charset.includes(char)) {
+      gsm7Units += 1;
+    } else if (gsm7ExtendedCharset.includes(char)) {
+      gsm7Units += 2;
+    } else {
+      isGsm7 = false;
+      break;
+    }
+  }
+  return { isGsm7, gsm7Units };
+}
+
 /** Analyze sms text for the text area. */
 export function getAnalyzeSmsText(
   text: string,
@@ -81,19 +103,7 @@ export function getAnalyzeSmsText(
       rules?.gsm7ExtendedCharset ?? DEFAULT_SMS_RULES.gsm7ExtendedCharset,
   };
 
-  let isGsm7 = true;
-  let gsm7Units = 0;
-
-  for (const char of text) {
-    if (merged.gsm7Charset.includes(char)) {
-      gsm7Units += 1;
-    } else if (merged.gsm7ExtendedCharset.includes(char)) {
-      gsm7Units += 2;
-    } else {
-      isGsm7 = false;
-      break;
-    }
-  }
+  const { isGsm7, gsm7Units } = countGsm7Units(text, merged.gsm7Charset, merged.gsm7ExtendedCharset);
 
   const encoding: 'gsm7' | 'ucs2' = isGsm7 ? 'gsm7' : 'ucs2';
   const units = isGsm7 ? gsm7Units : text.length;

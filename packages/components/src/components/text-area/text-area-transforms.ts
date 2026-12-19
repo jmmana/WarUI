@@ -117,7 +117,13 @@ export function renderTransformPreview( host: WarTextAreaHost, ): typeof nothing
       role="region"
       aria-label=${getMessage(host, 'textAreaTransformPreviewTitle')}
     >
-      ${ host.isTransformLoading ? html`<span class="message message-busy">
+      ${ renderTransformApply(host)}
+    </div>`;
+}
+
+/** Render the transform apply section. */
+function renderTransformApply(host: WarTextAreaHost): TemplateResult<1> | typeof nothing {
+  return host.isTransformLoading ? html`<span class="message message-busy">
           <span class="busy-spinner" aria-hidden="true"></span>
           <span>${getMessage(host, 'textAreaTransformLoading')}</span>
         </span>`
@@ -157,6 +163,6 @@ export function renderTransformPreview( host: WarTextAreaHost, ): typeof nothing
                 ${host.transformPreview.text}
               </p>
             `
-            : nothing}
-    </div>`;
+            : nothing;
 }
+

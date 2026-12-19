@@ -35,6 +35,14 @@ export function renderCounter( host: WarTextAreaHost, snapshot: ValidationSnapsh
   const parts: string[] = [];
   const a11yParts: string[] = [];
   const minLen = normalizeNonNegativeLimit(host.minLength);
+appendMessageFormatParts(host, snapshot, showCount, parts, a11yParts, minLen);
+appendWordAndLineParts(host, snapshot, parts, a11yParts);
+return renderCounterMarkup(host, snapshot, showCount, a11yParts, parts);
+
+}
+
+/** Append message format parts for renderCounter. */
+function appendMessageFormatParts(host: WarTextAreaHost, snapshot: ValidationSnapshot, showCount: boolean, parts: string[], a11yParts: string[], minLen: number | undefined): void {
 
   if (host.messageFormat) {
     const formatted = host.formatMessageTemplate(host.messageFormat, {
@@ -72,6 +80,10 @@ export function renderCounter( host: WarTextAreaHost, snapshot: ValidationSnapsh
       a11yParts.push(getMessage(host, 'textAreaCount', vals));
     }
   }
+}
+
+/** Append word and line parts for renderCounter. */
+function appendWordAndLineParts(host: WarTextAreaHost, snapshot: ValidationSnapshot, parts: string[], a11yParts: string[]): void {
 
   if (host.showWords) {
     parts.push( handleTVisual(host, 'textAreaWordsCount', { count: snapshot.wordCount }),
@@ -101,6 +113,10 @@ export function renderCounter( host: WarTextAreaHost, snapshot: ValidationSnapsh
     a11yParts.push( getMessage(host, 'textAreaLinesCount', { count: snapshot.lineCount }),
     );
   }
+}
+
+/** Render counter markup for renderCounter. */
+function renderCounterMarkup(host: WarTextAreaHost, snapshot: ValidationSnapshot, showCount: boolean, a11yParts: string[], parts: string[]): typeof nothing | TemplateResult<1> {
 
   const counterTone =
     snapshot.overSoftLimit || snapshot.atHardLimit
@@ -142,7 +158,23 @@ export function renderCounter( host: WarTextAreaHost, snapshot: ValidationSnapsh
       title=${ruleNote || nothing}
       aria-label=${accessibleSummary}
     >
-      ${showPaletteMeter
+      ${renderLimitMeter(showPaletteMeter, meterTone, meterSymbol, meterText)}
+      <span>${parts[0] ?? ''}</span>${renderCounterDetailExtra(parts)}
+    </div>`;
+}
+
+
+/** Render the counter detail extra section. */
+function renderCounterDetailExtra(parts: string[]): TemplateResult<1> | typeof nothing {
+  return parts.length > 1
+        ? html`<span class="counter-detail-extra">${` · ${parts.slice(1).join(' · ')}`}</span>`
+        : nothing;
+}
+
+
+/** Render the limit meter section. */
+function renderLimitMeter(showPaletteMeter: boolean, meterTone: "over" | "near" | "ok", meterSymbol: "■" | "▲" | "●", meterText: string): TemplateResult<1> | typeof nothing {
+  return showPaletteMeter
         ? html`<span
           part="limit-meter"
           class=${`limit-meter limit-${meterTone}`}
@@ -151,9 +183,6 @@ export function renderCounter( host: WarTextAreaHost, snapshot: ValidationSnapsh
           ><span aria-hidden="true">${meterSymbol}</span
           ><span>${meterText}</span></span
         >`
-        : nothing}
-      <span>${parts[0] ?? ''}</span>${parts.length > 1
-        ? html`<span class="counter-detail-extra">${` · ${parts.slice(1).join(' · ')}`}</span>`
-        : nothing}
-    </div>`;
+        : nothing;
 }
+

@@ -71,6 +71,45 @@ export function handleResizePointerUp(
   }
 }
 
+/** Resizes by one step for an arrow key that matches the resize mode, then announces the size. */
+function handleResizeArrowKey(
+  host: WarTextAreaHost,
+  event: KeyboardEvent,
+  mode: ReturnType<typeof getNormalizedResize>,
+): void {
+  const rect = host.textareaElement?.getBoundingClientRect();
+  const currentWidth = host.manualWidth ?? (rect?.width || 240);
+  const currentHeight = host.manualHeight ?? (rect?.height || 80);
+  const rtlFactor = host.resolvedDirection === 'rtl' ? -1 : 1;
+  const isVertical =
+    (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+    (mode === 'vertical' || mode === 'both');
+  const isHorizontal =
+    (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
+    (mode === 'horizontal' || mode === 'both');
+  if (!isVertical && !isHorizontal) return;
+  event.preventDefault();
+  if (isVertical) {
+    const delta =
+      event.key === 'ArrowDown'
+        ? KEYBOARD_RESIZE_STEP_PX
+        : -KEYBOARD_RESIZE_STEP_PX;
+    applyManualDimensions(host, undefined, currentHeight + delta);
+  } else {
+    const delta =
+      (event.key === 'ArrowRight'
+        ? KEYBOARD_RESIZE_STEP_PX
+        : -KEYBOARD_RESIZE_STEP_PX) * rtlFactor;
+    applyManualDimensions(host, currentWidth + delta, undefined);
+  }
+  host.announce(
+    getMessage(host, 'textAreaResizeDimensions', {
+      width: Math.round(host.manualWidth ?? currentWidth),
+      height: Math.round(host.manualHeight ?? currentHeight),
+    }),
+  );
+}
+
 /** Handle resize key down for the text area. */
 export function handleResizeKeyDown( host: WarTextAreaHost, event: KeyboardEvent, ): void {
 if (host.disabled) return;
@@ -90,40 +129,5 @@ height: 0,
 return;
 }
 
-const textarea = host.textareaElement;
-const rect = textarea?.getBoundingClientRect();
-const currentWidth = host.manualWidth ?? (rect?.width || 240);
-const currentHeight = host.manualHeight ?? (rect?.height || 80);
-const rtlFactor = host.resolvedDirection === 'rtl' ? -1 : 1;
-
-if (
-(event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
-(mode === 'vertical' || mode === 'both')
-) {
-event.preventDefault();
-const delta =
-event.key === 'ArrowDown'
-? KEYBOARD_RESIZE_STEP_PX
-: -KEYBOARD_RESIZE_STEP_PX; applyManualDimensions(host, undefined, currentHeight + delta); host.announce( getMessage(host, 'textAreaResizeDimensions', {
-width: Math.round(host.manualWidth ?? currentWidth),
-height: Math.round(host.manualHeight ?? currentHeight),
-}),
-);
-return;
-}
-
-if (
-(event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
-(mode === 'horizontal' || mode === 'both')
-) {
-event.preventDefault();
-const delta =
-(event.key === 'ArrowRight'
-? KEYBOARD_RESIZE_STEP_PX
-: -KEYBOARD_RESIZE_STEP_PX) * rtlFactor; applyManualDimensions(host, currentWidth + delta, undefined); host.announce( getMessage(host, 'textAreaResizeDimensions', {
-width: Math.round(host.manualWidth ?? currentWidth),
-height: Math.round(host.manualHeight ?? currentHeight),
-}),
-);
-}
+  handleResizeArrowKey(host, event, mode);
 }

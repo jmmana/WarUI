@@ -136,11 +136,7 @@ export function renderLanguageTabs(
 ): typeof nothing | TemplateResult<1> {
   const items = normalizeLanguageItems(host.languages);
   if (items.length === 0) return nothing;
-  const active = resolveActiveLanguageCode(host, items);
-  const translations = host.getTranslations();
-  const completed = items.filter(
-    (item) => (translations[item.code] ?? '').trim().length > 0,
-  ).length;
+  const { active, translations, completed } = resolveLanguageProgress(host, items);
 
   return html`<div part="language-tabs" class="pattern-tabs">
     <div
@@ -174,7 +170,32 @@ export function renderLanguageTabs(
         }
       }}
     >
-      ${items.map((item) => {
+      ${renderPatternTab(host, items, active, translations)}
+    </div>
+    <span class="option-meta">
+      ${getMessage(host, 'textAreaLanguagesCompleteness', {
+        completed,
+        total: items.length,
+      })}
+    </span>
+  </div>`;
+}
+
+/** Resolve the language progress for renderLanguageTabs. */
+function resolveLanguageProgress(host: WarTextAreaHost, items: readonly WarTextAreaLanguageItem[]) {
+  const active = resolveActiveLanguageCode(host, items);
+  const translations = host.getTranslations();
+  const completed = items.filter(
+    (item) => (translations[item.code] ?? '').trim().length > 0,
+  ).length;
+  return { active, translations, completed };
+}
+
+
+
+/** Render the pattern tab section. */
+function renderPatternTab(host: WarTextAreaHost, items: readonly WarTextAreaLanguageItem[], active: string, translations: Record<string, string>): TemplateResult<1>[] {
+  return items.map((item) => {
         const selected = item.code === active;
         const filled = (translations[item.code] ?? '').trim().length > 0;
         return html`<button
@@ -192,13 +213,6 @@ export function renderLanguageTabs(
           ></span>
           <span>${item.label}</span>
         </button>`;
-      })}
-    </div>
-    <span class="option-meta">
-      ${getMessage(host, 'textAreaLanguagesCompleteness', {
-        completed,
-        total: items.length,
-      })}
-    </span>
-  </div>`;
+      });
 }
+

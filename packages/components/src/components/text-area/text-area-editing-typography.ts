@@ -35,6 +35,30 @@ export function getTypographyQuotePair(locale: string): {
   };
 }
 
+/** Replaces a typed straight quote with the opening or closing quote of the locale. */
+function applySmartQuote(
+  typed: '"' | "'",
+  before: string,
+  after: string,
+  caret: number,
+  locale: string,
+): TypographyReplacement {
+  const quotes = getTypographyQuotePair(locale);
+  const isOpening =
+    before.length === 0 || /[\s([{\-\u2013\u2014]/.test(before.at(-1)!);
+  const isDouble = typed === '"';
+  const replaced = isOpening
+    ? (isDouble ? quotes.doubleOpen : quotes.singleOpen)
+    : (isDouble ? quotes.doubleClose : quotes.singleClose);
+  return {
+    text: `${before}${replaced}${after}`,
+    caret,
+    start: caret - 1,
+    original: typed,
+    replaced,
+  };
+}
+
 /** Applies smart quote and dash/ellipsis replacements for a single typed character. */
 export function applySmartTypography(
   prevText: string,
@@ -48,32 +72,9 @@ export function applySmartTypography(
   const typed = nextText[caret - 1];
   const before = nextText.slice(0, caret - 1);
   const after = nextText.slice(caret);
-  const quotes = getTypographyQuotePair(locale);
 
-  if (typed === '"') {
-    const isOpening =
-      before.length === 0 || /[\s([{\-\u2013\u2014]/.test(before.at(-1)!);
-    const replaced = isOpening ? quotes.doubleOpen : quotes.doubleClose;
-    return {
-      text: `${before}${replaced}${after}`,
-      caret,
-      start: caret - 1,
-      original: '"',
-      replaced,
-    };
-  }
-
-  if (typed === "'") {
-    const isOpening =
-      before.length === 0 || /[\s([{\-\u2013\u2014]/.test(before.at(-1)!);
-    const replaced = isOpening ? quotes.singleOpen : quotes.singleClose;
-    return {
-      text: `${before}${replaced}${after}`,
-      caret,
-      start: caret - 1,
-      original: "'",
-      replaced,
-    };
+  if (typed === '"' || typed === "'") {
+    return applySmartQuote(typed, before, after, caret, locale);
   }
 
   if (typed === '-' && before.endsWith('-')) {

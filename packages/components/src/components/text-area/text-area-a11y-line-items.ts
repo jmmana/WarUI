@@ -5,6 +5,93 @@ import {
   type WarTextAreaLineItem,
 } from './text-area-a11y-types.js';
 
+/** Describes selecting text without a pointer. */
+function createSelectTextAlternative(): WarTextAreaKeyboardAlternative {
+  return {
+    id: 'select-text',
+    pointerAction: 'Drag pointer to select text',
+    keys: ['Shift+ArrowKeys', 'Ctrl/Cmd+A'],
+    steps: [
+      'Move caret with Arrow keys',
+      'Hold Shift with Arrow keys to adjust selection, or press Ctrl/Cmd+A to select all',
+    ],
+    label: 'Select text: Shift+Arrow keys or Ctrl/Cmd+A',
+  };
+}
+
+/** Describes resizing with the handle without a pointer. */
+function createResizeAlternative(): WarTextAreaKeyboardAlternative {
+  return {
+    id: 'resize-drag',
+    pointerAction: 'Drag resize handle',
+    keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home'],
+    buttonLabel: 'Resize text area',
+    steps: [
+      'Tab to the Resize text area handle',
+      'Press Arrow keys to adjust height or width',
+      'Press Home to reset size or Escape to cancel',
+    ],
+    label: 'Resize: Tab to Resize handle, then use Arrow keys or Home',
+  };
+}
+
+/** Describes dropping a file onto the field without a pointer. */
+function createFileDropAlternative(): WarTextAreaKeyboardAlternative {
+  return {
+    id: 'file-drop',
+    pointerAction: 'Drag and drop file onto field',
+    keys: ['Enter', 'Space', 'Ctrl/Cmd+V'],
+    buttonLabel: 'Upload file',
+    steps: [
+      'Tab to the Upload or Attach file button',
+      'Press Enter or Space to browse files, or paste with Ctrl/Cmd+V',
+    ],
+    label: 'Upload or drop file: Activate Upload/Attach button with Enter or Space',
+  };
+}
+
+/** Describes reading the tooltip on hover without a pointer. */
+function createTooltipAlternative(): WarTextAreaKeyboardAlternative {
+  return {
+    id: 'hover-tooltip',
+    pointerAction: 'Hover to read tooltip',
+    keys: ['Tab', 'F1', 'Alt+H', 'Escape'],
+    steps: [
+      'Focus the text area or press F1 / Alt+H to open details',
+      'Press Escape to dismiss without leaving the field',
+    ],
+    label: 'Tooltip details: Focus field or press F1 / Alt+H; Escape to dismiss',
+  };
+}
+
+/** Describes clicking the toolbar or corner actions without a pointer. */
+function createActionButtonsAlternative(): WarTextAreaKeyboardAlternative {
+  return {
+    id: 'action-buttons',
+    pointerAction: 'Click toolbar or corner actions',
+    keys: ['Tab', 'Enter', 'Space'],
+    steps: [
+      'Tab to the desired action button',
+      'Press Enter or Space to trigger the action',
+    ],
+    label: 'Actions: Tab to any action button and press Enter or Space',
+  };
+}
+
+/** Describes filling template placeholders without a pointer. */
+function createSnippetPlaceholdersAlternative(): WarTextAreaKeyboardAlternative {
+  return {
+    id: 'snippet-placeholders',
+    pointerAction: 'Click placeholder ranges to fill template',
+    keys: ['Tab', 'Shift+Tab', 'Escape'],
+    steps: [
+      'Insert a template from the Templates button or shortcut',
+      'Press Tab to jump to each placeholder, Escape when finished',
+    ],
+    label: 'Template placeholders: Tab for next placeholder, Escape to finish',
+  };
+}
+
 /** Builds pointer-free keyboard and button alternatives for every pointer-based action. */
 export function createKeyboardAlternatives(options: {
   resizeEnabled: boolean;
@@ -17,85 +104,25 @@ export function createKeyboardAlternatives(options: {
   hasToolbar: boolean;
   hasSnippets: boolean;
 }): readonly WarTextAreaKeyboardAlternative[] {
-  const list: WarTextAreaKeyboardAlternative[] = [
-    {
-      id: 'select-text',
-      pointerAction: 'Drag pointer to select text',
-      keys: ['Shift+ArrowKeys', 'Ctrl/Cmd+A'],
-      steps: [
-        'Move caret with Arrow keys',
-        'Hold Shift with Arrow keys to adjust selection, or press Ctrl/Cmd+A to select all',
-      ],
-      label: 'Select text: Shift+Arrow keys or Ctrl/Cmd+A',
-    },
-  ];
-
+  const list: WarTextAreaKeyboardAlternative[] = [createSelectTextAlternative()];
   if (options.resizeEnabled) {
-    list.push({
-      id: 'resize-drag',
-      pointerAction: 'Drag resize handle',
-      keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home'],
-      buttonLabel: 'Resize text area',
-      steps: [
-        'Tab to the Resize text area handle',
-        'Press Arrow keys to adjust height or width',
-        'Press Home to reset size or Escape to cancel',
-      ],
-      label: 'Resize: Tab to Resize handle, then use Arrow keys or Home',
-    });
+    list.push(createResizeAlternative());
   }
 
   if (options.attachable || options.dropText) {
-    list.push({
-      id: 'file-drop',
-      pointerAction: 'Drag and drop file onto field',
-      keys: ['Enter', 'Space', 'Ctrl/Cmd+V'],
-      buttonLabel: 'Upload file',
-      steps: [
-        'Tab to the Upload or Attach file button',
-        'Press Enter or Space to browse files, or paste with Ctrl/Cmd+V',
-      ],
-      label: 'Upload or drop file: Activate Upload/Attach button with Enter or Space',
-    });
+    list.push(createFileDropAlternative());
   }
 
   if (options.hasTooltip) {
-    list.push({
-      id: 'hover-tooltip',
-      pointerAction: 'Hover to read tooltip',
-      keys: ['Tab', 'F1', 'Alt+H', 'Escape'],
-      steps: [
-        'Focus the text area or press F1 / Alt+H to open details',
-        'Press Escape to dismiss without leaving the field',
-      ],
-      label: 'Tooltip details: Focus field or press F1 / Alt+H; Escape to dismiss',
-    });
+    list.push(createTooltipAlternative());
   }
 
   if (options.clearable || options.copyButton || options.fullscreenEnabled || options.hasToolbar) {
-    list.push({
-      id: 'action-buttons',
-      pointerAction: 'Click toolbar or corner actions',
-      keys: ['Tab', 'Enter', 'Space'],
-      steps: [
-        'Tab to the desired action button',
-        'Press Enter or Space to trigger the action',
-      ],
-      label: 'Actions: Tab to any action button and press Enter or Space',
-    });
+    list.push(createActionButtonsAlternative());
   }
 
   if (options.hasSnippets) {
-    list.push({
-      id: 'snippet-placeholders',
-      pointerAction: 'Click placeholder ranges to fill template',
-      keys: ['Tab', 'Shift+Tab', 'Escape'],
-      steps: [
-        'Insert a template from the Templates button or shortcut',
-        'Press Tab to jump to each placeholder, Escape when finished',
-      ],
-      label: 'Template placeholders: Tab for next placeholder, Escape to finish',
-    });
+    list.push(createSnippetPlaceholdersAlternative());
   }
 
   return list;

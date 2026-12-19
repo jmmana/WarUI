@@ -115,20 +115,34 @@ export function renderAttachments( host: WarTextAreaHost, ): typeof nothing | Te
         class=${`attachment-chip ${att.status === 'error' ? 'is-error' : ''}`}
         role="listitem"
       >
-        ${isImage && att.previewUrl
+        ${renderAttachmentPreview(host, att, isImage)}
+        <span>${att.name}</span>
+        <span class="option-meta">(${formatByteSize(att.size)})</span>
+        ${att.status === 'error' && att.error
+          ? html`<span class="option-meta">${att.error}</span>`
+          : nothing}
+        ${renderAttachmentAltInput(host, att, isImage, isEditingAlt)}
+        ${renderActionBtn(host, att)}
+      </span>`;
+      })}
+    </div>`;
+}
+
+/** Render the attachment preview section. */
+function renderAttachmentPreview(host: WarTextAreaHost, att: { id: string; name: string; size: number; type?: string; file?: File; previewUrl?: string; alt?: string; status?: "pending" | "uploading" | "uploaded" | "error"; error?: string; inlineMarker?: string; }, isImage: boolean): TemplateResult<1> | typeof nothing {
+  return isImage && att.previewUrl
           ? html`<img
                 part="attachment-preview"
                 class="attachment-preview"
                 src=${att.previewUrl}
                 alt=${att.alt || att.name || getMessage(host, 'textAreaImageDefaultAlt')}
               />`
-          : nothing}
-        <span>${att.name}</span>
-        <span class="option-meta">(${formatByteSize(att.size)})</span>
-        ${att.status === 'error' && att.error
-          ? html`<span class="option-meta">${att.error}</span>`
-          : nothing}
-        ${isImage && !host.disabled && !host.readOnly
+          : nothing;
+}
+
+/** Render the attachment alt input section. */
+function renderAttachmentAltInput(host: WarTextAreaHost, att: { id: string; name: string; size: number; type?: string; file?: File; previewUrl?: string; alt?: string; status?: "pending" | "uploading" | "uploaded" | "error"; error?: string; inlineMarker?: string; }, isImage: boolean, isEditingAlt: boolean): TemplateResult<1> | typeof nothing {
+  return isImage && !host.disabled && !host.readOnly
           ? isEditingAlt
             ? html`<span class="attachment-alt-editor">
                   <input
@@ -170,8 +184,12 @@ export function renderAttachments( host: WarTextAreaHost, ): typeof nothing | Te
                 >
                   ${getMessage(host, 'textAreaAttachmentAltButton')}
                 </button>`
-          : nothing}
-        ${!host.disabled && !host.readOnly
+          : nothing;
+}
+
+/** Render the action btn section. */
+function renderActionBtn(host: WarTextAreaHost, att: { id: string; name: string; size: number; type?: string; file?: File; previewUrl?: string; alt?: string; status?: "pending" | "uploading" | "uploaded" | "error"; error?: string; inlineMarker?: string; }): TemplateResult<1> | typeof nothing {
+  return !host.disabled && !host.readOnly
           ? html`<button
                 type="button"
                 class="action-btn"
@@ -182,8 +200,6 @@ export function renderAttachments( host: WarTextAreaHost, ): typeof nothing | Te
               >
                 ×
               </button>`
-          : nothing}
-      </span>`;
-      })}
-    </div>`;
+          : nothing;
 }
+

@@ -74,6 +74,21 @@ export function resolveToolbarPosition(
   return 'header';
 }
 
+/** Returns no tool items and shows only the slots that the position asks for. */
+function createEmptyToolbarItems(position: WarTextAreaToolbarPosition): {
+  headerItems: readonly WarTextAreaToolbarItem[];
+  footerItems: readonly WarTextAreaToolbarItem[];
+  showHeaderSlot: boolean;
+  showFooterSlot: boolean;
+} {
+  return {
+    headerItems: [],
+    footerItems: [],
+    showHeaderSlot: position === 'header' || position === 'both',
+    showFooterSlot: position === 'footer' || position === 'both',
+  };
+}
+
 /** Resolves `toolbar` and `toolbarPosition` into normalized header and footer tool item lists. */
 export function resolveToolbarItems(
   toolbar:
@@ -89,30 +104,11 @@ export function resolveToolbarItems(
   showHeaderSlot: boolean;
   showFooterSlot: boolean;
 } {
-  if (!toolbar) {
-    return {
-      headerItems: [],
-      footerItems: [],
-      showHeaderSlot: toolbarPosition === 'header' || toolbarPosition === 'both',
-      showFooterSlot: toolbarPosition === 'footer' || toolbarPosition === 'both',
-    };
-  }
-  if (typeof toolbar === 'boolean') {
-    return {
-      headerItems: [],
-      footerItems: [],
-      showHeaderSlot: toolbarPosition === 'header' || toolbarPosition === 'both',
-      showFooterSlot: toolbarPosition === 'footer' || toolbarPosition === 'both',
-    };
+  if (!toolbar || typeof toolbar === 'boolean') {
+    return createEmptyToolbarItems(toolbarPosition);
   }
   if (typeof toolbar === 'string') {
-    const pos = resolveToolbarPosition(toolbar);
-    return {
-      headerItems: [],
-      footerItems: [],
-      showHeaderSlot: pos === 'header' || pos === 'both',
-      showFooterSlot: pos === 'footer' || pos === 'both',
-    };
+    return createEmptyToolbarItems(resolveToolbarPosition(toolbar));
   }
   if (Array.isArray(toolbar)) {
     const pos = resolveToolbarPosition(toolbarPosition);

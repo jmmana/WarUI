@@ -113,6 +113,51 @@ function applyResetHistory(host: WarTextAreaHost, next: string) {
   host.historyIndex = 0;
 }
 
+/** Handles a programmatic value in controlled mode: asks the owner through a cancelable input event. */
+function requestControlledValue(host: WarTextAreaHost, valid: string, previous: string): void {
+  const allowed = host.emit<WarTextAreaInputDetail>(
+    'text-area-input',
+    {
+      value: valid,
+      previousValue: previous,
+      programmatic: true,
+      source: 'programmatic',
+    },
+    { cancelable: true },
+  );
+  if (allowed && valid !== previous) {
+    emitWarChange(host, {
+      value: valid,
+      previousValue: previous,
+      programmatic: true,
+      source: 'programmatic',
+    });
+  }
+}
+
+/** Commits an accepted programmatic value: resets transient state, history, tokens, find, form and layout. */
+function commitProgrammaticValue(host: WarTextAreaHost, valid: string, previous: string): void {
+  host.transientNotice = '';
+  host.pendingTypographyRevert = undefined;
+  host.activePlaceholders = [];
+  host.activePlaceholderIndex = -1;
+  host.committedValue = valid;
+  applyProgrammaticHistoryRule(host, valid);
+  host.mentionTokens = getReconciledMentionTokens(host.mentionTokens, valid);
+  host.annotations = getReconciledAnnotations(host.annotations, previous, valid);
+  if (host.findOpen && host.findQuery) {
+    updateFindMatches(host, false);
+  }
+
+  const textarea = host.textareaElement;
+  if (textarea) textarea.value = valid;
+  syncFormValue(host);
+  syncHostFlags(host);
+  if (resolveEffectiveBoxConfig(host).autoGrow) syncAutoGrow(host);
+  if (host.asyncValidator) handleScheduleAsyncValidation(host, valid);
+  emitMentionsIfChanged(host);
+}
+
 /** Sets the value programmatically. Non-string inputs are ignored safely. */
 export function setValue(host: WarTextAreaHost, nextValue: string): void {
   const valid = safeString(nextValue);
@@ -120,24 +165,7 @@ export function setValue(host: WarTextAreaHost, nextValue: string): void {
   const previous = host.value;
 
   if (host.controlled) {
-    const allowed = host.emit<WarTextAreaInputDetail>(
-      'text-area-input',
-      {
-        value: valid,
-        previousValue: previous,
-        programmatic: true,
-        source: 'programmatic',
-      },
-      { cancelable: true },
-    );
-    if (allowed && valid !== previous) {
-      emitWarChange(host, {
-        value: valid,
-        previousValue: previous,
-        programmatic: true,
-        source: 'programmatic',
-      });
-    }
+    requestControlledValue(host, valid, previous);
     return;
   }
 
@@ -164,25 +192,7 @@ export function setValue(host: WarTextAreaHost, nextValue: string): void {
     return;
   }
 
-  host.transientNotice = '';
-  host.pendingTypographyRevert = undefined;
-  host.activePlaceholders = [];
-  host.activePlaceholderIndex = -1;
-  host.committedValue = valid;
-  applyProgrammaticHistoryRule(host, valid);
-  host.mentionTokens = getReconciledMentionTokens(host.mentionTokens, valid);
-  host.annotations = getReconciledAnnotations(host.annotations, previous, valid);
-  if (host.findOpen && host.findQuery) {
-    updateFindMatches(host, false);
-  }
-
-  const textarea = host.textareaElement;
-  if (textarea) textarea.value = valid;
-  syncFormValue(host);
-  syncHostFlags(host);
-  if (resolveEffectiveBoxConfig(host).autoGrow) syncAutoGrow(host);
-  if (host.asyncValidator) handleScheduleAsyncValidation(host, valid);
-  emitMentionsIfChanged(host);
+  commitProgrammaticValue(host, valid, previous);
 
   if (valid !== previous) {
     const detail: WarTextAreaChangeDetail = {
