@@ -25,7 +25,6 @@ import { WarToggleButtonBaseRender } from './toggle-button-base-render.js';
  * property or attribute is silent.
  *
  * @tag war-toggle-button
- * @attr {boolean} pressed - Controlled pressed state (`pressed="false"` is false).
  * @attr {boolean} default-pressed - Initial state of an uncontrolled button.
  * @attr {string} pressed-value - Value while pressed (default `true`).
  * @attr {string} unpressed-value - Value while unpressed (default `false`).

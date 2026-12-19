@@ -14,31 +14,6 @@ export abstract class WarToggleButtonBaseApi extends WarToggleButtonBaseState {
       host.localizer.locale,
     );
   }
-  /** Current pressed state. Assigning it makes the button controlled; `undefined` makes it uncontrolled again. */
-  get pressed(): boolean {
-    const host = getToggleButtonHost(this);
-    return host.pressedState;
-  }
-  set pressed(next: boolean | undefined) {
-    const host = getToggleButtonHost(this);
-    const previous = host.pressedState;
-    if (next === undefined || next === null) {
-      if (!host.writing) host.controlled = false;
-      return;
-    }
-    if (!host.writing) host.controlled = true;
-    host.pressedState = Boolean(next);
-    this.requestUpdate('pressed', previous);
-  }
-  /** Resolved form/event value: `pressedValue` while pressed, `unpressedValue` otherwise. */
-  get value(): string {
-    const host = getToggleButtonHost(this);
-    return host.valueFor(host.pressedState);
-  }
-  /** Alias that sets `pressedValue` (so `value="yes"` works like a native button). */
-  set value(next: string | undefined) {
-    this.pressedValue = next ?? undefined;
-  }
   /** True after a user toggle until `reset()` or `markAsPristine()`. */
   get dirty(): boolean {
     const host = getToggleButtonHost(this);
