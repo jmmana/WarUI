@@ -1,5 +1,5 @@
 import { r as e, t } from "./warui-element-server.mjs";
-// ../gemini-lote3/packages/core/dist/grid/element-server-blocks.js
+// packages/core/dist/grid/element-server-blocks.js
 function n(n, r, i) {
 	let { data: a } = i, o = a.mode === "window", s = Math.max(1, Math.floor(a.blockSize ?? 100)), c = Math.max(1, Math.floor(a.maxCachedBlocks ?? 20)), l = /* @__PURE__ */ new Set(), u = /* @__PURE__ */ new Map(), d = /* @__PURE__ */ new Map(), f = /* @__PURE__ */ new Set(), p = [], m = 0, h = !1, g, _, v = !1, y = [], b = /* @__PURE__ */ new Map(), x = /* @__PURE__ */ new WeakSet(), S = r.element, C = r.gridElement, w = S.ownerDocument, T = w.createElement("div");
 	T.className = "wg-block-status";

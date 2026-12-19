@@ -2,59 +2,40 @@ import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 // packages/components/dist/components/select/select-chips.js
 function r(e, t, n) {
-	let r = e.currentTarget, i = [...r.getRootNode().querySelectorAll("[part=tag-remove]")], a = i.indexOf(r);
+	let r = e.currentTarget, a = [...r.getRootNode().querySelectorAll("[part=tag-remove]")], o = a.indexOf(r);
 	if (e.key === "Escape") {
 		e.preventDefault(), n.focusTrigger();
 		return;
 	}
-	let o = n.rtl ? "ArrowRight" : "ArrowLeft", s = n.rtl ? "ArrowLeft" : "ArrowRight";
+	let s = n.rtl ? "ArrowRight" : "ArrowLeft", c = n.rtl ? "ArrowLeft" : "ArrowRight";
 	if (n.move && e.altKey) {
-		let i = n.chips.indexOf(t), a = e.key === o ? i - 1 : e.key === s ? i + 1 : e.key === "Home" ? 0 : e.key === "End" ? n.chips.length - 1 : void 0;
-		if (a === void 0) return;
-		e.preventDefault(), n.move(i, a);
-		let c = r.getRootNode();
-		setTimeout(() => c.querySelectorAll("[part=tag-remove]")[Math.max(0, Math.min(n.chips.length - 1, a))]?.focus());
+		let a = n.chips.indexOf(t), o = i(e, s, a, c, n);
+		if (o === void 0) return;
+		e.preventDefault(), n.move(a, o);
+		let l = r.getRootNode();
+		setTimeout(() => l.querySelectorAll("[part=tag-remove]")[Math.max(0, Math.min(n.chips.length - 1, o))]?.focus());
 	} else {
-		if (e.key === o) i[a - 1]?.focus();
-		else if (e.key === s) i[a + 1] ? i[a + 1].focus() : n.focusTrigger();
+		if (e.key === s) a[o - 1]?.focus();
+		else if (e.key === c) a[o + 1] ? a[o + 1].focus() : n.focusTrigger();
 		else if (e.key === "Delete" || e.key === "Backspace") {
-			let e = i[a + 1] ?? i[a - 1];
+			let e = a[o + 1] ?? a[o - 1];
 			n.remove(t.value, "keyboard"), e ? e.focus() : n.focusTrigger();
 		} else return;
 		e.preventDefault();
 	}
 }
-function i(e) {
-	let { chips: i, max: a, expanded: o, readonly: s } = e, c = a > 0 && !o ? i.slice(0, a) : i, l = i.length - c.length;
+function i(e, t, n, r, i) {
+	return e.key === t ? n - 1 : e.key === r ? n + 1 : e.key === "Home" ? 0 : e.key === "End" ? i.chips.length - 1 : void 0;
+}
+function a(e) {
+	let { chips: r, max: i, expanded: a, readonly: c } = e, l = i > 0 && !a ? r.slice(0, i) : r, u = r.length - l.length;
 	return t`<span part="tags" role="list">
-    ${c.map((a) => t`<span
-          part="tag"
-          role="listitem"
-          ?data-armed=${e.armed === a.value}
-          title=${a.label}
-          draggable=${e.move ? "true" : n}
-          @dragstart=${(e) => e.dataTransfer?.setData("text/plain", String(i.indexOf(a)))}
-          @dragover=${(t) => e.move && t.preventDefault()}
-          @drop=${(t) => {
-		let n = t.dataTransfer?.getData("text/plain");
-		e.move && n && (t.preventDefault(), e.move(Number(n), i.indexOf(a)));
-	}}
-        >
-          <span class="tag-text" dir="auto"
-            >${e.render(a.option, a.label, () => e.remove(a.value, "pointer"))}</span
-          >
-          ${s || a.locked ? n : t`<button
-                  part="tag-remove"
-                  type="button"
-                  tabindex=${e.tabbable ? n : "-1"}
-                  aria-label=${e.removeLabel(a.label)}
-                  @click=${() => e.remove(a.value, "pointer")}
-                  @keydown=${(t) => r(t, a, e)}
-                >
-                  ×
-                </button>`}
-        </span>`)}
-    ${l ? t`<span
+    ${l.map((t) => s(e, t, r, c))}
+    ${u ? o(e, r, i, u, c) : n}
+  </span>`;
+}
+function o(e, r, i, a, o) {
+	return t`<span
             class="more-wrap"
             @focusout=${(t) => {
 		t.currentTarget.contains(t.relatedTarget) || e.popover?.close();
@@ -65,31 +46,62 @@ function i(e) {
             ><button
               part="more"
               type="button"
-              title=${i.slice(a).map((e) => e.label).join(", ")}
-              aria-label=${e.overflowLabel(l)}
+              title=${r.slice(i).map((e) => e.label).join(", ")}
+              aria-label=${e.overflowLabel(a)}
               aria-haspopup=${e.popover ? "true" : n}
               aria-expanded=${e.popover ? String(e.popover.open) : n}
               @click=${e.popover?.toggle ?? e.expand}
             >
-              ${e.overflow ? e.overflow(l, i.slice(a).map((e) => e.option)) : e.moreLabel(l)}
+              ${e.overflow ? e.overflow(a, r.slice(i).map((e) => e.option)) : e.moreLabel(a)}
             </button>
-            ${e.popover?.open ? t`<span part="overflow-popover" role="list"
-                    >${i.slice(a).map((r) => t`<span part="tag" role="listitem"
-                            ><span class="tag-text">${r.label}</span>${s || r.locked ? n : t`<button
+            ${e.popover?.open ? c(r, i, o, e) : n}</span
+          >`;
+}
+function s(e, i, a, o) {
+	return t`<span
+          part="tag"
+          role="listitem"
+          ?data-armed=${e.armed === i.value}
+          title=${i.label}
+          draggable=${e.move ? "true" : n}
+          @dragstart=${(e) => e.dataTransfer?.setData("text/plain", String(a.indexOf(i)))}
+          @dragover=${(t) => e.move && t.preventDefault()}
+          @drop=${(t) => {
+		let n = t.dataTransfer?.getData("text/plain");
+		e.move && n && (t.preventDefault(), e.move(Number(n), a.indexOf(i)));
+	}}
+        >
+          <span class="tag-text" dir="auto"
+            >${e.render(i.option, i.label, () => e.remove(i.value, "pointer"))}</span
+          >
+          ${o || i.locked ? n : t`<button
+                  part="tag-remove"
+                  type="button"
+                  tabindex=${e.tabbable ? n : "-1"}
+                  aria-label=${e.removeLabel(i.label)}
+                  @click=${() => e.remove(i.value, "pointer")}
+                  @keydown=${(t) => r(t, i, e)}
+                >
+                  ×
+                </button>`}
+        </span>`;
+}
+function c(e, r, i, a) {
+	return t`<span part="overflow-popover" role="list"
+                    >${e.slice(r).map((e) => t`<span part="tag" role="listitem"
+                            ><span class="tag-text">${e.label}</span>${i || e.locked ? n : t`<button
                                     part="tag-remove"
                                     type="button"
-                                    aria-label=${e.removeLabel(r.label)}
-                                    @click=${() => e.remove(r.value, "pointer")}
+                                    aria-label=${a.removeLabel(e.label)}
+                                    @click=${() => a.remove(e.value, "pointer")}
                                   >
                                     ×
                                   </button>`}</span
                           >`)}</span
-                  >` : n}</span
-          >` : n}
-  </span>`;
+                  >`;
 }
 // packages/components/dist/components/select/features/multiple.js
-var a = e`
+var l = e`
   :host([multiple]) .box {
     flex-wrap: wrap;
   }
@@ -285,5 +297,5 @@ var a = e`
   [part='inspector'] {
     white-space: pre-wrap;
   }
-`, o = (e, t) => i(t);
-export { o as render, a as styles };
+`, u = (e, t) => a(t);
+export { u as render, l as styles };

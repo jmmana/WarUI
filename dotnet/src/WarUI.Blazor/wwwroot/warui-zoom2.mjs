@@ -1,6 +1,6 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { tt as n } from "./warui-slider-model.mjs";
+import { a as n } from "./warui-slider-preview-zoom.mjs";
 // packages/components/dist/components/slider/features/zoom.js
 function r(r, i, a) {
 	let o = r, s = n(o.zoom, i, a, o.resolveDefaultRaw());

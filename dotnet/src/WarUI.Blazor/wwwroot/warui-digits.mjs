@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/i18n/digits.js
+// packages/core/dist/i18n/digits.js
 var e = [
 	1632,
 	1776,

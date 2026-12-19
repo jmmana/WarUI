@@ -1,7 +1,7 @@
 import { r as e } from "./warui-lit-html.mjs";
 import { n as t, r as n, t as r } from "./warui-directive.mjs";
 import { a as i, n as a, o, r as s, t as c } from "./warui-directive-helpers.mjs";
-// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/repeat.js
+// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/repeat.js
 var l = (e, t, n) => {
 	let r = /* @__PURE__ */ new Map();
 	for (let i = t; i <= n; i++) r.set(e[i], i);

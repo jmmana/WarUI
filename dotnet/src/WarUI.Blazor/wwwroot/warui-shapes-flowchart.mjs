@@ -1,5 +1,5 @@
 import { a as e, i as t, o as n, t as r } from "./warui-shape-helpers.mjs";
-// ../gemini-lote3/packages/core/dist/diagram/shapes-flowchart.js
+// packages/core/dist/diagram/shapes-flowchart.js
 var i = (e, t, n, r) => ({
 	x: e,
 	y: t,

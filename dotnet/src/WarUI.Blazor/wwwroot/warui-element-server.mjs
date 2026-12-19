@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/grid/server-query.js
+// packages/core/dist/grid/server-query.js
 function e(e, t) {
 	let n = /* @__PURE__ */ new Set(), r = {
 		loading: !1,
@@ -85,7 +85,7 @@ function e(e, t) {
 		dispose: f
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/element-server.js
+// packages/core/dist/grid/element-server.js
 function t(t, i, a) {
 	let { data: o } = a, s = () => JSON.stringify(a.filters()), c = s(), l = () => {}, u, d = e(t, {
 		pageSize: a.pageSize ?? o.pageSize ?? 25,

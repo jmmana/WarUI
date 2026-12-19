@@ -1,7 +1,7 @@
-import { f as e, g as t } from "./warui-tree-io-core.mjs";
-import { a as n } from "./warui-lit-html.mjs";
 import "./warui-lit.mjs";
-// packages/components/dist/components/tree-grid/tree-io.js
+import { a as e } from "./warui-lit-html.mjs";
+import { d as t, s as n } from "./warui-tree-csv.mjs";
+// packages/components/dist/components/tree-grid/tree-io-types.js
 var r = class extends Error {
 	code;
 	detail;
@@ -31,7 +31,7 @@ var r = class extends Error {
 		this.state.epoch++;
 	}
 	renderLive() {
-		return n`<div class="sr-only" role="status" aria-live="polite">
+		return e`<div class="sr-only" role="status" aria-live="polite">
       ${this.announcement}
     </div>`;
 	}
@@ -56,11 +56,11 @@ var r = class extends Error {
 	registerExportAdapter(e, t) {
 		this.state.adapters.set(e, t);
 	}
-	opts(n) {
+	opts(e) {
 		return {
 			...this.g.exportOptions,
-			...t(this.grid, e),
-			...n
+			...t(this.grid, n),
+			...e
 		};
 	}
 	columns(e, t) {
@@ -122,4 +122,4 @@ var r = class extends Error {
 		});
 	}
 };
-export { i as n, r as t };
+export { r as n, i as t };

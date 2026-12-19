@@ -30,7 +30,7 @@ function s(e, t) {
 	let n = r(e);
 	if (n.edge?.pointer !== t.pointerId) return;
 	let { travel: i } = n.edge;
-	n.edge = null, t.currentTarget.style.height = `${e.edgeSize}px`, t.type === "pointerup" && i >= e.edgeSize * 2 && n.request(!0, "drag", "user");
+	n.edge = null, t.currentTarget.style.height = `${e.edgeSize}px`, t.type === "pointerup" && i >= e.edgeSize * 2 && n.handleValue(!0, "drag", "user");
 }
 function c(e) {
 	let i = r(e);

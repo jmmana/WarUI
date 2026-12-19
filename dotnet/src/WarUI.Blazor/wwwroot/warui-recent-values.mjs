@@ -43,9 +43,14 @@ function i(e) {
 		t.key === "Escape" && (t.preventDefault(), e.closeRecentValuesMenu(), e.focusTextarea(void 0, !1));
 	}}
   >
-    ${r.length === 0 ? t`<span class="option-meta">
+    ${a(e, r)}
+    ${o(e, r)}
+  </div>`;
+}
+function a(e, n) {
+	return n.length === 0 ? t`<span class="option-meta">
           ${e.t("textAreaRecentValuesEmpty")}
-        </span>` : r.map((n) => t`<button
+        </span>` : n.map((n) => t`<button
             type="button"
             role="menuitem"
             class="recent-value-option"
@@ -55,15 +60,16 @@ function i(e) {
 	}}
           >
             ${n}
-          </button>`)}
-    ${e.recentValues === !0 && r.length > 0 ? t`<button
+          </button>`);
+}
+function o(e, r) {
+	return e.recentValues === !0 && r.length > 0 ? t`<button
           type="button"
           part="recent-values-clear"
           class="tool-btn"
           @click=${() => e.clearRecentValues()}
         >
           ${e.t("textAreaRecentValuesClear")}
-        </button>` : n}
-  </div>`;
+        </button>` : n;
 }
 export { i as renderRecentValuesMenu, r as styles };

@@ -1,6 +1,6 @@
 import { i as e } from "./warui-directive-helpers.mjs";
 import { n as t, r as n } from "./warui-directive.mjs";
-// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/async-directive.js
+// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/async-directive.js
 var r = (e, t) => {
 	let n = e._$AN;
 	if (n === void 0) return !1;

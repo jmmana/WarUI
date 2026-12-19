@@ -1,4 +1,4 @@
-// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directive.js
+// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directive.js
 var e = {
 	ATTRIBUTE: 1,
 	CHILD: 2,

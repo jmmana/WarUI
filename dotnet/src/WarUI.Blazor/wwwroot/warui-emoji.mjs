@@ -66,7 +66,7 @@ function c(e, t, n, r) {
 }
 function l(e) {
 	if (!e.emojiPicker || !e.emojiPickerOpen) return n;
-	let r = i(e.emojiSearchQuery), s = [
+	let r = i(e.emojiSearchQuery), a = [
 		e.t("textAreaEmojiSkinToneDefault"),
 		e.t("textAreaEmojiSkinTone", { tone: 1 }),
 		e.t("textAreaEmojiSkinTone", { tone: 2 }),
@@ -83,7 +83,13 @@ function l(e) {
 		t.key === "Escape" && (t.preventDefault(), e.emojiPickerOpen = !1, e.focusTextarea(void 0, !1));
 	}}
     >
-      <div class="emoji-header">
+      ${u(e, a)}
+      ${d(e)}
+      ${f(e, r)}
+    </div>`;
+}
+function u(e, n) {
+	return t`<div class="emoji-header">
         <input
           type="search"
           part="emoji-search"
@@ -96,20 +102,22 @@ function l(e) {
 	}}
         />
         <div class="emoji-tones" role="group">
-          ${o.map((n, r) => t`<button
+          ${o.map((r, i) => t`<button
               type="button"
               class="tool-btn"
-              aria-label=${s[r]}
-              aria-pressed=${e.emojiSkinTone === r ? "true" : "false"}
+              aria-label=${n[i]}
+              aria-pressed=${e.emojiSkinTone === i ? "true" : "false"}
               @click=${() => {
-		e.emojiSkinTone = r, e.saveEmojiPreferences();
+		e.emojiSkinTone = i, e.saveEmojiPreferences();
 	}}
             >
-              ${`👋${n}`}
+              ${`👋${r}`}
             </button>`)}
         </div>
-      </div>
-      ${e.recentEmojis.length > 0 && !e.emojiSearchQuery.trim() ? t`<div part="emoji-recents">
+      </div>`;
+}
+function d(e) {
+	return t`${e.recentEmojis.length > 0 && !e.emojiSearchQuery.trim() ? t`<div part="emoji-recents">
             <p class="emoji-section-label">${e.t("textAreaEmojiRecents")}</p>
             <div class="emoji-grid">
               ${e.recentEmojis.map((n) => t`<button
@@ -122,9 +130,11 @@ function l(e) {
                   ${n}
                 </button>`)}
             </div>
-          </div>` : n}
-      ${r.length > 0 ? t`<div class="emoji-grid">
-            ${r.map((n) => {
+          </div>` : n}`;
+}
+function f(e, n) {
+	return t`${n.length > 0 ? t`<div class="emoji-grid">
+            ${n.map((n) => {
 		let r = a(n, e.emojiSkinTone);
 		return t`<button
                 type="button"
@@ -139,7 +149,6 @@ function l(e) {
 	})}
           </div>` : t`<p class="emoji-section-label">
             ${e.t("textAreaEmojiEmpty")}
-          </p>`}
-    </div>`;
+          </p>`}`;
 }
 export { r as applyShortcodeAtCaret, r as replaceShortcodeAtCaret, l as render, s as styles };

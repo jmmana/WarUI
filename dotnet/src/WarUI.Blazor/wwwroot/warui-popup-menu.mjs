@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/grid/element-grouping-texts.js
+// packages/core/dist/grid/element-grouping-texts.js
 var e = {
 	expand: (e) => `Expand ${e}`,
 	collapse: (e) => `Collapse ${e}`,
@@ -6,7 +6,7 @@ var e = {
 	selectRow: (e) => `Select row ${e}`,
 	columnMenu: (e) => `${e} menu`
 };
-// ../gemini-lote3/packages/core/dist/grid/popup-menu.js
+// packages/core/dist/grid/popup-menu.js
 function t(e, t, n = {}) {
 	let r = e.ownerDocument, i = r.defaultView ?? window, a = n.presentation === "sheet", o = r.createElement("div");
 	o.setAttribute("role", "menu"), n.labelledBy ? o.setAttribute("aria-labelledby", n.labelledBy) : o.setAttribute("aria-label", n.label ?? "Menu"), o.dataset.presentation = a ? "sheet" : "popover";

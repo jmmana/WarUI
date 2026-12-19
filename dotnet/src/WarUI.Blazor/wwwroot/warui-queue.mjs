@@ -1,4 +1,4 @@
-import { t as e } from "./warui-toast-store.mjs";
+import { t as e } from "./warui-toast-api.mjs";
 // packages/components/dist/components/toast/features/queue.js
 var t = /* @__PURE__ */ new WeakMap();
 function n(e) {

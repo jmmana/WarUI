@@ -1,5 +1,5 @@
 import { _ as e } from "./warui-xlsx-export.mjs";
-// ../gemini-lote3/packages/core/dist/grid/json-export.js
+// packages/core/dist/grid/json-export.js
 function t(e, n, r, i = /* @__PURE__ */ new Set()) {
 	if (typeof e == "string" || typeof e == "boolean") return e;
 	if (typeof e == "number") return Number.isFinite(e) ? e : (r(), null);
@@ -105,7 +105,7 @@ function o(e, t, n, i, o) {
 		text: c
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/export-output.js
+// packages/core/dist/grid/export-output.js
 var s = class extends Error {
 	name = "ExportCancelledError";
 	constructor(e = "The export was cancelled by an exportStart listener.") {

@@ -1,128 +1,157 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/slider/features/keyboard-alternatives.js
-function n(n, r) {
-	let i = n, { accessibleName: a, min: o, max: s, decDisabled: c, incDisabled: l, showBubble: u, keymapEntries: d } = r;
+function n(t, n, r) {
 	return e`
-    ${i.keyboardAlternatives ? e`<div
-            class="keyboard-alternatives"
-            part="keyboard-alternatives"
-            role="group"
-            aria-label=${a}
-          >
-            <button
-              type="button"
-              class="action-btn"
-              part="alt-min"
-              ?disabled=${c}
-              @click=${() => {
-		i.applyRawChange(o, {
+  <button
+    type="button"
+    class="action-btn"
+    part="alt-min"
+    ?disabled=${r}
+    @click=${() => {
+		t.applyRawChange(n, {
 			programmatic: !1,
 			source: "user",
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
+		}), t.handleAnnouncementEnqueue("value", t.getFormattedValue(!0));
 	}}
-            >
-              ${i.getMessage("sliderAltJumpMin")}
-            </button>
-            <button
-              type="button"
-              class="action-btn"
-              part="alt-decrement"
-              aria-label=${i.getMessage("sliderDecrease")}
-              ?disabled=${c}
-              @click=${() => {
-		i.applyRawChange(i.internalRaw - i.effectiveStep, {
+  >
+    ${t.getMessage("sliderAltJumpMin")}
+  </button>
+  <button
+    type="button"
+    class="action-btn"
+    part="alt-decrement"
+    aria-label=${t.getMessage("sliderDecrease")}
+    ?disabled=${r}
+    @click=${() => {
+		t.applyRawChange(t.internalRaw - t.effectiveStep, {
 			programmatic: !1,
 			source: "user",
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
+		}), t.handleAnnouncementEnqueue("value", t.getFormattedValue(!0));
 	}}
-            >
-              ${i.getMessage("sliderDecrease")}
-            </button>
-            <button
-              type="button"
-              class="action-btn"
-              part="alt-increment"
-              aria-label=${i.getMessage("sliderIncrease")}
-              ?disabled=${l}
-              @click=${() => {
-		i.applyRawChange(i.internalRaw + i.effectiveStep, {
+  >
+    ${t.getMessage("sliderDecrease")}
+  </button>
+  `;
+}
+function r(t, n, r) {
+	return e`
+  <button
+    type="button"
+    class="action-btn"
+    part="alt-increment"
+    aria-label=${t.getMessage("sliderIncrease")}
+    ?disabled=${r}
+    @click=${() => {
+		t.applyRawChange(t.internalRaw + t.effectiveStep, {
 			programmatic: !1,
 			source: "user",
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
+		}), t.handleAnnouncementEnqueue("value", t.getFormattedValue(!0));
 	}}
-            >
-              ${i.getMessage("sliderIncrease")}
-            </button>
-            <button
-              type="button"
-              class="action-btn"
-              part="alt-max"
-              ?disabled=${l}
-              @click=${() => {
-		i.applyRawChange(s, {
+  >
+    ${t.getMessage("sliderIncrease")}
+  </button>
+  <button
+    type="button"
+    class="action-btn"
+    part="alt-max"
+    ?disabled=${r}
+    @click=${() => {
+		t.applyRawChange(n, {
 			programmatic: !1,
 			source: "user",
 			cause: "button",
 			emitInput: !0,
 			emitChange: !0
-		}), i.handleAnnouncementEnqueue("value", i.getFormattedValue(!0));
+		}), t.handleAnnouncementEnqueue("value", t.getFormattedValue(!0));
 	}}
-            >
-              ${i.getMessage("sliderAltJumpMax")}
-            </button>
-            ${i.holdToFill ? e`<button
-                    type="button"
-                    class="action-btn"
-                    part="alt-hold-confirm"
-                    ?disabled=${i.isInteractionLocked}
-                    @click=${() => {
-		i.applyRawChange(s, {
+  >
+    ${t.getMessage("sliderAltJumpMax")}
+  </button>
+  `;
+}
+function i(t, n) {
+	return e`
+<button
+    type="button"
+    class="action-btn"
+    part="alt-hold-confirm"
+    ?disabled=${t.isInteractionLocked}
+    @click=${() => {
+		t.applyRawChange(n, {
 			programmatic: !1,
 			source: "user",
 			cause: "hold",
 			emitInput: !0,
 			emitChange: !0
-		}), i.handleAnnouncementEnqueue("status", i.getMessage("sliderHoldComplete", { value: i.getFormattedValue(!0) }));
+		}), t.handleAnnouncementEnqueue("status", t.getMessage("sliderHoldComplete", { value: t.getFormattedValue(!0) }));
 	}}
-                  >
-                    ${i.getMessage("sliderAltHoldConfirm")}
-                  </button>` : t}
-            ${i.effectiveTooltipMode === "never" ? t : e`<button
-                    type="button"
-                    class="action-btn"
-                    part="alt-tooltip"
-                    aria-pressed=${u ? "true" : "false"}
-                    ?disabled=${i.disabled}
-                    @click=${() => i.toggleTooltipByKey()}
-                  >
-                    ${i.getMessage("sliderAltTooltip")}
-                  </button>`}
-          </div>` : t}
-    ${i.showKeymap ? e`<div
-            class="keymap-panel"
-            part="keymap"
-            id=${i.keymapId}
-            role="region"
-            aria-label=${i.getMessage("sliderKeymapTitle")}
-          >
-            <p class="keymap-title">${i.getMessage("sliderKeymapTitle")}</p>
-            <ul class="keymap-list">
-              ${d.map((t) => e`<li class="keymap-item">
-                    <kbd class="keymap-key">${t.key}</kbd>
-                    <span>${t.description}</span>
-                  </li>`)}
-            </ul>
-          </div>` : t}
+  >
+    ${t.getMessage("sliderAltHoldConfirm")}
+  </button>
   `;
 }
-export { n as renderKeyboardAlternatives };
+function a(t, n) {
+	return e`
+<button
+    type="button"
+    class="action-btn"
+    part="alt-tooltip"
+    aria-pressed=${n ? "true" : "false"}
+    ?disabled=${t.disabled}
+    @click=${() => t.toggleTooltipByKey()}
+  >
+    ${t.getMessage("sliderAltTooltip")}
+  </button>
+  `;
+}
+function o(t, n) {
+	return e`
+<div
+    class="keymap-panel"
+    part="keymap"
+    id=${t.keymapId}
+    role="region"
+    aria-label=${t.getMessage("sliderKeymapTitle")}
+  >
+    <p class="keymap-title">${t.getMessage("sliderKeymapTitle")}</p>
+    <ul class="keymap-list">
+      ${n.map((t) => e`<li class="keymap-item">
+            <kbd class="keymap-key">${t.key}</kbd>
+            <span>${t.description}</span>
+          </li>`)}
+    </ul>
+  </div>
+  `;
+}
+function s(o, s) {
+	let { accessibleName: c, min: l, max: u, decDisabled: d, incDisabled: f, showBubble: p } = s;
+	return e`<div
+    class="keyboard-alternatives"
+    part="keyboard-alternatives"
+    role="group"
+    aria-label=${c}
+  >
+    ${n(o, l, d)}
+    ${r(o, u, f)}
+    ${o.holdToFill ? i(o, u) : t}
+    ${o.effectiveTooltipMode === "never" ? t : a(o, p)}
+  </div>`;
+}
+function c(n, r) {
+	let i = n;
+	return e`
+    ${i.keyboardAlternatives ? s(i, r) : t}
+    ${i.showKeymap ? o(i, r.keymapEntries) : t}
+  `;
+}
+export { c as renderKeyboardAlternatives };

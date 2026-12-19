@@ -1,7 +1,7 @@
 import { t as e } from "./warui-rolldown-runtime.mjs";
 import { t } from "./warui-spreadsheet-formulas.mjs";
 import { n, t as r } from "./warui-zip-store.mjs";
-// ../gemini-lote3/packages/core/dist/grid/renderer.js
+// packages/core/dist/grid/renderer.js
 function i(e, t, n) {
 	let r = /* @__PURE__ */ new Map();
 	return {
@@ -90,7 +90,7 @@ function a(e) {
 		return null;
 	}
 }
-// ../gemini-lote3/packages/core/dist/grid/export-headers.js
+// packages/core/dist/grid/export-headers.js
 function o(e) {
 	let t = /* @__PURE__ */ new Map(), n = (e, r) => {
 		let i = [...r, e];
@@ -155,7 +155,7 @@ function s(e, t, n) {
 		mode: u
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/aggregation.js
+// packages/core/dist/grid/aggregation.js
 function c(e, t = 1) {
 	let n = 0, r = 0;
 	for (let i of e) {
@@ -180,7 +180,7 @@ function l(e, t, n) {
 	let l = Math.max(Math.abs(i), Math.abs(a));
 	return c(r, l) / o * l;
 }
-// ../gemini-lote3/packages/core/dist/grid/grouping.js
+// packages/core/dist/grid/grouping.js
 function u(e) {
 	let t = Object.freeze([]), n;
 	function r(n, i, a) {
@@ -227,7 +227,7 @@ function f(e, t) {
 function p(e, t) {
 	return f(e, t) !== void 0;
 }
-// ../gemini-lote3/packages/core/dist/grid/export-rows.js
+// packages/core/dist/grid/export-rows.js
 function m(e) {
 	return e.rowGroups !== void 0 || e.groupTotals === !0 || e.grandTotal === !0;
 }
@@ -315,7 +315,7 @@ function _(e, t, n, r) {
 		columns: s
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/export-locale.js
+// packages/core/dist/grid/export-locale.js
 var v = /* @__PURE__ */ new Set([
 	"ar",
 	"he",
@@ -396,7 +396,7 @@ function S(e, t, n = () => void 0) {
 function ee(e) {
 	return e.locale !== void 0 || e.timeZone !== void 0 || e.dateFormat !== void 0 || e.numberFormat !== void 0;
 }
-// ../gemini-lote3/packages/core/dist/grid/csv-export.js
+// packages/core/dist/grid/csv-export.js
 function te(e, t, n) {
 	let { column: r, row: i, value: a } = e;
 	if (r.exportValueGetter) return r.exportValueGetter(e);
@@ -488,7 +488,7 @@ function w(e, t = "csv") {
 		setTimeout(() => URL.revokeObjectURL(n), 0);
 	}
 }
-// ../gemini-lote3/packages/core/dist/grid/link-column.js
+// packages/core/dist/grid/link-column.js
 var ie = /* @__PURE__ */ new Set([
 	"http:",
 	"https:",
@@ -548,7 +548,7 @@ function ae(e, t, n = {}) {
 		url: i
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/xlsx-images.js
+// packages/core/dist/grid/xlsx-images.js
 var E = new TextDecoder("latin1");
 function oe(e) {
 	if (e.length > 8 && e[0] === 137 && E.decode(e.subarray(1, 4)) === "PNG") return "png";
@@ -618,7 +618,7 @@ function ce(e) {
 	let t = (e) => e.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("\"", "&quot;");
 	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${e.map((e, n) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${e.column}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${e.row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${e.width * k}" cy="${e.height * k}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n + 2}" name="Picture ${n + 1}" descr="${t(e.alt)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${e.relId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e.width * k}" cy="${e.height * k}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`).join("")}</xdr:wsDr>`;
 }
-// ../gemini-lote3/packages/core/dist/grid/xlsx-styles.js
+// packages/core/dist/grid/xlsx-styles.js
 var le = {
 	bold: { font: { bold: !0 } },
 	accent: {
@@ -746,7 +746,7 @@ function fe(e, t = {}) {
 	for (let t of e) for (let e of t.split(/\r\n|\r|\n/u)) i = Math.max(i, [...e].length);
 	return Math.min(n, Math.max(r, i + 2));
 }
-// ../gemini-lote3/packages/core/dist/grid/xlsx-parts.js
+// packages/core/dist/grid/xlsx-parts.js
 var N = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", P = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", F = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", I = "http://schemas.openxmlformats.org/package/2006/relationships", L = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 function R(e) {
 	return e.replace(/[\u0000-\u0008\u000B-\u000C\u000E-\u001F￾￿]/gu, "�").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&apos;").replaceAll("\r", "&#13;");
@@ -853,7 +853,7 @@ function Ce(e, t, r) {
 	let d = o.length + 1;
 	return s["[Content_Types].xml"] = `${N}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/xl/workbook.xml" ContentType="${L}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${L}.styles+xml"/>${c.join("")}</Types>`, s["_rels/.rels"] = `${N}<Relationships xmlns="${I}"><Relationship Id="rId1" Type="${F}/officeDocument" Target="xl/workbook.xml"/></Relationships>`, s["xl/workbook.xml"] = `${N}<workbook xmlns="${P}" xmlns:r="${F}"><workbookPr date1904="${+(r === "1904")}"/><sheets>${o.map((e, t) => `<sheet name="${R(e.name)}" sheetId="${t + 1}" r:id="rId${t + 1}"/>`).join("")}</sheets>${u.length ? `<definedNames>${u.join("")}</definedNames>` : ""}</workbook>`, s["xl/_rels/workbook.xml.rels"] = `${N}<Relationships xmlns="${I}">${o.map((e, t) => `<Relationship Id="rId${t + 1}" Type="${F}/worksheet" Target="worksheets/sheet${t + 1}.xml"/>`).join("")}<Relationship Id="rId${d}" Type="${F}/styles" Target="styles.xml"/></Relationships>`, s["xl/styles.xml"] = `${N}${t.registry.toXml(P)}`, n(s);
 }
-// ../gemini-lote3/packages/core/dist/grid/xlsx-export.js
+// packages/core/dist/grid/xlsx-export.js
 var we = /* @__PURE__ */ e({ createXlsxExport: () => K }), Te = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>", Ee = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", De = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", Oe = "http://schemas.openxmlformats.org/package/2006/relationships", U = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 function W(e) {
 	return e.replace(/[\u0000-\u0008\u000B-\u000C\u000E-\u001F\uFFFE\uFFFF]/gu, "�").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&apos;").replaceAll("\r", "&#13;");
