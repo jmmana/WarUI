@@ -145,7 +145,6 @@ export class WarTreeGrid extends TreeGridCells {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 defineWarElement('tree-grid', WarTreeGrid);
 
 declare global {

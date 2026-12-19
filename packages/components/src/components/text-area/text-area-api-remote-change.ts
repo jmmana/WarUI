@@ -2,7 +2,7 @@ import type { WarTextAreaRemoteChange } from './text-area-collab-types.js';
 import { applyRemoteEditToText } from './text-area-collab-remote.js';
 import { getReconciledMentionTokens } from './text-area-editing-mentions.js';
 import { getReconciledAnnotations } from './text-area-collab-drafts-annotations.js';
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
 
 /** The component instance; its private members are read here. */
 type Host = HTMLElement & Record<string, any>;
