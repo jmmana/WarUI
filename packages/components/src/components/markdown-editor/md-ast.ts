@@ -394,7 +394,6 @@ export function mdToAst(
       }
     }
   };
-
   const children = blocks(doc.blocks);
   const root: MdAstRoot = {
     type: 'root',
@@ -408,3 +407,4 @@ export function mdToAst(
   // Plain JSON: drops undefined values and guarantees no functions or cycles survive.
   return JSON.parse(JSON.stringify(root)) as MdAstRoot;
 }
+export { mdToAst as createMdAst }; // public name kept (rule 4)

@@ -36,3 +36,6 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
     ${text.back}
   </button>`;
 }
+
+// public name kept (rule 4)
+export { applyAttach as attach };

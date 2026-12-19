@@ -162,3 +162,12 @@ export function render(
     <button type="button" @click=${() => undo(host)}>${labels.undo}</button>
   </div>`;
 }
+
+// public names kept (rule 4)
+export {
+  applyDelay as startDelay,
+  applySession as startSession,
+  applyCooldown as startCooldown,
+  applyUndo as startUndo,
+  updateHold as startHold,
+};

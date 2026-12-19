@@ -269,4 +269,5 @@ export function createController(host: WarButton): WarFeatureController {
   };
 }
 
-export { deriveIntentPalette, evaluateGradientContrast, type DerivePaletteOptions, type GradientContrastEvaluation };
+// public names kept (rule 4)
+export { computeIntentPalette, computeGradientContrast, deriveIntentPalette, evaluateGradientContrast, type DerivePaletteOptions, type GradientContrastEvaluation };

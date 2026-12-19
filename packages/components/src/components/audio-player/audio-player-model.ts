@@ -1,3 +1,20 @@
 export * from './audio-player-model-part-1.js';
 export * from './audio-player-model-part-2.js';
 export * from './audio-player-model-part-3.js';
+// public names kept (rule 4)
+export { getAudioPlayerSpokenTime as audioPlayerSpokenTime } from './audio-player-model-part-1.js';
+export { getAudioPlayerClamp as audioPlayerClamp } from './audio-player-model-part-1.js';
+export { getAudioPlayerGain as audioPlayerGain } from './audio-player-model-part-1.js';
+export { getAudioPlayerSliderFromGain as audioPlayerSliderFromGain } from './audio-player-model-part-1.js';
+export { getAudioPlayerFold as audioPlayerFold } from './audio-player-model-part-1.js';
+export { getAudioPlayerSearch as audioPlayerSearch } from './audio-player-model-part-1.js';
+export { getAudioPlayerShuffleOrder as audioPlayerShuffleOrder } from './audio-player-model-part-1.js';
+export { getAudioPlayerMove as audioPlayerMove } from './audio-player-model-part-1.js';
+export { getAudioPlayerPeaks as audioPlayerPeaks } from './audio-player-model-part-1.js';
+export { getAudioPlayerLevel as audioPlayerLevel } from './audio-player-model-part-1.js';
+export { getAudioPlayerExport as audioPlayerExport } from './audio-player-model-part-2.js';
+export { getAudioPlayerShareUrl as audioPlayerShareUrl } from './audio-player-model-part-2.js';
+export { getAudioPlayerDueCues as audioPlayerDueCues } from './audio-player-model-part-2.js';
+export { getAudioPlayerSafeFilename as audioPlayerSafeFilename } from './audio-player-model-part-2.js';
+export { getAudioPlayerParseId3 as audioPlayerParseId3 } from './audio-player-model-part-2.js';
+export { isAudioPlayerIsRtl as audioPlayerIsRtl } from './audio-player-model-part-2.js';
