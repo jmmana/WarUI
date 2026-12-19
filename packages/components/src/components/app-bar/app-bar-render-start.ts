@@ -5,11 +5,11 @@ import type { AppBarHost } from './app-bar-host.js';
 
 /** Executes renderNav for WarAppBar. */
 export function renderNav(host: AppBarHost): unknown {
-  const items = host.clean(host.items);
+  const items = host.getClean(host.items);
   if (!items.length) return nothing;
   const current = host.active || host.currentHref;
   if (host.overflowBehavior === 'scroll')
-    return html`<nav part="nav" aria-label=${host.text('appBarNavigation')}>
+    return html`<nav part="nav" aria-label=${host.getText('appBarNavigation')}>
       <div part="nav-scroll">
         ${items.map(
           (item) =>
@@ -26,7 +26,7 @@ export function renderNav(host: AppBarHost): unknown {
   return html`<nav
     part="nav"
     data-nav=${host.navVariant}
-    aria-label=${host.text('appBarNavigation')}
+    aria-label=${host.getText('appBarNavigation')}
   >
     <war-menu-bar
       .items=${items}
@@ -124,7 +124,7 @@ function renderStartControls(host: AppBarHost, showMenu: boolean): unknown {
         ? html`<button
             type="button"
             part="menu-button"
-            aria-label=${host.text('appBarMenu')}
+            aria-label=${host.getText('appBarMenu')}
             aria-expanded=${String(host.drawer)}
             @click=${() => (host.drawer = !host.drawer)}
           >
@@ -137,7 +137,7 @@ function renderStartControls(host: AppBarHost, showMenu: boolean): unknown {
         ? html`<button
             type="button"
             part="back"
-            aria-label=${host.backLabel || host.text('appBarBack')}
+            aria-label=${host.backLabel || host.getText('appBarBack')}
             @click=${() => {
               if (!host.fire('back', { href: host.backHref }, true)) return;
               const view = host.ownerDocument.defaultView!;
@@ -170,11 +170,11 @@ function renderStartBrandAndWorkspace(host: AppBarHost, brand: unknown, workspac
     ${
       workspaces.length
         ? host.dropdown(
-            host.text('appBarWorkspace'),
+            host.getText('appBarWorkspace'),
             html`<bdi
                 >${
                   workspaces.find((w) => w.id === host.activeWorkspace)
-                    ?.label ?? host.text('appBarWorkspace')
+                    ?.label ?? host.getText('appBarWorkspace')
                 }</bdi
               >
               ▾`,
@@ -211,7 +211,7 @@ function renderStartTitlesAndStatus(host: AppBarHost, subtitle: string, status: 
             part="status"
             role="status"
             data-status=${host.saveStatus}
-            >${host.text(status[host.saveStatus])}</span
+            >${host.getText(status[host.saveStatus])}</span
           >`
         : nothing
     }`;
@@ -234,7 +234,7 @@ export function renderStart(host: AppBarHost): unknown {
   const showMenu =
     host.menuButton === 'always' ||
     (host.menuButton === 'auto' && host.narrow && !!host.items?.length);
-  const workspaces = host.clean(host.workspaces);
+  const workspaces = host.getClean(host.workspaces);
   const status = {
     saved: 'appBarSaved',
     saving: 'appBarSaving',

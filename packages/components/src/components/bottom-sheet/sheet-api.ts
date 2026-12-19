@@ -32,18 +32,18 @@ export function getStackDepth(host: BottomSheetHost): number {
 
 /** Executes openSheet for WarBottomSheet. */
 export function openSheet(host: BottomSheetHost, reason: WarBottomSheetReason = 'programmatic',): Promise<WarBottomSheetOutcome> {
-  return host.request(true, reason, 'method');
+  return host.handleValue(true, reason, 'method');
 }
 
 /** Executes closeSheet for WarBottomSheet. */
 export function closeSheet(host: BottomSheetHost, reason: WarBottomSheetReason = 'programmatic',): Promise<WarBottomSheetOutcome> {
-  return host.request(false, reason, 'method');
+  return host.handleValue(false, reason, 'method');
 }
 
 /** Executes toggleSheet for WarBottomSheet. */
 export function toggleSheet(host: BottomSheetHost, reason: WarBottomSheetReason = 'programmatic',): Promise<WarBottomSheetOutcome> {
   const next = !(host.pendingRequest?.next ?? host.target);
-  return host.request(next, reason, 'method');
+  return host.handleValue(next, reason, 'method');
 }
 
 /** Executes show for WarBottomSheet. */
@@ -70,7 +70,7 @@ export function openForResult(host: BottomSheetHost, data?: unknown): Promise<Wa
 export function isCompleteWith(host: BottomSheetHost, value: unknown, sessionId = host.session): boolean {
   if (sessionId !== host.session || !host.target) return false;
   host.result = { cancelled: false, value };
-  void host.request(false, 'complete', 'method');
+  void host.handleValue(false, 'complete', 'method');
   return true;
 }
 

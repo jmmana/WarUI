@@ -19,7 +19,7 @@ export interface AlertDialogHostInternals {
   animateDialog: (entering: boolean) => Promise<void>;
   result: (reason: WarAlertDialogReason) => WarAlertDialogResult;
   reason: WarAlertDialogReason;
-  release: () => void;
+  applyRelease: () => void;
   leaving: boolean;
   animation: Animation | undefined;
   waitingDelay: number;
@@ -28,9 +28,9 @@ export interface AlertDialogHostInternals {
   running: boolean;
   progressValue: number;
   progressLabel: string;
-  text: () => WarAlertDialogLabels;
+  getText: () => WarAlertDialogLabels;
   store: () => WarAlertDialogStore | undefined;
-  request: (reason: WarAlertDialogReason) => void;
+  handleValue: (reason: WarAlertDialogReason) => void;
   cancel: (reason: WarAlertDialogReason) => void;
   slotted: (name: string) => boolean;
   secondary: () => Promise<void>;
@@ -53,7 +53,7 @@ export interface AlertDialogHostInternals {
   mounted: boolean;
   state: string;
   entered: () => Promise<void>;
-  left: () => void;
+  applyLeft: () => void;
   renderModal: () => TemplateResult<1>;
 }
 

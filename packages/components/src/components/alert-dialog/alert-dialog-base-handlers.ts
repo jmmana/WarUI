@@ -57,7 +57,7 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
         node instanceof Element &&
         node.hasAttribute('data-war-alert-close')
       ) {
-        host.request('cancel');
+        host.handleValue('cancel');
         return;
       }
     }
@@ -105,7 +105,7 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
     else if (reason === 'close-button') host.cancel('close-button');
     else if (reason === 'timeout') {
       if (host.autoCloseAction === 'confirm') void this.confirm();
-      else host.request('timeout');
+      else host.handleValue('timeout');
     }
   };
 

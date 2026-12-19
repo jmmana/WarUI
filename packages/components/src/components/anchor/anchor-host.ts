@@ -27,7 +27,7 @@ export interface AnchorHostInternals {
   values: string[];
   fire: (name: string, detail: unknown, cancelable?: boolean) => boolean;
   note: string;
-  text: (key: keyof WarAnchorMessages, values?: Record<string, string>) => string;
+  getText: (key: keyof WarAnchorMessages, values?: Record<string, string>) => string;
   link: (id: string) => HTMLElement | null;
   read: Set<string>;
   readonly stats: Map<string, number>;
@@ -38,15 +38,15 @@ export interface AnchorHostInternals {
   folded: string[];
   follow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
   listScroll: number;
-  headingText: (count: number) => string;
+  getHeadingText: (count: number) => string;
   readonly keys: (event: KeyboardEvent) => void;
   glide: (box: HTMLElement | null, to: number) => Promise<void>;
   openHash: () => Promise<void>;
   schedule: () => void;
-  detach: () => void;
-  restoreRead: () => void;
+  applyValue: () => void;
+  applyRead: () => void;
   attach: () => void;
-  discover: () => void;
+  applyDiscover: () => void;
   ready: boolean;
 }
 

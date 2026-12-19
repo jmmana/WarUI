@@ -40,10 +40,10 @@ export interface BottomSheetInternals {
   anchor: { element: Element; top: number } | null;
   pushed: { element: HTMLElement; padding: string } | null;
   sessionCleanups: (() => void)[];
-  text(key: string): string;
+  getText(key: string): string;
   rest(restore: boolean): void;
   proposeSnap(detent: WarBottomSheetDetent): void;
-  request(
+  handleValue(
     next: boolean,
     reason: WarBottomSheetReason,
     source: 'method' | 'prop' | 'user',

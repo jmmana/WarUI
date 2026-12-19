@@ -160,7 +160,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
     host.watchScroll();
   if (changed.has('syncScrollPadding')) {
     if (host.syncScrollPadding) host.syncPadding();
-    else host.restorePadding();
+    else host.applyPadding();
   }
   if (changed.has('stackOrder'))
     host.style.setProperty(
@@ -177,7 +177,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
   )
     host.say(host.selectionText());
   if (changed.has('searching') && host.searching) {
-    host.say(host.text('appBarSearch'));
+    host.say(host.getText('appBarSearch'));
     host.renderRoot.querySelector('input')?.focus();
   }
   if (host.toolbarNavigation) host.rove();
@@ -238,7 +238,7 @@ export function applyAppBar(host: AppBarHost): void {
     host.scrollCleanup = undefined;
     clearTimeout(host.searchTimer);
     view.cancelAnimationFrame(host.frame);
-    host.restorePadding();
+    host.applyPadding();
   });
   if (host.hasUpdated) host.watchScroll();
 }

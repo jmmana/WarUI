@@ -45,7 +45,7 @@ function onEdgeUp(host: WarBottomSheet, event: PointerEvent): void {
   self.edge = null;
   (event.currentTarget as HTMLElement).style.height = `${host.edgeSize}px`;
   if (event.type === 'pointerup' && travel >= host.edgeSize * 2)
-    void self.request(true, 'drag', 'user');
+    void self.handleValue(true, 'drag', 'user');
 }
 
 export function render(host: WarBottomSheet) {

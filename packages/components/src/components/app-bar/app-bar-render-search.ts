@@ -5,7 +5,7 @@ import type { AppBarHost } from './app-bar-host.js';
 function renderSearchTrigger(host: AppBarHost): unknown {
   return html`<button
       type="button"
-      aria-label=${host.text('appBarOpenSearch')}
+      aria-label=${host.getText('appBarOpenSearch')}
       @click=${() => (host.searching = true)}
     >
       <slot name="search-icon">⌕</slot>
@@ -73,13 +73,13 @@ export function renderSearch(host: AppBarHost): unknown {
         name=${host.searchName}
         enterkeyhint="search"
         autocomplete="off"
-        aria-label=${host.text('appBarSearch')}
+        aria-label=${host.getText('appBarSearch')}
         aria-expanded=${String(options.length > 0)}
         aria-controls="results"
         aria-activedescendant=${
           host.cursor >= 0 ? `result-${host.cursor}` : nothing
         }
-        placeholder=${host.text('appBarSearch')}
+        placeholder=${host.getText('appBarSearch')}
         .value=${host.searchValue}
         @focus=${() => (host.searching = true)}
         @input=${(e: Event) =>
@@ -88,7 +88,7 @@ export function renderSearch(host: AppBarHost): unknown {
       />
       ${
         host.searchLoading
-          ? html`<span role="status">${host.text('appBarLoading')}…</span>`
+          ? html`<span role="status">${host.getText('appBarLoading')}…</span>`
           : nothing
       }
       ${renderSearchResults(host, options)}

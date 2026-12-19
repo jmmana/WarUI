@@ -126,7 +126,7 @@ export function computeSelectionText(host: AppBarHost): string {
   const form = new Intl.PluralRules(host.localize.locale).select(
     host.selectedCount,
   );
-  return host.text(
+  return host.getText(
     form === 'one' ? 'appBarSelectedOne' : 'appBarSelectedOther',
   ).replace('{count}', host.format.number(host.selectedCount));
 }
@@ -197,7 +197,7 @@ export function applySearch(host: AppBarHost, value: string): void {
 export function computeOptions(host: AppBarHost): string[] {
   const query = getFold(host.searchValue);
   if (host.searchResults)
-    return host.clean(host.searchResults)
+    return host.getClean(host.searchResults)
       .filter((result) => getFold(result.label).includes(query))
       .slice(0, host.maxResults)
       .map((result) => result.label);

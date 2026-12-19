@@ -65,7 +65,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     host.fire('active-change', detail);
     if (host.announce === 'polite') {
       const label = this.entries().find((e) => e.item.id === id)?.item.label;
-      host.note = host.text('current', { label: label ?? id });
+      host.note = host.getText('current', { label: label ?? id });
     }
     if (host.followActive)
       void this.updateComplete.then(() => {

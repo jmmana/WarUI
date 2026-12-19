@@ -27,7 +27,7 @@ export function firstUpdated(host: BottomSheetHost): void {
   if (!host.lazyMount && !host.unmountOnClose) host.mountContent();
   host.syncPanels();
   if (host.defaultOpen || host.open)
-    void host.request(true, 'initial', 'prop');
+    void host.handleValue(true, 'initial', 'prop');
 }
 
 const GEOMETRY_PROPS = [
@@ -60,7 +60,7 @@ export function updated(host: BottomSheetHost, changed: PropertyValues): void {
     // An answer to our own request already ran the before event.
     if (host.asked?.next === host.open)
       void host.commit(host.asked.next, host.asked.reason, 'prop');
-    else void host.request(host.open, 'programmatic', 'prop');
+    else void host.handleValue(host.open, 'programmatic', 'prop');
   }
   if (changed.has('expiresAt')) host.arm();
   if (changed.has('panel')) host.syncPanels();
@@ -172,7 +172,7 @@ export function disengage(host: BottomSheetHost): void {
   host.releaseLock?.();
   host.releaseLock = null;
   clearTimeout(host.expiry);
-  host.release();
+  host.applyRelease();
   if (host.historyEntry) {
     host.historyEntry = false;
     const state = host.ownerDocument.defaultView?.history.state as {
@@ -201,7 +201,7 @@ export function onPopState(host: BottomSheetHost): void {
   const state = view.history.state as { warSheet?: number } | null;
   if (state?.warSheet === host.session) return;
   host.historyEntry = false;
-  void host.request(false, 'history', 'user').then((outcome) => {
+  void host.handleValue(false, 'history', 'user').then((outcome) => {
     if (host.target && !outcome.completed && !host.historyEntry)
       host.pushEntry();
   });

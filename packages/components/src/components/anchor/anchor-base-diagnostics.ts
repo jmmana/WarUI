@@ -114,7 +114,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     try {
       host.loaded = await host.loadItems();
     } catch (error) {
-      host.error = host.text('error');
+      host.error = host.getText('error');
       host.fire('error', { id: '', error: String(error) });
     }
     host.loading = false;

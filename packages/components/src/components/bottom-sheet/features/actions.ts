@@ -59,7 +59,7 @@ function renderDiscardConfirm(host: WarBottomSheet, self: BottomSheetInternals) 
   return (
     self.confirming
       ? html`<div class="state" role="alertdialog" aria-label="confirm">
-          <span>${self.text('bottomSheetDiscard')}</span>
+          <span>${self.getText('bottomSheetDiscard')}</span>
           <button
             type="button"
             data-discard
@@ -67,10 +67,10 @@ function renderDiscardConfirm(host: WarBottomSheet, self: BottomSheetInternals) 
               const reason = self.confirming!;
               self.confirming = null;
               host.dirty = false;
-              void self.request(false, reason, 'user');
+              void self.handleValue(false, reason, 'user');
             }}
           >
-            ${self.text('bottomSheetDiscardConfirm')}
+            ${self.getText('bottomSheetDiscardConfirm')}
           </button>
           <button
             type="button"
@@ -80,7 +80,7 @@ function renderDiscardConfirm(host: WarBottomSheet, self: BottomSheetInternals) 
               self.requestUpdate();
             }}
           >
-            ${self.text('bottomSheetDiscardKeep')}
+            ${self.getText('bottomSheetDiscardKeep')}
           </button>
         </div>`
       : nothing
@@ -92,7 +92,7 @@ function renderActionStatus(host: WarBottomSheet, self: BottomSheetInternals) {
   return html`${
     host.pending
       ? html`<div class="state" role="status">
-          ${self.text('bottomSheetPending')}
+          ${self.getText('bottomSheetPending')}
         </div>`
       : nothing
   }${
@@ -106,7 +106,7 @@ function renderActionStatus(host: WarBottomSheet, self: BottomSheetInternals) {
                 reason: 'retry',
               })}
           >
-            ${self.text('bottomSheetRetry')}
+            ${self.getText('bottomSheetRetry')}
           </button>
         </div>`
       : nothing

@@ -68,7 +68,7 @@ function tick(host: WarAlertDialog): void {
       self.sessionLeft--;
       self.requestUpdate();
       if (self.sessionLeft > 0) tick(host);
-      else self.request('timeout');
+      else self.handleValue('timeout');
     },
     1000,
   );
@@ -150,7 +150,7 @@ export function render(
     </p>`;
   }
   if (!self.undoPending) return nothing;
-  const labels = self.text();
+  const labels = self.getText();
   return html`<div class="undo" part="undo" role="status">
     <span>${labels.done}</span>
     <button type="button" @click=${() => undo(host)}>${labels.undo}</button>

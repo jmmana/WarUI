@@ -66,9 +66,9 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       host.view?.removeEventListener('popstate', pop);
       host.view?.removeEventListener('resize', resize);
       language?.disconnect();
-      host.detach();
+      host.applyValue();
     });
-    host.restoreRead();
+    host.applyRead();
     if (this.hasUpdated) host.attach();
   }
 
@@ -88,7 +88,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
   protected override willUpdate(changed: PropertyValues): void {
     const host = getAnchorHost(this);
     if (changed.has('autoDiscover') || changed.has('selector'))
-      if (this.autoDiscover) host.discover();
+      if (this.autoDiscover) host.applyDiscover();
   }
 
   protected override updated(changed: PropertyValues): void {

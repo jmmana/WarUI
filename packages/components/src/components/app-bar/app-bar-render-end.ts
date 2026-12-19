@@ -13,7 +13,7 @@ function renderCommandTrigger(host: AppBarHost): unknown {
           aria-keyshortcuts=${host.commandShortcut}
           @click=${() => host.fire('command-open', undefined)}
         >
-          ${host.text('appBarCommands')}
+          ${host.getText('appBarCommands')}
           <kbd
             >${shortcutLabel(
               host.commandShortcut,
@@ -71,7 +71,7 @@ function renderNotificationsPopover(host: AppBarHost): unknown {
   ${
     host.showNotifications
       ? html`<war-popover
-          .heading=${host.text('appBarNotifications')}
+          .heading=${host.getText('appBarNotifications')}
           .lang=${host.localize.locale}
           placement="bottom-end"
           @war-open-change=${(e: Event) => e.stopPropagation()}
@@ -79,7 +79,7 @@ function renderNotificationsPopover(host: AppBarHost): unknown {
           <button
             slot="trigger"
             type="button"
-            aria-label=${`${host.text('appBarNotifications')}${host.unreadCount ? ` (${host.count(host.unreadCount)})` : ''}`}
+            aria-label=${`${host.getText('appBarNotifications')}${host.unreadCount ? ` (${host.count(host.unreadCount)})` : ''}`}
           >
             <span aria-hidden="true">🔔</span>
             ${
@@ -103,7 +103,7 @@ function renderAppsPopover(host: AppBarHost): unknown {
   ${
     host.apps
       ? html`<war-popover
-          .heading=${host.text('appBarApps')}
+          .heading=${host.getText('appBarApps')}
           .lang=${host.localize.locale}
           placement="bottom-end"
           @war-open-change=${(e: Event) => e.stopPropagation()}
@@ -111,12 +111,12 @@ function renderAppsPopover(host: AppBarHost): unknown {
           <button
             slot="trigger"
             type="button"
-            aria-label=${host.text('appBarApps')}
+            aria-label=${host.getText('appBarApps')}
           >
             ⋮⋮⋮
           </button>
           <div class="grid">
-            ${host.clean(host.apps).map(
+            ${host.getClean(host.apps).map(
               (app) =>
                 html`<a
                   class="button"
@@ -143,7 +143,7 @@ function renderEndLocaleAndTheme(host: AppBarHost): unknown {
   ${
     host.locales
       ? host.dropdown(
-          host.text('appBarLanguage'),
+          host.getText('appBarLanguage'),
           host.localize.locale.slice(0, 2).toUpperCase(),
           host.locales.map((code) => ({
             id: code,
@@ -166,7 +166,7 @@ function renderEndLocaleAndTheme(host: AppBarHost): unknown {
       ? html`<button
           type="button"
           part="theme-toggle"
-          aria-label=${host.text('appBarTheme')}
+          aria-label=${host.getText('appBarTheme')}
           aria-pressed=${String(host.theme === 'dark')}
           @click=${() => {
             host.theme = host.theme === 'dark' ? 'light' : 'dark';
@@ -187,7 +187,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
   ${
     host.user
       ? host.dropdown(
-          `${host.text('appBarAccount')}: ${host.user.name}`,
+          `${host.getText('appBarAccount')}: ${host.user.name}`,
           host.user.avatar
             ? html`<img src=${host.user.avatar} alt="" width="24" />`
             : initials,
@@ -216,7 +216,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
 
 /** Executes renderEnd for WarAppBar. */
 export function renderEnd(host: AppBarHost): unknown {
-  const actions = host.clean(host.actions);
+  const actions = host.getClean(host.actions);
   const limit = host.narrow ? host.visibleActions : actions.length;
   const ranked = [...actions].sort(
     (a, b) => (b.priority ?? 0) - (a.priority ?? 0),

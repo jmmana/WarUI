@@ -86,7 +86,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       host.progressValue = -1;
       host.failure =
         host.errorMessage ||
-        (error instanceof Error ? error.message : host.text().failed);
+        (error instanceof Error ? error.message : host.getText().failed);
       this.requestUpdate();
       this.emit('confirm-error', { error });
       return false;

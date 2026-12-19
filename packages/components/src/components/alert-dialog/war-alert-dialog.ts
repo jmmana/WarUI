@@ -142,7 +142,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     this.ownerDocument.removeEventListener('click', host.onTrigger);
     host.observer?.disconnect();
     host.shown = false;
-    host.release();
+    host.applyRelease();
     super.disconnectedCallback();
   }
 
@@ -168,7 +168,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
   /** Closes the dialog without a user decision. */
   close(reason: WarAlertDialogReason = 'api'): void {
     const host = getAlertDialogHost(this);
-    host.request(reason);
+    host.handleValue(reason);
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -197,7 +197,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     if (this.open !== host.shown) {
       host.shown = this.open;
       if (this.open) void host.entered();
-      else host.left();
+      else host.applyLeft();
       return;
     }
     if (!this.open || !host.shown) return;

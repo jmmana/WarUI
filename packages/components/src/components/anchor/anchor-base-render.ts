@@ -25,7 +25,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
       type="button"
       part="toggle"
       aria-expanded=${String(!closed)}
-      aria-label=${host.text('expand', { label: item.label })}
+      aria-label=${host.getText('expand', { label: item.label })}
       @click=${() => {
         host.folded = closed
           ? host.folded.filter((id) => id !== item.id)
@@ -87,7 +87,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
           ? html`<button
               type="button"
               part="copy"
-              aria-label=${host.text('copy', { label: item.label })}
+              aria-label=${host.getText('copy', { label: item.label })}
               @click=${() => void this.copy(item.id)}
             >
               ⧉
@@ -116,12 +116,12 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     const entries = this.getVisibleEntries();
     const groups = entries.filter((entry) => entry.level === 1);
     const total = entries.length;
-    const title = host.headingText(host.pluralMessages ? total : groups.length);
+    const title = host.getHeadingText(host.pluralMessages ? total : groups.length);
     const nav = this.renderNav(title, this.renderBody(entries));
     return html`${
         host.narrow
           ? html`<details part="disclosure">
-              <summary>${host.text('contents')}</summary>
+              <summary>${host.getText('contents')}</summary>
               ${nav}
             </details>`
           : nav
@@ -179,15 +179,15 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
       ? html`<div part="error" role="alert">
           ${host.error}
           <button type="button" @click=${() => void this.retry()}>
-            ${host.text('retry')}
+            ${host.getText('retry')}
           </button>
         </div>`
       : host.loading
-        ? html`<div part="loading" role="status">${host.text('loading')}</div>`
+        ? html`<div part="loading" role="status">${host.getText('loading')}</div>`
         : !total
           ? html`<div part="empty">
               <slot name="empty"
-                >${host.emptyContent || host.text('empty')}</slot
+                >${host.emptyContent || host.getText('empty')}</slot
               >
             </div>`
           : this.renderList(entries);
@@ -239,7 +239,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     const host = getAnchorHost(this);
     const nav = html`<nav
       part="nav"
-      aria-label=${this.getAttribute('aria-label') || host.label || host.text('navigation')}
+      aria-label=${this.getAttribute('aria-label') || host.label || host.getText('navigation')}
       aria-description=${this.getAttribute('aria-description') || nothing}
       data-testid=${host.testId || nothing}
       @keydown=${host.keys}
@@ -251,7 +251,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
           ? html`<div
               part="progress"
               role="progressbar"
-              aria-label=${host.text('contents')}
+              aria-label=${host.getText('contents')}
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow=${Math.round(host.ratio * 100)}
@@ -268,7 +268,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
               part="top"
               @click=${() => void host.glide(host.scroller, 0)}
             >
-              ↑ ${host.text('top')}
+              ↑ ${host.getText('top')}
             </button>`
           : nothing
       }

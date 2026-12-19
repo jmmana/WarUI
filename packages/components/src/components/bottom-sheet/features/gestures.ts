@@ -204,7 +204,7 @@ function handleHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternal
       velocity,
       target: away ? null : host.snapPoint,
     });
-    if (away && host.dismissible) void self.request(false, 'drag', 'user');
+    if (away && host.dismissible) void self.handleValue(false, 'drag', 'user');
     else self.rest(true);
     return true;
   }
@@ -247,7 +247,7 @@ export function handleGestureEnd(
   root?.removeAttribute('data-dragging');
   void self.surface?.offsetWidth;
   if (target === null) {
-    void self.request(false, 'drag', 'user');
+    void self.handleValue(false, 'drag', 'user');
     return;
   }
   const detent = self.resolved.find((entry) => entry.id === target);

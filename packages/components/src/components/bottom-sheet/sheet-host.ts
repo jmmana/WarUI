@@ -41,7 +41,7 @@ export interface BottomSheetInternals {
   firstUpdated(): void;
   updated(changed: PropertyValues): void;
   syncStyles(): void;
-  request(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop'): Promise<WarBottomSheetOutcome>;
+  handleValue(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop'): Promise<WarBottomSheetOutcome>;
   commit(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop'): Promise<WarBottomSheetOutcome>;
   transition(next: boolean, reason: WarBottomSheetReason, token: number, wasClosed: boolean): Promise<void>;
   setPhase(phase: WarBottomSheetState): void;
@@ -79,7 +79,7 @@ export interface BottomSheetInternals {
   onTouchStart: (event: TouchEvent) => void;
   onTouchMove: (event: TouchEvent) => void;
   onTouchEnd: (event: TouchEvent) => void;
-  release(): void;
+  applyRelease(): void;
   edge: { pointer: number; y: number; travel: number; } | null;
   readonly isTop: boolean;
   dismiss(reason: WarBottomSheetReason, allowed: boolean): Promise<unknown>;
@@ -104,7 +104,7 @@ export interface BottomSheetInternals {
   readonly reducedMotion: boolean;
   syncTheme(): void;
   readonly language: string;
-  text(key: string): string;
+  getText(key: string): string;
   percent(detent: WarBottomSheetDetent): number;
   valueText(detent: WarBottomSheetDetent): string;
   fail(message: string): void;

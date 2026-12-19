@@ -26,10 +26,10 @@ export interface AlertDialogInternals {
   animation?: Animation;
   channel?: BroadcastChannel;
   timers: Map<string, ReturnType<typeof setTimeout>>;
-  text(): WarAlertDialogLabels;
+  getText(): WarAlertDialogLabels;
   result(reason: WarAlertDialogReason): WarAlertDialogResult;
   later(name: string, run: () => void, ms: number): void;
-  request(reason: WarAlertDialogReason): void;
+  handleValue(reason: WarAlertDialogReason): void;
   confirm(): Promise<void>;
   emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
   requestUpdate(): void;

@@ -19,7 +19,7 @@ export function attach(host: WarAlertDialog): void {
     );
   if (host.crossTabKey && typeof BroadcastChannel === 'function') {
     self.channel = new BroadcastChannel(`war-alert:${host.crossTabKey}`);
-    self.channel.onmessage = () => self.request('remote');
+    self.channel.onmessage = () => self.handleValue('remote');
   }
 }
 

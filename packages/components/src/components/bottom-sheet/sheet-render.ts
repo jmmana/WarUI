@@ -35,7 +35,7 @@ export function renderHandle(host: BottomSheetHost, detent: WarBottomSheetDetent
     part="handle"
     role=${slider ? 'slider' : nothing}
     tabindex=${slider ? '0' : nothing}
-    aria-label=${slider ? host.text('bottomSheetHandle') : nothing}
+    aria-label=${slider ? host.getText('bottomSheetHandle') : nothing}
     aria-orientation=${slider ? 'vertical' : nothing}
     aria-valuemin=${slider ? '0' : nothing}
     aria-valuemax=${slider ? '100' : nothing}
@@ -105,7 +105,7 @@ function renderSheetBackButton(host: BottomSheetHost) {
             type="button"
             class="icon back"
             part="back-button"
-            aria-label=${host.text('bottomSheetBack')}
+            aria-label=${host.getText('bottomSheetBack')}
             @click=${() => {
               if (!host.back()) host.takeover = false;
             }}
@@ -153,8 +153,8 @@ function renderSheetHeader(host: BottomSheetHost, closeVisible: boolean, closeSt
             type="button"
             class="icon close ${closeStart ? 'close-start' : ''}"
             part="close-button"
-            aria-label=${host.text('bottomSheetClose')}
-            @click=${() => void host.request(false, 'button', 'user')}
+            aria-label=${host.getText('bottomSheetClose')}
+            @click=${() => void host.handleValue(false, 'button', 'user')}
           >
             <span aria-hidden="true">&#x2715;</span>
           </button>`
@@ -238,7 +238,7 @@ export function render(host: BottomSheetHost) {
           ? nothing
           : host.label ||
             host.getAttribute('aria-label') ||
-            host.text('bottomSheetLabel')
+            host.getText('bottomSheetLabel')
       }
       aria-labelledby=${labelled ? 'heading' : nothing}
       aria-describedby=${hasDescription ? 'description' : nothing}

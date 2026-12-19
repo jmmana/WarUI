@@ -96,7 +96,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
 
   private renderModal() {
     const host = getAlertDialogHost(this);
-    const text = host.text();
+    const text = host.getText();
     const step = host.steps[host.step];
     const heading =
       host.outside(host.labelledBy) || step?.heading || host.heading;

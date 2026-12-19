@@ -16,7 +16,7 @@ export function dismiss(host: BottomSheetHost, reason: WarBottomSheetReason, all
     host.emit<WarBottomSheetLifecycleDetail>('dismiss-attempt', { reason });
     return Promise.resolve();
   }
-  return host.request(false, reason, 'user');
+  return host.handleValue(false, reason, 'user');
 }
 
 /** Handles onKeydown callback for WarBottomSheet. */
@@ -135,7 +135,7 @@ export function onTriggerClick(host: BottomSheetHost, event: Event): void {
   if (!trigger || trigger.matches(':disabled,[aria-disabled="true"]')) return;
   if (host.target) return;
   trigger.focus();
-  void host.request(true, 'trigger', 'user');
+  void host.handleValue(true, 'trigger', 'user');
 }
 
 /** Handles onSubmit callback for WarBottomSheet. */

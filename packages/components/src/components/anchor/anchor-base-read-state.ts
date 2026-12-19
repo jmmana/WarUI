@@ -8,7 +8,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     const host = getAnchorHost(this);
     try {
       await navigator.clipboard.writeText(this.hrefOf(id));
-      host.note = host.text('copied');
+      host.note = host.getText('copied');
       this.applyInteraction('copy', id);
       return true;
     } catch (error) {

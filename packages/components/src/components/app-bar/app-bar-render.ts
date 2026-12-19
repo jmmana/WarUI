@@ -33,7 +33,7 @@ function renderAnnouncementBanner(host: AppBarHost): unknown {
                 host.dismissibleAnnouncement
                   ? html`<button
                       type="button"
-                      aria-label=${host.text('appBarDismiss')}
+                      aria-label=${host.getText('appBarDismiss')}
                       @click=${() => {
                         host.dismissed = true;
                         host.fire('announcement-dismiss', undefined);
@@ -61,7 +61,7 @@ function renderInnerZones(host: AppBarHost, collapsedNav: boolean): unknown {
             ? html`<div class="zone" data-zone="start">
                   <button
                     type="button"
-                    aria-label=${host.text('appBarClearSelection')}
+                    aria-label=${host.getText('appBarClearSelection')}
                     @click=${() => host.fire('selection-clear', undefined)}
                   >
                     <slot name="close-icon">×</slot>
@@ -96,7 +96,7 @@ function renderProgressIndicators(host: AppBarHost): unknown {
           ? html`<span
               part="progress"
               role="progressbar"
-              aria-label=${host.text('appBarLoading')}
+              aria-label=${host.getText('appBarLoading')}
               aria-valuenow=${host.loadingProgress ?? nothing}
               ?data-indeterminate=${host.loadingProgress === undefined}
               style=${
@@ -124,16 +124,16 @@ function renderMobileDrawer(host: AppBarHost): unknown {
       host.drawer
         ? html`<dialog
             part="drawer"
-            aria-label=${host.text('appBarNavigation')}
+            aria-label=${host.getText('appBarNavigation')}
             @close=${() => (host.drawer = false)}
             @click=${(e: Event) => {
               if (e.target === e.currentTarget) host.drawer = false;
             }}
           >
             <button type="button" @click=${() => (host.drawer = false)}>
-              ${host.text('appBarClose')}
+              ${host.getText('appBarClose')}
             </button>
-            ${host.drawerList(host.clean(host.items))}
+            ${host.drawerList(host.getClean(host.items))}
           </dialog>`
         : nothing
     );
@@ -149,7 +149,7 @@ export function render(host: AppBarHost): unknown {
   return html`${
       host.skipLinkHref
         ? html`<a part="skip" href=${host.skipLinkHref}
-            >${host.text('appBarSkip')}</a
+            >${host.getText('appBarSkip')}</a
           >`
         : nothing
     }
