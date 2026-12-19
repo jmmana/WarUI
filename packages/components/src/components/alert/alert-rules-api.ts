@@ -17,37 +17,37 @@ export function getPlacer(host: AlertHost): PlacementController | undefined {
 
 /** Computes showCount for WarAlert. */
 export function renderCount(host: AlertHost): number {
-  return host.rules?.showCount ?? 0;
+  return host.getRules?.showCount ?? 0;
 }
 
 /** Executes resetShowCount for WarAlert. */
 export function applyShowCount(host: AlertHost): void {
-  host.rules?.resetShowCount();
+  host.getRules?.resetShowCount();
 }
 
 /** Executes suppress for WarAlert. */
 export function applySuppress(host: AlertHost): void {
-  host.rules?.suppress(true);
+  host.getRules?.suppress(true);
 }
 
 /** Executes clearSuppression for WarAlert. */
 export function applySuppression(host: AlertHost): void {
-  host.rules?.suppress(false);
+  host.getRules?.suppress(false);
 }
 
 /** Executes isSuppressed for WarAlert. */
 export function isSuppressed(host: AlertHost): boolean {
-  return host.rules?.isSuppressed() ?? false;
+  return host.getRules?.isSuppressed() ?? false;
 }
 
 /** Executes showNow for WarAlert. */
 export function renderNow(host: AlertHost): void {
-  host.rules?.showNow();
+  host.getRules?.showNow();
 }
 
 /** Executes cancelEscalation for WarAlert. */
 export function handleEscalation(host: AlertHost): void {
-  host.rules?.cancelEscalation();
+  host.getRules?.cancelEscalation();
 }
 
 /** Executes replace for WarAlert. */

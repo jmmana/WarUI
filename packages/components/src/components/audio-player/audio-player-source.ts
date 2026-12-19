@@ -6,8 +6,8 @@ import type { WarAudioPlayer } from './war-audio-player.js';
 /** Executes setVisible for WarAudioPlayer. */
 export function setVisible(host: AudioPlayerHost, visible: boolean): void {
   host.visible = visible;
-  if (visible && host.playing) host.startFrames();
-  else host.stopFrames();
+  if (visible && host.playing) host.applyFrames();
+  else host.updateFrames();
 }
 
 /** Executes resolveSrc for WarAudioPlayer. */
@@ -66,9 +66,9 @@ export async function loadSource(host: AudioPlayerHost): Promise<void> {
   host.disposeStream = host.streamLoader?.(url, host.media) ?? undefined;
   if (keep) host.seek(keep);
   host.adResume = 0;
-  if (host.extractMetadata) void host.readMetadata(url);
-  host.maybePeaks();
-  host.mediaSession();
+  if (host.extractMetadata) void host.getMetadata(url);
+  host.applyMaybePeaks();
+  host.applyMediaSession();
 }
 
 /** Executes ensureLoaded for WarAudioPlayer. */
@@ -104,7 +104,7 @@ function applyCrossfade(host: AudioPlayerHost, t: number, total: number): void {
     host.crossfading = true;
     host.send('crossfade-start', { from: host.activeTrackIndex });
     void host.fadeTo(0, host.crossfadeDuration * 1000).then(() =>
-      host.advance(true),
+      host.applyAdvance(true),
     );
   }
 }
@@ -144,7 +144,7 @@ export function handleTime(host: AudioPlayerHost): void {
   }
   host.syncChapter();
   applyCrossfade(host, t, total);
-  host.save();
+  host.applyValue();
   host.requestUpdate();
 }
 
@@ -152,9 +152,9 @@ export function handleTime(host: AudioPlayerHost): void {
 export function handleEnded(host: AudioPlayerHost): void {
   host.playing = false;
   host.requestUpdate();
-  host.flushListen();
+  host.applyListen();
   host.send('ended', {});
-  host.say(host.lbl('stop'));
+  host.applySay(host.lbl('stop'));
   if (host.loop === 'one') {
     host.seek(0);
     void host.play();
@@ -166,14 +166,14 @@ export function handleEnded(host: AudioPlayerHost): void {
     return;
   }
   if (host.playlist.length > 1 && (host.hasNext() || host.loop === 'all')) {
-    host.advance(true);
+    host.applyAdvance(true);
     return;
   }
   if (host.loop === 'all') {
     host.seek(0);
     void host.play();
   }
-  host.stopFrames();
+  host.updateFrames();
 }
 
 /** Executes onError for WarAudioPlayer. */
@@ -195,7 +195,7 @@ export function handleError(host: AudioPlayerHost): void {
       : (host.constructor as unknown as typeof WarAudioPlayer).retryDelay(host.retries);
     host.retries++;
     host.buffering = true;
-    host.later('retry', () => void host.reload(), wait);
+    host.later('retry', () => void host.applyReload(), wait);
     return;
   }
   host.playing = false;

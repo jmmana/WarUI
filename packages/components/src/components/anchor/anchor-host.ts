@@ -12,7 +12,7 @@ export interface AnchorHostInternals {
   timer: number | undefined;
   lockTimer: number | undefined;
   frame: number;
-  narrow: boolean;
+  isNarrow: boolean;
   discovered: WarAnchorItem[] | undefined;
   loaded: readonly WarAnchorItem[] | undefined;
   locale: string;
@@ -22,32 +22,32 @@ export interface AnchorHostInternals {
   ratio: number;
   fixedOffset: number;
   sectionRatio: number;
-  markRead: (id: string) => void;
+  applyMarkRead: (id: string) => void;
   lockedUntil: string;
   values: string[];
   emitValue: (name: string, detail: unknown, cancelable?: boolean) => boolean;
   note: string;
   getText: (key: keyof WarAnchorMessages, values?: Record<string, string>) => string;
-  link: (id: string) => HTMLElement | null;
+  getLink: (id: string) => HTMLElement | null;
   read: Set<string>;
   readonly stats: Map<string, number>;
   renders: number;
   lastSummary: string;
-  interaction: (type: string, id: string) => void;
+  applyInteraction: (type: string, id: string) => void;
   getMeta: (item: WarAnchorItem) => string;
   folded: string[];
-  follow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
+  applyFollow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
   listScroll: number;
   getHeadingText: (count: number) => string;
-  readonly keys: (event: KeyboardEvent) => void;
-  glide: (box: HTMLElement | null, to: number) => Promise<void>;
+  readonly applyKeys: (event: KeyboardEvent) => void;
+  applyGlide: (box: HTMLElement | null, to: number) => Promise<void>;
   openHash: () => Promise<void>;
-  schedule: () => void;
+  applySchedule: () => void;
   applyValue: () => void;
   applyRead: () => void;
   applyAttach: () => void;
   applyDiscover: () => void;
-  ready: boolean;
+  isReady: boolean;
 }
 
 /** The element with its private members visible to the base classes. */

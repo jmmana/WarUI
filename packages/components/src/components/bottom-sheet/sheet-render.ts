@@ -39,9 +39,9 @@ export function renderHandle(host: BottomSheetHost, detent: WarBottomSheetDetent
     aria-orientation=${slider ? 'vertical' : nothing}
     aria-valuemin=${slider ? '0' : nothing}
     aria-valuemax=${slider ? '100' : nothing}
-    aria-valuenow=${slider ? host.percent(detent) : nothing}
-    aria-valuetext=${slider ? host.valueText(detent) : nothing}
-    @keydown=${host.onHandleKey}
+    aria-valuenow=${slider ? host.getPercent(detent) : nothing}
+    aria-valuetext=${slider ? host.getValueText(detent) : nothing}
+    @keydown=${host.handleHandleKey}
   >
     <slot name="handle"><span class="pill" part="handle-pill"></span></slot>
   </div>`;
@@ -169,11 +169,11 @@ function renderSheetBody(host: BottomSheetHost, header: unknown, peeking: boolea
   const body = html`<div
     class="body"
     part="body"
-    @scroll=${host.onBodyScroll}
+    @scroll=${host.handleBodyScroll}
   >
     ${host.stickyHeader ? nothing : header}
     <div class=${host.split ? 'split' : ''} ?hidden=${peeking}>
-      <div><slot @slotchange=${() => host.layout()}></slot></div>
+      <div><slot @slotchange=${() => host.applyLayout()}></slot></div>
       ${host.split ? html`<div><slot name="aside"></slot></div>` : nothing}
     </div>
     <div ?hidden=${!peeking}><slot name="peek"></slot></div>
@@ -190,15 +190,15 @@ function renderSheetPanel(host: BottomSheetHost, classes: string, live: string, 
         part="panel"
         tabindex="-1"
         lang=${live}
-        @pointerdown=${host.onPointerDown}
-        @pointermove=${host.onPointerMove}
-        @pointerup=${host.onPointerEnd}
-        @pointercancel=${host.onPointerEnd}
-        @lostpointercapture=${host.onPointerEnd}
-        @touchstart=${host.onTouchStart}
-        @touchmove=${host.onTouchMove}
-        @touchend=${host.onTouchEnd}
-        @touchcancel=${host.onTouchEnd}
+        @pointerdown=${host.handlePointerDown}
+        @pointermove=${host.handlePointerMove}
+        @pointerup=${host.handlePointerEnd}
+        @pointercancel=${host.handlePointerEnd}
+        @lostpointercapture=${host.handlePointerEnd}
+        @touchstart=${host.handleTouchStart}
+        @touchmove=${host.handleTouchMove}
+        @touchend=${host.handleTouchEnd}
+        @touchcancel=${host.handleTouchEnd}
       >
         ${
           host.headless
@@ -222,7 +222,7 @@ export function render(host: BottomSheetHost) {
   const flow = host.footerMode === 'flow' || !host.stickyFooter;
   const body = renderSheetBody(host, header, peeking, flow, footer);
   const status = host.renderFeature('actions', 'status');
-  const live = host.language;
+  const live = host.getLanguage;
   const labelled = !host.label && !!host.heading;
   return html`
     ${host.renderFeature('edgeReveal')}
@@ -243,8 +243,8 @@ export function render(host: BottomSheetHost) {
       aria-labelledby=${labelled ? 'heading' : nothing}
       aria-describedby=${hasDescription ? 'description' : nothing}
       aria-busy=${host.pending ? 'true' : nothing}
-      @keydown=${host.onKeydown}
-      @cancel=${host.onCancel}
+      @keydown=${host.handleKeydown}
+      @cancel=${host.handleCancel}
     >
       ${
         host.modal && backdrop !== 'none'
@@ -252,7 +252,7 @@ export function render(host: BottomSheetHost) {
               class="scrim ${backdrop}"
               part="backdrop"
               @click=${() =>
-                void host.dismiss(
+                void host.closeValue(
                   'backdrop',
                   host.dismissible && host.closeOnBackdrop,
                 )}

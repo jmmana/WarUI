@@ -19,7 +19,7 @@ export interface WarAlertDialogResult {
   /** Selected checklist entries. */
   selected: string[];
   /** The "do not ask again" box was ticked. */
-  remember: boolean;
+  isRemember: boolean;
 }
 
 export interface WarAlertDialogStep {

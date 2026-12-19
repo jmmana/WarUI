@@ -64,7 +64,7 @@ export function closeValue(host: AlertHost): boolean {
     return false;
   host.emit('exit-start', {});
   host.focusOnClose();
-  if (host.syncAcrossTabs) host.rules?.broadcast('dismiss');
+  if (host.syncAcrossTabs) host.getRules?.broadcast('dismiss');
   if (host.transitionDuration > 0 && !host.testMode) {
     host.setLifecycle('exiting');
     internals.exitTimer = setTimeout(() => {

@@ -69,7 +69,7 @@ export function renderSecondary(host: AlertHost) {
               host.detailsOpen = !host.detailsOpen;
             }}
           >
-            ${host.detailsOpen ? host.lessLabel() : host.moreLabel()}
+            ${host.detailsOpen ? host.getLessLabel() : host.getMoreLabel()}
           </button>`
         : nothing
     }`;

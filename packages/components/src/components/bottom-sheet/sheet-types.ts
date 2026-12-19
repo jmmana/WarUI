@@ -29,7 +29,7 @@ export interface WarBottomSheetOutcome {
 export interface WarBottomSheetResult {
   cancelled: boolean;
   value: unknown;
-  sessionId: number;
+  getSessionId: number;
   reason: WarBottomSheetReason;
 }
 
@@ -77,18 +77,18 @@ export interface WarBottomSheetOpenChangeDetail {
 
 export interface WarBottomSheetSnapDetail {
   id: string;
-  height: number;
+  getHeight: number;
 }
 
 export interface WarBottomSheetDragDetail {
   height: number;
   velocity: number;
   /** Detent the release leads to, `null` to dismiss. */
-  target: string | null;
+  isTarget: string | null;
 }
 
 export interface WarBottomSheetGeometryDetail {
-  detents: WarBottomSheetDetent[];
+  getDetents: WarBottomSheetDetent[];
 }
 
 export interface WarBottomSheetBoundaryDetail {

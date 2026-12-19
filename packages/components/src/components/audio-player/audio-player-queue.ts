@@ -35,7 +35,7 @@ export function syncTrack(host: AudioPlayerHost): void {
 
 /** Executes hasNext for WarAudioPlayer. */
 export function hasNext(host: AudioPlayerHost): boolean {
-  return host.playlist.length > 1 && host.nextIndex() !== -1;
+  return host.playlist.length > 1 && host.getNextIndex() !== -1;
 }
 
 /** Executes nextIndex for WarAudioPlayer. */
@@ -76,7 +76,7 @@ export function resolveTrack(host: AudioPlayerHost, index: number): void {
 
 /** Executes advance for WarAudioPlayer. */
 export function applyAdvance(host: AudioPlayerHost, play: boolean): void {
-  const i = host.nextIndex();
+  const i = host.getNextIndex();
   if (i < 0) return;
   host.selectTrack(i);
   host.media.volume = getAudioPlayerGain(host.volume, host.volumeCurve);
@@ -85,7 +85,7 @@ export function applyAdvance(host: AudioPlayerHost, play: boolean): void {
 
 /** Executes nextTrack for WarAudioPlayer. */
 export function applyNextTrack(host: AudioPlayerHost): void {
-  host.advance(host.playing);
+  host.applyAdvance(host.playing);
 }
 
 /** Executes previousTrack for WarAudioPlayer. */
@@ -110,7 +110,7 @@ export function toggleShuffle(host: AudioPlayerHost): void {
 
 /** Computes shuffleOrder for WarAudioPlayer. */
 export function getShuffleOrder(host: AudioPlayerHost): number[] {
-  return host.shuffle ? (host.nextIndex(), [...host.order]) : [];
+  return host.shuffle ? (host.getNextIndex(), [...host.order]) : [];
 }
 
 /** Executes moveTrack for WarAudioPlayer. */

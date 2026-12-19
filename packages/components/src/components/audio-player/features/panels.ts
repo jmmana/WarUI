@@ -35,17 +35,17 @@ export function render(host: WarAudioPlayer): TemplateResult {
           class="help"
           part="help"
           role="dialog"
-          aria-label=${self.lbl('shortcuts')}
+          aria-label=${self.getLbl('shortcuts')}
         >
           <dl>
             ${audioPlayerShortcuts.map(
               ([k, v]) =>
-                html`<dt>${k === ' ' ? self.lbl('space') : k}</dt>
-                  <dd>${self.lbl(v)}</dd>`,
+                html`<dt>${k === ' ' ? self.getLbl('space') : k}</dt>
+                  <dd>${self.getLbl(v)}</dd>`,
             )}
           </dl>
           <span class="mod"
-            >${self.lbl(
+            >${self.getLbl(
               /Mac/i.test(navigator.platform ?? '') ? 'cmd' : 'ctrl',
             )}</span
           >
@@ -55,7 +55,7 @@ export function render(host: WarAudioPlayer): TemplateResult {
   ${
     host.devInspector
       ? html`<ul class="inspector" part="inspector">
-          ${self.inspect().map((m) => html`<li>${m}</li>`)}
+          ${self.getInspect().map((m) => html`<li>${m}</li>`)}
         </ul>`
       : nothing
   }`;

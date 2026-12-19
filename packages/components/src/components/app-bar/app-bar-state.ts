@@ -41,21 +41,21 @@ export function updateImperativeFocus(host: AppBarHost): void {
 
 /** Executes expandSearch for WarAppBar. */
 export function openSearch(host: AppBarHost): void {
-  host.rememberFocus();
+  host.applyRememberFocus();
   host.showSearch = true;
-  host.searching = true;
+  host.isSearching = true;
 }
 
 /** Executes collapseSearch for WarAppBar. */
 export function closeSearch(host: AppBarHost): void {
-  host.searching = false;
-  host.restoreImperativeFocus();
+  host.isSearching = false;
+  host.applyImperativeFocus();
 }
 
 /** Executes openMobileDrawer for WarAppBar. */
 export function openMobileDrawer(host: AppBarHost): void {
-  host.rememberFocus();
-  host.drawer = true;
+  host.applyRememberFocus();
+  host.isDrawer = true;
 }
 
 /** Executes closeAllMenus for WarAppBar. */
@@ -65,9 +65,9 @@ export function closeAllMenus(host: AppBarHost): void {
   >('war-dropdown, war-popover') ?? [])
     node.hide();
   void host.renderRoot?.querySelector<WarMenuBar>('war-menu-bar')?.close();
-  host.drawer = false;
-  host.searching = false;
-  host.restoreImperativeFocus();
+  host.isDrawer = false;
+  host.isSearching = false;
+  host.applyImperativeFocus();
 }
 
 /** Executes setPageMeta for WarAppBar. */
@@ -78,11 +78,11 @@ export function setPageMeta(host: AppBarHost, meta: WarAppBarPageMeta): void {
 /** Executes getState for WarAppBar. */
 export function getState(host: AppBarHost): WarAppBarState {
   return {
-    scrolled: host.scrolled,
-    hidden: host.away,
-    narrow: host.narrow,
-    drawerOpen: host.drawer,
-    searchOpen: host.searching,
+    scrolled: host.isScrolled,
+    hidden: host.isAway,
+    isNarrow: host.isNarrow,
+    drawerOpen: host.isDrawer,
+    searchOpen: host.isSearching,
     active: host.active || host.currentHref,
     selection: host.selectionMode ? host.selectedCount : 0,
   };
@@ -142,7 +142,7 @@ export function computeToolbarItems(host: AppBarHost): HTMLElement[] {
 
 /** Executes rove for WarAppBar. */
 export function updateRove(host: AppBarHost, from?: HTMLElement): void {
-  const items = host.toolbarItems();
+  const items = host.getToolbarItems();
   const current =
     from ?? items.find((item) => item.tabIndex === 0) ?? items[0];
   for (const item of items) item.tabIndex = item === current ? 0 : -1;
@@ -151,12 +151,12 @@ export function updateRove(host: AppBarHost, from?: HTMLElement): void {
 /** Handles onKey callback for WarAppBar. */
 export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
   if (event.key === 'Escape') {
-    host.drawer = false;
-    host.searching = false;
+    host.isDrawer = false;
+    host.isSearching = false;
     return;
   }
   if (!host.toolbarNavigation) return;
-  const items = host.toolbarItems();
+  const items = host.getToolbarItems();
   const index = items.indexOf(event.composedPath()[0] as HTMLElement);
   if (index < 0 || (event.composedPath()[0] as Element).matches('input'))
     return;
@@ -170,7 +170,7 @@ export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
   else if (event.key === 'End') next = items.length - 1;
   else return;
   event.preventDefault();
-  host.rove(items[next]);
+  host.applyRove(items[next]);
   items[next]!.focus();
 }
 
@@ -179,7 +179,7 @@ export function updateNavigate(host: AppBarHost, entry: { id: string; href?: str
   const href = entry.href ?? '';
   if (!host.emitValue('nav-select', { id: entry.id, href }, true))
     event?.preventDefault();
-  host.drawer = false;
+  host.isDrawer = false;
 }
 
 /** Executes onSearch for WarAppBar. */
@@ -208,7 +208,7 @@ export function computeOptions(host: AppBarHost): string[] {
 export function updateSubmit(host: AppBarHost, value: string, event?: Event): void {
   if (!host.searchAction) event?.preventDefault();
   host.searchValue = value;
-  host.searching = false;
+  host.isSearching = false;
   host.cursor = -1;
   host.emitValue('search-submit', { value });
 }

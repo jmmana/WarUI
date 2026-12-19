@@ -22,7 +22,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       data-war-group
     >
       <slot name="footer-start"></slot>
-      ${host.slotted('footer')
+      ${host.isSlotted('footer')
         ? html`<slot name="footer"></slot>`
         : html`${this.renderFeature('coordination', text)}${this.renderCancelButtons(text)}${this.renderConfirmButton(text)}`}
     </div>`;
@@ -37,9 +37,9 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
         ?hidden=${host.hideCancel}
         data-variant=${host.cancelVariant}
         aria-disabled=${host.loading || host.cancelDisabled}
-        @click=${() => host.cancel('cancel')}
+        @click=${() => host.handleCancel('cancel')}
       >
-        ${host.cancelLabel || text.cancel}
+        ${host.cancelLabel || text.handleCancel}
       </button>
       ${host.secondaryLabel
         ? html`<button
@@ -47,7 +47,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
             part="secondary"
             data-variant="outlined"
             aria-disabled=${host.loading}
-            @click=${() => void host.secondary()}
+            @click=${() => void host.applySecondary()}
           >
             ${host.secondaryLabel}
           </button>`
@@ -68,20 +68,20 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
         : host.shortcut === 'mod-enter'
           ? 'Control+Enter Meta+Enter'
           : nothing}
-      ?data-holding=${host.holding}
+      ?data-holding=${host.isHolding}
       @click=${() => {
         if (!host.holdMs) void this.confirm();
       }}
-      @pointerdown=${() => host.startHold()}
-      @pointerup=${() => host.endHold()}
-      @pointerleave=${() => host.endHold()}
+      @pointerdown=${() => host.applyHold()}
+      @pointerup=${() => host.handleHold()}
+      @pointerleave=${() => host.handleHold()}
       @keydown=${(event: KeyboardEvent) => {
         if (host.holdMs && [' ', 'Enter'].includes(event.key)) {
           event.preventDefault();
-          if (!event.repeat) host.startHold();
+          if (!event.repeat) host.applyHold();
         }
       }}
-      @keyup=${() => host.endHold()}
+      @keyup=${() => host.handleHold()}
     >
       ${host.loading
         ? html`<span class="spinner" aria-hidden="true"></span>`
@@ -102,7 +102,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       host.getOutside(host.labelledBy) || step?.heading || host.heading;
     const description =
       host.getOutside(host.describedBy) || step?.description || host.description;
-    const richTitle = host.slotted('title');
+    const richTitle = host.isSlotted('title');
     const sheet = host.placement === 'bottom-sheet';
     const transition = this.resolveTransition();
     return html`<war-modal
@@ -110,8 +110,8 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       exportparts="dialog, header, title, body, footer, close"
       kind="alertdialog"
       controlled
-      .open=${host.open || host.leaving}
-      ?data-leaving=${host.leaving}
+      .open=${host.open || host.isLeaving}
+      ?data-leaving=${host.isLeaving}
       .busy=${host.loading}
       .heading=${richTitle ? '' : heading}
       .label=${heading}
@@ -139,17 +139,17 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
       .edge=${sheet ? 'bottom' : 'end'}
       .movable=${host.draggableHeader}
       .returnTo=${host.fallbackFocus}
-      .initialFocus=${host.initialSelector()}
+      .initialFocus=${host.getInitialSelector()}
       dir=${this.closest('[dir]')?.getAttribute('dir') ?? nothing}
       lang=${host.language}
-      @war-close-request=${host.onRequest}
-      @war-open-change=${host.swallow}
-      @war-after-open=${host.swallow}
-      @war-after-close=${host.swallow}
-      @war-before-open=${host.swallow}
-      @war-diagnostic=${host.swallow}
-      @war-locale-change=${host.swallow}
-      @keydown=${host.onKey}
+      @war-close-request=${host.handleRequest}
+      @war-open-change=${host.applySwallow}
+      @war-after-open=${host.applySwallow}
+      @war-after-close=${host.applySwallow}
+      @war-before-open=${host.applySwallow}
+      @war-diagnostic=${host.applySwallow}
+      @war-locale-change=${host.applySwallow}
+      @keydown=${host.handleKey}
     >
       ${this.renderModalContent(text, description, richTitle)}
     </war-modal>`;
@@ -182,7 +182,7 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
           : nothing
       }
       ${
-        host.slotted('hero')
+        host.isSlotted('hero')
           ? html`<div slot="hero"><slot name="hero"></slot></div>`
           : nothing
       }

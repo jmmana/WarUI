@@ -6,7 +6,7 @@ function renderSearchTrigger(host: AppBarHost): unknown {
   return html`<button
       type="button"
       aria-label=${host.getText('appBarOpenSearch')}
-      @click=${() => (host.searching = true)}
+      @click=${() => (host.isSearching = true)}
     >
       <slot name="search-icon">⌕</slot>
     </button>`;
@@ -22,7 +22,7 @@ function handleSearchKeydown(host: AppBarHost, options: string[], e: KeyboardEve
               total;
           } else if (e.key === 'Enter') {
             e.preventDefault();
-            host.submit(options[host.cursor] ?? host.searchValue);
+            host.applySubmit(options[host.cursor] ?? host.searchValue);
             if (host.searchAction)
               (e.target as HTMLInputElement).form?.requestSubmit();
           }
@@ -40,7 +40,7 @@ function renderSearchResults(host: AppBarHost, options: string[]): unknown {
                     id=${`result-${index}`}
                     aria-selected=${String(index === host.cursor)}
                     @mousedown=${(e: Event) => e.preventDefault()}
-                    @click=${() => host.submit(option)}
+                    @click=${() => host.applySubmit(option)}
                   >
                     <bdi>${option}</bdi>
                   </li>`,
@@ -53,18 +53,18 @@ function renderSearchResults(host: AppBarHost, options: string[]): unknown {
 /** Executes renderSearch for WarAppBar. */
 export function renderSearch(host: AppBarHost): unknown {
   if (!host.showSearch) return nothing;
-  if (host.expandableSearch && !host.searching) return renderSearchTrigger(host);
-  const options = host.searching ? host.options() : [];
+  if (host.expandableSearch && !host.isSearching) return renderSearchTrigger(host);
+  const options = host.isSearching ? host.getOptions() : [];
   return html`<search>
     <form
       part="search"
       action=${host.searchAction || nothing}
       method="get"
-      @submit=${(e: Event) => host.submit(host.searchValue, e)}
+      @submit=${(e: Event) => host.applySubmit(host.searchValue, e)}
       @focusout=${(e: FocusEvent) => {
         const next = e.relatedTarget as Node | null;
         if (!host.expandableSearch && !host.renderRoot.contains(next))
-          host.searching = false;
+          host.isSearching = false;
       }}
     >
       <input
@@ -81,9 +81,9 @@ export function renderSearch(host: AppBarHost): unknown {
         }
         placeholder=${host.getText('appBarSearch')}
         .value=${host.searchValue}
-        @focus=${() => (host.searching = true)}
+        @focus=${() => (host.isSearching = true)}
         @input=${(e: Event) =>
-          host.onSearch((e.target as HTMLInputElement).value)}
+          host.handleSearch((e.target as HTMLInputElement).value)}
         @keydown=${(e: KeyboardEvent) => handleSearchKeydown(host, options, e)}
       />
       ${

@@ -14,7 +14,7 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
   if (where === 'meter') {
     if (!host.showLevelMeter) return nothing;
     return html`<span
-      class=${`meter ${self.clipping ? 'clip' : ''}`}
+      class=${`meter ${self.isClipping ? 'clip' : ''}`}
       part="meter"
       >${Number.isFinite(self.levelPeakDb) ? `${self.levelPeakDb.toFixed(1)} dBFS` : '-inf'}
       / RMS
@@ -23,7 +23,7 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
   }
   const v = host.visualizer;
   if (v === 'spectrum' || v === 'oscilloscope') {
-    const data = self.reduced ? [] : self.bars.slice(0, 64);
+    const data = self.isReduced ? [] : self.bars.slice(0, 64);
     return html`<svg
       class="wave"
       part="waveform"
@@ -43,7 +43,7 @@ export function render(host: WarAudioPlayer, where: 'wave' | 'meter') {
         (host.peaks as { left: number[] }).left,
         (host.peaks as { right: number[] }).right,
       ]
-    : [self.visiblePeaks];
+    : [self.getVisiblePeaks];
   const w = host.barWidth + host.barGap;
   return html`<svg
     class="wave"

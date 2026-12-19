@@ -27,7 +27,7 @@ export interface WarAppBarUser {
 export interface WarAppBarState {
   scrolled: boolean;
   hidden: boolean;
-  narrow: boolean;
+  isNarrow: boolean;
   drawerOpen: boolean;
   searchOpen: boolean;
   active: string;

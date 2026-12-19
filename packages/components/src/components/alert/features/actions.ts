@@ -58,7 +58,7 @@ function view(host: WarAlert): ActionView {
   return {
     disabled: (action) => actionState(host, action),
     loading: (action) => actionLoadingState(host, action),
-    testId: (suffix) => h.partTestId(suffix),
+    testId: (suffix) => h.getPartTestId(suffix),
     run: (action, event) => {
       if (actionState(host, action)) {
         event.preventDefault();
@@ -112,7 +112,7 @@ export function release(host: WarAlert): void {
 /** Runs the action whose shortcut key was pressed; true when one matched. */
 export function shortcut(host: WarAlert, event: KeyboardEvent): void {
   const h = internals(host);
-  const action = orderedActions(host, h.locale).find(
+  const action = orderedActions(host, h.getLocale).find(
     (item) => item.shortcut?.toLowerCase() === event.key.toLowerCase(),
   );
   if (!action || actionState(host, action)) return;
@@ -122,7 +122,7 @@ export function shortcut(host: WarAlert, event: KeyboardEvent): void {
 
 export function render(host: WarAlert) {
   const h = internals(host);
-  const all = orderedActions(host, h.locale);
+  const all = orderedActions(host, h.getLocale);
   if (!all.length && !h.formControls?.length) return nothing;
   const [shown, hidden] = splitOverflow(all, h.maxVisibleActions);
   const actionView = view(host);

@@ -11,11 +11,11 @@ const internal = (host: WarAudioPlayer) =>
 
 export function render(host: WarAudioPlayer) {
   const self = internal(host);
-  const cues = self.visibleCues;
+  const cues = self.getVisibleCues;
   const captions =
-    host.showCaptions && self.caption
+    host.showCaptions && self.getCaption
       ? // prettier-ignore
-        html`<div class="captions" part="captions" lang=${host.activeTrackLang || nothing}>${self.caption}</div>`
+        html`<div class="captions" part="captions" lang=${host.activeTrackLang || nothing}>${self.getCaption}</div>`
       : nothing;
   return html`${captions}${
     host.showTranscript
@@ -24,7 +24,7 @@ export function render(host: WarAudioPlayer) {
           part="transcript"
           lang=${host.activeTrackLang || nothing}
           role="region"
-          aria-label=${self.lbl('transcript')}
+          aria-label=${self.getLbl('transcript')}
         >
           ${
             host.searchableTranscript
@@ -49,7 +49,7 @@ export function render(host: WarAudioPlayer) {
               : nothing
           }
           ${
-            host.showSpeakers && self.speakers.length
+            host.showSpeakers && self.getSpeakers.length
               ? html`<select
                   class="speakers"
                   aria-label="Speaker"
@@ -59,7 +59,7 @@ export function render(host: WarAudioPlayer) {
                     )}
                 >
                   <option value="">All</option>
-                  ${self.speakers.map(
+                  ${self.getSpeakers.map(
                     (s) => html`<option value=${s}>${s}</option>`,
                   )}
                 </select>`
@@ -85,12 +85,12 @@ export function render(host: WarAudioPlayer) {
                             (w, i) =>
                               html`<span
                                 class=${
-                                  i === self.activeWord ? 'word on' : 'word'
+                                  i === self.getActiveWord ? 'word on' : 'word'
                                 }
                                 >${w.text}
                               </span>`,
                           )
-                        : self.bdi(c.text)
+                        : self.getBdi(c.text)
                     }
                   </button>
                 </li>`,

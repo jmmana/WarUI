@@ -15,14 +15,14 @@ export function getPanels(host: BottomSheetHost): HTMLElement[] {
 
 /** Executes panelElement for WarBottomSheet. */
 export function getPanelElement(host: BottomSheetHost, id: string): HTMLElement | undefined {
-  return host.panels.find((element) => element.dataset.warPanel === id);
+  return host.getPanels.find((element) => element.dataset.warPanel === id);
 }
 
 /** Executes syncPanels for WarBottomSheet. */
 export function syncPanels(host: BottomSheetHost): void {
-  const panels = host.panels;
+  const panels = host.getPanels;
   if (panels.length === 0) return;
-  if (!host.panelElement(host.panel))
+  if (!host.getPanelElement(host.panel))
     host.panel = panels[0]!.dataset.warPanel ?? '';
   for (const element of panels)
     element.hidden = element.dataset.warPanel !== host.panel;
@@ -37,7 +37,7 @@ export function setPanel(host: BottomSheetHost, panel: string): void {
     depth: host.panelHistory.length,
   });
   host.requestUpdate();
-  if (host.target) host.layout();
+  if (host.isTarget) host.applyLayout();
 }
 
 /** Computes reducedMotion for WarBottomSheet. */
@@ -70,7 +70,7 @@ export function getText(host: BottomSheetHost, key: string): string {
   return (
     host.i18nOverrides[key] ??
     WarUIConfig.get().i18n?.[key] ??
-    catalog.format(key, host.language)
+    catalog.format(key, host.getLanguage)
   );
 }
 
@@ -85,13 +85,13 @@ export function getValueText(host: BottomSheetHost, detent: WarBottomSheetDetent
   const index = host.resolved.findIndex((entry) => entry.id === detent.id);
   const named = host.snapPointLabels[index] ?? detent.label;
   if (named) return named;
-  const value = host.percent(detent) / 100;
+  const value = host.getPercent(detent) / 100;
   const options = {
     style: 'percent',
     numberingSystem: host.numberingSystem || undefined,
   } as Intl.NumberFormatOptions;
   try {
-    return new Intl.NumberFormat(host.language, options).format(value);
+    return new Intl.NumberFormat(host.getLanguage, options).format(value);
   } catch {
     return new Intl.NumberFormat('en', { style: 'percent' }).format(value);
   }
@@ -106,7 +106,7 @@ export function applyFail(host: BottomSheetHost, message: string): void {
 /** Executes diagnose for WarBottomSheet. */
 export function applyDiagnose(host: BottomSheetHost): void {
   if (host.headless && !host.querySelector('[data-war-body]'))
-    host.fail('headless needs an element marked data-war-body.');
+    host.applyFail('headless needs an element marked data-war-body.');
   if (
     !host.heading &&
     !host.label &&

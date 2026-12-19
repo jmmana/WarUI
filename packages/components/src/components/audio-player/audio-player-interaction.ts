@@ -22,21 +22,21 @@ export function handleScrubDown(host: AudioPlayerHost, event: PointerEvent): voi
   host.scrubbing = true;
   host.wasPlayingBeforeScrub = host.playing;
   (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-  host.preview(host.fractionAt(event));
+  host.applyPreview(host.getFractionAt(event));
 }
 
 /** Handles onScrubMove callback for WarAudioPlayer. */
 export function handleScrubMove(host: AudioPlayerHost, event: PointerEvent): void {
-  const f = host.fractionAt(event);
+  const f = host.getFractionAt(event);
   host.hovering = f;
-  if (host.scrubbing) host.preview(f);
+  if (host.scrubbing) host.applyPreview(f);
   else host.requestUpdate();
 }
 
 /** Handles onScrubUp callback for WarAudioPlayer. */
 export function handleScrubUp(host: AudioPlayerHost, event: PointerEvent): void {
   if (!host.scrubbing) return;
-  const f = host.fractionAt(event);
+  const f = host.getFractionAt(event);
   host.scrubbing = false;
   host.seekFraction(f);
   void host.wasPlayingBeforeScrub;

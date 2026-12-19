@@ -101,9 +101,9 @@ export class SheetBaseLifecycle extends WarElement {
         if (records.every((record) => record.target === this)) {
           if (records.every((record) => record.type === 'attributes')) return;
         }
-        getBottomSheetHost(this).restoreAnchor();
-        if (getBottomSheetHost(this).target) getBottomSheetHost(this).layout();
-        getBottomSheetHost(this).onBodyScroll();
+        getBottomSheetHost(this).applyAnchor();
+        if (getBottomSheetHost(this).isTarget) getBottomSheetHost(this).applyLayout();
+        getBottomSheetHost(this).handleBodyScroll();
       });
       content.observe(this, {
         childList: true,
@@ -114,13 +114,13 @@ export class SheetBaseLifecycle extends WarElement {
       this.disposables.add(() => content.disconnect());
     }
     this.disposables.add(WarUIConfig.subscribe(() => this.requestUpdate()));
-    this.applyListen(this.ownerDocument, 'click', getBottomSheetHost(this).onTriggerClick);
-    this.applyListen(this, 'submit', getBottomSheetHost(this).onSubmit, true);
-    this.applyListen(this, 'focusin', getBottomSheetHost(this).onFocusIn);
+    this.applyListen(this.ownerDocument, 'click', getBottomSheetHost(this).handleTriggerClick);
+    this.applyListen(this, 'submit', getBottomSheetHost(this).handleSubmit, true);
+    this.applyListen(this, 'focusin', getBottomSheetHost(this).handleFocusIn);
     getBottomSheetHost(this).syncTheme();
-    if (getBottomSheetHost(this).mounted) {
+    if (getBottomSheetHost(this).isMounted) {
       this.requestUpdate();
-      if (getBottomSheetHost(this).target) void this.updateComplete.then(() => this.applyEngage());
+      if (getBottomSheetHost(this).isTarget) void this.updateComplete.then(() => this.applyEngage());
     }
   }
 
@@ -135,7 +135,7 @@ export class SheetBaseLifecycle extends WarElement {
     this.applyDisengage();
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if (dialog?.open) dialog.close();
-    getBottomSheetHost(this).phase = getBottomSheetHost(this).target ? 'open' : 'closed';
+    getBottomSheetHost(this).phase = getBottomSheetHost(this).isTarget ? 'open' : 'closed';
   }
 
   private applyListen(target: EventTarget, type: string, listener: (event: never) => void, capture = false, bag: Set<() => void> | null = null,): void { listen(getBottomSheetHost(this), target, type, listener, capture, bag); }

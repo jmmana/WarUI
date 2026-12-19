@@ -25,7 +25,7 @@ export interface WarBottomSheetBounds {
 }
 
 export interface WarBottomSheetSettleInput {
-  detents: readonly WarBottomSheetDetent[];
+  getDetents: readonly WarBottomSheetDetent[];
   /** Id of the committed detent when the gesture began. */
   start: string;
   /** Visible height at release. */
@@ -135,7 +135,7 @@ export function nearestDetent(
 
 /** Where a released gesture goes: a detent id, or `null` to dismiss. */
 export function settleDetent(input: WarBottomSheetSettleInput): string | null {
-  const stops = input.detents.filter((detent) => !detent.disabled);
+  const stops = input.getDetents.filter((detent) => !detent.disabled);
   const start =
     stops.find((detent) => detent.id === input.start) ??
     nearestDetent(stops, input.height);

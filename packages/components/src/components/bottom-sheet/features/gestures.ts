@@ -76,7 +76,7 @@ export function startGesture(
   path: EventTarget[],
 ): boolean {
   const self = internal(host);
-  if (self.gesture || !host.swipeable || !self.target || host.takeover)
+  if (self.gesture || !host.swipeable || !self.isTarget || host.takeover)
     return false;
   if (!profileFor(host, type).enabled) return false;
   const elements = path.filter(
@@ -96,7 +96,7 @@ export function startGesture(
     x,
     y,
     from: self.lastHeight,
-    height: self.lastHeight,
+    getHeight: self.lastHeight,
     mode: 'pending',
     origin: zone ? 'handle' : 'body',
     path: elements,
@@ -142,7 +142,7 @@ function resolvePendingGesture(host: WarBottomSheet, self: BottomSheetInternals,
     self.emit<WarBottomSheetDragDetail>('drag-start', {
       height: gesture.from,
       velocity: 0,
-      target: host.snapPoint,
+      isTarget: host.snapPoint,
     });
   }
   return true;
@@ -164,19 +164,19 @@ export function applyGestureMove(
   if (gesture.mode === 'horizontal') {
     const sign = self.direction === 'rtl' ? -1 : 1;
     const forward = Math.max(0, dx * sign);
-    gesture.height = forward;
+    gesture.getHeight = forward;
     self.surface?.style.setProperty('--war-sheet-x', `${forward * sign}px`);
   } else {
     const eligible = self.resolved.filter((detent) => !detent.disabled);
     const low = self.canDragDismiss ? 0 : (eligible[0]?.height ?? 0);
     const top = maxEligible(host);
     const raw = gesture.from - dy;
-    gesture.height = self.reducedMotion
+    gesture.getHeight = self.isReducedMotion
       ? Math.min(top, Math.max(low, raw))
       : resist(raw, low, top, host.resistance, host.resistanceCap);
     self.surface?.style.setProperty(
       '--war-sheet-offset',
-      `${top - gesture.height}px`,
+      `${top - gesture.getHeight}px`,
     );
     const lowest = eligible[0]?.height ?? 0;
     if (lowest)
@@ -184,10 +184,10 @@ export function applyGestureMove(
         .querySelector<HTMLElement>('.scrim')
         ?.style.setProperty(
           '--war-sheet-scrim-progress',
-          String(Math.min(1, gesture.height / lowest)),
+          String(Math.min(1, gesture.getHeight / lowest)),
         );
   }
-  gesture.samples.push({ time, height: gesture.height });
+  gesture.samples.push({ time, height: gesture.getHeight });
   if (gesture.samples.length > 32) gesture.samples.shift();
   return true;
 }
@@ -197,15 +197,15 @@ function handleHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternal
   if (gesture.mode === 'horizontal') {
     const width = self.surface?.offsetWidth || self.hostSize.width;
     const away =
-      gesture.height > width * host.dismissThreshold ||
+      gesture.getHeight > width * host.dismissThreshold ||
       velocity >= host.velocityThreshold;
     self.emit<WarBottomSheetDragDetail>('drag-end', {
       height: self.lastHeight,
       velocity,
-      target: away ? null : host.snapPoint,
+      isTarget: away ? null : host.snapPoint,
     });
     if (away && host.dismissible) void self.handleValue(false, 'drag', 'user');
-    else self.rest(true);
+    else self.applyRest(true);
     return true;
   }
   return false;
@@ -222,15 +222,15 @@ export function handleGestureEnd(
   self.gesture = null;
   if (!gesture || gesture.mode === 'pending') return;
   if (cancelled) {
-    self.rest(true);
+    self.applyRest(true);
     return;
   }
   const velocity = velocityOf(gesture.samples, time, host.velocityWindow);
   if (handleHorizontalGesture(host, self, gesture, velocity)) return;
   const target = settleDetent({
-    detents: self.resolved,
+    getDetents: self.resolved,
     start: host.snapPoint,
-    height: gesture.height,
+    height: gesture.getHeight,
     velocity,
     velocityThreshold: host.velocityThreshold,
     distanceThreshold: host.distanceThreshold,
@@ -239,9 +239,9 @@ export function handleGestureEnd(
     dismissible: self.canDragDismiss,
   });
   self.emit<WarBottomSheetDragDetail>('drag-end', {
-    height: gesture.height,
+    height: gesture.getHeight,
     velocity,
-    target,
+    isTarget: target,
   });
   const root = host.renderRoot.querySelector<HTMLElement>('.root');
   root?.removeAttribute('data-dragging');
@@ -251,8 +251,8 @@ export function handleGestureEnd(
     return;
   }
   const detent = self.resolved.find((entry) => entry.id === target);
-  self.rest(true);
-  if (detent && detent.id !== host.snapPoint) self.proposeSnap(detent);
+  self.applyRest(true);
+  if (detent && detent.id !== host.snapPoint) self.applyProposeSnap(detent);
 }
 
 /** Keeps the original public name moveGesture as an alias of applyGestureMove. */

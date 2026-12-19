@@ -20,7 +20,7 @@ export function render(host: AlertHost) {
     !host.collapsed &&
     !host.waiting &&
     !host.rateLimited &&
-    !host.rules?.blocked;
+    !host.getRules?.blocked;
   if (visible) host.realized = true;
   else if (host.releaseContent) host.realized = false;
   const name = host.effectiveSeverity;
@@ -50,7 +50,7 @@ export function render(host: AlertHost) {
   return html`
     <span class="sr-only" data-announce></span>
     <div
-      data-testid=${host.partTestId('base') ?? nothing}
+      data-testid=${host.getPartTestId('base') ?? nothing}
       ?data-inactive=${!visible}
       part="base"
       data-severity=${name}
@@ -98,7 +98,7 @@ export function render(host: AlertHost) {
                   }
                   <div part="text">
                     <span class="sr-only"
-                      >${host.severityLabel(name, definition)}.
+                      >${host.getSeverityLabel(name, definition)}.
                       ${host.statusText}</span
                     >${
                       host.loading
@@ -121,8 +121,8 @@ export function render(host: AlertHost) {
                                 : nothing
                             }<span
                               part="body"
-                              data-clamped=${host.clamped() ? 'true' : nothing}
-                              style=${host.clamped() ? `--alert-lines:${host.maxLines}` : nothing}
+                              data-clamped=${host.isClamped() ? 'true' : nothing}
+                              style=${host.isClamped() ? `--alert-lines:${host.maxLines}` : nothing}
                               ><span ?hidden=${host.failed}
                                 >${
                                   host.lazyContent && !host.realized
@@ -144,7 +144,7 @@ export function render(host: AlertHost) {
                                       >${pluralMessage(
                                         host.count,
                                         host.countMessages,
-                                        host.locale,
+                                        host.getLocale,
                                       )}</span
                                     >`
                                   : nothing
@@ -165,7 +165,7 @@ export function render(host: AlertHost) {
                                       host.expanded = !host.expanded;
                                     }}
                                   >
-                                    ${host.expanded ? host.lessLabel() : host.moreLabel()}
+                                    ${host.expanded ? host.getLessLabel() : host.getMoreLabel()}
                                   </button>`
                                 : nothing
                             }${host.renderSecondary()}${
@@ -205,8 +205,8 @@ export function render(host: AlertHost) {
           ? html`<button
               part="close"
               type="button"
-              data-testid=${host.partTestId('close') ?? nothing}
-              @click=${host.onDismiss}
+              data-testid=${host.getPartTestId('close') ?? nothing}
+              @click=${host.handleDismiss}
               aria-label=${host.localize.message('alertDismiss')}
             >
               <svg
@@ -227,26 +227,26 @@ export function render(host: AlertHost) {
       visible &&
       host.showProgress &&
       host.autoClose &&
-      host.effectiveDuration() > 0
+      host.getEffectiveDuration() > 0
         ? html`<span
             part="progress"
             data-type=${host.progressType}
             ?data-paused=${host.paused}
-            style=${`--alert-duration:${host.testMode ? 0 : host.effectiveDuration()}ms`}
+            style=${`--alert-duration:${host.testMode ? 0 : host.getEffectiveDuration()}ms`}
             role="progressbar"
             aria-label=${host.localize.message('alertDismiss')}
             aria-valuemin="0"
-            aria-valuemax=${host.effectiveDuration()}
+            aria-valuemax=${host.getEffectiveDuration()}
             aria-valuenow=${
               host.testMode
-                ? host.effectiveDuration()
-                : host.remainingTime || host.effectiveDuration()
+                ? host.getEffectiveDuration()
+                : host.remainingTime || host.getEffectiveDuration()
             }
             aria-valuetext=${`${host.formatNumber(
               Math.ceil(
                 (host.testMode
-                  ? host.effectiveDuration()
-                  : host.remainingTime || host.effectiveDuration()) / 1000,
+                  ? host.getEffectiveDuration()
+                  : host.remainingTime || host.getEffectiveDuration()) / 1000,
               ),
               { style: 'unit', unit: 'second' },
             )}`}
@@ -254,7 +254,7 @@ export function render(host: AlertHost) {
         : nothing
     }
     ${
-      host.open && host.statusIndicator && !host.target
+      host.open && host.statusIndicator && !host.getTarget
         ? html` <span
             part="indicator"
             data-severity=${name}

@@ -44,7 +44,7 @@ export function createBottomSheetQueue(): {
           settle({
             cancelled: true,
             value: undefined,
-            sessionId: 0,
+            getSessionId: 0,
             reason: 'cancelled',
           });
           return true;

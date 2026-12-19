@@ -49,7 +49,7 @@ export function applyFrames(host: AudioPlayerHost): void {
   const loop = () => {
     host.frame = view.requestAnimationFrame(loop);
     host.stats2.frames++;
-    host.analyse();
+    host.applyAnalyse();
   };
   host.frame = view.requestAnimationFrame(loop);
 }
@@ -130,7 +130,7 @@ export function applyMaybePeaks(host: AudioPlayerHost): void {
     host.srcObject
   )
     return;
-  const cached = peakCache.get(host.src) ?? host.cachedFromStorage();
+  const cached = peakCache.get(host.src) ?? host.getCachedFromStorage();
   if (cached) {
     host.peaks = cached;
     return;
@@ -156,7 +156,7 @@ export async function getGeneratePeaks(host: AudioPlayerHost): Promise<number[]>
     const decode =
       host.audioDecoder ??
       (async (d: ArrayBuffer) =>
-        (await host.makeContext()!.decodeAudioData(d)).getChannelData(0));
+        (await host.createContext()!.decodeAudioData(d)).getChannelData(0));
     const peaks = getAudioPlayerPeaks(await decode(data), host.peakSamples);
     host.peaks = peaks;
     if (host.cachePeaks) {

@@ -25,11 +25,11 @@ export interface AlertInternals {
   expiredActions: string[];
   confirming: WarAlertAction | undefined;
   overflowOpen: boolean;
-  readonly locale: string;
+  readonly getLocale: string;
   readonly localize: LocalizeController;
   readonly updateComplete: Promise<boolean>;
   readonly renderRoot: HTMLElement | DocumentFragment;
-  partTestId(suffix: string): string | undefined;
+  getPartTestId(suffix: string): string | undefined;
   emit(
     name: string,
     detail?: unknown,

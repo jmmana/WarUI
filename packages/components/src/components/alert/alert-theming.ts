@@ -17,12 +17,12 @@ export function getInspectTokens(host: AlertHost): { name: string; description: 
 
 /** Executes formatNumber for WarAlert. */
 export function formatNumber(host: AlertHost, value: number, options?: Intl.NumberFormatOptions): string {
-  return formatAlertNumber(value, host.locale, options);
+  return formatAlertNumber(value, host.getLocale, options);
 }
 
 /** Executes formatDate for WarAlert. */
 export function formatDate(host: AlertHost, value: string): string {
-  return formatAlertDate(value, host.locale, host.timeZone, host.calendar);
+  return formatAlertDate(value, host.getLocale, host.timeZone, host.calendar);
 }
 
 /** Computes locale for WarAlert. */
@@ -62,7 +62,7 @@ export function getPartTestId(host: AlertHost, suffix: string): string | undefin
 
 /** Computes effectiveSeverity for WarAlert. */
 export function getEffectiveSeverity(host: AlertHost): string {
-  return resolvedName(host.requestedSeverity);
+  return resolvedName(host.getRequestedSeverity);
 }
 
 /** Computes requestedSeverity for WarAlert. */

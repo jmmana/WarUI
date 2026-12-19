@@ -17,14 +17,14 @@ export function listen(host: BottomSheetHost, target: EventTarget, type: string,
 export function willUpdate(host: BottomSheetHost, changed: PropertyValues): void {
   if (changed.has('minHeight') || changed.has('maxHeight'))
     if (host.maxHeight && host.minHeight > host.maxHeight)
-      host.fail('min-height is larger than max-height.');
+      host.applyFail('min-height is larger than max-height.');
   if (changed.has('theme')) host.syncTheme();
 }
 
 /** Executes firstUpdated for WarBottomSheet. */
 export function firstUpdated(host: BottomSheetHost): void {
-  host.mounted = true;
-  if (!host.lazyMount && !host.unmountOnClose) host.mountContent();
+  host.isMounted = true;
+  if (!host.lazyMount && !host.unmountOnClose) host.applyContent();
   host.syncPanels();
   if (host.defaultOpen || host.open)
     void host.handleValue(true, 'initial', 'prop');
@@ -55,25 +55,25 @@ export function updated(host: BottomSheetHost, changed: PropertyValues): void {
   if (
     changed.has('open') &&
     changed.get('open') !== undefined &&
-    host.open !== host.target
+    host.open !== host.isTarget
   ) {
     // An answer to our own request already ran the before event.
     if (host.asked?.next === host.open)
-      void host.commit(host.asked.next, host.asked.reason, 'prop');
+      void host.applyValue(host.asked.next, host.asked.reason, 'prop');
     else void host.handleValue(host.open, 'programmatic', 'prop');
   }
-  if (changed.has('expiresAt')) host.arm();
+  if (changed.has('expiresAt')) host.applyArm();
   if (changed.has('panel')) host.syncPanels();
-  if (host.target && GEOMETRY_PROPS.some((name) => changed.has(name)))
-    host.layout();
+  if (host.isTarget && GEOMETRY_PROPS.some((name) => changed.has(name)))
+    host.applyLayout();
   if (
-    host.target &&
+    host.isTarget &&
     changed.has('snapPoint') &&
     changed.get('snapPoint') !== undefined
   ) {
     const detent = host.resolved.find((entry) => entry.id === host.snapPoint);
     if (detent && !detent.disabled && detent.height !== host.lastHeight)
-      host.settle(detent);
+      host.applySettle(detent);
   }
   if (changed.has('locale') && host.locale) {
     host.lang = host.locale;
@@ -122,9 +122,9 @@ export function setPhase(host: BottomSheetHost, phase: WarBottomSheetState): voi
 
 /** Executes syncHooks for WarBottomSheet. */
 export function syncHooks(host: BottomSheetHost): void {
-  host.dataset.warOpen = String(host.target);
+  host.dataset.warOpen = String(host.isTarget);
   host.dataset.warState = host.phase;
-  host.dataset.warDetent = host.target ? host.snapPoint : '';
+  host.dataset.warDetent = host.isTarget ? host.snapPoint : '';
   host.dataset.warModal = String(host.modal);
 }
 
@@ -145,23 +145,23 @@ export function engage(host: BottomSheetHost): void {
   if (host.modal && host.lockBodyScroll && !host.contained)
     host.releaseLock = lockPage(doc);
   if (view) {
-    host.listen(view, 'resize', () => host.layout(), false, bag);
+    host.applyListen(view, 'resize', () => host.applyLayout(), false, bag);
     if (view.visualViewport)
-      host.listen(
+      host.applyListen(
         view.visualViewport,
         'resize',
-        () => host.layout(),
+        () => host.applyLayout(),
         false,
         bag,
       );
     const root = host.parentElement;
     if (host.contained && root && view.ResizeObserver) {
-      const observer = new view.ResizeObserver(() => host.layout());
+      const observer = new view.ResizeObserver(() => host.applyLayout());
       observer.observe(root);
       bag.add(() => observer.disconnect());
     }
-    host.listen(view, 'popstate', host.onPopState, false, bag);
-    if (host.historyDismiss) host.pushEntry();
+    host.applyListen(view, 'popstate', host.handlePopState, false, bag);
+    if (host.historyDismiss) host.applyEntry();
   }
   host.sessionCleanups = [...bag];
 }
@@ -173,8 +173,8 @@ export function disengage(host: BottomSheetHost): void {
   host.releaseLock = null;
   clearTimeout(host.expiry);
   host.applyRelease();
-  if (host.historyEntry) {
-    host.historyEntry = false;
+  if (host.isHistoryEntry) {
+    host.isHistoryEntry = false;
     const state = host.ownerDocument.defaultView?.history.state as {
       warSheet?: number;
     } | null;
@@ -191,29 +191,29 @@ export function pushEntry(host: BottomSheetHost): void {
     { ...(history.state as object | null), warSheet: host.session },
     '',
   );
-  host.historyEntry = true;
+  host.isHistoryEntry = true;
 }
 
 /** Handles onPopState callback for WarBottomSheet. */
 export function onPopState(host: BottomSheetHost): void {
   const view = host.ownerDocument.defaultView;
-  if (!host.historyEntry || !view || !host.target) return;
+  if (!host.isHistoryEntry || !view || !host.isTarget) return;
   const state = view.history.state as { warSheet?: number } | null;
   if (state?.warSheet === host.session) return;
-  host.historyEntry = false;
+  host.isHistoryEntry = false;
   void host.handleValue(false, 'history', 'user').then((outcome) => {
-    if (host.target && !outcome.completed && !host.historyEntry)
-      host.pushEntry();
+    if (host.isTarget && !outcome.completed && !host.isHistoryEntry)
+      host.applyEntry();
   });
 }
 
 /** Executes arm for WarBottomSheet. */
 export function arm(host: BottomSheetHost): void {
   clearTimeout(host.expiry);
-  if (!host.expiresAt || !host.target || host.expired) return;
+  if (!host.expiresAt || !host.isTarget || host.isExpired) return;
   host.expiry = setTimeout(
     () => {
-      host.expired = true;
+      host.isExpired = true;
       host.requestUpdate();
       host.emit<WarBottomSheetLifecycleDetail>('expire', {
         reason: 'expired',

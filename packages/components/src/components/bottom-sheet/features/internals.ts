@@ -11,7 +11,7 @@ export interface SheetGesture {
   x: number;
   y: number;
   from: number;
-  height: number;
+  getHeight: number;
   mode: 'pending' | 'vertical' | 'horizontal';
   origin: 'handle' | 'body';
   path: HTMLElement[];
@@ -27,22 +27,22 @@ export interface BottomSheetInternals {
   readonly body: HTMLElement | null;
   readonly hostSize: { width: number; height: number };
   readonly direction: 'ltr' | 'rtl';
-  readonly reducedMotion: boolean;
+  readonly isReducedMotion: boolean;
   readonly canDragDismiss: boolean;
-  target: boolean;
+  isTarget: boolean;
   phase: WarBottomSheetState;
   resolved: WarBottomSheetDetent[];
   lastHeight: number;
   gesture: SheetGesture | null;
   edge: { pointer: number; y: number; travel: number } | null;
-  expired: boolean;
+  isExpired: boolean;
   confirming: WarBottomSheetReason | null;
   anchor: { element: Element; top: number } | null;
   pushed: { element: HTMLElement; padding: string } | null;
   sessionCleanups: (() => void)[];
   getText(key: string): string;
-  rest(restore: boolean): void;
-  proposeSnap(detent: WarBottomSheetDetent): void;
+  applyRest(restore: boolean): void;
+  applyProposeSnap(detent: WarBottomSheetDetent): void;
   handleValue(
     next: boolean,
     reason: WarBottomSheetReason,

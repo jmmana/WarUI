@@ -28,7 +28,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
     this.feature<typeof Coordination>('coordination')?.attach(this as unknown as WarAlertDialog);
     await host.modal?.updateComplete;
     if (!host.open) return;
-    void host.animateDialog(true);
+    void host.applyAnimateDialog(true);
     this.requestUpdate();
     await this.updateComplete;
     this.getInitialTarget()?.focus();
@@ -47,13 +47,13 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
       for (const resolve of waiting) resolve(result);
       if (host.unmountOnClose) this.requestUpdate();
     };
-    if (!host.leaving) {
+    if (!host.isLeaving) {
       void host.modal?.updateComplete.then(closed);
       return;
     }
-    void host.animateDialog(false).then(async () => {
+    void host.applyAnimateDialog(false).then(async () => {
       if (!host.open) {
-        host.leaving = false;
+        host.isLeaving = false;
         this.requestUpdate();
         await this.updateComplete;
         await host.modal?.updateComplete;

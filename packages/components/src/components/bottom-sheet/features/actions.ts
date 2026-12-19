@@ -46,7 +46,7 @@ export const styles = css`
 
 function onAction(host: WarBottomSheet, action: WarBottomSheetAction): void {
   const self = internal(host);
-  if (action.disabled || host.pending || self.expired) return;
+  if (action.disabled || host.pending || self.isExpired) return;
   if (action.form) {
     const form = host.ownerDocument.getElementById(action.form);
     (form as HTMLFormElement | null)?.requestSubmit();
@@ -133,7 +133,7 @@ export function render(
           type="button"
           class=${action.primary ? 'primary' : ''}
           data-action=${action.id}
-          ?disabled=${action.disabled || host.pending || self.expired}
+          ?disabled=${action.disabled || host.pending || self.isExpired}
           @click=${() => onAction(host, action)}
         >
           ${action.label}

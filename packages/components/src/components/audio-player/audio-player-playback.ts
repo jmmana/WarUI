@@ -43,7 +43,7 @@ export function isAutoplayBlocked(host: AudioPlayerHost): boolean {
 export async function applyPlay(host: AudioPlayerHost): Promise<void> {
   host.joinGroup();
   host.wanted = true;
-  await host.ensureLoaded();
+  await host.applyLoaded();
   try {
     await host.media.play();
     host.autoplayBlockedState = false;
@@ -115,21 +115,21 @@ export function applySeek(host: AudioPlayerHost, time: number): void {
 /** Executes skipBackward for WarAudioPlayer. */
 export function applySkipBackward(host: AudioPlayerHost, seconds = host.skipBackwardSeconds): void {
   host.seek(host.currentTime - seconds);
-  host.say(`-${host.nf(seconds)}`);
+  host.applySay(`-${host.getNf(seconds)}`);
 }
 
 /** Executes skipForward for WarAudioPlayer. */
 export function applySkipForward(host: AudioPlayerHost, seconds = host.skipForwardSeconds): void {
   host.seek(host.currentTime + seconds);
-  host.say(`+${host.nf(seconds)}`);
+  host.applySay(`+${host.getNf(seconds)}`);
 }
 
 /** Executes setPlaybackRate for WarAudioPlayer. */
 export function setPlaybackRate(host: AudioPlayerHost, rate: number): void {
   host.playbackRate = getAudioPlayerClamp(rate, 0.25, 4);
   host.media.playbackRate = host.playbackRate;
-  host.say(`${host.nf(host.playbackRate)}x`);
-  host.save();
+  host.applySay(`${host.getNf(host.playbackRate)}x`);
+  host.applyValue();
 }
 
 /** Executes setVolume for WarAudioPlayer. */
@@ -137,7 +137,7 @@ export function setVolume(host: AudioPlayerHost, value: number): void {
   host.volume = getAudioPlayerClamp(value, 0, 1);
   host.media.volume = getAudioPlayerGain(host.volume, host.volumeCurve);
   if (host.volume > 0 && host.muted) host.muted = false;
-  host.save();
+  host.applyValue();
 }
 
 /** Executes toggleMute for WarAudioPlayer. */
@@ -145,8 +145,8 @@ export function toggleMute(host: AudioPlayerHost): void {
   host.muted = !host.muted;
   host.media.muted = host.muted;
   host.autoplayBlockedState = false;
-  host.say(host.lbl(host.muted ? 'mute' : 'unmute'));
-  host.save();
+  host.applySay(host.lbl(host.muted ? 'mute' : 'unmute'));
+  host.applyValue();
 }
 
 /** Executes toggleTimeDisplayMode for WarAudioPlayer. */
