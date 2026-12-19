@@ -67,6 +67,15 @@ const streamed = (value: unknown): value is AsyncIterable<readonly unknown[]> =>
   typeof value === 'object' && value !== null && Symbol.asyncIterator in value;
 
 /** Debounced, cancellable, retrying and cached option requests. */
+interface LoadContext {
+  query: string;
+  settings: LoadSettings;
+  key: string;
+  background: boolean;
+  controller: AbortController;
+  finish: (options: readonly unknown[]) => void;
+}
+
 export class SelectRequests {
   private readonly cache = new WarSelectRequestCache();
   private controller: AbortController | undefined;
@@ -125,72 +134,98 @@ export class SelectRequests {
         !entry || JSON.stringify(entry.options) !== JSON.stringify(options);
       if (!background || changed) this.hooks.done(query, options);
     };
-    const run = (attempt: number): void => {
-      // Each attempt gets its own signal so a timeout does not end retries.
-      const own = new AbortController();
-      const abort = () => own.abort();
-      controller.signal.addEventListener('abort', abort, { once: true });
-      let deadline: ReturnType<typeof setTimeout> | undefined;
-      let settled = false;
-      const settle = (): boolean => {
-        clearTimeout(deadline);
-        controller.signal.removeEventListener('abort', abort);
-        if (settled || controller.signal.aborted) return false;
-        return (settled = true);
-      };
-      const failed = (error: unknown) => {
-        if (!settle()) return;
-        settings.shared?.inflight.delete(key);
-        if (attempt < settings.retries) {
-          this.note('retry', query, { attempt: attempt + 1, error });
-          this.timer = setTimeout(
-            () => run(attempt + 1),
-            settings.retryDelay * 2 ** attempt,
-          );
-        } else {
-          this.live = false;
-          this.note('error', query, { attempt, error });
-          if (!background) this.hooks.fail(query, error);
-        }
-      };
-      if (settings.timeout > 0)
-        deadline = setTimeout(() => {
-          own.abort();
-          failed(new Error('timeout'));
-        }, settings.timeout);
-      const shared = settings.shared?.inflight.get(key);
-      const call = (): Promise<readonly unknown[]> =>
-        new Promise<readonly unknown[]>((resolve, reject) => {
-          const out = settings.loader(query, {
-            signal: own.signal,
-            ...(settings.paged ? { offset: 0 } : {}),
-            ...(settings.sort === undefined ? {} : { sort: settings.sort }),
-          });
-          if (!streamed(out)) return resolve(out);
-          void (async () => {
-            const all: unknown[] = [];
-            for await (const chunk of out) {
-              if (own.signal.aborted) break;
-              all.push(...chunk);
-              if (!background) this.hooks.partial?.(query, [...all]);
-            }
-            return all;
-          })().then(resolve, reject);
-        });
-      const promise = shared ?? call();
-      if (settings.shared && !shared) {
-        settings.shared.inflight.set(key, promise);
-        const drop = () => settings.shared?.inflight.delete(key);
-        promise.then(drop, drop);
-      }
-      promise.then((options) => {
-        if (settle()) finish(options);
-      }, failed);
+    const context: LoadContext = {
+      query,
+      settings,
+      key,
+      background,
+      controller,
+      finish,
     };
+    const run = (attempt: number): void =>
+      this.runAttempt(context, attempt, run);
     if (wait > 0) this.timer = setTimeout(() => run(0), wait);
     else run(0);
   }
 
+
+  /** Runs one load attempt and schedules a retry when it fails. */
+  private runAttempt(
+    context: LoadContext,
+    attempt: number,
+    retry: (next: number) => void,
+  ): void {
+    const { query, settings, key, background, controller, finish } = context;
+    // Each attempt gets its own signal so a timeout does not end retries.
+    const own = new AbortController();
+    const abort = () => own.abort();
+    controller.signal.addEventListener('abort', abort, { once: true });
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    const settle = (): boolean => {
+      clearTimeout(deadline);
+      controller.signal.removeEventListener('abort', abort);
+      if (settled || controller.signal.aborted) return false;
+      return (settled = true);
+    };
+    const failed = (error: unknown) => {
+      if (!settle()) return;
+      settings.shared?.inflight.delete(key);
+      if (attempt < settings.retries) {
+        this.note('retry', query, { attempt: attempt + 1, error });
+        this.timer = setTimeout(
+          () => retry(attempt + 1),
+          settings.retryDelay * 2 ** attempt,
+        );
+      } else {
+        this.live = false;
+        this.note('error', query, { attempt, error });
+        if (!background) this.hooks.fail(query, error);
+      }
+    };
+    if (settings.timeout > 0)
+      deadline = setTimeout(() => {
+        own.abort();
+        failed(new Error('timeout'));
+      }, settings.timeout);
+    const shared = settings.shared?.inflight.get(key);
+      const promise = shared ?? this.createCall(context, own)();
+    if (settings.shared && !shared) {
+      settings.shared.inflight.set(key, promise);
+      const drop = () => settings.shared?.inflight.delete(key);
+      promise.then(drop, drop);
+    }
+    promise.then((options) => {
+      if (settle()) finish(options);
+    }, failed);
+  }
+
+  /** Creates the call that starts the loader and collects streamed chunks. */
+  private createCall(
+    context: LoadContext,
+    own: AbortController,
+  ): () => Promise<readonly unknown[]> {
+    const { query, settings, background } = context;
+    const call = (): Promise<readonly unknown[]> =>
+      new Promise<readonly unknown[]>((resolve, reject) => {
+        const out = settings.loader(query, {
+          signal: own.signal,
+          ...(settings.paged ? { offset: 0 } : {}),
+          ...(settings.sort === undefined ? {} : { sort: settings.sort }),
+        });
+        if (!streamed(out)) return resolve(out);
+        void (async () => {
+          const all: unknown[] = [];
+          for await (const chunk of out) {
+            if (own.signal.aborted) break;
+            all.push(...chunk);
+            if (!background) this.hooks.partial?.(query, [...all]);
+          }
+          return all;
+        })().then(resolve, reject);
+      });
+      return call;
+  }
   cancel(): void {
     clearTimeout(this.timer);
     if (this.live) {
