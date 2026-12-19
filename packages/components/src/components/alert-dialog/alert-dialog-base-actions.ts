@@ -32,7 +32,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       host.confirmDisabled ||
       host.waitingDelay > 0 ||
       (!!host.confirmText && host.typed !== host.confirmText) ||
-      (!!host.requireCheckbox && !host.isTicked) ||
+      (!!host.requireCheckbox && !host.ticked) ||
       (host.checklist.length > 0 &&
         host.excluded.size === host.checklist.length)
     );
@@ -52,7 +52,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
   /** Runs the confirm flow, as the Confirm button does. */
   async confirm(): Promise<void> {
     const host = getAlertDialogHost(this);
-    if (host.isRunning || host.loading || this.blocked || !this.isValid()) return;
+    if (host.running || host.loading || this.blocked || !this.isValid()) return;
     if (host.step < host.steps.length - 1) {
       host.step++;
       return;
@@ -66,7 +66,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
   /** Runs `confirmAction` and reports whether it succeeded. */
   private async handleConfirmAction(): Promise<boolean> {
     const host = getAlertDialogHost(this);
-    host.isRunning = true;
+    host.running = true;
     host.failure = '';
     try {
       if (host.confirmAction) {
@@ -91,7 +91,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       this.emit('confirm-error', { error });
       return false;
     } finally {
-      host.isRunning = false;
+      host.running = false;
     }
     return true;
   }
@@ -101,8 +101,8 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     const host = getAlertDialogHost(this);
     host.loading = false;
     host.progressValue = -1;
-    if (host.isRemember && host.rememberKey)
-      host.applyValue()?.setItem(host.rememberKey, '1');
+    if (host.remember && host.rememberKey)
+      host.store()?.setItem(host.rememberKey, '1');
     if (host.sessionSeconds) this.emit('extend', {});
     const result = host.getResult('confirm');
     this.handleValue('confirm');

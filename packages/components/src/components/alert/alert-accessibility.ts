@@ -32,7 +32,7 @@ export function getAccessibilitySnapshot(host: AlertHost): { role: string; name:
     name: host.getAttribute('aria-label') ?? host.heading,
     description: host.description,
     politeness: message?.getAttribute('aria-live') ?? '',
-    focusable: host.getFocusables().map(
+    focusable: host.focusables().map(
       (element) =>
         element.getAttribute('aria-label') ??
         element.getAttribute('data-id') ??
@@ -91,7 +91,7 @@ export function focusOnOpen(host: AlertHost): void {
   host.returnFocus = active instanceof HTMLElement ? active : null;
   if (!host.autoFocus) return;
   void host.updateComplete.then(() => {
-    const list = host.getFocusables();
+    const list = host.focusables();
     const wanted = list.find(
       (element) => element.dataset.id === host.initialFocus,
     );

@@ -22,7 +22,7 @@ export function applyArmTimer(host: AlertHost): void {
   const internals = getAlertInternals(host);
   clearTimeout(internals.timer);
   internals.timer = undefined;
-  const ms = host.autoClose ? host.getEffectiveDuration() : 0;
+  const ms = host.autoClose ? host.effectiveDuration() : 0;
   if (ms <= 0) {
     internals.armed = false;
     return;
@@ -31,7 +31,7 @@ export function applyArmTimer(host: AlertHost): void {
   internals.remaining = ms;
   internals.startedAt = Date.now();
   host.syncPause();
-  if (!host.paused) host.handleTimer();
+  if (!host.paused) host.runTimer();
 }
 
 /** Executes runTimer for WarAlert. */
@@ -54,7 +54,7 @@ export function syncPause(host: AlertHost): void {
     internals.remaining -= Date.now() - internals.startedAt;
     clearTimeout(internals.timer);
     internals.timer = undefined;
-  } else if (!paused && internals.armed && !internals.timer) host.handleTimer();
+  } else if (!paused && internals.armed && !internals.timer) host.runTimer();
   host.paused = paused;
 }
 

@@ -44,7 +44,7 @@ export function startDelay(host: WarAlertDialog): void {
   const self = internal(host);
   self.waitingDelay = host.testMode ? 0 : host.confirmDelay;
   if (self.waitingDelay)
-    self.applyLater(
+    self.later(
       'delay',
       () => {
         self.waitingDelay = 0;
@@ -62,7 +62,7 @@ export function startSession(host: WarAlertDialog): void {
 
 function tick(host: WarAlertDialog): void {
   const self = internal(host);
-  self.applyLater(
+  self.later(
     'session',
     () => {
       self.sessionLeft--;
@@ -78,8 +78,8 @@ function tick(host: WarAlertDialog): void {
 export function startCooldown(host: WarAlertDialog): void {
   const self = internal(host);
   if (!host.cooldownMs) return;
-  self.isCooling = true;
-  self.applyLater('cooldown', () => (self.isCooling = false), host.cooldownMs);
+  self.cooling = true;
+  self.later('cooldown', () => (self.cooling = false), host.cooldownMs);
 }
 
 export function startUndo(
@@ -88,12 +88,12 @@ export function startUndo(
 ): void {
   const self = internal(host);
   if (!host.undoMs) return;
-  self.isUndoPending = true;
+  self.undoPending = true;
   self.requestUpdate();
-  self.applyLater(
+  self.later(
     'undo',
     () => {
-      self.isUndoPending = false;
+      self.undoPending = false;
       self.requestUpdate();
       self.emit('commit', result);
     },
@@ -104,17 +104,17 @@ export function startUndo(
 export function undo(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('undo'));
-  self.isUndoPending = false;
+  self.undoPending = false;
   self.requestUpdate();
   self.emit('undo', {});
 }
 
 export function startHold(host: WarAlertDialog): void {
   const self = internal(host);
-  if (!host.holdMs || self.isHolding || self.blocked) return;
-  self.isHolding = true;
+  if (!host.holdMs || self.holding || self.blocked) return;
+  self.holding = true;
   self.requestUpdate();
-  self.applyLater(
+  self.later(
     'hold',
     () => {
       endHold(host);
@@ -127,8 +127,8 @@ export function startHold(host: WarAlertDialog): void {
 export function endHold(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('hold'));
-  if (!self.isHolding) return;
-  self.isHolding = false;
+  if (!self.holding) return;
+  self.holding = false;
   self.requestUpdate();
 }
 
@@ -149,7 +149,7 @@ export function render(
       )}
     </p>`;
   }
-  if (!self.isUndoPending) return nothing;
+  if (!self.undoPending) return nothing;
   const labels = self.getText();
   return html`<div class="undo" part="undo" role="status">
     <span>${labels.done}</span>

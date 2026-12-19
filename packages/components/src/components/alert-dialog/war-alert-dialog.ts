@@ -120,7 +120,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
   constructor() {
     super();
     Object.assign(this, defaults);
-    this.addEventListener('click', getAlertDialogHost(this).handleContentClick);
+    this.addEventListener('click', getAlertDialogHost(this).onContentClick);
   }
 
   override connectedCallback(): void {
@@ -128,7 +128,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     super.connectedCallback();
     if (!this.hasUpdated && this.defaultOpen) this.open = true;
     else if (this.hasUpdated) this.requestUpdate();
-    this.ownerDocument.addEventListener('click', host.handleTrigger);
+    this.ownerDocument.addEventListener('click', host.onTrigger);
     if (typeof MutationObserver === 'function') {
       // Language and direction may change while the dialog is open.
       host.observer = new MutationObserver(() => this.requestUpdate());
@@ -139,9 +139,9 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
 
   override disconnectedCallback(): void {
     const host = getAlertDialogHost(this);
-    this.ownerDocument.removeEventListener('click', host.handleTrigger);
+    this.ownerDocument.removeEventListener('click', host.onTrigger);
     host.observer?.disconnect();
-    host.isShown = false;
+    host.shown = false;
     host.applyRelease();
     super.disconnectedCallback();
   }
@@ -155,11 +155,11 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     const answered = new Promise<WarAlertDialogResult>((resolve) =>
       host.waiting.push(resolve),
     );
-    if (this.rememberKey && host.applyValue()?.getItem(this.rememberKey))
-      host.applySettle({ ...host.getResult('confirm'), isRemember: true });
+    if (this.rememberKey && host.store()?.getItem(this.rememberKey))
+      host.settle({ ...host.getResult('confirm'), remember: true });
     else if (!this.open) {
-      if (host.isCooling || !this.emit('before-open', {}, { cancelable: true }))
-        host.applySettle(host.getResult('api'));
+      if (host.cooling || !this.emit('before-open', {}, { cancelable: true }))
+        host.settle(host.getResult('api'));
       else this.open = true;
     }
     return answered;
@@ -174,11 +174,11 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
   protected override willUpdate(changed: PropertyValues): void {
     const host = getAlertDialogHost(this);
     if (changed.has('open'))
-      host.isLeaving = !this.open && host.isShown && host.motion > 0;
-    if (changed.has('open') && this.open && !host.isShown) {
+      host.leaving = !this.open && host.shown && host.motion > 0;
+    if (changed.has('open') && this.open && !host.shown) {
       host.typed = '';
-      host.isTicked = false;
-      host.isRemember = false;
+      host.ticked = false;
+      host.remember = false;
       host.excluded.clear();
       host.failure = '';
       host.progressValue = -1;
@@ -186,21 +186,21 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
       if (this.promptLabel) this.value = '';
       if (this.steps.length) this.step = 0;
     }
-    if (this.open) host.isMounted = true;
-    else if (this.unmountOnClose && !host.isShown && !host.isLeaving)
-      host.isMounted = false;
+    if (this.open) host.mounted = true;
+    else if (this.unmountOnClose && !host.shown && !host.leaving)
+      host.mounted = false;
     this.setAttribute('data-war-state', host.state);
   }
 
   protected override updated(changed: PropertyValues): void {
     const host = getAlertDialogHost(this);
-    if (this.open !== host.isShown) {
-      host.isShown = this.open;
-      if (this.open) void host.applyEntered();
+    if (this.open !== host.shown) {
+      host.shown = this.open;
+      if (this.open) void host.entered();
       else host.applyLeft();
       return;
     }
-    if (!this.open || !host.isShown) return;
+    if (!this.open || !host.shown) return;
     const timers = this.feature<typeof Timers>('timers');
     if (
       changed.has('confirmDelay') &&
@@ -223,7 +223,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
 
   override render() {
     const host = getAlertDialogHost(this);
-    return html`${host.isMounted ? host.renderModal() : nothing}${this.renderFeature(
+    return html`${host.mounted ? host.renderModal() : nothing}${this.renderFeature(
       'timers',
       'undo',
     )}`;

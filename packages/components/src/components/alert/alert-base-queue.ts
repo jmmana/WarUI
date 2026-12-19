@@ -32,15 +32,15 @@ export class AlertQueueBase extends AlertTokensBase {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    severityChanges.addEventListener('change', getAlertHost(this).handleSeverityRegistered);
+    severityChanges.addEventListener('change', getAlertHost(this).onSeverityRegistered);
     if (getAlertHost(this).inheritSeverity) getAlertHost(this).severityContext.start();
-    this.addEventListener('pointerenter', getAlertHost(this).handleEnter);
-    this.addEventListener('pointerleave', getAlertHost(this).handleLeave);
-    this.addEventListener('focusin', getAlertHost(this).handleFocusIn);
-    this.addEventListener('focusout', getAlertHost(this).handleFocusOut);
-    this.addEventListener('keydown', getAlertHost(this).handleKeyDown);
-    this.addEventListener('compositionstart', getAlertHost(this).handleCompositionStart);
-    this.addEventListener('compositionend', getAlertHost(this).handleCompositionEnd);
+    this.addEventListener('pointerenter', getAlertHost(this).onEnter);
+    this.addEventListener('pointerleave', getAlertHost(this).onLeave);
+    this.addEventListener('focusin', getAlertHost(this).onFocusIn);
+    this.addEventListener('focusout', getAlertHost(this).onFocusOut);
+    this.addEventListener('keydown', getAlertHost(this).onKeyDown);
+    this.addEventListener('compositionstart', getAlertHost(this).onCompositionStart);
+    this.addEventListener('compositionend', getAlertHost(this).onCompositionEnd);
     this.addEventListener('error', this.onSlottedError, true);
     if (!this.hasUpdated && getAlertHost(this).defaultOpen === false) getAlertHost(this).open = false;
     if (getAlertHost(this).persistent && this.id) {
@@ -61,21 +61,21 @@ export class AlertQueueBase extends AlertTokensBase {
 
   override disconnectedCallback(): void {
     const internals = getAlertInternals(this);
-    if (getAlertHost(this).getPlacer?.isMoving) {
+    if (getAlertHost(this).placer?.isMoving) {
       super.disconnectedCallback();
       return;
     }
-    getAlertHost(this).applyReleaseResources();
-    this.removeEventListener('keydown', getAlertHost(this).handleKeyDown);
-    this.removeEventListener('compositionstart', getAlertHost(this).handleCompositionStart);
-    this.removeEventListener('compositionend', getAlertHost(this).handleCompositionEnd);
+    getAlertHost(this).releaseResources();
+    this.removeEventListener('keydown', getAlertHost(this).onKeyDown);
+    this.removeEventListener('compositionstart', getAlertHost(this).onCompositionStart);
+    this.removeEventListener('compositionend', getAlertHost(this).onCompositionEnd);
     this.removeEventListener('error', this.onSlottedError, true);
-    severityChanges.removeEventListener('change', getAlertHost(this).handleSeverityRegistered);
+    severityChanges.removeEventListener('change', getAlertHost(this).onSeverityRegistered);
     getAlertHost(this).severityContext.stop();
-    this.removeEventListener('pointerenter', getAlertHost(this).handleEnter);
-    this.removeEventListener('pointerleave', getAlertHost(this).handleLeave);
-    this.removeEventListener('focusin', getAlertHost(this).handleFocusIn);
-    this.removeEventListener('focusout', getAlertHost(this).handleFocusOut);
+    this.removeEventListener('pointerenter', getAlertHost(this).onEnter);
+    this.removeEventListener('pointerleave', getAlertHost(this).onLeave);
+    this.removeEventListener('focusin', getAlertHost(this).onFocusIn);
+    this.removeEventListener('focusout', getAlertHost(this).onFocusOut);
     clearTimeout(internals.timer);
     clearTimeout(internals.exitTimer);
     internals.timer = undefined;
@@ -85,7 +85,7 @@ export class AlertQueueBase extends AlertTokensBase {
       updateAlertQueue(internals.queueName);
       internals.queueName = '';
     }
-    getAlertHost(this).applyIconListeners();
+    getAlertHost(this).clearIconListeners();
     getAlertHost(this).externalIndicator?.remove();
     getAlertHost(this).externalIndicator = undefined;
     super.disconnectedCallback();

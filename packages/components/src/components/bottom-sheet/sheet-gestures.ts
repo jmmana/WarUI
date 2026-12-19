@@ -51,7 +51,7 @@ export function onPointerDown(host: BottomSheetHost, event: PointerEvent): void 
   const inBody = host.body ? path.includes(host.body) : false;
   // Touch on the scrolling body is handled by the touch events below.
   if (type === 'touch' && inBody) return;
-  host.applyGesture(
+  host.startGesture(
     event.pointerId,
     type,
     event.clientX,
@@ -64,7 +64,7 @@ export function onPointerDown(host: BottomSheetHost, event: PointerEvent): void 
 export function onPointerMove(host: BottomSheetHost, event: PointerEvent): void {
   if (host.gesture?.pointer !== event.pointerId) return;
   const was = host.gesture.mode;
-  if (host.updateGesture(event.clientX, event.clientY, event.timeStamp)) {
+  if (host.moveGesture(event.clientX, event.clientY, event.timeStamp)) {
     if (was === 'pending') host.surface?.setPointerCapture?.(event.pointerId);
     event.preventDefault();
   }
@@ -73,7 +73,7 @@ export function onPointerMove(host: BottomSheetHost, event: PointerEvent): void 
 /** Handles onPointerEnd callback for WarBottomSheet. */
 export function onPointerEnd(host: BottomSheetHost, event: PointerEvent): void {
   if (host.gesture?.pointer !== event.pointerId) return;
-  host.handleGesture(
+  host.endGesture(
     event.timeStamp,
     event.type === 'pointercancel' ||
       (event.type === 'lostpointercapture' && event.buttons !== 0),
@@ -85,7 +85,7 @@ export function onTouchStart(host: BottomSheetHost, event: TouchEvent): void {
   const touch = event.changedTouches[0];
   const path = event.composedPath();
   if (!touch || !host.body || !path.includes(host.body)) return;
-  host.applyGesture(
+  host.startGesture(
     -1 - touch.identifier,
     'touch',
     touch.clientX,
@@ -99,7 +99,7 @@ export function onTouchMove(host: BottomSheetHost, event: TouchEvent): void {
   for (const touch of event.changedTouches)
     if (host.gesture?.pointer === -1 - touch.identifier)
       if (
-        host.updateGesture(touch.clientX, touch.clientY, event.timeStamp) &&
+        host.moveGesture(touch.clientX, touch.clientY, event.timeStamp) &&
         event.cancelable
       )
         event.preventDefault();
@@ -109,7 +109,7 @@ export function onTouchMove(host: BottomSheetHost, event: TouchEvent): void {
 export function onTouchEnd(host: BottomSheetHost, event: TouchEvent): void {
   for (const touch of event.changedTouches)
     if (host.gesture?.pointer === -1 - touch.identifier)
-      host.handleGesture(event.timeStamp, event.type === 'touchcancel');
+      host.endGesture(event.timeStamp, event.type === 'touchcancel');
 }
 
 /** Executes release for WarBottomSheet. */

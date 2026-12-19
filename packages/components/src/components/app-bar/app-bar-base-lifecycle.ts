@@ -56,8 +56,8 @@ export class AppBarBaseLifecycle extends WarElement {
     options?: Parameters<WarElement['requestUpdate']>[2],
   ): void {
     if (
-      getAppBarHost(this).isConstructed &&
-      !getAppBarHost(this).isApplyingProvider &&
+      getAppBarHost(this).constructed &&
+      !getAppBarHost(this).applyingProvider &&
       typeof name === 'string' &&
       PROVIDED.includes(name as (typeof PROVIDED)[number])
     )

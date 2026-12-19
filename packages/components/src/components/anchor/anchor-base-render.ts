@@ -55,10 +55,10 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
         rel=${item.external ? 'noopener noreferrer' : nothing}
         aria-current=${active ? 'location' : nothing}
         aria-disabled=${item.disabled ? 'true' : nothing}
-        aria-posinset=${entry.getPosition}
+        aria-posinset=${entry.position}
         aria-setsize=${entry.size}
         ?data-read=${host.read.has(item.id)}
-        @click=${(event: MouseEvent) => host.applyFollow(event, item, href)}
+        @click=${(event: MouseEvent) => host.follow(event, item, href)}
       >
         ${
           item.icon
@@ -119,7 +119,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     const title = host.getHeadingText(host.pluralMessages ? total : groups.length);
     const nav = this.renderNav(title, this.renderBody(entries));
     return html`${
-        host.isNarrow
+        host.narrow
           ? html`<details part="disclosure">
               <summary>${host.getText('contents')}</summary>
               ${nav}
@@ -242,7 +242,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
       aria-label=${this.getAttribute('aria-label') || host.label || host.getText('navigation')}
       aria-description=${this.getAttribute('aria-description') || nothing}
       data-testid=${host.testId || nothing}
-      @keydown=${host.applyKeys}
+      @keydown=${host.keys}
     >
       <slot name="header"></slot>
       ${title ? html`<p part="heading">${title}</p>` : nothing}
@@ -266,7 +266,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
           ? html`<button
               type="button"
               part="top"
-              @click=${() => void host.applyGlide(host.scroller, 0)}
+              @click=${() => void host.glide(host.scroller, 0)}
             >
               ↑ ${host.getText('top')}
             </button>`

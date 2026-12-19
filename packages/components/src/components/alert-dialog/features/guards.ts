@@ -138,9 +138,9 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
             ><input
               type="checkbox"
               data-guard="ack"
-              .checked=${self.isTicked}
+              .checked=${self.ticked}
               @change=${(event: Event) => {
-                self.isTicked = (event.target as HTMLInputElement).checked;
+                self.ticked = (event.target as HTMLInputElement).checked;
                 self.requestUpdate();
               }}
             />${host.requireCheckbox}</label
@@ -153,9 +153,9 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
             ><input
               type="checkbox"
               data-guard="remember"
-              .checked=${self.isRemember}
+              .checked=${self.remember}
               @change=${(event: Event) => {
-                self.isRemember = (event.target as HTMLInputElement).checked;
+                self.remember = (event.target as HTMLInputElement).checked;
               }}
             />${host.rememberLabel}</label
           >`

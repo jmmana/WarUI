@@ -22,7 +22,7 @@ export function applyValue(host: AudioPlayerHost): void {
       rate: host.playbackRate,
     });
   try {
-    localStorage.setItem(host.handleValue(), JSON.stringify(data));
+    localStorage.setItem(host.key(), JSON.stringify(data));
   } catch {
     /* storage unavailable */
   }
@@ -33,7 +33,7 @@ export function applyRestore(host: AudioPlayerHost, timeToo = false): void {
   if (!host.storageKey) return;
   try {
     const d = JSON.parse(
-      localStorage.getItem(host.handleValue()) ?? 'null',
+      localStorage.getItem(host.key()) ?? 'null',
     ) as Record<string, number | boolean> | null;
     if (!d) return;
     if (host.persistSettings) {
@@ -55,7 +55,7 @@ export function applyRestore(host: AudioPlayerHost, timeToo = false): void {
 
 /** Executes clearSavedState for WarAudioPlayer. */
 export function applySavedState(host: AudioPlayerHost): void {
-  localStorage.removeItem(host.handleValue());
+  localStorage.removeItem(host.key());
 }
 
 /** Executes getUniqueListenedSeconds for WarAudioPlayer. */
@@ -78,7 +78,7 @@ export function applyPostSync(host: AudioPlayerHost, message: { type: string; id
   if (host.channel) host.channel.postMessage(message);
   else
     for (const listener of localBus.get(host.syncChannel) ?? [])
-      if (listener !== host.handleSync) listener(message);
+      if (listener !== host.onSync) listener(message);
 }
 
 /** Handles onSync callback for WarAudioPlayer. */
@@ -96,17 +96,17 @@ export function handleSync(host: AudioPlayerHost, d: { type?: string; id?: strin
 export function openChannel(host: AudioPlayerHost): void {
   host.channel?.close();
   host.channel = undefined;
-  for (const set of localBus.values()) set.delete(host.handleSync);
+  for (const set of localBus.values()) set.delete(host.onSync);
   if (!host.crossTabSync) return;
   if (typeof BroadcastChannel === 'undefined') {
     const set = localBus.get(host.syncChannel) ?? new Set();
-    set.add(host.handleSync);
+    set.add(host.onSync);
     localBus.set(host.syncChannel, set);
     return;
   }
   host.channel = new BroadcastChannel(host.syncChannel);
   host.channel.onmessage = (event: MessageEvent) =>
-    host.handleSync(event.data as { type?: string; id?: string; at?: number });
+    host.onSync(event.data as { type?: string; id?: string; at?: number });
 }
 
 /** Executes addBookmark for WarAudioPlayer. */

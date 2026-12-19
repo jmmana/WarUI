@@ -24,8 +24,8 @@ export interface BottomSheetControllerOptions {
 
 export interface BottomSheetController {
   readonly snapPoint: string;
-  readonly getHeight: number;
-  getSnapTo(id: string): boolean;
+  readonly height: number;
+  snapTo(id: string): boolean;
   destroy(): void;
 }
 
@@ -72,7 +72,7 @@ function createControllerUpHandler(view: Window | null, options: BottomSheetCont
       return;
     }
     const target = settleDetent({
-      getDetents: detents(),
+      detents: detents(),
       start: state.current,
       height: state.height,
       velocity: velocityOf(samples, event.timeStamp),
@@ -139,10 +139,10 @@ export function createBottomSheetController(options: BottomSheetControllerOption
     get snapPoint() {
       return state.current;
     },
-    get getHeight() {
+    get height() {
       return state.height;
     },
-    getSnapTo: snapTo,
+    snapTo,
     destroy() {
       view?.cancelAnimationFrame(state.frame);
       state.drag = null;

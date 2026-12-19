@@ -56,7 +56,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     }
     if (host.collapseBelow && typeof ResizeObserver !== 'undefined') {
       host.resizer = new ResizeObserver(([entry]) => {
-        host.isNarrow = !!entry && entry.contentRect.width < host.collapseBelow;
+        host.narrow = !!entry && entry.contentRect.width < host.collapseBelow;
       });
       host.resizer.observe(this);
     }

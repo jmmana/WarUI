@@ -25,7 +25,7 @@ export function render(host: WarAudioPlayer) {
         : nothing
     }
     <ol>
-      ${self.getFilteredQueue.map(
+      ${self.filteredQueue.map(
         ({ track, index }) =>
           html`<li
             data-active=${index === host.activeTrackIndex}
@@ -38,12 +38,12 @@ export function render(host: WarAudioPlayer) {
                 (e.key === 'ArrowUp' || e.key === 'ArrowDown')
               ) {
                 e.preventDefault();
-                self.updateTrack(index, index + (e.key === 'ArrowUp' ? -1 : 1));
+                self.moveTrack(index, index + (e.key === 'ArrowUp' ? -1 : 1));
               }
             }}
           >
             <button type="button" @click=${() => host.selectTrack(index)}>
-              ${self.getBdi(track.title ?? track.src)}
+              ${self.bdi(track.title ?? track.src)}
             </button>
             ${
               host.showTrackFavorites

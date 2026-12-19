@@ -28,8 +28,8 @@ export function syncValidation(host: AlertHost): void {
     : undefined;
   if (next === host.validated) return;
   for (const name of ['input', 'change', 'invalid']) {
-    host.validated?.removeEventListener(name, host.handleValidity, true);
-    next?.addEventListener(name, host.handleValidity, true);
+    host.validated?.removeEventListener(name, host.onValidity, true);
+    next?.addEventListener(name, host.onValidity, true);
   }
   host.validated = next;
 }
@@ -66,7 +66,7 @@ export function applyReleaseResources(host: AlertHost): void {
   if (host.sizeFrame) cancelAnimationFrame(host.sizeFrame);
   host.sizeFrame = 0;
   for (const name of ['input', 'change', 'invalid'])
-    host.validated?.removeEventListener(name, host.handleValidity, true);
+    host.validated?.removeEventListener(name, host.onValidity, true);
   host.validated = undefined;
   releaseOpenSlot(host);
 }
@@ -93,8 +93,8 @@ export function handleSlottedError(host: AlertHost, event: Event): void {
 /** Executes willUpdate for WarAlert. */
 export function willUpdate(host: AlertHost, changed: PropertyValues<WarAlert>): void {
   // Attach the loaded controllers before host update runs their hooks.
-  void host.getRules;
-  void host.getPlacer;
+  void host.rules;
+  void host.placer;
   if (host.onMetrics) host.renderStarted = performance.now();
   if (changed.has('open') && host.open) {
     const slot = requestOpenSlot(host, host.maxConcurrentOpen, () => {

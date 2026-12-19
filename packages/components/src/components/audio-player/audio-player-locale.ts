@@ -5,7 +5,7 @@ import type { AudioPlayerHost } from './audio-player-host.js';
 export function getAsText(host: AudioPlayerHost): string[] {
   return [
     `${host.trackTitle || host.lbl('player')}${host.artist ? ` - ${host.artist}` : ''}`,
-    `${host.getTf(host.currentTime)} / ${host.getTf(host.duration)}`,
+    `${host.tf(host.currentTime)} / ${host.tf(host.duration)}`,
     ...host.chapters.map((c) => c.title),
   ];
 }

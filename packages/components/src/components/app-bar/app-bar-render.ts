@@ -22,7 +22,7 @@ function resolveAppBarLandmark(host: AppBarHost): string {
 /** Renders the dismissible announcement banner inside the app bar header. */
 function renderAnnouncementBanner(host: AppBarHost): unknown {
   return (
-        host.announcement && !host.isDismissed
+        host.announcement && !host.dismissed
           ? html`<div
               part="announcement"
               role="status"
@@ -35,7 +35,7 @@ function renderAnnouncementBanner(host: AppBarHost): unknown {
                       type="button"
                       aria-label=${host.getText('appBarDismiss')}
                       @click=${() => {
-                        host.isDismissed = true;
+                        host.dismissed = true;
                         host.emitValue('announcement-dismiss', undefined);
                       }}
                     >
@@ -121,19 +121,19 @@ function renderProgressIndicators(host: AppBarHost): unknown {
 /** Renders the mobile navigation drawer dialog when open. */
 function renderMobileDrawer(host: AppBarHost): unknown {
   return (
-      host.isDrawer
+      host.drawer
         ? html`<dialog
             part="drawer"
             aria-label=${host.getText('appBarNavigation')}
-            @close=${() => (host.isDrawer = false)}
+            @close=${() => (host.drawer = false)}
             @click=${(e: Event) => {
-              if (e.target === e.currentTarget) host.isDrawer = false;
+              if (e.target === e.currentTarget) host.drawer = false;
             }}
           >
-            <button type="button" @click=${() => (host.isDrawer = false)}>
+            <button type="button" @click=${() => (host.drawer = false)}>
               ${host.getText('appBarClose')}
             </button>
-            ${host.getDrawerList(host.getClean(host.items))}
+            ${host.drawerList(host.getClean(host.items))}
           </dialog>`
         : nothing
     );
@@ -143,7 +143,7 @@ function renderMobileDrawer(host: AppBarHost): unknown {
 export function render(host: AppBarHost): unknown {
   const landmark = resolveAppBarLandmark(host);
   const collapsedNav =
-    host.isNarrow &&
+    host.narrow &&
     host.menuButton !== 'never' &&
     host.overflowBehavior !== 'scroll';
   return html`${
@@ -166,15 +166,15 @@ export function render(host: AppBarHost): unknown {
       data-bottom-layout=${host.bottomLayout}
       ?data-elevate=${host.elevateOnScroll}
       ?data-glass=${host.glassOnScroll}
-      ?data-scrolled=${host.isScrolled}
-      ?data-shrunk=${host.isScrolled}
+      ?data-scrolled=${host.scrolled}
+      ?data-shrunk=${host.scrolled}
       ?data-selection=${host.selectionMode}
-      @keydown=${host.handleKey}
+      @keydown=${host.onKey}
       @focusin=${(e: Event) => {
-        host.isAway = false;
+        host.away = false;
         const target = e.composedPath()[0] as HTMLElement;
-        if (host.toolbarNavigation && host.getToolbarItems().includes(target))
-          host.applyRove(target);
+        if (host.toolbarNavigation && host.toolbarItems().includes(target))
+          host.rove(target);
       }}
     >
       ${renderAnnouncementBanner(host)}

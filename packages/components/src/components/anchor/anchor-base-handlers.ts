@@ -23,7 +23,7 @@ export abstract class AnchorBaseHandlers extends AnchorBaseLocale {
       event.preventDefault();
       return;
     }
-    host.applyInteraction('click', item.id);
+    host.interaction('click', item.id);
     if (!host.emitValue('navigate', { id: item.id, href }, true)) {
       event.preventDefault();
       return;

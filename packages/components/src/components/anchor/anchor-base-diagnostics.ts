@@ -19,7 +19,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
       count: this.entries().length,
       progress: host.ratio,
       read: [...host.read],
-      collapsed: host.isNarrow,
+      collapsed: host.narrow,
     };
   }
 
@@ -125,7 +125,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
   override focus(options?: FocusOptions): void {
     const host = getAnchorHost(this);
     (
-      host.getLink(host.value) ??
+      host.link(host.value) ??
       this.renderRoot.querySelector<HTMLElement>('[part~="link"]')
     )?.focus(options);
   }

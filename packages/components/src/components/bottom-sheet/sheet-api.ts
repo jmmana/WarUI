@@ -42,7 +42,7 @@ export function closeSheet(host: BottomSheetHost, reason: WarBottomSheetReason =
 
 /** Executes toggleSheet for WarBottomSheet. */
 export function toggleSheet(host: BottomSheetHost, reason: WarBottomSheetReason = 'programmatic',): Promise<WarBottomSheetOutcome> {
-  const next = !(host.pendingRequest?.next ?? host.isTarget);
+  const next = !(host.pendingRequest?.next ?? host.target);
   return host.handleValue(next, reason, 'method');
 }
 
@@ -68,7 +68,7 @@ export function openForResult(host: BottomSheetHost, data?: unknown): Promise<Wa
 
 /** Executes completeWith for WarBottomSheet. */
 export function isCompleteWith(host: BottomSheetHost, value: unknown, sessionId = host.session): boolean {
-  if (sessionId !== host.session || !host.isTarget) return false;
+  if (sessionId !== host.session || !host.target) return false;
   host.result = { cancelled: false, value };
   void host.handleValue(false, 'complete', 'method');
   return true;
@@ -91,16 +91,16 @@ export function getSnapTo(host: BottomSheetHost, target: string | number): WarBo
     typeof target === 'number'
       ? host.resolved[target]
       : host.resolved.find((entry) => entry.id === target);
-  if (!host.isTarget) return { ok: false, reason: 'closed' };
+  if (!host.target) return { ok: false, reason: 'closed' };
   if (!detent) return { ok: false, reason: 'unknown' };
   if (detent.disabled) return { ok: false, reason: 'disabled' };
-  host.applySettle(detent);
+  host.settle(detent);
   return { ok: true };
 }
 
 /** Executes refresh for WarBottomSheet. */
 export function updateValue(host: BottomSheetHost): void {
-  host.applyLayout();
+  host.layout();
 }
 
 /** Executes scrollBodyTo for WarBottomSheet. */
@@ -118,13 +118,13 @@ export function updateBodyTo(host: BottomSheetHost, target: number | string): bo
     body.scrollTop +=
       marker.getBoundingClientRect().top - body.getBoundingClientRect().top;
   }
-  host.handleBodyScroll();
+  host.onBodyScroll();
   return true;
 }
 
 /** Executes push for WarBottomSheet. */
 export function applyValue(host: BottomSheetHost, panel: string): boolean {
-  if (!host.getPanelElement(panel) || panel === host.panel) return false;
+  if (!host.panelElement(panel) || panel === host.panel) return false;
   host.panelHistory.push(host.panel);
   host.setPanel(panel);
   return true;
@@ -140,7 +140,7 @@ export function isBack(host: BottomSheetHost): boolean {
 
 /** Executes next for WarBottomSheet. */
 export function isNext(host: BottomSheetHost): boolean {
-  const panels = host.getPanels;
+  const panels = host.panels;
   const index = panels.findIndex(
     (element) => element.dataset.warPanel === host.panel,
   );
@@ -154,7 +154,7 @@ export function isNext(host: BottomSheetHost): boolean {
 
 /** Executes skip for WarBottomSheet. */
 export function isSkip(host: BottomSheetHost): boolean {
-  const panels = host.getPanels;
+  const panels = host.panels;
   const index = panels.findIndex(
     (element) => element.dataset.warPanel === host.panel,
   );
@@ -181,7 +181,7 @@ export async function handleValue<T>(host: BottomSheetHost, work: () => Promise<
 
 /** Executes extendSession for WarBottomSheet. */
 export function isExtendSession(host: BottomSheetHost, milliseconds: number): boolean {
-  if (host.isExpired || !host.expiresAt) return false;
+  if (host.expired || !host.expiresAt) return false;
   host.expiresAt += milliseconds;
   return true;
 }

@@ -41,7 +41,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     host.sectionRatio =
       span > 0 ? Math.min(1, Math.max(0, (line - current.top) / span)) : 0;
     if (host.trackRead)
-      for (const passed of sections.slice(0, index)) host.applyMarkRead(passed.id);
+      for (const passed of sections.slice(0, index)) host.markRead(passed.id);
     if (host.lockedUntil) return;
     const visible = host.multiple
       ? sections
@@ -71,7 +71,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
       void this.updateComplete.then(() => {
         const list =
           this.renderRoot.querySelector<HTMLElement>('[part="list"]');
-        const link = host.getLink(id);
+        const link = host.link(id);
         if (!list || !link) return;
         const delta =
           link.getBoundingClientRect().top - list.getBoundingClientRect().top;

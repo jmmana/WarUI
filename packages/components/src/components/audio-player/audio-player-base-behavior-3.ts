@@ -25,23 +25,23 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
             this.send('first-play', {});
           }
           this.send('play', { currentTime: m.currentTime });
-          getAudioPlayerHost(this).applySay(getAudioPlayerHost(this).lbl('play'));
-          getAudioPlayerHost(this).applyFrames();
+          getAudioPlayerHost(this).say(getAudioPlayerHost(this).lbl('play'));
+          getAudioPlayerHost(this).startFrames();
           this.lastPlayAt = Date.now() * 1000 + (ashared.syncSeq++ % 1000);
           this.postSync({ type: 'play', id: this.syncId, at: this.lastPlayAt });
         }
-        getAudioPlayerHost(this).applyMediaSession();
+        getAudioPlayerHost(this).mediaSession();
         break;
       case 'pause':
         if (!m.ended) {
           getAudioPlayerHost(this).playing = false;
           this.send('pause', { currentTime: m.currentTime });
-          getAudioPlayerHost(this).applySay(getAudioPlayerHost(this).lbl('pause'));
+          getAudioPlayerHost(this).say(getAudioPlayerHost(this).lbl('pause'));
         }
-        getAudioPlayerHost(this).updateFrames();
+        getAudioPlayerHost(this).stopFrames();
         this.flushListen();
         this.save();
-        getAudioPlayerHost(this).applyMediaSession();
+        getAudioPlayerHost(this).mediaSession();
         break;
       case 'ended':
         this.onEnded();

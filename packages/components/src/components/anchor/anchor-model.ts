@@ -27,7 +27,7 @@ export interface WarAnchorEntry {
   item: WarAnchorItem;
   level: number;
   parent: string;
-  getPosition: number;
+  position: number;
   size: number;
 }
 
@@ -44,7 +44,7 @@ export function flattenAnchorItems(
       item,
       level,
       parent,
-      getPosition: index + 1,
+      position: index + 1,
       size: valid.length,
     });
     if (item.children)

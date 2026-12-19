@@ -50,7 +50,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
         unload,
       ),
     );
-    getAudioPlayerHost(this).applyRestore();
+    getAudioPlayerHost(this).restore();
   }
 
   override disconnectedCallback(): void {
@@ -60,13 +60,13 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
 
   /** Stops everything and releases media, timers, graph and listeners. */
   destroy(): void {
-    getAudioPlayerHost(this).updateFrames();
+    getAudioPlayerHost(this).stopFrames();
     getAudioPlayerHost(this).media.pause();
     getAudioPlayerHost(this).disposeStream?.();
     getAudioPlayerHost(this).disposeStream = undefined;
     getAudioPlayerHost(this).channel?.close();
     getAudioPlayerHost(this).channel = undefined;
-    for (const set of localBus.values()) set.delete(getAudioPlayerHost(this).handleSync);
+    for (const set of localBus.values()) set.delete(getAudioPlayerHost(this).onSync);
     if (getAudioPlayerHost(this).objectUrl) {
       URL.revokeObjectURL?.(getAudioPlayerHost(this).objectUrl);
       getAudioPlayerHost(this).objectUrl = '';
@@ -146,7 +146,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
     )
       void this.loadSource();
     if (changed.has('transcriptSrc') && getAudioPlayerHost(this).transcriptSrc)
-      void getAudioPlayerHost(this).loadCues(getAudioPlayerHost(this).transcriptSrc);
+      void getAudioPlayerHost(this).fetchCues(getAudioPlayerHost(this).transcriptSrc);
     if (changed.has('activeTrackLang') && getAudioPlayerHost(this).activeTrackLang)
       void getAudioPlayerHost(this).setCaptionTrack(getAudioPlayerHost(this).activeTrackLang);
     if (changed.has('playlist') || changed.has('activeTrackIndex'))
@@ -158,16 +158,16 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
     if (changed.has('playbackGroup')) getAudioPlayerHost(this).joinGroup();
     if (changed.has('crossTabSync') || changed.has('syncChannel'))
       getAudioPlayerHost(this).openChannel();
-    if (changed.has('peaks') || changed.has('src')) getAudioPlayerHost(this).applyMaybePeaks();
+    if (changed.has('peaks') || changed.has('src')) getAudioPlayerHost(this).maybePeaks();
     if (
       changed.has('trackTitle') ||
       changed.has('artist') ||
       changed.has('artwork') ||
       changed.has('enableMediaSession')
     )
-      getAudioPlayerHost(this).applyMediaSession();
+      getAudioPlayerHost(this).mediaSession();
     if (changed.has('showSpeed') || changed.has('visualizer'))
-      getAudioPlayerHost(this).updateFrames();
+      getAudioPlayerHost(this).stopFrames();
     if (changed.has('menu'))
       this.shadowRoot?.querySelector<HTMLElement>('.menu button')?.focus();
     this.toggleAttribute('data-reduced', getAudioPlayerHost(this).reduced);

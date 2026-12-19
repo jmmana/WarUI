@@ -17,7 +17,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
   getAudioGraph(): WarAudioPlayerGraph | undefined {
     if (getAudioPlayerHost(this).graph) return getAudioPlayerHost(this).graph;
     if (!ashared.shared) {
-      const ctx = getAudioPlayerHost(this).createContext();
+      const ctx = getAudioPlayerHost(this).makeContext();
       if (!ctx) return undefined;
       ashared.shared = { ctx, users: 0 };
     }

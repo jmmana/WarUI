@@ -26,13 +26,13 @@ export class AlertRenderBase extends AlertQueueBase {
     this.feature<typeof Actions>('actions')?.syncExpiry(this as unknown as WarAlert);
     getAlertHost(this).syncValidation();
     getAlertHost(this).syncSizeObserver();
-    const visibleNow = getAlertHost(this).open && !getAlertHost(this).getRules?.blocked && !getAlertHost(this).rateLimited;
+    const visibleNow = getAlertHost(this).open && !getAlertHost(this).rules?.blocked && !getAlertHost(this).rateLimited;
     if (visibleNow !== getAlertHost(this).wasVisible) {
       getAlertHost(this).wasVisible = visibleNow;
       if (visibleNow) getAlertHost(this).focusOnOpen();
     }
     if (getAlertHost(this).onMetrics && this.renderStarted)
-      getAlertHost(this).applyReport('render', this.renderStarted);
+      getAlertHost(this).report('render', this.renderStarted);
     // A slot is held only while the enter sequence runs.
     if (
       getAlertHost(this).maxConcurrentOpen > 0 &&
@@ -68,7 +68,7 @@ export class AlertRenderBase extends AlertQueueBase {
   private applyOpenChange(internals: ReturnType<typeof getAlertInternals>): void {
     if (getAlertHost(this).open) {
       if (getAlertHost(this).syncAcrossTabs && getAlertHost(this).effectiveSeverity === 'error')
-        getAlertHost(this).getRules?.broadcast('show');
+        getAlertHost(this).rules?.broadcast('show');
       getAlertHost(this).setLifecycle('entering');
       this.emit('enter-start', {});
       const done = () => {
@@ -105,7 +105,7 @@ export class AlertRenderBase extends AlertQueueBase {
         changed.has('autoClose') ||
         changed.has('durationBySeverity'))
     )
-      getAlertHost(this).applyArmTimer();
+      getAlertHost(this).armTimer();
     else if (!running && internals.armed) {
       clearTimeout(internals.timer);
       internals.timer = undefined;

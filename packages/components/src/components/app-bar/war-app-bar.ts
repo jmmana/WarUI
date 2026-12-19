@@ -156,7 +156,7 @@ export class WarAppBar extends AppBarBaseActionsProperties {
   constructor() {
     super();
     Object.assign(this, APP_BAR_DEFAULTS);
-    getAppBarHost(this).isConstructed = true;
+    getAppBarHost(this).constructed = true;
   }
 }
 

@@ -17,7 +17,7 @@ function renderCommandTrigger(host: AppBarHost): unknown {
           <kbd
             >${shortcutLabel(
               host.commandShortcut,
-              host.isMac,
+              host.mac,
               host.commandKeyNames,
             )}</kbd
           >
@@ -57,7 +57,7 @@ function renderEndActions(host: AppBarHost, shown: readonly WarAppBarAction[], r
   )}
   ${
     rest.length
-      ? host.getDropdown('…', '⋯', rest, (id) =>
+      ? host.dropdown('…', '⋯', rest, (id) =>
           host.emitValue('action-click', { id }),
         )
       : nothing
@@ -142,7 +142,7 @@ function renderEndLocaleAndTheme(host: AppBarHost): unknown {
   return html`
   ${
     host.locales
-      ? host.getDropdown(
+      ? host.dropdown(
           host.getText('appBarLanguage'),
           host.localize.locale.slice(0, 2).toUpperCase(),
           host.locales.map((code) => ({
@@ -186,7 +186,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
   return html`
   ${
     host.user
-      ? host.getDropdown(
+      ? host.dropdown(
           `${host.getText('appBarAccount')}: ${host.user.name}`,
           host.user.avatar
             ? html`<img src=${host.user.avatar} alt="" width="24" />`
@@ -217,7 +217,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
 /** Executes renderEnd for WarAppBar. */
 export function renderEnd(host: AppBarHost): unknown {
   const actions = host.getClean(host.actions);
-  const limit = host.isNarrow ? host.visibleActions : actions.length;
+  const limit = host.narrow ? host.visibleActions : actions.length;
   const ranked = [...actions].sort(
     (a, b) => (b.priority ?? 0) - (a.priority ?? 0),
   );

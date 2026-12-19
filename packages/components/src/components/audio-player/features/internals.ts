@@ -8,31 +8,31 @@ import type {
  * Members of WarAudioPlayer shared with its feature modules.
  */
 export interface AudioPlayerInternals {
-  readonly isReduced: boolean;
-  readonly getVisiblePeaks: number[];
+  readonly reduced: boolean;
+  readonly visiblePeaks: number[];
   readonly bars: number[];
   readonly levelPeakDb: number;
   readonly levelRmsDb: number;
-  readonly isClipping: boolean;
+  readonly clipping: boolean;
   readonly chapterIndex: number;
   readonly cueIndex: number;
-  readonly getActiveWord: number;
-  readonly getCaption: string;
-  readonly getSpeakers: string[];
-  readonly getVisibleCues: WarAudioPlayerCue[];
+  readonly activeWord: number;
+  readonly caption: string;
+  readonly speakers: string[];
+  readonly visibleCues: WarAudioPlayerCue[];
   readonly searchQuery: string;
   readonly searchHits: number[];
   readonly queueFilter: string;
-  readonly getFilteredQueue: { track: WarAudioPlayerTrack; index: number }[];
+  readonly filteredQueue: { track: WarAudioPlayerTrack; index: number }[];
   readonly sleepRemaining: number;
   menu: string;
-  getLbl(key: string): string;
-  getTf(seconds: number): string;
-  getBdi(text: string): TemplateResult | string;
+  lbl(key: string): string;
+  tf(seconds: number): string;
+  bdi(text: string): TemplateResult | string;
   setQueueFilter(query: string): void;
-  updateTrack(from: number, to: number): void;
+  moveTrack(from: number, to: number): void;
   toggleFavorite(index: number): void;
   setSleepTimer(minutes: number | null): void;
-  getInspect(): string[];
+  inspect(): string[];
   requestUpdate(): void;
 }

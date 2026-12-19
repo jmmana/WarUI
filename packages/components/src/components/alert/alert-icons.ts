@@ -7,7 +7,7 @@ import './alert-visibility.js';
 
 /** Handles onSeverityRegistered callback for WarAlert. */
 export function handleSeverityRegistered(host: AlertHost, event: Event): void {
-  if ((event as CustomEvent<string>).detail === host.getRequestedSeverity)
+  if ((event as CustomEvent<string>).detail === host.requestedSeverity)
     host.requestUpdate();
 }
 
@@ -26,8 +26,8 @@ export function handleIconLoad(host: AlertHost, event: Event): void {
 /** Executes clearIconListeners for WarAlert. */
 export function applyIconListeners(host: AlertHost): void {
   for (const image of host.iconImages) {
-    image.removeEventListener('error', host.handleIconError);
-    image.removeEventListener('load', host.handleIconLoad);
+    image.removeEventListener('error', host.onIconError);
+    image.removeEventListener('load', host.onIconLoad);
   }
   host.iconImages.clear();
 }
@@ -47,10 +47,10 @@ export function syncIconListeners(host: AlertHost): void {
     images.every((image) => host.iconImages.has(image))
   )
     return;
-  host.applyIconListeners();
+  host.clearIconListeners();
   for (const image of images) {
-    image.addEventListener('error', host.handleIconError);
-    image.addEventListener('load', host.handleIconLoad);
+    image.addEventListener('error', host.onIconError);
+    image.addEventListener('load', host.onIconLoad);
     host.iconImages.add(image);
     if (
       image.complete &&
@@ -72,7 +72,7 @@ export function handleIconSlot(host: AlertHost): void {
 export function syncIndicator(host: AlertHost): void {
   const target =
     host.isConnected && host.open && host.statusIndicator
-      ? host.getTarget
+      ? host.target
       : null;
   if (!target) {
     host.externalIndicator?.remove();
@@ -143,7 +143,7 @@ export function renderIcon(host: AlertHost, defaultIcon: string) {
     aria-label=${ifDefined(label || undefined)}
     aria-hidden=${ifDefined(label ? undefined : 'true')}
   >
-    <slot name="icon" ?hidden=${failed} @slotchange=${host.handleIconSlot}
+    <slot name="icon" ?hidden=${failed} @slotchange=${host.onIconSlot}
       >${graphic}</slot
     >
     ${failed ? graphic : nothing}

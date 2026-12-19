@@ -17,7 +17,7 @@ export function renderNav(host: AppBarHost): unknown {
               class="button"
               href=${item.href ?? '#'}
               aria-current=${item.href === current ? 'page' : nothing}
-              @click=${(e: Event) => host.applyNavigate(item, e)}
+              @click=${(e: Event) => host.navigate(item, e)}
               >${item.label}</a
             >`,
         )}
@@ -39,11 +39,11 @@ export function renderNav(host: AppBarHost): unknown {
       .registerShortcuts=${false}
       @war-navigate=${(e: CustomEvent<{ href: string }>) => {
         const item = items.find((i) => i.href === e.detail.href);
-        host.applyNavigate({ id: item?.id ?? '', href: e.detail.href }, e);
+        host.navigate({ id: item?.id ?? '', href: e.detail.href }, e);
       }}
       @war-command=${(e: CustomEvent<{ id: string }>) => {
         const top = items.find((i) => i.id === e.detail.id);
-        if (!top?.href) host.applyNavigate({ id: e.detail.id });
+        if (!top?.href) host.navigate({ id: e.detail.id });
       }}
     ></war-menu-bar>
   </nav>`;
@@ -63,17 +63,17 @@ export function computeDrawerList(host: AppBarHost, items: readonly WarMenuBarIt
                   aria-current=${
                     item.href === host.currentHref ? 'page' : nothing
                   }
-                  @click=${(e: Event) => host.applyNavigate(item, e)}
+                  @click=${(e: Event) => host.navigate(item, e)}
                   >${item.label}</a
                 >`
               : html`<button
                   type="button"
-                  @click=${() => host.applyNavigate(item)}
+                  @click=${() => host.navigate(item)}
                 >
                   ${item.label}
                 </button>`
           }
-          ${item.children ? host.getDrawerList(item.children) : nothing}
+          ${item.children ? host.drawerList(item.children) : nothing}
         </li>`,
     )}
   </ul>`;
@@ -125,8 +125,8 @@ function renderStartControls(host: AppBarHost, showMenu: boolean): unknown {
             type="button"
             part="menu-button"
             aria-label=${host.getText('appBarMenu')}
-            aria-expanded=${String(host.isDrawer)}
-            @click=${() => (host.isDrawer = !host.isDrawer)}
+            aria-expanded=${String(host.drawer)}
+            @click=${() => (host.drawer = !host.drawer)}
           >
             <slot name="menu-icon">☰</slot>
           </button>`
@@ -169,7 +169,7 @@ function renderStartBrandAndWorkspace(host: AppBarHost, brand: unknown, workspac
     </slot>
     ${
       workspaces.length
-        ? host.getDropdown(
+        ? host.dropdown(
             host.getText('appBarWorkspace'),
             html`<bdi
                 >${
@@ -233,7 +233,7 @@ export function renderStart(host: AppBarHost): unknown {
   }`;
   const showMenu =
     host.menuButton === 'always' ||
-    (host.menuButton === 'auto' && host.isNarrow && !!host.items?.length);
+    (host.menuButton === 'auto' && host.narrow && !!host.items?.length);
   const workspaces = host.getClean(host.workspaces);
   const status = {
     saved: 'appBarSaved',

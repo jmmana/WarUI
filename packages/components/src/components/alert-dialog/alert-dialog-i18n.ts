@@ -1,6 +1,6 @@
 export interface WarAlertDialogLabels {
   confirm: string;
-  handleCancel: string;
+  cancel: string;
   close: string;
   back: string;
   next: string;
@@ -34,7 +34,7 @@ const row = (text: string): WarAlertDialogLabels => {
   ] = text.split('|') as string[] & { length: 14 };
   return {
     confirm,
-    handleCancel: cancel,
+    cancel,
     close,
     back,
     next,

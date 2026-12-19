@@ -30,7 +30,7 @@ export function syncChapter(host: AudioPlayerHost): void {
       index: at,
       chapter: host.chapters[at] ?? null,
     });
-    if (at >= 0) host.applySay(host.chapters[at]!.title);
+    if (at >= 0) host.say(host.chapters[at]!.title);
   }
 }
 
@@ -71,7 +71,7 @@ export async function setCaptionTrack(host: AudioPlayerHost, lang: string): Prom
   if (!t || host.loadedLang === lang) return;
   host.loadedLang = lang;
   host.activeTrackLang = lang;
-  await host.loadCues(t.src);
+  await host.fetchCues(t.src);
   host.send('track-change', { srclang: lang });
 }
 
@@ -149,5 +149,5 @@ export function toggleAudioDescription(host: AudioPlayerHost): void {
   host.adResume = host.currentTime;
   host.audioDescriptionActive = !host.audioDescriptionActive;
   host.send('ad-change', { active: host.audioDescriptionActive });
-  host.applySay(host.lbl('ad'));
+  host.say(host.lbl('ad'));
 }

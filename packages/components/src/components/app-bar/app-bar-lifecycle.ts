@@ -10,12 +10,12 @@ import type { WarAppBar } from './war-app-bar.js';
 /** Handles applyProvider callback for WarAppBar. */
 export function applyProvider(host: AppBarHost): void {
   const values = appBarProviderValues(host);
-  host.isApplyingProvider = true;
+  host.applyingProvider = true;
   for (const key of PROVIDED) {
     if (host.explicit.has(key) || values[key] === undefined) continue;
     (host as unknown as Record<string, unknown>)[key] = values[key];
   }
-  host.isApplyingProvider = false;
+  host.applyingProvider = false;
 }
 
 /** Computes mac for WarAppBar. */
@@ -73,7 +73,7 @@ export function updateWatchScroll(host: AppBarHost): void {
   host.scrollCleanup?.();
   const view = host.ownerDocument.defaultView;
   if (!view) return;
-  const target: EventTarget = host.getScroller() ?? view;
+  const target: EventTarget = host.scroller() ?? view;
   let isQueued = false;
   const listener = () => {
     // Scroll events are batched to one update per frame.
@@ -91,27 +91,27 @@ export function updateWatchScroll(host: AppBarHost): void {
 
 /** Executes onScroll for WarAppBar. */
 export function handleScroll(host: AppBarHost): void {
-  const box = host.getScroller() ?? host.ownerDocument.documentElement;
+  const box = host.scroller() ?? host.ownerDocument.documentElement;
   const y = host.scrollTarget
     ? box.scrollTop
     : (host.ownerDocument.defaultView?.scrollY ?? 0);
   host.scrollUpdates++;
-  host.isScrolled = y > host.scrollThreshold;
+  host.scrolled = y > host.scrollThreshold;
   if (host.hideOnScroll) {
-    if (y < host.lastY || y < host.hideThreshold) host.isAway = false;
-    else if (y > host.lastY && !host.isDrawer && !host.matches(':focus-within'))
-      host.isAway = true;
-  } else host.isAway = false;
+    if (y < host.lastY || y < host.hideThreshold) host.away = false;
+    else if (y > host.lastY && !host.drawer && !host.matches(':focus-within'))
+      host.away = true;
+  } else host.away = false;
   host.lastY = y;
   const range = box.scrollHeight - box.clientHeight;
   host.progress = range > 0 ? Math.min(1, y / range) : 0;
-  if (host.scrollSpy) host.applySpy();
+  if (host.scrollSpy) host.spy();
 }
 
 /** Executes spy for WarAppBar. */
 export function updateSpy(host: AppBarHost): void {
   const top =
-    (host.getScroller()?.getBoundingClientRect().top ?? 0) +
+    (host.scroller()?.getBoundingClientRect().top ?? 0) +
     host.scrollSpyOffset;
   let current = '';
   for (const item of host.items ?? []) {
@@ -145,14 +145,14 @@ export function updatePadding(host: AppBarHost): void {
 /** Executes willUpdate for WarAppBar. */
 export function willUpdate(host: AppBarHost, changed: PropertyValues): void {
   host.renders++;
-  if (changed.has('announcement')) host.isDismissed = false;
+  if (changed.has('announcement')) host.dismissed = false;
   if (changed.has('searchResults')) host.cursor = -1;
 }
 
 /** Executes updated for WarAppBar. */
 export function updated(host: AppBarHost, changed: PropertyValues): void {
-  host.toggleAttribute('data-war-hidden', host.isAway);
-  host.toggleAttribute('data-war-scrolled', host.isScrolled);
+  host.toggleAttribute('data-war-hidden', host.away);
+  host.toggleAttribute('data-war-scrolled', host.scrolled);
   if (
     !host.scrollCleanup ||
     (changed.has('scrollTarget') && changed.get('scrollTarget') !== undefined)
@@ -168,24 +168,24 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
       `calc(var(--war-appbar-height, 3.5rem) * ${host.stackOrder})`,
     );
   const dialog = host.renderRoot.querySelector('dialog');
-  if (dialog && host.isDrawer && !dialog.open) dialog.showModal?.();
-  else if (dialog && !host.isDrawer && dialog.open) dialog.close();
+  if (dialog && host.drawer && !dialog.open) dialog.showModal?.();
+  else if (dialog && !host.drawer && dialog.open) dialog.close();
   if (
     host.announceStateChanges &&
     (changed.has('selectionMode') || changed.has('selectedCount')) &&
     host.selectionMode
   )
-    host.applySay(host.getSelectionText());
-  if (changed.has('searching') && host.isSearching) {
-    host.applySay(host.getText('appBarSearch'));
+    host.say(host.getSelectionText());
+  if (changed.has('searching') && host.searching) {
+    host.say(host.getText('appBarSearch'));
     host.renderRoot.querySelector('input')?.focus();
   }
-  if (host.toolbarNavigation) host.applyRove();
+  if (host.toolbarNavigation) host.rove();
   if (
-    (changed.has('drawer') && !host.isDrawer) ||
-    (changed.has('searching') && !host.isSearching)
+    (changed.has('drawer') && !host.drawer) ||
+    (changed.has('searching') && !host.searching)
   )
-    host.applyImperativeFocus();
+    host.restoreImperativeFocus();
   const previous = host.stateSnapshot;
   if (host.getSnapshot() !== previous)
     for (const listener of [...host.stateListeners]) listener();
@@ -200,13 +200,13 @@ export function applyAppBar(host: AppBarHost): void {
   if (!view) return;
   const resize = () => {
     const width = host.getBoundingClientRect().width;
-    host.isNarrow = width > 0 && width < host.collapseBelow;
+    host.narrow = width > 0 && width < host.collapseBelow;
     host.syncPadding();
   };
   const key = (event: KeyboardEvent) => {
     if (
     host.showCommandTrigger &&
-    matchesShortcut(event, host.commandShortcut, host.isMac)
+    matchesShortcut(event, host.commandShortcut, host.mac)
     ) {
     event.preventDefault();
     host.emitValue('command-open', undefined);
