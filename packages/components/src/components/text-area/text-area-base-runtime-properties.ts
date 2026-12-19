@@ -59,12 +59,14 @@ export abstract class TextAreaBaseRuntimeProperties extends TextAreaBaseViewStat
 
   declare testHooks: boolean;
 
+  /** @type {() => number} */
   declare clock: (() => number) | undefined;
 
   declare fixedLocale: string;
 
   declare diagnosticsPanel: boolean;
 
+  /** @type {(feature: string) => Promise<unknown>} */
   declare featureLoader: ((feature: string) => Promise<unknown>) | undefined;
 
   private declare focused: boolean;

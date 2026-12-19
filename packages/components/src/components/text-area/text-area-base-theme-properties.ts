@@ -161,10 +161,12 @@ export abstract class TextAreaBaseThemeProperties extends TextAreaBaseLoadingPro
 
   declare strictCsp: boolean;
 
+  /** @type {Intl.NumberFormatOptions} */
   declare numberFormat: Intl.NumberFormatOptions | undefined;
 
   declare date: string;
 
+  /** @type {Intl.DateTimeFormatOptions} */
   declare dateFormat: Intl.DateTimeFormatOptions | undefined;
 
   declare calendar: string;
@@ -177,10 +179,13 @@ export abstract class TextAreaBaseThemeProperties extends TextAreaBaseLoadingPro
 
   declare numberingSystem: string;
 
+  /** @type {Record<string, unknown>} */
   declare messages: Readonly<Record<string, Message>> | undefined;
 
+  /** @type {unknown} */
   declare messageFormat: Message | undefined;
 
+  /** @type {Intl.PluralRulesOptions} */
   declare pluralRules: Intl.PluralRulesOptions | undefined;
 
   declare currency: string;
@@ -189,6 +194,7 @@ export abstract class TextAreaBaseThemeProperties extends TextAreaBaseLoadingPro
 
   declare unitSystem: 'metric' | 'imperial' | undefined;
 
+  /** @type {Intl.CollatorOptions} */
   declare collator: Intl.CollatorOptions | undefined;
 
   declare abbreviate: number | undefined;
