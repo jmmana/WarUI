@@ -85,21 +85,23 @@ export class AppBarBaseActionsProperties extends AppBarBaseNavigationProperties 
 
   declare testId: string;
 
-  declare private isScrolled: boolean;
+  declare private scrolled: boolean;
 
-  declare private isAway: boolean;
+  declare private away: boolean;
 
   declare private progress: number;
 
-  declare private isNarrow: boolean;
+  declare private narrow: boolean;
 
-  declare private isDrawer: boolean;
+  declare private drawer: boolean;
 
-  declare private isSearching: boolean;
+  declare private searching: boolean;
 
   declare private cursor: number;
 
-  declare private isDismissed: boolean;
+  declare private dismissed: boolean;
 
   declare private active: string;
+
+  declare private constructed: boolean;
 }

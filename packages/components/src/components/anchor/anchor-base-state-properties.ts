@@ -29,7 +29,7 @@ export abstract class AnchorBaseStateProperties extends AnchorBaseRender {
 
   declare private note: string;
 
-  declare private isNarrow: boolean;
+  declare private narrow: boolean;
 
   declare private listScroll: number;
 
