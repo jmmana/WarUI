@@ -80,14 +80,12 @@ export abstract class TreeEditingUiCommit extends TreeEditingUiSession {
     const ed = this.ed;
     const row = ed.rows.get(id);
     if (!row) return true;
-    const { waits, finish }: {
-      waits: Promise<TreeValidationIssue | undefined>[];
-      blocked: boolean;
-      finish: () => boolean;
-    } = this.collectRowChanges(row, id, ed);
+    const { waits, finish } = this.collectRowChanges(row, id, ed);
     if (waits.length)
-      return Promise.all(waits).then(() => finish());
-    return finish();
+      return Promise.all(waits).then((issues) =>
+        finish(issues.some((issue) => ed.blocking(issue))),
+      );
+    return finish(false);
   }
 
 
@@ -114,8 +112,8 @@ export abstract class TreeEditingUiCommit extends TreeEditingUiSession {
       else if (ed.blocking(issue)) blocked = true;
       next.set(col, parsed.value);
     }
-    const finish = (): boolean => {
-      if (blocked || !ed.rows.has(id)) {
+    const finish = (isLateBlocked: boolean): boolean => {
+      if (blocked || isLateBlocked || !ed.rows.has(id)) {
         ed.bump();
         return false;
       }
