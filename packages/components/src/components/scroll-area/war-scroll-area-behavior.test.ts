@@ -206,7 +206,7 @@ describe('war-scroll-area events and render', () => {
     pointer(arrow, 'pointerdown', 0, 0);
     pointer(arrow, 'pointerup', 0, 0);
     arrow.click();
-    (el.shadowRoot!.querySelector('[part~=marker]') as HTMLElement | null)?.click();
+    el.shadowRoot!.querySelector<HTMLElement>('[part~=marker]')?.click();
     expect(el.isConnected).toBe(true);
   });
 
