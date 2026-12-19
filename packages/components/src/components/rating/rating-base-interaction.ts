@@ -1,0 +1,140 @@
+import { normalizeValue, stepOf, tooltipFor, normalizeTooltips } from './rating-value.js';
+import { keyboardSteps } from './rating-constants.js';
+import { getRatingHost } from './rating-host.js';
+import { RatingBaseApi } from './rating-base-api.js';
+
+/** Pointer and keyboard interaction and labels of the rating. */
+export abstract class RatingBaseInteraction extends RatingBaseApi {
+  private commit(next: unknown): void {
+    const host = getRatingHost(this);
+    const previousValue = this.getValue();
+    const value = normalizeValue(next, host.scale, host.allowHalf);
+    host.fromDefault = false;
+    host.value = value;
+    if (value > 0 && host.required) host.invalid = false;
+    host.syncHostAttrs();
+    if (value === previousValue) return;
+    this.emit('change', { value, previousValue });
+    if (host.announceChange)
+      host.live.announce(
+        value > 0
+          ? this.valueText(value, host.scale)
+          : host.message('ratingCleared'),
+      );
+  }
+
+
+  private setHover(hoverValue: number | null): void {
+    const host = getRatingHost(this);
+    if (host.hover === hoverValue) return;
+    host.hover = hoverValue;
+    host.syncHostAttrs();
+    this.emit('hover-change', { hoverValue });
+  }
+
+
+  private candidate(index: number, event: MouseEvent): number {
+    const host = getRatingHost(this);
+    if (!host.allowHalf) return index;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const fraction =
+      rect.width > 0 ? (event.clientX - rect.left) / rect.width : 1;
+    const start =
+      this.resolvedDirection === 'rtl' ? fraction > 0.5 : fraction <= 0.5;
+    return start ? index - 0.5 : index;
+  }
+
+
+  private onPointerMove(index: number, event: MouseEvent): void {
+    const host = getRatingHost(this);
+    if (host.interactive) this.setHover(this.candidate(index, event));
+  }
+
+
+  private onClick(index: number, event: MouseEvent): void {
+    const host = getRatingHost(this);
+    if (!host.interactive) return;
+    const next = this.candidate(index, event);
+    this.commit(next === this.getValue() && host.allowClear ? 0 : next);
+    this.setHover(null);
+  }
+
+
+  private onKeyDown(event: KeyboardEvent): void {
+    const host = getRatingHost(this);
+    if (!host.interactive || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    const step = stepOf(host.allowHalf);
+    const rtl = this.resolvedDirection === 'rtl';
+    const current = this.getValue();
+    if (
+      event.key === 'Enter' ||
+      event.key === ' ' ||
+      event.key === 'Spacebar'
+    ) {
+      event.preventDefault();
+      if (event.repeat) return;
+      const target = host.hover ?? current;
+      if (target === 0) return;
+      if (target === current) {
+        if (host.allowClear) this.commit(0);
+      } else this.commit(target);
+      this.setHover(null);
+      return;
+    }
+    let next: number;
+    if (event.key === 'ArrowRight') next = current + (rtl ? -step : step);
+    else if (event.key === 'ArrowLeft') next = current + (rtl ? step : -step);
+    else if (event.key in keyboardSteps)
+      next =
+        current +
+        (keyboardSteps[event.key] ?? 0) *
+          (event.key.startsWith('Page') ? 1 : step);
+    else if (event.key === 'Home') next = host.allowClear ? 0 : step;
+    else if (event.key === 'End') next = host.scale;
+    else return;
+    event.preventDefault();
+    this.commit(next);
+  }
+
+
+  /** Custom label for a step; `''` when absent, empty or when the formatter throws. */
+  private customLabel(step: number, max: number): string {
+    const host = getRatingHost(this);
+    if (typeof host.getItemLabel !== 'function') return '';
+    try {
+      const label = host.getItemLabel(step, max, this.resolvedLocale);
+      return typeof label === 'string' ? label.trim() : '';
+    } catch {
+      return '';
+    }
+  }
+
+
+  private valueText(value: number, max: number): string {
+    const host = getRatingHost(this);
+    const custom = value > 0 ? this.customLabel(value, max) : '';
+    if (custom) return custom;
+    const tooltip = tooltipFor(normalizeTooltips(host.tooltips), value);
+    const values = { value: host.num(value), max: host.num(max) };
+    return tooltip
+      ? host.message('ratingValueLabel', { ...values, label: tooltip })
+      : host.message('ratingValue', values);
+  }
+
+
+  /** Accessible name: `aria-labelledby` text, then `label`, then `aria-label`; `''` when none. */
+  private groupName(): string {
+    const host = getRatingHost(this);
+    const ids = (host.ariaLabelledby ?? '').split(/\s+/).filter(Boolean);
+    if (ids.length > 0) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      const text = ids
+        .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+      if (text) return text;
+    }
+    return host.label || (host.ariaLabel ?? '').trim() || '';
+  }
+}
