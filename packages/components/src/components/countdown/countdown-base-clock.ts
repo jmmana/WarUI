@@ -1,6 +1,7 @@
 import type { WarCountdownDirection } from './countdown-types.js';
 import { enumOr } from '../../base/variants.js';
-import { DIRECTIONS, DEFAULT_INTERVAL } from './countdown-constants.js';
+import { DIRECTIONS } from './countdown-constants.js';
+import { DEFAULT_INTERVAL } from './countdown-base-target-properties.js';
 import { parseSpan, parseTarget, REPEAT_RULES, nextOccurrence, safeZone } from './countdown-time.js';
 import { parseFraction } from './countdown-display.js';
 import { devWarn } from '../../base/dev-warn.js';
