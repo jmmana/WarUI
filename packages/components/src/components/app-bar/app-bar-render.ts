@@ -36,7 +36,7 @@ function renderAnnouncementBanner(host: AppBarHost): unknown {
                       aria-label=${host.getText('appBarDismiss')}
                       @click=${() => {
                         host.dismissed = true;
-                        host.fire('announcement-dismiss', undefined);
+                        host.emitValue('announcement-dismiss', undefined);
                       }}
                     >
                       ×
@@ -62,11 +62,11 @@ function renderInnerZones(host: AppBarHost, collapsedNav: boolean): unknown {
                   <button
                     type="button"
                     aria-label=${host.getText('appBarClearSelection')}
-                    @click=${() => host.fire('selection-clear', undefined)}
+                    @click=${() => host.emitValue('selection-clear', undefined)}
                   >
                     <slot name="close-icon">×</slot>
                   </button>
-                  <strong>${host.selectionText()}</strong>
+                  <strong>${host.getSelectionText()}</strong>
                 </div>
                 <div class="zone" data-zone="center"></div>
                 <div class="zone" data-zone="end">

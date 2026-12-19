@@ -177,7 +177,7 @@ export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
 /** Executes navigate for WarAppBar. */
 export function updateNavigate(host: AppBarHost, entry: { id: string; href?: string }, event?: Event): void {
   const href = entry.href ?? '';
-  if (!host.fire('nav-select', { id: entry.id, href }, true))
+  if (!host.emitValue('nav-select', { id: entry.id, href }, true))
     event?.preventDefault();
   host.drawer = false;
 }
@@ -187,7 +187,7 @@ export function applySearch(host: AppBarHost, value: string): void {
   host.searchValue = value;
   host.cursor = -1;
   clearTimeout(host.searchTimer);
-  const send = () => host.fire('search-input', { value });
+  const send = () => host.emitValue('search-input', { value });
   if (host.searchDebounce)
     host.searchTimer = setTimeout(send, host.searchDebounce);
   else send();
@@ -210,5 +210,5 @@ export function updateSubmit(host: AppBarHost, value: string, event?: Event): vo
   host.searchValue = value;
   host.searching = false;
   host.cursor = -1;
-  host.fire('search-submit', { value });
+  host.emitValue('search-submit', { value });
 }

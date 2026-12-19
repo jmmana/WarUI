@@ -17,7 +17,7 @@ export interface AlertDialogHostInternals {
   failure: string;
   modal: WarModal | null;
   animateDialog: (entering: boolean) => Promise<void>;
-  result: (reason: WarAlertDialogReason) => WarAlertDialogResult;
+  getResult: (reason: WarAlertDialogReason) => WarAlertDialogResult;
   reason: WarAlertDialogReason;
   applyRelease: () => void;
   leaving: boolean;
@@ -38,7 +38,7 @@ export interface AlertDialogHostInternals {
   holding: boolean;
   startHold: () => void;
   endHold: () => void;
-  outside: (id: string) => string;
+  getOutside: (id: string) => string;
   initialSelector: () => string;
   language: string;
   readonly onRequest: (event: Event) => void;

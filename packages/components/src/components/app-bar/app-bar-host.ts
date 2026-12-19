@@ -32,10 +32,10 @@ export interface AppBarInternals {
   applyProvider: () => void;
   readonly mac: boolean;
   getText(key: string): string;
-  count(value: number): string;
-  fire(name: string, detail: unknown, cancelable?: boolean): boolean;
+  getCount(value: number): string;
+  emitValue(name: string, detail: unknown, cancelable?: boolean): boolean;
   scroller(): HTMLElement | null;
-  watchScroll(): void;
+  applyWatchScroll(): void;
   spy(): void;
   syncPadding(): void;
   applyPadding(): void;
@@ -45,7 +45,7 @@ export interface AppBarInternals {
   willUpdate(changed: PropertyValues): void;
   updated(changed: PropertyValues): void;
   say(message: string): void;
-  selectionText(): string;
+  getSelectionText(): string;
   toolbarItems(): HTMLElement[];
   rove(from?: HTMLElement): void;
   onKey: (event: KeyboardEvent) => void;
@@ -58,7 +58,7 @@ export interface AppBarInternals {
   drawerList(items: readonly WarMenuBarItem[]): unknown;
   dropdown(label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options?: { searchable?: boolean; value?: string; header?: string }): unknown;
   renderEnd(): unknown;
-  heading(): unknown;
+  getHeading(): unknown;
   renderStart(): unknown;
   renderCrumbs(): unknown;
   feature<T>(name: string): T | undefined;

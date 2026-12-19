@@ -37,7 +37,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
 
   private applyLeft(): void {
     const host = getAlertDialogHost(this);
-    const result = host.result(host.reason);
+    const result = host.getResult(host.reason);
     host.applyRelease();
     host.loading = false;
     this.feature<typeof Timers>('timers')?.startCooldown(this as unknown as WarAlertDialog);

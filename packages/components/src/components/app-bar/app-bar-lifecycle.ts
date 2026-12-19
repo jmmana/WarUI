@@ -122,7 +122,7 @@ export function updateSpy(host: AppBarHost): void {
   }
   if (current && current !== host.active) {
     host.active = current;
-    host.fire('spy-change', { id: current.slice(1) });
+    host.emitValue('spy-change', { id: current.slice(1) });
   }
 }
 
@@ -157,7 +157,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
     !host.scrollCleanup ||
     (changed.has('scrollTarget') && changed.get('scrollTarget') !== undefined)
   )
-    host.watchScroll();
+    host.applyWatchScroll();
   if (changed.has('syncScrollPadding')) {
     if (host.syncScrollPadding) host.syncPadding();
     else host.applyPadding();
@@ -175,7 +175,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
     (changed.has('selectionMode') || changed.has('selectedCount')) &&
     host.selectionMode
   )
-    host.say(host.selectionText());
+    host.say(host.getSelectionText());
   if (changed.has('searching') && host.searching) {
     host.say(host.getText('appBarSearch'));
     host.renderRoot.querySelector('input')?.focus();
@@ -209,7 +209,7 @@ export function applyAppBar(host: AppBarHost): void {
     matchesShortcut(event, host.commandShortcut, host.mac)
     ) {
     event.preventDefault();
-    host.fire('command-open', undefined);
+    host.emitValue('command-open', undefined);
     }
   };
   const viewport = view.visualViewport;
@@ -240,5 +240,5 @@ export function applyAppBar(host: AppBarHost): void {
     view.cancelAnimationFrame(host.frame);
     host.applyPadding();
   });
-  if (host.hasUpdated) host.watchScroll();
+  if (host.hasUpdated) host.applyWatchScroll();
 }

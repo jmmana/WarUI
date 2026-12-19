@@ -60,9 +60,9 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     host.value = id;
     host.values = values;
     const detail = { value: id, values };
-    host.fire('value-change', id);
-    host.fire('change', detail);
-    host.fire('active-change', detail);
+    host.emitValue('value-change', id);
+    host.emitValue('change', detail);
+    host.emitValue('active-change', detail);
     if (host.announce === 'polite') {
       const label = this.entries().find((e) => e.item.id === id)?.item.label;
       host.note = host.getText('current', { label: label ?? id });
@@ -157,7 +157,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     const host = getAnchorHost(this);
     const target = this.targetOf(id);
     if (!target) {
-      host.fire('error', { id, error: 'missing target' });
+      host.emitValue('error', { id, error: 'missing target' });
       return false;
     }
     host.lockedUntil = host.lockOnClick ? id : '';

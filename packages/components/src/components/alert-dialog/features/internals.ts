@@ -27,7 +27,7 @@ export interface AlertDialogInternals {
   channel?: BroadcastChannel;
   timers: Map<string, ReturnType<typeof setTimeout>>;
   getText(): WarAlertDialogLabels;
-  result(reason: WarAlertDialogReason): WarAlertDialogResult;
+  getResult(reason: WarAlertDialogReason): WarAlertDialogResult;
   later(name: string, run: () => void, ms: number): void;
   handleValue(reason: WarAlertDialogReason): void;
   confirm(): Promise<void>;

@@ -57,7 +57,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       host.step++;
       return;
     }
-    if (!this.emit('confirm', host.result('confirm'), { cancelable: true }))
+    if (!this.emit('confirm', host.getResult('confirm'), { cancelable: true }))
       return;
     if (!(await this.handleConfirmAction())) return;
     await this.handleConfirm();
@@ -78,7 +78,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
             this.requestUpdate();
           },
           value: host.value,
-          selected: host.result('confirm').selected,
+          selected: host.getResult('confirm').selected,
         });
       }
     } catch (error) {
@@ -104,7 +104,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     if (host.remember && host.rememberKey)
       host.store()?.setItem(host.rememberKey, '1');
     if (host.sessionSeconds) this.emit('extend', {});
-    const result = host.result('confirm');
+    const result = host.getResult('confirm');
     this.handleValue('confirm');
     if (host.open) return;
     if (host.form)

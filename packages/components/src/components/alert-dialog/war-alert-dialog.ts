@@ -156,10 +156,10 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
       host.waiting.push(resolve),
     );
     if (this.rememberKey && host.store()?.getItem(this.rememberKey))
-      host.settle({ ...host.result('confirm'), remember: true });
+      host.settle({ ...host.getResult('confirm'), remember: true });
     else if (!this.open) {
       if (host.cooling || !this.emit('before-open', {}, { cancelable: true }))
-        host.settle(host.result('api'));
+        host.settle(host.getResult('api'));
       else this.open = true;
     }
     return answered;

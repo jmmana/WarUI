@@ -25,7 +25,7 @@ export interface AnchorHostInternals {
   markRead: (id: string) => void;
   lockedUntil: string;
   values: string[];
-  fire: (name: string, detail: unknown, cancelable?: boolean) => boolean;
+  emitValue: (name: string, detail: unknown, cancelable?: boolean) => boolean;
   note: string;
   getText: (key: keyof WarAnchorMessages, values?: Record<string, string>) => string;
   link: (id: string) => HTMLElement | null;
@@ -34,7 +34,7 @@ export interface AnchorHostInternals {
   renders: number;
   lastSummary: string;
   interaction: (type: string, id: string) => void;
-  meta: (item: WarAnchorItem) => string;
+  getMeta: (item: WarAnchorItem) => string;
   folded: string[];
   follow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
   listScroll: number;
@@ -45,7 +45,7 @@ export interface AnchorHostInternals {
   schedule: () => void;
   applyValue: () => void;
   applyRead: () => void;
-  attach: () => void;
+  applyAttach: () => void;
   applyDiscover: () => void;
   ready: boolean;
 }

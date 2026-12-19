@@ -58,7 +58,7 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
             <legend>
               ${warAlertDialogCount(
                 self.language,
-                self.result('api').selected.length,
+                self.getResult('api').selected.length,
                 text.item,
                 text.items,
               )}

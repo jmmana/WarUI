@@ -43,7 +43,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     const href = item.href ?? `#${item.id}`;
     const safe = /^\s*(javascript|data|vbscript):/i.test(href) ? '#' : href;
     const active = host.values.includes(item.id) || host.value === item.id;
-    const meta = host.meta(item);
+    const meta = host.getMeta(item);
     return html`
       <a
         part="link"
@@ -149,7 +149,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
       });
     } catch (error) {
       queueMicrotask(() =>
-        host.fire('error', { id: '', error: String(error) }),
+        host.emitValue('error', { id: '', error: String(error) }),
       );
     }
     return entries;

@@ -69,7 +69,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       host.applyValue();
     });
     host.applyRead();
-    if (this.hasUpdated) host.attach();
+    if (this.hasUpdated) host.applyAttach();
   }
 
   /** Scrolls to a section by id. With options or numbers it scrolls itself. */
@@ -113,7 +113,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
         (key) => changed.has(key),
       )
     )
-      host.attach();
+      host.applyAttach();
     if (changed.has('loadItems') && this.loadItems) void this.retry();
     if (
       changed.has('items') ||
@@ -130,11 +130,11 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     const seen = new Set<string>();
     for (const { item } of this.entries()) {
       if (seen.has(item.id))
-        host.fire('error', { id: item.id, error: 'duplicate id' });
+        host.emitValue('error', { id: item.id, error: 'duplicate id' });
       seen.add(item.id);
     }
     for (const id of this.diagnostics().missing)
-      host.fire('error', { id, error: 'missing target' });
+      host.emitValue('error', { id, error: 'missing target' });
   }
 
   protected override firstUpdated(): void {
@@ -143,13 +143,13 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     host.timer = setTimeout(() => {
       host.timer = undefined;
       if (!this.isConnected) return;
-      host.attach();
+      host.applyAttach();
       host.ready = true;
       if (this.autoDiscover) this.refresh();
       if (this.strict) this.isValue();
       this.measure();
       void host.openHash();
-      host.fire('ready', { count: this.entries().length });
+      host.emitValue('ready', { count: this.entries().length });
     });
   }
 }

@@ -11,7 +11,7 @@ function renderCommandTrigger(host: AppBarHost): unknown {
           type="button"
           part="command"
           aria-keyshortcuts=${host.commandShortcut}
-          @click=${() => host.fire('command-open', undefined)}
+          @click=${() => host.emitValue('command-open', undefined)}
         >
           ${host.getText('appBarCommands')}
           <kbd
@@ -38,17 +38,17 @@ function renderEndActions(host: AppBarHost, shown: readonly WarAppBarAction[], r
         data-id=${action.id}
         aria-label=${
           action.badge
-            ? `${action.label} (${host.count(action.badge)})`
+            ? `${action.label} (${host.getCount(action.badge)})`
             : action.label
         }
         title=${action.label}
-        @click=${() => host.fire('action-click', { id: action.id })}
+        @click=${() => host.emitValue('action-click', { id: action.id })}
       >
         <span aria-hidden="true">${action.icon ?? action.label}</span>
         ${
           action.badge
             ? html`<span part="badge" class="corner"
-                >${host.count(action.badge)}</span
+                >${host.getCount(action.badge)}</span
               >`
             : nothing
         }
@@ -58,7 +58,7 @@ function renderEndActions(host: AppBarHost, shown: readonly WarAppBarAction[], r
   ${
     rest.length
       ? host.dropdown('…', '⋯', rest, (id) =>
-          host.fire('action-click', { id }),
+          host.emitValue('action-click', { id }),
         )
       : nothing
   }
@@ -79,13 +79,13 @@ function renderNotificationsPopover(host: AppBarHost): unknown {
           <button
             slot="trigger"
             type="button"
-            aria-label=${`${host.getText('appBarNotifications')}${host.unreadCount ? ` (${host.count(host.unreadCount)})` : ''}`}
+            aria-label=${`${host.getText('appBarNotifications')}${host.unreadCount ? ` (${host.getCount(host.unreadCount)})` : ''}`}
           >
             <span aria-hidden="true">🔔</span>
             ${
               host.unreadCount
                 ? html`<span part="badge" class="corner"
-                    >${host.count(host.unreadCount)}</span
+                    >${host.getCount(host.unreadCount)}</span
                   >`
                 : nothing
             }
@@ -123,7 +123,7 @@ function renderAppsPopover(host: AppBarHost): unknown {
                   href=${app.href ?? '#'}
                   @click=${(e: Event) => {
                     if (!app.href) e.preventDefault();
-                    host.fire('app-select', { id: app.id });
+                    host.emitValue('app-select', { id: app.id });
                   }}
                 >
                   <span aria-hidden="true">${app.icon}</span>${app.label}
@@ -156,7 +156,7 @@ function renderEndLocaleAndTheme(host: AppBarHost): unknown {
             host.lang = locale;
             if (host.syncDocumentLocale)
               host.ownerDocument.documentElement.lang = locale;
-            host.fire('locale-select', { locale });
+            host.emitValue('locale-select', { locale });
           },
         )
       : nothing
@@ -171,7 +171,7 @@ function renderEndLocaleAndTheme(host: AppBarHost): unknown {
           @click=${() => {
             host.theme = host.theme === 'dark' ? 'light' : 'dark';
             host.setAttribute('data-war-theme', host.theme);
-            host.fire('theme-change', { theme: host.theme });
+            host.emitValue('theme-change', { theme: host.theme });
           }}
         >
           ◐
@@ -192,7 +192,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
             ? html`<img src=${host.user.avatar} alt="" width="24" />`
             : initials,
           host.userMenuItems ?? [],
-          (id) => host.fire('user-menu-select', { id }),
+          (id) => host.emitValue('user-menu-select', { id }),
           {
             header: host.user.email
               ? `${host.user.name} · ${host.user.email}`
@@ -206,7 +206,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
       ? html`<button
           type="button"
           part="primary-action"
-          @click=${() => host.fire('primary-action', undefined)}
+          @click=${() => host.emitValue('primary-action', undefined)}
         >
           ${host.primaryAction}
         </button>`

@@ -139,7 +139,7 @@ function renderStartControls(host: AppBarHost, showMenu: boolean): unknown {
             part="back"
             aria-label=${host.backLabel || host.getText('appBarBack')}
             @click=${() => {
-              if (!host.fire('back', { href: host.backHref }, true)) return;
+              if (!host.emitValue('back', { href: host.backHref }, true)) return;
               const view = host.ownerDocument.defaultView!;
               if (host.backHref) view.location.assign(host.backHref);
               else view.history.back();
@@ -181,7 +181,7 @@ function renderStartBrandAndWorkspace(host: AppBarHost, brand: unknown, workspac
             workspaces,
             (id) => {
               host.activeWorkspace = id;
-              host.fire('workspace-change', { id });
+              host.emitValue('workspace-change', { id });
             },
             { searchable: true, value: host.activeWorkspace },
           )
@@ -196,7 +196,7 @@ function renderStartTitlesAndStatus(host: AppBarHost, subtitle: string, status: 
     ${
       host.pageTitle
         ? html`<div part="titles">
-            ${host.heading()}
+            ${host.getHeading()}
             ${
               subtitle
                 ? html`<p part="subtitle"><bdi>${subtitle}</bdi></p>`

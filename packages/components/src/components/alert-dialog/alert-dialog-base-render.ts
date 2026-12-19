@@ -99,9 +99,9 @@ export abstract class AlertDialogBaseRender extends AlertDialogBaseHandlers {
     const text = host.getText();
     const step = host.steps[host.step];
     const heading =
-      host.outside(host.labelledBy) || step?.heading || host.heading;
+      host.getOutside(host.labelledBy) || step?.heading || host.heading;
     const description =
-      host.outside(host.describedBy) || step?.description || host.description;
+      host.getOutside(host.describedBy) || step?.description || host.description;
     const richTitle = host.slotted('title');
     const sheet = host.placement === 'bottom-sheet';
     const transition = this.resolveTransition();

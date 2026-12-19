@@ -113,7 +113,7 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private get language(): string { return getLanguage(getBottomSheetHost(this)); }
 
-  private computeText(key: string): string { return getText(getBottomSheetHost(this), key); }
+  private getText(key: string): string { return getText(getBottomSheetHost(this), key); }
 
   private computePercent(detent: WarBottomSheetDetent): number { return getPercent(getBottomSheetHost(this), detent); }
 
