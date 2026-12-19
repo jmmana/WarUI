@@ -109,6 +109,15 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Lower it.** `node tools/bundle-budget/measure.mjs --ratchet --update` only lowers budgets, never raises or adds them. `--seed` is for first budgets only.
    - **Enforcement.** CI runs the check in the build job, next to the bundle size step.
 
+11. **Done means five greens.** Owner, 2026-12-19. A component counts as done only when all five are green:
+   1. **Tests:** every test passes and line coverage is at least 75 % (Google scale 60 / 75 / 90).
+   2. **Rule 7:** every file at most 300 lines and every function at most 50 lines.
+   3. **Weight:** first load at most the market reference x 1.05 (rule 2).
+   4. **Core:** 0 own-logic functions in the core (rules 1 and 8).
+   5. **Complete:** docs page, manifest, and the React, Angular and Vue wrappers.
+
+   "Already exists" or "partly done" is not done; the status page shows five green marks per component.
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
