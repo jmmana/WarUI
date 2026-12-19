@@ -8,8 +8,8 @@ export interface ToastHistoryInternals {
   clock: () => WarToastClock;
   list: WarToastHistoryEntry[];
   listeners: Set<(change: WarToastHistoryChange) => void>;
-  write: number | undefined;
-  prune: number | undefined;
+  write: ReturnType<typeof setTimeout> | undefined;
+  prune: ReturnType<typeof setTimeout> | undefined;
   channel: BroadcastChannel | undefined;
   tabId: string;
   ticks: number;
