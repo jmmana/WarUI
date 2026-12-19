@@ -161,6 +161,7 @@ export abstract class TreeGridProps extends WarElement {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface TreeGridProps
   extends
     Partial<Omit<TreeOptions, 'dataMode'>>,
