@@ -48,6 +48,7 @@ export const styles = css`
   }
 `;
 
+/** Renders the value. */
 export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
   const self = internal(host);
   const [typeBefore, typeAfter] = text.type.split('{text}');

@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
+/** Renders the value. */
 export function render(host: Host) {
   const all = host.getClean(host.breadcrumbs);
   if (!all.length) return nothing;

@@ -113,7 +113,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       )?.requestSubmit();
     this.emit('after-confirm', result);
     await host.afterConfirmAction?.(result);
-    this.feature<typeof Timers>('timers')?.startUndo(this as unknown as WarAlertDialog, result);
+    this.feature<typeof Timers>('timers')?.applyUndo(this as unknown as WarAlertDialog, result);
   }
 
   private async applySecondary(): Promise<void> {

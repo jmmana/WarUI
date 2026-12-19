@@ -23,9 +23,9 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
     const host = getAlertDialogHost(this);
     this.applyDiagnose();
     const timers = this.feature<typeof Timers>('timers');
-    timers?.startDelay(this as unknown as WarAlertDialog);
-    timers?.startSession(this as unknown as WarAlertDialog);
-    this.feature<typeof Coordination>('coordination')?.attach(this as unknown as WarAlertDialog);
+    timers?.applyDelay(this as unknown as WarAlertDialog);
+    timers?.applySession(this as unknown as WarAlertDialog);
+    this.feature<typeof Coordination>('coordination')?.applyAttach(this as unknown as WarAlertDialog);
     await host.modal?.updateComplete;
     if (!host.open) return;
     void host.applyAnimateDialog(true);
@@ -40,7 +40,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
     const result = host.getResult(host.reason);
     host.applyRelease();
     host.loading = false;
-    this.feature<typeof Timers>('timers')?.startCooldown(this as unknown as WarAlertDialog);
+    this.feature<typeof Timers>('timers')?.applyCooldown(this as unknown as WarAlertDialog);
     const waiting = host.waiting.splice(0);
     const closed = () => {
       this.emit('after-close', {});

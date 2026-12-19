@@ -40,7 +40,8 @@ export const styles = css`
   }
 `;
 
-export function startDelay(host: WarAlertDialog): void {
+/** Applies delay. */
+export function applyDelay(host: WarAlertDialog): void {
   const self = internal(host);
   self.waitingDelay = host.testMode ? 0 : host.confirmDelay;
   if (self.waitingDelay)
@@ -54,20 +55,21 @@ export function startDelay(host: WarAlertDialog): void {
     );
 }
 
-export function startSession(host: WarAlertDialog): void {
+/** Applies session. */
+export function applySession(host: WarAlertDialog): void {
   const self = internal(host);
   self.sessionLeft = host.sessionSeconds;
-  if (self.sessionLeft) tick(host);
+  if (self.sessionLeft) updateTick(host);
 }
 
-function tick(host: WarAlertDialog): void {
+function updateTick(host: WarAlertDialog): void {
   const self = internal(host);
   self.applyLater(
     'session',
     () => {
       self.sessionLeft--;
       self.requestUpdate();
-      if (self.sessionLeft > 0) tick(host);
+      if (self.sessionLeft > 0) updateTick(host);
       else self.handleValue('timeout');
     },
     1000,
@@ -75,14 +77,16 @@ function tick(host: WarAlertDialog): void {
   self.requestUpdate();
 }
 
-export function startCooldown(host: WarAlertDialog): void {
+/** Applies cooldown. */
+export function applyCooldown(host: WarAlertDialog): void {
   const self = internal(host);
   if (!host.cooldownMs) return;
   self.cooling = true;
   self.applyLater('cooldown', () => (self.cooling = false), host.cooldownMs);
 }
 
-export function startUndo(
+/** Applies undo. */
+export function applyUndo(
   host: WarAlertDialog,
   result: WarAlertDialogResult,
 ): void {
@@ -109,7 +113,8 @@ export function undo(host: WarAlertDialog): void {
   self.emit('undo', {});
 }
 
-export function startHold(host: WarAlertDialog): void {
+/** Updates hold. */
+export function updateHold(host: WarAlertDialog): void {
   const self = internal(host);
   if (!host.holdMs || self.holding || self.blocked) return;
   self.holding = true;
@@ -132,6 +137,7 @@ export function endHold(host: WarAlertDialog): void {
   self.requestUpdate();
 }
 
+/** Renders the value. */
 export function render(
   host: WarAlertDialog,
   where: 'session' | 'undo',

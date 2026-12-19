@@ -10,7 +10,8 @@ import type { AlertDialogInternals } from './internals.js';
 const internal = (host: WarAlertDialog) =>
   host as unknown as AlertDialogInternals;
 
-export function attach(host: WarAlertDialog): void {
+/** Applies attach. */
+export function applyAttach(host: WarAlertDialog): void {
   const self = internal(host);
   if (host.guardUnload)
     host.ownerDocument.defaultView?.addEventListener(

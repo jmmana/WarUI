@@ -207,18 +207,18 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
       this.confirmDelay > 0 &&
       !host.timers.has('delay')
     )
-      timers?.startDelay(this);
+      timers?.applyDelay(this);
     if (
       changed.has('sessionSeconds') &&
       this.sessionSeconds > 0 &&
       !host.timers.has('session')
     )
-      timers?.startSession(this);
+      timers?.applySession(this);
     if (
       (changed.has('guardUnload') || changed.has('crossTabKey')) &&
       (this.guardUnload || (this.crossTabKey && !host.channel))
     )
-      this.feature<typeof Coordination>('coordination')?.attach(this);
+      this.feature<typeof Coordination>('coordination')?.applyAttach(this);
   }
 
   override render() {
