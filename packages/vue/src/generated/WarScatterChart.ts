@@ -28,33 +28,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  series?: WarScatterSeries[] | undefined;
-  xField?: string;
-  yField?: string;
-  sizeField?: string;
-  seriesField?: string;
-  keyField?: string;
-  errorXField?: string;
-  errorYField?: string;
-  imageField?: string;
-  xType?: WarScatterScale;
-  yType?: WarScatterScale;
-  xDomain?: [number, number] | undefined;
-  yDomain?: [number, number] | undefined;
-  view?: WarScatterView | undefined;
-  invertX?: boolean;
-  invertY?: boolean;
-  axisBreaks?: WarScatterBreak[];
-  nonce?: string;
-  writingMode?: WarChartWritingMode;
-  textLineHeight?: string;
-  detailStep?: number;
-  breakLabel?: string;
-  xTitle?: string;
-  yTitle?: string;
-  y2Title?: string;
-  xFormat?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
-  noGrid?: boolean;
+  height?: number;
   bands?: boolean;
   references?: WarScatterReference[] | undefined;
   quadrants?:
@@ -86,7 +60,51 @@ type NativeElement = HTMLElement & {
   brush?: 'box' | 'lasso' | '';
   crosshair?: boolean;
   editablePoints?: boolean;
-  height?: number;
+  series?: WarScatterSeries[] | undefined;
+  xField?: string;
+  yField?: string;
+  sizeField?: string;
+  seriesField?: string;
+  keyField?: string;
+  errorXField?: string;
+  errorYField?: string;
+  imageField?: string;
+  xType?: WarScatterScale;
+  yType?: WarScatterScale;
+  xDomain?: [number, number] | undefined;
+  yDomain?: [number, number] | undefined;
+  view?: WarScatterView | undefined;
+  invertX?: boolean;
+  invertY?: boolean;
+  axisBreaks?: WarScatterBreak[];
+  nonce?: string;
+  writingMode?: WarChartWritingMode;
+  textLineHeight?: string;
+  breakLabel?: string;
+  xTitle?: string;
+  yTitle?: string;
+  y2Title?: string;
+  xFormat?: Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined;
+  noGrid?: boolean;
+  detailStep?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -119,67 +137,13 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export const WarScatterChart = defineComponent({
   name: 'WarScatterChart',
   inheritAttrs: false,
   props: {
-    series: {
-      type: null as unknown as PropType<WarScatterSeries[] | undefined>,
-    },
-    xField: String,
-    yField: String,
-    sizeField: String,
-    seriesField: String,
-    keyField: String,
-    errorXField: String,
-    errorYField: String,
-    imageField: String,
-    xType: { type: null as unknown as PropType<WarScatterScale> },
-    yType: { type: null as unknown as PropType<WarScatterScale> },
-    xDomain: {
-      type: null as unknown as PropType<[number, number] | undefined>,
-    },
-    yDomain: {
-      type: null as unknown as PropType<[number, number] | undefined>,
-    },
-    view: { type: null as unknown as PropType<WarScatterView | undefined> },
-    invertX: { type: Boolean, default: undefined },
-    invertY: { type: Boolean, default: undefined },
-    axisBreaks: { type: null as unknown as PropType<WarScatterBreak[]> },
-    nonce: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    textLineHeight: String,
-    detailStep: Number,
-    breakLabel: String,
-    xTitle: String,
-    yTitle: String,
-    y2Title: String,
-    xFormat: {
-      type: null as unknown as PropType<
-        Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined
-      >,
-    },
-    noGrid: { type: Boolean, default: undefined },
+    height: Number,
     bands: { type: Boolean, default: undefined },
     references: {
       type: null as unknown as PropType<WarScatterReference[] | undefined>,
@@ -225,7 +189,73 @@ export const WarScatterChart = defineComponent({
     brush: { type: null as unknown as PropType<'box' | 'lasso' | ''> },
     crosshair: { type: Boolean, default: undefined },
     editablePoints: { type: Boolean, default: undefined },
-    height: Number,
+    series: {
+      type: null as unknown as PropType<WarScatterSeries[] | undefined>,
+    },
+    xField: String,
+    yField: String,
+    sizeField: String,
+    seriesField: String,
+    keyField: String,
+    errorXField: String,
+    errorYField: String,
+    imageField: String,
+    xType: { type: null as unknown as PropType<WarScatterScale> },
+    yType: { type: null as unknown as PropType<WarScatterScale> },
+    xDomain: {
+      type: null as unknown as PropType<[number, number] | undefined>,
+    },
+    yDomain: {
+      type: null as unknown as PropType<[number, number] | undefined>,
+    },
+    view: { type: null as unknown as PropType<WarScatterView | undefined> },
+    invertX: { type: Boolean, default: undefined },
+    invertY: { type: Boolean, default: undefined },
+    axisBreaks: { type: null as unknown as PropType<WarScatterBreak[]> },
+    nonce: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    textLineHeight: String,
+    breakLabel: String,
+    xTitle: String,
+    yTitle: String,
+    y2Title: String,
+    xFormat: {
+      type: null as unknown as PropType<
+        Intl.NumberFormatOptions | Intl.DateTimeFormatOptions | undefined
+      >,
+    },
+    noGrid: { type: Boolean, default: undefined },
+    detailStep: Number,
+    frame: Number,
+    frameDuration: Number,
+    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
+    unit: String,
+    valueFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((value: number) => string) | undefined
+      >,
+    },
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'normal' | 'comfortable' | ''
+      >,
+    },
+    noAnimation: { type: Boolean, default: undefined },
+    duration: Number,
+    stagger: Number,
+    patterns: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    exportName: String,
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<unknown[]> },
     labelField: String,
     valueField: String,
@@ -278,36 +308,6 @@ export const WarScatterChart = defineComponent({
       >,
     },
     frames: { type: null as unknown as PropType<WarChartFrame[] | undefined> },
-    frame: Number,
-    frameDuration: Number,
-    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
-    unit: String,
-    valueFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        ((value: number) => string) | undefined
-      >,
-    },
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'normal' | 'comfortable' | ''
-      >,
-    },
-    noAnimation: { type: Boolean, default: undefined },
-    duration: Number,
-    stagger: Number,
-    patterns: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    exportName: String,
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
-    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -329,38 +329,7 @@ export const WarScatterChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.series !== undefined) node.series = props.series;
-        if (props.xField !== undefined) node.xField = props.xField;
-        if (props.yField !== undefined) node.yField = props.yField;
-        if (props.sizeField !== undefined) node.sizeField = props.sizeField;
-        if (props.seriesField !== undefined)
-          node.seriesField = props.seriesField;
-        if (props.keyField !== undefined) node.keyField = props.keyField;
-        if (props.errorXField !== undefined)
-          node.errorXField = props.errorXField;
-        if (props.errorYField !== undefined)
-          node.errorYField = props.errorYField;
-        if (props.imageField !== undefined) node.imageField = props.imageField;
-        if (props.xType !== undefined) node.xType = props.xType;
-        if (props.yType !== undefined) node.yType = props.yType;
-        if (props.xDomain !== undefined) node.xDomain = props.xDomain;
-        if (props.yDomain !== undefined) node.yDomain = props.yDomain;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.invertX !== undefined) node.invertX = props.invertX;
-        if (props.invertY !== undefined) node.invertY = props.invertY;
-        if (props.axisBreaks !== undefined) node.axisBreaks = props.axisBreaks;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.textLineHeight !== undefined)
-          node.textLineHeight = props.textLineHeight;
-        if (props.detailStep !== undefined) node.detailStep = props.detailStep;
-        if (props.breakLabel !== undefined) node.breakLabel = props.breakLabel;
-        if (props.xTitle !== undefined) node.xTitle = props.xTitle;
-        if (props.yTitle !== undefined) node.yTitle = props.yTitle;
-        if (props.y2Title !== undefined) node.y2Title = props.y2Title;
-        if (props.xFormat !== undefined) node.xFormat = props.xFormat;
-        if (props.noGrid !== undefined) node.noGrid = props.noGrid;
+        if (props.height !== undefined) node.height = props.height;
         if (props.bands !== undefined) node.bands = props.bands;
         if (props.references !== undefined) node.references = props.references;
         if (props.quadrants !== undefined) node.quadrants = props.quadrants;
@@ -388,7 +357,60 @@ export const WarScatterChart = defineComponent({
         if (props.crosshair !== undefined) node.crosshair = props.crosshair;
         if (props.editablePoints !== undefined)
           node.editablePoints = props.editablePoints;
-        if (props.height !== undefined) node.height = props.height;
+        if (props.series !== undefined) node.series = props.series;
+        if (props.xField !== undefined) node.xField = props.xField;
+        if (props.yField !== undefined) node.yField = props.yField;
+        if (props.sizeField !== undefined) node.sizeField = props.sizeField;
+        if (props.seriesField !== undefined)
+          node.seriesField = props.seriesField;
+        if (props.keyField !== undefined) node.keyField = props.keyField;
+        if (props.errorXField !== undefined)
+          node.errorXField = props.errorXField;
+        if (props.errorYField !== undefined)
+          node.errorYField = props.errorYField;
+        if (props.imageField !== undefined) node.imageField = props.imageField;
+        if (props.xType !== undefined) node.xType = props.xType;
+        if (props.yType !== undefined) node.yType = props.yType;
+        if (props.xDomain !== undefined) node.xDomain = props.xDomain;
+        if (props.yDomain !== undefined) node.yDomain = props.yDomain;
+        if (props.view !== undefined) node.view = props.view;
+        if (props.invertX !== undefined) node.invertX = props.invertX;
+        if (props.invertY !== undefined) node.invertY = props.invertY;
+        if (props.axisBreaks !== undefined) node.axisBreaks = props.axisBreaks;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.textLineHeight !== undefined)
+          node.textLineHeight = props.textLineHeight;
+        if (props.breakLabel !== undefined) node.breakLabel = props.breakLabel;
+        if (props.xTitle !== undefined) node.xTitle = props.xTitle;
+        if (props.yTitle !== undefined) node.yTitle = props.yTitle;
+        if (props.y2Title !== undefined) node.y2Title = props.y2Title;
+        if (props.xFormat !== undefined) node.xFormat = props.xFormat;
+        if (props.noGrid !== undefined) node.noGrid = props.noGrid;
+        if (props.detailStep !== undefined) node.detailStep = props.detailStep;
+        if (props.frame !== undefined) node.frame = props.frame;
+        if (props.frameDuration !== undefined)
+          node.frameDuration = props.frameDuration;
+        if (props.compareData !== undefined)
+          node.compareData = props.compareData;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.valueFormat !== undefined)
+          node.valueFormat = props.valueFormat;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.noAnimation !== undefined)
+          node.noAnimation = props.noAnimation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.patterns !== undefined) node.patterns = props.patterns;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.data !== undefined) node.data = props.data;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.valueField !== undefined) node.valueField = props.valueField;
@@ -429,28 +451,6 @@ export const WarScatterChart = defineComponent({
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.source !== undefined) node.source = props.source;
         if (props.frames !== undefined) node.frames = props.frames;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );

@@ -19,96 +19,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  items?: WarTabsItem[];
-  value?: string;
-  defaultValue?: string;
-  valueField?: string;
-  controlled?: boolean;
-  label?: string;
-  description?: string;
-  orientation?: 'horizontal' | 'vertical';
-  activation?: 'automatic' | 'manual';
-  lazy?: boolean;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  focusDisabled?: boolean;
-  wrap?: boolean;
-  keymap?: Partial<Record<'next' | 'previous' | 'first' | 'last', string>>;
-  badgeMax?: number;
-  iconPosition?: 'start' | 'end' | 'top';
-  tabTemplate?:
-    ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
-  emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
-  beforeLeave?:
-    | ((
-        from: string,
-        to: string,
-      ) => boolean | string | Promise<boolean | string>)
-    | undefined;
-  syncUrl?: '' | 'hash' | 'query' | 'path';
-  urlParam?: string;
-  persistKey?: string;
-  persistTtl?: number;
-  persistState?: boolean;
-  storage?: Storage | undefined;
-  hashTarget?: boolean;
-  controls?: boolean;
-  loop?: boolean;
-  shortcuts?: boolean;
-  shortcutKeys?: Record<string, string>;
-  historyLimit?: number;
-  position?: 'top' | 'bottom' | 'start' | 'end';
-  scrollButtons?: boolean;
-  overflow?: 'scroll' | 'menu';
-  maxVisible?: number;
-  fill?: 'content' | 'equal' | 'stretch';
-  minTabWidth?: string;
-  listWidth?: string;
-  collapsed?: boolean;
-  responsive?: boolean;
-  breakpoints?: { accordion?: number; select?: number };
-  fallback?: 'accordion' | 'select';
-  indicator?: 'line' | 'pill' | 'background' | 'slide';
-  size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  variant?: 'line' | 'card' | 'pill' | 'segmented';
-  sticky?: boolean;
-  offsetTop?: number;
-  align?: 'start' | 'center' | 'end';
-  keepAlive?: boolean;
-  unloadAfter?: number;
-  transition?: 'none' | 'fade' | 'slide';
-  duration?: number;
-  panelHeight?: string;
-  keepScroll?: boolean;
-  preload?: 'none' | 'hover' | 'idle';
-  preloadLimit?: number;
-  closable?: boolean;
-  closeSelect?: 'next' | 'previous';
-  addable?: boolean;
-  addPosition?: 'end' | 'after';
-  maxTabs?: number;
-  reorderable?: boolean;
-  renamable?: boolean;
-  uniqueNames?: boolean;
-  detachable?: boolean;
-  detachHook?: ((value: string, nodes: Element[]) => void) | undefined;
-  contextMenu?: boolean;
-  longPress?: number;
-  recentLimit?: number;
-  groups?: WarTabsGroup[];
-  confirmClose?:
-    ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined;
-  validate?: boolean;
-  mode?: 'tabs' | 'steps';
-  linear?: boolean;
-  dirty?: string[];
-  warnUnsaved?: boolean;
-  permissions?: string[];
-  permissionMode?: 'disable' | 'hide';
-  pattern?: '' | 'workspace';
-  undoable?: boolean;
-  debug?: boolean;
-  announce?: boolean;
   announceLevel?: 'minimal' | 'verbose';
   textAlternative?: 'off' | 'hidden' | 'visible';
   motion?: 'auto' | 'reduce' | 'full';
@@ -145,93 +55,100 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   clock?: (() => number) | undefined;
   testIds?: boolean;
+  preload?: 'none' | 'hover' | 'idle';
+  preloadLimit?: number;
+  closable?: boolean;
+  closeSelect?: 'next' | 'previous';
+  addable?: boolean;
+  addPosition?: 'end' | 'after';
+  maxTabs?: number;
+  reorderable?: boolean;
+  renamable?: boolean;
+  uniqueNames?: boolean;
+  detachable?: boolean;
+  detachHook?: ((value: string, nodes: Element[]) => void) | undefined;
+  contextMenu?: boolean;
+  longPress?: number;
+  recentLimit?: number;
+  groups?: WarTabsGroup[];
+  confirmClose?:
+    ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined;
+  validate?: boolean;
+  mode?: 'tabs' | 'steps';
+  linear?: boolean;
+  dirty?: string[];
+  warnUnsaved?: boolean;
+  permissions?: string[];
+  permissionMode?: 'disable' | 'hide';
+  pattern?: '' | 'workspace';
+  undoable?: boolean;
+  debug?: boolean;
+  announce?: boolean;
+  loop?: boolean;
+  shortcuts?: boolean;
+  shortcutKeys?: Record<string, string>;
+  historyLimit?: number;
+  position?: 'top' | 'bottom' | 'start' | 'end';
+  scrollButtons?: boolean;
+  overflow?: 'scroll' | 'menu';
+  maxVisible?: number;
+  fill?: 'content' | 'equal' | 'stretch';
+  minTabWidth?: string;
+  listWidth?: string;
+  collapsed?: boolean;
+  responsive?: boolean;
+  breakpoints?: { accordion?: number; select?: number };
+  fallback?: 'accordion' | 'select';
+  indicator?: 'line' | 'pill' | 'background' | 'slide';
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  variant?: 'line' | 'card' | 'pill' | 'segmented';
+  sticky?: boolean;
+  offsetTop?: number;
+  align?: 'start' | 'center' | 'end';
+  keepAlive?: boolean;
+  unloadAfter?: number;
+  transition?: 'none' | 'fade' | 'slide';
+  duration?: number;
+  panelHeight?: string;
+  keepScroll?: boolean;
+  items?: WarTabsItem[];
+  value?: string;
+  defaultValue?: string;
+  valueField?: string;
+  controlled?: boolean;
+  label?: string;
+  description?: string;
+  orientation?: 'horizontal' | 'vertical';
+  activation?: 'automatic' | 'manual';
+  lazy?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  focusDisabled?: boolean;
+  wrap?: boolean;
+  keymap?: Partial<Record<'next' | 'previous' | 'first' | 'last', string>>;
+  badgeMax?: number;
+  iconPosition?: 'start' | 'end' | 'top';
+  tabTemplate?:
+    ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
+  emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  beforeLeave?:
+    | ((
+        from: string,
+        to: string,
+      ) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  syncUrl?: '' | 'hash' | 'query' | 'path';
+  urlParam?: string;
+  persistKey?: string;
+  persistTtl?: number;
+  persistState?: boolean;
+  storage?: Storage | undefined;
+  hashTarget?: boolean;
+  controls?: boolean;
 };
 
 export interface WarTabsProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'items'
-  | 'value'
-  | 'defaultValue'
-  | 'valueField'
-  | 'controlled'
-  | 'label'
-  | 'description'
-  | 'orientation'
-  | 'activation'
-  | 'lazy'
-  | 'theme'
-  | 'focusDisabled'
-  | 'wrap'
-  | 'keymap'
-  | 'badgeMax'
-  | 'iconPosition'
-  | 'tabTemplate'
-  | 'emptyTemplate'
-  | 'beforeLeave'
-  | 'syncUrl'
-  | 'urlParam'
-  | 'persistKey'
-  | 'persistTtl'
-  | 'persistState'
-  | 'storage'
-  | 'hashTarget'
-  | 'controls'
-  | 'loop'
-  | 'shortcuts'
-  | 'shortcutKeys'
-  | 'historyLimit'
-  | 'position'
-  | 'scrollButtons'
-  | 'overflow'
-  | 'maxVisible'
-  | 'fill'
-  | 'minTabWidth'
-  | 'listWidth'
-  | 'collapsed'
-  | 'responsive'
-  | 'breakpoints'
-  | 'fallback'
-  | 'indicator'
-  | 'size'
-  | 'density'
-  | 'variant'
-  | 'sticky'
-  | 'offsetTop'
-  | 'align'
-  | 'keepAlive'
-  | 'unloadAfter'
-  | 'transition'
-  | 'duration'
-  | 'panelHeight'
-  | 'keepScroll'
-  | 'preload'
-  | 'preloadLimit'
-  | 'closable'
-  | 'closeSelect'
-  | 'addable'
-  | 'addPosition'
-  | 'maxTabs'
-  | 'reorderable'
-  | 'renamable'
-  | 'uniqueNames'
-  | 'detachable'
-  | 'detachHook'
-  | 'contextMenu'
-  | 'longPress'
-  | 'recentLimit'
-  | 'groups'
-  | 'confirmClose'
-  | 'validate'
-  | 'mode'
-  | 'linear'
-  | 'dirty'
-  | 'warnUnsaved'
-  | 'permissions'
-  | 'permissionMode'
-  | 'pattern'
-  | 'undoable'
-  | 'debug'
-  | 'announce'
   | 'announceLevel'
   | 'textAlternative'
   | 'motion'
@@ -260,6 +177,89 @@ export interface WarTabsProps extends Omit<
   | 'loading'
   | 'clock'
   | 'testIds'
+  | 'preload'
+  | 'preloadLimit'
+  | 'closable'
+  | 'closeSelect'
+  | 'addable'
+  | 'addPosition'
+  | 'maxTabs'
+  | 'reorderable'
+  | 'renamable'
+  | 'uniqueNames'
+  | 'detachable'
+  | 'detachHook'
+  | 'contextMenu'
+  | 'longPress'
+  | 'recentLimit'
+  | 'groups'
+  | 'confirmClose'
+  | 'validate'
+  | 'mode'
+  | 'linear'
+  | 'dirty'
+  | 'warnUnsaved'
+  | 'permissions'
+  | 'permissionMode'
+  | 'pattern'
+  | 'undoable'
+  | 'debug'
+  | 'announce'
+  | 'loop'
+  | 'shortcuts'
+  | 'shortcutKeys'
+  | 'historyLimit'
+  | 'position'
+  | 'scrollButtons'
+  | 'overflow'
+  | 'maxVisible'
+  | 'fill'
+  | 'minTabWidth'
+  | 'listWidth'
+  | 'collapsed'
+  | 'responsive'
+  | 'breakpoints'
+  | 'fallback'
+  | 'indicator'
+  | 'size'
+  | 'density'
+  | 'variant'
+  | 'sticky'
+  | 'offsetTop'
+  | 'align'
+  | 'keepAlive'
+  | 'unloadAfter'
+  | 'transition'
+  | 'duration'
+  | 'panelHeight'
+  | 'keepScroll'
+  | 'items'
+  | 'value'
+  | 'defaultValue'
+  | 'valueField'
+  | 'controlled'
+  | 'label'
+  | 'description'
+  | 'orientation'
+  | 'activation'
+  | 'lazy'
+  | 'theme'
+  | 'focusDisabled'
+  | 'wrap'
+  | 'keymap'
+  | 'badgeMax'
+  | 'iconPosition'
+  | 'tabTemplate'
+  | 'emptyTemplate'
+  | 'beforeLeave'
+  | 'syncUrl'
+  | 'urlParam'
+  | 'persistKey'
+  | 'persistTtl'
+  | 'persistState'
+  | 'storage'
+  | 'hashTarget'
+  | 'controls'
   | 'onChange'
   | 'onValueChange'
   | 'onPanelRender'
@@ -273,96 +273,6 @@ export interface WarTabsProps extends Omit<
   | 'emptyContent'
   | 'tooltipContent'
 > {
-  items?: WarTabsItem[];
-  value?: string;
-  defaultValue?: string;
-  valueField?: string;
-  controlled?: boolean;
-  label?: string;
-  description?: string;
-  orientation?: 'horizontal' | 'vertical';
-  activation?: 'automatic' | 'manual';
-  lazy?: boolean;
-  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
-  focusDisabled?: boolean;
-  wrap?: boolean;
-  keymap?: Partial<Record<'next' | 'previous' | 'first' | 'last', string>>;
-  badgeMax?: number;
-  iconPosition?: 'start' | 'end' | 'top';
-  tabTemplate?:
-    ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
-  emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
-  beforeLeave?:
-    | ((
-        from: string,
-        to: string,
-      ) => boolean | string | Promise<boolean | string>)
-    | undefined;
-  syncUrl?: '' | 'hash' | 'query' | 'path';
-  urlParam?: string;
-  persistKey?: string;
-  persistTtl?: number;
-  persistState?: boolean;
-  storage?: Storage | undefined;
-  hashTarget?: boolean;
-  controls?: boolean;
-  loop?: boolean;
-  shortcuts?: boolean;
-  shortcutKeys?: Record<string, string>;
-  historyLimit?: number;
-  position?: 'top' | 'bottom' | 'start' | 'end';
-  scrollButtons?: boolean;
-  overflow?: 'scroll' | 'menu';
-  maxVisible?: number;
-  fill?: 'content' | 'equal' | 'stretch';
-  minTabWidth?: string;
-  listWidth?: string;
-  collapsed?: boolean;
-  responsive?: boolean;
-  breakpoints?: { accordion?: number; select?: number };
-  fallback?: 'accordion' | 'select';
-  indicator?: 'line' | 'pill' | 'background' | 'slide';
-  size?: 'sm' | 'md' | 'lg';
-  density?: 'compact' | 'comfortable' | 'spacious';
-  variant?: 'line' | 'card' | 'pill' | 'segmented';
-  sticky?: boolean;
-  offsetTop?: number;
-  align?: 'start' | 'center' | 'end';
-  keepAlive?: boolean;
-  unloadAfter?: number;
-  transition?: 'none' | 'fade' | 'slide';
-  duration?: number;
-  panelHeight?: string;
-  keepScroll?: boolean;
-  preload?: 'none' | 'hover' | 'idle';
-  preloadLimit?: number;
-  closable?: boolean;
-  closeSelect?: 'next' | 'previous';
-  addable?: boolean;
-  addPosition?: 'end' | 'after';
-  maxTabs?: number;
-  reorderable?: boolean;
-  renamable?: boolean;
-  uniqueNames?: boolean;
-  detachable?: boolean;
-  detachHook?: ((value: string, nodes: Element[]) => void) | undefined;
-  contextMenu?: boolean;
-  longPress?: number;
-  recentLimit?: number;
-  groups?: WarTabsGroup[];
-  confirmClose?:
-    ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined;
-  validate?: boolean;
-  mode?: 'tabs' | 'steps';
-  linear?: boolean;
-  dirty?: string[];
-  warnUnsaved?: boolean;
-  permissions?: string[];
-  permissionMode?: 'disable' | 'hide';
-  pattern?: '' | 'workspace';
-  undoable?: boolean;
-  debug?: boolean;
-  announce?: boolean;
   announceLevel?: 'minimal' | 'verbose';
   textAlternative?: 'off' | 'hidden' | 'visible';
   motion?: 'auto' | 'reduce' | 'full';
@@ -399,6 +309,96 @@ export interface WarTabsProps extends Omit<
   loading?: boolean;
   clock?: (() => number) | undefined;
   testIds?: boolean;
+  preload?: 'none' | 'hover' | 'idle';
+  preloadLimit?: number;
+  closable?: boolean;
+  closeSelect?: 'next' | 'previous';
+  addable?: boolean;
+  addPosition?: 'end' | 'after';
+  maxTabs?: number;
+  reorderable?: boolean;
+  renamable?: boolean;
+  uniqueNames?: boolean;
+  detachable?: boolean;
+  detachHook?: ((value: string, nodes: Element[]) => void) | undefined;
+  contextMenu?: boolean;
+  longPress?: number;
+  recentLimit?: number;
+  groups?: WarTabsGroup[];
+  confirmClose?:
+    ((item: WarTabsItem) => boolean | Promise<boolean>) | undefined;
+  validate?: boolean;
+  mode?: 'tabs' | 'steps';
+  linear?: boolean;
+  dirty?: string[];
+  warnUnsaved?: boolean;
+  permissions?: string[];
+  permissionMode?: 'disable' | 'hide';
+  pattern?: '' | 'workspace';
+  undoable?: boolean;
+  debug?: boolean;
+  announce?: boolean;
+  loop?: boolean;
+  shortcuts?: boolean;
+  shortcutKeys?: Record<string, string>;
+  historyLimit?: number;
+  position?: 'top' | 'bottom' | 'start' | 'end';
+  scrollButtons?: boolean;
+  overflow?: 'scroll' | 'menu';
+  maxVisible?: number;
+  fill?: 'content' | 'equal' | 'stretch';
+  minTabWidth?: string;
+  listWidth?: string;
+  collapsed?: boolean;
+  responsive?: boolean;
+  breakpoints?: { accordion?: number; select?: number };
+  fallback?: 'accordion' | 'select';
+  indicator?: 'line' | 'pill' | 'background' | 'slide';
+  size?: 'sm' | 'md' | 'lg';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  variant?: 'line' | 'card' | 'pill' | 'segmented';
+  sticky?: boolean;
+  offsetTop?: number;
+  align?: 'start' | 'center' | 'end';
+  keepAlive?: boolean;
+  unloadAfter?: number;
+  transition?: 'none' | 'fade' | 'slide';
+  duration?: number;
+  panelHeight?: string;
+  keepScroll?: boolean;
+  items?: WarTabsItem[];
+  value?: string;
+  defaultValue?: string;
+  valueField?: string;
+  controlled?: boolean;
+  label?: string;
+  description?: string;
+  orientation?: 'horizontal' | 'vertical';
+  activation?: 'automatic' | 'manual';
+  lazy?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  focusDisabled?: boolean;
+  wrap?: boolean;
+  keymap?: Partial<Record<'next' | 'previous' | 'first' | 'last', string>>;
+  badgeMax?: number;
+  iconPosition?: 'start' | 'end' | 'top';
+  tabTemplate?:
+    ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
+  emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  beforeLeave?:
+    | ((
+        from: string,
+        to: string,
+      ) => boolean | string | Promise<boolean | string>)
+    | undefined;
+  syncUrl?: '' | 'hash' | 'query' | 'path';
+  urlParam?: string;
+  persistKey?: string;
+  persistTtl?: number;
+  persistState?: boolean;
+  storage?: Storage | undefined;
+  hashTarget?: boolean;
+  controls?: boolean;
   onChange?: (event: CustomEvent<WarTabsChangeDetail>) => void;
   onValueChange?: (event: CustomEvent<string>) => void;
   onPanelRender?: (event: CustomEvent<{ value: string }>) => void;
@@ -417,89 +417,6 @@ export interface WarTabsProps extends Omit<
 
 export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
   {
-    items,
-    value,
-    defaultValue,
-    valueField,
-    controlled,
-    label,
-    description,
-    orientation,
-    activation,
-    lazy,
-    theme,
-    focusDisabled,
-    wrap,
-    keymap,
-    badgeMax,
-    iconPosition,
-    tabTemplate,
-    emptyTemplate,
-    beforeLeave,
-    syncUrl,
-    urlParam,
-    persistKey,
-    persistTtl,
-    persistState,
-    storage,
-    hashTarget,
-    controls,
-    loop,
-    shortcuts,
-    shortcutKeys,
-    historyLimit,
-    position,
-    scrollButtons,
-    overflow,
-    maxVisible,
-    fill,
-    minTabWidth,
-    listWidth,
-    collapsed,
-    responsive,
-    breakpoints,
-    fallback,
-    indicator,
-    size,
-    density,
-    variant,
-    sticky,
-    offsetTop,
-    align,
-    keepAlive,
-    unloadAfter,
-    transition,
-    duration,
-    panelHeight,
-    keepScroll,
-    preload,
-    preloadLimit,
-    closable,
-    closeSelect,
-    addable,
-    addPosition,
-    maxTabs,
-    reorderable,
-    renamable,
-    uniqueNames,
-    detachable,
-    detachHook,
-    contextMenu,
-    longPress,
-    recentLimit,
-    groups,
-    confirmClose,
-    validate,
-    mode,
-    linear,
-    dirty,
-    warnUnsaved,
-    permissions,
-    permissionMode,
-    pattern,
-    undoable,
-    debug,
-    announce,
     announceLevel,
     textAlternative,
     motion,
@@ -528,6 +445,89 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     loading,
     clock,
     testIds,
+    preload,
+    preloadLimit,
+    closable,
+    closeSelect,
+    addable,
+    addPosition,
+    maxTabs,
+    reorderable,
+    renamable,
+    uniqueNames,
+    detachable,
+    detachHook,
+    contextMenu,
+    longPress,
+    recentLimit,
+    groups,
+    confirmClose,
+    validate,
+    mode,
+    linear,
+    dirty,
+    warnUnsaved,
+    permissions,
+    permissionMode,
+    pattern,
+    undoable,
+    debug,
+    announce,
+    loop,
+    shortcuts,
+    shortcutKeys,
+    historyLimit,
+    position,
+    scrollButtons,
+    overflow,
+    maxVisible,
+    fill,
+    minTabWidth,
+    listWidth,
+    collapsed,
+    responsive,
+    breakpoints,
+    fallback,
+    indicator,
+    size,
+    density,
+    variant,
+    sticky,
+    offsetTop,
+    align,
+    keepAlive,
+    unloadAfter,
+    transition,
+    duration,
+    panelHeight,
+    keepScroll,
+    items,
+    value,
+    defaultValue,
+    valueField,
+    controlled,
+    label,
+    description,
+    orientation,
+    activation,
+    lazy,
+    theme,
+    focusDisabled,
+    wrap,
+    keymap,
+    badgeMax,
+    iconPosition,
+    tabTemplate,
+    emptyTemplate,
+    beforeLeave,
+    syncUrl,
+    urlParam,
+    persistKey,
+    persistTtl,
+    persistState,
+    storage,
+    hashTarget,
+    controls,
     onChange,
     onValueChange,
     onPanelRender,
@@ -551,89 +551,6 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
-    if (items !== undefined) node.items = items;
-    if (value !== undefined) node.value = value;
-    if (defaultValue !== undefined) node.defaultValue = defaultValue;
-    if (valueField !== undefined) node.valueField = valueField;
-    if (controlled !== undefined) node.controlled = controlled;
-    if (label !== undefined) node.label = label;
-    if (description !== undefined) node.description = description;
-    if (orientation !== undefined) node.orientation = orientation;
-    if (activation !== undefined) node.activation = activation;
-    if (lazy !== undefined) node.lazy = lazy;
-    if (theme !== undefined) node.theme = theme;
-    if (focusDisabled !== undefined) node.focusDisabled = focusDisabled;
-    if (wrap !== undefined) node.wrap = wrap;
-    if (keymap !== undefined) node.keymap = keymap;
-    if (badgeMax !== undefined) node.badgeMax = badgeMax;
-    if (iconPosition !== undefined) node.iconPosition = iconPosition;
-    if (tabTemplate !== undefined) node.tabTemplate = tabTemplate;
-    if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
-    if (beforeLeave !== undefined) node.beforeLeave = beforeLeave;
-    if (syncUrl !== undefined) node.syncUrl = syncUrl;
-    if (urlParam !== undefined) node.urlParam = urlParam;
-    if (persistKey !== undefined) node.persistKey = persistKey;
-    if (persistTtl !== undefined) node.persistTtl = persistTtl;
-    if (persistState !== undefined) node.persistState = persistState;
-    if (storage !== undefined) node.storage = storage;
-    if (hashTarget !== undefined) node.hashTarget = hashTarget;
-    if (controls !== undefined) node.controls = controls;
-    if (loop !== undefined) node.loop = loop;
-    if (shortcuts !== undefined) node.shortcuts = shortcuts;
-    if (shortcutKeys !== undefined) node.shortcutKeys = shortcutKeys;
-    if (historyLimit !== undefined) node.historyLimit = historyLimit;
-    if (position !== undefined) node.position = position;
-    if (scrollButtons !== undefined) node.scrollButtons = scrollButtons;
-    if (overflow !== undefined) node.overflow = overflow;
-    if (maxVisible !== undefined) node.maxVisible = maxVisible;
-    if (fill !== undefined) node.fill = fill;
-    if (minTabWidth !== undefined) node.minTabWidth = minTabWidth;
-    if (listWidth !== undefined) node.listWidth = listWidth;
-    if (collapsed !== undefined) node.collapsed = collapsed;
-    if (responsive !== undefined) node.responsive = responsive;
-    if (breakpoints !== undefined) node.breakpoints = breakpoints;
-    if (fallback !== undefined) node.fallback = fallback;
-    if (indicator !== undefined) node.indicator = indicator;
-    if (size !== undefined) node.size = size;
-    if (density !== undefined) node.density = density;
-    if (variant !== undefined) node.variant = variant;
-    if (sticky !== undefined) node.sticky = sticky;
-    if (offsetTop !== undefined) node.offsetTop = offsetTop;
-    if (align !== undefined) node.align = align;
-    if (keepAlive !== undefined) node.keepAlive = keepAlive;
-    if (unloadAfter !== undefined) node.unloadAfter = unloadAfter;
-    if (transition !== undefined) node.transition = transition;
-    if (duration !== undefined) node.duration = duration;
-    if (panelHeight !== undefined) node.panelHeight = panelHeight;
-    if (keepScroll !== undefined) node.keepScroll = keepScroll;
-    if (preload !== undefined) node.preload = preload;
-    if (preloadLimit !== undefined) node.preloadLimit = preloadLimit;
-    if (closable !== undefined) node.closable = closable;
-    if (closeSelect !== undefined) node.closeSelect = closeSelect;
-    if (addable !== undefined) node.addable = addable;
-    if (addPosition !== undefined) node.addPosition = addPosition;
-    if (maxTabs !== undefined) node.maxTabs = maxTabs;
-    if (reorderable !== undefined) node.reorderable = reorderable;
-    if (renamable !== undefined) node.renamable = renamable;
-    if (uniqueNames !== undefined) node.uniqueNames = uniqueNames;
-    if (detachable !== undefined) node.detachable = detachable;
-    if (detachHook !== undefined) node.detachHook = detachHook;
-    if (contextMenu !== undefined) node.contextMenu = contextMenu;
-    if (longPress !== undefined) node.longPress = longPress;
-    if (recentLimit !== undefined) node.recentLimit = recentLimit;
-    if (groups !== undefined) node.groups = groups;
-    if (confirmClose !== undefined) node.confirmClose = confirmClose;
-    if (validate !== undefined) node.validate = validate;
-    if (mode !== undefined) node.mode = mode;
-    if (linear !== undefined) node.linear = linear;
-    if (dirty !== undefined) node.dirty = dirty;
-    if (warnUnsaved !== undefined) node.warnUnsaved = warnUnsaved;
-    if (permissions !== undefined) node.permissions = permissions;
-    if (permissionMode !== undefined) node.permissionMode = permissionMode;
-    if (pattern !== undefined) node.pattern = pattern;
-    if (undoable !== undefined) node.undoable = undoable;
-    if (debug !== undefined) node.debug = debug;
-    if (announce !== undefined) node.announce = announce;
     if (announceLevel !== undefined) node.announceLevel = announceLevel;
     if (textAlternative !== undefined) node.textAlternative = textAlternative;
     if (motion !== undefined) node.motion = motion;
@@ -662,6 +579,89 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     if (loading !== undefined) node.loading = loading;
     if (clock !== undefined) node.clock = clock;
     if (testIds !== undefined) node.testIds = testIds;
+    if (preload !== undefined) node.preload = preload;
+    if (preloadLimit !== undefined) node.preloadLimit = preloadLimit;
+    if (closable !== undefined) node.closable = closable;
+    if (closeSelect !== undefined) node.closeSelect = closeSelect;
+    if (addable !== undefined) node.addable = addable;
+    if (addPosition !== undefined) node.addPosition = addPosition;
+    if (maxTabs !== undefined) node.maxTabs = maxTabs;
+    if (reorderable !== undefined) node.reorderable = reorderable;
+    if (renamable !== undefined) node.renamable = renamable;
+    if (uniqueNames !== undefined) node.uniqueNames = uniqueNames;
+    if (detachable !== undefined) node.detachable = detachable;
+    if (detachHook !== undefined) node.detachHook = detachHook;
+    if (contextMenu !== undefined) node.contextMenu = contextMenu;
+    if (longPress !== undefined) node.longPress = longPress;
+    if (recentLimit !== undefined) node.recentLimit = recentLimit;
+    if (groups !== undefined) node.groups = groups;
+    if (confirmClose !== undefined) node.confirmClose = confirmClose;
+    if (validate !== undefined) node.validate = validate;
+    if (mode !== undefined) node.mode = mode;
+    if (linear !== undefined) node.linear = linear;
+    if (dirty !== undefined) node.dirty = dirty;
+    if (warnUnsaved !== undefined) node.warnUnsaved = warnUnsaved;
+    if (permissions !== undefined) node.permissions = permissions;
+    if (permissionMode !== undefined) node.permissionMode = permissionMode;
+    if (pattern !== undefined) node.pattern = pattern;
+    if (undoable !== undefined) node.undoable = undoable;
+    if (debug !== undefined) node.debug = debug;
+    if (announce !== undefined) node.announce = announce;
+    if (loop !== undefined) node.loop = loop;
+    if (shortcuts !== undefined) node.shortcuts = shortcuts;
+    if (shortcutKeys !== undefined) node.shortcutKeys = shortcutKeys;
+    if (historyLimit !== undefined) node.historyLimit = historyLimit;
+    if (position !== undefined) node.position = position;
+    if (scrollButtons !== undefined) node.scrollButtons = scrollButtons;
+    if (overflow !== undefined) node.overflow = overflow;
+    if (maxVisible !== undefined) node.maxVisible = maxVisible;
+    if (fill !== undefined) node.fill = fill;
+    if (minTabWidth !== undefined) node.minTabWidth = minTabWidth;
+    if (listWidth !== undefined) node.listWidth = listWidth;
+    if (collapsed !== undefined) node.collapsed = collapsed;
+    if (responsive !== undefined) node.responsive = responsive;
+    if (breakpoints !== undefined) node.breakpoints = breakpoints;
+    if (fallback !== undefined) node.fallback = fallback;
+    if (indicator !== undefined) node.indicator = indicator;
+    if (size !== undefined) node.size = size;
+    if (density !== undefined) node.density = density;
+    if (variant !== undefined) node.variant = variant;
+    if (sticky !== undefined) node.sticky = sticky;
+    if (offsetTop !== undefined) node.offsetTop = offsetTop;
+    if (align !== undefined) node.align = align;
+    if (keepAlive !== undefined) node.keepAlive = keepAlive;
+    if (unloadAfter !== undefined) node.unloadAfter = unloadAfter;
+    if (transition !== undefined) node.transition = transition;
+    if (duration !== undefined) node.duration = duration;
+    if (panelHeight !== undefined) node.panelHeight = panelHeight;
+    if (keepScroll !== undefined) node.keepScroll = keepScroll;
+    if (items !== undefined) node.items = items;
+    if (value !== undefined) node.value = value;
+    if (defaultValue !== undefined) node.defaultValue = defaultValue;
+    if (valueField !== undefined) node.valueField = valueField;
+    if (controlled !== undefined) node.controlled = controlled;
+    if (label !== undefined) node.label = label;
+    if (description !== undefined) node.description = description;
+    if (orientation !== undefined) node.orientation = orientation;
+    if (activation !== undefined) node.activation = activation;
+    if (lazy !== undefined) node.lazy = lazy;
+    if (theme !== undefined) node.theme = theme;
+    if (focusDisabled !== undefined) node.focusDisabled = focusDisabled;
+    if (wrap !== undefined) node.wrap = wrap;
+    if (keymap !== undefined) node.keymap = keymap;
+    if (badgeMax !== undefined) node.badgeMax = badgeMax;
+    if (iconPosition !== undefined) node.iconPosition = iconPosition;
+    if (tabTemplate !== undefined) node.tabTemplate = tabTemplate;
+    if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
+    if (beforeLeave !== undefined) node.beforeLeave = beforeLeave;
+    if (syncUrl !== undefined) node.syncUrl = syncUrl;
+    if (urlParam !== undefined) node.urlParam = urlParam;
+    if (persistKey !== undefined) node.persistKey = persistKey;
+    if (persistTtl !== undefined) node.persistTtl = persistTtl;
+    if (persistState !== undefined) node.persistState = persistState;
+    if (storage !== undefined) node.storage = storage;
+    if (hashTarget !== undefined) node.hashTarget = hashTarget;
+    if (controls !== undefined) node.controls = controls;
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent<WarTabsChangeDetail>);
     };

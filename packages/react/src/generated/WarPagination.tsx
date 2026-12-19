@@ -28,46 +28,29 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  page?: number;
-  pageSize?: number;
-  totalItems?: number | undefined;
-  totalPages?: number | undefined;
-  siblingCount?: number;
-  boundaryCount?: number;
-  ellipsisMinGap?: number;
-  showPrevButton?: boolean;
-  showNextButton?: boolean;
-  showFirstButton?: boolean;
-  showLastButton?: boolean;
-  clampPolicy?: WarPaginationClampPolicy;
-  emptyPageCount?: number;
-  hideWhenEmpty?: boolean;
-  label?: string | undefined;
-  labelledby?: string | undefined;
-  landmark?: boolean;
-  currentValue?: string;
-  disabled?: boolean;
-  disabledStrategy?: WarPaginationDisabledStrategy;
-  showInfo?: boolean;
-  infoPreset?: 'range' | 'page' | 'total';
-  infoTemplate?: string | undefined;
-  infoPlacement?: 'start' | 'end' | 'above' | 'below';
-  infoFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
-  itemLabel?: string | undefined;
-  itemLabelPlural?: string | undefined;
-  numberFormatOptions?: Intl.NumberFormatOptions | undefined;
-  rangeSeparator?: string;
-  numberNotation?: 'standard' | 'compact';
-  compactThreshold?: number;
-  totalMode?: 'exact' | 'approximate' | 'lower-bound';
-  hasMore?: boolean | undefined;
-  unfilteredTotalItems?: number | undefined;
-  selectedCount?: number;
-  condenseBelow?: number;
-  announceRangeChanges?: boolean;
-  announcePoliteness?: 'polite' | 'assertive';
-  announceDebounce?: number;
-  announceFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
+  breakpointTarget?: 'container' | 'viewport';
+  focusStrategy?: 'sequential' | 'roving';
+  keyboardShortcuts?: boolean;
+  messages?: WarPaginationMessages | undefined;
+  numberingSystem?: string | undefined;
+  classNames?: Record<string, string> | undefined;
+  partStyles?: Record<string, string> | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  unstyled?: boolean;
+  testId?: string | undefined;
+  indexBase?: 0 | 1;
+  defaultPage?: number | undefined;
+  defaultPageSize?: number | undefined;
+  resetKey?: unknown;
+  minPageSize?: number;
+  maxCursorHistory?: number | undefined;
+  numericMode?: 'number' | 'bigint';
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
+  controller?: WarPaginationController | undefined;
+  retries?: number;
+  retryDelay?: number;
   showPageSizeSelector?: boolean;
   pageSizeOptions?: number[];
   maxPageSize?: number | undefined;
@@ -122,73 +105,73 @@ type NativeElement = HTMLElement & {
   renderItemContent?:
     ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
   breakpoints?: WarPaginationBreakpoint[] | undefined;
-  breakpointTarget?: 'container' | 'viewport';
-  focusStrategy?: 'sequential' | 'roving';
-  keyboardShortcuts?: boolean;
-  messages?: WarPaginationMessages | undefined;
-  numberingSystem?: string | undefined;
-  classNames?: Record<string, string> | undefined;
-  partStyles?: Record<string, string> | undefined;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  unstyled?: boolean;
-  testId?: string | undefined;
-  indexBase?: 0 | 1;
-  defaultPage?: number | undefined;
-  defaultPageSize?: number | undefined;
-  resetKey?: unknown;
-  minPageSize?: number;
-  maxCursorHistory?: number | undefined;
-  numericMode?: 'number' | 'bigint';
-  bigTotal?: WarPaginationBigNumeric | undefined;
-  bigPage?: WarPaginationBigNumeric | undefined;
-  bigPageSize?: WarPaginationBigNumeric | undefined;
-  controller?: WarPaginationController | undefined;
-  retries?: number;
-  retryDelay?: number;
+  page?: number;
+  pageSize?: number;
+  totalItems?: number | undefined;
+  totalPages?: number | undefined;
+  siblingCount?: number;
+  boundaryCount?: number;
+  ellipsisMinGap?: number;
+  showPrevButton?: boolean;
+  showNextButton?: boolean;
+  showFirstButton?: boolean;
+  showLastButton?: boolean;
+  clampPolicy?: WarPaginationClampPolicy;
+  emptyPageCount?: number;
+  hideWhenEmpty?: boolean;
+  label?: string | undefined;
+  labelledby?: string | undefined;
+  landmark?: boolean;
+  currentValue?: string;
+  disabled?: boolean;
+  disabledStrategy?: WarPaginationDisabledStrategy;
+  showInfo?: boolean;
+  infoPreset?: 'range' | 'page' | 'total';
+  infoTemplate?: string | undefined;
+  infoPlacement?: 'start' | 'end' | 'above' | 'below';
+  infoFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
+  itemLabel?: string | undefined;
+  itemLabelPlural?: string | undefined;
+  numberFormatOptions?: Intl.NumberFormatOptions | undefined;
+  rangeSeparator?: string;
+  numberNotation?: 'standard' | 'compact';
+  compactThreshold?: number;
+  totalMode?: 'exact' | 'approximate' | 'lower-bound';
+  hasMore?: boolean | undefined;
+  unfilteredTotalItems?: number | undefined;
+  selectedCount?: number;
+  condenseBelow?: number;
+  announceRangeChanges?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  announceDebounce?: number;
+  announceFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
 };
 
 export interface WarPaginationProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'page'
-  | 'pageSize'
-  | 'totalItems'
-  | 'totalPages'
-  | 'siblingCount'
-  | 'boundaryCount'
-  | 'ellipsisMinGap'
-  | 'showPrevButton'
-  | 'showNextButton'
-  | 'showFirstButton'
-  | 'showLastButton'
-  | 'clampPolicy'
-  | 'emptyPageCount'
-  | 'hideWhenEmpty'
-  | 'label'
-  | 'labelledby'
-  | 'landmark'
-  | 'currentValue'
-  | 'disabled'
-  | 'disabledStrategy'
-  | 'showInfo'
-  | 'infoPreset'
-  | 'infoTemplate'
-  | 'infoPlacement'
-  | 'infoFormatter'
-  | 'itemLabel'
-  | 'itemLabelPlural'
-  | 'numberFormatOptions'
-  | 'rangeSeparator'
-  | 'numberNotation'
-  | 'compactThreshold'
-  | 'totalMode'
-  | 'hasMore'
-  | 'unfilteredTotalItems'
-  | 'selectedCount'
-  | 'condenseBelow'
-  | 'announceRangeChanges'
-  | 'announcePoliteness'
-  | 'announceDebounce'
-  | 'announceFormatter'
+  | 'breakpointTarget'
+  | 'focusStrategy'
+  | 'keyboardShortcuts'
+  | 'messages'
+  | 'numberingSystem'
+  | 'classNames'
+  | 'partStyles'
+  | 'density'
+  | 'unstyled'
+  | 'testId'
+  | 'indexBase'
+  | 'defaultPage'
+  | 'defaultPageSize'
+  | 'resetKey'
+  | 'minPageSize'
+  | 'maxCursorHistory'
+  | 'numericMode'
+  | 'bigTotal'
+  | 'bigPage'
+  | 'bigPageSize'
+  | 'controller'
+  | 'retries'
+  | 'retryDelay'
   | 'showPageSizeSelector'
   | 'pageSizeOptions'
   | 'maxPageSize'
@@ -241,29 +224,46 @@ export interface WarPaginationProps extends Omit<
   | 'getPageHref'
   | 'renderItemContent'
   | 'breakpoints'
-  | 'breakpointTarget'
-  | 'focusStrategy'
-  | 'keyboardShortcuts'
-  | 'messages'
-  | 'numberingSystem'
-  | 'classNames'
-  | 'partStyles'
-  | 'density'
-  | 'unstyled'
-  | 'testId'
-  | 'indexBase'
-  | 'defaultPage'
-  | 'defaultPageSize'
-  | 'resetKey'
-  | 'minPageSize'
-  | 'maxCursorHistory'
-  | 'numericMode'
-  | 'bigTotal'
-  | 'bigPage'
-  | 'bigPageSize'
-  | 'controller'
-  | 'retries'
-  | 'retryDelay'
+  | 'page'
+  | 'pageSize'
+  | 'totalItems'
+  | 'totalPages'
+  | 'siblingCount'
+  | 'boundaryCount'
+  | 'ellipsisMinGap'
+  | 'showPrevButton'
+  | 'showNextButton'
+  | 'showFirstButton'
+  | 'showLastButton'
+  | 'clampPolicy'
+  | 'emptyPageCount'
+  | 'hideWhenEmpty'
+  | 'label'
+  | 'labelledby'
+  | 'landmark'
+  | 'currentValue'
+  | 'disabled'
+  | 'disabledStrategy'
+  | 'showInfo'
+  | 'infoPreset'
+  | 'infoTemplate'
+  | 'infoPlacement'
+  | 'infoFormatter'
+  | 'itemLabel'
+  | 'itemLabelPlural'
+  | 'numberFormatOptions'
+  | 'rangeSeparator'
+  | 'numberNotation'
+  | 'compactThreshold'
+  | 'totalMode'
+  | 'hasMore'
+  | 'unfilteredTotalItems'
+  | 'selectedCount'
+  | 'condenseBelow'
+  | 'announceRangeChanges'
+  | 'announcePoliteness'
+  | 'announceDebounce'
+  | 'announceFormatter'
   | 'onPageChange'
   | 'onPageSizeChange'
   | 'onChange'
@@ -298,46 +298,29 @@ export interface WarPaginationProps extends Omit<
   | 'sizeSelectorContent'
   | 'jumperContent'
 > {
-  page?: number;
-  pageSize?: number;
-  totalItems?: number | undefined;
-  totalPages?: number | undefined;
-  siblingCount?: number;
-  boundaryCount?: number;
-  ellipsisMinGap?: number;
-  showPrevButton?: boolean;
-  showNextButton?: boolean;
-  showFirstButton?: boolean;
-  showLastButton?: boolean;
-  clampPolicy?: WarPaginationClampPolicy;
-  emptyPageCount?: number;
-  hideWhenEmpty?: boolean;
-  label?: string | undefined;
-  labelledby?: string | undefined;
-  landmark?: boolean;
-  currentValue?: string;
-  disabled?: boolean;
-  disabledStrategy?: WarPaginationDisabledStrategy;
-  showInfo?: boolean;
-  infoPreset?: 'range' | 'page' | 'total';
-  infoTemplate?: string | undefined;
-  infoPlacement?: 'start' | 'end' | 'above' | 'below';
-  infoFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
-  itemLabel?: string | undefined;
-  itemLabelPlural?: string | undefined;
-  numberFormatOptions?: Intl.NumberFormatOptions | undefined;
-  rangeSeparator?: string;
-  numberNotation?: 'standard' | 'compact';
-  compactThreshold?: number;
-  totalMode?: 'exact' | 'approximate' | 'lower-bound';
-  hasMore?: boolean | undefined;
-  unfilteredTotalItems?: number | undefined;
-  selectedCount?: number;
-  condenseBelow?: number;
-  announceRangeChanges?: boolean;
-  announcePoliteness?: 'polite' | 'assertive';
-  announceDebounce?: number;
-  announceFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
+  breakpointTarget?: 'container' | 'viewport';
+  focusStrategy?: 'sequential' | 'roving';
+  keyboardShortcuts?: boolean;
+  messages?: WarPaginationMessages | undefined;
+  numberingSystem?: string | undefined;
+  classNames?: Record<string, string> | undefined;
+  partStyles?: Record<string, string> | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  unstyled?: boolean;
+  testId?: string | undefined;
+  indexBase?: 0 | 1;
+  defaultPage?: number | undefined;
+  defaultPageSize?: number | undefined;
+  resetKey?: unknown;
+  minPageSize?: number;
+  maxCursorHistory?: number | undefined;
+  numericMode?: 'number' | 'bigint';
+  bigTotal?: WarPaginationBigNumeric | undefined;
+  bigPage?: WarPaginationBigNumeric | undefined;
+  bigPageSize?: WarPaginationBigNumeric | undefined;
+  controller?: WarPaginationController | undefined;
+  retries?: number;
+  retryDelay?: number;
   showPageSizeSelector?: boolean;
   pageSizeOptions?: number[];
   maxPageSize?: number | undefined;
@@ -392,29 +375,46 @@ export interface WarPaginationProps extends Omit<
   renderItemContent?:
     ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
   breakpoints?: WarPaginationBreakpoint[] | undefined;
-  breakpointTarget?: 'container' | 'viewport';
-  focusStrategy?: 'sequential' | 'roving';
-  keyboardShortcuts?: boolean;
-  messages?: WarPaginationMessages | undefined;
-  numberingSystem?: string | undefined;
-  classNames?: Record<string, string> | undefined;
-  partStyles?: Record<string, string> | undefined;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  unstyled?: boolean;
-  testId?: string | undefined;
-  indexBase?: 0 | 1;
-  defaultPage?: number | undefined;
-  defaultPageSize?: number | undefined;
-  resetKey?: unknown;
-  minPageSize?: number;
-  maxCursorHistory?: number | undefined;
-  numericMode?: 'number' | 'bigint';
-  bigTotal?: WarPaginationBigNumeric | undefined;
-  bigPage?: WarPaginationBigNumeric | undefined;
-  bigPageSize?: WarPaginationBigNumeric | undefined;
-  controller?: WarPaginationController | undefined;
-  retries?: number;
-  retryDelay?: number;
+  page?: number;
+  pageSize?: number;
+  totalItems?: number | undefined;
+  totalPages?: number | undefined;
+  siblingCount?: number;
+  boundaryCount?: number;
+  ellipsisMinGap?: number;
+  showPrevButton?: boolean;
+  showNextButton?: boolean;
+  showFirstButton?: boolean;
+  showLastButton?: boolean;
+  clampPolicy?: WarPaginationClampPolicy;
+  emptyPageCount?: number;
+  hideWhenEmpty?: boolean;
+  label?: string | undefined;
+  labelledby?: string | undefined;
+  landmark?: boolean;
+  currentValue?: string;
+  disabled?: boolean;
+  disabledStrategy?: WarPaginationDisabledStrategy;
+  showInfo?: boolean;
+  infoPreset?: 'range' | 'page' | 'total';
+  infoTemplate?: string | undefined;
+  infoPlacement?: 'start' | 'end' | 'above' | 'below';
+  infoFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
+  itemLabel?: string | undefined;
+  itemLabelPlural?: string | undefined;
+  numberFormatOptions?: Intl.NumberFormatOptions | undefined;
+  rangeSeparator?: string;
+  numberNotation?: 'standard' | 'compact';
+  compactThreshold?: number;
+  totalMode?: 'exact' | 'approximate' | 'lower-bound';
+  hasMore?: boolean | undefined;
+  unfilteredTotalItems?: number | undefined;
+  selectedCount?: number;
+  condenseBelow?: number;
+  announceRangeChanges?: boolean;
+  announcePoliteness?: 'polite' | 'assertive';
+  announceDebounce?: number;
+  announceFormatter?: ((info: WarPaginationRangeInfo) => string) | undefined;
   onPageChange?: (
     event: CustomEvent<{
       page: number;
@@ -476,46 +476,29 @@ export interface WarPaginationProps extends Omit<
 export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
   function WarPagination(
     {
-      page,
-      pageSize,
-      totalItems,
-      totalPages,
-      siblingCount,
-      boundaryCount,
-      ellipsisMinGap,
-      showPrevButton,
-      showNextButton,
-      showFirstButton,
-      showLastButton,
-      clampPolicy,
-      emptyPageCount,
-      hideWhenEmpty,
-      label,
-      labelledby,
-      landmark,
-      currentValue,
-      disabled,
-      disabledStrategy,
-      showInfo,
-      infoPreset,
-      infoTemplate,
-      infoPlacement,
-      infoFormatter,
-      itemLabel,
-      itemLabelPlural,
-      numberFormatOptions,
-      rangeSeparator,
-      numberNotation,
-      compactThreshold,
-      totalMode,
-      hasMore,
-      unfilteredTotalItems,
-      selectedCount,
-      condenseBelow,
-      announceRangeChanges,
-      announcePoliteness,
-      announceDebounce,
-      announceFormatter,
+      breakpointTarget,
+      focusStrategy,
+      keyboardShortcuts,
+      messages,
+      numberingSystem,
+      classNames,
+      partStyles,
+      density,
+      unstyled,
+      testId,
+      indexBase,
+      defaultPage,
+      defaultPageSize,
+      resetKey,
+      minPageSize,
+      maxCursorHistory,
+      numericMode,
+      bigTotal,
+      bigPage,
+      bigPageSize,
+      controller,
+      retries,
+      retryDelay,
       showPageSizeSelector,
       pageSizeOptions,
       maxPageSize,
@@ -568,29 +551,46 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       getPageHref,
       renderItemContent,
       breakpoints,
-      breakpointTarget,
-      focusStrategy,
-      keyboardShortcuts,
-      messages,
-      numberingSystem,
-      classNames,
-      partStyles,
-      density,
-      unstyled,
-      testId,
-      indexBase,
-      defaultPage,
-      defaultPageSize,
-      resetKey,
-      minPageSize,
-      maxCursorHistory,
-      numericMode,
-      bigTotal,
-      bigPage,
-      bigPageSize,
-      controller,
-      retries,
-      retryDelay,
+      page,
+      pageSize,
+      totalItems,
+      totalPages,
+      siblingCount,
+      boundaryCount,
+      ellipsisMinGap,
+      showPrevButton,
+      showNextButton,
+      showFirstButton,
+      showLastButton,
+      clampPolicy,
+      emptyPageCount,
+      hideWhenEmpty,
+      label,
+      labelledby,
+      landmark,
+      currentValue,
+      disabled,
+      disabledStrategy,
+      showInfo,
+      infoPreset,
+      infoTemplate,
+      infoPlacement,
+      infoFormatter,
+      itemLabel,
+      itemLabelPlural,
+      numberFormatOptions,
+      rangeSeparator,
+      numberNotation,
+      compactThreshold,
+      totalMode,
+      hasMore,
+      unfilteredTotalItems,
+      selectedCount,
+      condenseBelow,
+      announceRangeChanges,
+      announcePoliteness,
+      announceDebounce,
+      announceFormatter,
       onPageChange,
       onPageSizeChange,
       onChange,
@@ -635,54 +635,32 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (page !== undefined) node.page = page;
-      if (pageSize !== undefined) node.pageSize = pageSize;
-      if (totalItems !== undefined) node.totalItems = totalItems;
-      if (totalPages !== undefined) node.totalPages = totalPages;
-      if (siblingCount !== undefined) node.siblingCount = siblingCount;
-      if (boundaryCount !== undefined) node.boundaryCount = boundaryCount;
-      if (ellipsisMinGap !== undefined) node.ellipsisMinGap = ellipsisMinGap;
-      if (showPrevButton !== undefined) node.showPrevButton = showPrevButton;
-      if (showNextButton !== undefined) node.showNextButton = showNextButton;
-      if (showFirstButton !== undefined) node.showFirstButton = showFirstButton;
-      if (showLastButton !== undefined) node.showLastButton = showLastButton;
-      if (clampPolicy !== undefined) node.clampPolicy = clampPolicy;
-      if (emptyPageCount !== undefined) node.emptyPageCount = emptyPageCount;
-      if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
-      if (label !== undefined) node.label = label;
-      if (labelledby !== undefined) node.labelledby = labelledby;
-      if (landmark !== undefined) node.landmark = landmark;
-      if (currentValue !== undefined) node.currentValue = currentValue;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (disabledStrategy !== undefined)
-        node.disabledStrategy = disabledStrategy;
-      if (showInfo !== undefined) node.showInfo = showInfo;
-      if (infoPreset !== undefined) node.infoPreset = infoPreset;
-      if (infoTemplate !== undefined) node.infoTemplate = infoTemplate;
-      if (infoPlacement !== undefined) node.infoPlacement = infoPlacement;
-      if (infoFormatter !== undefined) node.infoFormatter = infoFormatter;
-      if (itemLabel !== undefined) node.itemLabel = itemLabel;
-      if (itemLabelPlural !== undefined) node.itemLabelPlural = itemLabelPlural;
-      if (numberFormatOptions !== undefined)
-        node.numberFormatOptions = numberFormatOptions;
-      if (rangeSeparator !== undefined) node.rangeSeparator = rangeSeparator;
-      if (numberNotation !== undefined) node.numberNotation = numberNotation;
-      if (compactThreshold !== undefined)
-        node.compactThreshold = compactThreshold;
-      if (totalMode !== undefined) node.totalMode = totalMode;
-      if (hasMore !== undefined) node.hasMore = hasMore;
-      if (unfilteredTotalItems !== undefined)
-        node.unfilteredTotalItems = unfilteredTotalItems;
-      if (selectedCount !== undefined) node.selectedCount = selectedCount;
-      if (condenseBelow !== undefined) node.condenseBelow = condenseBelow;
-      if (announceRangeChanges !== undefined)
-        node.announceRangeChanges = announceRangeChanges;
-      if (announcePoliteness !== undefined)
-        node.announcePoliteness = announcePoliteness;
-      if (announceDebounce !== undefined)
-        node.announceDebounce = announceDebounce;
-      if (announceFormatter !== undefined)
-        node.announceFormatter = announceFormatter;
+      if (breakpointTarget !== undefined)
+        node.breakpointTarget = breakpointTarget;
+      if (focusStrategy !== undefined) node.focusStrategy = focusStrategy;
+      if (keyboardShortcuts !== undefined)
+        node.keyboardShortcuts = keyboardShortcuts;
+      if (messages !== undefined) node.messages = messages;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (classNames !== undefined) node.classNames = classNames;
+      if (partStyles !== undefined) node.partStyles = partStyles;
+      if (density !== undefined) node.density = density;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (testId !== undefined) node.testId = testId;
+      if (indexBase !== undefined) node.indexBase = indexBase;
+      if (defaultPage !== undefined) node.defaultPage = defaultPage;
+      if (defaultPageSize !== undefined) node.defaultPageSize = defaultPageSize;
+      if (resetKey !== undefined) node.resetKey = resetKey;
+      if (minPageSize !== undefined) node.minPageSize = minPageSize;
+      if (maxCursorHistory !== undefined)
+        node.maxCursorHistory = maxCursorHistory;
+      if (numericMode !== undefined) node.numericMode = numericMode;
+      if (bigTotal !== undefined) node.bigTotal = bigTotal;
+      if (bigPage !== undefined) node.bigPage = bigPage;
+      if (bigPageSize !== undefined) node.bigPageSize = bigPageSize;
+      if (controller !== undefined) node.controller = controller;
+      if (retries !== undefined) node.retries = retries;
+      if (retryDelay !== undefined) node.retryDelay = retryDelay;
       if (showPageSizeSelector !== undefined)
         node.showPageSizeSelector = showPageSizeSelector;
       if (pageSizeOptions !== undefined) node.pageSizeOptions = pageSizeOptions;
@@ -746,32 +724,54 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       if (renderItemContent !== undefined)
         node.renderItemContent = renderItemContent;
       if (breakpoints !== undefined) node.breakpoints = breakpoints;
-      if (breakpointTarget !== undefined)
-        node.breakpointTarget = breakpointTarget;
-      if (focusStrategy !== undefined) node.focusStrategy = focusStrategy;
-      if (keyboardShortcuts !== undefined)
-        node.keyboardShortcuts = keyboardShortcuts;
-      if (messages !== undefined) node.messages = messages;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (classNames !== undefined) node.classNames = classNames;
-      if (partStyles !== undefined) node.partStyles = partStyles;
-      if (density !== undefined) node.density = density;
-      if (unstyled !== undefined) node.unstyled = unstyled;
-      if (testId !== undefined) node.testId = testId;
-      if (indexBase !== undefined) node.indexBase = indexBase;
-      if (defaultPage !== undefined) node.defaultPage = defaultPage;
-      if (defaultPageSize !== undefined) node.defaultPageSize = defaultPageSize;
-      if (resetKey !== undefined) node.resetKey = resetKey;
-      if (minPageSize !== undefined) node.minPageSize = minPageSize;
-      if (maxCursorHistory !== undefined)
-        node.maxCursorHistory = maxCursorHistory;
-      if (numericMode !== undefined) node.numericMode = numericMode;
-      if (bigTotal !== undefined) node.bigTotal = bigTotal;
-      if (bigPage !== undefined) node.bigPage = bigPage;
-      if (bigPageSize !== undefined) node.bigPageSize = bigPageSize;
-      if (controller !== undefined) node.controller = controller;
-      if (retries !== undefined) node.retries = retries;
-      if (retryDelay !== undefined) node.retryDelay = retryDelay;
+      if (page !== undefined) node.page = page;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (totalItems !== undefined) node.totalItems = totalItems;
+      if (totalPages !== undefined) node.totalPages = totalPages;
+      if (siblingCount !== undefined) node.siblingCount = siblingCount;
+      if (boundaryCount !== undefined) node.boundaryCount = boundaryCount;
+      if (ellipsisMinGap !== undefined) node.ellipsisMinGap = ellipsisMinGap;
+      if (showPrevButton !== undefined) node.showPrevButton = showPrevButton;
+      if (showNextButton !== undefined) node.showNextButton = showNextButton;
+      if (showFirstButton !== undefined) node.showFirstButton = showFirstButton;
+      if (showLastButton !== undefined) node.showLastButton = showLastButton;
+      if (clampPolicy !== undefined) node.clampPolicy = clampPolicy;
+      if (emptyPageCount !== undefined) node.emptyPageCount = emptyPageCount;
+      if (hideWhenEmpty !== undefined) node.hideWhenEmpty = hideWhenEmpty;
+      if (label !== undefined) node.label = label;
+      if (labelledby !== undefined) node.labelledby = labelledby;
+      if (landmark !== undefined) node.landmark = landmark;
+      if (currentValue !== undefined) node.currentValue = currentValue;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (disabledStrategy !== undefined)
+        node.disabledStrategy = disabledStrategy;
+      if (showInfo !== undefined) node.showInfo = showInfo;
+      if (infoPreset !== undefined) node.infoPreset = infoPreset;
+      if (infoTemplate !== undefined) node.infoTemplate = infoTemplate;
+      if (infoPlacement !== undefined) node.infoPlacement = infoPlacement;
+      if (infoFormatter !== undefined) node.infoFormatter = infoFormatter;
+      if (itemLabel !== undefined) node.itemLabel = itemLabel;
+      if (itemLabelPlural !== undefined) node.itemLabelPlural = itemLabelPlural;
+      if (numberFormatOptions !== undefined)
+        node.numberFormatOptions = numberFormatOptions;
+      if (rangeSeparator !== undefined) node.rangeSeparator = rangeSeparator;
+      if (numberNotation !== undefined) node.numberNotation = numberNotation;
+      if (compactThreshold !== undefined)
+        node.compactThreshold = compactThreshold;
+      if (totalMode !== undefined) node.totalMode = totalMode;
+      if (hasMore !== undefined) node.hasMore = hasMore;
+      if (unfilteredTotalItems !== undefined)
+        node.unfilteredTotalItems = unfilteredTotalItems;
+      if (selectedCount !== undefined) node.selectedCount = selectedCount;
+      if (condenseBelow !== undefined) node.condenseBelow = condenseBelow;
+      if (announceRangeChanges !== undefined)
+        node.announceRangeChanges = announceRangeChanges;
+      if (announcePoliteness !== undefined)
+        node.announcePoliteness = announcePoliteness;
+      if (announceDebounce !== undefined)
+        node.announceDebounce = announceDebounce;
+      if (announceFormatter !== undefined)
+        node.announceFormatter = announceFormatter;
       const handleonPageChange = (event: Event) => {
         onPageChange?.(
           event as CustomEvent<{

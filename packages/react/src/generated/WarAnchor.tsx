@@ -105,6 +105,7 @@ type NativeElement = HTMLElement & {
   emptyContent?: string;
   testId?: string;
   clock?: (() => number) | undefined;
+  narrow?: unknown;
 };
 
 export interface WarAnchorProps extends Omit<
@@ -182,6 +183,7 @@ export interface WarAnchorProps extends Omit<
   | 'emptyContent'
   | 'testId'
   | 'clock'
+  | 'narrow'
   | 'onChange'
   | 'onValueChange'
   | 'onActiveChange'
@@ -265,6 +267,7 @@ export interface WarAnchorProps extends Omit<
   emptyContent?: string;
   testId?: string;
   clock?: (() => number) | undefined;
+  narrow?: unknown;
   onChange?: (event: CustomEvent<WarAnchorChangeDetail>) => void;
   onValueChange?: (event: CustomEvent<string>) => void;
   onActiveChange?: (event: CustomEvent<WarAnchorChangeDetail>) => void;
@@ -352,6 +355,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       emptyContent,
       testId,
       clock,
+      narrow,
       onChange,
       onValueChange,
       onActiveChange,
@@ -446,6 +450,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       if (emptyContent !== undefined) node.emptyContent = emptyContent;
       if (testId !== undefined) node.testId = testId;
       if (clock !== undefined) node.clock = clock;
+      if (narrow !== undefined) node.narrow = narrow;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarAnchorChangeDetail>);
       };

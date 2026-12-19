@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   loading?: boolean;
   minDuration?: number;
   delay?: number;
@@ -52,12 +53,12 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
 export interface WarSkeletonProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'i18n'
   | 'loading'
   | 'minDuration'
   | 'delay'
@@ -95,11 +96,11 @@ export interface WarSkeletonProps extends Omit<
   | 'completeLabel'
   | 'loadingLabel'
   | 'locale'
-  | 'i18n'
   | 'labelCount'
   | 'onLoadingChange'
   | 'placeholderContent'
 > {
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   loading?: boolean;
   minDuration?: number;
   delay?: number;
@@ -140,7 +141,6 @@ export interface WarSkeletonProps extends Omit<
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,
@@ -151,6 +151,7 @@ export interface WarSkeletonProps extends Omit<
 export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
   function WarSkeleton(
     {
+      i18n,
       loading,
       minDuration,
       delay,
@@ -188,7 +189,6 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       completeLabel,
       loadingLabel,
       locale,
-      i18n,
       labelCount,
       onLoadingChange,
       placeholderContent,
@@ -203,6 +203,7 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (i18n !== undefined) node.i18n = i18n;
       if (loading !== undefined) node.loading = loading;
       if (minDuration !== undefined) node.minDuration = minDuration;
       if (delay !== undefined) node.delay = delay;
@@ -242,7 +243,6 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       if (completeLabel !== undefined) node.completeLabel = completeLabel;
       if (loadingLabel !== undefined) node.loadingLabel = loadingLabel;
       if (locale !== undefined) node.locale = locale;
-      if (i18n !== undefined) node.i18n = i18n;
       if (labelCount !== undefined) node.labelCount = labelCount;
       const handleonLoadingChange = (event: Event) => {
         onLoadingChange?.(

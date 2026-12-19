@@ -40,6 +40,57 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  signal?: AbortSignal | null;
+  loadState?: WarDocumentViewerLoadState;
+  loadProgress?: WarDocumentViewerProgress;
+  lastError?: WarDocumentViewerError | null;
+  documentInfo?: WarDocumentViewerInfo | null;
+  loadId?: number;
+  policy?: WarDocumentViewerPolicy;
+  detection?: WarDocumentViewerDetection;
+  fallback?: WarDocumentViewerFallback;
+  image?: WarDocumentViewerImageOptions;
+  svg?: WarDocumentViewerSvgOptions;
+  text?: WarDocumentViewerTextOptions;
+  markdown?: WarDocumentViewerMarkdownOptions;
+  worker?: WarDocumentViewerWorkerOptions;
+  diagnostics?: WarDocumentViewerDiagnosticsOptions;
+  converters?: WarDocumentViewerConverter[];
+  decoderLoader?: WarDocumentViewerDecoderLoader | null;
+  assetBaseUrl?: string;
+  capabilities?: WarDocumentViewerCapabilities;
+  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
+  dragging?: boolean;
+  rejection?: WarDocumentViewerError | null;
+  passwordPrompt?: {
+    attempt: number;
+    reason: 'need' | 'incorrect';
+  } | null;
+  timeout?: number;
+  stallTimeout?: number;
+  rangeRequests?: 'auto' | 'on' | 'off';
+  rangeFallback?: 'full' | 'error';
+  rangeChunkSize?: number;
+  maxConcurrentRequests?: number;
+  prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
+  progressiveRender?: boolean;
+  streamLength?: number | null;
+  passwordProvider?: WarDocumentViewerPasswordProvider | null;
+  maxPasswordAttempts?: number;
+  decoders?: WarDocumentViewerDecoder[];
   source?: WarDocumentViewerSource;
   sourceEncoding?: WarDocumentViewerSourceEncoding;
   transferBuffer?: boolean;
@@ -82,63 +133,97 @@ type NativeElement = HTMLElement & {
   fetchFn?: WarDocumentViewerFetch | null;
   onAuthChallenge?: WarDocumentViewerAuthChallenge | null;
   retry?: WarDocumentViewerRetry;
-  timeout?: number;
-  stallTimeout?: number;
-  rangeRequests?: 'auto' | 'on' | 'off';
-  rangeFallback?: 'full' | 'error';
-  rangeChunkSize?: number;
-  maxConcurrentRequests?: number;
-  prefetchPages?: number;
-  zoom?: number;
-  yieldInterval?: number;
-  progressive?: WarDocumentViewerProgressive;
-  tiling?: WarDocumentViewerTiling;
-  pageBackground?: string;
-  pageBorder?: boolean;
-  imageSmoothing?: boolean;
-  imageSmoothingQuality?: 'low' | 'medium' | 'high';
-  respectInterpolateFlag?: boolean;
-  maxCanvasPixels?: number;
-  maxCanvasDimension?: number;
-  pixelRatio?: 'auto' | number;
-  layers?: WarDocumentViewerLayers;
-  progressiveRender?: boolean;
-  streamLength?: number | null;
-  passwordProvider?: WarDocumentViewerPasswordProvider | null;
-  maxPasswordAttempts?: number;
-  decoders?: WarDocumentViewerDecoder[];
-  signal?: AbortSignal | null;
-  loadState?: WarDocumentViewerLoadState;
-  loadProgress?: WarDocumentViewerProgress;
-  lastError?: WarDocumentViewerError | null;
-  documentInfo?: WarDocumentViewerInfo | null;
-  loadId?: number;
-  policy?: WarDocumentViewerPolicy;
-  detection?: WarDocumentViewerDetection;
-  fallback?: WarDocumentViewerFallback;
-  image?: WarDocumentViewerImageOptions;
-  svg?: WarDocumentViewerSvgOptions;
-  text?: WarDocumentViewerTextOptions;
-  markdown?: WarDocumentViewerMarkdownOptions;
-  worker?: WarDocumentViewerWorkerOptions;
-  diagnostics?: WarDocumentViewerDiagnosticsOptions;
-  converters?: WarDocumentViewerConverter[];
-  decoderLoader?: WarDocumentViewerDecoderLoader | null;
-  assetBaseUrl?: string;
-  capabilities?: WarDocumentViewerCapabilities;
-  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
-  dragging?: boolean;
-  rejection?: WarDocumentViewerError | null;
-  passwordPrompt?: {
-    attempt: number;
-    reason: 'need' | 'incorrect';
-  } | null;
 };
 
 export const WarDocumentViewer = defineComponent({
   name: 'WarDocumentViewer',
   inheritAttrs: false,
   props: {
+    signal: { type: null as unknown as PropType<AbortSignal | null> },
+    loadState: {
+      type: null as unknown as PropType<WarDocumentViewerLoadState>,
+    },
+    loadProgress: {
+      type: null as unknown as PropType<WarDocumentViewerProgress>,
+    },
+    lastError: {
+      type: null as unknown as PropType<WarDocumentViewerError | null>,
+    },
+    documentInfo: {
+      type: null as unknown as PropType<WarDocumentViewerInfo | null>,
+    },
+    loadId: Number,
+    policy: { type: null as unknown as PropType<WarDocumentViewerPolicy> },
+    detection: {
+      type: null as unknown as PropType<WarDocumentViewerDetection>,
+    },
+    fallback: { type: null as unknown as PropType<WarDocumentViewerFallback> },
+    image: { type: null as unknown as PropType<WarDocumentViewerImageOptions> },
+    svg: { type: null as unknown as PropType<WarDocumentViewerSvgOptions> },
+    text: { type: null as unknown as PropType<WarDocumentViewerTextOptions> },
+    markdown: {
+      type: null as unknown as PropType<WarDocumentViewerMarkdownOptions>,
+    },
+    worker: {
+      type: null as unknown as PropType<WarDocumentViewerWorkerOptions>,
+    },
+    diagnostics: {
+      type: null as unknown as PropType<WarDocumentViewerDiagnosticsOptions>,
+    },
+    converters: {
+      type: null as unknown as PropType<WarDocumentViewerConverter[]>,
+    },
+    decoderLoader: {
+      type: null as unknown as PropType<WarDocumentViewerDecoderLoader | null>,
+    },
+    assetBaseUrl: String,
+    capabilities: {
+      type: null as unknown as PropType<WarDocumentViewerCapabilities>,
+    },
+    diagnosticsLog: {
+      type: null as unknown as PropType<WarDocumentViewerDiagnosticEntry[]>,
+    },
+    dragging: { type: Boolean, default: undefined },
+    rejection: {
+      type: null as unknown as PropType<WarDocumentViewerError | null>,
+    },
+    passwordPrompt: {
+      type: null as unknown as PropType<{
+        attempt: number;
+        reason: 'need' | 'incorrect';
+      } | null>,
+    },
+    timeout: Number,
+    stallTimeout: Number,
+    rangeRequests: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    rangeFallback: { type: null as unknown as PropType<'full' | 'error'> },
+    rangeChunkSize: Number,
+    maxConcurrentRequests: Number,
+    prefetchPages: Number,
+    zoom: Number,
+    yieldInterval: Number,
+    progressive: {
+      type: null as unknown as PropType<WarDocumentViewerProgressive>,
+    },
+    tiling: { type: null as unknown as PropType<WarDocumentViewerTiling> },
+    pageBackground: String,
+    pageBorder: { type: Boolean, default: undefined },
+    imageSmoothing: { type: Boolean, default: undefined },
+    imageSmoothingQuality: {
+      type: null as unknown as PropType<'low' | 'medium' | 'high'>,
+    },
+    respectInterpolateFlag: { type: Boolean, default: undefined },
+    maxCanvasPixels: Number,
+    maxCanvasDimension: Number,
+    pixelRatio: { type: null as unknown as PropType<'auto' | number> },
+    layers: { type: null as unknown as PropType<WarDocumentViewerLayers> },
+    progressiveRender: { type: Boolean, default: undefined },
+    streamLength: { type: null as unknown as PropType<number | null> },
+    passwordProvider: {
+      type: null as unknown as PropType<WarDocumentViewerPasswordProvider | null>,
+    },
+    maxPasswordAttempts: Number,
+    decoders: { type: null as unknown as PropType<WarDocumentViewerDecoder[]> },
     source: { type: null as unknown as PropType<WarDocumentViewerSource> },
     sourceEncoding: {
       type: null as unknown as PropType<WarDocumentViewerSourceEncoding>,
@@ -213,91 +298,6 @@ export const WarDocumentViewer = defineComponent({
       type: null as unknown as PropType<WarDocumentViewerAuthChallenge | null>,
     },
     retry: { type: null as unknown as PropType<WarDocumentViewerRetry> },
-    timeout: Number,
-    stallTimeout: Number,
-    rangeRequests: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
-    rangeFallback: { type: null as unknown as PropType<'full' | 'error'> },
-    rangeChunkSize: Number,
-    maxConcurrentRequests: Number,
-    prefetchPages: Number,
-    zoom: Number,
-    yieldInterval: Number,
-    progressive: {
-      type: null as unknown as PropType<WarDocumentViewerProgressive>,
-    },
-    tiling: { type: null as unknown as PropType<WarDocumentViewerTiling> },
-    pageBackground: String,
-    pageBorder: { type: Boolean, default: undefined },
-    imageSmoothing: { type: Boolean, default: undefined },
-    imageSmoothingQuality: {
-      type: null as unknown as PropType<'low' | 'medium' | 'high'>,
-    },
-    respectInterpolateFlag: { type: Boolean, default: undefined },
-    maxCanvasPixels: Number,
-    maxCanvasDimension: Number,
-    pixelRatio: { type: null as unknown as PropType<'auto' | number> },
-    layers: { type: null as unknown as PropType<WarDocumentViewerLayers> },
-    progressiveRender: { type: Boolean, default: undefined },
-    streamLength: { type: null as unknown as PropType<number | null> },
-    passwordProvider: {
-      type: null as unknown as PropType<WarDocumentViewerPasswordProvider | null>,
-    },
-    maxPasswordAttempts: Number,
-    decoders: { type: null as unknown as PropType<WarDocumentViewerDecoder[]> },
-    signal: { type: null as unknown as PropType<AbortSignal | null> },
-    loadState: {
-      type: null as unknown as PropType<WarDocumentViewerLoadState>,
-    },
-    loadProgress: {
-      type: null as unknown as PropType<WarDocumentViewerProgress>,
-    },
-    lastError: {
-      type: null as unknown as PropType<WarDocumentViewerError | null>,
-    },
-    documentInfo: {
-      type: null as unknown as PropType<WarDocumentViewerInfo | null>,
-    },
-    loadId: Number,
-    policy: { type: null as unknown as PropType<WarDocumentViewerPolicy> },
-    detection: {
-      type: null as unknown as PropType<WarDocumentViewerDetection>,
-    },
-    fallback: { type: null as unknown as PropType<WarDocumentViewerFallback> },
-    image: { type: null as unknown as PropType<WarDocumentViewerImageOptions> },
-    svg: { type: null as unknown as PropType<WarDocumentViewerSvgOptions> },
-    text: { type: null as unknown as PropType<WarDocumentViewerTextOptions> },
-    markdown: {
-      type: null as unknown as PropType<WarDocumentViewerMarkdownOptions>,
-    },
-    worker: {
-      type: null as unknown as PropType<WarDocumentViewerWorkerOptions>,
-    },
-    diagnostics: {
-      type: null as unknown as PropType<WarDocumentViewerDiagnosticsOptions>,
-    },
-    converters: {
-      type: null as unknown as PropType<WarDocumentViewerConverter[]>,
-    },
-    decoderLoader: {
-      type: null as unknown as PropType<WarDocumentViewerDecoderLoader | null>,
-    },
-    assetBaseUrl: String,
-    capabilities: {
-      type: null as unknown as PropType<WarDocumentViewerCapabilities>,
-    },
-    diagnosticsLog: {
-      type: null as unknown as PropType<WarDocumentViewerDiagnosticEntry[]>,
-    },
-    dragging: { type: Boolean, default: undefined },
-    rejection: {
-      type: null as unknown as PropType<WarDocumentViewerError | null>,
-    },
-    passwordPrompt: {
-      type: null as unknown as PropType<{
-        attempt: number;
-        reason: 'need' | 'incorrect';
-      } | null>,
-    },
   },
   emits: {
     loadstart: (event: CustomEvent) => event instanceof CustomEvent,
@@ -330,6 +330,80 @@ export const WarDocumentViewer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.signal !== undefined) node.signal = props.signal;
+        if (props.loadState !== undefined) node.loadState = props.loadState;
+        if (props.loadProgress !== undefined)
+          node.loadProgress = props.loadProgress;
+        if (props.lastError !== undefined) node.lastError = props.lastError;
+        if (props.documentInfo !== undefined)
+          node.documentInfo = props.documentInfo;
+        if (props.loadId !== undefined) node.loadId = props.loadId;
+        if (props.policy !== undefined) node.policy = props.policy;
+        if (props.detection !== undefined) node.detection = props.detection;
+        if (props.fallback !== undefined) node.fallback = props.fallback;
+        if (props.image !== undefined) node.image = props.image;
+        if (props.svg !== undefined) node.svg = props.svg;
+        if (props.text !== undefined) node.text = props.text;
+        if (props.markdown !== undefined) node.markdown = props.markdown;
+        if (props.worker !== undefined) node.worker = props.worker;
+        if (props.diagnostics !== undefined)
+          node.diagnostics = props.diagnostics;
+        if (props.converters !== undefined) node.converters = props.converters;
+        if (props.decoderLoader !== undefined)
+          node.decoderLoader = props.decoderLoader;
+        if (props.assetBaseUrl !== undefined)
+          node.assetBaseUrl = props.assetBaseUrl;
+        if (props.capabilities !== undefined)
+          node.capabilities = props.capabilities;
+        if (props.diagnosticsLog !== undefined)
+          node.diagnosticsLog = props.diagnosticsLog;
+        if (props.dragging !== undefined) node.dragging = props.dragging;
+        if (props.rejection !== undefined) node.rejection = props.rejection;
+        if (props.passwordPrompt !== undefined)
+          node.passwordPrompt = props.passwordPrompt;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.stallTimeout !== undefined)
+          node.stallTimeout = props.stallTimeout;
+        if (props.rangeRequests !== undefined)
+          node.rangeRequests = props.rangeRequests;
+        if (props.rangeFallback !== undefined)
+          node.rangeFallback = props.rangeFallback;
+        if (props.rangeChunkSize !== undefined)
+          node.rangeChunkSize = props.rangeChunkSize;
+        if (props.maxConcurrentRequests !== undefined)
+          node.maxConcurrentRequests = props.maxConcurrentRequests;
+        if (props.prefetchPages !== undefined)
+          node.prefetchPages = props.prefetchPages;
+        if (props.zoom !== undefined) node.zoom = props.zoom;
+        if (props.yieldInterval !== undefined)
+          node.yieldInterval = props.yieldInterval;
+        if (props.progressive !== undefined)
+          node.progressive = props.progressive;
+        if (props.tiling !== undefined) node.tiling = props.tiling;
+        if (props.pageBackground !== undefined)
+          node.pageBackground = props.pageBackground;
+        if (props.pageBorder !== undefined) node.pageBorder = props.pageBorder;
+        if (props.imageSmoothing !== undefined)
+          node.imageSmoothing = props.imageSmoothing;
+        if (props.imageSmoothingQuality !== undefined)
+          node.imageSmoothingQuality = props.imageSmoothingQuality;
+        if (props.respectInterpolateFlag !== undefined)
+          node.respectInterpolateFlag = props.respectInterpolateFlag;
+        if (props.maxCanvasPixels !== undefined)
+          node.maxCanvasPixels = props.maxCanvasPixels;
+        if (props.maxCanvasDimension !== undefined)
+          node.maxCanvasDimension = props.maxCanvasDimension;
+        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
+        if (props.layers !== undefined) node.layers = props.layers;
+        if (props.progressiveRender !== undefined)
+          node.progressiveRender = props.progressiveRender;
+        if (props.streamLength !== undefined)
+          node.streamLength = props.streamLength;
+        if (props.passwordProvider !== undefined)
+          node.passwordProvider = props.passwordProvider;
+        if (props.maxPasswordAttempts !== undefined)
+          node.maxPasswordAttempts = props.maxPasswordAttempts;
+        if (props.decoders !== undefined) node.decoders = props.decoders;
         if (props.source !== undefined) node.source = props.source;
         if (props.sourceEncoding !== undefined)
           node.sourceEncoding = props.sourceEncoding;
@@ -375,80 +449,6 @@ export const WarDocumentViewer = defineComponent({
         if (props.onAuthChallenge !== undefined)
           node.onAuthChallenge = props.onAuthChallenge;
         if (props.retry !== undefined) node.retry = props.retry;
-        if (props.timeout !== undefined) node.timeout = props.timeout;
-        if (props.stallTimeout !== undefined)
-          node.stallTimeout = props.stallTimeout;
-        if (props.rangeRequests !== undefined)
-          node.rangeRequests = props.rangeRequests;
-        if (props.rangeFallback !== undefined)
-          node.rangeFallback = props.rangeFallback;
-        if (props.rangeChunkSize !== undefined)
-          node.rangeChunkSize = props.rangeChunkSize;
-        if (props.maxConcurrentRequests !== undefined)
-          node.maxConcurrentRequests = props.maxConcurrentRequests;
-        if (props.prefetchPages !== undefined)
-          node.prefetchPages = props.prefetchPages;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.yieldInterval !== undefined)
-          node.yieldInterval = props.yieldInterval;
-        if (props.progressive !== undefined)
-          node.progressive = props.progressive;
-        if (props.tiling !== undefined) node.tiling = props.tiling;
-        if (props.pageBackground !== undefined)
-          node.pageBackground = props.pageBackground;
-        if (props.pageBorder !== undefined) node.pageBorder = props.pageBorder;
-        if (props.imageSmoothing !== undefined)
-          node.imageSmoothing = props.imageSmoothing;
-        if (props.imageSmoothingQuality !== undefined)
-          node.imageSmoothingQuality = props.imageSmoothingQuality;
-        if (props.respectInterpolateFlag !== undefined)
-          node.respectInterpolateFlag = props.respectInterpolateFlag;
-        if (props.maxCanvasPixels !== undefined)
-          node.maxCanvasPixels = props.maxCanvasPixels;
-        if (props.maxCanvasDimension !== undefined)
-          node.maxCanvasDimension = props.maxCanvasDimension;
-        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
-        if (props.layers !== undefined) node.layers = props.layers;
-        if (props.progressiveRender !== undefined)
-          node.progressiveRender = props.progressiveRender;
-        if (props.streamLength !== undefined)
-          node.streamLength = props.streamLength;
-        if (props.passwordProvider !== undefined)
-          node.passwordProvider = props.passwordProvider;
-        if (props.maxPasswordAttempts !== undefined)
-          node.maxPasswordAttempts = props.maxPasswordAttempts;
-        if (props.decoders !== undefined) node.decoders = props.decoders;
-        if (props.signal !== undefined) node.signal = props.signal;
-        if (props.loadState !== undefined) node.loadState = props.loadState;
-        if (props.loadProgress !== undefined)
-          node.loadProgress = props.loadProgress;
-        if (props.lastError !== undefined) node.lastError = props.lastError;
-        if (props.documentInfo !== undefined)
-          node.documentInfo = props.documentInfo;
-        if (props.loadId !== undefined) node.loadId = props.loadId;
-        if (props.policy !== undefined) node.policy = props.policy;
-        if (props.detection !== undefined) node.detection = props.detection;
-        if (props.fallback !== undefined) node.fallback = props.fallback;
-        if (props.image !== undefined) node.image = props.image;
-        if (props.svg !== undefined) node.svg = props.svg;
-        if (props.text !== undefined) node.text = props.text;
-        if (props.markdown !== undefined) node.markdown = props.markdown;
-        if (props.worker !== undefined) node.worker = props.worker;
-        if (props.diagnostics !== undefined)
-          node.diagnostics = props.diagnostics;
-        if (props.converters !== undefined) node.converters = props.converters;
-        if (props.decoderLoader !== undefined)
-          node.decoderLoader = props.decoderLoader;
-        if (props.assetBaseUrl !== undefined)
-          node.assetBaseUrl = props.assetBaseUrl;
-        if (props.capabilities !== undefined)
-          node.capabilities = props.capabilities;
-        if (props.diagnosticsLog !== undefined)
-          node.diagnosticsLog = props.diagnosticsLog;
-        if (props.dragging !== undefined) node.dragging = props.dragging;
-        if (props.rejection !== undefined) node.rejection = props.rejection;
-        if (props.passwordPrompt !== undefined)
-          node.passwordPrompt = props.passwordPrompt;
       },
       { flush: 'post' },
     );

@@ -31,6 +31,40 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
+  velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
+  scrolledToEnd?: boolean;
+  testId?: string;
   open?: boolean;
   defaultOpen?: boolean;
   controlled?: boolean;
@@ -65,45 +99,45 @@ type NativeElement = HTMLElement & {
   snapPoints?: string;
   snapIndex?: number;
   scrollLock?: boolean;
-  contentBehavior?: WarDrawerContentBehavior;
-  contentTarget?: HTMLElement | undefined;
-  expandOnHover?: boolean;
-  modeMap?: WarDrawerModeMap | undefined;
-  collapseThreshold?: number;
-  restoreScroll?: boolean;
-  stagger?: boolean;
-  swipeToClose?: boolean;
-  edgeSwipe?: boolean;
-  edgeSize?: number;
-  swipeThreshold?: number;
-  velocityThreshold?: number;
-  dragRegion?: WarDrawerDragRegion;
-  initialFocus?: string;
-  hotkey?: string;
-  announce?: boolean;
-  modeBasis?: WarDrawerModeBasis;
-  closeOnModeChange?: boolean;
-  closeOnNavigate?: boolean;
-  publishOffsets?: boolean;
-  unstyled?: boolean;
-  hash?: string;
-  closeOnBack?: boolean;
-  keyboardAware?: boolean;
-  directionSource?: 'locale' | 'content' | 'both';
-  directionSelector?: string;
-  a11yWarnings?: 'warn' | 'off';
-  testId?: string;
-  velocitySettle?: boolean;
-  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
-  loadContent?: (() => Promise<Node | string>) | undefined;
-  fallback?: string;
-  contentState?: 'idle' | 'loading' | 'ready' | 'error';
-  scrolledToEnd?: boolean;
   bodyScroll?: number;
 };
 
 export interface WarDrawerProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'contentBehavior'
+  | 'contentTarget'
+  | 'expandOnHover'
+  | 'modeMap'
+  | 'collapseThreshold'
+  | 'restoreScroll'
+  | 'stagger'
+  | 'swipeToClose'
+  | 'edgeSwipe'
+  | 'edgeSize'
+  | 'swipeThreshold'
+  | 'velocityThreshold'
+  | 'dragRegion'
+  | 'initialFocus'
+  | 'hotkey'
+  | 'announce'
+  | 'modeBasis'
+  | 'closeOnModeChange'
+  | 'closeOnNavigate'
+  | 'publishOffsets'
+  | 'unstyled'
+  | 'hash'
+  | 'closeOnBack'
+  | 'keyboardAware'
+  | 'directionSource'
+  | 'directionSelector'
+  | 'a11yWarnings'
+  | 'velocitySettle'
+  | 'mountStrategy'
+  | 'loadContent'
+  | 'fallback'
+  | 'contentState'
+  | 'scrolledToEnd'
+  | 'testId'
   | 'open'
   | 'defaultOpen'
   | 'controlled'
@@ -138,40 +172,6 @@ export interface WarDrawerProps extends Omit<
   | 'snapPoints'
   | 'snapIndex'
   | 'scrollLock'
-  | 'contentBehavior'
-  | 'contentTarget'
-  | 'expandOnHover'
-  | 'modeMap'
-  | 'collapseThreshold'
-  | 'restoreScroll'
-  | 'stagger'
-  | 'swipeToClose'
-  | 'edgeSwipe'
-  | 'edgeSize'
-  | 'swipeThreshold'
-  | 'velocityThreshold'
-  | 'dragRegion'
-  | 'initialFocus'
-  | 'hotkey'
-  | 'announce'
-  | 'modeBasis'
-  | 'closeOnModeChange'
-  | 'closeOnNavigate'
-  | 'publishOffsets'
-  | 'unstyled'
-  | 'hash'
-  | 'closeOnBack'
-  | 'keyboardAware'
-  | 'directionSource'
-  | 'directionSelector'
-  | 'a11yWarnings'
-  | 'testId'
-  | 'velocitySettle'
-  | 'mountStrategy'
-  | 'loadContent'
-  | 'fallback'
-  | 'contentState'
-  | 'scrolledToEnd'
   | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
@@ -199,6 +199,40 @@ export interface WarDrawerProps extends Omit<
   | 'headerActionsContent'
   | 'footerContent'
 > {
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  closeOnBack?: boolean;
+  keyboardAware?: boolean;
+  directionSource?: 'locale' | 'content' | 'both';
+  directionSelector?: string;
+  a11yWarnings?: 'warn' | 'off';
+  velocitySettle?: boolean;
+  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
+  loadContent?: (() => Promise<Node | string>) | undefined;
+  fallback?: string;
+  contentState?: 'idle' | 'loading' | 'ready' | 'error';
+  scrolledToEnd?: boolean;
+  testId?: string;
   open?: boolean;
   defaultOpen?: boolean;
   controlled?: boolean;
@@ -233,40 +267,6 @@ export interface WarDrawerProps extends Omit<
   snapPoints?: string;
   snapIndex?: number;
   scrollLock?: boolean;
-  contentBehavior?: WarDrawerContentBehavior;
-  contentTarget?: HTMLElement | undefined;
-  expandOnHover?: boolean;
-  modeMap?: WarDrawerModeMap | undefined;
-  collapseThreshold?: number;
-  restoreScroll?: boolean;
-  stagger?: boolean;
-  swipeToClose?: boolean;
-  edgeSwipe?: boolean;
-  edgeSize?: number;
-  swipeThreshold?: number;
-  velocityThreshold?: number;
-  dragRegion?: WarDrawerDragRegion;
-  initialFocus?: string;
-  hotkey?: string;
-  announce?: boolean;
-  modeBasis?: WarDrawerModeBasis;
-  closeOnModeChange?: boolean;
-  closeOnNavigate?: boolean;
-  publishOffsets?: boolean;
-  unstyled?: boolean;
-  hash?: string;
-  closeOnBack?: boolean;
-  keyboardAware?: boolean;
-  directionSource?: 'locale' | 'content' | 'both';
-  directionSelector?: string;
-  a11yWarnings?: 'warn' | 'off';
-  testId?: string;
-  velocitySettle?: boolean;
-  mountStrategy?: 'eager' | 'lazy' | 'onIntent';
-  loadContent?: (() => Promise<Node | string>) | undefined;
-  fallback?: string;
-  contentState?: 'idle' | 'loading' | 'ready' | 'error';
-  scrolledToEnd?: boolean;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -300,6 +300,40 @@ export interface WarDrawerProps extends Omit<
 export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
   function WarDrawer(
     {
+      contentBehavior,
+      contentTarget,
+      expandOnHover,
+      modeMap,
+      collapseThreshold,
+      restoreScroll,
+      stagger,
+      swipeToClose,
+      edgeSwipe,
+      edgeSize,
+      swipeThreshold,
+      velocityThreshold,
+      dragRegion,
+      initialFocus,
+      hotkey,
+      announce,
+      modeBasis,
+      closeOnModeChange,
+      closeOnNavigate,
+      publishOffsets,
+      unstyled,
+      hash,
+      closeOnBack,
+      keyboardAware,
+      directionSource,
+      directionSelector,
+      a11yWarnings,
+      velocitySettle,
+      mountStrategy,
+      loadContent,
+      fallback,
+      contentState,
+      scrolledToEnd,
+      testId,
       open,
       defaultOpen,
       controlled,
@@ -334,40 +368,6 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       snapPoints,
       snapIndex,
       scrollLock,
-      contentBehavior,
-      contentTarget,
-      expandOnHover,
-      modeMap,
-      collapseThreshold,
-      restoreScroll,
-      stagger,
-      swipeToClose,
-      edgeSwipe,
-      edgeSize,
-      swipeThreshold,
-      velocityThreshold,
-      dragRegion,
-      initialFocus,
-      hotkey,
-      announce,
-      modeBasis,
-      closeOnModeChange,
-      closeOnNavigate,
-      publishOffsets,
-      unstyled,
-      hash,
-      closeOnBack,
-      keyboardAware,
-      directionSource,
-      directionSelector,
-      a11yWarnings,
-      testId,
-      velocitySettle,
-      mountStrategy,
-      loadContent,
-      fallback,
-      contentState,
-      scrolledToEnd,
       bodyScroll,
       onContentReady,
       onContentDestroyed,
@@ -405,6 +405,44 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (contentBehavior !== undefined) node.contentBehavior = contentBehavior;
+      if (contentTarget !== undefined) node.contentTarget = contentTarget;
+      if (expandOnHover !== undefined) node.expandOnHover = expandOnHover;
+      if (modeMap !== undefined) node.modeMap = modeMap;
+      if (collapseThreshold !== undefined)
+        node.collapseThreshold = collapseThreshold;
+      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (swipeToClose !== undefined) node.swipeToClose = swipeToClose;
+      if (edgeSwipe !== undefined) node.edgeSwipe = edgeSwipe;
+      if (edgeSize !== undefined) node.edgeSize = edgeSize;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (velocityThreshold !== undefined)
+        node.velocityThreshold = velocityThreshold;
+      if (dragRegion !== undefined) node.dragRegion = dragRegion;
+      if (initialFocus !== undefined) node.initialFocus = initialFocus;
+      if (hotkey !== undefined) node.hotkey = hotkey;
+      if (announce !== undefined) node.announce = announce;
+      if (modeBasis !== undefined) node.modeBasis = modeBasis;
+      if (closeOnModeChange !== undefined)
+        node.closeOnModeChange = closeOnModeChange;
+      if (closeOnNavigate !== undefined) node.closeOnNavigate = closeOnNavigate;
+      if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (hash !== undefined) node.hash = hash;
+      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
+      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
+      if (directionSource !== undefined) node.directionSource = directionSource;
+      if (directionSelector !== undefined)
+        node.directionSelector = directionSelector;
+      if (a11yWarnings !== undefined) node.a11yWarnings = a11yWarnings;
+      if (velocitySettle !== undefined) node.velocitySettle = velocitySettle;
+      if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
+      if (loadContent !== undefined) node.loadContent = loadContent;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (contentState !== undefined) node.contentState = contentState;
+      if (scrolledToEnd !== undefined) node.scrolledToEnd = scrolledToEnd;
+      if (testId !== undefined) node.testId = testId;
       if (open !== undefined) node.open = open;
       if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
       if (controlled !== undefined) node.controlled = controlled;
@@ -439,44 +477,6 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (snapPoints !== undefined) node.snapPoints = snapPoints;
       if (snapIndex !== undefined) node.snapIndex = snapIndex;
       if (scrollLock !== undefined) node.scrollLock = scrollLock;
-      if (contentBehavior !== undefined) node.contentBehavior = contentBehavior;
-      if (contentTarget !== undefined) node.contentTarget = contentTarget;
-      if (expandOnHover !== undefined) node.expandOnHover = expandOnHover;
-      if (modeMap !== undefined) node.modeMap = modeMap;
-      if (collapseThreshold !== undefined)
-        node.collapseThreshold = collapseThreshold;
-      if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (swipeToClose !== undefined) node.swipeToClose = swipeToClose;
-      if (edgeSwipe !== undefined) node.edgeSwipe = edgeSwipe;
-      if (edgeSize !== undefined) node.edgeSize = edgeSize;
-      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
-      if (velocityThreshold !== undefined)
-        node.velocityThreshold = velocityThreshold;
-      if (dragRegion !== undefined) node.dragRegion = dragRegion;
-      if (initialFocus !== undefined) node.initialFocus = initialFocus;
-      if (hotkey !== undefined) node.hotkey = hotkey;
-      if (announce !== undefined) node.announce = announce;
-      if (modeBasis !== undefined) node.modeBasis = modeBasis;
-      if (closeOnModeChange !== undefined)
-        node.closeOnModeChange = closeOnModeChange;
-      if (closeOnNavigate !== undefined) node.closeOnNavigate = closeOnNavigate;
-      if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
-      if (unstyled !== undefined) node.unstyled = unstyled;
-      if (hash !== undefined) node.hash = hash;
-      if (closeOnBack !== undefined) node.closeOnBack = closeOnBack;
-      if (keyboardAware !== undefined) node.keyboardAware = keyboardAware;
-      if (directionSource !== undefined) node.directionSource = directionSource;
-      if (directionSelector !== undefined)
-        node.directionSelector = directionSelector;
-      if (a11yWarnings !== undefined) node.a11yWarnings = a11yWarnings;
-      if (testId !== undefined) node.testId = testId;
-      if (velocitySettle !== undefined) node.velocitySettle = velocitySettle;
-      if (mountStrategy !== undefined) node.mountStrategy = mountStrategy;
-      if (loadContent !== undefined) node.loadContent = loadContent;
-      if (fallback !== undefined) node.fallback = fallback;
-      if (contentState !== undefined) node.contentState = contentState;
-      if (scrolledToEnd !== undefined) node.scrolledToEnd = scrolledToEnd;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);

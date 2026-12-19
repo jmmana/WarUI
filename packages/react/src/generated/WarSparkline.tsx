@@ -36,40 +36,89 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  data?: unknown;
-  values?: unknown;
-  series?: WarSparklineSeries[] | undefined;
-  type?: WarSparklineType;
-  xField?: string;
-  yField?: string;
-  labelField?: string;
-  xType?: 'linear' | 'category' | 'time';
-  categories?: string[] | undefined;
-  nullHandling?: WarSparklineNullHandling;
-  connectNulls?: boolean;
-  min?: number | undefined;
-  max?: number | undefined;
-  domain?: [number, number] | undefined;
-  domainPadding?: number;
-  baseline?: number | undefined;
-  baselineValue?: number | undefined;
-  windowSize?: number;
-  window?: [number, number] | undefined;
-  streaming?: boolean;
-  paused?: boolean;
-  normalise?: boolean;
-  normaliseMode?: 'unit' | 'percent';
-  downsample?: boolean;
-  downsampleMethod?: WarSparklineDownsampleMethod;
-  maxPoints?: number;
-  minPoints?: number;
-  empty?: string;
-  emptyTemplate?: unknown;
-  error?: string;
-  stroke?: string;
-  strokeWidth?: number | undefined;
-  strokeDasharray?: string;
-  fill?: string;
+  labelWrap?: boolean;
+  labelMaxLength?: number;
+  trendSymbols?: [string, string, string] | undefined;
+  symbolSet?: WarSparklineSymbolSet;
+  dataSource?: WarSparklineSource | undefined;
+  valueGetter?: ((item: unknown) => unknown) | undefined;
+  lazy?: boolean;
+  rootMargin?: string;
+  placeholder?: string;
+  resizeDebounce?: number;
+  pauseHidden?: boolean;
+  worker?: boolean;
+  testMode?: boolean;
+  seed?: number;
+  freezeTime?: number | undefined;
+  metricsMarks?: boolean;
+  sonify?: boolean;
+  sonifyRange?: [number, number];
+  sonifySpeed?: number;
+  theme?: WarSparklineTheme | '';
+  themeTransition?: boolean;
+  size?: string;
+  density?: '' | 'compact' | 'comfortable' | 'spacious';
+  inline?: boolean;
+  color?: string;
+  trendColors?: boolean;
+  trendThreshold?: number;
+  invertTrend?: boolean;
+  brandColor?: string;
+  lineJoin?: 'round' | 'miter' | 'bevel' | '';
+  lineCap?: 'round' | 'butt' | 'square' | '';
+  locale?: string;
+  messages?: Partial<WarSparklineMessages> | undefined;
+  mirrorSeries?: boolean;
+  keyDirection?: 'auto' | 'ltr' | 'rtl';
+  valueFormat?:
+    Intl.NumberFormatOptions | ((value: number) => string) | undefined;
+  compact?: boolean;
+  unit?: string;
+  currency?: string;
+  numberingSystem?: string;
+  calendar?: string;
+  calendarSystem?: string;
+  timeZone?: string;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  showLabels?: boolean;
+  startLabel?: string;
+  endLabel?: string;
+  labelDir?: '' | 'ltr' | 'rtl' | 'auto';
+  autoDetectDir?: boolean;
+  tooltip?: boolean;
+  tooltipFormat?: WarSparklineFormatter | string | undefined;
+  tooltipTemplate?: string;
+  renderLabel?: WarSparklineFormatter | undefined;
+  tooltipPlacement?: 'auto' | 'top' | 'bottom' | 'start' | 'end';
+  tooltipBoundary?: HTMLElement | undefined;
+  tooltipTrigger?: string;
+  tooltipDismiss?: number;
+  crosshair?: 'none' | 'x' | 'y' | 'both';
+  interactive?: boolean;
+  focusable?: boolean;
+  wrap?: boolean;
+  activeIndex?: number;
+  group?: string;
+  pauseOnInteract?: boolean;
+  label?: string;
+  description?: string;
+  summary?: boolean;
+  summaryParts?: string;
+  summaryFn?: ((points: WarSparklinePoint[]) => string) | undefined;
+  decorative?: boolean;
+  tableView?: boolean;
+  tableToggle?: boolean;
+  announce?: 'off' | 'value' | 'full';
+  announceFormat?: WarSparklineFormatter | undefined;
+  announceDelay?: number;
+  contrastMode?: 'auto' | 'more' | 'forced';
+  forcedColors?: boolean;
+  motion?: 'auto' | 'full' | 'none';
+  respectReducedMotion?: boolean;
+  encodings?: boolean;
+  dashSet?: string[] | undefined;
+  markerShapes?: WarSparklineShape[] | undefined;
   barWidth?: number | undefined;
   barGap?: number | undefined;
   threshold?: number | undefined;
@@ -106,127 +155,126 @@ type NativeElement = HTMLElement & {
   clipMarkers?: boolean;
   showBandLegend?: boolean;
   rules?: WarSparklineRule[] | undefined;
-  tooltip?: boolean;
-  tooltipFormat?: WarSparklineFormatter | string | undefined;
-  tooltipTemplate?: string;
-  renderLabel?: WarSparklineFormatter | undefined;
-  tooltipPlacement?: 'auto' | 'top' | 'bottom' | 'start' | 'end';
-  tooltipBoundary?: HTMLElement | undefined;
-  tooltipTrigger?: string;
-  tooltipDismiss?: number;
-  crosshair?: 'none' | 'x' | 'y' | 'both';
-  interactive?: boolean;
-  focusable?: boolean;
-  wrap?: boolean;
-  activeIndex?: number;
-  group?: string;
-  pauseOnInteract?: boolean;
-  label?: string;
-  description?: string;
-  summary?: boolean;
-  summaryParts?: string;
-  summaryFn?: ((points: WarSparklinePoint[]) => string) | undefined;
-  decorative?: boolean;
-  tableView?: boolean;
-  tableToggle?: boolean;
-  announce?: 'off' | 'value' | 'full';
-  announceFormat?: WarSparklineFormatter | undefined;
-  announceDelay?: number;
-  contrastMode?: 'auto' | 'more' | 'forced';
-  forcedColors?: boolean;
-  motion?: 'auto' | 'full' | 'none';
-  respectReducedMotion?: boolean;
-  encodings?: boolean;
-  dashSet?: string[] | undefined;
-  markerShapes?: WarSparklineShape[] | undefined;
-  sonify?: boolean;
-  sonifyRange?: [number, number];
-  sonifySpeed?: number;
-  theme?: WarSparklineTheme | '';
-  themeTransition?: boolean;
-  size?: string;
-  density?: '' | 'compact' | 'comfortable' | 'spacious';
-  inline?: boolean;
-  color?: string;
-  trendColors?: boolean;
-  trendThreshold?: number;
-  invertTrend?: boolean;
-  brandColor?: string;
-  lineJoin?: 'round' | 'miter' | 'bevel' | '';
-  lineCap?: 'round' | 'butt' | 'square' | '';
-  locale?: string;
-  messages?: Partial<WarSparklineMessages> | undefined;
-  mirrorSeries?: boolean;
-  keyDirection?: 'auto' | 'ltr' | 'rtl';
-  valueFormat?:
-    Intl.NumberFormatOptions | ((value: number) => string) | undefined;
-  compact?: boolean;
-  unit?: string;
-  currency?: string;
-  numberingSystem?: string;
-  calendar?: string;
-  calendarSystem?: string;
-  timeZone?: string;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  showLabels?: boolean;
-  startLabel?: string;
-  endLabel?: string;
-  labelDir?: '' | 'ltr' | 'rtl' | 'auto';
-  autoDetectDir?: boolean;
-  labelWrap?: boolean;
-  labelMaxLength?: number;
-  trendSymbols?: [string, string, string] | undefined;
-  symbolSet?: WarSparklineSymbolSet;
-  dataSource?: WarSparklineSource | undefined;
-  valueGetter?: ((item: unknown) => unknown) | undefined;
-  lazy?: boolean;
-  rootMargin?: string;
-  placeholder?: string;
-  resizeDebounce?: number;
-  pauseHidden?: boolean;
-  worker?: boolean;
-  testMode?: boolean;
-  seed?: number;
-  freezeTime?: number | undefined;
-  metricsMarks?: boolean;
+  data?: unknown;
+  values?: unknown;
+  series?: WarSparklineSeries[] | undefined;
+  type?: WarSparklineType;
+  xField?: string;
+  yField?: string;
+  labelField?: string;
+  xType?: 'linear' | 'category' | 'time';
+  categories?: string[] | undefined;
+  nullHandling?: WarSparklineNullHandling;
+  connectNulls?: boolean;
+  min?: number | undefined;
+  max?: number | undefined;
+  domain?: [number, number] | undefined;
+  domainPadding?: number;
+  baseline?: number | undefined;
+  baselineValue?: number | undefined;
+  windowSize?: number;
+  window?: [number, number] | undefined;
+  streaming?: boolean;
+  paused?: boolean;
+  normalise?: boolean;
+  normaliseMode?: 'unit' | 'percent';
+  downsample?: boolean;
+  downsampleMethod?: WarSparklineDownsampleMethod;
+  maxPoints?: number;
+  minPoints?: number;
+  empty?: string;
+  emptyTemplate?: unknown;
+  error?: string;
+  stroke?: string;
+  strokeWidth?: number | undefined;
+  strokeDasharray?: string;
+  fill?: string;
 };
 
 export interface WarSparklineProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'data'
-  | 'values'
-  | 'series'
-  | 'type'
-  | 'xField'
-  | 'yField'
-  | 'labelField'
-  | 'xType'
-  | 'categories'
-  | 'nullHandling'
-  | 'connectNulls'
-  | 'min'
-  | 'max'
-  | 'domain'
-  | 'domainPadding'
-  | 'baseline'
-  | 'baselineValue'
-  | 'windowSize'
-  | 'window'
-  | 'streaming'
-  | 'paused'
-  | 'normalise'
-  | 'normaliseMode'
-  | 'downsample'
-  | 'downsampleMethod'
-  | 'maxPoints'
-  | 'minPoints'
-  | 'empty'
-  | 'emptyTemplate'
-  | 'error'
-  | 'stroke'
-  | 'strokeWidth'
-  | 'strokeDasharray'
-  | 'fill'
+  | 'labelWrap'
+  | 'labelMaxLength'
+  | 'trendSymbols'
+  | 'symbolSet'
+  | 'dataSource'
+  | 'valueGetter'
+  | 'lazy'
+  | 'rootMargin'
+  | 'placeholder'
+  | 'resizeDebounce'
+  | 'pauseHidden'
+  | 'worker'
+  | 'testMode'
+  | 'seed'
+  | 'freezeTime'
+  | 'metricsMarks'
+  | 'sonify'
+  | 'sonifyRange'
+  | 'sonifySpeed'
+  | 'theme'
+  | 'themeTransition'
+  | 'size'
+  | 'density'
+  | 'inline'
+  | 'color'
+  | 'trendColors'
+  | 'trendThreshold'
+  | 'invertTrend'
+  | 'brandColor'
+  | 'lineJoin'
+  | 'lineCap'
+  | 'locale'
+  | 'messages'
+  | 'mirrorSeries'
+  | 'keyDirection'
+  | 'valueFormat'
+  | 'compact'
+  | 'unit'
+  | 'currency'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'calendarSystem'
+  | 'timeZone'
+  | 'dateFormat'
+  | 'showLabels'
+  | 'startLabel'
+  | 'endLabel'
+  | 'labelDir'
+  | 'autoDetectDir'
+  | 'tooltip'
+  | 'tooltipFormat'
+  | 'tooltipTemplate'
+  | 'renderLabel'
+  | 'tooltipPlacement'
+  | 'tooltipBoundary'
+  | 'tooltipTrigger'
+  | 'tooltipDismiss'
+  | 'crosshair'
+  | 'interactive'
+  | 'focusable'
+  | 'wrap'
+  | 'activeIndex'
+  | 'group'
+  | 'pauseOnInteract'
+  | 'label'
+  | 'description'
+  | 'summary'
+  | 'summaryParts'
+  | 'summaryFn'
+  | 'decorative'
+  | 'tableView'
+  | 'tableToggle'
+  | 'announce'
+  | 'announceFormat'
+  | 'announceDelay'
+  | 'contrastMode'
+  | 'forcedColors'
+  | 'motion'
+  | 'respectReducedMotion'
+  | 'encodings'
+  | 'dashSet'
+  | 'markerShapes'
   | 'barWidth'
   | 'barGap'
   | 'threshold'
@@ -262,88 +310,40 @@ export interface WarSparklineProps extends Omit<
   | 'clipMarkers'
   | 'showBandLegend'
   | 'rules'
-  | 'tooltip'
-  | 'tooltipFormat'
-  | 'tooltipTemplate'
-  | 'renderLabel'
-  | 'tooltipPlacement'
-  | 'tooltipBoundary'
-  | 'tooltipTrigger'
-  | 'tooltipDismiss'
-  | 'crosshair'
-  | 'interactive'
-  | 'focusable'
-  | 'wrap'
-  | 'activeIndex'
-  | 'group'
-  | 'pauseOnInteract'
-  | 'label'
-  | 'description'
-  | 'summary'
-  | 'summaryParts'
-  | 'summaryFn'
-  | 'decorative'
-  | 'tableView'
-  | 'tableToggle'
-  | 'announce'
-  | 'announceFormat'
-  | 'announceDelay'
-  | 'contrastMode'
-  | 'forcedColors'
-  | 'motion'
-  | 'respectReducedMotion'
-  | 'encodings'
-  | 'dashSet'
-  | 'markerShapes'
-  | 'sonify'
-  | 'sonifyRange'
-  | 'sonifySpeed'
-  | 'theme'
-  | 'themeTransition'
-  | 'size'
-  | 'density'
-  | 'inline'
-  | 'color'
-  | 'trendColors'
-  | 'trendThreshold'
-  | 'invertTrend'
-  | 'brandColor'
-  | 'lineJoin'
-  | 'lineCap'
-  | 'locale'
-  | 'messages'
-  | 'mirrorSeries'
-  | 'keyDirection'
-  | 'valueFormat'
-  | 'compact'
-  | 'unit'
-  | 'currency'
-  | 'numberingSystem'
-  | 'calendar'
-  | 'calendarSystem'
-  | 'timeZone'
-  | 'dateFormat'
-  | 'showLabels'
-  | 'startLabel'
-  | 'endLabel'
-  | 'labelDir'
-  | 'autoDetectDir'
-  | 'labelWrap'
-  | 'labelMaxLength'
-  | 'trendSymbols'
-  | 'symbolSet'
-  | 'dataSource'
-  | 'valueGetter'
-  | 'lazy'
-  | 'rootMargin'
-  | 'placeholder'
-  | 'resizeDebounce'
-  | 'pauseHidden'
-  | 'worker'
-  | 'testMode'
-  | 'seed'
-  | 'freezeTime'
-  | 'metricsMarks'
+  | 'data'
+  | 'values'
+  | 'series'
+  | 'type'
+  | 'xField'
+  | 'yField'
+  | 'labelField'
+  | 'xType'
+  | 'categories'
+  | 'nullHandling'
+  | 'connectNulls'
+  | 'min'
+  | 'max'
+  | 'domain'
+  | 'domainPadding'
+  | 'baseline'
+  | 'baselineValue'
+  | 'windowSize'
+  | 'window'
+  | 'streaming'
+  | 'paused'
+  | 'normalise'
+  | 'normaliseMode'
+  | 'downsample'
+  | 'downsampleMethod'
+  | 'maxPoints'
+  | 'minPoints'
+  | 'empty'
+  | 'emptyTemplate'
+  | 'error'
+  | 'stroke'
+  | 'strokeWidth'
+  | 'strokeDasharray'
+  | 'fill'
   | 'onPointClick'
   | 'onBackgroundClick'
   | 'onActiveChange'
@@ -355,40 +355,89 @@ export interface WarSparklineProps extends Omit<
   | 'startContent'
   | 'endContent'
 > {
-  data?: unknown;
-  values?: unknown;
-  series?: WarSparklineSeries[] | undefined;
-  type?: WarSparklineType;
-  xField?: string;
-  yField?: string;
-  labelField?: string;
-  xType?: 'linear' | 'category' | 'time';
-  categories?: string[] | undefined;
-  nullHandling?: WarSparklineNullHandling;
-  connectNulls?: boolean;
-  min?: number | undefined;
-  max?: number | undefined;
-  domain?: [number, number] | undefined;
-  domainPadding?: number;
-  baseline?: number | undefined;
-  baselineValue?: number | undefined;
-  windowSize?: number;
-  window?: [number, number] | undefined;
-  streaming?: boolean;
-  paused?: boolean;
-  normalise?: boolean;
-  normaliseMode?: 'unit' | 'percent';
-  downsample?: boolean;
-  downsampleMethod?: WarSparklineDownsampleMethod;
-  maxPoints?: number;
-  minPoints?: number;
-  empty?: string;
-  emptyTemplate?: unknown;
-  error?: string;
-  stroke?: string;
-  strokeWidth?: number | undefined;
-  strokeDasharray?: string;
-  fill?: string;
+  labelWrap?: boolean;
+  labelMaxLength?: number;
+  trendSymbols?: [string, string, string] | undefined;
+  symbolSet?: WarSparklineSymbolSet;
+  dataSource?: WarSparklineSource | undefined;
+  valueGetter?: ((item: unknown) => unknown) | undefined;
+  lazy?: boolean;
+  rootMargin?: string;
+  placeholder?: string;
+  resizeDebounce?: number;
+  pauseHidden?: boolean;
+  worker?: boolean;
+  testMode?: boolean;
+  seed?: number;
+  freezeTime?: number | undefined;
+  metricsMarks?: boolean;
+  sonify?: boolean;
+  sonifyRange?: [number, number];
+  sonifySpeed?: number;
+  theme?: WarSparklineTheme | '';
+  themeTransition?: boolean;
+  size?: string;
+  density?: '' | 'compact' | 'comfortable' | 'spacious';
+  inline?: boolean;
+  color?: string;
+  trendColors?: boolean;
+  trendThreshold?: number;
+  invertTrend?: boolean;
+  brandColor?: string;
+  lineJoin?: 'round' | 'miter' | 'bevel' | '';
+  lineCap?: 'round' | 'butt' | 'square' | '';
+  locale?: string;
+  messages?: Partial<WarSparklineMessages> | undefined;
+  mirrorSeries?: boolean;
+  keyDirection?: 'auto' | 'ltr' | 'rtl';
+  valueFormat?:
+    Intl.NumberFormatOptions | ((value: number) => string) | undefined;
+  compact?: boolean;
+  unit?: string;
+  currency?: string;
+  numberingSystem?: string;
+  calendar?: string;
+  calendarSystem?: string;
+  timeZone?: string;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  showLabels?: boolean;
+  startLabel?: string;
+  endLabel?: string;
+  labelDir?: '' | 'ltr' | 'rtl' | 'auto';
+  autoDetectDir?: boolean;
+  tooltip?: boolean;
+  tooltipFormat?: WarSparklineFormatter | string | undefined;
+  tooltipTemplate?: string;
+  renderLabel?: WarSparklineFormatter | undefined;
+  tooltipPlacement?: 'auto' | 'top' | 'bottom' | 'start' | 'end';
+  tooltipBoundary?: HTMLElement | undefined;
+  tooltipTrigger?: string;
+  tooltipDismiss?: number;
+  crosshair?: 'none' | 'x' | 'y' | 'both';
+  interactive?: boolean;
+  focusable?: boolean;
+  wrap?: boolean;
+  activeIndex?: number;
+  group?: string;
+  pauseOnInteract?: boolean;
+  label?: string;
+  description?: string;
+  summary?: boolean;
+  summaryParts?: string;
+  summaryFn?: ((points: WarSparklinePoint[]) => string) | undefined;
+  decorative?: boolean;
+  tableView?: boolean;
+  tableToggle?: boolean;
+  announce?: 'off' | 'value' | 'full';
+  announceFormat?: WarSparklineFormatter | undefined;
+  announceDelay?: number;
+  contrastMode?: 'auto' | 'more' | 'forced';
+  forcedColors?: boolean;
+  motion?: 'auto' | 'full' | 'none';
+  respectReducedMotion?: boolean;
+  encodings?: boolean;
+  dashSet?: string[] | undefined;
+  markerShapes?: WarSparklineShape[] | undefined;
   barWidth?: number | undefined;
   barGap?: number | undefined;
   threshold?: number | undefined;
@@ -425,89 +474,40 @@ export interface WarSparklineProps extends Omit<
   clipMarkers?: boolean;
   showBandLegend?: boolean;
   rules?: WarSparklineRule[] | undefined;
-  tooltip?: boolean;
-  tooltipFormat?: WarSparklineFormatter | string | undefined;
-  tooltipTemplate?: string;
-  renderLabel?: WarSparklineFormatter | undefined;
-  tooltipPlacement?: 'auto' | 'top' | 'bottom' | 'start' | 'end';
-  tooltipBoundary?: HTMLElement | undefined;
-  tooltipTrigger?: string;
-  tooltipDismiss?: number;
-  crosshair?: 'none' | 'x' | 'y' | 'both';
-  interactive?: boolean;
-  focusable?: boolean;
-  wrap?: boolean;
-  activeIndex?: number;
-  group?: string;
-  pauseOnInteract?: boolean;
-  label?: string;
-  description?: string;
-  summary?: boolean;
-  summaryParts?: string;
-  summaryFn?: ((points: WarSparklinePoint[]) => string) | undefined;
-  decorative?: boolean;
-  tableView?: boolean;
-  tableToggle?: boolean;
-  announce?: 'off' | 'value' | 'full';
-  announceFormat?: WarSparklineFormatter | undefined;
-  announceDelay?: number;
-  contrastMode?: 'auto' | 'more' | 'forced';
-  forcedColors?: boolean;
-  motion?: 'auto' | 'full' | 'none';
-  respectReducedMotion?: boolean;
-  encodings?: boolean;
-  dashSet?: string[] | undefined;
-  markerShapes?: WarSparklineShape[] | undefined;
-  sonify?: boolean;
-  sonifyRange?: [number, number];
-  sonifySpeed?: number;
-  theme?: WarSparklineTheme | '';
-  themeTransition?: boolean;
-  size?: string;
-  density?: '' | 'compact' | 'comfortable' | 'spacious';
-  inline?: boolean;
-  color?: string;
-  trendColors?: boolean;
-  trendThreshold?: number;
-  invertTrend?: boolean;
-  brandColor?: string;
-  lineJoin?: 'round' | 'miter' | 'bevel' | '';
-  lineCap?: 'round' | 'butt' | 'square' | '';
-  locale?: string;
-  messages?: Partial<WarSparklineMessages> | undefined;
-  mirrorSeries?: boolean;
-  keyDirection?: 'auto' | 'ltr' | 'rtl';
-  valueFormat?:
-    Intl.NumberFormatOptions | ((value: number) => string) | undefined;
-  compact?: boolean;
-  unit?: string;
-  currency?: string;
-  numberingSystem?: string;
-  calendar?: string;
-  calendarSystem?: string;
-  timeZone?: string;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  showLabels?: boolean;
-  startLabel?: string;
-  endLabel?: string;
-  labelDir?: '' | 'ltr' | 'rtl' | 'auto';
-  autoDetectDir?: boolean;
-  labelWrap?: boolean;
-  labelMaxLength?: number;
-  trendSymbols?: [string, string, string] | undefined;
-  symbolSet?: WarSparklineSymbolSet;
-  dataSource?: WarSparklineSource | undefined;
-  valueGetter?: ((item: unknown) => unknown) | undefined;
-  lazy?: boolean;
-  rootMargin?: string;
-  placeholder?: string;
-  resizeDebounce?: number;
-  pauseHidden?: boolean;
-  worker?: boolean;
-  testMode?: boolean;
-  seed?: number;
-  freezeTime?: number | undefined;
-  metricsMarks?: boolean;
+  data?: unknown;
+  values?: unknown;
+  series?: WarSparklineSeries[] | undefined;
+  type?: WarSparklineType;
+  xField?: string;
+  yField?: string;
+  labelField?: string;
+  xType?: 'linear' | 'category' | 'time';
+  categories?: string[] | undefined;
+  nullHandling?: WarSparklineNullHandling;
+  connectNulls?: boolean;
+  min?: number | undefined;
+  max?: number | undefined;
+  domain?: [number, number] | undefined;
+  domainPadding?: number;
+  baseline?: number | undefined;
+  baselineValue?: number | undefined;
+  windowSize?: number;
+  window?: [number, number] | undefined;
+  streaming?: boolean;
+  paused?: boolean;
+  normalise?: boolean;
+  normaliseMode?: 'unit' | 'percent';
+  downsample?: boolean;
+  downsampleMethod?: WarSparklineDownsampleMethod;
+  maxPoints?: number;
+  minPoints?: number;
+  empty?: string;
+  emptyTemplate?: unknown;
+  error?: string;
+  stroke?: string;
+  strokeWidth?: number | undefined;
+  strokeDasharray?: string;
+  fill?: string;
   onPointClick?: (event: CustomEvent<WarSparklinePointDetail>) => void;
   onBackgroundClick?: (event: CustomEvent<null>) => void;
   onActiveChange?: (event: CustomEvent<WarSparklineActiveDetail>) => void;
@@ -523,40 +523,88 @@ export interface WarSparklineProps extends Omit<
 export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
   function WarSparkline(
     {
-      data,
-      values,
-      series,
-      type,
-      xField,
-      yField,
-      labelField,
-      xType,
-      categories,
-      nullHandling,
-      connectNulls,
-      min,
-      max,
-      domain,
-      domainPadding,
-      baseline,
-      baselineValue,
-      windowSize,
-      window,
-      streaming,
-      paused,
-      normalise,
-      normaliseMode,
-      downsample,
-      downsampleMethod,
-      maxPoints,
-      minPoints,
-      empty,
-      emptyTemplate,
-      error,
-      stroke,
-      strokeWidth,
-      strokeDasharray,
-      fill,
+      labelWrap,
+      labelMaxLength,
+      trendSymbols,
+      symbolSet,
+      dataSource,
+      valueGetter,
+      lazy,
+      rootMargin,
+      placeholder,
+      resizeDebounce,
+      pauseHidden,
+      worker,
+      testMode,
+      seed,
+      freezeTime,
+      metricsMarks,
+      sonify,
+      sonifyRange,
+      sonifySpeed,
+      theme,
+      themeTransition,
+      size,
+      density,
+      inline,
+      color,
+      trendColors,
+      trendThreshold,
+      invertTrend,
+      brandColor,
+      lineJoin,
+      lineCap,
+      locale,
+      messages,
+      mirrorSeries,
+      keyDirection,
+      valueFormat,
+      compact,
+      unit,
+      currency,
+      numberingSystem,
+      calendar,
+      calendarSystem,
+      timeZone,
+      dateFormat,
+      showLabels,
+      startLabel,
+      endLabel,
+      labelDir,
+      autoDetectDir,
+      tooltip,
+      tooltipFormat,
+      tooltipTemplate,
+      renderLabel,
+      tooltipPlacement,
+      tooltipBoundary,
+      tooltipTrigger,
+      tooltipDismiss,
+      crosshair,
+      interactive,
+      focusable,
+      wrap,
+      activeIndex,
+      group,
+      pauseOnInteract,
+      label,
+      description,
+      summary,
+      summaryParts,
+      summaryFn,
+      decorative,
+      tableView,
+      tableToggle,
+      announce,
+      announceFormat,
+      announceDelay,
+      contrastMode,
+      forcedColors,
+      motion,
+      respectReducedMotion,
+      encodings,
+      dashSet,
+      markerShapes,
       barWidth,
       barGap,
       threshold,
@@ -592,88 +640,40 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
       clipMarkers,
       showBandLegend,
       rules,
-      tooltip,
-      tooltipFormat,
-      tooltipTemplate,
-      renderLabel,
-      tooltipPlacement,
-      tooltipBoundary,
-      tooltipTrigger,
-      tooltipDismiss,
-      crosshair,
-      interactive,
-      focusable,
-      wrap,
-      activeIndex,
-      group,
-      pauseOnInteract,
-      label,
-      description,
-      summary,
-      summaryParts,
-      summaryFn,
-      decorative,
-      tableView,
-      tableToggle,
-      announce,
-      announceFormat,
-      announceDelay,
-      contrastMode,
-      forcedColors,
-      motion,
-      respectReducedMotion,
-      encodings,
-      dashSet,
-      markerShapes,
-      sonify,
-      sonifyRange,
-      sonifySpeed,
-      theme,
-      themeTransition,
-      size,
-      density,
-      inline,
-      color,
-      trendColors,
-      trendThreshold,
-      invertTrend,
-      brandColor,
-      lineJoin,
-      lineCap,
-      locale,
-      messages,
-      mirrorSeries,
-      keyDirection,
-      valueFormat,
-      compact,
-      unit,
-      currency,
-      numberingSystem,
-      calendar,
-      calendarSystem,
-      timeZone,
-      dateFormat,
-      showLabels,
-      startLabel,
-      endLabel,
-      labelDir,
-      autoDetectDir,
-      labelWrap,
-      labelMaxLength,
-      trendSymbols,
-      symbolSet,
-      dataSource,
-      valueGetter,
-      lazy,
-      rootMargin,
-      placeholder,
-      resizeDebounce,
-      pauseHidden,
-      worker,
-      testMode,
-      seed,
-      freezeTime,
-      metricsMarks,
+      data,
+      values,
+      series,
+      type,
+      xField,
+      yField,
+      labelField,
+      xType,
+      categories,
+      nullHandling,
+      connectNulls,
+      min,
+      max,
+      domain,
+      domainPadding,
+      baseline,
+      baselineValue,
+      windowSize,
+      window,
+      streaming,
+      paused,
+      normalise,
+      normaliseMode,
+      downsample,
+      downsampleMethod,
+      maxPoints,
+      minPoints,
+      empty,
+      emptyTemplate,
+      error,
+      stroke,
+      strokeWidth,
+      strokeDasharray,
+      fill,
       onPointClick,
       onBackgroundClick,
       onActiveChange,
@@ -695,76 +695,55 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (data !== undefined) node.data = data;
-      if (values !== undefined) node.values = values;
-      if (series !== undefined) node.series = series;
-      if (type !== undefined) node.type = type;
-      if (xField !== undefined) node.xField = xField;
-      if (yField !== undefined) node.yField = yField;
-      if (labelField !== undefined) node.labelField = labelField;
-      if (xType !== undefined) node.xType = xType;
-      if (categories !== undefined) node.categories = categories;
-      if (nullHandling !== undefined) node.nullHandling = nullHandling;
-      if (connectNulls !== undefined) node.connectNulls = connectNulls;
-      if (min !== undefined) node.min = min;
-      if (max !== undefined) node.max = max;
-      if (domain !== undefined) node.domain = domain;
-      if (domainPadding !== undefined) node.domainPadding = domainPadding;
-      if (baseline !== undefined) node.baseline = baseline;
-      if (baselineValue !== undefined) node.baselineValue = baselineValue;
-      if (windowSize !== undefined) node.windowSize = windowSize;
-      if (window !== undefined) node.window = window;
-      if (streaming !== undefined) node.streaming = streaming;
-      if (paused !== undefined) node.paused = paused;
-      if (normalise !== undefined) node.normalise = normalise;
-      if (normaliseMode !== undefined) node.normaliseMode = normaliseMode;
-      if (downsample !== undefined) node.downsample = downsample;
-      if (downsampleMethod !== undefined)
-        node.downsampleMethod = downsampleMethod;
-      if (maxPoints !== undefined) node.maxPoints = maxPoints;
-      if (minPoints !== undefined) node.minPoints = minPoints;
-      if (empty !== undefined) node.empty = empty;
-      if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
-      if (error !== undefined) node.error = error;
-      if (stroke !== undefined) node.stroke = stroke;
-      if (strokeWidth !== undefined) node.strokeWidth = strokeWidth;
-      if (strokeDasharray !== undefined) node.strokeDasharray = strokeDasharray;
-      if (fill !== undefined) node.fill = fill;
-      if (barWidth !== undefined) node.barWidth = barWidth;
-      if (barGap !== undefined) node.barGap = barGap;
-      if (threshold !== undefined) node.threshold = threshold;
-      if (drawBand !== undefined) node.drawBand = drawBand;
-      if (curve !== undefined) node.curve = curve;
-      if (interpolation !== undefined) node.interpolation = interpolation;
-      if (tension !== undefined) node.tension = tension;
-      if (positiveColor !== undefined) node.positiveColor = positiveColor;
-      if (negativeColor !== undefined) node.negativeColor = negativeColor;
-      if (target !== undefined) node.target = target;
-      if (comparative !== undefined) node.comparative = comparative;
-      if (crisp !== undefined) node.crisp = crisp;
-      if (renderer !== undefined) node.renderer = renderer;
-      if (backend !== undefined) node.backend = backend;
-      if (autoThreshold !== undefined) node.autoThreshold = autoThreshold;
-      if (showStart !== undefined) node.showStart = showStart;
-      if (showEnd !== undefined) node.showEnd = showEnd;
-      if (endMarker !== undefined) node.endMarker = endMarker;
-      if (showMin !== undefined) node.showMin = showMin;
-      if (showMax !== undefined) node.showMax = showMax;
-      if (allTies !== undefined) node.allTies = allTies;
-      if (markers !== undefined) node.markers = markers;
-      if (markerShape !== undefined) node.markerShape = markerShape;
-      if (thresholds !== undefined) node.thresholds = thresholds;
-      if (verticalMarkers !== undefined) node.verticalMarkers = verticalMarkers;
-      if (xMarkers !== undefined) node.xMarkers = xMarkers;
-      if (bands !== undefined) node.bands = bands;
-      if (spotColors !== undefined) node.spotColors = spotColors;
-      if (highlightSpots !== undefined) node.highlightSpots = highlightSpots;
-      if (showTrend !== undefined) node.showTrend = showTrend;
-      if (trendDisplay !== undefined) node.trendDisplay = trendDisplay;
-      if (trendFrom !== undefined) node.trendFrom = trendFrom;
-      if (clipMarkers !== undefined) node.clipMarkers = clipMarkers;
-      if (showBandLegend !== undefined) node.showBandLegend = showBandLegend;
-      if (rules !== undefined) node.rules = rules;
+      if (labelWrap !== undefined) node.labelWrap = labelWrap;
+      if (labelMaxLength !== undefined) node.labelMaxLength = labelMaxLength;
+      if (trendSymbols !== undefined) node.trendSymbols = trendSymbols;
+      if (symbolSet !== undefined) node.symbolSet = symbolSet;
+      if (dataSource !== undefined) node.dataSource = dataSource;
+      if (valueGetter !== undefined) node.valueGetter = valueGetter;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (rootMargin !== undefined) node.rootMargin = rootMargin;
+      if (placeholder !== undefined) node.placeholder = placeholder;
+      if (resizeDebounce !== undefined) node.resizeDebounce = resizeDebounce;
+      if (pauseHidden !== undefined) node.pauseHidden = pauseHidden;
+      if (worker !== undefined) node.worker = worker;
+      if (testMode !== undefined) node.testMode = testMode;
+      if (seed !== undefined) node.seed = seed;
+      if (freezeTime !== undefined) node.freezeTime = freezeTime;
+      if (metricsMarks !== undefined) node.metricsMarks = metricsMarks;
+      if (sonify !== undefined) node.sonify = sonify;
+      if (sonifyRange !== undefined) node.sonifyRange = sonifyRange;
+      if (sonifySpeed !== undefined) node.sonifySpeed = sonifySpeed;
+      if (theme !== undefined) node.theme = theme;
+      if (themeTransition !== undefined) node.themeTransition = themeTransition;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (inline !== undefined) node.inline = inline;
+      if (color !== undefined) node.color = color;
+      if (trendColors !== undefined) node.trendColors = trendColors;
+      if (trendThreshold !== undefined) node.trendThreshold = trendThreshold;
+      if (invertTrend !== undefined) node.invertTrend = invertTrend;
+      if (brandColor !== undefined) node.brandColor = brandColor;
+      if (lineJoin !== undefined) node.lineJoin = lineJoin;
+      if (lineCap !== undefined) node.lineCap = lineCap;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (mirrorSeries !== undefined) node.mirrorSeries = mirrorSeries;
+      if (keyDirection !== undefined) node.keyDirection = keyDirection;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (compact !== undefined) node.compact = compact;
+      if (unit !== undefined) node.unit = unit;
+      if (currency !== undefined) node.currency = currency;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (calendarSystem !== undefined) node.calendarSystem = calendarSystem;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (showLabels !== undefined) node.showLabels = showLabels;
+      if (startLabel !== undefined) node.startLabel = startLabel;
+      if (endLabel !== undefined) node.endLabel = endLabel;
+      if (labelDir !== undefined) node.labelDir = labelDir;
+      if (autoDetectDir !== undefined) node.autoDetectDir = autoDetectDir;
       if (tooltip !== undefined) node.tooltip = tooltip;
       if (tooltipFormat !== undefined) node.tooltipFormat = tooltipFormat;
       if (tooltipTemplate !== undefined) node.tooltipTemplate = tooltipTemplate;
@@ -800,55 +779,76 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
       if (encodings !== undefined) node.encodings = encodings;
       if (dashSet !== undefined) node.dashSet = dashSet;
       if (markerShapes !== undefined) node.markerShapes = markerShapes;
-      if (sonify !== undefined) node.sonify = sonify;
-      if (sonifyRange !== undefined) node.sonifyRange = sonifyRange;
-      if (sonifySpeed !== undefined) node.sonifySpeed = sonifySpeed;
-      if (theme !== undefined) node.theme = theme;
-      if (themeTransition !== undefined) node.themeTransition = themeTransition;
-      if (size !== undefined) node.size = size;
-      if (density !== undefined) node.density = density;
-      if (inline !== undefined) node.inline = inline;
-      if (color !== undefined) node.color = color;
-      if (trendColors !== undefined) node.trendColors = trendColors;
-      if (trendThreshold !== undefined) node.trendThreshold = trendThreshold;
-      if (invertTrend !== undefined) node.invertTrend = invertTrend;
-      if (brandColor !== undefined) node.brandColor = brandColor;
-      if (lineJoin !== undefined) node.lineJoin = lineJoin;
-      if (lineCap !== undefined) node.lineCap = lineCap;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (mirrorSeries !== undefined) node.mirrorSeries = mirrorSeries;
-      if (keyDirection !== undefined) node.keyDirection = keyDirection;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (compact !== undefined) node.compact = compact;
-      if (unit !== undefined) node.unit = unit;
-      if (currency !== undefined) node.currency = currency;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (calendarSystem !== undefined) node.calendarSystem = calendarSystem;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (showLabels !== undefined) node.showLabels = showLabels;
-      if (startLabel !== undefined) node.startLabel = startLabel;
-      if (endLabel !== undefined) node.endLabel = endLabel;
-      if (labelDir !== undefined) node.labelDir = labelDir;
-      if (autoDetectDir !== undefined) node.autoDetectDir = autoDetectDir;
-      if (labelWrap !== undefined) node.labelWrap = labelWrap;
-      if (labelMaxLength !== undefined) node.labelMaxLength = labelMaxLength;
-      if (trendSymbols !== undefined) node.trendSymbols = trendSymbols;
-      if (symbolSet !== undefined) node.symbolSet = symbolSet;
-      if (dataSource !== undefined) node.dataSource = dataSource;
-      if (valueGetter !== undefined) node.valueGetter = valueGetter;
-      if (lazy !== undefined) node.lazy = lazy;
-      if (rootMargin !== undefined) node.rootMargin = rootMargin;
-      if (placeholder !== undefined) node.placeholder = placeholder;
-      if (resizeDebounce !== undefined) node.resizeDebounce = resizeDebounce;
-      if (pauseHidden !== undefined) node.pauseHidden = pauseHidden;
-      if (worker !== undefined) node.worker = worker;
-      if (testMode !== undefined) node.testMode = testMode;
-      if (seed !== undefined) node.seed = seed;
-      if (freezeTime !== undefined) node.freezeTime = freezeTime;
-      if (metricsMarks !== undefined) node.metricsMarks = metricsMarks;
+      if (barWidth !== undefined) node.barWidth = barWidth;
+      if (barGap !== undefined) node.barGap = barGap;
+      if (threshold !== undefined) node.threshold = threshold;
+      if (drawBand !== undefined) node.drawBand = drawBand;
+      if (curve !== undefined) node.curve = curve;
+      if (interpolation !== undefined) node.interpolation = interpolation;
+      if (tension !== undefined) node.tension = tension;
+      if (positiveColor !== undefined) node.positiveColor = positiveColor;
+      if (negativeColor !== undefined) node.negativeColor = negativeColor;
+      if (target !== undefined) node.target = target;
+      if (comparative !== undefined) node.comparative = comparative;
+      if (crisp !== undefined) node.crisp = crisp;
+      if (renderer !== undefined) node.renderer = renderer;
+      if (backend !== undefined) node.backend = backend;
+      if (autoThreshold !== undefined) node.autoThreshold = autoThreshold;
+      if (showStart !== undefined) node.showStart = showStart;
+      if (showEnd !== undefined) node.showEnd = showEnd;
+      if (endMarker !== undefined) node.endMarker = endMarker;
+      if (showMin !== undefined) node.showMin = showMin;
+      if (showMax !== undefined) node.showMax = showMax;
+      if (allTies !== undefined) node.allTies = allTies;
+      if (markers !== undefined) node.markers = markers;
+      if (markerShape !== undefined) node.markerShape = markerShape;
+      if (thresholds !== undefined) node.thresholds = thresholds;
+      if (verticalMarkers !== undefined) node.verticalMarkers = verticalMarkers;
+      if (xMarkers !== undefined) node.xMarkers = xMarkers;
+      if (bands !== undefined) node.bands = bands;
+      if (spotColors !== undefined) node.spotColors = spotColors;
+      if (highlightSpots !== undefined) node.highlightSpots = highlightSpots;
+      if (showTrend !== undefined) node.showTrend = showTrend;
+      if (trendDisplay !== undefined) node.trendDisplay = trendDisplay;
+      if (trendFrom !== undefined) node.trendFrom = trendFrom;
+      if (clipMarkers !== undefined) node.clipMarkers = clipMarkers;
+      if (showBandLegend !== undefined) node.showBandLegend = showBandLegend;
+      if (rules !== undefined) node.rules = rules;
+      if (data !== undefined) node.data = data;
+      if (values !== undefined) node.values = values;
+      if (series !== undefined) node.series = series;
+      if (type !== undefined) node.type = type;
+      if (xField !== undefined) node.xField = xField;
+      if (yField !== undefined) node.yField = yField;
+      if (labelField !== undefined) node.labelField = labelField;
+      if (xType !== undefined) node.xType = xType;
+      if (categories !== undefined) node.categories = categories;
+      if (nullHandling !== undefined) node.nullHandling = nullHandling;
+      if (connectNulls !== undefined) node.connectNulls = connectNulls;
+      if (min !== undefined) node.min = min;
+      if (max !== undefined) node.max = max;
+      if (domain !== undefined) node.domain = domain;
+      if (domainPadding !== undefined) node.domainPadding = domainPadding;
+      if (baseline !== undefined) node.baseline = baseline;
+      if (baselineValue !== undefined) node.baselineValue = baselineValue;
+      if (windowSize !== undefined) node.windowSize = windowSize;
+      if (window !== undefined) node.window = window;
+      if (streaming !== undefined) node.streaming = streaming;
+      if (paused !== undefined) node.paused = paused;
+      if (normalise !== undefined) node.normalise = normalise;
+      if (normaliseMode !== undefined) node.normaliseMode = normaliseMode;
+      if (downsample !== undefined) node.downsample = downsample;
+      if (downsampleMethod !== undefined)
+        node.downsampleMethod = downsampleMethod;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (minPoints !== undefined) node.minPoints = minPoints;
+      if (empty !== undefined) node.empty = empty;
+      if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
+      if (error !== undefined) node.error = error;
+      if (stroke !== undefined) node.stroke = stroke;
+      if (strokeWidth !== undefined) node.strokeWidth = strokeWidth;
+      if (strokeDasharray !== undefined) node.strokeDasharray = strokeDasharray;
+      if (fill !== undefined) node.fill = fill;
       const handleonPointClick = (event: Event) => {
         onPointClick?.(event as CustomEvent<WarSparklinePointDetail>);
       };

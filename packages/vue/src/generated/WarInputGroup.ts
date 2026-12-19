@@ -24,6 +24,8 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  values?: WarInputGroupValues;
+  value?: string;
   label?: string;
   labelPlacement?: 'outside' | 'inside' | 'floating';
   name?: string;
@@ -155,14 +157,14 @@ type NativeElement = HTMLElement & {
   showStatesAsText?: boolean;
   tags?: string[];
   activeFilters?: string[];
-  values?: WarInputGroupValues;
-  value?: string;
 };
 
 export const WarInputGroup = defineComponent({
   name: 'WarInputGroup',
   inheritAttrs: false,
   props: {
+    values: { type: null as unknown as PropType<WarInputGroupValues> },
+    modelValue: String,
     label: String,
     labelPlacement: {
       type: null as unknown as PropType<'outside' | 'inside' | 'floating'>,
@@ -403,8 +405,6 @@ export const WarInputGroup = defineComponent({
     showStatesAsText: { type: Boolean, default: undefined },
     tags: { type: null as unknown as PropType<string[]> },
     activeFilters: { type: null as unknown as PropType<string[]> },
-    values: { type: null as unknown as PropType<WarInputGroupValues> },
-    modelValue: String,
   },
   emits: {
     input: (event: CustomEvent<WarInputGroupChangeDetail>) =>
@@ -438,6 +438,8 @@ export const WarInputGroup = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.values !== undefined) node.values = props.values;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.label !== undefined) node.label = props.label;
         if (props.labelPlacement !== undefined)
           node.labelPlacement = props.labelPlacement;
@@ -595,8 +597,6 @@ export const WarInputGroup = defineComponent({
         if (props.tags !== undefined) node.tags = props.tags;
         if (props.activeFilters !== undefined)
           node.activeFilters = props.activeFilters;
-        if (props.values !== undefined) node.values = props.values;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
       },
       { flush: 'post' },
     );

@@ -101,6 +101,7 @@ type NativeElement = HTMLElement & {
   emptyContent?: string;
   testId?: string;
   clock?: (() => number) | undefined;
+  narrow?: unknown;
 };
 
 export const WarAnchor = defineComponent({
@@ -208,6 +209,7 @@ export const WarAnchor = defineComponent({
     emptyContent: String,
     testId: String,
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
+    narrow: { type: null as unknown as PropType<unknown> },
     modelValue: String,
   },
   emits: {
@@ -331,6 +333,7 @@ export const WarAnchor = defineComponent({
           node.emptyContent = props.emptyContent;
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.clock !== undefined) node.clock = props.clock;
+        if (props.narrow !== undefined) node.narrow = props.narrow;
       },
       { flush: 'post' },
     );

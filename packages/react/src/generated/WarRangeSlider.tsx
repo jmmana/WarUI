@@ -33,6 +33,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  model?: unknown;
   value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
@@ -174,11 +175,11 @@ type NativeElement = HTMLElement & {
   emptyContent?: string;
   testid?: string | null;
   clock?: (() => number) | null;
-  model?: unknown;
 };
 
 export interface WarRangeSliderProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'model'
   | 'value'
   | 'defaultValue'
   | 'min'
@@ -320,7 +321,6 @@ export interface WarRangeSliderProps extends Omit<
   | 'emptyContent'
   | 'testid'
   | 'clock'
-  | 'model'
   | 'onInputStart'
   | 'onInput'
   | 'onBeforeChange'
@@ -334,6 +334,7 @@ export interface WarRangeSliderProps extends Omit<
   | 'onError'
   | 'tooltipContent'
 > {
+  model?: unknown;
   value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
@@ -475,7 +476,6 @@ export interface WarRangeSliderProps extends Omit<
   emptyContent?: string;
   testid?: string | null;
   clock?: (() => number) | null;
-  model?: unknown;
   onInputStart?: (event: CustomEvent<unknown>) => void;
   onInput?: (event: CustomEvent<unknown>) => void;
   onBeforeChange?: (event: CustomEvent<unknown>) => void;
@@ -493,6 +493,7 @@ export interface WarRangeSliderProps extends Omit<
 export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
   function WarRangeSlider(
     {
+      model,
       value,
       defaultValue,
       min,
@@ -634,7 +635,6 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       emptyContent,
       testid,
       clock,
-      model,
       onInputStart,
       onInput,
       onBeforeChange,
@@ -658,6 +658,7 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (model !== undefined) node.model = model;
       if (value !== undefined) node.value = value;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (min !== undefined) node.min = min;
@@ -800,7 +801,6 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       if (emptyContent !== undefined) node.emptyContent = emptyContent;
       if (testid !== undefined) node.testid = testid;
       if (clock !== undefined) node.clock = clock;
-      if (model !== undefined) node.model = model;
       const handleonInputStart = (event: Event) => {
         onInputStart?.(event as CustomEvent<unknown>);
       };

@@ -13,6 +13,104 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  clock?: (() => number) | undefined;
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
+  keymap?: string;
+  enterToggles?: boolean;
+  draggable?: boolean;
+  flickVelocity?: number;
+  holdToToggle?: boolean;
+  holdDuration?: number;
+  debounce?: number;
+  lock?: number;
+  beforeChange?:
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
+  states?: boolean;
+  haptics?: boolean;
+  sound?: boolean;
+  shortcut?: string;
+  touchTarget?: number;
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
   checked?: boolean;
   defaultChecked?: boolean | undefined;
   indeterminate?: boolean;
@@ -51,140 +149,70 @@ type NativeElement = HTMLElement & {
   offIcon?: string;
   labelPosition?: 'start' | 'end' | 'top' | 'bottom';
   description?: string;
-  color?: string;
-  shape?: 'pill' | 'square' | 'rounded';
-  thumbTemplate?: ((state: string) => string) | undefined;
-  loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented' | 'cell';
-  options?: string;
-  animation?: 'none' | 'slide' | 'fade';
-  duration?: number;
-  tooltip?: string;
-  helpText?: string;
-  legend?: string;
-  master?: boolean;
-  dependsOn?: string;
-  exclusive?: boolean;
-  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
-  filter?: string;
-  showModified?: boolean;
-  modifiedLabel?: string;
-  locked?: boolean;
-  lockReason?: string;
-  schedule?: string;
-  autoOff?: number;
-  autosave?: string;
-  submitAs?: 'mapped' | 'boolean' | 'onoff';
-  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
-  conflict?: 'server' | 'local' | 'ask';
-  trackHistory?: boolean;
-  testing?: boolean;
-  persistKey?: string;
-  syncTabs?: boolean;
-  offlineQueue?: boolean;
-  optimistic?: boolean;
-  ssr?: boolean;
-  progressive?: boolean;
-  conflictRule?: 'stored' | 'default' | 'newest';
-  updatedAt?: number;
-  lazyParts?: boolean;
-  print?: boolean;
-  failSafe?: '' | 'on' | 'off';
-  timeZone?: string;
-  locale?: string;
-  keymap?: string;
-  enterToggles?: boolean;
-  draggable?: boolean;
-  flickVelocity?: number;
-  holdToToggle?: boolean;
-  holdDuration?: number;
-  debounce?: number;
-  lock?: number;
-  beforeChange?:
-    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
-  states?: boolean;
-  haptics?: boolean;
-  sound?: boolean;
-  shortcut?: string;
-  touchTarget?: number;
-  size?: 'sm' | 'md' | 'lg';
-  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-  renderBudget?: number;
-  maxPoints?: number;
-  emptyContent?: string;
-  resizeMode?: 'none' | 'auto';
-  minSize?: number;
-  showDiagnostics?: boolean;
-  clock?: (() => number) | undefined;
-  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
-  customAdapter?:
-    | {
-        toModel(data: unknown): boolean;
-        fromModel(checked: boolean): unknown;
-      }
-    | undefined;
-  messages?: { [key: string]: string } | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  count?: number | undefined;
-  countForms?: { [category: string]: string } | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  calendar?: string;
-  numberingSystem?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  amount?: number | undefined;
-  currency?: string;
-  unit?: string;
-  collator?: Intl.CollatorOptions | undefined;
-  abbreviate?: boolean;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: number;
-  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
-  brand?: string;
-  palette?: string;
-  fontScale?: number;
-  tokens?: { [name: string]: string } | undefined;
-  announceLevel?: 'off' | 'state' | 'verbose';
-  textAlternative?: boolean;
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
 };
 
 export interface WarSwitchProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'checked'
-  | 'defaultChecked'
-  | 'indeterminate'
-  | 'triState'
-  | 'cycle'
-  | 'resolveMode'
-  | 'value'
-  | 'onValue'
-  | 'offValue'
-  | 'unsetValue'
-  | 'name'
-  | 'disabled'
-  | 'readOnly'
-  | 'reason'
-  | 'showReason'
-  | 'required'
-  | 'invalid'
-  | 'error'
-  | 'validateOn'
-  | 'controlled'
-  | 'group'
-  | 'groupLabel'
-  | 'confirmChange'
-  | 'confirmMessage'
-  | 'confirmHandler'
-  | 'density'
-  | 'onLabel'
-  | 'offLabel'
-  | 'onIcon'
-  | 'offIcon'
-  | 'labelPosition'
-  | 'description'
+  | 'clock'
+  | 'adapter'
+  | 'customAdapter'
+  | 'messages'
+  | 'numberFormat'
+  | 'count'
+  | 'countForms'
+  | 'dateFormat'
+  | 'calendar'
+  | 'numberingSystem'
+  | 'bidi'
+  | 'amount'
+  | 'currency'
+  | 'unit'
+  | 'collator'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'theme'
+  | 'brand'
+  | 'palette'
+  | 'fontScale'
+  | 'tokens'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'ssr'
+  | 'progressive'
+  | 'conflictRule'
+  | 'updatedAt'
+  | 'lazyParts'
+  | 'print'
+  | 'failSafe'
+  | 'timeZone'
+  | 'locale'
+  | 'keymap'
+  | 'enterToggles'
+  | 'draggable'
+  | 'flickVelocity'
+  | 'holdToToggle'
+  | 'holdDuration'
+  | 'debounce'
+  | 'lock'
+  | 'beforeChange'
+  | 'states'
+  | 'haptics'
+  | 'sound'
+  | 'shortcut'
+  | 'touchTarget'
+  | 'size'
+  | 'tone'
+  | 'renderBudget'
+  | 'maxPoints'
+  | 'emptyContent'
+  | 'resizeMode'
+  | 'minSize'
+  | 'showDiagnostics'
   | 'color'
   | 'shape'
   | 'thumbTemplate'
@@ -217,66 +245,38 @@ export interface WarSwitchProps extends Omit<
   | 'syncTabs'
   | 'offlineQueue'
   | 'optimistic'
-  | 'ssr'
-  | 'progressive'
-  | 'conflictRule'
-  | 'updatedAt'
-  | 'lazyParts'
-  | 'print'
-  | 'failSafe'
-  | 'timeZone'
-  | 'locale'
-  | 'keymap'
-  | 'enterToggles'
-  | 'draggable'
-  | 'flickVelocity'
-  | 'holdToToggle'
-  | 'holdDuration'
-  | 'debounce'
-  | 'lock'
-  | 'beforeChange'
-  | 'states'
-  | 'haptics'
-  | 'sound'
-  | 'shortcut'
-  | 'touchTarget'
-  | 'size'
-  | 'tone'
-  | 'renderBudget'
-  | 'maxPoints'
-  | 'emptyContent'
-  | 'resizeMode'
-  | 'minSize'
-  | 'showDiagnostics'
-  | 'clock'
-  | 'adapter'
-  | 'customAdapter'
-  | 'messages'
-  | 'numberFormat'
-  | 'count'
-  | 'countForms'
-  | 'dateFormat'
-  | 'calendar'
-  | 'numberingSystem'
-  | 'bidi'
-  | 'amount'
-  | 'currency'
-  | 'unit'
-  | 'collator'
-  | 'abbreviate'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'theme'
-  | 'brand'
-  | 'palette'
-  | 'fontScale'
-  | 'tokens'
-  | 'announceLevel'
-  | 'textAlternative'
-  | 'showOnFocus'
-  | 'motion'
-  | 'touchTargets'
+  | 'checked'
+  | 'defaultChecked'
+  | 'indeterminate'
+  | 'triState'
+  | 'cycle'
+  | 'resolveMode'
+  | 'value'
+  | 'onValue'
+  | 'offValue'
+  | 'unsetValue'
+  | 'name'
+  | 'disabled'
+  | 'readOnly'
+  | 'reason'
+  | 'showReason'
+  | 'required'
+  | 'invalid'
+  | 'error'
+  | 'validateOn'
+  | 'controlled'
+  | 'group'
+  | 'groupLabel'
+  | 'confirmChange'
+  | 'confirmMessage'
+  | 'confirmHandler'
+  | 'density'
+  | 'onLabel'
+  | 'offLabel'
+  | 'onIcon'
+  | 'offIcon'
+  | 'labelPosition'
+  | 'description'
   | 'onKey'
   | 'onAnnounce'
   | 'onError'
@@ -288,6 +288,104 @@ export interface WarSwitchProps extends Omit<
   | 'descriptionContent'
   | 'helpContent'
 > {
+  clock?: (() => number) | undefined;
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
+  keymap?: string;
+  enterToggles?: boolean;
+  draggable?: boolean;
+  flickVelocity?: number;
+  holdToToggle?: boolean;
+  holdDuration?: number;
+  debounce?: number;
+  lock?: number;
+  beforeChange?:
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
+  states?: boolean;
+  haptics?: boolean;
+  sound?: boolean;
+  shortcut?: string;
+  touchTarget?: number;
+  size?: 'sm' | 'md' | 'lg';
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
   checked?: boolean;
   defaultChecked?: boolean | undefined;
   indeterminate?: boolean;
@@ -326,104 +424,6 @@ export interface WarSwitchProps extends Omit<
   offIcon?: string;
   labelPosition?: 'start' | 'end' | 'top' | 'bottom';
   description?: string;
-  color?: string;
-  shape?: 'pill' | 'square' | 'rounded';
-  thumbTemplate?: ((state: string) => string) | undefined;
-  loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented' | 'cell';
-  options?: string;
-  animation?: 'none' | 'slide' | 'fade';
-  duration?: number;
-  tooltip?: string;
-  helpText?: string;
-  legend?: string;
-  master?: boolean;
-  dependsOn?: string;
-  exclusive?: boolean;
-  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
-  filter?: string;
-  showModified?: boolean;
-  modifiedLabel?: string;
-  locked?: boolean;
-  lockReason?: string;
-  schedule?: string;
-  autoOff?: number;
-  autosave?: string;
-  submitAs?: 'mapped' | 'boolean' | 'onoff';
-  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
-  conflict?: 'server' | 'local' | 'ask';
-  trackHistory?: boolean;
-  testing?: boolean;
-  persistKey?: string;
-  syncTabs?: boolean;
-  offlineQueue?: boolean;
-  optimistic?: boolean;
-  ssr?: boolean;
-  progressive?: boolean;
-  conflictRule?: 'stored' | 'default' | 'newest';
-  updatedAt?: number;
-  lazyParts?: boolean;
-  print?: boolean;
-  failSafe?: '' | 'on' | 'off';
-  timeZone?: string;
-  locale?: string;
-  keymap?: string;
-  enterToggles?: boolean;
-  draggable?: boolean;
-  flickVelocity?: number;
-  holdToToggle?: boolean;
-  holdDuration?: number;
-  debounce?: number;
-  lock?: number;
-  beforeChange?:
-    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
-  states?: boolean;
-  haptics?: boolean;
-  sound?: boolean;
-  shortcut?: string;
-  touchTarget?: number;
-  size?: 'sm' | 'md' | 'lg';
-  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-  renderBudget?: number;
-  maxPoints?: number;
-  emptyContent?: string;
-  resizeMode?: 'none' | 'auto';
-  minSize?: number;
-  showDiagnostics?: boolean;
-  clock?: (() => number) | undefined;
-  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
-  customAdapter?:
-    | {
-        toModel(data: unknown): boolean;
-        fromModel(checked: boolean): unknown;
-      }
-    | undefined;
-  messages?: { [key: string]: string } | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  count?: number | undefined;
-  countForms?: { [category: string]: string } | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  calendar?: string;
-  numberingSystem?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  amount?: number | undefined;
-  currency?: string;
-  unit?: string;
-  collator?: Intl.CollatorOptions | undefined;
-  abbreviate?: boolean;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  lineHeight?: number;
-  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
-  brand?: string;
-  palette?: string;
-  fontScale?: number;
-  tokens?: { [name: string]: string } | undefined;
-  announceLevel?: 'off' | 'state' | 'verbose';
-  textAlternative?: boolean;
-  showOnFocus?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
   onKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
   onError?: (
@@ -463,38 +463,66 @@ export interface WarSwitchProps extends Omit<
 export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
   function WarSwitch(
     {
-      checked,
-      defaultChecked,
-      indeterminate,
-      triState,
-      cycle,
-      resolveMode,
-      value,
-      onValue,
-      offValue,
-      unsetValue,
-      name,
-      disabled,
-      readOnly,
-      reason,
-      showReason,
-      required,
-      invalid,
-      error,
-      validateOn,
-      controlled,
-      group,
-      groupLabel,
-      confirmChange,
-      confirmMessage,
-      confirmHandler,
-      density,
-      onLabel,
-      offLabel,
-      onIcon,
-      offIcon,
-      labelPosition,
-      description,
+      clock,
+      adapter,
+      customAdapter,
+      messages,
+      numberFormat,
+      count,
+      countForms,
+      dateFormat,
+      calendar,
+      numberingSystem,
+      bidi,
+      amount,
+      currency,
+      unit,
+      collator,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      theme,
+      brand,
+      palette,
+      fontScale,
+      tokens,
+      announceLevel,
+      textAlternative,
+      showOnFocus,
+      motion,
+      touchTargets,
+      ssr,
+      progressive,
+      conflictRule,
+      updatedAt,
+      lazyParts,
+      print,
+      failSafe,
+      timeZone,
+      locale,
+      keymap,
+      enterToggles,
+      draggable,
+      flickVelocity,
+      holdToToggle,
+      holdDuration,
+      debounce,
+      lock,
+      beforeChange,
+      states,
+      haptics,
+      sound,
+      shortcut,
+      touchTarget,
+      size,
+      tone,
+      renderBudget,
+      maxPoints,
+      emptyContent,
+      resizeMode,
+      minSize,
+      showDiagnostics,
       color,
       shape,
       thumbTemplate,
@@ -527,66 +555,38 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       syncTabs,
       offlineQueue,
       optimistic,
-      ssr,
-      progressive,
-      conflictRule,
-      updatedAt,
-      lazyParts,
-      print,
-      failSafe,
-      timeZone,
-      locale,
-      keymap,
-      enterToggles,
-      draggable,
-      flickVelocity,
-      holdToToggle,
-      holdDuration,
-      debounce,
-      lock,
-      beforeChange,
-      states,
-      haptics,
-      sound,
-      shortcut,
-      touchTarget,
-      size,
-      tone,
-      renderBudget,
-      maxPoints,
-      emptyContent,
-      resizeMode,
-      minSize,
-      showDiagnostics,
-      clock,
-      adapter,
-      customAdapter,
-      messages,
-      numberFormat,
-      count,
-      countForms,
-      dateFormat,
-      calendar,
-      numberingSystem,
-      bidi,
-      amount,
-      currency,
-      unit,
-      collator,
-      abbreviate,
-      pseudoLocale,
-      writingMode,
-      lineHeight,
-      theme,
-      brand,
-      palette,
-      fontScale,
-      tokens,
-      announceLevel,
-      textAlternative,
-      showOnFocus,
-      motion,
-      touchTargets,
+      checked,
+      defaultChecked,
+      indeterminate,
+      triState,
+      cycle,
+      resolveMode,
+      value,
+      onValue,
+      offValue,
+      unsetValue,
+      name,
+      disabled,
+      readOnly,
+      reason,
+      showReason,
+      required,
+      invalid,
+      error,
+      validateOn,
+      controlled,
+      group,
+      groupLabel,
+      confirmChange,
+      confirmMessage,
+      confirmHandler,
+      density,
+      onLabel,
+      offLabel,
+      onIcon,
+      offIcon,
+      labelPosition,
+      description,
       onKey,
       onAnnounce,
       onError,
@@ -608,38 +608,66 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (checked !== undefined) node.checked = checked;
-      if (defaultChecked !== undefined) node.defaultChecked = defaultChecked;
-      if (indeterminate !== undefined) node.indeterminate = indeterminate;
-      if (triState !== undefined) node.triState = triState;
-      if (cycle !== undefined) node.cycle = cycle;
-      if (resolveMode !== undefined) node.resolveMode = resolveMode;
-      if (value !== undefined) node.value = value;
-      if (onValue !== undefined) node.onValue = onValue;
-      if (offValue !== undefined) node.offValue = offValue;
-      if (unsetValue !== undefined) node.unsetValue = unsetValue;
-      if (name !== undefined) node.name = name;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (readOnly !== undefined) node.readOnly = readOnly;
-      if (reason !== undefined) node.reason = reason;
-      if (showReason !== undefined) node.showReason = showReason;
-      if (required !== undefined) node.required = required;
-      if (invalid !== undefined) node.invalid = invalid;
-      if (error !== undefined) node.error = error;
-      if (validateOn !== undefined) node.validateOn = validateOn;
-      if (controlled !== undefined) node.controlled = controlled;
-      if (group !== undefined) node.group = group;
-      if (groupLabel !== undefined) node.groupLabel = groupLabel;
-      if (confirmChange !== undefined) node.confirmChange = confirmChange;
-      if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
-      if (confirmHandler !== undefined) node.confirmHandler = confirmHandler;
-      if (density !== undefined) node.density = density;
-      if (onLabel !== undefined) node.onLabel = onLabel;
-      if (offLabel !== undefined) node.offLabel = offLabel;
-      if (onIcon !== undefined) node.onIcon = onIcon;
-      if (offIcon !== undefined) node.offIcon = offIcon;
-      if (labelPosition !== undefined) node.labelPosition = labelPosition;
-      if (description !== undefined) node.description = description;
+      if (clock !== undefined) node.clock = clock;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (customAdapter !== undefined) node.customAdapter = customAdapter;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (count !== undefined) node.count = count;
+      if (countForms !== undefined) node.countForms = countForms;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (amount !== undefined) node.amount = amount;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (theme !== undefined) node.theme = theme;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (tokens !== undefined) node.tokens = tokens;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (ssr !== undefined) node.ssr = ssr;
+      if (progressive !== undefined) node.progressive = progressive;
+      if (conflictRule !== undefined) node.conflictRule = conflictRule;
+      if (updatedAt !== undefined) node.updatedAt = updatedAt;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (print !== undefined) node.print = print;
+      if (failSafe !== undefined) node.failSafe = failSafe;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (locale !== undefined) node.locale = locale;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (enterToggles !== undefined) node.enterToggles = enterToggles;
+      if (draggable !== undefined) node.draggable = draggable;
+      if (flickVelocity !== undefined) node.flickVelocity = flickVelocity;
+      if (holdToToggle !== undefined) node.holdToToggle = holdToToggle;
+      if (holdDuration !== undefined) node.holdDuration = holdDuration;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (lock !== undefined) node.lock = lock;
+      if (beforeChange !== undefined) node.beforeChange = beforeChange;
+      if (states !== undefined) node.states = states;
+      if (haptics !== undefined) node.haptics = haptics;
+      if (sound !== undefined) node.sound = sound;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (touchTarget !== undefined) node.touchTarget = touchTarget;
+      if (size !== undefined) node.size = size;
+      if (tone !== undefined) node.tone = tone;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPoints !== undefined) node.maxPoints = maxPoints;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (showDiagnostics !== undefined) node.showDiagnostics = showDiagnostics;
       if (color !== undefined) node.color = color;
       if (shape !== undefined) node.shape = shape;
       if (thumbTemplate !== undefined) node.thumbTemplate = thumbTemplate;
@@ -672,66 +700,38 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (syncTabs !== undefined) node.syncTabs = syncTabs;
       if (offlineQueue !== undefined) node.offlineQueue = offlineQueue;
       if (optimistic !== undefined) node.optimistic = optimistic;
-      if (ssr !== undefined) node.ssr = ssr;
-      if (progressive !== undefined) node.progressive = progressive;
-      if (conflictRule !== undefined) node.conflictRule = conflictRule;
-      if (updatedAt !== undefined) node.updatedAt = updatedAt;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (print !== undefined) node.print = print;
-      if (failSafe !== undefined) node.failSafe = failSafe;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (locale !== undefined) node.locale = locale;
-      if (keymap !== undefined) node.keymap = keymap;
-      if (enterToggles !== undefined) node.enterToggles = enterToggles;
-      if (draggable !== undefined) node.draggable = draggable;
-      if (flickVelocity !== undefined) node.flickVelocity = flickVelocity;
-      if (holdToToggle !== undefined) node.holdToToggle = holdToToggle;
-      if (holdDuration !== undefined) node.holdDuration = holdDuration;
-      if (debounce !== undefined) node.debounce = debounce;
-      if (lock !== undefined) node.lock = lock;
-      if (beforeChange !== undefined) node.beforeChange = beforeChange;
-      if (states !== undefined) node.states = states;
-      if (haptics !== undefined) node.haptics = haptics;
-      if (sound !== undefined) node.sound = sound;
-      if (shortcut !== undefined) node.shortcut = shortcut;
-      if (touchTarget !== undefined) node.touchTarget = touchTarget;
-      if (size !== undefined) node.size = size;
-      if (tone !== undefined) node.tone = tone;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (maxPoints !== undefined) node.maxPoints = maxPoints;
-      if (emptyContent !== undefined) node.emptyContent = emptyContent;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (showDiagnostics !== undefined) node.showDiagnostics = showDiagnostics;
-      if (clock !== undefined) node.clock = clock;
-      if (adapter !== undefined) node.adapter = adapter;
-      if (customAdapter !== undefined) node.customAdapter = customAdapter;
-      if (messages !== undefined) node.messages = messages;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (count !== undefined) node.count = count;
-      if (countForms !== undefined) node.countForms = countForms;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (bidi !== undefined) node.bidi = bidi;
-      if (amount !== undefined) node.amount = amount;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (collator !== undefined) node.collator = collator;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (theme !== undefined) node.theme = theme;
-      if (brand !== undefined) node.brand = brand;
-      if (palette !== undefined) node.palette = palette;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (tokens !== undefined) node.tokens = tokens;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
-      if (motion !== undefined) node.motion = motion;
-      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (checked !== undefined) node.checked = checked;
+      if (defaultChecked !== undefined) node.defaultChecked = defaultChecked;
+      if (indeterminate !== undefined) node.indeterminate = indeterminate;
+      if (triState !== undefined) node.triState = triState;
+      if (cycle !== undefined) node.cycle = cycle;
+      if (resolveMode !== undefined) node.resolveMode = resolveMode;
+      if (value !== undefined) node.value = value;
+      if (onValue !== undefined) node.onValue = onValue;
+      if (offValue !== undefined) node.offValue = offValue;
+      if (unsetValue !== undefined) node.unsetValue = unsetValue;
+      if (name !== undefined) node.name = name;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (reason !== undefined) node.reason = reason;
+      if (showReason !== undefined) node.showReason = showReason;
+      if (required !== undefined) node.required = required;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (error !== undefined) node.error = error;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (group !== undefined) node.group = group;
+      if (groupLabel !== undefined) node.groupLabel = groupLabel;
+      if (confirmChange !== undefined) node.confirmChange = confirmChange;
+      if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
+      if (confirmHandler !== undefined) node.confirmHandler = confirmHandler;
+      if (density !== undefined) node.density = density;
+      if (onLabel !== undefined) node.onLabel = onLabel;
+      if (offLabel !== undefined) node.offLabel = offLabel;
+      if (onIcon !== undefined) node.onIcon = onIcon;
+      if (offIcon !== undefined) node.offIcon = offIcon;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (description !== undefined) node.description = description;
       const handleonKey = (event: Event) => {
         onKey?.(event as CustomEvent<{ key: string; action: string }>);
       };

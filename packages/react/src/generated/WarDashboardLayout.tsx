@@ -17,6 +17,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  dragOptions?: DashboardDragOptions;
   items?: DashboardItem[];
   maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
@@ -40,7 +41,6 @@ type NativeElement = HTMLElement & {
   hiddenPanelAccess?: boolean;
   editable?: boolean;
   locked?: boolean;
-  dragOptions?: DashboardDragOptions;
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
@@ -56,8 +56,8 @@ type NativeElement = HTMLElement & {
   acceleratorMultiplier?: number;
   editShortcut?: boolean;
   focusOnAdd?: boolean;
-  tokens?: Record<string, string> | null;
   modality?: 'keyboard' | 'pointer' | 'none';
+  tokens?: Record<string, string> | null;
   opened?: string;
   label?: string;
   locale?: string;
@@ -103,6 +103,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarDashboardLayoutProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'dragOptions'
   | 'items'
   | 'maxHeaderActions'
   | 'layouts'
@@ -125,7 +126,6 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'hiddenPanelAccess'
   | 'editable'
   | 'locked'
-  | 'dragOptions'
   | 'collisionMode'
   | 'compact'
   | 'handleVisibility'
@@ -140,8 +140,8 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'acceleratorMultiplier'
   | 'editShortcut'
   | 'focusOnAdd'
-  | 'tokens'
   | 'modality'
+  | 'tokens'
   | 'opened'
   | 'label'
   | 'locale'
@@ -201,6 +201,7 @@ export interface WarDashboardLayoutProps extends Omit<
   | 'onFocusRestored'
   | 'onForceBreakpointChange'
 > {
+  dragOptions?: DashboardDragOptions;
   items?: DashboardItem[];
   maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
@@ -224,7 +225,6 @@ export interface WarDashboardLayoutProps extends Omit<
   hiddenPanelAccess?: boolean;
   editable?: boolean;
   locked?: boolean;
-  dragOptions?: DashboardDragOptions;
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
@@ -240,8 +240,8 @@ export interface WarDashboardLayoutProps extends Omit<
   acceleratorMultiplier?: number;
   editShortcut?: boolean;
   focusOnAdd?: boolean;
-  tokens?: Record<string, string> | null;
   modality?: 'keyboard' | 'pointer' | 'none';
+  tokens?: Record<string, string> | null;
   opened?: string;
   label?: string;
   locale?: string;
@@ -307,6 +307,7 @@ export const WarDashboardLayout = forwardRef<
   WarDashboardLayoutProps
 >(function WarDashboardLayout(
   {
+    dragOptions,
     items,
     maxHeaderActions,
     layouts,
@@ -329,7 +330,6 @@ export const WarDashboardLayout = forwardRef<
     hiddenPanelAccess,
     editable,
     locked,
-    dragOptions,
     collisionMode,
     compact,
     handleVisibility,
@@ -344,8 +344,8 @@ export const WarDashboardLayout = forwardRef<
     acceleratorMultiplier,
     editShortcut,
     focusOnAdd,
-    tokens,
     modality,
+    tokens,
     opened,
     label,
     locale,
@@ -414,6 +414,7 @@ export const WarDashboardLayout = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (dragOptions !== undefined) node.dragOptions = dragOptions;
     if (items !== undefined) node.items = items;
     if (maxHeaderActions !== undefined)
       node.maxHeaderActions = maxHeaderActions;
@@ -439,7 +440,6 @@ export const WarDashboardLayout = forwardRef<
       node.hiddenPanelAccess = hiddenPanelAccess;
     if (editable !== undefined) node.editable = editable;
     if (locked !== undefined) node.locked = locked;
-    if (dragOptions !== undefined) node.dragOptions = dragOptions;
     if (collisionMode !== undefined) node.collisionMode = collisionMode;
     if (compact !== undefined) node.compact = compact;
     if (handleVisibility !== undefined)
@@ -458,8 +458,8 @@ export const WarDashboardLayout = forwardRef<
       node.acceleratorMultiplier = acceleratorMultiplier;
     if (editShortcut !== undefined) node.editShortcut = editShortcut;
     if (focusOnAdd !== undefined) node.focusOnAdd = focusOnAdd;
-    if (tokens !== undefined) node.tokens = tokens;
     if (modality !== undefined) node.modality = modality;
+    if (tokens !== undefined) node.tokens = tokens;
     if (opened !== undefined) node.opened = opened;
     if (label !== undefined) node.label = label;
     if (locale !== undefined) node.locale = locale;

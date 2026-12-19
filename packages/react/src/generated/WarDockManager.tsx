@@ -143,8 +143,8 @@ export interface WarDockManagerProps extends Omit<
   | 'renderBudget'
   | 'testid'
   | 'clock'
-  | 'onPaneClose'
   | 'onPaneActivate'
+  | 'onPaneClose'
   | 'onPaneReorder'
   | 'onPaneDock'
   | 'onPaneFloat'
@@ -212,8 +212,8 @@ export interface WarDockManagerProps extends Omit<
   renderBudget?: number;
   testid?: string | null;
   clock?: (() => number) | null;
-  onPaneClose?: (event: CustomEvent) => void;
   onPaneActivate?: (event: CustomEvent<unknown>) => void;
+  onPaneClose?: (event: CustomEvent) => void;
   onPaneReorder?: (event: CustomEvent<unknown>) => void;
   onPaneDock?: (event: CustomEvent<unknown>) => void;
   onPaneFloat?: (event: CustomEvent<unknown>) => void;
@@ -284,8 +284,8 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       renderBudget,
       testid,
       clock,
-      onPaneClose,
       onPaneActivate,
+      onPaneClose,
       onPaneReorder,
       onPaneDock,
       onPaneFloat,
@@ -362,14 +362,14 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       if (renderBudget !== undefined) node.renderBudget = renderBudget;
       if (testid !== undefined) node.testid = testid;
       if (clock !== undefined) node.clock = clock;
-      const handleonPaneClose = (event: Event) => {
-        onPaneClose?.(event as CustomEvent);
-      };
-      node.addEventListener('war-pane-close', handleonPaneClose);
       const handleonPaneActivate = (event: Event) => {
         onPaneActivate?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-pane-activate', handleonPaneActivate);
+      const handleonPaneClose = (event: Event) => {
+        onPaneClose?.(event as CustomEvent);
+      };
+      node.addEventListener('war-pane-close', handleonPaneClose);
       const handleonPaneReorder = (event: Event) => {
         onPaneReorder?.(event as CustomEvent<unknown>);
       };
@@ -391,8 +391,8 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       };
       node.addEventListener('war-layout-change', handleonLayoutChange);
       return () => {
-        node.removeEventListener('war-pane-close', handleonPaneClose);
         node.removeEventListener('war-pane-activate', handleonPaneActivate);
+        node.removeEventListener('war-pane-close', handleonPaneClose);
         node.removeEventListener('war-pane-reorder', handleonPaneReorder);
         node.removeEventListener('war-pane-dock', handleonPaneDock);
         node.removeEventListener('war-pane-float', handleonPaneFloat);

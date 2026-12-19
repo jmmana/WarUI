@@ -18,6 +18,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  pointerType?: string;
   value?: string;
   name?: string;
   disabled?: boolean;
@@ -85,7 +86,6 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   invalid?: boolean;
   drawing?: boolean;
-  pointerType?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -130,6 +130,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarSignaturePadProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'pointerType'
   | 'value'
   | 'name'
   | 'disabled'
@@ -197,7 +198,6 @@ export interface WarSignaturePadProps extends Omit<
   | 'touched'
   | 'invalid'
   | 'drawing'
-  | 'pointerType'
   | 'label'
   | 'locale'
   | 'messages'
@@ -244,6 +244,7 @@ export interface WarSignaturePadProps extends Omit<
   | 'onClear'
   | 'onAccept'
 > {
+  pointerType?: string;
   value?: string;
   name?: string;
   disabled?: boolean;
@@ -311,7 +312,6 @@ export interface WarSignaturePadProps extends Omit<
   touched?: boolean;
   invalid?: boolean;
   drawing?: boolean;
-  pointerType?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -362,6 +362,7 @@ export interface WarSignaturePadProps extends Omit<
 export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
   function WarSignaturePad(
     {
+      pointerType,
       value,
       name,
       disabled,
@@ -429,7 +430,6 @@ export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
       touched,
       invalid,
       drawing,
-      pointerType,
       label,
       locale,
       messages,
@@ -485,6 +485,7 @@ export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (pointerType !== undefined) node.pointerType = pointerType;
       if (value !== undefined) node.value = value;
       if (name !== undefined) node.name = name;
       if (disabled !== undefined) node.disabled = disabled;
@@ -553,7 +554,6 @@ export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
       if (touched !== undefined) node.touched = touched;
       if (invalid !== undefined) node.invalid = invalid;
       if (drawing !== undefined) node.drawing = drawing;
-      if (pointerType !== undefined) node.pointerType = pointerType;
       if (label !== undefined) node.label = label;
       if (locale !== undefined) node.locale = locale;
       if (messages !== undefined) node.messages = messages;

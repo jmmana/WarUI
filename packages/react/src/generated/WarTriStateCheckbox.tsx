@@ -21,6 +21,8 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string;
   disabled?: boolean;
+  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
+  indeterminate?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
@@ -36,7 +38,10 @@ type NativeElement = HTMLElement & {
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
   showRequiredIndicator?: boolean;
-  errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   announceChanges?: boolean;
   announcementFormatter?:
     | ((
@@ -48,7 +53,6 @@ type NativeElement = HTMLElement & {
   indeterminateLabel?: string;
   checkedLabel?: string;
   respectReducedMotion?: boolean;
-  announcement?: string;
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   checkedIcon?: string;
@@ -56,12 +60,8 @@ type NativeElement = HTMLElement & {
   labelPosition?: 'end' | 'start';
   labelAlign?: 'center' | 'top';
   variant?: 'default' | 'accent' | 'subtle';
-  animated?: boolean;
-  transitionDuration?: number;
-  showStateBadge?: boolean;
-  trackHistory?: boolean;
-  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
-  indeterminate?: boolean;
+  announcement?: string;
+  errorShown?: boolean;
   value?: string;
 };
 
@@ -77,6 +77,8 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'name'
   | 'label'
   | 'disabled'
+  | 'state'
+  | 'indeterminate'
   | 'readOnly'
   | 'invalid'
   | 'required'
@@ -88,14 +90,16 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'validationTiming'
   | 'description'
   | 'showRequiredIndicator'
-  | 'errorShown'
+  | 'animated'
+  | 'transitionDuration'
+  | 'showStateBadge'
+  | 'trackHistory'
   | 'announceChanges'
   | 'announcementFormatter'
   | 'uncheckedLabel'
   | 'indeterminateLabel'
   | 'checkedLabel'
   | 'respectReducedMotion'
-  | 'announcement'
   | 'theme'
   | 'density'
   | 'checkedIcon'
@@ -103,12 +107,8 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'labelPosition'
   | 'labelAlign'
   | 'variant'
-  | 'animated'
-  | 'transitionDuration'
-  | 'showStateBadge'
-  | 'trackHistory'
-  | 'state'
-  | 'indeterminate'
+  | 'announcement'
+  | 'errorShown'
   | 'value'
   | 'onChange'
   | 'onInput'
@@ -123,6 +123,8 @@ export interface WarTriStateCheckboxProps extends Omit<
   name?: string;
   label?: string;
   disabled?: boolean;
+  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
+  indeterminate?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
@@ -138,7 +140,10 @@ export interface WarTriStateCheckboxProps extends Omit<
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
   showRequiredIndicator?: boolean;
-  errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   announceChanges?: boolean;
   announcementFormatter?:
     | ((
@@ -150,7 +155,6 @@ export interface WarTriStateCheckboxProps extends Omit<
   indeterminateLabel?: string;
   checkedLabel?: string;
   respectReducedMotion?: boolean;
-  announcement?: string;
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   checkedIcon?: string;
@@ -158,12 +162,8 @@ export interface WarTriStateCheckboxProps extends Omit<
   labelPosition?: 'end' | 'start';
   labelAlign?: 'center' | 'top';
   variant?: 'default' | 'accent' | 'subtle';
-  animated?: boolean;
-  transitionDuration?: number;
-  showStateBadge?: boolean;
-  trackHistory?: boolean;
-  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
-  indeterminate?: boolean;
+  announcement?: string;
+  errorShown?: boolean;
   value?: string;
   onChange?: (
     event: CustomEvent<{
@@ -202,6 +202,8 @@ export const WarTriStateCheckbox = forwardRef<
     name,
     label,
     disabled,
+    state,
+    indeterminate,
     readOnly,
     invalid,
     required,
@@ -213,14 +215,16 @@ export const WarTriStateCheckbox = forwardRef<
     validationTiming,
     description,
     showRequiredIndicator,
-    errorShown,
+    animated,
+    transitionDuration,
+    showStateBadge,
+    trackHistory,
     announceChanges,
     announcementFormatter,
     uncheckedLabel,
     indeterminateLabel,
     checkedLabel,
     respectReducedMotion,
-    announcement,
     theme,
     density,
     checkedIcon,
@@ -228,12 +232,8 @@ export const WarTriStateCheckbox = forwardRef<
     labelPosition,
     labelAlign,
     variant,
-    animated,
-    transitionDuration,
-    showStateBadge,
-    trackHistory,
-    state,
-    indeterminate,
+    announcement,
+    errorShown,
     value,
     onChange,
     onInput,
@@ -260,6 +260,8 @@ export const WarTriStateCheckbox = forwardRef<
     if (name !== undefined) node.name = name;
     if (label !== undefined) node.label = label;
     if (disabled !== undefined) node.disabled = disabled;
+    if (state !== undefined) node.state = state;
+    if (indeterminate !== undefined) node.indeterminate = indeterminate;
     if (readOnly !== undefined) node.readOnly = readOnly;
     if (invalid !== undefined) node.invalid = invalid;
     if (required !== undefined) node.required = required;
@@ -276,7 +278,11 @@ export const WarTriStateCheckbox = forwardRef<
     if (description !== undefined) node.description = description;
     if (showRequiredIndicator !== undefined)
       node.showRequiredIndicator = showRequiredIndicator;
-    if (errorShown !== undefined) node.errorShown = errorShown;
+    if (animated !== undefined) node.animated = animated;
+    if (transitionDuration !== undefined)
+      node.transitionDuration = transitionDuration;
+    if (showStateBadge !== undefined) node.showStateBadge = showStateBadge;
+    if (trackHistory !== undefined) node.trackHistory = trackHistory;
     if (announceChanges !== undefined) node.announceChanges = announceChanges;
     if (announcementFormatter !== undefined)
       node.announcementFormatter = announcementFormatter;
@@ -286,7 +292,6 @@ export const WarTriStateCheckbox = forwardRef<
     if (checkedLabel !== undefined) node.checkedLabel = checkedLabel;
     if (respectReducedMotion !== undefined)
       node.respectReducedMotion = respectReducedMotion;
-    if (announcement !== undefined) node.announcement = announcement;
     if (theme !== undefined) node.theme = theme;
     if (density !== undefined) node.density = density;
     if (checkedIcon !== undefined) node.checkedIcon = checkedIcon;
@@ -295,13 +300,8 @@ export const WarTriStateCheckbox = forwardRef<
     if (labelPosition !== undefined) node.labelPosition = labelPosition;
     if (labelAlign !== undefined) node.labelAlign = labelAlign;
     if (variant !== undefined) node.variant = variant;
-    if (animated !== undefined) node.animated = animated;
-    if (transitionDuration !== undefined)
-      node.transitionDuration = transitionDuration;
-    if (showStateBadge !== undefined) node.showStateBadge = showStateBadge;
-    if (trackHistory !== undefined) node.trackHistory = trackHistory;
-    if (state !== undefined) node.state = state;
-    if (indeterminate !== undefined) node.indeterminate = indeterminate;
+    if (announcement !== undefined) node.announcement = announcement;
+    if (errorShown !== undefined) node.errorShown = errorShown;
     if (value !== undefined) node.value = value;
     const handleonChange = (event: Event) => {
       onChange?.(

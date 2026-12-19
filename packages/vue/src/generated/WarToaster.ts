@@ -29,34 +29,34 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  toasterId?: string;
-  position?: WarToasterPosition;
-  maxVisible?: number | undefined;
-  defaultDuration?: number | undefined;
-  durationByType?: WarToasterDurationByType | undefined;
-  queueOverflow?: WarToasterQueueOverflow | undefined;
-  dedupeWindow?: number | undefined;
-  groupThreshold?: number | undefined;
-  groupSummary?: string | undefined;
-  hookTimeout?: number | undefined;
-  noPauseOnHover?: boolean;
-  noPauseOnFocus?: boolean;
-  noPauseOnPageHidden?: boolean;
-  closeButton?: WarToasterCloseButton;
-  actionLayout?: WarToasterActionLayout;
-  actionDismiss?: WarToasterActionDismiss;
-  actionDuration?: WarToasterActionDuration | undefined;
-  dismissOnClick?: boolean;
-  clickThrough?: boolean;
-  progress?: WarToasterProgress;
-  pauseOnBlur?: boolean;
-  pauseScope?: WarToasterPauseScope;
-  hotkey?: string | null | undefined;
-  regionLabel?: string | undefined;
-  portalTarget?: Element | string | (() => Element | null) | undefined;
-  disablePortal?: boolean;
-  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
-  breakpoints?: Record<string, number> | undefined;
+  enterDuration?: number | undefined;
+  exitDuration?: number | undefined;
+  motion?: WarToasterMotion;
+  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
+  reducedMotionDurationMultiplier?: number | undefined;
+  swipe?: boolean;
+  swipeDirections?: string | undefined;
+  swipeThreshold?: number;
+  swipeVelocity?: number;
+  size?: WarToasterSize;
+  density?: WarToasterDensity;
+  unstyled?: boolean;
+  severityLabel?: boolean;
+  liveRegions?: 'off' | 'eager' | 'lazy';
+  announceSeverity?: boolean | undefined;
+  minAnnounceGap?: number | undefined;
+  batchThreshold?: number | undefined;
+  batchTemplate?: string | undefined;
+  liveUsed?: boolean;
+  theme?: string;
+  progressDirection?: 'drain' | 'fill';
+  progressAxis?: 'inline' | 'physical-ltr';
+  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  textOrientation?: 'mixed' | 'upright' | 'sideways';
+  relativeTimeRefresh?: number;
+  themeTransition?: boolean;
+  politenessMap?: WarToasterPoliteness | undefined;
+  classNames?: WarToasterClassNames | undefined;
   fullWidthBelow?: number | undefined;
   stackOrder?: WarToasterStackOrder;
   collapsed?: boolean;
@@ -89,93 +89,97 @@ type NativeElement = HTMLElement & {
   transition?: WarToasterTransition | (string & {});
   reorderTransition?: boolean;
   reorderDuration?: number | undefined;
-  avoidFocusObscuring?: boolean;
+  swipeDismissAlternative?: boolean;
   styleStrategy?: 'adopted' | 'link' | 'none';
   nonce?: string;
   styleHref?: string | undefined;
+  avoidFocusObscuring?: boolean;
   obscureStrategy?: WarToasterObscureStrategy;
   reorderEasing?: string | undefined;
   exitTransition?: WarToasterTransition | undefined;
-  enterDuration?: number | undefined;
-  exitDuration?: number | undefined;
-  motion?: WarToasterMotion;
-  reducedMotion?: 'auto' | 'always' | 'never' | undefined;
-  reducedMotionDurationMultiplier?: number | undefined;
-  swipe?: boolean;
-  swipeDismissAlternative?: boolean;
-  swipeDirections?: string | undefined;
-  swipeThreshold?: number;
-  swipeVelocity?: number;
-  size?: WarToasterSize;
-  density?: WarToasterDensity;
-  unstyled?: boolean;
-  severityLabel?: boolean;
-  liveRegions?: 'off' | 'eager' | 'lazy';
-  announceSeverity?: boolean | undefined;
-  minAnnounceGap?: number | undefined;
-  batchThreshold?: number | undefined;
-  batchTemplate?: string | undefined;
-  liveUsed?: boolean;
-  theme?: string;
-  progressDirection?: 'drain' | 'fill';
-  progressAxis?: 'inline' | 'physical-ltr';
-  writingMode?: 'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  textOrientation?: 'mixed' | 'upright' | 'sideways';
-  relativeTimeRefresh?: number;
-  themeTransition?: boolean;
-  politenessMap?: WarToasterPoliteness | undefined;
-  classNames?: WarToasterClassNames | undefined;
+  toasterId?: string;
+  position?: WarToasterPosition;
+  maxVisible?: number | undefined;
+  defaultDuration?: number | undefined;
+  durationByType?: WarToasterDurationByType | undefined;
+  queueOverflow?: WarToasterQueueOverflow | undefined;
+  dedupeWindow?: number | undefined;
+  groupThreshold?: number | undefined;
+  groupSummary?: string | undefined;
+  hookTimeout?: number | undefined;
+  noPauseOnHover?: boolean;
+  noPauseOnFocus?: boolean;
+  noPauseOnPageHidden?: boolean;
+  closeButton?: WarToasterCloseButton;
+  actionLayout?: WarToasterActionLayout;
+  actionDismiss?: WarToasterActionDismiss;
+  actionDuration?: WarToasterActionDuration | undefined;
+  dismissOnClick?: boolean;
+  clickThrough?: boolean;
+  progress?: WarToasterProgress;
+  pauseOnBlur?: boolean;
+  pauseScope?: WarToasterPauseScope;
+  hotkey?: string | null | undefined;
+  regionLabel?: string | undefined;
+  responsive?: Record<string, WarToasterResponsiveRule> | undefined;
+  portalTarget?: Element | string | (() => Element | null) | undefined;
+  disablePortal?: boolean;
+  breakpoints?: Record<string, number> | undefined;
 };
 
 export const WarToaster = defineComponent({
   name: 'WarToaster',
   inheritAttrs: false,
   props: {
-    toasterId: String,
-    position: { type: null as unknown as PropType<WarToasterPosition> },
-    maxVisible: { type: null as unknown as PropType<number | undefined> },
-    defaultDuration: { type: null as unknown as PropType<number | undefined> },
-    durationByType: {
-      type: null as unknown as PropType<WarToasterDurationByType | undefined>,
-    },
-    queueOverflow: {
-      type: null as unknown as PropType<WarToasterQueueOverflow | undefined>,
-    },
-    dedupeWindow: { type: null as unknown as PropType<number | undefined> },
-    groupThreshold: { type: null as unknown as PropType<number | undefined> },
-    groupSummary: { type: null as unknown as PropType<string | undefined> },
-    hookTimeout: { type: null as unknown as PropType<number | undefined> },
-    noPauseOnHover: { type: Boolean, default: undefined },
-    noPauseOnFocus: { type: Boolean, default: undefined },
-    noPauseOnPageHidden: { type: Boolean, default: undefined },
-    closeButton: { type: null as unknown as PropType<WarToasterCloseButton> },
-    actionLayout: { type: null as unknown as PropType<WarToasterActionLayout> },
-    actionDismiss: {
-      type: null as unknown as PropType<WarToasterActionDismiss>,
-    },
-    actionDuration: {
-      type: null as unknown as PropType<WarToasterActionDuration | undefined>,
-    },
-    dismissOnClick: { type: Boolean, default: undefined },
-    clickThrough: { type: Boolean, default: undefined },
-    progress: { type: null as unknown as PropType<WarToasterProgress> },
-    pauseOnBlur: { type: Boolean, default: undefined },
-    pauseScope: { type: null as unknown as PropType<WarToasterPauseScope> },
-    hotkey: { type: null as unknown as PropType<string | null | undefined> },
-    regionLabel: { type: null as unknown as PropType<string | undefined> },
-    portalTarget: {
+    enterDuration: { type: null as unknown as PropType<number | undefined> },
+    exitDuration: { type: null as unknown as PropType<number | undefined> },
+    motion: { type: null as unknown as PropType<WarToasterMotion> },
+    reducedMotion: {
       type: null as unknown as PropType<
-        Element | string | (() => Element | null) | undefined
+        'auto' | 'always' | 'never' | undefined
       >,
     },
-    disablePortal: { type: Boolean, default: undefined },
-    responsive: {
+    reducedMotionDurationMultiplier: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    swipe: { type: Boolean, default: undefined },
+    swipeDirections: { type: null as unknown as PropType<string | undefined> },
+    swipeThreshold: Number,
+    swipeVelocity: Number,
+    size: { type: null as unknown as PropType<WarToasterSize> },
+    density: { type: null as unknown as PropType<WarToasterDensity> },
+    unstyled: { type: Boolean, default: undefined },
+    severityLabel: { type: Boolean, default: undefined },
+    liveRegions: {
+      type: null as unknown as PropType<'off' | 'eager' | 'lazy'>,
+    },
+    announceSeverity: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    minAnnounceGap: { type: null as unknown as PropType<number | undefined> },
+    batchThreshold: { type: null as unknown as PropType<number | undefined> },
+    batchTemplate: { type: null as unknown as PropType<string | undefined> },
+    liveUsed: { type: Boolean, default: undefined },
+    theme: String,
+    progressDirection: { type: null as unknown as PropType<'drain' | 'fill'> },
+    progressAxis: {
+      type: null as unknown as PropType<'inline' | 'physical-ltr'>,
+    },
+    writingMode: {
       type: null as unknown as PropType<
-        Record<string, WarToasterResponsiveRule> | undefined
+        'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
       >,
     },
-    breakpoints: {
-      type: null as unknown as PropType<Record<string, number> | undefined>,
+    textOrientation: {
+      type: null as unknown as PropType<'mixed' | 'upright' | 'sideways'>,
+    },
+    relativeTimeRefresh: Number,
+    themeTransition: { type: Boolean, default: undefined },
+    politenessMap: {
+      type: null as unknown as PropType<WarToasterPoliteness | undefined>,
+    },
+    classNames: {
+      type: null as unknown as PropType<WarToasterClassNames | undefined>,
     },
     fullWidthBelow: { type: null as unknown as PropType<number | undefined> },
     stackOrder: { type: null as unknown as PropType<WarToasterStackOrder> },
@@ -216,12 +220,13 @@ export const WarToaster = defineComponent({
     },
     reorderTransition: { type: Boolean, default: undefined },
     reorderDuration: { type: null as unknown as PropType<number | undefined> },
-    avoidFocusObscuring: { type: Boolean, default: undefined },
+    swipeDismissAlternative: { type: Boolean, default: undefined },
     styleStrategy: {
       type: null as unknown as PropType<'adopted' | 'link' | 'none'>,
     },
     nonce: String,
     styleHref: { type: null as unknown as PropType<string | undefined> },
+    avoidFocusObscuring: { type: Boolean, default: undefined },
     obscureStrategy: {
       type: null as unknown as PropType<WarToasterObscureStrategy>,
     },
@@ -229,56 +234,51 @@ export const WarToaster = defineComponent({
     exitTransition: {
       type: null as unknown as PropType<WarToasterTransition | undefined>,
     },
-    enterDuration: { type: null as unknown as PropType<number | undefined> },
-    exitDuration: { type: null as unknown as PropType<number | undefined> },
-    motion: { type: null as unknown as PropType<WarToasterMotion> },
-    reducedMotion: {
+    toasterId: String,
+    position: { type: null as unknown as PropType<WarToasterPosition> },
+    maxVisible: { type: null as unknown as PropType<number | undefined> },
+    defaultDuration: { type: null as unknown as PropType<number | undefined> },
+    durationByType: {
+      type: null as unknown as PropType<WarToasterDurationByType | undefined>,
+    },
+    queueOverflow: {
+      type: null as unknown as PropType<WarToasterQueueOverflow | undefined>,
+    },
+    dedupeWindow: { type: null as unknown as PropType<number | undefined> },
+    groupThreshold: { type: null as unknown as PropType<number | undefined> },
+    groupSummary: { type: null as unknown as PropType<string | undefined> },
+    hookTimeout: { type: null as unknown as PropType<number | undefined> },
+    noPauseOnHover: { type: Boolean, default: undefined },
+    noPauseOnFocus: { type: Boolean, default: undefined },
+    noPauseOnPageHidden: { type: Boolean, default: undefined },
+    closeButton: { type: null as unknown as PropType<WarToasterCloseButton> },
+    actionLayout: { type: null as unknown as PropType<WarToasterActionLayout> },
+    actionDismiss: {
+      type: null as unknown as PropType<WarToasterActionDismiss>,
+    },
+    actionDuration: {
+      type: null as unknown as PropType<WarToasterActionDuration | undefined>,
+    },
+    dismissOnClick: { type: Boolean, default: undefined },
+    clickThrough: { type: Boolean, default: undefined },
+    progress: { type: null as unknown as PropType<WarToasterProgress> },
+    pauseOnBlur: { type: Boolean, default: undefined },
+    pauseScope: { type: null as unknown as PropType<WarToasterPauseScope> },
+    hotkey: { type: null as unknown as PropType<string | null | undefined> },
+    regionLabel: { type: null as unknown as PropType<string | undefined> },
+    responsive: {
       type: null as unknown as PropType<
-        'auto' | 'always' | 'never' | undefined
+        Record<string, WarToasterResponsiveRule> | undefined
       >,
     },
-    reducedMotionDurationMultiplier: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    swipe: { type: Boolean, default: undefined },
-    swipeDismissAlternative: { type: Boolean, default: undefined },
-    swipeDirections: { type: null as unknown as PropType<string | undefined> },
-    swipeThreshold: Number,
-    swipeVelocity: Number,
-    size: { type: null as unknown as PropType<WarToasterSize> },
-    density: { type: null as unknown as PropType<WarToasterDensity> },
-    unstyled: { type: Boolean, default: undefined },
-    severityLabel: { type: Boolean, default: undefined },
-    liveRegions: {
-      type: null as unknown as PropType<'off' | 'eager' | 'lazy'>,
-    },
-    announceSeverity: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    minAnnounceGap: { type: null as unknown as PropType<number | undefined> },
-    batchThreshold: { type: null as unknown as PropType<number | undefined> },
-    batchTemplate: { type: null as unknown as PropType<string | undefined> },
-    liveUsed: { type: Boolean, default: undefined },
-    theme: String,
-    progressDirection: { type: null as unknown as PropType<'drain' | 'fill'> },
-    progressAxis: {
-      type: null as unknown as PropType<'inline' | 'physical-ltr'>,
-    },
-    writingMode: {
+    portalTarget: {
       type: null as unknown as PropType<
-        'inherit' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+        Element | string | (() => Element | null) | undefined
       >,
     },
-    textOrientation: {
-      type: null as unknown as PropType<'mixed' | 'upright' | 'sideways'>,
-    },
-    relativeTimeRefresh: Number,
-    themeTransition: { type: Boolean, default: undefined },
-    politenessMap: {
-      type: null as unknown as PropType<WarToasterPoliteness | undefined>,
-    },
-    classNames: {
-      type: null as unknown as PropType<WarToasterClassNames | undefined>,
+    disablePortal: { type: Boolean, default: undefined },
+    breakpoints: {
+      type: null as unknown as PropType<Record<string, number> | undefined>,
     },
   },
   emits: {
@@ -331,6 +331,99 @@ export const WarToaster = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.enterDuration !== undefined)
+          node.enterDuration = props.enterDuration;
+        if (props.exitDuration !== undefined)
+          node.exitDuration = props.exitDuration;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.reducedMotion !== undefined)
+          node.reducedMotion = props.reducedMotion;
+        if (props.reducedMotionDurationMultiplier !== undefined)
+          node.reducedMotionDurationMultiplier =
+            props.reducedMotionDurationMultiplier;
+        if (props.swipe !== undefined) node.swipe = props.swipe;
+        if (props.swipeDirections !== undefined)
+          node.swipeDirections = props.swipeDirections;
+        if (props.swipeThreshold !== undefined)
+          node.swipeThreshold = props.swipeThreshold;
+        if (props.swipeVelocity !== undefined)
+          node.swipeVelocity = props.swipeVelocity;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.severityLabel !== undefined)
+          node.severityLabel = props.severityLabel;
+        if (props.liveRegions !== undefined)
+          node.liveRegions = props.liveRegions;
+        if (props.announceSeverity !== undefined)
+          node.announceSeverity = props.announceSeverity;
+        if (props.minAnnounceGap !== undefined)
+          node.minAnnounceGap = props.minAnnounceGap;
+        if (props.batchThreshold !== undefined)
+          node.batchThreshold = props.batchThreshold;
+        if (props.batchTemplate !== undefined)
+          node.batchTemplate = props.batchTemplate;
+        if (props.liveUsed !== undefined) node.liveUsed = props.liveUsed;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.progressDirection !== undefined)
+          node.progressDirection = props.progressDirection;
+        if (props.progressAxis !== undefined)
+          node.progressAxis = props.progressAxis;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.textOrientation !== undefined)
+          node.textOrientation = props.textOrientation;
+        if (props.relativeTimeRefresh !== undefined)
+          node.relativeTimeRefresh = props.relativeTimeRefresh;
+        if (props.themeTransition !== undefined)
+          node.themeTransition = props.themeTransition;
+        if (props.politenessMap !== undefined)
+          node.politenessMap = props.politenessMap;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.fullWidthBelow !== undefined)
+          node.fullWidthBelow = props.fullWidthBelow;
+        if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
+        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
+        if (props.contained !== undefined) node.contained = props.contained;
+        if (props.topLayer !== undefined) node.topLayer = props.topLayer;
+        if (props.counterMax !== undefined) node.counterMax = props.counterMax;
+        if (props.minDuration !== undefined)
+          node.minDuration = props.minDuration;
+        if (props.maxDuration !== undefined)
+          node.maxDuration = props.maxDuration;
+        if (props.readingSpeed !== undefined)
+          node.readingSpeed = props.readingSpeed;
+        if (props.durationScale !== undefined)
+          node.durationScale = props.durationScale;
+        if (props.timerStart !== undefined) node.timerStart = props.timerStart;
+        if (props.bypassPriority !== undefined)
+          node.bypassPriority = props.bypassPriority;
+        if (props.maxQueued !== undefined) node.maxQueued = props.maxQueued;
+        if (props.maxMessageLength !== undefined)
+          node.maxMessageLength = props.maxMessageLength;
+        if (props.normalizeText !== undefined)
+          node.normalizeText = props.normalizeText;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.pseudo !== undefined) node.pseudo = props.pseudo;
+        if (props.transition !== undefined) node.transition = props.transition;
+        if (props.reorderTransition !== undefined)
+          node.reorderTransition = props.reorderTransition;
+        if (props.reorderDuration !== undefined)
+          node.reorderDuration = props.reorderDuration;
+        if (props.swipeDismissAlternative !== undefined)
+          node.swipeDismissAlternative = props.swipeDismissAlternative;
+        if (props.styleStrategy !== undefined)
+          node.styleStrategy = props.styleStrategy;
+        if (props.nonce !== undefined) node.nonce = props.nonce;
+        if (props.styleHref !== undefined) node.styleHref = props.styleHref;
+        if (props.avoidFocusObscuring !== undefined)
+          node.avoidFocusObscuring = props.avoidFocusObscuring;
+        if (props.obscureStrategy !== undefined)
+          node.obscureStrategy = props.obscureStrategy;
+        if (props.reorderEasing !== undefined)
+          node.reorderEasing = props.reorderEasing;
+        if (props.exitTransition !== undefined)
+          node.exitTransition = props.exitTransition;
         if (props.toasterId !== undefined) node.toasterId = props.toasterId;
         if (props.position !== undefined) node.position = props.position;
         if (props.maxVisible !== undefined) node.maxVisible = props.maxVisible;
@@ -373,106 +466,13 @@ export const WarToaster = defineComponent({
         if (props.hotkey !== undefined) node.hotkey = props.hotkey;
         if (props.regionLabel !== undefined)
           node.regionLabel = props.regionLabel;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
         if (props.portalTarget !== undefined)
           node.portalTarget = props.portalTarget;
         if (props.disablePortal !== undefined)
           node.disablePortal = props.disablePortal;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
         if (props.breakpoints !== undefined)
           node.breakpoints = props.breakpoints;
-        if (props.fullWidthBelow !== undefined)
-          node.fullWidthBelow = props.fullWidthBelow;
-        if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.contained !== undefined) node.contained = props.contained;
-        if (props.topLayer !== undefined) node.topLayer = props.topLayer;
-        if (props.counterMax !== undefined) node.counterMax = props.counterMax;
-        if (props.minDuration !== undefined)
-          node.minDuration = props.minDuration;
-        if (props.maxDuration !== undefined)
-          node.maxDuration = props.maxDuration;
-        if (props.readingSpeed !== undefined)
-          node.readingSpeed = props.readingSpeed;
-        if (props.durationScale !== undefined)
-          node.durationScale = props.durationScale;
-        if (props.timerStart !== undefined) node.timerStart = props.timerStart;
-        if (props.bypassPriority !== undefined)
-          node.bypassPriority = props.bypassPriority;
-        if (props.maxQueued !== undefined) node.maxQueued = props.maxQueued;
-        if (props.maxMessageLength !== undefined)
-          node.maxMessageLength = props.maxMessageLength;
-        if (props.normalizeText !== undefined)
-          node.normalizeText = props.normalizeText;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.pseudo !== undefined) node.pseudo = props.pseudo;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.reorderTransition !== undefined)
-          node.reorderTransition = props.reorderTransition;
-        if (props.reorderDuration !== undefined)
-          node.reorderDuration = props.reorderDuration;
-        if (props.avoidFocusObscuring !== undefined)
-          node.avoidFocusObscuring = props.avoidFocusObscuring;
-        if (props.styleStrategy !== undefined)
-          node.styleStrategy = props.styleStrategy;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.styleHref !== undefined) node.styleHref = props.styleHref;
-        if (props.obscureStrategy !== undefined)
-          node.obscureStrategy = props.obscureStrategy;
-        if (props.reorderEasing !== undefined)
-          node.reorderEasing = props.reorderEasing;
-        if (props.exitTransition !== undefined)
-          node.exitTransition = props.exitTransition;
-        if (props.enterDuration !== undefined)
-          node.enterDuration = props.enterDuration;
-        if (props.exitDuration !== undefined)
-          node.exitDuration = props.exitDuration;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.reducedMotion !== undefined)
-          node.reducedMotion = props.reducedMotion;
-        if (props.reducedMotionDurationMultiplier !== undefined)
-          node.reducedMotionDurationMultiplier =
-            props.reducedMotionDurationMultiplier;
-        if (props.swipe !== undefined) node.swipe = props.swipe;
-        if (props.swipeDismissAlternative !== undefined)
-          node.swipeDismissAlternative = props.swipeDismissAlternative;
-        if (props.swipeDirections !== undefined)
-          node.swipeDirections = props.swipeDirections;
-        if (props.swipeThreshold !== undefined)
-          node.swipeThreshold = props.swipeThreshold;
-        if (props.swipeVelocity !== undefined)
-          node.swipeVelocity = props.swipeVelocity;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.severityLabel !== undefined)
-          node.severityLabel = props.severityLabel;
-        if (props.liveRegions !== undefined)
-          node.liveRegions = props.liveRegions;
-        if (props.announceSeverity !== undefined)
-          node.announceSeverity = props.announceSeverity;
-        if (props.minAnnounceGap !== undefined)
-          node.minAnnounceGap = props.minAnnounceGap;
-        if (props.batchThreshold !== undefined)
-          node.batchThreshold = props.batchThreshold;
-        if (props.batchTemplate !== undefined)
-          node.batchTemplate = props.batchTemplate;
-        if (props.liveUsed !== undefined) node.liveUsed = props.liveUsed;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.progressDirection !== undefined)
-          node.progressDirection = props.progressDirection;
-        if (props.progressAxis !== undefined)
-          node.progressAxis = props.progressAxis;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.textOrientation !== undefined)
-          node.textOrientation = props.textOrientation;
-        if (props.relativeTimeRefresh !== undefined)
-          node.relativeTimeRefresh = props.relativeTimeRefresh;
-        if (props.themeTransition !== undefined)
-          node.themeTransition = props.themeTransition;
-        if (props.politenessMap !== undefined)
-          node.politenessMap = props.politenessMap;
-        if (props.classNames !== undefined) node.classNames = props.classNames;
       },
       { flush: 'post' },
     );

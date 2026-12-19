@@ -8,7 +8,7 @@ import type { WarAlertDialog } from './war-alert-dialog.js';
 /** Every private member the chain classes of the alert dialog share. */
 export interface AlertDialogHostInternals {
   excluded: Set<string>;
-  remember: boolean;
+  isRemember: boolean;
   waiting: ((result: WarAlertDialogResult) => void)[];
   timers: Map<string, number>;
   readonly handleContentClick: (event: Event) => void;
@@ -20,12 +20,12 @@ export interface AlertDialogHostInternals {
   getResult: (reason: WarAlertDialogReason) => WarAlertDialogResult;
   reason: WarAlertDialogReason;
   applyRelease: () => void;
-  leaving: boolean;
+  isLeaving: boolean;
   animation: Animation | undefined;
   waitingDelay: number;
   typed: string;
-  ticked: boolean;
-  running: boolean;
+  isTicked: boolean;
+  isRunning: boolean;
   progressValue: number;
   progressLabel: string;
   getText: () => WarAlertDialogLabels;
@@ -35,7 +35,7 @@ export interface AlertDialogHostInternals {
   isSlotted: (name: string) => boolean;
   applySecondary: () => Promise<void>;
   blocked: boolean;
-  holding: boolean;
+  isHolding: boolean;
   applyHold: () => void;
   handleHold: () => void;
   getOutside: (id: string) => string;
@@ -46,11 +46,11 @@ export interface AlertDialogHostInternals {
   readonly handleKey: (event: KeyboardEvent) => void;
   readonly handleTrigger: (event: Event) => void;
   observer: MutationObserver | undefined;
-  shown: boolean;
+  isShown: boolean;
   applySettle: (result: WarAlertDialogResult) => void;
-  cooling: boolean;
+  isCooling: boolean;
   motion: number;
-  mounted: boolean;
+  isMounted: boolean;
   state: string;
   applyEntered: () => Promise<void>;
   applyLeft: () => void;

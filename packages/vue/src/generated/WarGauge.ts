@@ -52,6 +52,7 @@ type NativeElement = HTMLElement & {
   cornerRadius?: number;
   rings?: WarGaugeRing[] | undefined;
   ringGap?: number;
+  renderer?: WarGaugeRenderer;
   size?: WarGaugeSize | number | undefined;
   responsive?: boolean;
   minSize?: number | undefined;
@@ -159,7 +160,6 @@ type NativeElement = HTMLElement & {
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
-  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -211,6 +211,7 @@ export const WarGauge = defineComponent({
     cornerRadius: Number,
     rings: { type: null as unknown as PropType<WarGaugeRing[] | undefined> },
     ringGap: Number,
+    renderer: { type: null as unknown as PropType<WarGaugeRenderer> },
     size: {
       type: null as unknown as PropType<WarGaugeSize | number | undefined>,
     },
@@ -369,7 +370,6 @@ export const WarGauge = defineComponent({
     describeRanges: { type: Boolean, default: undefined },
     tableView: { type: Boolean, default: undefined },
     tableToggle: { type: Boolean, default: undefined },
-    renderer: { type: null as unknown as PropType<WarGaugeRenderer> },
     touchHitSlop: Number,
     color: { type: null as unknown as PropType<WarGaugeColor> },
     theme: { type: null as unknown as PropType<WarGaugeTheme> },
@@ -452,6 +452,7 @@ export const WarGauge = defineComponent({
           node.cornerRadius = props.cornerRadius;
         if (props.rings !== undefined) node.rings = props.rings;
         if (props.ringGap !== undefined) node.ringGap = props.ringGap;
+        if (props.renderer !== undefined) node.renderer = props.renderer;
         if (props.size !== undefined) node.size = props.size;
         if (props.responsive !== undefined) node.responsive = props.responsive;
         if (props.minSize !== undefined) node.minSize = props.minSize;
@@ -620,7 +621,6 @@ export const WarGauge = defineComponent({
         if (props.tableView !== undefined) node.tableView = props.tableView;
         if (props.tableToggle !== undefined)
           node.tableToggle = props.tableToggle;
-        if (props.renderer !== undefined) node.renderer = props.renderer;
         if (props.touchHitSlop !== undefined)
           node.touchHitSlop = props.touchHitSlop;
         if (props.color !== undefined) node.color = props.color;

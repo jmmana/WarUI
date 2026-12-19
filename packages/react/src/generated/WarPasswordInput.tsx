@@ -18,7 +18,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  value?: string;
   name?: string;
   required?: boolean;
   minLength?: number;
@@ -26,6 +25,7 @@ type NativeElement = HTMLElement & {
   hint?: string;
   error?: string;
   accessibleName?: string;
+  value?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -104,7 +104,6 @@ function withValue(event: Event, value: string | undefined): Event {
 
 export interface WarPasswordInputProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'value'
   | 'name'
   | 'required'
   | 'minLength'
@@ -112,6 +111,7 @@ export interface WarPasswordInputProps extends Omit<
   | 'hint'
   | 'error'
   | 'accessibleName'
+  | 'value'
   | 'label'
   | 'autocomplete'
   | 'revealable'
@@ -185,7 +185,6 @@ export interface WarPasswordInputProps extends Omit<
   | 'suffixContent'
   | 'helpContent'
 > {
-  value?: string;
   name?: string;
   required?: boolean;
   minLength?: number;
@@ -193,6 +192,7 @@ export interface WarPasswordInputProps extends Omit<
   hint?: string;
   error?: string;
   accessibleName?: string;
+  value?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -270,7 +270,6 @@ export interface WarPasswordInputProps extends Omit<
 export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
   function WarPasswordInput(
     {
-      value,
       name,
       required,
       minLength,
@@ -278,6 +277,7 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
       hint,
       error,
       accessibleName,
+      value,
       label,
       autocomplete,
       revealable,
@@ -361,7 +361,6 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (value !== undefined) node.value = value;
       if (name !== undefined) node.name = name;
       if (required !== undefined) node.required = required;
       if (minLength !== undefined) node.minLength = minLength;
@@ -369,6 +368,7 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
       if (hint !== undefined) node.hint = hint;
       if (error !== undefined) node.error = error;
       if (accessibleName !== undefined) node.accessibleName = accessibleName;
+      if (value !== undefined) node.value = value;
       if (label !== undefined) node.label = label;
       if (autocomplete !== undefined) node.autocomplete = autocomplete;
       if (revealable !== undefined) node.revealable = revealable;

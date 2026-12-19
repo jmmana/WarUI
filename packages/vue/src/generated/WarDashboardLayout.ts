@@ -14,6 +14,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  dragOptions?: DashboardDragOptions;
   items?: DashboardItem[];
   maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
@@ -37,7 +38,6 @@ type NativeElement = HTMLElement & {
   hiddenPanelAccess?: boolean;
   editable?: boolean;
   locked?: boolean;
-  dragOptions?: DashboardDragOptions;
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
@@ -53,8 +53,8 @@ type NativeElement = HTMLElement & {
   acceleratorMultiplier?: number;
   editShortcut?: boolean;
   focusOnAdd?: boolean;
-  tokens?: Record<string, string> | null;
   modality?: 'keyboard' | 'pointer' | 'none';
+  tokens?: Record<string, string> | null;
   opened?: string;
   label?: string;
   locale?: string;
@@ -102,6 +102,7 @@ export const WarDashboardLayout = defineComponent({
   name: 'WarDashboardLayout',
   inheritAttrs: false,
   props: {
+    dragOptions: { type: null as unknown as PropType<DashboardDragOptions> },
     items: { type: null as unknown as PropType<DashboardItem[]> },
     maxHeaderActions: { type: null as unknown as PropType<number | undefined> },
     layouts: {
@@ -140,7 +141,6 @@ export const WarDashboardLayout = defineComponent({
     hiddenPanelAccess: { type: Boolean, default: undefined },
     editable: { type: Boolean, default: undefined },
     locked: { type: Boolean, default: undefined },
-    dragOptions: { type: null as unknown as PropType<DashboardDragOptions> },
     collisionMode: { type: null as unknown as PropType<'push' | 'block'> },
     compact: { type: null as unknown as PropType<'vertical' | 'none'> },
     handleVisibility: {
@@ -163,11 +163,11 @@ export const WarDashboardLayout = defineComponent({
     acceleratorMultiplier: Number,
     editShortcut: { type: Boolean, default: undefined },
     focusOnAdd: { type: Boolean, default: undefined },
-    tokens: {
-      type: null as unknown as PropType<Record<string, string> | null>,
-    },
     modality: {
       type: null as unknown as PropType<'keyboard' | 'pointer' | 'none'>,
+    },
+    tokens: {
+      type: null as unknown as PropType<Record<string, string> | null>,
     },
     opened: String,
     label: String,
@@ -278,6 +278,8 @@ export const WarDashboardLayout = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.dragOptions !== undefined)
+          node.dragOptions = props.dragOptions;
         if (props.items !== undefined) node.items = props.items;
         if (props.maxHeaderActions !== undefined)
           node.maxHeaderActions = props.maxHeaderActions;
@@ -310,8 +312,6 @@ export const WarDashboardLayout = defineComponent({
           node.hiddenPanelAccess = props.hiddenPanelAccess;
         if (props.editable !== undefined) node.editable = props.editable;
         if (props.locked !== undefined) node.locked = props.locked;
-        if (props.dragOptions !== undefined)
-          node.dragOptions = props.dragOptions;
         if (props.collisionMode !== undefined)
           node.collisionMode = props.collisionMode;
         if (props.compact !== undefined) node.compact = props.compact;
@@ -333,8 +333,8 @@ export const WarDashboardLayout = defineComponent({
         if (props.editShortcut !== undefined)
           node.editShortcut = props.editShortcut;
         if (props.focusOnAdd !== undefined) node.focusOnAdd = props.focusOnAdd;
-        if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.modality !== undefined) node.modality = props.modality;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.opened !== undefined) node.opened = props.opened;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;

@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  i18n?: WarStackI18n;
   axis?: string;
   gap?: string | number | null;
   rowGap?: string | number | null;
@@ -67,7 +68,6 @@ type NativeElement = HTMLElement & {
     | null;
   divider?: boolean;
   locale?: string | null;
-  i18n?: WarStackI18n;
   isolateBidi?: boolean;
   announceCountChanges?: boolean;
   ariaRole?: string | null;
@@ -91,6 +91,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarStackProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'i18n'
   | 'axis'
   | 'gap'
   | 'rowGap'
@@ -121,7 +122,6 @@ export interface WarStackProps extends Omit<
   | 'responsiveAlign'
   | 'divider'
   | 'locale'
-  | 'i18n'
   | 'isolateBidi'
   | 'announceCountChanges'
   | 'ariaRole'
@@ -145,6 +145,7 @@ export interface WarStackProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
+  i18n?: WarStackI18n;
   axis?: string;
   gap?: string | number | null;
   rowGap?: string | number | null;
@@ -199,7 +200,6 @@ export interface WarStackProps extends Omit<
     | null;
   divider?: boolean;
   locale?: string | null;
-  i18n?: WarStackI18n;
   isolateBidi?: boolean;
   announceCountChanges?: boolean;
   ariaRole?: string | null;
@@ -229,6 +229,7 @@ export interface WarStackProps extends Omit<
 export const WarStack = forwardRef<HTMLElement, WarStackProps>(
   function WarStack(
     {
+      i18n,
       axis,
       gap,
       rowGap,
@@ -259,7 +260,6 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       responsiveAlign,
       divider,
       locale,
-      i18n,
       isolateBidi,
       announceCountChanges,
       ariaRole,
@@ -293,6 +293,7 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (i18n !== undefined) node.i18n = i18n;
       if (axis !== undefined) node.axis = axis;
       if (gap !== undefined) node.gap = gap;
       if (rowGap !== undefined) node.rowGap = rowGap;
@@ -324,7 +325,6 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       if (responsiveAlign !== undefined) node.responsiveAlign = responsiveAlign;
       if (divider !== undefined) node.divider = divider;
       if (locale !== undefined) node.locale = locale;
-      if (i18n !== undefined) node.i18n = i18n;
       if (isolateBidi !== undefined) node.isolateBidi = isolateBidi;
       if (announceCountChanges !== undefined)
         node.announceCountChanges = announceCountChanges;

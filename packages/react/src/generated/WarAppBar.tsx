@@ -19,6 +19,66 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  constructed?: boolean;
+  userMenuItems?: readonly WarAppBarEntry[] | undefined;
+  showThemeToggle?: boolean;
+  locales?: readonly string[] | undefined;
+  syncDocumentLocale?: boolean;
+  showNotifications?: boolean;
+  unreadCount?: number;
+  apps?: readonly WarAppBarEntry[] | undefined;
+  menuButton?: 'auto' | 'always' | 'never';
+  loading?: boolean;
+  loadingProgress?: number;
+  primaryAction?: string;
+  landmark?: 'auto' | 'banner' | 'toolbar' | 'navigation' | 'none';
+  label?: string;
+  toolbarNavigation?: boolean;
+  announceStateChanges?: boolean;
+  theme?: 'auto' | 'light' | 'dark';
+  motion?: 'auto' | 'reduce' | 'full';
+  printMode?: 'clean-static' | 'hide' | 'as-is';
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string;
+  testId?: string;
+  scrolled?: unknown;
+  away?: unknown;
+  narrow?: unknown;
+  drawer?: unknown;
+  searching?: unknown;
+  dismissed?: unknown;
+  saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
+  lastSavedAt?: string;
+  items?: readonly WarMenuBarItem[] | undefined;
+  currentHref?: string;
+  overflowBehavior?: 'priority-plus' | 'scroll';
+  openTrigger?: 'click' | 'hover';
+  breadcrumbs?: readonly WarAppBarCrumb[] | undefined;
+  breadcrumbSeparator?: string;
+  workspaces?: readonly WarAppBarEntry[] | undefined;
+  activeWorkspace?: string;
+  announcement?: string;
+  announcementVariant?: 'info' | 'success' | 'warning' | 'danger';
+  dismissibleAnnouncement?: boolean;
+  skipLinkHref?: string;
+  showSearch?: boolean;
+  expandableSearch?: boolean;
+  searchValue?: string;
+  searchResults?: readonly WarAppBarEntry[] | undefined;
+  recentSearches?: readonly string[] | undefined;
+  searchLoading?: boolean;
+  searchAction?: string;
+  searchName?: string;
+  searchDebounce?: number;
+  maxResults?: number;
+  showCommandTrigger?: boolean;
+  commandShortcut?: string;
+  commandKeyNames?: Record<string, string> | undefined;
+  actions?: readonly WarAppBarAction[] | undefined;
+  maxBadge?: number;
+  collapseBelow?: number;
+  visibleActions?: number;
+  user?: WarAppBarUser | undefined;
   position?: 'static' | 'sticky' | 'fixed' | 'floating' | 'bottom';
   variant?: 'standard' | 'compact' | 'prominent';
   surface?:
@@ -52,95 +112,38 @@ type NativeElement = HTMLElement & {
   pageTitle?: string;
   pageSubtitle?: string;
   headingLevel?: number;
-  saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
-  lastSavedAt?: string;
-  items?: readonly WarMenuBarItem[] | undefined;
-  currentHref?: string;
-  overflowBehavior?: 'priority-plus' | 'scroll';
-  openTrigger?: 'click' | 'hover';
-  breadcrumbs?: readonly WarAppBarCrumb[] | undefined;
-  breadcrumbSeparator?: string;
-  workspaces?: readonly WarAppBarEntry[] | undefined;
-  activeWorkspace?: string;
-  announcement?: string;
-  announcementVariant?: 'info' | 'success' | 'warning' | 'danger';
-  dismissibleAnnouncement?: boolean;
-  skipLinkHref?: string;
-  showSearch?: boolean;
-  expandableSearch?: boolean;
-  searchValue?: string;
-  searchResults?: readonly WarAppBarEntry[] | undefined;
-  recentSearches?: readonly string[] | undefined;
-  searchLoading?: boolean;
-  searchAction?: string;
-  searchName?: string;
-  searchDebounce?: number;
-  maxResults?: number;
-  showCommandTrigger?: boolean;
-  commandShortcut?: string;
-  commandKeyNames?: Record<string, string> | undefined;
-  actions?: readonly WarAppBarAction[] | undefined;
-  maxBadge?: number;
-  collapseBelow?: number;
-  visibleActions?: number;
-  user?: WarAppBarUser | undefined;
-  userMenuItems?: readonly WarAppBarEntry[] | undefined;
-  showThemeToggle?: boolean;
-  locales?: readonly string[] | undefined;
-  syncDocumentLocale?: boolean;
-  showNotifications?: boolean;
-  unreadCount?: number;
-  apps?: readonly WarAppBarEntry[] | undefined;
-  menuButton?: 'auto' | 'always' | 'never';
-  loading?: boolean;
-  loadingProgress?: number;
-  primaryAction?: string;
-  landmark?: 'auto' | 'banner' | 'toolbar' | 'navigation' | 'none';
-  label?: string;
-  toolbarNavigation?: boolean;
-  announceStateChanges?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
-  motion?: 'auto' | 'reduce' | 'full';
-  printMode?: 'clean-static' | 'hide' | 'as-is';
-  messages?: Record<string, string> | undefined;
-  numberingSystem?: string;
-  testId?: string;
 };
 
 export interface WarAppBarProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'position'
-  | 'variant'
-  | 'surface'
-  | 'density'
-  | 'navVariant'
-  | 'divider'
-  | 'elevation'
-  | 'elevateOnScroll'
-  | 'glassOnScroll'
-  | 'scrollThreshold'
-  | 'hideOnScroll'
-  | 'hideThreshold'
-  | 'scrollTarget'
-  | 'showScrollProgress'
-  | 'scrollSpy'
-  | 'scrollSpyOffset'
-  | 'syncScrollPadding'
-  | 'selectionMode'
-  | 'selectedCount'
-  | 'bottomLayout'
-  | 'hideOnKeyboard'
-  | 'stackOrder'
-  | 'brandTitle'
-  | 'brandHref'
-  | 'brandLogoSrc'
-  | 'brandBadge'
-  | 'showBackButton'
-  | 'backHref'
-  | 'backLabel'
-  | 'pageTitle'
-  | 'pageSubtitle'
-  | 'headingLevel'
+  | 'constructed'
+  | 'userMenuItems'
+  | 'showThemeToggle'
+  | 'locales'
+  | 'syncDocumentLocale'
+  | 'showNotifications'
+  | 'unreadCount'
+  | 'apps'
+  | 'menuButton'
+  | 'loading'
+  | 'loadingProgress'
+  | 'primaryAction'
+  | 'landmark'
+  | 'label'
+  | 'toolbarNavigation'
+  | 'announceStateChanges'
+  | 'theme'
+  | 'motion'
+  | 'printMode'
+  | 'messages'
+  | 'numberingSystem'
+  | 'testId'
+  | 'scrolled'
+  | 'away'
+  | 'narrow'
+  | 'drawer'
+  | 'searching'
+  | 'dismissed'
   | 'saveStatus'
   | 'lastSavedAt'
   | 'items'
@@ -173,27 +176,38 @@ export interface WarAppBarProps extends Omit<
   | 'collapseBelow'
   | 'visibleActions'
   | 'user'
-  | 'userMenuItems'
-  | 'showThemeToggle'
-  | 'locales'
-  | 'syncDocumentLocale'
-  | 'showNotifications'
-  | 'unreadCount'
-  | 'apps'
-  | 'menuButton'
-  | 'loading'
-  | 'loadingProgress'
-  | 'primaryAction'
-  | 'landmark'
-  | 'label'
-  | 'toolbarNavigation'
-  | 'announceStateChanges'
-  | 'theme'
-  | 'motion'
-  | 'printMode'
-  | 'messages'
-  | 'numberingSystem'
-  | 'testId'
+  | 'position'
+  | 'variant'
+  | 'surface'
+  | 'density'
+  | 'navVariant'
+  | 'divider'
+  | 'elevation'
+  | 'elevateOnScroll'
+  | 'glassOnScroll'
+  | 'scrollThreshold'
+  | 'hideOnScroll'
+  | 'hideThreshold'
+  | 'scrollTarget'
+  | 'showScrollProgress'
+  | 'scrollSpy'
+  | 'scrollSpyOffset'
+  | 'syncScrollPadding'
+  | 'selectionMode'
+  | 'selectedCount'
+  | 'bottomLayout'
+  | 'hideOnKeyboard'
+  | 'stackOrder'
+  | 'brandTitle'
+  | 'brandHref'
+  | 'brandLogoSrc'
+  | 'brandBadge'
+  | 'showBackButton'
+  | 'backHref'
+  | 'backLabel'
+  | 'pageTitle'
+  | 'pageSubtitle'
+  | 'headingLevel'
   | 'onNavSelect'
   | 'onActionClick'
   | 'onPrimaryAction'
@@ -218,6 +232,66 @@ export interface WarAppBarProps extends Omit<
   | 'selectionActionsContent'
   | 'notificationsPanelContent'
 > {
+  constructed?: boolean;
+  userMenuItems?: readonly WarAppBarEntry[] | undefined;
+  showThemeToggle?: boolean;
+  locales?: readonly string[] | undefined;
+  syncDocumentLocale?: boolean;
+  showNotifications?: boolean;
+  unreadCount?: number;
+  apps?: readonly WarAppBarEntry[] | undefined;
+  menuButton?: 'auto' | 'always' | 'never';
+  loading?: boolean;
+  loadingProgress?: number;
+  primaryAction?: string;
+  landmark?: 'auto' | 'banner' | 'toolbar' | 'navigation' | 'none';
+  label?: string;
+  toolbarNavigation?: boolean;
+  announceStateChanges?: boolean;
+  theme?: 'auto' | 'light' | 'dark';
+  motion?: 'auto' | 'reduce' | 'full';
+  printMode?: 'clean-static' | 'hide' | 'as-is';
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string;
+  testId?: string;
+  scrolled?: unknown;
+  away?: unknown;
+  narrow?: unknown;
+  drawer?: unknown;
+  searching?: unknown;
+  dismissed?: unknown;
+  saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
+  lastSavedAt?: string;
+  items?: readonly WarMenuBarItem[] | undefined;
+  currentHref?: string;
+  overflowBehavior?: 'priority-plus' | 'scroll';
+  openTrigger?: 'click' | 'hover';
+  breadcrumbs?: readonly WarAppBarCrumb[] | undefined;
+  breadcrumbSeparator?: string;
+  workspaces?: readonly WarAppBarEntry[] | undefined;
+  activeWorkspace?: string;
+  announcement?: string;
+  announcementVariant?: 'info' | 'success' | 'warning' | 'danger';
+  dismissibleAnnouncement?: boolean;
+  skipLinkHref?: string;
+  showSearch?: boolean;
+  expandableSearch?: boolean;
+  searchValue?: string;
+  searchResults?: readonly WarAppBarEntry[] | undefined;
+  recentSearches?: readonly string[] | undefined;
+  searchLoading?: boolean;
+  searchAction?: string;
+  searchName?: string;
+  searchDebounce?: number;
+  maxResults?: number;
+  showCommandTrigger?: boolean;
+  commandShortcut?: string;
+  commandKeyNames?: Record<string, string> | undefined;
+  actions?: readonly WarAppBarAction[] | undefined;
+  maxBadge?: number;
+  collapseBelow?: number;
+  visibleActions?: number;
+  user?: WarAppBarUser | undefined;
   position?: 'static' | 'sticky' | 'fixed' | 'floating' | 'bottom';
   variant?: 'standard' | 'compact' | 'prominent';
   surface?:
@@ -251,59 +325,6 @@ export interface WarAppBarProps extends Omit<
   pageTitle?: string;
   pageSubtitle?: string;
   headingLevel?: number;
-  saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
-  lastSavedAt?: string;
-  items?: readonly WarMenuBarItem[] | undefined;
-  currentHref?: string;
-  overflowBehavior?: 'priority-plus' | 'scroll';
-  openTrigger?: 'click' | 'hover';
-  breadcrumbs?: readonly WarAppBarCrumb[] | undefined;
-  breadcrumbSeparator?: string;
-  workspaces?: readonly WarAppBarEntry[] | undefined;
-  activeWorkspace?: string;
-  announcement?: string;
-  announcementVariant?: 'info' | 'success' | 'warning' | 'danger';
-  dismissibleAnnouncement?: boolean;
-  skipLinkHref?: string;
-  showSearch?: boolean;
-  expandableSearch?: boolean;
-  searchValue?: string;
-  searchResults?: readonly WarAppBarEntry[] | undefined;
-  recentSearches?: readonly string[] | undefined;
-  searchLoading?: boolean;
-  searchAction?: string;
-  searchName?: string;
-  searchDebounce?: number;
-  maxResults?: number;
-  showCommandTrigger?: boolean;
-  commandShortcut?: string;
-  commandKeyNames?: Record<string, string> | undefined;
-  actions?: readonly WarAppBarAction[] | undefined;
-  maxBadge?: number;
-  collapseBelow?: number;
-  visibleActions?: number;
-  user?: WarAppBarUser | undefined;
-  userMenuItems?: readonly WarAppBarEntry[] | undefined;
-  showThemeToggle?: boolean;
-  locales?: readonly string[] | undefined;
-  syncDocumentLocale?: boolean;
-  showNotifications?: boolean;
-  unreadCount?: number;
-  apps?: readonly WarAppBarEntry[] | undefined;
-  menuButton?: 'auto' | 'always' | 'never';
-  loading?: boolean;
-  loadingProgress?: number;
-  primaryAction?: string;
-  landmark?: 'auto' | 'banner' | 'toolbar' | 'navigation' | 'none';
-  label?: string;
-  toolbarNavigation?: boolean;
-  announceStateChanges?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
-  motion?: 'auto' | 'reduce' | 'full';
-  printMode?: 'clean-static' | 'hide' | 'as-is';
-  messages?: Record<string, string> | undefined;
-  numberingSystem?: string;
-  testId?: string;
   onNavSelect?: (event: CustomEvent<{ id: string; href: string }>) => void;
   onActionClick?: (event: CustomEvent<{ id: string }>) => void;
   onPrimaryAction?: (event: CustomEvent<void>) => void;
@@ -332,38 +353,34 @@ export interface WarAppBarProps extends Omit<
 export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
   function WarAppBar(
     {
-      position,
-      variant,
-      surface,
-      density,
-      navVariant,
-      divider,
-      elevation,
-      elevateOnScroll,
-      glassOnScroll,
-      scrollThreshold,
-      hideOnScroll,
-      hideThreshold,
-      scrollTarget,
-      showScrollProgress,
-      scrollSpy,
-      scrollSpyOffset,
-      syncScrollPadding,
-      selectionMode,
-      selectedCount,
-      bottomLayout,
-      hideOnKeyboard,
-      stackOrder,
-      brandTitle,
-      brandHref,
-      brandLogoSrc,
-      brandBadge,
-      showBackButton,
-      backHref,
-      backLabel,
-      pageTitle,
-      pageSubtitle,
-      headingLevel,
+      constructed,
+      userMenuItems,
+      showThemeToggle,
+      locales,
+      syncDocumentLocale,
+      showNotifications,
+      unreadCount,
+      apps,
+      menuButton,
+      loading,
+      loadingProgress,
+      primaryAction,
+      landmark,
+      label,
+      toolbarNavigation,
+      announceStateChanges,
+      theme,
+      motion,
+      printMode,
+      messages,
+      numberingSystem,
+      testId,
+      scrolled,
+      away,
+      narrow,
+      drawer,
+      searching,
+      dismissed,
       saveStatus,
       lastSavedAt,
       items,
@@ -396,27 +413,38 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       collapseBelow,
       visibleActions,
       user,
-      userMenuItems,
-      showThemeToggle,
-      locales,
-      syncDocumentLocale,
-      showNotifications,
-      unreadCount,
-      apps,
-      menuButton,
-      loading,
-      loadingProgress,
-      primaryAction,
-      landmark,
-      label,
-      toolbarNavigation,
-      announceStateChanges,
-      theme,
-      motion,
-      printMode,
-      messages,
-      numberingSystem,
-      testId,
+      position,
+      variant,
+      surface,
+      density,
+      navVariant,
+      divider,
+      elevation,
+      elevateOnScroll,
+      glassOnScroll,
+      scrollThreshold,
+      hideOnScroll,
+      hideThreshold,
+      scrollTarget,
+      showScrollProgress,
+      scrollSpy,
+      scrollSpyOffset,
+      syncScrollPadding,
+      selectionMode,
+      selectedCount,
+      bottomLayout,
+      hideOnKeyboard,
+      stackOrder,
+      brandTitle,
+      brandHref,
+      brandLogoSrc,
+      brandBadge,
+      showBackButton,
+      backHref,
+      backLabel,
+      pageTitle,
+      pageSubtitle,
+      headingLevel,
       onNavSelect,
       onActionClick,
       onPrimaryAction,
@@ -451,40 +479,38 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (position !== undefined) node.position = position;
-      if (variant !== undefined) node.variant = variant;
-      if (surface !== undefined) node.surface = surface;
-      if (density !== undefined) node.density = density;
-      if (navVariant !== undefined) node.navVariant = navVariant;
-      if (divider !== undefined) node.divider = divider;
-      if (elevation !== undefined) node.elevation = elevation;
-      if (elevateOnScroll !== undefined) node.elevateOnScroll = elevateOnScroll;
-      if (glassOnScroll !== undefined) node.glassOnScroll = glassOnScroll;
-      if (scrollThreshold !== undefined) node.scrollThreshold = scrollThreshold;
-      if (hideOnScroll !== undefined) node.hideOnScroll = hideOnScroll;
-      if (hideThreshold !== undefined) node.hideThreshold = hideThreshold;
-      if (scrollTarget !== undefined) node.scrollTarget = scrollTarget;
-      if (showScrollProgress !== undefined)
-        node.showScrollProgress = showScrollProgress;
-      if (scrollSpy !== undefined) node.scrollSpy = scrollSpy;
-      if (scrollSpyOffset !== undefined) node.scrollSpyOffset = scrollSpyOffset;
-      if (syncScrollPadding !== undefined)
-        node.syncScrollPadding = syncScrollPadding;
-      if (selectionMode !== undefined) node.selectionMode = selectionMode;
-      if (selectedCount !== undefined) node.selectedCount = selectedCount;
-      if (bottomLayout !== undefined) node.bottomLayout = bottomLayout;
-      if (hideOnKeyboard !== undefined) node.hideOnKeyboard = hideOnKeyboard;
-      if (stackOrder !== undefined) node.stackOrder = stackOrder;
-      if (brandTitle !== undefined) node.brandTitle = brandTitle;
-      if (brandHref !== undefined) node.brandHref = brandHref;
-      if (brandLogoSrc !== undefined) node.brandLogoSrc = brandLogoSrc;
-      if (brandBadge !== undefined) node.brandBadge = brandBadge;
-      if (showBackButton !== undefined) node.showBackButton = showBackButton;
-      if (backHref !== undefined) node.backHref = backHref;
-      if (backLabel !== undefined) node.backLabel = backLabel;
-      if (pageTitle !== undefined) node.pageTitle = pageTitle;
-      if (pageSubtitle !== undefined) node.pageSubtitle = pageSubtitle;
-      if (headingLevel !== undefined) node.headingLevel = headingLevel;
+      if (constructed !== undefined) node.constructed = constructed;
+      if (userMenuItems !== undefined) node.userMenuItems = userMenuItems;
+      if (showThemeToggle !== undefined) node.showThemeToggle = showThemeToggle;
+      if (locales !== undefined) node.locales = locales;
+      if (syncDocumentLocale !== undefined)
+        node.syncDocumentLocale = syncDocumentLocale;
+      if (showNotifications !== undefined)
+        node.showNotifications = showNotifications;
+      if (unreadCount !== undefined) node.unreadCount = unreadCount;
+      if (apps !== undefined) node.apps = apps;
+      if (menuButton !== undefined) node.menuButton = menuButton;
+      if (loading !== undefined) node.loading = loading;
+      if (loadingProgress !== undefined) node.loadingProgress = loadingProgress;
+      if (primaryAction !== undefined) node.primaryAction = primaryAction;
+      if (landmark !== undefined) node.landmark = landmark;
+      if (label !== undefined) node.label = label;
+      if (toolbarNavigation !== undefined)
+        node.toolbarNavigation = toolbarNavigation;
+      if (announceStateChanges !== undefined)
+        node.announceStateChanges = announceStateChanges;
+      if (theme !== undefined) node.theme = theme;
+      if (motion !== undefined) node.motion = motion;
+      if (printMode !== undefined) node.printMode = printMode;
+      if (messages !== undefined) node.messages = messages;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (testId !== undefined) node.testId = testId;
+      if (scrolled !== undefined) node.scrolled = scrolled;
+      if (away !== undefined) node.away = away;
+      if (narrow !== undefined) node.narrow = narrow;
+      if (drawer !== undefined) node.drawer = drawer;
+      if (searching !== undefined) node.searching = searching;
+      if (dismissed !== undefined) node.dismissed = dismissed;
       if (saveStatus !== undefined) node.saveStatus = saveStatus;
       if (lastSavedAt !== undefined) node.lastSavedAt = lastSavedAt;
       if (items !== undefined) node.items = items;
@@ -523,31 +549,40 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       if (collapseBelow !== undefined) node.collapseBelow = collapseBelow;
       if (visibleActions !== undefined) node.visibleActions = visibleActions;
       if (user !== undefined) node.user = user;
-      if (userMenuItems !== undefined) node.userMenuItems = userMenuItems;
-      if (showThemeToggle !== undefined) node.showThemeToggle = showThemeToggle;
-      if (locales !== undefined) node.locales = locales;
-      if (syncDocumentLocale !== undefined)
-        node.syncDocumentLocale = syncDocumentLocale;
-      if (showNotifications !== undefined)
-        node.showNotifications = showNotifications;
-      if (unreadCount !== undefined) node.unreadCount = unreadCount;
-      if (apps !== undefined) node.apps = apps;
-      if (menuButton !== undefined) node.menuButton = menuButton;
-      if (loading !== undefined) node.loading = loading;
-      if (loadingProgress !== undefined) node.loadingProgress = loadingProgress;
-      if (primaryAction !== undefined) node.primaryAction = primaryAction;
-      if (landmark !== undefined) node.landmark = landmark;
-      if (label !== undefined) node.label = label;
-      if (toolbarNavigation !== undefined)
-        node.toolbarNavigation = toolbarNavigation;
-      if (announceStateChanges !== undefined)
-        node.announceStateChanges = announceStateChanges;
-      if (theme !== undefined) node.theme = theme;
-      if (motion !== undefined) node.motion = motion;
-      if (printMode !== undefined) node.printMode = printMode;
-      if (messages !== undefined) node.messages = messages;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (testId !== undefined) node.testId = testId;
+      if (position !== undefined) node.position = position;
+      if (variant !== undefined) node.variant = variant;
+      if (surface !== undefined) node.surface = surface;
+      if (density !== undefined) node.density = density;
+      if (navVariant !== undefined) node.navVariant = navVariant;
+      if (divider !== undefined) node.divider = divider;
+      if (elevation !== undefined) node.elevation = elevation;
+      if (elevateOnScroll !== undefined) node.elevateOnScroll = elevateOnScroll;
+      if (glassOnScroll !== undefined) node.glassOnScroll = glassOnScroll;
+      if (scrollThreshold !== undefined) node.scrollThreshold = scrollThreshold;
+      if (hideOnScroll !== undefined) node.hideOnScroll = hideOnScroll;
+      if (hideThreshold !== undefined) node.hideThreshold = hideThreshold;
+      if (scrollTarget !== undefined) node.scrollTarget = scrollTarget;
+      if (showScrollProgress !== undefined)
+        node.showScrollProgress = showScrollProgress;
+      if (scrollSpy !== undefined) node.scrollSpy = scrollSpy;
+      if (scrollSpyOffset !== undefined) node.scrollSpyOffset = scrollSpyOffset;
+      if (syncScrollPadding !== undefined)
+        node.syncScrollPadding = syncScrollPadding;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selectedCount !== undefined) node.selectedCount = selectedCount;
+      if (bottomLayout !== undefined) node.bottomLayout = bottomLayout;
+      if (hideOnKeyboard !== undefined) node.hideOnKeyboard = hideOnKeyboard;
+      if (stackOrder !== undefined) node.stackOrder = stackOrder;
+      if (brandTitle !== undefined) node.brandTitle = brandTitle;
+      if (brandHref !== undefined) node.brandHref = brandHref;
+      if (brandLogoSrc !== undefined) node.brandLogoSrc = brandLogoSrc;
+      if (brandBadge !== undefined) node.brandBadge = brandBadge;
+      if (showBackButton !== undefined) node.showBackButton = showBackButton;
+      if (backHref !== undefined) node.backHref = backHref;
+      if (backLabel !== undefined) node.backLabel = backLabel;
+      if (pageTitle !== undefined) node.pageTitle = pageTitle;
+      if (pageSubtitle !== undefined) node.pageSubtitle = pageSubtitle;
+      if (headingLevel !== undefined) node.headingLevel = headingLevel;
       const handleonNavSelect = (event: Event) => {
         onNavSelect?.(event as CustomEvent<{ id: string; href: string }>);
       };

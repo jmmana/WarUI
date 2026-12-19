@@ -8,6 +8,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  opt?: unknown;
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
   columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -21,7 +22,6 @@ type NativeElement = HTMLElement & {
   sortModel?: readonly unknown[];
   filterModel?: unknown;
   totalRootCount?: number | undefined;
-  opt?: unknown;
   toolbar?: unknown;
   toolbarRender?: unknown;
   statusBar?: unknown;
@@ -35,6 +35,7 @@ export const WarTreeGrid = defineComponent({
   name: 'WarTreeGrid',
   inheritAttrs: false,
   props: {
+    opt: { type: null as unknown as PropType<unknown> },
     data: {
       type: null as unknown as PropType<readonly unknown[] | null | undefined>,
     },
@@ -54,7 +55,6 @@ export const WarTreeGrid = defineComponent({
     sortModel: { type: null as unknown as PropType<readonly unknown[]> },
     filterModel: { type: null as unknown as PropType<unknown> },
     totalRootCount: { type: null as unknown as PropType<number | undefined> },
-    opt: { type: null as unknown as PropType<unknown> },
     toolbar: { type: null as unknown as PropType<unknown> },
     toolbarRender: { type: null as unknown as PropType<unknown> },
     statusBar: { type: null as unknown as PropType<unknown> },
@@ -88,6 +88,7 @@ export const WarTreeGrid = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.opt !== undefined) node.opt = props.opt;
         if (props.data !== undefined) node.data = props.data;
         if (props.dataSource !== undefined) node.dataSource = props.dataSource;
         if (props.columns !== undefined) node.columns = props.columns;
@@ -105,7 +106,6 @@ export const WarTreeGrid = defineComponent({
           node.filterModel = props.filterModel;
         if (props.totalRootCount !== undefined)
           node.totalRootCount = props.totalRootCount;
-        if (props.opt !== undefined) node.opt = props.opt;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.toolbarRender !== undefined)
           node.toolbarRender = props.toolbarRender;

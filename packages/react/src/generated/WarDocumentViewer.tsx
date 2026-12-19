@@ -43,6 +43,57 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  signal?: AbortSignal | null;
+  loadState?: WarDocumentViewerLoadState;
+  loadProgress?: WarDocumentViewerProgress;
+  lastError?: WarDocumentViewerError | null;
+  documentInfo?: WarDocumentViewerInfo | null;
+  loadId?: number;
+  policy?: WarDocumentViewerPolicy;
+  detection?: WarDocumentViewerDetection;
+  fallback?: WarDocumentViewerFallback;
+  image?: WarDocumentViewerImageOptions;
+  svg?: WarDocumentViewerSvgOptions;
+  text?: WarDocumentViewerTextOptions;
+  markdown?: WarDocumentViewerMarkdownOptions;
+  worker?: WarDocumentViewerWorkerOptions;
+  diagnostics?: WarDocumentViewerDiagnosticsOptions;
+  converters?: WarDocumentViewerConverter[];
+  decoderLoader?: WarDocumentViewerDecoderLoader | null;
+  assetBaseUrl?: string;
+  capabilities?: WarDocumentViewerCapabilities;
+  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
+  dragging?: boolean;
+  rejection?: WarDocumentViewerError | null;
+  passwordPrompt?: {
+    attempt: number;
+    reason: 'need' | 'incorrect';
+  } | null;
+  timeout?: number;
+  stallTimeout?: number;
+  rangeRequests?: 'auto' | 'on' | 'off';
+  rangeFallback?: 'full' | 'error';
+  rangeChunkSize?: number;
+  maxConcurrentRequests?: number;
+  prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
+  progressiveRender?: boolean;
+  streamLength?: number | null;
+  passwordProvider?: WarDocumentViewerPasswordProvider | null;
+  maxPasswordAttempts?: number;
+  decoders?: WarDocumentViewerDecoder[];
   source?: WarDocumentViewerSource;
   sourceEncoding?: WarDocumentViewerSourceEncoding;
   transferBuffer?: boolean;
@@ -85,86 +136,33 @@ type NativeElement = HTMLElement & {
   fetchFn?: WarDocumentViewerFetch | null;
   onAuthChallenge?: WarDocumentViewerAuthChallenge | null;
   retry?: WarDocumentViewerRetry;
-  timeout?: number;
-  stallTimeout?: number;
-  rangeRequests?: 'auto' | 'on' | 'off';
-  rangeFallback?: 'full' | 'error';
-  rangeChunkSize?: number;
-  maxConcurrentRequests?: number;
-  prefetchPages?: number;
-  zoom?: number;
-  yieldInterval?: number;
-  progressive?: WarDocumentViewerProgressive;
-  tiling?: WarDocumentViewerTiling;
-  pageBackground?: string;
-  pageBorder?: boolean;
-  imageSmoothing?: boolean;
-  imageSmoothingQuality?: 'low' | 'medium' | 'high';
-  respectInterpolateFlag?: boolean;
-  maxCanvasPixels?: number;
-  maxCanvasDimension?: number;
-  pixelRatio?: 'auto' | number;
-  layers?: WarDocumentViewerLayers;
-  progressiveRender?: boolean;
-  streamLength?: number | null;
-  passwordProvider?: WarDocumentViewerPasswordProvider | null;
-  maxPasswordAttempts?: number;
-  decoders?: WarDocumentViewerDecoder[];
-  signal?: AbortSignal | null;
-  loadState?: WarDocumentViewerLoadState;
-  loadProgress?: WarDocumentViewerProgress;
-  lastError?: WarDocumentViewerError | null;
-  documentInfo?: WarDocumentViewerInfo | null;
-  loadId?: number;
-  policy?: WarDocumentViewerPolicy;
-  detection?: WarDocumentViewerDetection;
-  fallback?: WarDocumentViewerFallback;
-  image?: WarDocumentViewerImageOptions;
-  svg?: WarDocumentViewerSvgOptions;
-  text?: WarDocumentViewerTextOptions;
-  markdown?: WarDocumentViewerMarkdownOptions;
-  worker?: WarDocumentViewerWorkerOptions;
-  diagnostics?: WarDocumentViewerDiagnosticsOptions;
-  converters?: WarDocumentViewerConverter[];
-  decoderLoader?: WarDocumentViewerDecoderLoader | null;
-  assetBaseUrl?: string;
-  capabilities?: WarDocumentViewerCapabilities;
-  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
-  dragging?: boolean;
-  rejection?: WarDocumentViewerError | null;
-  passwordPrompt?: {
-    attempt: number;
-    reason: 'need' | 'incorrect';
-  } | null;
 };
 
 export interface WarDocumentViewerProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'source'
-  | 'sourceEncoding'
-  | 'transferBuffer'
-  | 'formatHint'
-  | 'acceptedTypes'
-  | 'maxFileSize'
-  | 'showOpenButton'
-  | 'allowDrop'
-  | 'showCancelButton'
-  | 'showLoadingIndicator'
-  | 'progressStyle'
-  | 'keepPreviousOnCancel'
-  | 'loadingTemplate'
-  | 'progressTemplate'
-  | 'errorTemplate'
-  | 'dropOverlayTemplate'
-  | 'passwordPromptTemplate'
-  | 'errorMessages'
-  | 'requestHeaders'
-  | 'withCredentials'
-  | 'requestMode'
-  | 'referrerPolicy'
-  | 'fetchFn'
-  | 'onAuthChallenge'
-  | 'retry'
+  | 'signal'
+  | 'loadState'
+  | 'loadProgress'
+  | 'lastError'
+  | 'documentInfo'
+  | 'loadId'
+  | 'policy'
+  | 'detection'
+  | 'fallback'
+  | 'image'
+  | 'svg'
+  | 'text'
+  | 'markdown'
+  | 'worker'
+  | 'diagnostics'
+  | 'converters'
+  | 'decoderLoader'
+  | 'assetBaseUrl'
+  | 'capabilities'
+  | 'diagnosticsLog'
+  | 'dragging'
+  | 'rejection'
+  | 'passwordPrompt'
   | 'timeout'
   | 'stallTimeout'
   | 'rangeRequests'
@@ -190,29 +188,31 @@ export interface WarDocumentViewerProps extends Omit<
   | 'passwordProvider'
   | 'maxPasswordAttempts'
   | 'decoders'
-  | 'signal'
-  | 'loadState'
-  | 'loadProgress'
-  | 'lastError'
-  | 'documentInfo'
-  | 'loadId'
-  | 'policy'
-  | 'detection'
-  | 'fallback'
-  | 'image'
-  | 'svg'
-  | 'text'
-  | 'markdown'
-  | 'worker'
-  | 'diagnostics'
-  | 'converters'
-  | 'decoderLoader'
-  | 'assetBaseUrl'
-  | 'capabilities'
-  | 'diagnosticsLog'
-  | 'dragging'
-  | 'rejection'
-  | 'passwordPrompt'
+  | 'source'
+  | 'sourceEncoding'
+  | 'transferBuffer'
+  | 'formatHint'
+  | 'acceptedTypes'
+  | 'maxFileSize'
+  | 'showOpenButton'
+  | 'allowDrop'
+  | 'showCancelButton'
+  | 'showLoadingIndicator'
+  | 'progressStyle'
+  | 'keepPreviousOnCancel'
+  | 'loadingTemplate'
+  | 'progressTemplate'
+  | 'errorTemplate'
+  | 'dropOverlayTemplate'
+  | 'passwordPromptTemplate'
+  | 'errorMessages'
+  | 'requestHeaders'
+  | 'withCredentials'
+  | 'requestMode'
+  | 'referrerPolicy'
+  | 'fetchFn'
+  | 'onAuthChallenge'
+  | 'retry'
   | 'onLoadstart'
   | 'onLoadprogress'
   | 'onLoadcomplete'
@@ -237,6 +237,57 @@ export interface WarDocumentViewerProps extends Omit<
   | 'onTilerendered'
   | 'onPixelratiochange'
 > {
+  signal?: AbortSignal | null;
+  loadState?: WarDocumentViewerLoadState;
+  loadProgress?: WarDocumentViewerProgress;
+  lastError?: WarDocumentViewerError | null;
+  documentInfo?: WarDocumentViewerInfo | null;
+  loadId?: number;
+  policy?: WarDocumentViewerPolicy;
+  detection?: WarDocumentViewerDetection;
+  fallback?: WarDocumentViewerFallback;
+  image?: WarDocumentViewerImageOptions;
+  svg?: WarDocumentViewerSvgOptions;
+  text?: WarDocumentViewerTextOptions;
+  markdown?: WarDocumentViewerMarkdownOptions;
+  worker?: WarDocumentViewerWorkerOptions;
+  diagnostics?: WarDocumentViewerDiagnosticsOptions;
+  converters?: WarDocumentViewerConverter[];
+  decoderLoader?: WarDocumentViewerDecoderLoader | null;
+  assetBaseUrl?: string;
+  capabilities?: WarDocumentViewerCapabilities;
+  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
+  dragging?: boolean;
+  rejection?: WarDocumentViewerError | null;
+  passwordPrompt?: {
+    attempt: number;
+    reason: 'need' | 'incorrect';
+  } | null;
+  timeout?: number;
+  stallTimeout?: number;
+  rangeRequests?: 'auto' | 'on' | 'off';
+  rangeFallback?: 'full' | 'error';
+  rangeChunkSize?: number;
+  maxConcurrentRequests?: number;
+  prefetchPages?: number;
+  zoom?: number;
+  yieldInterval?: number;
+  progressive?: WarDocumentViewerProgressive;
+  tiling?: WarDocumentViewerTiling;
+  pageBackground?: string;
+  pageBorder?: boolean;
+  imageSmoothing?: boolean;
+  imageSmoothingQuality?: 'low' | 'medium' | 'high';
+  respectInterpolateFlag?: boolean;
+  maxCanvasPixels?: number;
+  maxCanvasDimension?: number;
+  pixelRatio?: 'auto' | number;
+  layers?: WarDocumentViewerLayers;
+  progressiveRender?: boolean;
+  streamLength?: number | null;
+  passwordProvider?: WarDocumentViewerPasswordProvider | null;
+  maxPasswordAttempts?: number;
+  decoders?: WarDocumentViewerDecoder[];
   source?: WarDocumentViewerSource;
   sourceEncoding?: WarDocumentViewerSourceEncoding;
   transferBuffer?: boolean;
@@ -279,57 +330,6 @@ export interface WarDocumentViewerProps extends Omit<
   fetchFn?: WarDocumentViewerFetch | null;
   onAuthChallenge?: WarDocumentViewerAuthChallenge | null;
   retry?: WarDocumentViewerRetry;
-  timeout?: number;
-  stallTimeout?: number;
-  rangeRequests?: 'auto' | 'on' | 'off';
-  rangeFallback?: 'full' | 'error';
-  rangeChunkSize?: number;
-  maxConcurrentRequests?: number;
-  prefetchPages?: number;
-  zoom?: number;
-  yieldInterval?: number;
-  progressive?: WarDocumentViewerProgressive;
-  tiling?: WarDocumentViewerTiling;
-  pageBackground?: string;
-  pageBorder?: boolean;
-  imageSmoothing?: boolean;
-  imageSmoothingQuality?: 'low' | 'medium' | 'high';
-  respectInterpolateFlag?: boolean;
-  maxCanvasPixels?: number;
-  maxCanvasDimension?: number;
-  pixelRatio?: 'auto' | number;
-  layers?: WarDocumentViewerLayers;
-  progressiveRender?: boolean;
-  streamLength?: number | null;
-  passwordProvider?: WarDocumentViewerPasswordProvider | null;
-  maxPasswordAttempts?: number;
-  decoders?: WarDocumentViewerDecoder[];
-  signal?: AbortSignal | null;
-  loadState?: WarDocumentViewerLoadState;
-  loadProgress?: WarDocumentViewerProgress;
-  lastError?: WarDocumentViewerError | null;
-  documentInfo?: WarDocumentViewerInfo | null;
-  loadId?: number;
-  policy?: WarDocumentViewerPolicy;
-  detection?: WarDocumentViewerDetection;
-  fallback?: WarDocumentViewerFallback;
-  image?: WarDocumentViewerImageOptions;
-  svg?: WarDocumentViewerSvgOptions;
-  text?: WarDocumentViewerTextOptions;
-  markdown?: WarDocumentViewerMarkdownOptions;
-  worker?: WarDocumentViewerWorkerOptions;
-  diagnostics?: WarDocumentViewerDiagnosticsOptions;
-  converters?: WarDocumentViewerConverter[];
-  decoderLoader?: WarDocumentViewerDecoderLoader | null;
-  assetBaseUrl?: string;
-  capabilities?: WarDocumentViewerCapabilities;
-  diagnosticsLog?: WarDocumentViewerDiagnosticEntry[];
-  dragging?: boolean;
-  rejection?: WarDocumentViewerError | null;
-  passwordPrompt?: {
-    attempt: number;
-    reason: 'need' | 'incorrect';
-  } | null;
   onLoadstart?: (event: CustomEvent) => void;
   onLoadprogress?: (event: CustomEvent) => void;
   onLoadcomplete?: (event: CustomEvent) => void;
@@ -360,31 +360,29 @@ export const WarDocumentViewer = forwardRef<
   WarDocumentViewerProps
 >(function WarDocumentViewer(
   {
-    source,
-    sourceEncoding,
-    transferBuffer,
-    formatHint,
-    acceptedTypes,
-    maxFileSize,
-    showOpenButton,
-    allowDrop,
-    showCancelButton,
-    showLoadingIndicator,
-    progressStyle,
-    keepPreviousOnCancel,
-    loadingTemplate,
-    progressTemplate,
-    errorTemplate,
-    dropOverlayTemplate,
-    passwordPromptTemplate,
-    errorMessages,
-    requestHeaders,
-    withCredentials,
-    requestMode,
-    referrerPolicy,
-    fetchFn,
-    onAuthChallenge,
-    retry,
+    signal,
+    loadState,
+    loadProgress,
+    lastError,
+    documentInfo,
+    loadId,
+    policy,
+    detection,
+    fallback,
+    image,
+    svg,
+    text,
+    markdown,
+    worker,
+    diagnostics,
+    converters,
+    decoderLoader,
+    assetBaseUrl,
+    capabilities,
+    diagnosticsLog,
+    dragging,
+    rejection,
+    passwordPrompt,
     timeout,
     stallTimeout,
     rangeRequests,
@@ -410,29 +408,31 @@ export const WarDocumentViewer = forwardRef<
     passwordProvider,
     maxPasswordAttempts,
     decoders,
-    signal,
-    loadState,
-    loadProgress,
-    lastError,
-    documentInfo,
-    loadId,
-    policy,
-    detection,
-    fallback,
-    image,
-    svg,
-    text,
-    markdown,
-    worker,
-    diagnostics,
-    converters,
-    decoderLoader,
-    assetBaseUrl,
-    capabilities,
-    diagnosticsLog,
-    dragging,
-    rejection,
-    passwordPrompt,
+    source,
+    sourceEncoding,
+    transferBuffer,
+    formatHint,
+    acceptedTypes,
+    maxFileSize,
+    showOpenButton,
+    allowDrop,
+    showCancelButton,
+    showLoadingIndicator,
+    progressStyle,
+    keepPreviousOnCancel,
+    loadingTemplate,
+    progressTemplate,
+    errorTemplate,
+    dropOverlayTemplate,
+    passwordPromptTemplate,
+    errorMessages,
+    requestHeaders,
+    withCredentials,
+    requestMode,
+    referrerPolicy,
+    fetchFn,
+    onAuthChallenge,
+    retry,
     onLoadstart,
     onLoadprogress,
     onLoadcomplete,
@@ -466,37 +466,29 @@ export const WarDocumentViewer = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
-    if (source !== undefined) node.source = source;
-    if (sourceEncoding !== undefined) node.sourceEncoding = sourceEncoding;
-    if (transferBuffer !== undefined) node.transferBuffer = transferBuffer;
-    if (formatHint !== undefined) node.formatHint = formatHint;
-    if (acceptedTypes !== undefined) node.acceptedTypes = acceptedTypes;
-    if (maxFileSize !== undefined) node.maxFileSize = maxFileSize;
-    if (showOpenButton !== undefined) node.showOpenButton = showOpenButton;
-    if (allowDrop !== undefined) node.allowDrop = allowDrop;
-    if (showCancelButton !== undefined)
-      node.showCancelButton = showCancelButton;
-    if (showLoadingIndicator !== undefined)
-      node.showLoadingIndicator = showLoadingIndicator;
-    if (progressStyle !== undefined) node.progressStyle = progressStyle;
-    if (keepPreviousOnCancel !== undefined)
-      node.keepPreviousOnCancel = keepPreviousOnCancel;
-    if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
-    if (progressTemplate !== undefined)
-      node.progressTemplate = progressTemplate;
-    if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
-    if (dropOverlayTemplate !== undefined)
-      node.dropOverlayTemplate = dropOverlayTemplate;
-    if (passwordPromptTemplate !== undefined)
-      node.passwordPromptTemplate = passwordPromptTemplate;
-    if (errorMessages !== undefined) node.errorMessages = errorMessages;
-    if (requestHeaders !== undefined) node.requestHeaders = requestHeaders;
-    if (withCredentials !== undefined) node.withCredentials = withCredentials;
-    if (requestMode !== undefined) node.requestMode = requestMode;
-    if (referrerPolicy !== undefined) node.referrerPolicy = referrerPolicy;
-    if (fetchFn !== undefined) node.fetchFn = fetchFn;
-    if (onAuthChallenge !== undefined) node.onAuthChallenge = onAuthChallenge;
-    if (retry !== undefined) node.retry = retry;
+    if (signal !== undefined) node.signal = signal;
+    if (loadState !== undefined) node.loadState = loadState;
+    if (loadProgress !== undefined) node.loadProgress = loadProgress;
+    if (lastError !== undefined) node.lastError = lastError;
+    if (documentInfo !== undefined) node.documentInfo = documentInfo;
+    if (loadId !== undefined) node.loadId = loadId;
+    if (policy !== undefined) node.policy = policy;
+    if (detection !== undefined) node.detection = detection;
+    if (fallback !== undefined) node.fallback = fallback;
+    if (image !== undefined) node.image = image;
+    if (svg !== undefined) node.svg = svg;
+    if (text !== undefined) node.text = text;
+    if (markdown !== undefined) node.markdown = markdown;
+    if (worker !== undefined) node.worker = worker;
+    if (diagnostics !== undefined) node.diagnostics = diagnostics;
+    if (converters !== undefined) node.converters = converters;
+    if (decoderLoader !== undefined) node.decoderLoader = decoderLoader;
+    if (assetBaseUrl !== undefined) node.assetBaseUrl = assetBaseUrl;
+    if (capabilities !== undefined) node.capabilities = capabilities;
+    if (diagnosticsLog !== undefined) node.diagnosticsLog = diagnosticsLog;
+    if (dragging !== undefined) node.dragging = dragging;
+    if (rejection !== undefined) node.rejection = rejection;
+    if (passwordPrompt !== undefined) node.passwordPrompt = passwordPrompt;
     if (timeout !== undefined) node.timeout = timeout;
     if (stallTimeout !== undefined) node.stallTimeout = stallTimeout;
     if (rangeRequests !== undefined) node.rangeRequests = rangeRequests;
@@ -529,29 +521,37 @@ export const WarDocumentViewer = forwardRef<
     if (maxPasswordAttempts !== undefined)
       node.maxPasswordAttempts = maxPasswordAttempts;
     if (decoders !== undefined) node.decoders = decoders;
-    if (signal !== undefined) node.signal = signal;
-    if (loadState !== undefined) node.loadState = loadState;
-    if (loadProgress !== undefined) node.loadProgress = loadProgress;
-    if (lastError !== undefined) node.lastError = lastError;
-    if (documentInfo !== undefined) node.documentInfo = documentInfo;
-    if (loadId !== undefined) node.loadId = loadId;
-    if (policy !== undefined) node.policy = policy;
-    if (detection !== undefined) node.detection = detection;
-    if (fallback !== undefined) node.fallback = fallback;
-    if (image !== undefined) node.image = image;
-    if (svg !== undefined) node.svg = svg;
-    if (text !== undefined) node.text = text;
-    if (markdown !== undefined) node.markdown = markdown;
-    if (worker !== undefined) node.worker = worker;
-    if (diagnostics !== undefined) node.diagnostics = diagnostics;
-    if (converters !== undefined) node.converters = converters;
-    if (decoderLoader !== undefined) node.decoderLoader = decoderLoader;
-    if (assetBaseUrl !== undefined) node.assetBaseUrl = assetBaseUrl;
-    if (capabilities !== undefined) node.capabilities = capabilities;
-    if (diagnosticsLog !== undefined) node.diagnosticsLog = diagnosticsLog;
-    if (dragging !== undefined) node.dragging = dragging;
-    if (rejection !== undefined) node.rejection = rejection;
-    if (passwordPrompt !== undefined) node.passwordPrompt = passwordPrompt;
+    if (source !== undefined) node.source = source;
+    if (sourceEncoding !== undefined) node.sourceEncoding = sourceEncoding;
+    if (transferBuffer !== undefined) node.transferBuffer = transferBuffer;
+    if (formatHint !== undefined) node.formatHint = formatHint;
+    if (acceptedTypes !== undefined) node.acceptedTypes = acceptedTypes;
+    if (maxFileSize !== undefined) node.maxFileSize = maxFileSize;
+    if (showOpenButton !== undefined) node.showOpenButton = showOpenButton;
+    if (allowDrop !== undefined) node.allowDrop = allowDrop;
+    if (showCancelButton !== undefined)
+      node.showCancelButton = showCancelButton;
+    if (showLoadingIndicator !== undefined)
+      node.showLoadingIndicator = showLoadingIndicator;
+    if (progressStyle !== undefined) node.progressStyle = progressStyle;
+    if (keepPreviousOnCancel !== undefined)
+      node.keepPreviousOnCancel = keepPreviousOnCancel;
+    if (loadingTemplate !== undefined) node.loadingTemplate = loadingTemplate;
+    if (progressTemplate !== undefined)
+      node.progressTemplate = progressTemplate;
+    if (errorTemplate !== undefined) node.errorTemplate = errorTemplate;
+    if (dropOverlayTemplate !== undefined)
+      node.dropOverlayTemplate = dropOverlayTemplate;
+    if (passwordPromptTemplate !== undefined)
+      node.passwordPromptTemplate = passwordPromptTemplate;
+    if (errorMessages !== undefined) node.errorMessages = errorMessages;
+    if (requestHeaders !== undefined) node.requestHeaders = requestHeaders;
+    if (withCredentials !== undefined) node.withCredentials = withCredentials;
+    if (requestMode !== undefined) node.requestMode = requestMode;
+    if (referrerPolicy !== undefined) node.referrerPolicy = referrerPolicy;
+    if (fetchFn !== undefined) node.fetchFn = fetchFn;
+    if (onAuthChallenge !== undefined) node.onAuthChallenge = onAuthChallenge;
+    if (retry !== undefined) node.retry = retry;
     const handleonLoadstart = (event: Event) => {
       onLoadstart?.(event as CustomEvent);
     };

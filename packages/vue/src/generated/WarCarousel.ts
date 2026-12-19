@@ -24,35 +24,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  items?: WarCarouselItem[];
-  renderItem?: WarCarouselRenderer | null;
-  slidesPerView?: WarCarouselSlidesPerView;
-  gap?: number;
-  rows?: number;
-  gridFill?: 'row' | 'column';
-  slidesPerGroup?: number;
-  orientation?: WarCarouselOrientation;
-  align?: WarCarouselAlign;
-  centerMode?: boolean;
-  breakpoints?: Record<string, WarCarouselBreakpoint> | null;
-  autoHeight?: boolean;
-  edgeFade?: boolean;
-  paddingStart?: number;
-  paddingEnd?: number;
-  containScroll?: 'trimSnaps' | 'keepSnaps';
-  activeIndex?: number;
-  loop?: boolean;
-  edgeResistance?: number;
-  effect?: WarCarouselEffect;
-  kenBurns?: boolean;
-  parallax?: boolean;
-  mousewheel?: boolean;
-  easing?: string | readonly number[];
-  springConfig?: WarCarouselSpring | null;
-  draggable?: boolean;
-  clickSlideToSelect?: boolean;
-  autoplay?: boolean;
-  autoplayDelay?: number;
   pauseOnHover?: boolean;
   autoplayIndicator?: WarCarouselIndicator;
   arrows?: boolean;
@@ -83,6 +54,35 @@ type NativeElement = HTMLElement & {
   inactive?: WarCarouselInactive;
   virtualize?: boolean;
   placeholder?: unknown;
+  items?: WarCarouselItem[];
+  renderItem?: WarCarouselRenderer | null;
+  slidesPerView?: WarCarouselSlidesPerView;
+  gap?: number;
+  rows?: number;
+  gridFill?: 'row' | 'column';
+  slidesPerGroup?: number;
+  orientation?: WarCarouselOrientation;
+  align?: WarCarouselAlign;
+  centerMode?: boolean;
+  breakpoints?: Record<string, WarCarouselBreakpoint> | null;
+  autoHeight?: boolean;
+  edgeFade?: boolean;
+  paddingStart?: number;
+  paddingEnd?: number;
+  containScroll?: 'trimSnaps' | 'keepSnaps';
+  activeIndex?: number;
+  loop?: boolean;
+  edgeResistance?: number;
+  effect?: WarCarouselEffect;
+  kenBurns?: boolean;
+  parallax?: boolean;
+  mousewheel?: boolean;
+  easing?: string | readonly number[];
+  springConfig?: WarCarouselSpring | null;
+  draggable?: boolean;
+  clickSlideToSelect?: boolean;
+  autoplay?: boolean;
+  autoplayDelay?: number;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -129,6 +129,44 @@ export const WarCarousel = defineComponent({
   name: 'WarCarousel',
   inheritAttrs: false,
   props: {
+    pauseOnHover: { type: Boolean, default: undefined },
+    autoplayIndicator: {
+      type: null as unknown as PropType<WarCarouselIndicator>,
+    },
+    arrows: { type: Boolean, default: undefined },
+    arrowPlacement: {
+      type: null as unknown as PropType<WarCarouselArrowPlacement>,
+    },
+    arrowVariant: {
+      type: null as unknown as PropType<WarCarouselArrowVariant>,
+    },
+    pagination: { type: null as unknown as PropType<WarCarouselPagination> },
+    dynamicBullets: { type: Boolean, default: undefined },
+    tabLabels: { type: null as unknown as PropType<string[]> },
+    syncWith: {
+      type: null as unknown as PropType<string | HTMLElement | null>,
+    },
+    showScrollbar: { type: Boolean, default: undefined },
+    draggableScrollbar: { type: Boolean, default: undefined },
+    hashNavigation: { type: Boolean, default: undefined },
+    lazyLoadImages: { type: Boolean, default: undefined },
+    preloadAdjacent: Number,
+    fallbackSrc: String,
+    zoomable: { type: Boolean, default: undefined },
+    enableLightbox: { type: Boolean, default: undefined },
+    lightboxMode: String,
+    captions: { type: null as unknown as PropType<WarCarouselCaptions> },
+    aspectRatio: String,
+    hideOffscreenSlides: { type: Boolean, default: undefined },
+    announceSlides: { type: Boolean, default: undefined },
+    keyboard: { type: Boolean, default: undefined },
+    labelledby: String,
+    describedby: String,
+    skipHref: String,
+    debug: { type: Boolean, default: undefined },
+    inactive: { type: null as unknown as PropType<WarCarouselInactive> },
+    virtualize: { type: Boolean, default: undefined },
+    placeholder: { type: null as unknown as PropType<unknown> },
     items: { type: null as unknown as PropType<WarCarouselItem[]> },
     renderItem: {
       type: null as unknown as PropType<WarCarouselRenderer | null>,
@@ -171,44 +209,6 @@ export const WarCarousel = defineComponent({
     clickSlideToSelect: { type: Boolean, default: undefined },
     autoplay: { type: Boolean, default: undefined },
     autoplayDelay: Number,
-    pauseOnHover: { type: Boolean, default: undefined },
-    autoplayIndicator: {
-      type: null as unknown as PropType<WarCarouselIndicator>,
-    },
-    arrows: { type: Boolean, default: undefined },
-    arrowPlacement: {
-      type: null as unknown as PropType<WarCarouselArrowPlacement>,
-    },
-    arrowVariant: {
-      type: null as unknown as PropType<WarCarouselArrowVariant>,
-    },
-    pagination: { type: null as unknown as PropType<WarCarouselPagination> },
-    dynamicBullets: { type: Boolean, default: undefined },
-    tabLabels: { type: null as unknown as PropType<string[]> },
-    syncWith: {
-      type: null as unknown as PropType<string | HTMLElement | null>,
-    },
-    showScrollbar: { type: Boolean, default: undefined },
-    draggableScrollbar: { type: Boolean, default: undefined },
-    hashNavigation: { type: Boolean, default: undefined },
-    lazyLoadImages: { type: Boolean, default: undefined },
-    preloadAdjacent: Number,
-    fallbackSrc: String,
-    zoomable: { type: Boolean, default: undefined },
-    enableLightbox: { type: Boolean, default: undefined },
-    lightboxMode: String,
-    captions: { type: null as unknown as PropType<WarCarouselCaptions> },
-    aspectRatio: String,
-    hideOffscreenSlides: { type: Boolean, default: undefined },
-    announceSlides: { type: Boolean, default: undefined },
-    keyboard: { type: Boolean, default: undefined },
-    labelledby: String,
-    describedby: String,
-    skipHref: String,
-    debug: { type: Boolean, default: undefined },
-    inactive: { type: null as unknown as PropType<WarCarouselInactive> },
-    virtualize: { type: Boolean, default: undefined },
-    placeholder: { type: null as unknown as PropType<unknown> },
     label: String,
     locale: String,
     messages: {
@@ -295,46 +295,6 @@ export const WarCarousel = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.renderItem !== undefined) node.renderItem = props.renderItem;
-        if (props.slidesPerView !== undefined)
-          node.slidesPerView = props.slidesPerView;
-        if (props.gap !== undefined) node.gap = props.gap;
-        if (props.rows !== undefined) node.rows = props.rows;
-        if (props.gridFill !== undefined) node.gridFill = props.gridFill;
-        if (props.slidesPerGroup !== undefined)
-          node.slidesPerGroup = props.slidesPerGroup;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.centerMode !== undefined) node.centerMode = props.centerMode;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.autoHeight !== undefined) node.autoHeight = props.autoHeight;
-        if (props.edgeFade !== undefined) node.edgeFade = props.edgeFade;
-        if (props.paddingStart !== undefined)
-          node.paddingStart = props.paddingStart;
-        if (props.paddingEnd !== undefined) node.paddingEnd = props.paddingEnd;
-        if (props.containScroll !== undefined)
-          node.containScroll = props.containScroll;
-        if (props.activeIndex !== undefined)
-          node.activeIndex = props.activeIndex;
-        if (props.loop !== undefined) node.loop = props.loop;
-        if (props.edgeResistance !== undefined)
-          node.edgeResistance = props.edgeResistance;
-        if (props.effect !== undefined) node.effect = props.effect;
-        if (props.kenBurns !== undefined) node.kenBurns = props.kenBurns;
-        if (props.parallax !== undefined) node.parallax = props.parallax;
-        if (props.mousewheel !== undefined) node.mousewheel = props.mousewheel;
-        if (props.easing !== undefined) node.easing = props.easing;
-        if (props.springConfig !== undefined)
-          node.springConfig = props.springConfig;
-        if (props.draggable !== undefined) node.draggable = props.draggable;
-        if (props.clickSlideToSelect !== undefined)
-          node.clickSlideToSelect = props.clickSlideToSelect;
-        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
-        if (props.autoplayDelay !== undefined)
-          node.autoplayDelay = props.autoplayDelay;
         if (props.pauseOnHover !== undefined)
           node.pauseOnHover = props.pauseOnHover;
         if (props.autoplayIndicator !== undefined)
@@ -383,6 +343,46 @@ export const WarCarousel = defineComponent({
         if (props.virtualize !== undefined) node.virtualize = props.virtualize;
         if (props.placeholder !== undefined)
           node.placeholder = props.placeholder;
+        if (props.items !== undefined) node.items = props.items;
+        if (props.renderItem !== undefined) node.renderItem = props.renderItem;
+        if (props.slidesPerView !== undefined)
+          node.slidesPerView = props.slidesPerView;
+        if (props.gap !== undefined) node.gap = props.gap;
+        if (props.rows !== undefined) node.rows = props.rows;
+        if (props.gridFill !== undefined) node.gridFill = props.gridFill;
+        if (props.slidesPerGroup !== undefined)
+          node.slidesPerGroup = props.slidesPerGroup;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.centerMode !== undefined) node.centerMode = props.centerMode;
+        if (props.breakpoints !== undefined)
+          node.breakpoints = props.breakpoints;
+        if (props.autoHeight !== undefined) node.autoHeight = props.autoHeight;
+        if (props.edgeFade !== undefined) node.edgeFade = props.edgeFade;
+        if (props.paddingStart !== undefined)
+          node.paddingStart = props.paddingStart;
+        if (props.paddingEnd !== undefined) node.paddingEnd = props.paddingEnd;
+        if (props.containScroll !== undefined)
+          node.containScroll = props.containScroll;
+        if (props.activeIndex !== undefined)
+          node.activeIndex = props.activeIndex;
+        if (props.loop !== undefined) node.loop = props.loop;
+        if (props.edgeResistance !== undefined)
+          node.edgeResistance = props.edgeResistance;
+        if (props.effect !== undefined) node.effect = props.effect;
+        if (props.kenBurns !== undefined) node.kenBurns = props.kenBurns;
+        if (props.parallax !== undefined) node.parallax = props.parallax;
+        if (props.mousewheel !== undefined) node.mousewheel = props.mousewheel;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.springConfig !== undefined)
+          node.springConfig = props.springConfig;
+        if (props.draggable !== undefined) node.draggable = props.draggable;
+        if (props.clickSlideToSelect !== undefined)
+          node.clickSlideToSelect = props.clickSlideToSelect;
+        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
+        if (props.autoplayDelay !== undefined)
+          node.autoplayDelay = props.autoplayDelay;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;

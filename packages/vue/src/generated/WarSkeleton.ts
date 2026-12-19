@@ -8,6 +8,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   loading?: boolean;
   minDuration?: number;
   delay?: number;
@@ -48,7 +49,6 @@ type NativeElement = HTMLElement & {
   completeLabel?: string | undefined;
   loadingLabel?: string | undefined;
   locale?: string | undefined;
-  i18n?: { locale?: string; loadingLabel?: string; completeLabel?: string };
   labelCount?: number | undefined;
 };
 
@@ -56,6 +56,13 @@ export const WarSkeleton = defineComponent({
   name: 'WarSkeleton',
   inheritAttrs: false,
   props: {
+    i18n: {
+      type: null as unknown as PropType<{
+        locale?: string;
+        loadingLabel?: string;
+        completeLabel?: string;
+      }>,
+    },
     loading: { type: Boolean, default: undefined },
     minDuration: Number,
     delay: Number,
@@ -117,13 +124,6 @@ export const WarSkeleton = defineComponent({
     completeLabel: { type: null as unknown as PropType<string | undefined> },
     loadingLabel: { type: null as unknown as PropType<string | undefined> },
     locale: { type: null as unknown as PropType<string | undefined> },
-    i18n: {
-      type: null as unknown as PropType<{
-        locale?: string;
-        loadingLabel?: string;
-        completeLabel?: string;
-      }>,
-    },
     labelCount: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
@@ -137,6 +137,7 @@ export const WarSkeleton = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.i18n !== undefined) node.i18n = props.i18n;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.minDuration !== undefined)
           node.minDuration = props.minDuration;
@@ -185,7 +186,6 @@ export const WarSkeleton = defineComponent({
         if (props.loadingLabel !== undefined)
           node.loadingLabel = props.loadingLabel;
         if (props.locale !== undefined) node.locale = props.locale;
-        if (props.i18n !== undefined) node.i18n = props.i18n;
         if (props.labelCount !== undefined) node.labelCount = props.labelCount;
       },
       { flush: 'post' },

@@ -45,6 +45,52 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  persistStorage?: 'local' | 'session';
+  hashScroll?: boolean;
+  anchorOffset?: number;
+  loadThreshold?: number;
+  loading?: boolean;
+  exhausted?: boolean;
+  reachEndThreshold?: number;
+  throttle?: number;
+  virtualSize?: number;
+  wheelSpeed?: number;
+  wheelToHorizontal?: boolean;
+  shiftWheelHorizontal?: boolean;
+  wheelPassive?: boolean;
+  momentum?: WarScrollAreaMomentum;
+  friction?: number;
+  dragToScroll?: boolean;
+  dragThreshold?: number;
+  locked?: boolean;
+  scrollShadows?: WarScrollAreaShadows | undefined;
+  edgeSize?: number | undefined;
+  edgeFeedback?: WarScrollAreaEdgeFeedback;
+  pullToRefresh?: boolean;
+  pullThreshold?: number;
+  refreshing?: boolean;
+  autoScrollOnDrag?: boolean;
+  autoScrollSpeed?: number;
+  autoScrollZone?: number;
+  keyboard?: boolean;
+  keyStep?: number;
+  pageStepRatio?: number;
+  keymap?: Record<string, WarScrollAreaCommand> | undefined;
+  zoom?: number;
+  zoomable?: boolean;
+  zoomOrigin?: 'pointer' | 'center' | 'start';
+  label?: string;
+  labelledby?: string;
+  focusableWhenScrollable?: boolean;
+  accessibleScrollbars?: boolean;
+  announceBoundaries?: boolean;
+  itemSelector?: string;
+  locale?: string;
+  numberingSystem?: string;
+  messages?: Partial<WarScrollAreaMessages> | undefined;
+  isolateBidi?: boolean;
+  showPositionTooltip?: boolean;
+  formatTooltip?: WarScrollAreaTooltipFormat | undefined;
   orientation?: WarScrollAreaOrientation;
   height?: string | number | undefined;
   maxHeight?: string | number | undefined;
@@ -96,52 +142,6 @@ type NativeElement = HTMLElement & {
   snapAlign?: 'start' | 'center' | 'end';
   snapStop?: 'normal' | 'always';
   persistKey?: string;
-  persistStorage?: 'local' | 'session';
-  hashScroll?: boolean;
-  anchorOffset?: number;
-  loadThreshold?: number;
-  loading?: boolean;
-  exhausted?: boolean;
-  reachEndThreshold?: number;
-  throttle?: number;
-  virtualSize?: number;
-  wheelSpeed?: number;
-  wheelToHorizontal?: boolean;
-  shiftWheelHorizontal?: boolean;
-  wheelPassive?: boolean;
-  momentum?: WarScrollAreaMomentum;
-  friction?: number;
-  dragToScroll?: boolean;
-  dragThreshold?: number;
-  locked?: boolean;
-  scrollShadows?: WarScrollAreaShadows | undefined;
-  edgeSize?: number | undefined;
-  edgeFeedback?: WarScrollAreaEdgeFeedback;
-  pullToRefresh?: boolean;
-  pullThreshold?: number;
-  refreshing?: boolean;
-  autoScrollOnDrag?: boolean;
-  autoScrollSpeed?: number;
-  autoScrollZone?: number;
-  keyboard?: boolean;
-  keyStep?: number;
-  pageStepRatio?: number;
-  keymap?: Record<string, WarScrollAreaCommand> | undefined;
-  zoom?: number;
-  zoomable?: boolean;
-  zoomOrigin?: 'pointer' | 'center' | 'start';
-  label?: string;
-  labelledby?: string;
-  focusableWhenScrollable?: boolean;
-  accessibleScrollbars?: boolean;
-  announceBoundaries?: boolean;
-  itemSelector?: string;
-  locale?: string;
-  numberingSystem?: string;
-  messages?: Partial<WarScrollAreaMessages> | undefined;
-  isolateBidi?: boolean;
-  showPositionTooltip?: boolean;
-  formatTooltip?: WarScrollAreaTooltipFormat | undefined;
   scrollTop?: number;
   scrollLeft?: number;
 };
@@ -150,6 +150,68 @@ export const WarScrollArea = defineComponent({
   name: 'WarScrollArea',
   inheritAttrs: false,
   props: {
+    persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
+    hashScroll: { type: Boolean, default: undefined },
+    anchorOffset: Number,
+    loadThreshold: Number,
+    loading: { type: Boolean, default: undefined },
+    exhausted: { type: Boolean, default: undefined },
+    reachEndThreshold: Number,
+    throttle: Number,
+    virtualSize: Number,
+    wheelSpeed: Number,
+    wheelToHorizontal: { type: Boolean, default: undefined },
+    shiftWheelHorizontal: { type: Boolean, default: undefined },
+    wheelPassive: { type: Boolean, default: undefined },
+    momentum: { type: null as unknown as PropType<WarScrollAreaMomentum> },
+    friction: Number,
+    dragToScroll: { type: Boolean, default: undefined },
+    dragThreshold: Number,
+    locked: { type: Boolean, default: undefined },
+    scrollShadows: {
+      type: null as unknown as PropType<WarScrollAreaShadows | undefined>,
+    },
+    edgeSize: { type: null as unknown as PropType<number | undefined> },
+    edgeFeedback: {
+      type: null as unknown as PropType<WarScrollAreaEdgeFeedback>,
+    },
+    pullToRefresh: { type: Boolean, default: undefined },
+    pullThreshold: Number,
+    refreshing: { type: Boolean, default: undefined },
+    autoScrollOnDrag: { type: Boolean, default: undefined },
+    autoScrollSpeed: Number,
+    autoScrollZone: Number,
+    keyboard: { type: Boolean, default: undefined },
+    keyStep: Number,
+    pageStepRatio: Number,
+    keymap: {
+      type: null as unknown as PropType<
+        Record<string, WarScrollAreaCommand> | undefined
+      >,
+    },
+    zoom: Number,
+    zoomable: { type: Boolean, default: undefined },
+    zoomOrigin: {
+      type: null as unknown as PropType<'pointer' | 'center' | 'start'>,
+    },
+    label: String,
+    labelledby: String,
+    focusableWhenScrollable: { type: Boolean, default: undefined },
+    accessibleScrollbars: { type: Boolean, default: undefined },
+    announceBoundaries: { type: Boolean, default: undefined },
+    itemSelector: String,
+    locale: String,
+    numberingSystem: String,
+    messages: {
+      type: null as unknown as PropType<
+        Partial<WarScrollAreaMessages> | undefined
+      >,
+    },
+    isolateBidi: { type: Boolean, default: undefined },
+    showPositionTooltip: { type: Boolean, default: undefined },
+    formatTooltip: {
+      type: null as unknown as PropType<WarScrollAreaTooltipFormat | undefined>,
+    },
     orientation: {
       type: null as unknown as PropType<WarScrollAreaOrientation>,
     },
@@ -219,68 +281,6 @@ export const WarScrollArea = defineComponent({
     },
     snapStop: { type: null as unknown as PropType<'normal' | 'always'> },
     persistKey: String,
-    persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
-    hashScroll: { type: Boolean, default: undefined },
-    anchorOffset: Number,
-    loadThreshold: Number,
-    loading: { type: Boolean, default: undefined },
-    exhausted: { type: Boolean, default: undefined },
-    reachEndThreshold: Number,
-    throttle: Number,
-    virtualSize: Number,
-    wheelSpeed: Number,
-    wheelToHorizontal: { type: Boolean, default: undefined },
-    shiftWheelHorizontal: { type: Boolean, default: undefined },
-    wheelPassive: { type: Boolean, default: undefined },
-    momentum: { type: null as unknown as PropType<WarScrollAreaMomentum> },
-    friction: Number,
-    dragToScroll: { type: Boolean, default: undefined },
-    dragThreshold: Number,
-    locked: { type: Boolean, default: undefined },
-    scrollShadows: {
-      type: null as unknown as PropType<WarScrollAreaShadows | undefined>,
-    },
-    edgeSize: { type: null as unknown as PropType<number | undefined> },
-    edgeFeedback: {
-      type: null as unknown as PropType<WarScrollAreaEdgeFeedback>,
-    },
-    pullToRefresh: { type: Boolean, default: undefined },
-    pullThreshold: Number,
-    refreshing: { type: Boolean, default: undefined },
-    autoScrollOnDrag: { type: Boolean, default: undefined },
-    autoScrollSpeed: Number,
-    autoScrollZone: Number,
-    keyboard: { type: Boolean, default: undefined },
-    keyStep: Number,
-    pageStepRatio: Number,
-    keymap: {
-      type: null as unknown as PropType<
-        Record<string, WarScrollAreaCommand> | undefined
-      >,
-    },
-    zoom: Number,
-    zoomable: { type: Boolean, default: undefined },
-    zoomOrigin: {
-      type: null as unknown as PropType<'pointer' | 'center' | 'start'>,
-    },
-    label: String,
-    labelledby: String,
-    focusableWhenScrollable: { type: Boolean, default: undefined },
-    accessibleScrollbars: { type: Boolean, default: undefined },
-    announceBoundaries: { type: Boolean, default: undefined },
-    itemSelector: String,
-    locale: String,
-    numberingSystem: String,
-    messages: {
-      type: null as unknown as PropType<
-        Partial<WarScrollAreaMessages> | undefined
-      >,
-    },
-    isolateBidi: { type: Boolean, default: undefined },
-    showPositionTooltip: { type: Boolean, default: undefined },
-    formatTooltip: {
-      type: null as unknown as PropType<WarScrollAreaTooltipFormat | undefined>,
-    },
     scrollTop: Number,
     scrollLeft: Number,
   },
@@ -333,69 +333,6 @@ export const WarScrollArea = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.overflowX !== undefined) node.overflowX = props.overflowX;
-        if (props.overflowY !== undefined) node.overflowY = props.overflowY;
-        if (props.gutter !== undefined) node.gutter = props.gutter;
-        if (props.fill !== undefined) node.fill = props.fill;
-        if (props.scrollbar !== undefined) node.scrollbar = props.scrollbar;
-        if (props.scrollbarVisibility !== undefined)
-          node.scrollbarVisibility = props.scrollbarVisibility;
-        if (props.autoHideDelay !== undefined)
-          node.autoHideDelay = props.autoHideDelay;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.thickness !== undefined) node.thickness = props.thickness;
-        if (props.hoverSize !== undefined) node.hoverSize = props.hoverSize;
-        if (props.minThumbSize !== undefined)
-          node.minThumbSize = props.minThumbSize;
-        if (props.maxThumbSize !== undefined)
-          node.maxThumbSize = props.maxThumbSize;
-        if (props.placementY !== undefined) node.placementY = props.placementY;
-        if (props.placementX !== undefined) node.placementX = props.placementX;
-        if (props.trackClick !== undefined) node.trackClick = props.trackClick;
-        if (props.pageOverlap !== undefined)
-          node.pageOverlap = props.pageOverlap;
-        if (props.arrows !== undefined) node.arrows = props.arrows;
-        if (props.arrowStep !== undefined) node.arrowStep = props.arrowStep;
-        if (props.arrowRepeatDelay !== undefined)
-          node.arrowRepeatDelay = props.arrowRepeatDelay;
-        if (props.markers !== undefined) node.markers = props.markers;
-        if (props.corner !== undefined) node.corner = props.corner;
-        if (props.chain !== undefined) node.chain = props.chain;
-        if (props.chainDelay !== undefined) node.chainDelay = props.chainDelay;
-        if (props.chainAxis !== undefined) node.chainAxis = props.chainAxis;
-        if (props.overscroll !== undefined) node.overscroll = props.overscroll;
-        if (props.insetTop !== undefined) node.insetTop = props.insetTop;
-        if (props.insetBottom !== undefined)
-          node.insetBottom = props.insetBottom;
-        if (props.insetStart !== undefined) node.insetStart = props.insetStart;
-        if (props.insetEnd !== undefined) node.insetEnd = props.insetEnd;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.printPreview !== undefined)
-          node.printPreview = props.printPreview;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.smooth !== undefined) node.smooth = props.smooth;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.easing !== undefined) node.easing = props.easing;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.anchor !== undefined) node.anchor = props.anchor;
-        if (props.anchorNode !== undefined) node.anchorNode = props.anchorNode;
-        if (props.stickToBottom !== undefined)
-          node.stickToBottom = props.stickToBottom;
-        if (props.snap !== undefined) node.snap = props.snap;
-        if (props.snapAlign !== undefined) node.snapAlign = props.snapAlign;
-        if (props.snapStop !== undefined) node.snapStop = props.snapStop;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.persistStorage !== undefined)
           node.persistStorage = props.persistStorage;
         if (props.hashScroll !== undefined) node.hashScroll = props.hashScroll;
@@ -468,6 +405,69 @@ export const WarScrollArea = defineComponent({
           node.showPositionTooltip = props.showPositionTooltip;
         if (props.formatTooltip !== undefined)
           node.formatTooltip = props.formatTooltip;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.height !== undefined) node.height = props.height;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.width !== undefined) node.width = props.width;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
+        if (props.overflowX !== undefined) node.overflowX = props.overflowX;
+        if (props.overflowY !== undefined) node.overflowY = props.overflowY;
+        if (props.gutter !== undefined) node.gutter = props.gutter;
+        if (props.fill !== undefined) node.fill = props.fill;
+        if (props.scrollbar !== undefined) node.scrollbar = props.scrollbar;
+        if (props.scrollbarVisibility !== undefined)
+          node.scrollbarVisibility = props.scrollbarVisibility;
+        if (props.autoHideDelay !== undefined)
+          node.autoHideDelay = props.autoHideDelay;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.thickness !== undefined) node.thickness = props.thickness;
+        if (props.hoverSize !== undefined) node.hoverSize = props.hoverSize;
+        if (props.minThumbSize !== undefined)
+          node.minThumbSize = props.minThumbSize;
+        if (props.maxThumbSize !== undefined)
+          node.maxThumbSize = props.maxThumbSize;
+        if (props.placementY !== undefined) node.placementY = props.placementY;
+        if (props.placementX !== undefined) node.placementX = props.placementX;
+        if (props.trackClick !== undefined) node.trackClick = props.trackClick;
+        if (props.pageOverlap !== undefined)
+          node.pageOverlap = props.pageOverlap;
+        if (props.arrows !== undefined) node.arrows = props.arrows;
+        if (props.arrowStep !== undefined) node.arrowStep = props.arrowStep;
+        if (props.arrowRepeatDelay !== undefined)
+          node.arrowRepeatDelay = props.arrowRepeatDelay;
+        if (props.markers !== undefined) node.markers = props.markers;
+        if (props.corner !== undefined) node.corner = props.corner;
+        if (props.chain !== undefined) node.chain = props.chain;
+        if (props.chainDelay !== undefined) node.chainDelay = props.chainDelay;
+        if (props.chainAxis !== undefined) node.chainAxis = props.chainAxis;
+        if (props.overscroll !== undefined) node.overscroll = props.overscroll;
+        if (props.insetTop !== undefined) node.insetTop = props.insetTop;
+        if (props.insetBottom !== undefined)
+          node.insetBottom = props.insetBottom;
+        if (props.insetStart !== undefined) node.insetStart = props.insetStart;
+        if (props.insetEnd !== undefined) node.insetEnd = props.insetEnd;
+        if (props.printMode !== undefined) node.printMode = props.printMode;
+        if (props.printPreview !== undefined)
+          node.printPreview = props.printPreview;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.smooth !== undefined) node.smooth = props.smooth;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.anchor !== undefined) node.anchor = props.anchor;
+        if (props.anchorNode !== undefined) node.anchorNode = props.anchorNode;
+        if (props.stickToBottom !== undefined)
+          node.stickToBottom = props.stickToBottom;
+        if (props.snap !== undefined) node.snap = props.snap;
+        if (props.snapAlign !== undefined) node.snapAlign = props.snapAlign;
+        if (props.snapStop !== undefined) node.snapStop = props.snapStop;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.scrollTop !== undefined) node.scrollTop = props.scrollTop;
         if (props.scrollLeft !== undefined) node.scrollLeft = props.scrollLeft;
       },

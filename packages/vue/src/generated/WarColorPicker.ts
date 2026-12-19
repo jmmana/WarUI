@@ -175,6 +175,201 @@ type NativeElement = HTMLElement & {
   swatchColumns?: number | undefined;
   keyboardWrap?: 'none' | 'row' | 'all' | undefined;
   swatchOnly?: boolean | undefined;
+  eyeDropperImpl?:
+    | (new () => {
+        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+      })
+    | undefined;
+  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
+  resizeObserverImpl?: typeof ResizeObserver | undefined;
+  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
+  openEyedropper?: (options?: {
+    signal?: AbortSignal;
+  }) => Promise<string | undefined>;
+  getContrastRatio?: (
+    foreground?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  getApcaContrast?: (
+    text?: string | WarColorPickerColor,
+    background?: string | WarColorPickerColor,
+  ) => number;
+  checkCompliance?: (
+    ratio?: number,
+    size?: 'normal' | 'large',
+  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
+  getHarmony?: (
+    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+  ) => string[];
+  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
+  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
+  simulateCvd?: (
+    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+    severity?: number,
+  ) => string;
+  suggestCompliantColor?: (options?: {
+    target?: number;
+    direction?: 'auto' | 'lighter' | 'darker';
+    background?: string | WarColorPickerColor;
+  }) => string | undefined;
+  swatchSearch?: boolean | undefined;
+  swatchSearchPlaceholder?: string | undefined;
+  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
+  swatchTemplate?:
+    | ((context: {
+        color: string;
+        label: string | undefined;
+        index: number;
+        selected: boolean;
+        focused: boolean;
+        paletteId: string | undefined;
+      }) => WarColorPickerTemplateResult | string)
+    | undefined;
+  importPalette?: (
+    data: unknown,
+    format: 'material' | 'tailwind' | 'openColor' | 'generic',
+  ) => {
+    palettes: WarColorPickerPalette[];
+    warnings: { path: string; reason: string }[];
+  };
+  paletteDisplay?: 'grid' | 'matrix' | undefined;
+  showScaleHeaders?: boolean | undefined;
+  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
+  tokenSource?: 'object' | 'cssVariables' | undefined;
+  tokenPrefix?: string | undefined;
+  tokenScope?: 'self' | 'document' | undefined;
+  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
+  tokenReferenceFormat?: string | undefined;
+  showRecent?: boolean | undefined;
+  recentMax?: number | undefined;
+  recentColors?: string[] | undefined;
+  recentCommitOn?: 'change' | 'swatch' | undefined;
+  recentStorage?:
+    | 'memory'
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  recentStorageKey?: string | undefined;
+  recentLabel?: string | undefined;
+  customLabel?: string | undefined;
+  customSwatches?: (string | WarColorPickerColor)[] | undefined;
+  allowCustomAdd?: boolean | undefined;
+  allowCustomRemove?: boolean | undefined;
+  allowDuplicates?: boolean | undefined;
+  customMax?: number | undefined;
+  clearRecent?: () => void;
+  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
+    ok: boolean;
+    reason?: string;
+  };
+  allowCustomReorder?: boolean | undefined;
+  customStorageKey?: string | undefined;
+  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
+  customStorage?:
+    | 'local'
+    | {
+        load: (key: string) => unknown;
+        save: (key: string, payload: unknown) => unknown;
+        clear: (key: string) => unknown;
+      }
+    | undefined;
+  migrateStorage?: ((payload: unknown) => unknown) | undefined;
+  moveCustomSwatch?: (from: number, to: number) => boolean;
+  removeCustomSwatch?: (index: number) => boolean;
+  palettes?: WarColorPickerPalette[] | undefined;
+  paletteLayout?: 'groups' | 'tabs' | undefined;
+  collapsibleGroups?: boolean | undefined;
+  activePaletteId?: string | undefined;
+  autoActivateSelectedTab?: boolean | undefined;
+  selectedPaletteId?: string | undefined;
+  swatchTooltip?: boolean | undefined;
+  swatchTooltipDelay?: number | undefined;
+  swatchTooltipFormat?:
+    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
+  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
+  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
+  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
+  swatchGap?: number | undefined;
+  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
+  indicatorContrastColors?: [string, string] | undefined;
+  showCheckerboard?: boolean | undefined;
+  showNoColor?: boolean | undefined;
+  noColorValue?: string | undefined;
+  noColorLabel?: string | undefined;
+  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
+  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
+  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
+  noColorPosition?: 'start' | 'end' | undefined;
+  allowCustomValue?: boolean | undefined;
+  focusSwatch?: (index: number) => void;
+  channelLabels?: 'short' | 'long' | undefined;
+  alphaFormat?: 'percent' | 'decimal' | undefined;
+  showFormatTable?: boolean | undefined;
+  formatTableFormats?: WarColorPickerFormat[] | undefined;
+  copyFormatter?: ((format: string, text: string) => string) | undefined;
+  emitNone?: boolean | undefined;
+  preserveHueOnAchromatic?: boolean | undefined;
+  outputFormat?: WarColorPickerFormat | undefined;
+  alphaOutput?: WarColorPickerAlphaOutput;
+  alphaPrecision?: number;
+  precision?: WarColorPickerPrecision | undefined;
+  roundingMode?: WarColorPickerRoundingMode;
+  trimTrailingZeros?: boolean;
+  oklchLightnessUnit?: WarColorPickerChannelUnit;
+  preferNamedOutput?: boolean;
+  allowCurrentColor?: boolean;
+  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
+  namedColorMatch?: 'exact' | 'off';
+  displayMode?: WarColorPickerDisplayMode;
+  variant?: WarColorPickerVariant;
+  showAlpha?: boolean;
+  alphaStep?: number;
+  disabled?: boolean;
+  readonly?: boolean;
+  trigger?: WarColorPickerTrigger;
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  closeOnSelect?: boolean;
+  inputFormat?: WarColorPickerFormat;
+  openOnFocus?: boolean;
+  parseInput?: WarColorPickerParser | undefined;
+  triggerSlot?: WarColorPickerRenderer | undefined;
+  anchorElement?: WarColorPickerAnchorElement | undefined;
+  swatchPosition?: WarColorPickerPosition;
+  size?: WarColorPickerSize;
+  panels?: readonly WarColorPickerPanel[] | undefined;
+  panelSlots?: WarColorPickerPanelSlots;
+  panelOrder?: readonly WarColorPickerPanel[];
+  sliderOrientation?: WarColorPickerOrientation;
+  sliderPosition?: WarColorPickerPosition;
+  matchTriggerWidth?: boolean;
+  minPanelWidth?: number;
+  onValueChange?: WarColorPickerValueCallback | undefined;
+  commitMode?: WarColorPickerCommitMode;
+  wheelValueSlider?: boolean;
+  triangleRotation?: WarColorPickerTriangleRotation;
+  ringThickness?: number;
+  keyboardStep?: number;
+  largeStep?: number;
+  axisLockModifier?: WarColorPickerAxisLockModifier;
+  responsive?: boolean;
+  minSize?: number;
+  maxSize?: number;
+  aspectRatio?: string;
+  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
+  placement?: WarColorPickerPlacement;
+  offset?: number;
+  flip?: boolean;
+  shift?: boolean;
+  portalTarget?: WarColorPickerPortalTarget;
+  sheetHeight?: WarColorPickerSheetHeight;
+  dismissOnSwipe?: boolean;
+  applyLabel?: string;
+  cancelLabel?: string;
   showContrast?: boolean | undefined;
   contrastBackground?: string | WarColorPickerColor | undefined;
   contrastBackgrounds?:
@@ -451,201 +646,6 @@ type NativeElement = HTMLElement & {
   eyedropperFallback?: 'hide' | 'message' | 'source' | undefined;
   eyedropperFallbackSource?: HTMLImageElement | HTMLCanvasElement | undefined;
   eyedropperUnsupportedText?: string | undefined;
-  eyeDropperImpl?:
-    | (new () => {
-        open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
-      })
-    | undefined;
-  clipboardImpl?: Pick<Clipboard, 'writeText' | 'readText'> | undefined;
-  resizeObserverImpl?: typeof ResizeObserver | undefined;
-  onEyeDropperError?: ((reason: string, error?: unknown) => void) | undefined;
-  openEyedropper?: (options?: {
-    signal?: AbortSignal;
-  }) => Promise<string | undefined>;
-  getContrastRatio?: (
-    foreground?: string | WarColorPickerColor,
-    background?: string | WarColorPickerColor,
-  ) => number;
-  getApcaContrast?: (
-    text?: string | WarColorPickerColor,
-    background?: string | WarColorPickerColor,
-  ) => number;
-  checkCompliance?: (
-    ratio?: number,
-    size?: 'normal' | 'large',
-  ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean };
-  getHarmony?: (
-    type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
-  ) => string[];
-  getScale?: (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[];
-  copyScale?: (kind: 'tints' | 'shades' | 'tones') => Promise<string>;
-  simulateCvd?: (
-    type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
-    severity?: number,
-  ) => string;
-  suggestCompliantColor?: (options?: {
-    target?: number;
-    direction?: 'auto' | 'lighter' | 'darker';
-    background?: string | WarColorPickerColor;
-  }) => string | undefined;
-  swatchSearch?: boolean | undefined;
-  swatchSearchPlaceholder?: string | undefined;
-  swatchFilter?: ((swatch: unknown, query: string) => boolean) | undefined;
-  swatchTemplate?:
-    | ((context: {
-        color: string;
-        label: string | undefined;
-        index: number;
-        selected: boolean;
-        focused: boolean;
-        paletteId: string | undefined;
-      }) => WarColorPickerTemplateResult | string)
-    | undefined;
-  importPalette?: (
-    data: unknown,
-    format: 'material' | 'tailwind' | 'openColor' | 'generic',
-  ) => {
-    palettes: WarColorPickerPalette[];
-    warnings: { path: string; reason: string }[];
-  };
-  paletteDisplay?: 'grid' | 'matrix' | undefined;
-  showScaleHeaders?: boolean | undefined;
-  matrixOrientation?: 'hues-rows' | 'hues-columns' | undefined;
-  tokenSource?: 'object' | 'cssVariables' | undefined;
-  tokenPrefix?: string | undefined;
-  tokenScope?: 'self' | 'document' | undefined;
-  tokenOutput?: 'resolved' | 'reference' | 'both' | undefined;
-  tokenReferenceFormat?: string | undefined;
-  showRecent?: boolean | undefined;
-  recentMax?: number | undefined;
-  recentColors?: string[] | undefined;
-  recentCommitOn?: 'change' | 'swatch' | undefined;
-  recentStorage?:
-    | 'memory'
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined;
-  recentStorageKey?: string | undefined;
-  recentLabel?: string | undefined;
-  customLabel?: string | undefined;
-  customSwatches?: (string | WarColorPickerColor)[] | undefined;
-  allowCustomAdd?: boolean | undefined;
-  allowCustomRemove?: boolean | undefined;
-  allowDuplicates?: boolean | undefined;
-  customMax?: number | undefined;
-  clearRecent?: () => void;
-  addCustomSwatch?: (color?: string | WarColorPickerColor) => {
-    ok: boolean;
-    reason?: string;
-  };
-  allowCustomReorder?: boolean | undefined;
-  customStorageKey?: string | undefined;
-  customMergeStrategy?: 'replace' | 'prepend' | 'append' | undefined;
-  customStorage?:
-    | 'local'
-    | {
-        load: (key: string) => unknown;
-        save: (key: string, payload: unknown) => unknown;
-        clear: (key: string) => unknown;
-      }
-    | undefined;
-  migrateStorage?: ((payload: unknown) => unknown) | undefined;
-  moveCustomSwatch?: (from: number, to: number) => boolean;
-  removeCustomSwatch?: (index: number) => boolean;
-  palettes?: WarColorPickerPalette[] | undefined;
-  paletteLayout?: 'groups' | 'tabs' | undefined;
-  collapsibleGroups?: boolean | undefined;
-  activePaletteId?: string | undefined;
-  autoActivateSelectedTab?: boolean | undefined;
-  selectedPaletteId?: string | undefined;
-  swatchTooltip?: boolean | undefined;
-  swatchTooltipDelay?: number | undefined;
-  swatchTooltipFormat?:
-    'label' | 'hex' | ((swatch: unknown, index: number) => string) | undefined;
-  swatchAriaLabel?: ((swatch: unknown, index: number) => string) | undefined;
-  swatchShape?: 'square' | 'rounded' | 'circle' | undefined;
-  swatchSize?: 'sm' | 'md' | 'lg' | number | undefined;
-  swatchGap?: number | undefined;
-  selectedIndicator?: 'check' | 'ring' | 'none' | undefined;
-  indicatorContrastColors?: [string, string] | undefined;
-  showCheckerboard?: boolean | undefined;
-  showNoColor?: boolean | undefined;
-  noColorValue?: string | undefined;
-  noColorLabel?: string | undefined;
-  labelPosition?: 'start' | 'end' | 'left' | 'right' | 'top' | undefined;
-  swatchAlign?: 'start' | 'end' | 'left' | 'right' | 'center' | undefined;
-  toolbarSide?: 'start' | 'end' | 'left' | 'right' | undefined;
-  noColorPosition?: 'start' | 'end' | undefined;
-  allowCustomValue?: boolean | undefined;
-  focusSwatch?: (index: number) => void;
-  channelLabels?: 'short' | 'long' | undefined;
-  alphaFormat?: 'percent' | 'decimal' | undefined;
-  showFormatTable?: boolean | undefined;
-  formatTableFormats?: WarColorPickerFormat[] | undefined;
-  copyFormatter?: ((format: string, text: string) => string) | undefined;
-  emitNone?: boolean | undefined;
-  preserveHueOnAchromatic?: boolean | undefined;
-  outputFormat?: WarColorPickerFormat | undefined;
-  alphaOutput?: WarColorPickerAlphaOutput;
-  alphaPrecision?: number;
-  precision?: WarColorPickerPrecision | undefined;
-  roundingMode?: WarColorPickerRoundingMode;
-  trimTrailingZeros?: boolean;
-  oklchLightnessUnit?: WarColorPickerChannelUnit;
-  preferNamedOutput?: boolean;
-  allowCurrentColor?: boolean;
-  currentColorResolver?: WarColorPickerFormatOptions['currentColorResolver'];
-  namedColorMatch?: 'exact' | 'off';
-  displayMode?: WarColorPickerDisplayMode;
-  variant?: WarColorPickerVariant;
-  showAlpha?: boolean;
-  alphaStep?: number;
-  disabled?: boolean;
-  readonly?: boolean;
-  trigger?: WarColorPickerTrigger;
-  open?: boolean | undefined;
-  defaultOpen?: boolean;
-  closeOnSelect?: boolean;
-  inputFormat?: WarColorPickerFormat;
-  openOnFocus?: boolean;
-  parseInput?: WarColorPickerParser | undefined;
-  triggerSlot?: WarColorPickerRenderer | undefined;
-  anchorElement?: WarColorPickerAnchorElement | undefined;
-  swatchPosition?: WarColorPickerPosition;
-  size?: WarColorPickerSize;
-  panels?: readonly WarColorPickerPanel[] | undefined;
-  panelSlots?: WarColorPickerPanelSlots;
-  panelOrder?: readonly WarColorPickerPanel[];
-  sliderOrientation?: WarColorPickerOrientation;
-  sliderPosition?: WarColorPickerPosition;
-  matchTriggerWidth?: boolean;
-  minPanelWidth?: number;
-  onValueChange?: WarColorPickerValueCallback | undefined;
-  commitMode?: WarColorPickerCommitMode;
-  wheelValueSlider?: boolean;
-  triangleRotation?: WarColorPickerTriangleRotation;
-  ringThickness?: number;
-  keyboardStep?: number;
-  largeStep?: number;
-  axisLockModifier?: WarColorPickerAxisLockModifier;
-  responsive?: boolean;
-  minSize?: number;
-  maxSize?: number;
-  aspectRatio?: string;
-  adaptiveRules?: WarColorPickerAdaptiveRules | undefined;
-  placement?: WarColorPickerPlacement;
-  offset?: number;
-  flip?: boolean;
-  shift?: boolean;
-  portalTarget?: WarColorPickerPortalTarget;
-  sheetHeight?: WarColorPickerSheetHeight;
-  dismissOnSwipe?: boolean;
-  applyLabel?: string;
-  cancelLabel?: string;
 };
 
 export const WarColorPicker = defineComponent({
@@ -924,6 +924,427 @@ export const WarColorPicker = defineComponent({
       type: null as unknown as PropType<'none' | 'row' | 'all' | undefined>,
     },
     swatchOnly: { type: null as unknown as PropType<boolean | undefined> },
+    eyeDropperImpl: {
+      type: null as unknown as PropType<
+        | (new () => {
+            open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
+          })
+        | undefined
+      >,
+    },
+    clipboardImpl: {
+      type: null as unknown as PropType<
+        Pick<Clipboard, 'writeText' | 'readText'> | undefined
+      >,
+    },
+    resizeObserverImpl: {
+      type: null as unknown as PropType<typeof ResizeObserver | undefined>,
+    },
+    onEyeDropperError: {
+      type: null as unknown as PropType<
+        ((reason: string, error?: unknown) => void) | undefined
+      >,
+    },
+    openEyedropper: {
+      type: null as unknown as PropType<
+        (options?: { signal?: AbortSignal }) => Promise<string | undefined>
+      >,
+    },
+    getContrastRatio: {
+      type: null as unknown as PropType<
+        (
+          foreground?: string | WarColorPickerColor,
+          background?: string | WarColorPickerColor,
+        ) => number
+      >,
+    },
+    getApcaContrast: {
+      type: null as unknown as PropType<
+        (
+          text?: string | WarColorPickerColor,
+          background?: string | WarColorPickerColor,
+        ) => number
+      >,
+    },
+    checkCompliance: {
+      type: null as unknown as PropType<
+        (
+          ratio?: number,
+          size?: 'normal' | 'large',
+        ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
+      >,
+    },
+    getHarmony: {
+      type: null as unknown as PropType<
+        (
+          type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
+        ) => string[]
+      >,
+    },
+    getScale: {
+      type: null as unknown as PropType<
+        (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]
+      >,
+    },
+    copyScale: {
+      type: null as unknown as PropType<
+        (kind: 'tints' | 'shades' | 'tones') => Promise<string>
+      >,
+    },
+    simulateCvd: {
+      type: null as unknown as PropType<
+        (
+          type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
+          severity?: number,
+        ) => string
+      >,
+    },
+    suggestCompliantColor: {
+      type: null as unknown as PropType<
+        (options?: {
+          target?: number;
+          direction?: 'auto' | 'lighter' | 'darker';
+          background?: string | WarColorPickerColor;
+        }) => string | undefined
+      >,
+    },
+    swatchSearch: { type: null as unknown as PropType<boolean | undefined> },
+    swatchSearchPlaceholder: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    swatchFilter: {
+      type: null as unknown as PropType<
+        ((swatch: unknown, query: string) => boolean) | undefined
+      >,
+    },
+    swatchTemplate: {
+      type: null as unknown as PropType<
+        | ((context: {
+            color: string;
+            label: string | undefined;
+            index: number;
+            selected: boolean;
+            focused: boolean;
+            paletteId: string | undefined;
+          }) => WarColorPickerTemplateResult | string)
+        | undefined
+      >,
+    },
+    importPalette: {
+      type: null as unknown as PropType<
+        (
+          data: unknown,
+          format: 'material' | 'tailwind' | 'openColor' | 'generic',
+        ) => {
+          palettes: WarColorPickerPalette[];
+          warnings: { path: string; reason: string }[];
+        }
+      >,
+    },
+    paletteDisplay: {
+      type: null as unknown as PropType<'grid' | 'matrix' | undefined>,
+    },
+    showScaleHeaders: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    matrixOrientation: {
+      type: null as unknown as PropType<
+        'hues-rows' | 'hues-columns' | undefined
+      >,
+    },
+    tokenSource: {
+      type: null as unknown as PropType<'object' | 'cssVariables' | undefined>,
+    },
+    tokenPrefix: { type: null as unknown as PropType<string | undefined> },
+    tokenScope: {
+      type: null as unknown as PropType<'self' | 'document' | undefined>,
+    },
+    tokenOutput: {
+      type: null as unknown as PropType<
+        'resolved' | 'reference' | 'both' | undefined
+      >,
+    },
+    tokenReferenceFormat: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    showRecent: { type: null as unknown as PropType<boolean | undefined> },
+    recentMax: { type: null as unknown as PropType<number | undefined> },
+    recentColors: { type: null as unknown as PropType<string[] | undefined> },
+    recentCommitOn: {
+      type: null as unknown as PropType<'change' | 'swatch' | undefined>,
+    },
+    recentStorage: {
+      type: null as unknown as PropType<
+        | 'memory'
+        | 'local'
+        | {
+            load: (key: string) => unknown;
+            save: (key: string, payload: unknown) => unknown;
+            clear: (key: string) => unknown;
+          }
+        | undefined
+      >,
+    },
+    recentStorageKey: { type: null as unknown as PropType<string | undefined> },
+    recentLabel: { type: null as unknown as PropType<string | undefined> },
+    customLabel: { type: null as unknown as PropType<string | undefined> },
+    customSwatches: {
+      type: null as unknown as PropType<
+        (string | WarColorPickerColor)[] | undefined
+      >,
+    },
+    allowCustomAdd: { type: null as unknown as PropType<boolean | undefined> },
+    allowCustomRemove: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    allowDuplicates: { type: null as unknown as PropType<boolean | undefined> },
+    customMax: { type: null as unknown as PropType<number | undefined> },
+    clearRecent: { type: null as unknown as PropType<() => void> },
+    addCustomSwatch: {
+      type: null as unknown as PropType<
+        (color?: string | WarColorPickerColor) => {
+          ok: boolean;
+          reason?: string;
+        }
+      >,
+    },
+    allowCustomReorder: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    customStorageKey: { type: null as unknown as PropType<string | undefined> },
+    customMergeStrategy: {
+      type: null as unknown as PropType<
+        'replace' | 'prepend' | 'append' | undefined
+      >,
+    },
+    customStorage: {
+      type: null as unknown as PropType<
+        | 'local'
+        | {
+            load: (key: string) => unknown;
+            save: (key: string, payload: unknown) => unknown;
+            clear: (key: string) => unknown;
+          }
+        | undefined
+      >,
+    },
+    migrateStorage: {
+      type: null as unknown as PropType<
+        ((payload: unknown) => unknown) | undefined
+      >,
+    },
+    moveCustomSwatch: {
+      type: null as unknown as PropType<(from: number, to: number) => boolean>,
+    },
+    removeCustomSwatch: {
+      type: null as unknown as PropType<(index: number) => boolean>,
+    },
+    palettes: {
+      type: null as unknown as PropType<WarColorPickerPalette[] | undefined>,
+    },
+    paletteLayout: {
+      type: null as unknown as PropType<'groups' | 'tabs' | undefined>,
+    },
+    collapsibleGroups: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    activePaletteId: { type: null as unknown as PropType<string | undefined> },
+    autoActivateSelectedTab: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    selectedPaletteId: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    swatchTooltip: { type: null as unknown as PropType<boolean | undefined> },
+    swatchTooltipDelay: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    swatchTooltipFormat: {
+      type: null as unknown as PropType<
+        | 'label'
+        | 'hex'
+        | ((swatch: unknown, index: number) => string)
+        | undefined
+      >,
+    },
+    swatchAriaLabel: {
+      type: null as unknown as PropType<
+        ((swatch: unknown, index: number) => string) | undefined
+      >,
+    },
+    swatchShape: {
+      type: null as unknown as PropType<
+        'square' | 'rounded' | 'circle' | undefined
+      >,
+    },
+    swatchSize: {
+      type: null as unknown as PropType<
+        'sm' | 'md' | 'lg' | number | undefined
+      >,
+    },
+    swatchGap: { type: null as unknown as PropType<number | undefined> },
+    selectedIndicator: {
+      type: null as unknown as PropType<'check' | 'ring' | 'none' | undefined>,
+    },
+    indicatorContrastColors: {
+      type: null as unknown as PropType<[string, string] | undefined>,
+    },
+    showCheckerboard: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    showNoColor: { type: null as unknown as PropType<boolean | undefined> },
+    noColorValue: { type: null as unknown as PropType<string | undefined> },
+    noColorLabel: { type: null as unknown as PropType<string | undefined> },
+    labelPosition: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | 'top' | undefined
+      >,
+    },
+    swatchAlign: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | 'center' | undefined
+      >,
+    },
+    toolbarSide: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'left' | 'right' | undefined
+      >,
+    },
+    noColorPosition: {
+      type: null as unknown as PropType<'start' | 'end' | undefined>,
+    },
+    allowCustomValue: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    focusSwatch: { type: null as unknown as PropType<(index: number) => void> },
+    channelLabels: {
+      type: null as unknown as PropType<'short' | 'long' | undefined>,
+    },
+    alphaFormat: {
+      type: null as unknown as PropType<'percent' | 'decimal' | undefined>,
+    },
+    showFormatTable: { type: null as unknown as PropType<boolean | undefined> },
+    formatTableFormats: {
+      type: null as unknown as PropType<WarColorPickerFormat[] | undefined>,
+    },
+    copyFormatter: {
+      type: null as unknown as PropType<
+        ((format: string, text: string) => string) | undefined
+      >,
+    },
+    emitNone: { type: null as unknown as PropType<boolean | undefined> },
+    preserveHueOnAchromatic: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    outputFormat: {
+      type: null as unknown as PropType<WarColorPickerFormat | undefined>,
+    },
+    alphaOutput: {
+      type: null as unknown as PropType<WarColorPickerAlphaOutput>,
+    },
+    alphaPrecision: Number,
+    precision: {
+      type: null as unknown as PropType<WarColorPickerPrecision | undefined>,
+    },
+    roundingMode: {
+      type: null as unknown as PropType<WarColorPickerRoundingMode>,
+    },
+    trimTrailingZeros: { type: Boolean, default: undefined },
+    oklchLightnessUnit: {
+      type: null as unknown as PropType<WarColorPickerChannelUnit>,
+    },
+    preferNamedOutput: { type: Boolean, default: undefined },
+    allowCurrentColor: { type: Boolean, default: undefined },
+    currentColorResolver: {
+      type: null as unknown as PropType<
+        WarColorPickerFormatOptions['currentColorResolver']
+      >,
+    },
+    namedColorMatch: { type: null as unknown as PropType<'exact' | 'off'> },
+    displayMode: {
+      type: null as unknown as PropType<WarColorPickerDisplayMode>,
+    },
+    variant: { type: null as unknown as PropType<WarColorPickerVariant> },
+    showAlpha: { type: Boolean, default: undefined },
+    alphaStep: Number,
+    disabled: { type: Boolean, default: undefined },
+    readonly: { type: Boolean, default: undefined },
+    trigger: { type: null as unknown as PropType<WarColorPickerTrigger> },
+    open: { type: null as unknown as PropType<boolean | undefined> },
+    defaultOpen: { type: Boolean, default: undefined },
+    closeOnSelect: { type: Boolean, default: undefined },
+    inputFormat: { type: null as unknown as PropType<WarColorPickerFormat> },
+    openOnFocus: { type: Boolean, default: undefined },
+    parseInput: {
+      type: null as unknown as PropType<WarColorPickerParser | undefined>,
+    },
+    triggerSlot: {
+      type: null as unknown as PropType<WarColorPickerRenderer | undefined>,
+    },
+    anchorElement: {
+      type: null as unknown as PropType<
+        WarColorPickerAnchorElement | undefined
+      >,
+    },
+    swatchPosition: {
+      type: null as unknown as PropType<WarColorPickerPosition>,
+    },
+    size: { type: null as unknown as PropType<WarColorPickerSize> },
+    panels: {
+      type: null as unknown as PropType<
+        readonly WarColorPickerPanel[] | undefined
+      >,
+    },
+    panelSlots: { type: null as unknown as PropType<WarColorPickerPanelSlots> },
+    panelOrder: {
+      type: null as unknown as PropType<readonly WarColorPickerPanel[]>,
+    },
+    sliderOrientation: {
+      type: null as unknown as PropType<WarColorPickerOrientation>,
+    },
+    sliderPosition: {
+      type: null as unknown as PropType<WarColorPickerPosition>,
+    },
+    matchTriggerWidth: { type: Boolean, default: undefined },
+    minPanelWidth: Number,
+    onValueChange: {
+      type: null as unknown as PropType<
+        WarColorPickerValueCallback | undefined
+      >,
+    },
+    commitMode: { type: null as unknown as PropType<WarColorPickerCommitMode> },
+    wheelValueSlider: { type: Boolean, default: undefined },
+    triangleRotation: {
+      type: null as unknown as PropType<WarColorPickerTriangleRotation>,
+    },
+    ringThickness: Number,
+    keyboardStep: Number,
+    largeStep: Number,
+    axisLockModifier: {
+      type: null as unknown as PropType<WarColorPickerAxisLockModifier>,
+    },
+    responsive: { type: Boolean, default: undefined },
+    minSize: Number,
+    maxSize: Number,
+    aspectRatio: String,
+    adaptiveRules: {
+      type: null as unknown as PropType<
+        WarColorPickerAdaptiveRules | undefined
+      >,
+    },
+    placement: { type: null as unknown as PropType<WarColorPickerPlacement> },
+    offset: Number,
+    flip: { type: Boolean, default: undefined },
+    shift: { type: Boolean, default: undefined },
+    portalTarget: {
+      type: null as unknown as PropType<WarColorPickerPortalTarget>,
+    },
+    sheetHeight: {
+      type: null as unknown as PropType<WarColorPickerSheetHeight>,
+    },
+    dismissOnSwipe: { type: Boolean, default: undefined },
+    applyLabel: String,
+    cancelLabel: String,
     showContrast: { type: null as unknown as PropType<boolean | undefined> },
     contrastBackground: {
       type: null as unknown as PropType<
@@ -1525,427 +1946,6 @@ export const WarColorPicker = defineComponent({
     eyedropperUnsupportedText: {
       type: null as unknown as PropType<string | undefined>,
     },
-    eyeDropperImpl: {
-      type: null as unknown as PropType<
-        | (new () => {
-            open(o?: { signal?: AbortSignal }): Promise<{ sRGBHex: string }>;
-          })
-        | undefined
-      >,
-    },
-    clipboardImpl: {
-      type: null as unknown as PropType<
-        Pick<Clipboard, 'writeText' | 'readText'> | undefined
-      >,
-    },
-    resizeObserverImpl: {
-      type: null as unknown as PropType<typeof ResizeObserver | undefined>,
-    },
-    onEyeDropperError: {
-      type: null as unknown as PropType<
-        ((reason: string, error?: unknown) => void) | undefined
-      >,
-    },
-    openEyedropper: {
-      type: null as unknown as PropType<
-        (options?: { signal?: AbortSignal }) => Promise<string | undefined>
-      >,
-    },
-    getContrastRatio: {
-      type: null as unknown as PropType<
-        (
-          foreground?: string | WarColorPickerColor,
-          background?: string | WarColorPickerColor,
-        ) => number
-      >,
-    },
-    getApcaContrast: {
-      type: null as unknown as PropType<
-        (
-          text?: string | WarColorPickerColor,
-          background?: string | WarColorPickerColor,
-        ) => number
-      >,
-    },
-    checkCompliance: {
-      type: null as unknown as PropType<
-        (
-          ratio?: number,
-          size?: 'normal' | 'large',
-        ) => { ratio: number; AA: boolean; AAA: boolean; nonText: boolean }
-      >,
-    },
-    getHarmony: {
-      type: null as unknown as PropType<
-        (
-          type: 'complementary' | 'analogous' | 'triadic' | 'tetradic',
-        ) => string[]
-      >,
-    },
-    getScale: {
-      type: null as unknown as PropType<
-        (kind: 'tints' | 'shades' | 'tones', steps?: number) => string[]
-      >,
-    },
-    copyScale: {
-      type: null as unknown as PropType<
-        (kind: 'tints' | 'shades' | 'tones') => Promise<string>
-      >,
-    },
-    simulateCvd: {
-      type: null as unknown as PropType<
-        (
-          type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia',
-          severity?: number,
-        ) => string
-      >,
-    },
-    suggestCompliantColor: {
-      type: null as unknown as PropType<
-        (options?: {
-          target?: number;
-          direction?: 'auto' | 'lighter' | 'darker';
-          background?: string | WarColorPickerColor;
-        }) => string | undefined
-      >,
-    },
-    swatchSearch: { type: null as unknown as PropType<boolean | undefined> },
-    swatchSearchPlaceholder: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    swatchFilter: {
-      type: null as unknown as PropType<
-        ((swatch: unknown, query: string) => boolean) | undefined
-      >,
-    },
-    swatchTemplate: {
-      type: null as unknown as PropType<
-        | ((context: {
-            color: string;
-            label: string | undefined;
-            index: number;
-            selected: boolean;
-            focused: boolean;
-            paletteId: string | undefined;
-          }) => WarColorPickerTemplateResult | string)
-        | undefined
-      >,
-    },
-    importPalette: {
-      type: null as unknown as PropType<
-        (
-          data: unknown,
-          format: 'material' | 'tailwind' | 'openColor' | 'generic',
-        ) => {
-          palettes: WarColorPickerPalette[];
-          warnings: { path: string; reason: string }[];
-        }
-      >,
-    },
-    paletteDisplay: {
-      type: null as unknown as PropType<'grid' | 'matrix' | undefined>,
-    },
-    showScaleHeaders: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    matrixOrientation: {
-      type: null as unknown as PropType<
-        'hues-rows' | 'hues-columns' | undefined
-      >,
-    },
-    tokenSource: {
-      type: null as unknown as PropType<'object' | 'cssVariables' | undefined>,
-    },
-    tokenPrefix: { type: null as unknown as PropType<string | undefined> },
-    tokenScope: {
-      type: null as unknown as PropType<'self' | 'document' | undefined>,
-    },
-    tokenOutput: {
-      type: null as unknown as PropType<
-        'resolved' | 'reference' | 'both' | undefined
-      >,
-    },
-    tokenReferenceFormat: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    showRecent: { type: null as unknown as PropType<boolean | undefined> },
-    recentMax: { type: null as unknown as PropType<number | undefined> },
-    recentColors: { type: null as unknown as PropType<string[] | undefined> },
-    recentCommitOn: {
-      type: null as unknown as PropType<'change' | 'swatch' | undefined>,
-    },
-    recentStorage: {
-      type: null as unknown as PropType<
-        | 'memory'
-        | 'local'
-        | {
-            load: (key: string) => unknown;
-            save: (key: string, payload: unknown) => unknown;
-            clear: (key: string) => unknown;
-          }
-        | undefined
-      >,
-    },
-    recentStorageKey: { type: null as unknown as PropType<string | undefined> },
-    recentLabel: { type: null as unknown as PropType<string | undefined> },
-    customLabel: { type: null as unknown as PropType<string | undefined> },
-    customSwatches: {
-      type: null as unknown as PropType<
-        (string | WarColorPickerColor)[] | undefined
-      >,
-    },
-    allowCustomAdd: { type: null as unknown as PropType<boolean | undefined> },
-    allowCustomRemove: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    allowDuplicates: { type: null as unknown as PropType<boolean | undefined> },
-    customMax: { type: null as unknown as PropType<number | undefined> },
-    clearRecent: { type: null as unknown as PropType<() => void> },
-    addCustomSwatch: {
-      type: null as unknown as PropType<
-        (color?: string | WarColorPickerColor) => {
-          ok: boolean;
-          reason?: string;
-        }
-      >,
-    },
-    allowCustomReorder: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    customStorageKey: { type: null as unknown as PropType<string | undefined> },
-    customMergeStrategy: {
-      type: null as unknown as PropType<
-        'replace' | 'prepend' | 'append' | undefined
-      >,
-    },
-    customStorage: {
-      type: null as unknown as PropType<
-        | 'local'
-        | {
-            load: (key: string) => unknown;
-            save: (key: string, payload: unknown) => unknown;
-            clear: (key: string) => unknown;
-          }
-        | undefined
-      >,
-    },
-    migrateStorage: {
-      type: null as unknown as PropType<
-        ((payload: unknown) => unknown) | undefined
-      >,
-    },
-    moveCustomSwatch: {
-      type: null as unknown as PropType<(from: number, to: number) => boolean>,
-    },
-    removeCustomSwatch: {
-      type: null as unknown as PropType<(index: number) => boolean>,
-    },
-    palettes: {
-      type: null as unknown as PropType<WarColorPickerPalette[] | undefined>,
-    },
-    paletteLayout: {
-      type: null as unknown as PropType<'groups' | 'tabs' | undefined>,
-    },
-    collapsibleGroups: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    activePaletteId: { type: null as unknown as PropType<string | undefined> },
-    autoActivateSelectedTab: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    selectedPaletteId: {
-      type: null as unknown as PropType<string | undefined>,
-    },
-    swatchTooltip: { type: null as unknown as PropType<boolean | undefined> },
-    swatchTooltipDelay: {
-      type: null as unknown as PropType<number | undefined>,
-    },
-    swatchTooltipFormat: {
-      type: null as unknown as PropType<
-        | 'label'
-        | 'hex'
-        | ((swatch: unknown, index: number) => string)
-        | undefined
-      >,
-    },
-    swatchAriaLabel: {
-      type: null as unknown as PropType<
-        ((swatch: unknown, index: number) => string) | undefined
-      >,
-    },
-    swatchShape: {
-      type: null as unknown as PropType<
-        'square' | 'rounded' | 'circle' | undefined
-      >,
-    },
-    swatchSize: {
-      type: null as unknown as PropType<
-        'sm' | 'md' | 'lg' | number | undefined
-      >,
-    },
-    swatchGap: { type: null as unknown as PropType<number | undefined> },
-    selectedIndicator: {
-      type: null as unknown as PropType<'check' | 'ring' | 'none' | undefined>,
-    },
-    indicatorContrastColors: {
-      type: null as unknown as PropType<[string, string] | undefined>,
-    },
-    showCheckerboard: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    showNoColor: { type: null as unknown as PropType<boolean | undefined> },
-    noColorValue: { type: null as unknown as PropType<string | undefined> },
-    noColorLabel: { type: null as unknown as PropType<string | undefined> },
-    labelPosition: {
-      type: null as unknown as PropType<
-        'start' | 'end' | 'left' | 'right' | 'top' | undefined
-      >,
-    },
-    swatchAlign: {
-      type: null as unknown as PropType<
-        'start' | 'end' | 'left' | 'right' | 'center' | undefined
-      >,
-    },
-    toolbarSide: {
-      type: null as unknown as PropType<
-        'start' | 'end' | 'left' | 'right' | undefined
-      >,
-    },
-    noColorPosition: {
-      type: null as unknown as PropType<'start' | 'end' | undefined>,
-    },
-    allowCustomValue: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    focusSwatch: { type: null as unknown as PropType<(index: number) => void> },
-    channelLabels: {
-      type: null as unknown as PropType<'short' | 'long' | undefined>,
-    },
-    alphaFormat: {
-      type: null as unknown as PropType<'percent' | 'decimal' | undefined>,
-    },
-    showFormatTable: { type: null as unknown as PropType<boolean | undefined> },
-    formatTableFormats: {
-      type: null as unknown as PropType<WarColorPickerFormat[] | undefined>,
-    },
-    copyFormatter: {
-      type: null as unknown as PropType<
-        ((format: string, text: string) => string) | undefined
-      >,
-    },
-    emitNone: { type: null as unknown as PropType<boolean | undefined> },
-    preserveHueOnAchromatic: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
-    outputFormat: {
-      type: null as unknown as PropType<WarColorPickerFormat | undefined>,
-    },
-    alphaOutput: {
-      type: null as unknown as PropType<WarColorPickerAlphaOutput>,
-    },
-    alphaPrecision: Number,
-    precision: {
-      type: null as unknown as PropType<WarColorPickerPrecision | undefined>,
-    },
-    roundingMode: {
-      type: null as unknown as PropType<WarColorPickerRoundingMode>,
-    },
-    trimTrailingZeros: { type: Boolean, default: undefined },
-    oklchLightnessUnit: {
-      type: null as unknown as PropType<WarColorPickerChannelUnit>,
-    },
-    preferNamedOutput: { type: Boolean, default: undefined },
-    allowCurrentColor: { type: Boolean, default: undefined },
-    currentColorResolver: {
-      type: null as unknown as PropType<
-        WarColorPickerFormatOptions['currentColorResolver']
-      >,
-    },
-    namedColorMatch: { type: null as unknown as PropType<'exact' | 'off'> },
-    displayMode: {
-      type: null as unknown as PropType<WarColorPickerDisplayMode>,
-    },
-    variant: { type: null as unknown as PropType<WarColorPickerVariant> },
-    showAlpha: { type: Boolean, default: undefined },
-    alphaStep: Number,
-    disabled: { type: Boolean, default: undefined },
-    readonly: { type: Boolean, default: undefined },
-    trigger: { type: null as unknown as PropType<WarColorPickerTrigger> },
-    open: { type: null as unknown as PropType<boolean | undefined> },
-    defaultOpen: { type: Boolean, default: undefined },
-    closeOnSelect: { type: Boolean, default: undefined },
-    inputFormat: { type: null as unknown as PropType<WarColorPickerFormat> },
-    openOnFocus: { type: Boolean, default: undefined },
-    parseInput: {
-      type: null as unknown as PropType<WarColorPickerParser | undefined>,
-    },
-    triggerSlot: {
-      type: null as unknown as PropType<WarColorPickerRenderer | undefined>,
-    },
-    anchorElement: {
-      type: null as unknown as PropType<
-        WarColorPickerAnchorElement | undefined
-      >,
-    },
-    swatchPosition: {
-      type: null as unknown as PropType<WarColorPickerPosition>,
-    },
-    size: { type: null as unknown as PropType<WarColorPickerSize> },
-    panels: {
-      type: null as unknown as PropType<
-        readonly WarColorPickerPanel[] | undefined
-      >,
-    },
-    panelSlots: { type: null as unknown as PropType<WarColorPickerPanelSlots> },
-    panelOrder: {
-      type: null as unknown as PropType<readonly WarColorPickerPanel[]>,
-    },
-    sliderOrientation: {
-      type: null as unknown as PropType<WarColorPickerOrientation>,
-    },
-    sliderPosition: {
-      type: null as unknown as PropType<WarColorPickerPosition>,
-    },
-    matchTriggerWidth: { type: Boolean, default: undefined },
-    minPanelWidth: Number,
-    onValueChange: {
-      type: null as unknown as PropType<
-        WarColorPickerValueCallback | undefined
-      >,
-    },
-    commitMode: { type: null as unknown as PropType<WarColorPickerCommitMode> },
-    wheelValueSlider: { type: Boolean, default: undefined },
-    triangleRotation: {
-      type: null as unknown as PropType<WarColorPickerTriangleRotation>,
-    },
-    ringThickness: Number,
-    keyboardStep: Number,
-    largeStep: Number,
-    axisLockModifier: {
-      type: null as unknown as PropType<WarColorPickerAxisLockModifier>,
-    },
-    responsive: { type: Boolean, default: undefined },
-    minSize: Number,
-    maxSize: Number,
-    aspectRatio: String,
-    adaptiveRules: {
-      type: null as unknown as PropType<
-        WarColorPickerAdaptiveRules | undefined
-      >,
-    },
-    placement: { type: null as unknown as PropType<WarColorPickerPlacement> },
-    offset: Number,
-    flip: { type: Boolean, default: undefined },
-    shift: { type: Boolean, default: undefined },
-    portalTarget: {
-      type: null as unknown as PropType<WarColorPickerPortalTarget>,
-    },
-    sheetHeight: {
-      type: null as unknown as PropType<WarColorPickerSheetHeight>,
-    },
-    dismissOnSwipe: { type: Boolean, default: undefined },
-    applyLabel: String,
-    cancelLabel: String,
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -2110,6 +2110,246 @@ export const WarColorPicker = defineComponent({
         if (props.keyboardWrap !== undefined)
           node.keyboardWrap = props.keyboardWrap;
         if (props.swatchOnly !== undefined) node.swatchOnly = props.swatchOnly;
+        if (props.eyeDropperImpl !== undefined)
+          node.eyeDropperImpl = props.eyeDropperImpl;
+        if (props.clipboardImpl !== undefined)
+          node.clipboardImpl = props.clipboardImpl;
+        if (props.resizeObserverImpl !== undefined)
+          node.resizeObserverImpl = props.resizeObserverImpl;
+        if (props.onEyeDropperError !== undefined)
+          node.onEyeDropperError = props.onEyeDropperError;
+        if (props.openEyedropper !== undefined)
+          node.openEyedropper = props.openEyedropper;
+        if (props.getContrastRatio !== undefined)
+          node.getContrastRatio = props.getContrastRatio;
+        if (props.getApcaContrast !== undefined)
+          node.getApcaContrast = props.getApcaContrast;
+        if (props.checkCompliance !== undefined)
+          node.checkCompliance = props.checkCompliance;
+        if (props.getHarmony !== undefined) node.getHarmony = props.getHarmony;
+        if (props.getScale !== undefined) node.getScale = props.getScale;
+        if (props.copyScale !== undefined) node.copyScale = props.copyScale;
+        if (props.simulateCvd !== undefined)
+          node.simulateCvd = props.simulateCvd;
+        if (props.suggestCompliantColor !== undefined)
+          node.suggestCompliantColor = props.suggestCompliantColor;
+        if (props.swatchSearch !== undefined)
+          node.swatchSearch = props.swatchSearch;
+        if (props.swatchSearchPlaceholder !== undefined)
+          node.swatchSearchPlaceholder = props.swatchSearchPlaceholder;
+        if (props.swatchFilter !== undefined)
+          node.swatchFilter = props.swatchFilter;
+        if (props.swatchTemplate !== undefined)
+          node.swatchTemplate = props.swatchTemplate;
+        if (props.importPalette !== undefined)
+          node.importPalette = props.importPalette;
+        if (props.paletteDisplay !== undefined)
+          node.paletteDisplay = props.paletteDisplay;
+        if (props.showScaleHeaders !== undefined)
+          node.showScaleHeaders = props.showScaleHeaders;
+        if (props.matrixOrientation !== undefined)
+          node.matrixOrientation = props.matrixOrientation;
+        if (props.tokenSource !== undefined)
+          node.tokenSource = props.tokenSource;
+        if (props.tokenPrefix !== undefined)
+          node.tokenPrefix = props.tokenPrefix;
+        if (props.tokenScope !== undefined) node.tokenScope = props.tokenScope;
+        if (props.tokenOutput !== undefined)
+          node.tokenOutput = props.tokenOutput;
+        if (props.tokenReferenceFormat !== undefined)
+          node.tokenReferenceFormat = props.tokenReferenceFormat;
+        if (props.showRecent !== undefined) node.showRecent = props.showRecent;
+        if (props.recentMax !== undefined) node.recentMax = props.recentMax;
+        if (props.recentColors !== undefined)
+          node.recentColors = props.recentColors;
+        if (props.recentCommitOn !== undefined)
+          node.recentCommitOn = props.recentCommitOn;
+        if (props.recentStorage !== undefined)
+          node.recentStorage = props.recentStorage;
+        if (props.recentStorageKey !== undefined)
+          node.recentStorageKey = props.recentStorageKey;
+        if (props.recentLabel !== undefined)
+          node.recentLabel = props.recentLabel;
+        if (props.customLabel !== undefined)
+          node.customLabel = props.customLabel;
+        if (props.customSwatches !== undefined)
+          node.customSwatches = props.customSwatches;
+        if (props.allowCustomAdd !== undefined)
+          node.allowCustomAdd = props.allowCustomAdd;
+        if (props.allowCustomRemove !== undefined)
+          node.allowCustomRemove = props.allowCustomRemove;
+        if (props.allowDuplicates !== undefined)
+          node.allowDuplicates = props.allowDuplicates;
+        if (props.customMax !== undefined) node.customMax = props.customMax;
+        if (props.clearRecent !== undefined)
+          node.clearRecent = props.clearRecent;
+        if (props.addCustomSwatch !== undefined)
+          node.addCustomSwatch = props.addCustomSwatch;
+        if (props.allowCustomReorder !== undefined)
+          node.allowCustomReorder = props.allowCustomReorder;
+        if (props.customStorageKey !== undefined)
+          node.customStorageKey = props.customStorageKey;
+        if (props.customMergeStrategy !== undefined)
+          node.customMergeStrategy = props.customMergeStrategy;
+        if (props.customStorage !== undefined)
+          node.customStorage = props.customStorage;
+        if (props.migrateStorage !== undefined)
+          node.migrateStorage = props.migrateStorage;
+        if (props.moveCustomSwatch !== undefined)
+          node.moveCustomSwatch = props.moveCustomSwatch;
+        if (props.removeCustomSwatch !== undefined)
+          node.removeCustomSwatch = props.removeCustomSwatch;
+        if (props.palettes !== undefined) node.palettes = props.palettes;
+        if (props.paletteLayout !== undefined)
+          node.paletteLayout = props.paletteLayout;
+        if (props.collapsibleGroups !== undefined)
+          node.collapsibleGroups = props.collapsibleGroups;
+        if (props.activePaletteId !== undefined)
+          node.activePaletteId = props.activePaletteId;
+        if (props.autoActivateSelectedTab !== undefined)
+          node.autoActivateSelectedTab = props.autoActivateSelectedTab;
+        if (props.selectedPaletteId !== undefined)
+          node.selectedPaletteId = props.selectedPaletteId;
+        if (props.swatchTooltip !== undefined)
+          node.swatchTooltip = props.swatchTooltip;
+        if (props.swatchTooltipDelay !== undefined)
+          node.swatchTooltipDelay = props.swatchTooltipDelay;
+        if (props.swatchTooltipFormat !== undefined)
+          node.swatchTooltipFormat = props.swatchTooltipFormat;
+        if (props.swatchAriaLabel !== undefined)
+          node.swatchAriaLabel = props.swatchAriaLabel;
+        if (props.swatchShape !== undefined)
+          node.swatchShape = props.swatchShape;
+        if (props.swatchSize !== undefined) node.swatchSize = props.swatchSize;
+        if (props.swatchGap !== undefined) node.swatchGap = props.swatchGap;
+        if (props.selectedIndicator !== undefined)
+          node.selectedIndicator = props.selectedIndicator;
+        if (props.indicatorContrastColors !== undefined)
+          node.indicatorContrastColors = props.indicatorContrastColors;
+        if (props.showCheckerboard !== undefined)
+          node.showCheckerboard = props.showCheckerboard;
+        if (props.showNoColor !== undefined)
+          node.showNoColor = props.showNoColor;
+        if (props.noColorValue !== undefined)
+          node.noColorValue = props.noColorValue;
+        if (props.noColorLabel !== undefined)
+          node.noColorLabel = props.noColorLabel;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.swatchAlign !== undefined)
+          node.swatchAlign = props.swatchAlign;
+        if (props.toolbarSide !== undefined)
+          node.toolbarSide = props.toolbarSide;
+        if (props.noColorPosition !== undefined)
+          node.noColorPosition = props.noColorPosition;
+        if (props.allowCustomValue !== undefined)
+          node.allowCustomValue = props.allowCustomValue;
+        if (props.focusSwatch !== undefined)
+          node.focusSwatch = props.focusSwatch;
+        if (props.channelLabels !== undefined)
+          node.channelLabels = props.channelLabels;
+        if (props.alphaFormat !== undefined)
+          node.alphaFormat = props.alphaFormat;
+        if (props.showFormatTable !== undefined)
+          node.showFormatTable = props.showFormatTable;
+        if (props.formatTableFormats !== undefined)
+          node.formatTableFormats = props.formatTableFormats;
+        if (props.copyFormatter !== undefined)
+          node.copyFormatter = props.copyFormatter;
+        if (props.emitNone !== undefined) node.emitNone = props.emitNone;
+        if (props.preserveHueOnAchromatic !== undefined)
+          node.preserveHueOnAchromatic = props.preserveHueOnAchromatic;
+        if (props.outputFormat !== undefined)
+          node.outputFormat = props.outputFormat;
+        if (props.alphaOutput !== undefined)
+          node.alphaOutput = props.alphaOutput;
+        if (props.alphaPrecision !== undefined)
+          node.alphaPrecision = props.alphaPrecision;
+        if (props.precision !== undefined) node.precision = props.precision;
+        if (props.roundingMode !== undefined)
+          node.roundingMode = props.roundingMode;
+        if (props.trimTrailingZeros !== undefined)
+          node.trimTrailingZeros = props.trimTrailingZeros;
+        if (props.oklchLightnessUnit !== undefined)
+          node.oklchLightnessUnit = props.oklchLightnessUnit;
+        if (props.preferNamedOutput !== undefined)
+          node.preferNamedOutput = props.preferNamedOutput;
+        if (props.allowCurrentColor !== undefined)
+          node.allowCurrentColor = props.allowCurrentColor;
+        if (props.currentColorResolver !== undefined)
+          node.currentColorResolver = props.currentColorResolver;
+        if (props.namedColorMatch !== undefined)
+          node.namedColorMatch = props.namedColorMatch;
+        if (props.displayMode !== undefined)
+          node.displayMode = props.displayMode;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.showAlpha !== undefined) node.showAlpha = props.showAlpha;
+        if (props.alphaStep !== undefined) node.alphaStep = props.alphaStep;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.readonly !== undefined) node.readonly = props.readonly;
+        if (props.trigger !== undefined) node.trigger = props.trigger;
+        if (props.open !== undefined) node.open = props.open;
+        if (props.defaultOpen !== undefined)
+          node.defaultOpen = props.defaultOpen;
+        if (props.closeOnSelect !== undefined)
+          node.closeOnSelect = props.closeOnSelect;
+        if (props.inputFormat !== undefined)
+          node.inputFormat = props.inputFormat;
+        if (props.openOnFocus !== undefined)
+          node.openOnFocus = props.openOnFocus;
+        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
+        if (props.triggerSlot !== undefined)
+          node.triggerSlot = props.triggerSlot;
+        if (props.anchorElement !== undefined)
+          node.anchorElement = props.anchorElement;
+        if (props.swatchPosition !== undefined)
+          node.swatchPosition = props.swatchPosition;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.panels !== undefined) node.panels = props.panels;
+        if (props.panelSlots !== undefined) node.panelSlots = props.panelSlots;
+        if (props.panelOrder !== undefined) node.panelOrder = props.panelOrder;
+        if (props.sliderOrientation !== undefined)
+          node.sliderOrientation = props.sliderOrientation;
+        if (props.sliderPosition !== undefined)
+          node.sliderPosition = props.sliderPosition;
+        if (props.matchTriggerWidth !== undefined)
+          node.matchTriggerWidth = props.matchTriggerWidth;
+        if (props.minPanelWidth !== undefined)
+          node.minPanelWidth = props.minPanelWidth;
+        if (props.onValueChange !== undefined)
+          node.onValueChange = props.onValueChange;
+        if (props.commitMode !== undefined) node.commitMode = props.commitMode;
+        if (props.wheelValueSlider !== undefined)
+          node.wheelValueSlider = props.wheelValueSlider;
+        if (props.triangleRotation !== undefined)
+          node.triangleRotation = props.triangleRotation;
+        if (props.ringThickness !== undefined)
+          node.ringThickness = props.ringThickness;
+        if (props.keyboardStep !== undefined)
+          node.keyboardStep = props.keyboardStep;
+        if (props.largeStep !== undefined) node.largeStep = props.largeStep;
+        if (props.axisLockModifier !== undefined)
+          node.axisLockModifier = props.axisLockModifier;
+        if (props.responsive !== undefined) node.responsive = props.responsive;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.maxSize !== undefined) node.maxSize = props.maxSize;
+        if (props.aspectRatio !== undefined)
+          node.aspectRatio = props.aspectRatio;
+        if (props.adaptiveRules !== undefined)
+          node.adaptiveRules = props.adaptiveRules;
+        if (props.placement !== undefined) node.placement = props.placement;
+        if (props.offset !== undefined) node.offset = props.offset;
+        if (props.flip !== undefined) node.flip = props.flip;
+        if (props.shift !== undefined) node.shift = props.shift;
+        if (props.portalTarget !== undefined)
+          node.portalTarget = props.portalTarget;
+        if (props.sheetHeight !== undefined)
+          node.sheetHeight = props.sheetHeight;
+        if (props.dismissOnSwipe !== undefined)
+          node.dismissOnSwipe = props.dismissOnSwipe;
+        if (props.applyLabel !== undefined) node.applyLabel = props.applyLabel;
+        if (props.cancelLabel !== undefined)
+          node.cancelLabel = props.cancelLabel;
         if (props.showContrast !== undefined)
           node.showContrast = props.showContrast;
         if (props.contrastBackground !== undefined)
@@ -2468,246 +2708,6 @@ export const WarColorPicker = defineComponent({
           node.eyedropperFallbackSource = props.eyedropperFallbackSource;
         if (props.eyedropperUnsupportedText !== undefined)
           node.eyedropperUnsupportedText = props.eyedropperUnsupportedText;
-        if (props.eyeDropperImpl !== undefined)
-          node.eyeDropperImpl = props.eyeDropperImpl;
-        if (props.clipboardImpl !== undefined)
-          node.clipboardImpl = props.clipboardImpl;
-        if (props.resizeObserverImpl !== undefined)
-          node.resizeObserverImpl = props.resizeObserverImpl;
-        if (props.onEyeDropperError !== undefined)
-          node.onEyeDropperError = props.onEyeDropperError;
-        if (props.openEyedropper !== undefined)
-          node.openEyedropper = props.openEyedropper;
-        if (props.getContrastRatio !== undefined)
-          node.getContrastRatio = props.getContrastRatio;
-        if (props.getApcaContrast !== undefined)
-          node.getApcaContrast = props.getApcaContrast;
-        if (props.checkCompliance !== undefined)
-          node.checkCompliance = props.checkCompliance;
-        if (props.getHarmony !== undefined) node.getHarmony = props.getHarmony;
-        if (props.getScale !== undefined) node.getScale = props.getScale;
-        if (props.copyScale !== undefined) node.copyScale = props.copyScale;
-        if (props.simulateCvd !== undefined)
-          node.simulateCvd = props.simulateCvd;
-        if (props.suggestCompliantColor !== undefined)
-          node.suggestCompliantColor = props.suggestCompliantColor;
-        if (props.swatchSearch !== undefined)
-          node.swatchSearch = props.swatchSearch;
-        if (props.swatchSearchPlaceholder !== undefined)
-          node.swatchSearchPlaceholder = props.swatchSearchPlaceholder;
-        if (props.swatchFilter !== undefined)
-          node.swatchFilter = props.swatchFilter;
-        if (props.swatchTemplate !== undefined)
-          node.swatchTemplate = props.swatchTemplate;
-        if (props.importPalette !== undefined)
-          node.importPalette = props.importPalette;
-        if (props.paletteDisplay !== undefined)
-          node.paletteDisplay = props.paletteDisplay;
-        if (props.showScaleHeaders !== undefined)
-          node.showScaleHeaders = props.showScaleHeaders;
-        if (props.matrixOrientation !== undefined)
-          node.matrixOrientation = props.matrixOrientation;
-        if (props.tokenSource !== undefined)
-          node.tokenSource = props.tokenSource;
-        if (props.tokenPrefix !== undefined)
-          node.tokenPrefix = props.tokenPrefix;
-        if (props.tokenScope !== undefined) node.tokenScope = props.tokenScope;
-        if (props.tokenOutput !== undefined)
-          node.tokenOutput = props.tokenOutput;
-        if (props.tokenReferenceFormat !== undefined)
-          node.tokenReferenceFormat = props.tokenReferenceFormat;
-        if (props.showRecent !== undefined) node.showRecent = props.showRecent;
-        if (props.recentMax !== undefined) node.recentMax = props.recentMax;
-        if (props.recentColors !== undefined)
-          node.recentColors = props.recentColors;
-        if (props.recentCommitOn !== undefined)
-          node.recentCommitOn = props.recentCommitOn;
-        if (props.recentStorage !== undefined)
-          node.recentStorage = props.recentStorage;
-        if (props.recentStorageKey !== undefined)
-          node.recentStorageKey = props.recentStorageKey;
-        if (props.recentLabel !== undefined)
-          node.recentLabel = props.recentLabel;
-        if (props.customLabel !== undefined)
-          node.customLabel = props.customLabel;
-        if (props.customSwatches !== undefined)
-          node.customSwatches = props.customSwatches;
-        if (props.allowCustomAdd !== undefined)
-          node.allowCustomAdd = props.allowCustomAdd;
-        if (props.allowCustomRemove !== undefined)
-          node.allowCustomRemove = props.allowCustomRemove;
-        if (props.allowDuplicates !== undefined)
-          node.allowDuplicates = props.allowDuplicates;
-        if (props.customMax !== undefined) node.customMax = props.customMax;
-        if (props.clearRecent !== undefined)
-          node.clearRecent = props.clearRecent;
-        if (props.addCustomSwatch !== undefined)
-          node.addCustomSwatch = props.addCustomSwatch;
-        if (props.allowCustomReorder !== undefined)
-          node.allowCustomReorder = props.allowCustomReorder;
-        if (props.customStorageKey !== undefined)
-          node.customStorageKey = props.customStorageKey;
-        if (props.customMergeStrategy !== undefined)
-          node.customMergeStrategy = props.customMergeStrategy;
-        if (props.customStorage !== undefined)
-          node.customStorage = props.customStorage;
-        if (props.migrateStorage !== undefined)
-          node.migrateStorage = props.migrateStorage;
-        if (props.moveCustomSwatch !== undefined)
-          node.moveCustomSwatch = props.moveCustomSwatch;
-        if (props.removeCustomSwatch !== undefined)
-          node.removeCustomSwatch = props.removeCustomSwatch;
-        if (props.palettes !== undefined) node.palettes = props.palettes;
-        if (props.paletteLayout !== undefined)
-          node.paletteLayout = props.paletteLayout;
-        if (props.collapsibleGroups !== undefined)
-          node.collapsibleGroups = props.collapsibleGroups;
-        if (props.activePaletteId !== undefined)
-          node.activePaletteId = props.activePaletteId;
-        if (props.autoActivateSelectedTab !== undefined)
-          node.autoActivateSelectedTab = props.autoActivateSelectedTab;
-        if (props.selectedPaletteId !== undefined)
-          node.selectedPaletteId = props.selectedPaletteId;
-        if (props.swatchTooltip !== undefined)
-          node.swatchTooltip = props.swatchTooltip;
-        if (props.swatchTooltipDelay !== undefined)
-          node.swatchTooltipDelay = props.swatchTooltipDelay;
-        if (props.swatchTooltipFormat !== undefined)
-          node.swatchTooltipFormat = props.swatchTooltipFormat;
-        if (props.swatchAriaLabel !== undefined)
-          node.swatchAriaLabel = props.swatchAriaLabel;
-        if (props.swatchShape !== undefined)
-          node.swatchShape = props.swatchShape;
-        if (props.swatchSize !== undefined) node.swatchSize = props.swatchSize;
-        if (props.swatchGap !== undefined) node.swatchGap = props.swatchGap;
-        if (props.selectedIndicator !== undefined)
-          node.selectedIndicator = props.selectedIndicator;
-        if (props.indicatorContrastColors !== undefined)
-          node.indicatorContrastColors = props.indicatorContrastColors;
-        if (props.showCheckerboard !== undefined)
-          node.showCheckerboard = props.showCheckerboard;
-        if (props.showNoColor !== undefined)
-          node.showNoColor = props.showNoColor;
-        if (props.noColorValue !== undefined)
-          node.noColorValue = props.noColorValue;
-        if (props.noColorLabel !== undefined)
-          node.noColorLabel = props.noColorLabel;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.swatchAlign !== undefined)
-          node.swatchAlign = props.swatchAlign;
-        if (props.toolbarSide !== undefined)
-          node.toolbarSide = props.toolbarSide;
-        if (props.noColorPosition !== undefined)
-          node.noColorPosition = props.noColorPosition;
-        if (props.allowCustomValue !== undefined)
-          node.allowCustomValue = props.allowCustomValue;
-        if (props.focusSwatch !== undefined)
-          node.focusSwatch = props.focusSwatch;
-        if (props.channelLabels !== undefined)
-          node.channelLabels = props.channelLabels;
-        if (props.alphaFormat !== undefined)
-          node.alphaFormat = props.alphaFormat;
-        if (props.showFormatTable !== undefined)
-          node.showFormatTable = props.showFormatTable;
-        if (props.formatTableFormats !== undefined)
-          node.formatTableFormats = props.formatTableFormats;
-        if (props.copyFormatter !== undefined)
-          node.copyFormatter = props.copyFormatter;
-        if (props.emitNone !== undefined) node.emitNone = props.emitNone;
-        if (props.preserveHueOnAchromatic !== undefined)
-          node.preserveHueOnAchromatic = props.preserveHueOnAchromatic;
-        if (props.outputFormat !== undefined)
-          node.outputFormat = props.outputFormat;
-        if (props.alphaOutput !== undefined)
-          node.alphaOutput = props.alphaOutput;
-        if (props.alphaPrecision !== undefined)
-          node.alphaPrecision = props.alphaPrecision;
-        if (props.precision !== undefined) node.precision = props.precision;
-        if (props.roundingMode !== undefined)
-          node.roundingMode = props.roundingMode;
-        if (props.trimTrailingZeros !== undefined)
-          node.trimTrailingZeros = props.trimTrailingZeros;
-        if (props.oklchLightnessUnit !== undefined)
-          node.oklchLightnessUnit = props.oklchLightnessUnit;
-        if (props.preferNamedOutput !== undefined)
-          node.preferNamedOutput = props.preferNamedOutput;
-        if (props.allowCurrentColor !== undefined)
-          node.allowCurrentColor = props.allowCurrentColor;
-        if (props.currentColorResolver !== undefined)
-          node.currentColorResolver = props.currentColorResolver;
-        if (props.namedColorMatch !== undefined)
-          node.namedColorMatch = props.namedColorMatch;
-        if (props.displayMode !== undefined)
-          node.displayMode = props.displayMode;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.showAlpha !== undefined) node.showAlpha = props.showAlpha;
-        if (props.alphaStep !== undefined) node.alphaStep = props.alphaStep;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.trigger !== undefined) node.trigger = props.trigger;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.closeOnSelect !== undefined)
-          node.closeOnSelect = props.closeOnSelect;
-        if (props.inputFormat !== undefined)
-          node.inputFormat = props.inputFormat;
-        if (props.openOnFocus !== undefined)
-          node.openOnFocus = props.openOnFocus;
-        if (props.parseInput !== undefined) node.parseInput = props.parseInput;
-        if (props.triggerSlot !== undefined)
-          node.triggerSlot = props.triggerSlot;
-        if (props.anchorElement !== undefined)
-          node.anchorElement = props.anchorElement;
-        if (props.swatchPosition !== undefined)
-          node.swatchPosition = props.swatchPosition;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.panels !== undefined) node.panels = props.panels;
-        if (props.panelSlots !== undefined) node.panelSlots = props.panelSlots;
-        if (props.panelOrder !== undefined) node.panelOrder = props.panelOrder;
-        if (props.sliderOrientation !== undefined)
-          node.sliderOrientation = props.sliderOrientation;
-        if (props.sliderPosition !== undefined)
-          node.sliderPosition = props.sliderPosition;
-        if (props.matchTriggerWidth !== undefined)
-          node.matchTriggerWidth = props.matchTriggerWidth;
-        if (props.minPanelWidth !== undefined)
-          node.minPanelWidth = props.minPanelWidth;
-        if (props.onValueChange !== undefined)
-          node.onValueChange = props.onValueChange;
-        if (props.commitMode !== undefined) node.commitMode = props.commitMode;
-        if (props.wheelValueSlider !== undefined)
-          node.wheelValueSlider = props.wheelValueSlider;
-        if (props.triangleRotation !== undefined)
-          node.triangleRotation = props.triangleRotation;
-        if (props.ringThickness !== undefined)
-          node.ringThickness = props.ringThickness;
-        if (props.keyboardStep !== undefined)
-          node.keyboardStep = props.keyboardStep;
-        if (props.largeStep !== undefined) node.largeStep = props.largeStep;
-        if (props.axisLockModifier !== undefined)
-          node.axisLockModifier = props.axisLockModifier;
-        if (props.responsive !== undefined) node.responsive = props.responsive;
-        if (props.minSize !== undefined) node.minSize = props.minSize;
-        if (props.maxSize !== undefined) node.maxSize = props.maxSize;
-        if (props.aspectRatio !== undefined)
-          node.aspectRatio = props.aspectRatio;
-        if (props.adaptiveRules !== undefined)
-          node.adaptiveRules = props.adaptiveRules;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.offset !== undefined) node.offset = props.offset;
-        if (props.flip !== undefined) node.flip = props.flip;
-        if (props.shift !== undefined) node.shift = props.shift;
-        if (props.portalTarget !== undefined)
-          node.portalTarget = props.portalTarget;
-        if (props.sheetHeight !== undefined)
-          node.sheetHeight = props.sheetHeight;
-        if (props.dismissOnSwipe !== undefined)
-          node.dismissOnSwipe = props.dismissOnSwipe;
-        if (props.applyLabel !== undefined) node.applyLabel = props.applyLabel;
-        if (props.cancelLabel !== undefined)
-          node.cancelLabel = props.cancelLabel;
       },
       { flush: 'post' },
     );

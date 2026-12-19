@@ -120,13 +120,13 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   ariaPosinset?: number;
   ariaSetsize?: number;
+  registerForm?: ((editor: HTMLElement) => void) | null;
   online?: boolean | null;
   resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
-  registerForm?: ((editor: HTMLElement) => void) | null;
-  lastAnnouncement?: string;
   unmaskValue?: boolean;
+  lastAnnouncement?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -332,17 +332,17 @@ export const WarInPlaceEditor = defineComponent({
     showOnFocus: { type: Boolean, default: undefined },
     ariaPosinset: Number,
     ariaSetsize: Number,
+    registerForm: {
+      type: null as unknown as PropType<((editor: HTMLElement) => void) | null>,
+    },
     online: { type: null as unknown as PropType<boolean | null> },
     resizeMode: {
       type: null as unknown as PropType<'fluid' | 'fit' | 'fixed'>,
     },
     mentions: { type: null as unknown as PropType<string[]> },
     triggerChars: { type: null as unknown as PropType<string[]> },
-    registerForm: {
-      type: null as unknown as PropType<((editor: HTMLElement) => void) | null>,
-    },
-    lastAnnouncement: String,
     unmaskValue: { type: Boolean, default: undefined },
+    lastAnnouncement: String,
     label: String,
     locale: String,
     messages: {
@@ -569,17 +569,17 @@ export const WarInPlaceEditor = defineComponent({
           node.ariaPosinset = props.ariaPosinset;
         if (props.ariaSetsize !== undefined)
           node.ariaSetsize = props.ariaSetsize;
+        if (props.registerForm !== undefined)
+          node.registerForm = props.registerForm;
         if (props.online !== undefined) node.online = props.online;
         if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
         if (props.mentions !== undefined) node.mentions = props.mentions;
         if (props.triggerChars !== undefined)
           node.triggerChars = props.triggerChars;
-        if (props.registerForm !== undefined)
-          node.registerForm = props.registerForm;
-        if (props.lastAnnouncement !== undefined)
-          node.lastAnnouncement = props.lastAnnouncement;
         if (props.unmaskValue !== undefined)
           node.unmaskValue = props.unmaskValue;
+        if (props.lastAnnouncement !== undefined)
+          node.lastAnnouncement = props.lastAnnouncement;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;

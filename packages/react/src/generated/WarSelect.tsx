@@ -266,6 +266,7 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
   restoreScroll?: boolean;
   instrument?: boolean;
   unstyled?: boolean;
@@ -286,7 +287,6 @@ type NativeElement = HTMLElement & {
   normalizeSearch?: ((text: string) => string) | undefined;
   indexSearch?: boolean;
   loadMoreThreshold?: number;
-  requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
   preloadDelay?: number;
@@ -583,6 +583,7 @@ export interface WarSelectProps extends Omit<
   | 'loading'
   | 'cacheResults'
   | 'paged'
+  | 'requestCache'
   | 'restoreScroll'
   | 'instrument'
   | 'unstyled'
@@ -603,7 +604,6 @@ export interface WarSelectProps extends Omit<
   | 'normalizeSearch'
   | 'indexSearch'
   | 'loadMoreThreshold'
-  | 'requestCache'
   | 'staleAfter'
   | 'preload'
   | 'preloadDelay'
@@ -966,6 +966,7 @@ export interface WarSelectProps extends Omit<
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
   restoreScroll?: boolean;
   instrument?: boolean;
   unstyled?: boolean;
@@ -986,7 +987,6 @@ export interface WarSelectProps extends Omit<
   normalizeSearch?: ((text: string) => string) | undefined;
   indexSearch?: boolean;
   loadMoreThreshold?: number;
-  requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
   preloadDelay?: number;
@@ -1435,6 +1435,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       loading,
       cacheResults,
       paged,
+      requestCache,
       restoreScroll,
       instrument,
       unstyled,
@@ -1455,7 +1456,6 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       normalizeSearch,
       indexSearch,
       loadMoreThreshold,
-      requestCache,
       staleAfter,
       preload,
       preloadDelay,
@@ -1862,6 +1862,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (loading !== undefined) node.loading = loading;
       if (cacheResults !== undefined) node.cacheResults = cacheResults;
       if (paged !== undefined) node.paged = paged;
+      if (requestCache !== undefined) node.requestCache = requestCache;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (instrument !== undefined) node.instrument = instrument;
       if (unstyled !== undefined) node.unstyled = unstyled;
@@ -1888,7 +1889,6 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (indexSearch !== undefined) node.indexSearch = indexSearch;
       if (loadMoreThreshold !== undefined)
         node.loadMoreThreshold = loadMoreThreshold;
-      if (requestCache !== undefined) node.requestCache = requestCache;
       if (staleAfter !== undefined) node.staleAfter = staleAfter;
       if (preload !== undefined) node.preload = preload;
       if (preloadDelay !== undefined) node.preloadDelay = preloadDelay;

@@ -8,6 +8,86 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
+  openOnFocus?: boolean;
+  openOnHash?: boolean;
+  closeOnOutside?: boolean;
+  autoHeight?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'none' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  keyHelp?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  itemPosition?: number;
+  itemCount?: number;
+  accessibleLabel?: string;
+  labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
+  fontScale?: number;
+  label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
+  trigger?: 'click' | 'hover';
+  enterDelay?: number;
+  leaveDelay?: number;
   open?: boolean | undefined;
   defaultOpen?: boolean;
   controlled?: boolean;
@@ -43,93 +123,128 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   lazyParts?: boolean;
   diagnose?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
-  fontScale?: number;
-  label?: string;
-  header?: string;
-  subtitle?: string;
-  icon?: 'plus' | 'chevron' | 'none';
-  iconPosition?: 'start' | 'end';
-  openIcon?: string;
-  closeIcon?: string;
-  loadingIcon?: string;
-  disabledReason?: string;
-  status?: string;
-  stickyHeader?: boolean;
-  stickyOffset?: number;
-  headingLevel?: number;
-  triggerArea?: 'header' | 'icon';
-  progress?: number | undefined;
-  progressLabel?: string;
-  headerTooltip?: boolean;
-  tooltipDelay?: number;
-  hint?: string;
-  trigger?: 'click' | 'hover';
-  enterDelay?: number;
-  leaveDelay?: number;
-  openOnFocus?: boolean;
-  openOnHash?: boolean;
-  closeOnOutside?: boolean;
-  autoHeight?: boolean;
-  announceLevel?: 'off' | 'brief' | 'verbose';
-  textAlternative?: 'none' | 'visible' | 'assistive';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  keyHelp?: boolean;
-  tooltip?: string;
-  showOnFocus?: boolean;
-  itemPosition?: number;
-  itemCount?: number;
-  accessibleLabel?: string;
-  labelledby?: string;
-  locale?: string;
-  formatLocale?: string;
-  numberingSystem?: string;
-  amount?: number | undefined;
-  currency?: string;
-  unit?: string;
-  unitSystem?: string;
-  date?: string | number;
-  relativeDate?: boolean;
-  calendar?: string;
-  timeZone?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  isolate?: boolean;
-  maxLabelLength?: number;
-  abbreviate?: boolean;
-  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
-  writingMode?:
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr';
-  lineHeight?: number;
-  numberFormat?: Record<string, string | number | boolean>;
-  dateFormat?: Record<string, string | number | boolean>;
-  collator?: Record<string, string | number | boolean>;
-  messages?: Record<string, Record<string, unknown>>;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  maxHeight?: number | undefined;
-  persistKey?: string | undefined;
-  hashSync?: 'push' | 'replace' | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  collapsedSize?: number | undefined;
-  lines?: number | undefined;
-  autoToggle?: boolean;
-  printExpand?: boolean;
-  validation?: number | undefined;
 };
 
 export const WarCollapse = defineComponent({
   name: 'WarCollapse',
   inheritAttrs: false,
   props: {
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: {
+      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
+    },
+    writingMode: {
+      type: null as unknown as PropType<
+        | 'horizontal-tb'
+        | 'vertical-rl'
+        | 'vertical-lr'
+        | 'sideways-rl'
+        | 'sideways-lr'
+      >,
+    },
+    lineHeight: Number,
+    numberFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean>
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean>
+      >,
+    },
+    collator: {
+      type: null as unknown as PropType<
+        Record<string, string | number | boolean>
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Record<string, Record<string, unknown>>
+      >,
+    },
+    maxHeight: { type: null as unknown as PropType<number | undefined> },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    hashSync: {
+      type: null as unknown as PropType<'push' | 'replace' | undefined>,
+    },
+    orientation: {
+      type: null as unknown as PropType<'vertical' | 'horizontal'>,
+    },
+    collapsedSize: { type: null as unknown as PropType<number | undefined> },
+    lines: { type: null as unknown as PropType<number | undefined> },
+    autoToggle: { type: Boolean, default: undefined },
+    printExpand: { type: Boolean, default: undefined },
+    validation: { type: null as unknown as PropType<number | undefined> },
+    openOnFocus: { type: Boolean, default: undefined },
+    openOnHash: { type: Boolean, default: undefined },
+    closeOnOutside: { type: Boolean, default: undefined },
+    autoHeight: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'none' | 'visible' | 'assistive'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    keyHelp: { type: Boolean, default: undefined },
+    tooltip: String,
+    showOnFocus: { type: Boolean, default: undefined },
+    itemPosition: Number,
+    itemCount: Number,
+    accessibleLabel: String,
+    labelledby: String,
+    locale: String,
+    formatLocale: String,
+    numberingSystem: String,
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: String,
+    unit: String,
+    unitSystem: String,
+    date: { type: null as unknown as PropType<string | number> },
+    relativeDate: { type: Boolean, default: undefined },
+    calendar: String,
+    timeZone: String,
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    maxLabelLength: Number,
+    clock: {
+      type: null as unknown as PropType<{
+        now(): number;
+        setTimeout(callback: () => void, delay?: number): number;
+        clearTimeout(handle: number | undefined): void;
+      }>,
+    },
+    contentProvider: {
+      type: null as unknown as PropType<
+        (() => string | Node | Promise<string | Node>) | undefined
+      >,
+    },
+    fontScale: Number,
+    label: String,
+    header: String,
+    subtitle: String,
+    icon: { type: null as unknown as PropType<'plus' | 'chevron' | 'none'> },
+    iconPosition: { type: null as unknown as PropType<'start' | 'end'> },
+    openIcon: String,
+    closeIcon: String,
+    loadingIcon: String,
+    disabledReason: String,
+    status: String,
+    stickyHeader: { type: Boolean, default: undefined },
+    stickyOffset: Number,
+    headingLevel: Number,
+    triggerArea: { type: null as unknown as PropType<'header' | 'icon'> },
+    progress: { type: null as unknown as PropType<number | undefined> },
+    progressLabel: String,
+    headerTooltip: { type: Boolean, default: undefined },
+    tooltipDelay: Number,
+    hint: String,
+    trigger: { type: null as unknown as PropType<'click' | 'hover'> },
+    enterDelay: Number,
+    leaveDelay: Number,
     open: { type: null as unknown as PropType<boolean | undefined> },
     defaultOpen: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
@@ -194,126 +309,11 @@ export const WarCollapse = defineComponent({
     emptyText: String,
     lazyParts: { type: Boolean, default: undefined },
     diagnose: { type: Boolean, default: undefined },
-    clock: {
-      type: null as unknown as PropType<{
-        now(): number;
-        setTimeout(callback: () => void, delay?: number): number;
-        clearTimeout(handle: number | undefined): void;
-      }>,
-    },
-    contentProvider: {
-      type: null as unknown as PropType<
-        (() => string | Node | Promise<string | Node>) | undefined
-      >,
-    },
-    fontScale: Number,
-    label: String,
-    header: String,
-    subtitle: String,
-    icon: { type: null as unknown as PropType<'plus' | 'chevron' | 'none'> },
-    iconPosition: { type: null as unknown as PropType<'start' | 'end'> },
-    openIcon: String,
-    closeIcon: String,
-    loadingIcon: String,
-    disabledReason: String,
-    status: String,
-    stickyHeader: { type: Boolean, default: undefined },
-    stickyOffset: Number,
-    headingLevel: Number,
-    triggerArea: { type: null as unknown as PropType<'header' | 'icon'> },
-    progress: { type: null as unknown as PropType<number | undefined> },
-    progressLabel: String,
-    headerTooltip: { type: Boolean, default: undefined },
-    tooltipDelay: Number,
-    hint: String,
-    trigger: { type: null as unknown as PropType<'click' | 'hover'> },
-    enterDelay: Number,
-    leaveDelay: Number,
-    openOnFocus: { type: Boolean, default: undefined },
-    openOnHash: { type: Boolean, default: undefined },
-    closeOnOutside: { type: Boolean, default: undefined },
-    autoHeight: { type: Boolean, default: undefined },
-    announceLevel: {
-      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
-    },
-    textAlternative: {
-      type: null as unknown as PropType<'none' | 'visible' | 'assistive'>,
-    },
-    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
-    touchTargets: { type: Boolean, default: undefined },
-    keyHelp: { type: Boolean, default: undefined },
-    tooltip: String,
-    showOnFocus: { type: Boolean, default: undefined },
-    itemPosition: Number,
-    itemCount: Number,
-    accessibleLabel: String,
-    labelledby: String,
-    locale: String,
-    formatLocale: String,
-    numberingSystem: String,
-    amount: { type: null as unknown as PropType<number | undefined> },
-    currency: String,
-    unit: String,
-    unitSystem: String,
-    date: { type: null as unknown as PropType<string | number> },
-    relativeDate: { type: Boolean, default: undefined },
-    calendar: String,
-    timeZone: String,
-    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
-    isolate: { type: Boolean, default: undefined },
-    maxLabelLength: Number,
-    abbreviate: { type: Boolean, default: undefined },
-    pseudoLocale: {
-      type: null as unknown as PropType<'off' | 'expand' | 'mirror' | 'full'>,
-    },
-    writingMode: {
-      type: null as unknown as PropType<
-        | 'horizontal-tb'
-        | 'vertical-rl'
-        | 'vertical-lr'
-        | 'sideways-rl'
-        | 'sideways-lr'
-      >,
-    },
-    lineHeight: Number,
-    numberFormat: {
-      type: null as unknown as PropType<
-        Record<string, string | number | boolean>
-      >,
-    },
-    dateFormat: {
-      type: null as unknown as PropType<
-        Record<string, string | number | boolean>
-      >,
-    },
-    collator: {
-      type: null as unknown as PropType<
-        Record<string, string | number | boolean>
-      >,
-    },
-    messages: {
-      type: null as unknown as PropType<
-        Record<string, Record<string, unknown>>
-      >,
-    },
     featureState: {
       type: null as unknown as PropType<
         'idle' | 'loading' | 'ready' | 'failed'
       >,
     },
-    maxHeight: { type: null as unknown as PropType<number | undefined> },
-    persistKey: { type: null as unknown as PropType<string | undefined> },
-    hashSync: {
-      type: null as unknown as PropType<'push' | 'replace' | undefined>,
-    },
-    orientation: {
-      type: null as unknown as PropType<'vertical' | 'horizontal'>,
-    },
-    collapsedSize: { type: null as unknown as PropType<number | undefined> },
-    lines: { type: null as unknown as PropType<number | undefined> },
-    autoToggle: { type: Boolean, default: undefined },
-    printExpand: { type: Boolean, default: undefined },
-    validation: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
     'before-toggle': (
@@ -389,74 +389,29 @@ export const WarCollapse = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.easing !== undefined) node.easing = props.easing;
-        if (props.animation !== undefined) node.animation = props.animation;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.keepMounted !== undefined)
-          node.keepMounted = props.keepMounted;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.tone !== undefined) node.tone = props.tone;
-        if (props.appearance !== undefined) node.appearance = props.appearance;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
-        if (props.fixedLocale !== undefined)
-          node.fixedLocale = props.fixedLocale;
-        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
-        if (props.minSize !== undefined) node.minSize = props.minSize;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
-        if (props.diagnose !== undefined) node.diagnose = props.diagnose;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.contentProvider !== undefined)
-          node.contentProvider = props.contentProvider;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.header !== undefined) node.header = props.header;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.iconPosition !== undefined)
-          node.iconPosition = props.iconPosition;
-        if (props.openIcon !== undefined) node.openIcon = props.openIcon;
-        if (props.closeIcon !== undefined) node.closeIcon = props.closeIcon;
-        if (props.loadingIcon !== undefined)
-          node.loadingIcon = props.loadingIcon;
-        if (props.disabledReason !== undefined)
-          node.disabledReason = props.disabledReason;
-        if (props.status !== undefined) node.status = props.status;
-        if (props.stickyHeader !== undefined)
-          node.stickyHeader = props.stickyHeader;
-        if (props.stickyOffset !== undefined)
-          node.stickyOffset = props.stickyOffset;
-        if (props.headingLevel !== undefined)
-          node.headingLevel = props.headingLevel;
-        if (props.triggerArea !== undefined)
-          node.triggerArea = props.triggerArea;
-        if (props.progress !== undefined) node.progress = props.progress;
-        if (props.progressLabel !== undefined)
-          node.progressLabel = props.progressLabel;
-        if (props.headerTooltip !== undefined)
-          node.headerTooltip = props.headerTooltip;
-        if (props.tooltipDelay !== undefined)
-          node.tooltipDelay = props.tooltipDelay;
-        if (props.hint !== undefined) node.hint = props.hint;
-        if (props.trigger !== undefined) node.trigger = props.trigger;
-        if (props.enterDelay !== undefined) node.enterDelay = props.enterDelay;
-        if (props.leaveDelay !== undefined) node.leaveDelay = props.leaveDelay;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.hashSync !== undefined) node.hashSync = props.hashSync;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.collapsedSize !== undefined)
+          node.collapsedSize = props.collapsedSize;
+        if (props.lines !== undefined) node.lines = props.lines;
+        if (props.autoToggle !== undefined) node.autoToggle = props.autoToggle;
+        if (props.printExpand !== undefined)
+          node.printExpand = props.printExpand;
+        if (props.validation !== undefined) node.validation = props.validation;
         if (props.openOnFocus !== undefined)
           node.openOnFocus = props.openOnFocus;
         if (props.openOnHash !== undefined) node.openOnHash = props.openOnHash;
@@ -498,31 +453,76 @@ export const WarCollapse = defineComponent({
         if (props.isolate !== undefined) node.isolate = props.isolate;
         if (props.maxLabelLength !== undefined)
           node.maxLabelLength = props.maxLabelLength;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.collator !== undefined) node.collator = props.collator;
-        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.contentProvider !== undefined)
+          node.contentProvider = props.contentProvider;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.header !== undefined) node.header = props.header;
+        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.iconPosition !== undefined)
+          node.iconPosition = props.iconPosition;
+        if (props.openIcon !== undefined) node.openIcon = props.openIcon;
+        if (props.closeIcon !== undefined) node.closeIcon = props.closeIcon;
+        if (props.loadingIcon !== undefined)
+          node.loadingIcon = props.loadingIcon;
+        if (props.disabledReason !== undefined)
+          node.disabledReason = props.disabledReason;
+        if (props.status !== undefined) node.status = props.status;
+        if (props.stickyHeader !== undefined)
+          node.stickyHeader = props.stickyHeader;
+        if (props.stickyOffset !== undefined)
+          node.stickyOffset = props.stickyOffset;
+        if (props.headingLevel !== undefined)
+          node.headingLevel = props.headingLevel;
+        if (props.triggerArea !== undefined)
+          node.triggerArea = props.triggerArea;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.progressLabel !== undefined)
+          node.progressLabel = props.progressLabel;
+        if (props.headerTooltip !== undefined)
+          node.headerTooltip = props.headerTooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.trigger !== undefined) node.trigger = props.trigger;
+        if (props.enterDelay !== undefined) node.enterDelay = props.enterDelay;
+        if (props.leaveDelay !== undefined) node.leaveDelay = props.leaveDelay;
+        if (props.open !== undefined) node.open = props.open;
+        if (props.defaultOpen !== undefined)
+          node.defaultOpen = props.defaultOpen;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.keepMounted !== undefined)
+          node.keepMounted = props.keepMounted;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.tone !== undefined) node.tone = props.tone;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.diagnose !== undefined) node.diagnose = props.diagnose;
         if (props.featureState !== undefined)
           node.featureState = props.featureState;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.hashSync !== undefined) node.hashSync = props.hashSync;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.collapsedSize !== undefined)
-          node.collapsedSize = props.collapsedSize;
-        if (props.lines !== undefined) node.lines = props.lines;
-        if (props.autoToggle !== undefined) node.autoToggle = props.autoToggle;
-        if (props.printExpand !== undefined)
-          node.printExpand = props.printExpand;
-        if (props.validation !== undefined) node.validation = props.validation;
       },
       { flush: 'post' },
     );
