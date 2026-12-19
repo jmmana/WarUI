@@ -25,6 +25,13 @@ describe('bundle budget tool', () => {
     expect(failed).toHaveLength(2);
   });
 
+  it('finds budgets above first load x 1.05 and only lowers them', () => {
+    const budgets = { a: 105, b: 200, c: 50 };
+    const loose = tool.findLooseBudgets({ a: 100, b: 100, c: 60 }, budgets);
+    expect(loose).toEqual([{ name: 'b', budget: 200, target: 105 }]);
+    expect(tool.lowerBudgets(budgets, loose)).toEqual({ a: 105, b: 105, c: 50 });
+  });
+
   it('prints a table', () => {
     const text: string = tool.formatTable([
       { name: 'x', size: 1, budget: 2, status: 'ok' },

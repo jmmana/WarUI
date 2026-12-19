@@ -104,6 +104,11 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Lower it.** `node tools/core-shell/run.mjs --update-baseline` only lowers or removes entries. Nobody can raise the baseline, same as rule 7.
    - **Enforcement.** CI runs `node tools/core-shell/run.mjs` in the lint job, right after `scripts/check-components.mjs`.
 
+10. **Weight can only go down (CI ratchet).** Owner, 2026-12-19. The budgets in `tools/bundle-budget/budgets.json` are the measured first load plus 5 %. A budget may never sit above `ceil(measured first load x 1.05)`: when a component gets lighter, its budget is lowered with it.
+   - **Check.** `node tools/bundle-budget/measure.mjs --ratchet` fails with `lower <name> to <n>` for every component whose budget is higher than that number.
+   - **Lower it.** `node tools/bundle-budget/measure.mjs --ratchet --update` only lowers budgets, never raises or adds them. `--seed` is for first budgets only.
+   - **Enforcement.** CI runs the check in the build job, next to the bundle size step.
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules

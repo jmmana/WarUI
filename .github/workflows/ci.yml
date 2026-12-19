@@ -216,6 +216,8 @@ jobs:
         run: pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
       - name: Bundle size (informational)
         run: pnpm run size:check
+      - name: Weight ratchet (rule 10, budgets only go down)
+        run: node tools/bundle-budget/measure.mjs --ratchet
       - name: Lazy features stay out of core bundles
         run: pnpm run check:lazy
       # Every file the build created or changed (git-ignored or not, except node_modules, obj

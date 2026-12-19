@@ -8,6 +8,8 @@
 //   node tools/bundle-budget/measure.mjs             check against budgets.json
 //   node tools/bundle-budget/measure.mjs --seed      write budgets.json (first load + 5 %)
 //   node tools/bundle-budget/measure.mjs --only=button,tabs
+//   node tools/bundle-budget/measure.mjs --ratchet           fail when a budget is above ceil(first load x 1.05)
+//   node tools/bundle-budget/measure.mjs --ratchet --update  lower those budgets (never raises)
 import { existsSync, readdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -106,6 +108,34 @@ export function checkBudgets(sizes, budgets) {
   return { rows, failed: rows.filter((r) => r.status !== 'ok') };
 }
 
+/** Lists the budgets that sit above ceil(first load x 1.05): the weight can only go down (rule 10). */
+export function findLooseBudgets(sizes, budgets) {
+  return Object.entries(sizes)
+    .map(([name, size]) => ({ name, budget: budgets[name], target: Math.ceil(size * HEADROOM) }))
+    .filter((row) => row.budget !== undefined && row.budget > row.target);
+}
+
+/** Returns the budgets with the loose ones lowered; never raises or adds. */
+export function lowerBudgets(budgets, looseRows) {
+  const next = { ...budgets };
+  for (const row of looseRows) next[row.name] = row.target;
+  return next;
+}
+
+/** Runs the ratchet on measured sizes: prints "lower <name> to <n>", optionally rewrites the budgets. */
+function runRatchet(sizes, update) {
+  const budgets = JSON.parse(readFileSync(budgetFile, 'utf8'));
+  const loose = findLooseBudgets(sizes, budgets);
+  loose.forEach((row) => console.log(`lower ${row.name} to ${row.target} (now ${row.budget})`));
+  if (update) {
+    writeFileSync(budgetFile, JSON.stringify(lowerBudgets(budgets, loose), null, 2) + '\n');
+    console.log(`Lowered ${loose.length} budget(s).`);
+  } else if (loose.length) {
+    console.error(`\n${loose.length} budget(s) above first load + 5 %: lower them (rule 10).`);
+    process.exitCode = 1;
+  }
+}
+
 export function formatTable(rows) {
   const w = Math.max(9, ...rows.map((r) => r.name.length));
   const line = (a, b, c, d) =>
@@ -127,6 +157,10 @@ async function main() {
   const seed = args.includes('--seed');
   const sizes = {};
   for (const name of listEntries(only)) sizes[name] = await gzipSizeOf(name);
+  if (args.includes('--ratchet')) {
+    runRatchet(sizes, args.includes('--update'));
+    return;
+  }
   if (seed) {
     const previous = existsSync(budgetFile)
       ? JSON.parse(readFileSync(budgetFile, 'utf8'))
