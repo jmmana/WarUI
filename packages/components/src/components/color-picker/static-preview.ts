@@ -112,6 +112,35 @@ export interface HydrateOptions {
   onMismatch?: (detail: { server: string; client: string }) => void;
   create?: (value: string) => HTMLElement;
 }
+/** Runs the callback on idle time, or after a short timeout without idle support. */
+function scheduleIdle(
+  el: HTMLElement,
+  run: () => void,
+  cleanups: (() => void)[],
+): void {
+  const win = el.ownerDocument.defaultView;
+  if (win?.requestIdleCallback) {
+    const id = win.requestIdleCallback(run);
+    cleanups.push(() => win.cancelIdleCallback(id));
+  } else {
+    const id = setTimeout(run, 1);
+    cleanups.push(() => clearTimeout(id));
+  }
+}
+
+/** Runs the callback once the element scrolls into view. */
+function observeVisible(
+  el: HTMLElement,
+  run: () => void,
+  cleanups: (() => void)[],
+): void {
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) run();
+  });
+  io.observe(el);
+  cleanups.push(() => io.disconnect());
+}
+
 /** Upgrades a static preview into the picker once per instance, replaying a first click. */
 export function hydratePreview(
   el: HTMLElement,
@@ -151,20 +180,9 @@ export function hydratePreview(
     on('focusin', run);
     on('pointerenter', run);
   } else if (s === 'idle') {
-    const win = el.ownerDocument.defaultView;
-    if (win?.requestIdleCallback) {
-      const id = win.requestIdleCallback(run);
-      cleanups.push(() => win.cancelIdleCallback(id));
-    } else {
-      const id = setTimeout(run, 1);
-      cleanups.push(() => clearTimeout(id));
-    }
+    scheduleIdle(el, run, cleanups);
   } else if (typeof IntersectionObserver !== 'undefined') {
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) run();
-    });
-    io.observe(el);
-    cleanups.push(() => io.disconnect());
+    observeVisible(el, run, cleanups);
   } else run();
   return () => {
     done = true;
