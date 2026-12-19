@@ -1,4 +1,4 @@
-import { f as e } from "./warui-backdrop-theming.mjs";
+import { c as e } from "./warui-backdrop-palettes.mjs";
 import { a as t } from "./warui-backdrop-integration.mjs";
 // packages/components/dist/components/backdrop/features/portal.js
 var n = /* @__PURE__ */ new WeakMap();

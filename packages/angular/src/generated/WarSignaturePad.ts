@@ -20,6 +20,7 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  pointerType?: string;
   value?: string;
   name?: string;
   disabled?: boolean;
@@ -87,7 +88,6 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   invalid?: boolean;
   drawing?: boolean;
-  pointerType?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -155,6 +155,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSignaturePad implements ControlValueAccessor {
+  readonly pointerType = input<string>();
   readonly value = input<string>();
   readonly name = input<string>();
   readonly disabled = input<boolean>();
@@ -224,7 +225,6 @@ export class WarSignaturePad implements ControlValueAccessor {
   readonly touched = input<boolean>();
   readonly invalid = input<boolean>();
   readonly drawing = input<boolean>();
-  readonly pointerType = input<string>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -279,6 +279,8 @@ export class WarSignaturePad implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const pointerType = this.pointerType();
+      if (pointerType !== undefined) control.pointerType = pointerType;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const name = this.name();
@@ -417,8 +419,6 @@ export class WarSignaturePad implements ControlValueAccessor {
       if (invalid !== undefined) control.invalid = invalid;
       const drawing = this.drawing();
       if (drawing !== undefined) control.drawing = drawing;
-      const pointerType = this.pointerType();
-      if (pointerType !== undefined) control.pointerType = pointerType;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

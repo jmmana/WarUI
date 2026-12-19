@@ -267,6 +267,7 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   cacheResults?: boolean;
   paged?: boolean;
+  requestCache?: WarSelectRequestCache | undefined;
   restoreScroll?: boolean;
   instrument?: boolean;
   unstyled?: boolean;
@@ -287,7 +288,6 @@ type NativeElement = HTMLElement & {
   normalizeSearch?: ((text: string) => string) | undefined;
   indexSearch?: boolean;
   loadMoreThreshold?: number;
-  requestCache?: WarSelectRequestCache | undefined;
   staleAfter?: number;
   preload?: 'none' | 'hover' | 'focus' | 'intent';
   preloadDelay?: number;
@@ -726,6 +726,7 @@ export class WarSelect implements ControlValueAccessor {
   readonly loading = input<boolean>();
   readonly cacheResults = input<boolean>();
   readonly paged = input<boolean>();
+  readonly requestCache = input<WarSelectRequestCache | undefined>();
   readonly restoreScroll = input<boolean>();
   readonly instrument = input<boolean>();
   readonly unstyled = input<boolean>();
@@ -746,7 +747,6 @@ export class WarSelect implements ControlValueAccessor {
   readonly normalizeSearch = input<((text: string) => string) | undefined>();
   readonly indexSearch = input<boolean>();
   readonly loadMoreThreshold = input<number>();
-  readonly requestCache = input<WarSelectRequestCache | undefined>();
   readonly staleAfter = input<number>();
   readonly preload = input<'none' | 'hover' | 'focus' | 'intent'>();
   readonly preloadDelay = input<number>();
@@ -1445,6 +1445,8 @@ export class WarSelect implements ControlValueAccessor {
       if (cacheResults !== undefined) control.cacheResults = cacheResults;
       const paged = this.paged();
       if (paged !== undefined) control.paged = paged;
+      const requestCache = this.requestCache();
+      if (requestCache !== undefined) control.requestCache = requestCache;
       const restoreScroll = this.restoreScroll();
       if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
       const instrument = this.instrument();
@@ -1493,8 +1495,6 @@ export class WarSelect implements ControlValueAccessor {
       const loadMoreThreshold = this.loadMoreThreshold();
       if (loadMoreThreshold !== undefined)
         control.loadMoreThreshold = loadMoreThreshold;
-      const requestCache = this.requestCache();
-      if (requestCache !== undefined) control.requestCache = requestCache;
       const staleAfter = this.staleAfter();
       if (staleAfter !== undefined) control.staleAfter = staleAfter;
       const preload = this.preload();

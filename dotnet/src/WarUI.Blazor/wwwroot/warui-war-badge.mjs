@@ -296,7 +296,7 @@ function fe(e) {
 		return n === null ? void 0 : t[n];
 	});
 }
-// packages/components/dist/components/collapse/collapse-locale.js
+// packages/components/dist/components/collapse/collapse-locale-part-1.js
 var pe = /* @__PURE__ */ new Set(["collapseMoreWords", "collapseFewerWords"]);
 function P(e) {
 	if (typeof e == "string" && e.trim()) try {
@@ -434,6 +434,7 @@ function Se(e, t) {
 	} catch {}
 	return String(n);
 }
+// packages/components/dist/components/collapse/collapse-locale-part-2.js
 function Ce(e, t) {
 	if (!e) return "";
 	let n = {};
@@ -3144,4 +3145,4 @@ var Yt = class d extends g {
 	}
 };
 h("badge", Yt);
-export { D as A, N as C, k as D, ie as E, M as O, A as S, O as T, Ee as _, $ as a, F as b, De as c, Se as d, Ce as f, L as g, ve as h, Rt as i, ae as j, E as k, _e as l, ye as m, Yt as n, Vt as o, he as p, Wt as r, Ue as s, K as t, me as u, ge as v, j as w, re as x, P as y };
+export { D as A, N as C, k as D, ie as E, M as O, A as S, O as T, ve as _, $ as a, F as b, De as c, Ee as d, _e as f, ye as g, he as h, Rt as i, ae as j, E as k, Ce as l, Se as m, Yt as n, Vt as o, me as p, Wt as r, Ue as s, K as t, L as u, ge as v, j as w, re as x, P as y };

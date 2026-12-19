@@ -45,6 +45,8 @@ type NativeElement = HTMLElement & {
   labelPlacement?: WarSunburstLabelPlacement;
   labelRotation?: 'radial' | 'tangential' | 'none';
   legend?: WarChartLegendPosition;
+  sort?: WarChartSort;
+  height?: number;
   idField?: string;
   parentField?: string;
   groupBy?: string[] | undefined;
@@ -78,8 +80,25 @@ type NativeElement = HTMLElement & {
   lineage?: boolean;
   borderWidth?: number;
   shadow?: boolean;
-  sort?: WarChartSort;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -110,25 +129,6 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export interface WarSunburstProps extends Omit<
@@ -149,6 +149,8 @@ export interface WarSunburstProps extends Omit<
   | 'labelPlacement'
   | 'labelRotation'
   | 'legend'
+  | 'sort'
+  | 'height'
   | 'idField'
   | 'parentField'
   | 'groupBy'
@@ -182,8 +184,25 @@ export interface WarSunburstProps extends Omit<
   | 'lineage'
   | 'borderWidth'
   | 'shadow'
-  | 'sort'
-  | 'height'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'lazy'
   | 'data'
   | 'labelField'
   | 'valueField'
@@ -214,25 +233,6 @@ export interface WarSunburstProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -264,6 +264,8 @@ export interface WarSunburstProps extends Omit<
   labelPlacement?: WarSunburstLabelPlacement;
   labelRotation?: 'radial' | 'tangential' | 'none';
   legend?: WarChartLegendPosition;
+  sort?: WarChartSort;
+  height?: number;
   idField?: string;
   parentField?: string;
   groupBy?: string[] | undefined;
@@ -297,8 +299,25 @@ export interface WarSunburstProps extends Omit<
   lineage?: boolean;
   borderWidth?: number;
   shadow?: boolean;
-  sort?: WarChartSort;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -329,25 +348,6 @@ export interface WarSunburstProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -383,6 +383,8 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       labelPlacement,
       labelRotation,
       legend,
+      sort,
+      height,
       idField,
       parentField,
       groupBy,
@@ -416,8 +418,25 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       lineage,
       borderWidth,
       shadow,
-      sort,
-      height,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      writingMode,
+      lineHeight,
+      lazy,
       data,
       labelField,
       valueField,
@@ -448,25 +467,6 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      writingMode,
-      lineHeight,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -509,6 +509,8 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
       if (labelRotation !== undefined) node.labelRotation = labelRotation;
       if (legend !== undefined) node.legend = legend;
+      if (sort !== undefined) node.sort = sort;
+      if (height !== undefined) node.height = height;
       if (idField !== undefined) node.idField = idField;
       if (parentField !== undefined) node.parentField = parentField;
       if (groupBy !== undefined) node.groupBy = groupBy;
@@ -542,8 +544,25 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       if (lineage !== undefined) node.lineage = lineage;
       if (borderWidth !== undefined) node.borderWidth = borderWidth;
       if (shadow !== undefined) node.shadow = shadow;
-      if (sort !== undefined) node.sort = sort;
-      if (height !== undefined) node.height = height;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (labelField !== undefined) node.labelField = labelField;
       if (valueField !== undefined) node.valueField = valueField;
@@ -574,25 +593,6 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

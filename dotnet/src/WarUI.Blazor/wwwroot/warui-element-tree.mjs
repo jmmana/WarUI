@@ -1,6 +1,6 @@
 import { n as e } from "./warui-create-grid.mjs";
 import { t } from "./warui-local-data.mjs";
-// ../gemini-lote3/packages/core/dist/grid/tree-grid.js
+// packages/core/dist/grid/tree-grid.js
 var n = (e, t) => e === t ? 0 : e == null ? 1 : t == null ? -1 : typeof e == "number" && typeof t == "number" ? e - t : r(e).localeCompare(r(t), void 0, { numeric: !0 }), r = (e) => typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" ? String(e) : e == null ? "" : JSON.stringify(e), i = (e) => {
 	let t = r(e);
 	return /^[=+\-@\t\r]/u.test(t) && typeof e != "number" && (t = `'${t}`), /[",\n\r]/u.test(t) ? `"${t.replace(/"/gu, "\"\"")}"` : t;
@@ -418,7 +418,7 @@ function a(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/detail-panels.js
+// packages/core/dist/grid/detail-panels.js
 function o(e) {
 	let t = e.document ?? document, n = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map(), o = e.estimatedHeight ?? 120, s = () => e.onChange?.(), c = (t) => Math.min(t, e.maxHeight ?? 1e400), l = (t) => {
 		let n = r.get(t)?.element.firstElementChild;
@@ -512,7 +512,7 @@ function o(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/element-tree.js
+// packages/core/dist/grid/element-tree.js
 var s = {
 	expand: (e) => `Expand ${e}`,
 	collapse: (e) => `Collapse ${e}`,

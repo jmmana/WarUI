@@ -1,5 +1,5 @@
 import { r as e } from "./warui-lit.mjs";
-import { em as t } from "./warui-dist.mjs";
+import { Xm as t } from "./warui-dist.mjs";
 import { a as n, t as r } from "./warui-lit-html.mjs";
 import { n as i, r as a } from "./warui-progress-util.mjs";
 // packages/components/dist/components/progress-bar/features/lists.js
@@ -32,46 +32,52 @@ function s(e) {
 	for (let r of i(e.markers)) n.push([r.label ?? "", t.number(r.value)]);
 	return n;
 }
-function c(e) {
-	let o = e, c = i(e.steps), l = i(e.segments), u = l.map((e, t) => ({
+function c(e, i, o, s) {
+	return e.legend && o.length ? n`<ul class="legend" part="legend">
+            ${s.map(({ part: e, index: r }) => n`<li>
+                  <span
+                    class="swatch"
+                    ${a({ "background-color": t(e.color, r) })}
+                  ></span>
+                  <bdi>${e.label}</bdi> ${i.number(e.value)}
+                </li>`)}
+          </ul>` : r;
+}
+function l(e, t) {
+	return e.textAlternative ? n`<table class="sr-only">
+            <caption>
+              ${t.text("progressBarData")}
+            </caption>
+            <tr>
+              <th>${t.text("progressBarName")}</th>
+              <th>${t.text("progressBarAmount")}</th>
+            </tr>
+            ${s(e).map(([e, t]) => n`<tr>
+                  <th scope="row">${e}</th>
+                  <td>${t}</td>
+                </tr>`)}
+          </table>` : r;
+}
+function u(e) {
+	let t = e, a = i(e.steps), o = i(e.segments), s = o.map((e, t) => ({
 		part: e,
 		index: t
 	}));
 	if (e.sortLegend) {
-		let e = new Intl.Collator(o.localize.locale, { numeric: !0 });
-		u.sort((t, n) => e.compare(t.part.label ?? "", n.part.label ?? ""));
+		let e = new Intl.Collator(t.localize.locale, { numeric: !0 });
+		s.sort((t, n) => e.compare(t.part.label ?? "", n.part.label ?? ""));
 	}
 	return n`
-    ${c.some((e) => e.label) ? n`<ol class="steps">
-            ${c.map((t, i) => n`<li
+    ${a.some((e) => e.label) ? n`<ol class="steps">
+            ${a.map((t, i) => n`<li
                   aria-current=${i + 1 === e.currentStep ? "step" : r}
                 >
                   <bdi>${t.label}</bdi>
                   <small>${t.description}</small>
                 </li>`)}
           </ol>` : r}
-    ${e.legend && l.length ? n`<ul class="legend" part="legend">
-            ${u.map(({ part: e, index: r }) => n`<li>
-                  <span
-                    class="swatch"
-                    ${a({ "background-color": t(e.color, r) })}
-                  ></span>
-                  <bdi>${e.label}</bdi> ${o.number(e.value)}
-                </li>`)}
-          </ul>` : r}
-    ${e.textAlternative ? n`<table class="sr-only">
-            <caption>
-              ${o.text("progressBarData")}
-            </caption>
-            <tr>
-              <th>${o.text("progressBarName")}</th>
-              <th>${o.text("progressBarAmount")}</th>
-            </tr>
-            ${s(e).map(([e, t]) => n`<tr>
-                  <th scope="row">${e}</th>
-                  <td>${t}</td>
-                </tr>`)}
-          </table>` : r}
+    ${c(e, t, o, s)}
+    ${l(e, t)}
   `;
 }
-export { c as render, o as styles };
+export { u as render, o as styles };

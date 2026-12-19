@@ -109,23 +109,8 @@ export function handleClearBoundaryError(host: SliderHost): void {
   syncHostAttrs(host);
 }
 
-/** Executes applyIncrementalUpdate for the slider. */
-export function applyIncrementalUpdate(host: SliderHost, patch: WarSliderIncrementalPatch | number | string | Date,): boolean {
-  const normalizedPatch: WarSliderIncrementalPatch =
-    typeof patch === 'object' && patch !== null && !(patch instanceof Date)
-      ? patch
-      : { value: patch };
-
-  const isHidden =
-    typeof document !== 'undefined' && document.hidden === true;
-  if (host.paused || isHidden) {
-    host.pendingIncrementalPatch = {
-      ...host.pendingIncrementalPatch,
-      ...normalizedPatch,
-    };
-    return false;
-  }
-
+/** Applies the range, step, histogram, marks and stops of a patch; true when anything changed. */
+function applyStructuralPatch(host: SliderHost, normalizedPatch: WarSliderIncrementalPatch): boolean {
   let isChanged = false;
   if (normalizedPatch.min !== undefined && normalizedPatch.min !== host.min) {
     host.min = normalizedPatch.min;
@@ -151,6 +136,27 @@ export function applyIncrementalUpdate(host: SliderHost, patch: WarSliderIncreme
     host.stops = normalizedPatch.stops;
     isChanged = true;
   }
+  return isChanged;
+}
+
+/** Executes applyIncrementalUpdate for the slider. */
+export function applyIncrementalUpdate(host: SliderHost, patch: WarSliderIncrementalPatch | number | string | Date,): boolean {
+  const normalizedPatch: WarSliderIncrementalPatch =
+    typeof patch === 'object' && patch !== null && !(patch instanceof Date)
+      ? patch
+      : { value: patch };
+
+  const isHidden =
+    typeof document !== 'undefined' && document.hidden === true;
+  if (host.paused || isHidden) {
+    host.pendingIncrementalPatch = {
+      ...host.pendingIncrementalPatch,
+      ...normalizedPatch,
+    };
+    return false;
+  }
+
+  let isChanged = applyStructuralPatch(host, normalizedPatch);
   if (normalizedPatch.value !== undefined) {
     const parsed = host.parseExternalInput(normalizedPatch.value);
     if (parsed !== null && parsed.raw !== host.internalRaw) {

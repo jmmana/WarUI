@@ -1,0 +1,254 @@
+import type { LayoutItem } from '@warlockcode/warui-core/dashboard/collision-modes';
+import type { ChangeReason, DashboardItem } from './dashboard-layout-types.js';
+import { WarDashboardWidget } from './war-dashboard-widget.js';
+import { getDashboardLayoutHost } from './dashboard-layout-host.js';
+import { DashboardLayoutBaseQueries } from './dashboard-layout-base-queries.js';
+
+/** Layout changes, edit mode, theme and hidden panel actions of the dashboard layout. */
+export abstract class DashboardLayoutBaseEditing extends DashboardLayoutBaseQueries {
+  /** Replaces the stored layout of the active breakpoint. */
+  setLayout(layout: readonly LayoutItem[], reason: ChangeReason = 'api'): void {
+    const host = getDashboardLayoutHost(this);
+    host.commit(layout, reason);
+  }
+
+
+  moveItem(id: string, x: number, y: number): boolean {
+    const host = getDashboardLayoutHost(this);
+    return host.apply(id, 'move', x, y, 'api');
+  }
+
+
+  resizeItem(id: string, w: number, h: number): boolean {
+    const host = getDashboardLayoutHost(this);
+    return host.apply(id, 'resize', w, h, 'api');
+  }
+
+
+  addItem(item: DashboardItem): void {
+    const host = getDashboardLayoutHost(this);
+    host.items = [...host.items, item];
+    this.updateComplete.then(
+      () => {
+        if (host.focusOnAdd) host.focusTile(item.id);
+        this.speak(this.text('dashAdded', { title: item.title ?? item.id }));
+        this.send('layout-change', host.change('add', 'commit', item.id));
+      },
+      () => {},
+    );
+  }
+
+
+  removeItem(id: string): void {
+    const host = getDashboardLayoutHost(this);
+    const item = host.declared().find((p) => p.id === id);
+    if (!item) return;
+    host.items = host.items.filter((p) => p.id !== id);
+    for (const child of Array.from(this.children))
+      if (child instanceof WarDashboardWidget && child.item.id === id) child.remove();
+    const sibling = host.order().find((p) => p.id !== id)?.id;
+    this.updateComplete.then(
+      () => {
+        if (sibling && host.focusOnAdd) host.focusTile(sibling);
+        this.speak(this.text('dashRemoved', { title: item.title ?? id }));
+        this.send('layout-change', host.change('remove', 'commit', id));
+      },
+      () => {},
+    );
+  }
+
+
+  setEditable(value: boolean): void {
+    const host = getDashboardLayoutHost(this);
+    host.editable = value;
+  }
+
+
+  get lastInputModality(): 'keyboard' | 'pointer' | 'none' {
+    const host = getDashboardLayoutHost(this);
+    return host.modality;
+  }
+
+
+  get mode(): 'edit' | 'view' {
+    const host = getDashboardLayoutHost(this);
+    return host.editable ? 'edit' : 'view';
+  }
+
+
+  /** Switches mode; a listener can cancel through `war-before-mode-change`. */
+  setMode(mode: 'edit' | 'view'): boolean {
+    const host = getDashboardLayoutHost(this);
+    if (mode === this.mode) return true;
+    if (!this.send('before-mode-change', { from: this.mode, to: mode }, true))
+      return false;
+    host.editable = mode === 'edit';
+    return true;
+  }
+
+
+  private snapshot: Record<string, DashboardItem[]> | null = null;
+
+
+  get isDirty(): boolean {
+    const host = getDashboardLayoutHost(this);
+    return (
+      this.snapshot !== null &&
+      JSON.stringify(this.snapshot) !== JSON.stringify(host.edits)
+    );
+  }
+
+
+  beginEdit(): void {
+    const host = getDashboardLayoutHost(this);
+    this.snapshot = JSON.parse(JSON.stringify(host.edits)) as Record<
+      string,
+      DashboardItem[]
+    >;
+    host.editable = true;
+  }
+
+
+  commitEdit(): void {
+    const host = getDashboardLayoutHost(this);
+    this.send('edit-commit', { layout: this.getLayout() });
+    this.snapshot = null;
+    host.editable = false;
+  }
+
+
+  revertEdit(): void {
+    const host = getDashboardLayoutHost(this);
+    if (this.snapshot) host.edits = this.snapshot;
+    this.snapshot = null;
+    host.editable = false;
+    this.requestUpdate();
+    this.send('edit-revert', { layout: this.getLayout() });
+  }
+
+
+  /** Speaks a message to assistive technology. */
+  announceMessage(message: string): void {
+    this.speak(message, 'minimal');
+  }
+
+
+  getPanelPositionText(id: string): string {
+    const host = getDashboardLayoutHost(this);
+    const item = host.view?.items.find((p) => p.id === id);
+    return item
+      ? this.text('dashPosition', {
+          x: item.x + 1,
+          y: item.y + 1,
+          w: item.w,
+          h: item.h,
+        })
+      : '';
+  }
+
+
+  focusPanel(id: string, options: { announce?: boolean } = {}): boolean {
+    const host = getDashboardLayoutHost(this);
+    if (!host.view?.items.some((p) => p.id === id)) return false;
+    host.focusTile(id);
+    if (options.announce) this.speak(this.getPanelPositionText(id));
+    return true;
+  }
+
+
+  getFocusedPanelId(): string {
+    return (
+      this.renderRoot?.querySelector<HTMLElement>('.tile:focus-within')
+        ?.dataset['id'] ?? ''
+    );
+  }
+
+
+  toggleLock(id: string): void {
+    const host = getDashboardLayoutHost(this);
+    const base = host.declared().find((p) => p.id === id);
+    if (!base) return;
+    this.send('panel-lock-change', { id, locked: !base.locked });
+    this.speak(
+      this.text(base.locked ? 'dashUnlockedMsg' : 'dashLocked', {
+        title: base.title ?? id,
+      }),
+    );
+    host.items = [
+      ...host.items.filter((p) => p.id !== id),
+      { ...base, locked: !base.locked },
+    ];
+  }
+
+
+  /** Switches theme and tells listeners. */
+  setTheme(name: 'auto' | 'light' | 'dark' | 'high-contrast'): void {
+    const previous = this.theme;
+    this.theme = name;
+    this.send('theme-change', { theme: name, previous, source: 'api' });
+  }
+
+
+  getTokens(): Record<string, string> {
+    const style = this.ownerDocument.defaultView?.getComputedStyle(this);
+    const names = [
+      'gap-column',
+      'gap-row',
+      'tile-bg',
+      'tile-border',
+      'radius-tile',
+      'header-height',
+      'handle-size',
+      'placeholder-bg',
+      'focus-color',
+      'focus-width',
+      'duration-reflow',
+      'easing',
+      'density-scale',
+      'tile-padding',
+    ];
+    return Object.fromEntries(
+      names.map((name) => [
+        `--war-dash-${name}`,
+        style?.getPropertyValue(`--war-dash-${name}`).trim() ?? '',
+      ]),
+    );
+  }
+
+
+  openHiddenPanel(id: string): void {
+    const host = getDashboardLayoutHost(this);
+    if (!host.view?.hidden.some((item) => item.id === id)) return;
+    host.opened = id;
+    this.send('hidden-panel-open', { id });
+  }
+
+
+  closeHiddenPanel(): void {
+    const host = getDashboardLayoutHost(this);
+    const id = host.opened;
+    if (!id) return;
+    host.opened = '';
+    this.send('hidden-panel-close', { id });
+  }
+
+
+  get reducedMotionActive(): boolean {
+    if (this.motion === 'reduce') return true;
+    if (this.motion === 'full') return false;
+    return Boolean(
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches,
+    );
+  }
+
+
+  override asText(): string[] {
+    const host = getDashboardLayoutHost(this);
+    return (host.view?.items ?? []).map(
+      (item) =>
+        `${item.title ?? item.id}: column ${item.x + 1}, row ${item.y + 1}, ${item.w} by ${item.h}`,
+    );
+  }
+}

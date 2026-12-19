@@ -1,5 +1,4 @@
-import { d as e, g as t, m as n } from "./warui-tree-io-core.mjs";
-import { i as r } from "./warui-tree-model.mjs";
+import { d as e, h as t, l as n, o as r } from "./warui-tree-csv.mjs";
 // packages/components/dist/components/tree-grid/tree-print.js
 var i = {
 	A3: [842, 1191],
@@ -7,7 +6,7 @@ var i = {
 	A5: [420, 595],
 	Letter: [612, 792],
 	Legal: [612, 1008]
-}, a = 8, o = 10, s = 1e4, c = (t) => e(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}, a = 8, o = 10, s = 1e4, c = (e) => r(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function l(e, t) {
 	let n = [];
 	for (let r of e.split(/(\{page\}|\{pages\}|\{title\}|\{date\})/)) if (r) {
@@ -31,44 +30,69 @@ var u = class {
 	fire(e, t, n = !1) {
 		return this.grid.emit(e, t, { cancelable: n });
 	}
-	opts(e) {
+	opts(t) {
 		return {
 			...this.grid.printOptions,
-			...t(this.grid, n),
-			...e
+			...e(this.grid, n),
+			...t
 		};
 	}
 	buildHtml(e) {
-		let t = this.opts(e), n = { scope: t.scope ?? (t.expandAll === !1 ? "visible" : "all") }, s = this.io.getExportRows(n.scope, n), u = new Set(t.hideColumns ?? []), d = this.grid.colsUi.cols.leaves().filter((e) => !u.has(e.id) && !u.has(e.field) && e.def.exportable !== !1), f = this.grid.getColumnLayout().widths, p = (e) => (f[e] ?? 120) * .75, [m, h] = i[t.paperSize ?? "A4"] ?? i.A4, g = t.orientation === "landscape", _ = (g ? h : m) - 72, v = d.reduce((e, t) => e + p(t.id), 0) || 1, y = o * (t.fontScale ?? 1), b = [d];
-		if (t.fitToWidth && v > _) {
-			let e = _ / v;
-			if (y = Math.max(a, y * e), o * (t.fontScale ?? 1) * e < a) {
-				let e = _ / (a / (o * (t.fontScale ?? 1))), n = d[0];
-				b = [];
-				let r = [n], i = p(n.id);
-				for (let t of d.slice(1)) r.length > 1 && i + p(t.id) > e && (b.push(r), r = [n], i = p(n.id)), r.push(t), i += p(t.id);
-				b.push(r);
+		let t = this.opts(e), n = { scope: t.scope ?? (t.expandAll === !1 ? "visible" : "all") }, r = this.io.getExportRows(n.scope, n), a = new Set(t.hideColumns ?? []), o = this.grid.colsUi.cols.leaves().filter((e) => !a.has(e.id) && !a.has(e.field) && e.def.exportable !== !1), s = this.grid.getColumnLayout().widths, c = (e) => (s[e] ?? 120) * .75, [l, u] = i[t.paperSize ?? "A4"] ?? i.A4, d = (t.orientation === "landscape" ? u : l) - 72, f = o.reduce((e, t) => e + c(t.id), 0) || 1, { font: p, groups: m } = this.fitColumns(o, t, c, d, f), h = this.grid.treeField, g = /* @__PURE__ */ new Set(), _ = t.title ?? "", v = new Date(this.grid.platform.currentTime).toISOString().slice(0, 10), y = m.map((e, n) => this.renderTable(e, n, r, t, {
+			title: _,
+			treeId: h,
+			levels: g
+		}));
+		return {
+			html: this.renderDocument(t, {
+				title: _,
+				date: v,
+				tables: y,
+				font: p,
+				levels: g
+			}),
+			rowCount: r.length,
+			fontPt: p,
+			chunks: m.length
+		};
+	}
+	fitColumns(e, t, n, r, i) {
+		let s = o * (t.fontScale ?? 1), c = [e];
+		if (t.fitToWidth && i > r) {
+			let l = r / i;
+			if (s = Math.max(a, s * l), o * (t.fontScale ?? 1) * l < a) {
+				let i = r / (a / (o * (t.fontScale ?? 1))), s = e[0];
+				c = [];
+				let l = [s], u = n(s.id);
+				for (let t of e.slice(1)) l.length > 1 && u + n(t.id) > i && (c.push(l), l = [s], u = n(s.id)), l.push(t), u += n(t.id);
+				c.push(l);
 			}
 		}
-		let x = this.grid.treeField, S = /* @__PURE__ */ new Set(), C = t.title ?? "", w = new Date(this.grid.platform.currentTime).toISOString().slice(0, 10), T = b.map((e, n) => {
-			let i = e.map((e) => `<th scope="col">${c(e.def.exportHeader ?? e.def.header ?? e.field)}</th>`).join(""), a = C && (n === 0 || t.repeatTitle) ? `<tr class="print-title"><th colspan="${e.length}">${c(C)}</th></tr>` : "", o = s.map((t) => {
-				S.add(t.level);
-				let n = e.map((e) => {
-					let n = e.def.valueGetter ? e.def.valueGetter(t.node.row) : r(t.node.row, e.field), i = e.def.format ? e.def.format(n, t.node.row) : n ?? "";
-					return `<td${e.id === x ? ` class="tree lv${t.level}"` : ""}>${c(i instanceof Date ? i.toISOString() : i)}</td>`;
-				}).join("");
-				return `<tr data-id="${c(t.id)}">${n}</tr>`;
-			}).join("");
-			return `<table${n ? " class=\"continuation\"" : ""}><thead>${a}<tr>${i}</tr></thead><tbody>${o}</tbody></table>`;
-		}), E = [...S].map((e) => `td.tree.lv${e}{padding-inline-start:${(e * 1.2).toFixed(1)}em}`).join(""), D = (e) => e ? l(e, {
-			title: C,
-			date: w
-		}) : void 0, O = [D(t.headerTemplate) ? `@top-center{content:${D(t.headerTemplate)}}` : "", D(t.footerTemplate) ? `@bottom-center{content:${D(t.footerTemplate)}}` : ""].join(""), k = this.grid.layoutDirection;
 		return {
-			html: `<!DOCTYPE html><html${k ? ` dir="${c(k)}"` : ""}><head><meta charset="utf-8"><title>${c(C || "Tree grid")}</title><style>
+			font: s,
+			groups: c
+		};
+	}
+	renderTable(e, n, r, i, a) {
+		let { title: o, treeId: s, levels: l } = a, u = e.map((e) => `<th scope="col">${c(e.def.exportHeader ?? e.def.header ?? e.field)}</th>`).join(""), d = o && (n === 0 || i.repeatTitle) ? `<tr class="print-title"><th colspan="${e.length}">${c(o)}</th></tr>` : "", f = r.map((n) => {
+			l.add(n.level);
+			let r = e.map((e) => {
+				let r = e.def.valueGetter ? e.def.valueGetter(n.node.row) : t(n.node.row, e.field), i = e.def.format ? e.def.format(r, n.node.row) : r ?? "";
+				return `<td${e.id === s ? ` class="tree lv${n.level}"` : ""}>${c(i instanceof Date ? i.toISOString() : i)}</td>`;
+			}).join("");
+			return `<tr data-id="${c(n.id)}">${r}</tr>`;
+		}).join("");
+		return `<table${n ? " class=\"continuation\"" : ""}><thead>${d}<tr>${u}</tr></thead><tbody>${f}</tbody></table>`;
+	}
+	renderDocument(e, t) {
+		let { title: n, date: r, tables: i, font: a, levels: o } = t, s = e.orientation === "landscape", u = [...o].map((e) => `td.tree.lv${e}{padding-inline-start:${(e * 1.2).toFixed(1)}em}`).join(""), d = (e) => e ? l(e, {
+			title: n,
+			date: r
+		}) : void 0, f = [d(e.headerTemplate) ? `@top-center{content:${d(e.headerTemplate)}}` : "", d(e.footerTemplate) ? `@bottom-center{content:${d(e.footerTemplate)}}` : ""].join(""), p = this.grid.layoutDirection;
+		return `<!DOCTYPE html><html${p ? ` dir="${c(p)}"` : ""}><head><meta charset="utf-8"><title>${c(n || "Tree grid")}</title><style>
 :root{color-scheme:light}
-@page{size:${c(t.paperSize ?? "A4")} ${g ? "landscape" : "portrait"};margin:0.5in;${O}}
-body{margin:0;font:${y}pt system-ui,sans-serif;color:CanvasText;background:Canvas}
+@page{size:${c(e.paperSize ?? "A4")} ${s ? "landscape" : "portrait"};margin:0.5in;${f}}
+body{margin:0;font:${a}pt system-ui,sans-serif;color:CanvasText;background:Canvas}
 table{width:100%;border-collapse:collapse;margin-block-end:1em}
 thead{display:table-header-group}
 tr{break-inside:avoid;page-break-inside:avoid}
@@ -76,12 +100,8 @@ th,td{border:1px solid CanvasText;padding:2pt 4pt;text-align:start;vertical-alig
 th{font-weight:700}
 .print-title th{border:0;text-align:start;font-size:1.3em}
 table.continuation{break-before:page}
-${E}
-</style></head><body class="${c(["war-tree-grid-print", t.className ?? ""].join(" ").trim())}">${T.join("")}</body></html>`,
-			rowCount: s.length,
-			fontPt: y,
-			chunks: b.length
-		};
+${u}
+</style></head><body class="${c(["war-tree-grid-print", e.className ?? ""].join(" ").trim())}">${i.join("")}</body></html>`;
 	}
 	async print(e) {
 		let { print: t } = await import("./warui-print2.mjs");

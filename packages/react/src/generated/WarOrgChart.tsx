@@ -35,31 +35,29 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  idField?: string;
-  parentField?: string;
-  titleField?: string;
-  photoField?: string;
-  badgeField?: string;
-  vacantField?: string;
-  tagsField?: string;
-  hasChildrenField?: string;
-  rollupField?: string;
-  colorBy?: string;
-  keyFn?: ((record: unknown, index: number) => string) | undefined;
-  virtualRoot?: string;
-  links?: WarOrgChartLink[] | undefined;
-  fields?: string[] | undefined;
-  nodeTemplate?: ((record: unknown) => string[]) | undefined;
-  loadChildren?: ((record: unknown) => Promise<unknown[]>) | undefined;
-  highlightRules?: WarOrgChartRule[] | undefined;
-  layoutOverride?: Record<string, WarOrgChartChildLayout> | undefined;
-  levelNames?: string[] | undefined;
-  orientation?: WarOrgChartOrientation;
-  siblingGap?: number;
-  levelGap?: number;
-  nodeWidth?: number;
-  nodeHeight?: number;
-  sizeMode?: 'fixed' | 'content';
+  labelField?: string;
+  legend?: WarChartLegendPosition;
+  height?: number;
+  searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
+  writingMode?: WarChartWritingMode;
   childLayout?: WarOrgChartChildLayout;
   parentAlign?: WarOrgChartParentAlign;
   connectorStyle?: WarOrgChartConnectorStyle;
@@ -85,29 +83,48 @@ type NativeElement = HTMLElement & {
   tagFilter?: string;
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
-  searchFields?: string[];
-  treeKeys?: boolean;
-  keymap?: Partial<WarOrgChartKeymap> | undefined;
-  assistantField?: string;
-  groupField?: string;
-  summary?: boolean;
-  summaryItems?: WarOrgChartSummaryItem[] | undefined;
-  successors?: Record<string, string[]> | undefined;
-  detailPanel?: boolean;
-  detailTemplate?: ((record: unknown) => string[]) | undefined;
-  actions?: WarOrgChartAction[] | undefined;
-  layoutMode?: 'tree' | 'radial';
-  inlineEdit?: boolean;
-  nodeActions?: boolean;
-  tableView?: boolean;
-  tableColumns?: string[] | undefined;
-  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
-  tableFilter?: string;
-  lineHeight?: number | undefined;
-  labelField?: string;
-  writingMode?: WarChartWritingMode;
-  legend?: WarChartLegendPosition;
-  height?: number;
+  idField?: string;
+  parentField?: string;
+  titleField?: string;
+  photoField?: string;
+  badgeField?: string;
+  vacantField?: string;
+  tagsField?: string;
+  hasChildrenField?: string;
+  rollupField?: string;
+  colorBy?: string;
+  keyFn?: ((record: unknown, index: number) => string) | undefined;
+  virtualRoot?: string;
+  links?: WarOrgChartLink[] | undefined;
+  fields?: string[] | undefined;
+  nodeTemplate?: ((record: unknown) => string[]) | undefined;
+  loadChildren?: ((record: unknown) => Promise<unknown[]>) | undefined;
+  highlightRules?: WarOrgChartRule[] | undefined;
+  layoutOverride?: Record<string, WarOrgChartChildLayout> | undefined;
+  levelNames?: string[] | undefined;
+  orientation?: WarOrgChartOrientation;
+  siblingGap?: number;
+  levelGap?: number;
+  nodeWidth?: number;
+  nodeHeight?: number;
+  sizeMode?: 'fixed' | 'content';
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  lazy?: boolean;
   data?: unknown[];
   valueField?: string;
   colorField?: string;
@@ -138,52 +155,33 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  lazy?: boolean;
 };
 
 export interface WarOrgChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'idField'
-  | 'parentField'
-  | 'titleField'
-  | 'photoField'
-  | 'badgeField'
-  | 'vacantField'
-  | 'tagsField'
-  | 'hasChildrenField'
-  | 'rollupField'
-  | 'colorBy'
-  | 'keyFn'
-  | 'virtualRoot'
-  | 'links'
-  | 'fields'
-  | 'nodeTemplate'
-  | 'loadChildren'
-  | 'highlightRules'
-  | 'layoutOverride'
-  | 'levelNames'
-  | 'orientation'
-  | 'siblingGap'
-  | 'levelGap'
-  | 'nodeWidth'
-  | 'nodeHeight'
-  | 'sizeMode'
+  | 'labelField'
+  | 'legend'
+  | 'height'
+  | 'searchFields'
+  | 'treeKeys'
+  | 'keymap'
+  | 'assistantField'
+  | 'groupField'
+  | 'summary'
+  | 'summaryItems'
+  | 'successors'
+  | 'detailPanel'
+  | 'actions'
+  | 'layoutMode'
+  | 'detailTemplate'
+  | 'inlineEdit'
+  | 'nodeActions'
+  | 'tableView'
+  | 'tableColumns'
+  | 'tableSort'
+  | 'tableFilter'
+  | 'lineHeight'
+  | 'writingMode'
   | 'childLayout'
   | 'parentAlign'
   | 'connectorStyle'
@@ -209,29 +207,48 @@ export interface WarOrgChartProps extends Omit<
   | 'tagFilter'
   | 'filters'
   | 'filterMode'
-  | 'searchFields'
-  | 'treeKeys'
-  | 'keymap'
-  | 'assistantField'
-  | 'groupField'
-  | 'summary'
-  | 'summaryItems'
-  | 'successors'
-  | 'detailPanel'
-  | 'detailTemplate'
-  | 'actions'
-  | 'layoutMode'
-  | 'inlineEdit'
-  | 'nodeActions'
-  | 'tableView'
-  | 'tableColumns'
-  | 'tableSort'
-  | 'tableFilter'
-  | 'lineHeight'
-  | 'labelField'
-  | 'writingMode'
-  | 'legend'
-  | 'height'
+  | 'idField'
+  | 'parentField'
+  | 'titleField'
+  | 'photoField'
+  | 'badgeField'
+  | 'vacantField'
+  | 'tagsField'
+  | 'hasChildrenField'
+  | 'rollupField'
+  | 'colorBy'
+  | 'keyFn'
+  | 'virtualRoot'
+  | 'links'
+  | 'fields'
+  | 'nodeTemplate'
+  | 'loadChildren'
+  | 'highlightRules'
+  | 'layoutOverride'
+  | 'levelNames'
+  | 'orientation'
+  | 'siblingGap'
+  | 'levelGap'
+  | 'nodeWidth'
+  | 'nodeHeight'
+  | 'sizeMode'
+  | 'frame'
+  | 'frameDuration'
+  | 'compareData'
+  | 'unit'
+  | 'valueFormat'
+  | 'formatter'
+  | 'locale'
+  | 'messages'
+  | 'theme'
+  | 'density'
+  | 'noAnimation'
+  | 'duration'
+  | 'stagger'
+  | 'patterns'
+  | 'gradient'
+  | 'exportName'
+  | 'lazy'
   | 'data'
   | 'valueField'
   | 'colorField'
@@ -262,23 +279,6 @@ export interface WarOrgChartProps extends Omit<
   | 'emptyText'
   | 'source'
   | 'frames'
-  | 'frame'
-  | 'frameDuration'
-  | 'compareData'
-  | 'unit'
-  | 'valueFormat'
-  | 'formatter'
-  | 'locale'
-  | 'messages'
-  | 'theme'
-  | 'density'
-  | 'noAnimation'
-  | 'duration'
-  | 'stagger'
-  | 'patterns'
-  | 'gradient'
-  | 'exportName'
-  | 'lazy'
   | 'onItemClick'
   | 'onItemHover'
   | 'onItemMenu'
@@ -295,31 +295,29 @@ export interface WarOrgChartProps extends Omit<
   | 'headerContent'
   | 'footerContent'
 > {
-  idField?: string;
-  parentField?: string;
-  titleField?: string;
-  photoField?: string;
-  badgeField?: string;
-  vacantField?: string;
-  tagsField?: string;
-  hasChildrenField?: string;
-  rollupField?: string;
-  colorBy?: string;
-  keyFn?: ((record: unknown, index: number) => string) | undefined;
-  virtualRoot?: string;
-  links?: WarOrgChartLink[] | undefined;
-  fields?: string[] | undefined;
-  nodeTemplate?: ((record: unknown) => string[]) | undefined;
-  loadChildren?: ((record: unknown) => Promise<unknown[]>) | undefined;
-  highlightRules?: WarOrgChartRule[] | undefined;
-  layoutOverride?: Record<string, WarOrgChartChildLayout> | undefined;
-  levelNames?: string[] | undefined;
-  orientation?: WarOrgChartOrientation;
-  siblingGap?: number;
-  levelGap?: number;
-  nodeWidth?: number;
-  nodeHeight?: number;
-  sizeMode?: 'fixed' | 'content';
+  labelField?: string;
+  legend?: WarChartLegendPosition;
+  height?: number;
+  searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  actions?: WarOrgChartAction[] | undefined;
+  layoutMode?: 'tree' | 'radial';
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
+  nodeActions?: boolean;
+  tableView?: boolean;
+  tableColumns?: string[] | undefined;
+  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
+  tableFilter?: string;
+  lineHeight?: number | undefined;
+  writingMode?: WarChartWritingMode;
   childLayout?: WarOrgChartChildLayout;
   parentAlign?: WarOrgChartParentAlign;
   connectorStyle?: WarOrgChartConnectorStyle;
@@ -345,29 +343,48 @@ export interface WarOrgChartProps extends Omit<
   tagFilter?: string;
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
-  searchFields?: string[];
-  treeKeys?: boolean;
-  keymap?: Partial<WarOrgChartKeymap> | undefined;
-  assistantField?: string;
-  groupField?: string;
-  summary?: boolean;
-  summaryItems?: WarOrgChartSummaryItem[] | undefined;
-  successors?: Record<string, string[]> | undefined;
-  detailPanel?: boolean;
-  detailTemplate?: ((record: unknown) => string[]) | undefined;
-  actions?: WarOrgChartAction[] | undefined;
-  layoutMode?: 'tree' | 'radial';
-  inlineEdit?: boolean;
-  nodeActions?: boolean;
-  tableView?: boolean;
-  tableColumns?: string[] | undefined;
-  tableSort?: { field: string; dir: 'asc' | 'desc' } | undefined;
-  tableFilter?: string;
-  lineHeight?: number | undefined;
-  labelField?: string;
-  writingMode?: WarChartWritingMode;
-  legend?: WarChartLegendPosition;
-  height?: number;
+  idField?: string;
+  parentField?: string;
+  titleField?: string;
+  photoField?: string;
+  badgeField?: string;
+  vacantField?: string;
+  tagsField?: string;
+  hasChildrenField?: string;
+  rollupField?: string;
+  colorBy?: string;
+  keyFn?: ((record: unknown, index: number) => string) | undefined;
+  virtualRoot?: string;
+  links?: WarOrgChartLink[] | undefined;
+  fields?: string[] | undefined;
+  nodeTemplate?: ((record: unknown) => string[]) | undefined;
+  loadChildren?: ((record: unknown) => Promise<unknown[]>) | undefined;
+  highlightRules?: WarOrgChartRule[] | undefined;
+  layoutOverride?: Record<string, WarOrgChartChildLayout> | undefined;
+  levelNames?: string[] | undefined;
+  orientation?: WarOrgChartOrientation;
+  siblingGap?: number;
+  levelGap?: number;
+  nodeWidth?: number;
+  nodeHeight?: number;
+  sizeMode?: 'fixed' | 'content';
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  lazy?: boolean;
   data?: unknown[];
   valueField?: string;
   colorField?: string;
@@ -398,23 +415,6 @@ export interface WarOrgChartProps extends Omit<
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  lazy?: boolean;
   onItemClick?: (event: CustomEvent) => void;
   onItemHover?: (event: CustomEvent) => void;
   onItemMenu?: (event: CustomEvent) => void;
@@ -435,31 +435,29 @@ export interface WarOrgChartProps extends Omit<
 export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
   function WarOrgChart(
     {
-      idField,
-      parentField,
-      titleField,
-      photoField,
-      badgeField,
-      vacantField,
-      tagsField,
-      hasChildrenField,
-      rollupField,
-      colorBy,
-      keyFn,
-      virtualRoot,
-      links,
-      fields,
-      nodeTemplate,
-      loadChildren,
-      highlightRules,
-      layoutOverride,
-      levelNames,
-      orientation,
-      siblingGap,
-      levelGap,
-      nodeWidth,
-      nodeHeight,
-      sizeMode,
+      labelField,
+      legend,
+      height,
+      searchFields,
+      treeKeys,
+      keymap,
+      assistantField,
+      groupField,
+      summary,
+      summaryItems,
+      successors,
+      detailPanel,
+      actions,
+      layoutMode,
+      detailTemplate,
+      inlineEdit,
+      nodeActions,
+      tableView,
+      tableColumns,
+      tableSort,
+      tableFilter,
+      lineHeight,
+      writingMode,
       childLayout,
       parentAlign,
       connectorStyle,
@@ -485,29 +483,48 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       tagFilter,
       filters,
       filterMode,
-      searchFields,
-      treeKeys,
-      keymap,
-      assistantField,
-      groupField,
-      summary,
-      summaryItems,
-      successors,
-      detailPanel,
-      detailTemplate,
-      actions,
-      layoutMode,
-      inlineEdit,
-      nodeActions,
-      tableView,
-      tableColumns,
-      tableSort,
-      tableFilter,
-      lineHeight,
-      labelField,
-      writingMode,
-      legend,
-      height,
+      idField,
+      parentField,
+      titleField,
+      photoField,
+      badgeField,
+      vacantField,
+      tagsField,
+      hasChildrenField,
+      rollupField,
+      colorBy,
+      keyFn,
+      virtualRoot,
+      links,
+      fields,
+      nodeTemplate,
+      loadChildren,
+      highlightRules,
+      layoutOverride,
+      levelNames,
+      orientation,
+      siblingGap,
+      levelGap,
+      nodeWidth,
+      nodeHeight,
+      sizeMode,
+      frame,
+      frameDuration,
+      compareData,
+      unit,
+      valueFormat,
+      formatter,
+      locale,
+      messages,
+      theme,
+      density,
+      noAnimation,
+      duration,
+      stagger,
+      patterns,
+      gradient,
+      exportName,
+      lazy,
       data,
       valueField,
       colorField,
@@ -538,23 +555,6 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       emptyText,
       source,
       frames,
-      frame,
-      frameDuration,
-      compareData,
-      unit,
-      valueFormat,
-      formatter,
-      locale,
-      messages,
-      theme,
-      density,
-      noAnimation,
-      duration,
-      stagger,
-      patterns,
-      gradient,
-      exportName,
-      lazy,
       onItemClick,
       onItemHover,
       onItemMenu,
@@ -581,6 +581,54 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (labelField !== undefined) node.labelField = labelField;
+      if (legend !== undefined) node.legend = legend;
+      if (height !== undefined) node.height = height;
+      if (searchFields !== undefined) node.searchFields = searchFields;
+      if (treeKeys !== undefined) node.treeKeys = treeKeys;
+      if (keymap !== undefined) node.keymap = keymap;
+      if (assistantField !== undefined) node.assistantField = assistantField;
+      if (groupField !== undefined) node.groupField = groupField;
+      if (summary !== undefined) node.summary = summary;
+      if (summaryItems !== undefined) node.summaryItems = summaryItems;
+      if (successors !== undefined) node.successors = successors;
+      if (detailPanel !== undefined) node.detailPanel = detailPanel;
+      if (actions !== undefined) node.actions = actions;
+      if (layoutMode !== undefined) node.layoutMode = layoutMode;
+      if (detailTemplate !== undefined) node.detailTemplate = detailTemplate;
+      if (inlineEdit !== undefined) node.inlineEdit = inlineEdit;
+      if (nodeActions !== undefined) node.nodeActions = nodeActions;
+      if (tableView !== undefined) node.tableView = tableView;
+      if (tableColumns !== undefined) node.tableColumns = tableColumns;
+      if (tableSort !== undefined) node.tableSort = tableSort;
+      if (tableFilter !== undefined) node.tableFilter = tableFilter;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (childLayout !== undefined) node.childLayout = childLayout;
+      if (parentAlign !== undefined) node.parentAlign = parentAlign;
+      if (connectorStyle !== undefined) node.connectorStyle = connectorStyle;
+      if (shape !== undefined) node.shape = shape;
+      if (levelBands !== undefined) node.levelBands = levelBands;
+      if (animated !== undefined) node.animated = animated;
+      if (autoFit !== undefined) node.autoFit = autoFit;
+      if (lod !== undefined) node.lod = lod;
+      if (lodThresholds !== undefined) node.lodThresholds = lodThresholds;
+      if (expandButton !== undefined) node.expandButton = expandButton;
+      if (showCount !== undefined) node.showCount = showCount;
+      if (avatarStack !== undefined) node.avatarStack = avatarStack;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (depth !== undefined) node.depth = depth;
+      if (rootId !== undefined) node.rootId = rootId;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (pan !== undefined) node.pan = pan;
+      if (controls !== undefined) node.controls = controls;
+      if (minimap !== undefined) node.minimap = minimap;
+      if (breadcrumbs !== undefined) node.breadcrumbs = breadcrumbs;
+      if (draggable !== undefined) node.draggable = draggable;
+      if (spanLimits !== undefined) node.spanLimits = spanLimits;
+      if (tagFilter !== undefined) node.tagFilter = tagFilter;
+      if (filters !== undefined) node.filters = filters;
+      if (filterMode !== undefined) node.filterMode = filterMode;
       if (idField !== undefined) node.idField = idField;
       if (parentField !== undefined) node.parentField = parentField;
       if (titleField !== undefined) node.titleField = titleField;
@@ -607,54 +655,23 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (nodeWidth !== undefined) node.nodeWidth = nodeWidth;
       if (nodeHeight !== undefined) node.nodeHeight = nodeHeight;
       if (sizeMode !== undefined) node.sizeMode = sizeMode;
-      if (childLayout !== undefined) node.childLayout = childLayout;
-      if (parentAlign !== undefined) node.parentAlign = parentAlign;
-      if (connectorStyle !== undefined) node.connectorStyle = connectorStyle;
-      if (shape !== undefined) node.shape = shape;
-      if (levelBands !== undefined) node.levelBands = levelBands;
-      if (animated !== undefined) node.animated = animated;
-      if (autoFit !== undefined) node.autoFit = autoFit;
-      if (lod !== undefined) node.lod = lod;
-      if (lodThresholds !== undefined) node.lodThresholds = lodThresholds;
-      if (expandButton !== undefined) node.expandButton = expandButton;
-      if (showCount !== undefined) node.showCount = showCount;
-      if (avatarStack !== undefined) node.avatarStack = avatarStack;
-      if (collapsed !== undefined) node.collapsed = collapsed;
-      if (depth !== undefined) node.depth = depth;
-      if (rootId !== undefined) node.rootId = rootId;
-      if (zoom !== undefined) node.zoom = zoom;
-      if (pan !== undefined) node.pan = pan;
-      if (controls !== undefined) node.controls = controls;
-      if (minimap !== undefined) node.minimap = minimap;
-      if (breadcrumbs !== undefined) node.breadcrumbs = breadcrumbs;
-      if (draggable !== undefined) node.draggable = draggable;
-      if (spanLimits !== undefined) node.spanLimits = spanLimits;
-      if (tagFilter !== undefined) node.tagFilter = tagFilter;
-      if (filters !== undefined) node.filters = filters;
-      if (filterMode !== undefined) node.filterMode = filterMode;
-      if (searchFields !== undefined) node.searchFields = searchFields;
-      if (treeKeys !== undefined) node.treeKeys = treeKeys;
-      if (keymap !== undefined) node.keymap = keymap;
-      if (assistantField !== undefined) node.assistantField = assistantField;
-      if (groupField !== undefined) node.groupField = groupField;
-      if (summary !== undefined) node.summary = summary;
-      if (summaryItems !== undefined) node.summaryItems = summaryItems;
-      if (successors !== undefined) node.successors = successors;
-      if (detailPanel !== undefined) node.detailPanel = detailPanel;
-      if (detailTemplate !== undefined) node.detailTemplate = detailTemplate;
-      if (actions !== undefined) node.actions = actions;
-      if (layoutMode !== undefined) node.layoutMode = layoutMode;
-      if (inlineEdit !== undefined) node.inlineEdit = inlineEdit;
-      if (nodeActions !== undefined) node.nodeActions = nodeActions;
-      if (tableView !== undefined) node.tableView = tableView;
-      if (tableColumns !== undefined) node.tableColumns = tableColumns;
-      if (tableSort !== undefined) node.tableSort = tableSort;
-      if (tableFilter !== undefined) node.tableFilter = tableFilter;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (labelField !== undefined) node.labelField = labelField;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (legend !== undefined) node.legend = legend;
-      if (height !== undefined) node.height = height;
+      if (frame !== undefined) node.frame = frame;
+      if (frameDuration !== undefined) node.frameDuration = frameDuration;
+      if (compareData !== undefined) node.compareData = compareData;
+      if (unit !== undefined) node.unit = unit;
+      if (valueFormat !== undefined) node.valueFormat = valueFormat;
+      if (formatter !== undefined) node.formatter = formatter;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (noAnimation !== undefined) node.noAnimation = noAnimation;
+      if (duration !== undefined) node.duration = duration;
+      if (stagger !== undefined) node.stagger = stagger;
+      if (patterns !== undefined) node.patterns = patterns;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (exportName !== undefined) node.exportName = exportName;
+      if (lazy !== undefined) node.lazy = lazy;
       if (data !== undefined) node.data = data;
       if (valueField !== undefined) node.valueField = valueField;
       if (colorField !== undefined) node.colorField = colorField;
@@ -685,23 +702,6 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       if (emptyText !== undefined) node.emptyText = emptyText;
       if (source !== undefined) node.source = source;
       if (frames !== undefined) node.frames = frames;
-      if (frame !== undefined) node.frame = frame;
-      if (frameDuration !== undefined) node.frameDuration = frameDuration;
-      if (compareData !== undefined) node.compareData = compareData;
-      if (unit !== undefined) node.unit = unit;
-      if (valueFormat !== undefined) node.valueFormat = valueFormat;
-      if (formatter !== undefined) node.formatter = formatter;
-      if (locale !== undefined) node.locale = locale;
-      if (messages !== undefined) node.messages = messages;
-      if (theme !== undefined) node.theme = theme;
-      if (density !== undefined) node.density = density;
-      if (noAnimation !== undefined) node.noAnimation = noAnimation;
-      if (duration !== undefined) node.duration = duration;
-      if (stagger !== undefined) node.stagger = stagger;
-      if (patterns !== undefined) node.patterns = patterns;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (exportName !== undefined) node.exportName = exportName;
-      if (lazy !== undefined) node.lazy = lazy;
       const handleonItemClick = (event: Event) => {
         onItemClick?.(event as CustomEvent);
       };

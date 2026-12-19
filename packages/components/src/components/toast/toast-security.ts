@@ -115,6 +115,28 @@ function trustedPolicy(name: string | undefined): TrustedPolicy | null {
  * Parses markup with the allowlist. Nothing is ever executed: parsing happens
  * in an inert document and the result is rebuilt from allowed pieces only.
  */
+/** Copies allowed attributes from a source element onto a sanitized target element. */
+function applyAllowedAttributes(
+  source: Element,
+  target: Element,
+  name: string,
+  attributes: Set<string>,
+  schemes: readonly string[],
+  removed: string[],
+): void {
+  for (const attr of Array.from(source.attributes)) {
+    const key = attr.name.toLowerCase();
+    const ok =
+      attributes.has(key) &&
+      !key.startsWith('on') &&
+      (key !== 'href' || isSafeUrl(attr.value, schemes));
+    if (ok) target.setAttribute(key, attr.value);
+    else removed.push(`${name}[${key}]`);
+  }
+  if (name === 'a' && target.hasAttribute('href'))
+    target.setAttribute('rel', 'noopener noreferrer');
+}
+
 export function sanitizeHtml(
   html: string,
   policy: WarSanitizePolicy = {},
@@ -149,17 +171,7 @@ export function sanitizeHtml(
         continue;
       }
       const target = doc.createElement(name);
-      for (const attr of Array.from(source.attributes)) {
-        const key = attr.name.toLowerCase();
-        const ok =
-          attributes.has(key) &&
-          !key.startsWith('on') &&
-          (key !== 'href' || isSafeUrl(attr.value, schemes));
-        if (ok) target.setAttribute(key, attr.value);
-        else removed.push(`${name}[${key}]`);
-      }
-      if (name === 'a' && target.hasAttribute('href'))
-        target.setAttribute('rel', 'noopener noreferrer');
+      applyAllowedAttributes(source, target, name, attributes, schemes, removed);
       copy(source, target);
       into.appendChild(target);
     }

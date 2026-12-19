@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/diagram/shape-helpers.js
+// packages/core/dist/diagram/shape-helpers.js
 var e = (e) => Math.round(e * 1e3) / 1e3;
 function t(t) {
 	return `${t.map(([t, n], r) => `${r ? "L" : "M"}${e(t)} ${e(n)}`).join("")}Z`;

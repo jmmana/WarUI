@@ -3,35 +3,49 @@ import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/text-area/features/find.js
 function n(n) {
 	if (!n.findOpen) return t;
-	let r = n.findQuery ? n.findMatches.length > 0 ? n.t("textAreaFindCount", {
+	let s = n.findQuery ? n.findMatches.length > 0 ? n.t("textAreaFindCount", {
 		current: n.findCurrentIndex + 1,
 		total: n.findMatches.length
 	}) : n.t("textAreaFindNoMatches") : "";
 	return e`<div part="find-bar" class="find-bar" role="search">
-    <input
+    ${r(n)}
+    ${a(s)}
+    ${i(n)}
+    ${o(n)}
+    <button
+      type="button"
+      class="tool-btn"
+      aria-label=${n.t("textAreaFindClose")}
+      @click=${() => n.closeFind()}
+    >
+      ×
+    </button>
+  </div>`;
+}
+function r(t) {
+	return e`<input
       type="search"
       part="find-input"
       class="find-input"
-      .value=${n.findQuery}
-      placeholder=${n.t("textAreaFindPlaceholder")}
-      aria-label=${n.t("textAreaFindPlaceholder")}
+      .value=${t.findQuery}
+      placeholder=${t.t("textAreaFindPlaceholder")}
+      aria-label=${t.t("textAreaFindPlaceholder")}
       @input=${(e) => {
-		n.find(e.target.value);
+		t.find(e.target.value);
 	}}
       @keydown=${(e) => {
-		e.key === "Enter" ? (e.preventDefault(), e.shiftKey ? n.findPrevious() : n.findNext()) : e.key === "Escape" && (e.preventDefault(), n.closeFind());
+		e.key === "Enter" ? (e.preventDefault(), e.shiftKey ? t.findPrevious() : t.findNext()) : e.key === "Escape" && (e.preventDefault(), t.closeFind());
 	}}
-    />
-    ${r ? e`<span part="find-count" class="find-count" aria-live="polite"
-          >${r}</span
-        >` : t}
-    <button
+    />`;
+}
+function i(t) {
+	return e`<button
       type="button"
       part="find-prev"
       class="tool-btn"
-      aria-label=${n.t("textAreaFindPrevious")}
-      ?disabled=${n.findMatches.length === 0}
-      @click=${() => n.findPrevious()}
+      aria-label=${t.t("textAreaFindPrevious")}
+      ?disabled=${t.findMatches.length === 0}
+      @click=${() => t.findPrevious()}
     >
       ↑
     </button>
@@ -39,19 +53,19 @@ function n(n) {
       type="button"
       part="find-next"
       class="tool-btn"
-      aria-label=${n.t("textAreaFindNext")}
-      ?disabled=${n.findMatches.length === 0}
-      @click=${() => n.findNext()}
+      aria-label=${t.t("textAreaFindNext")}
+      ?disabled=${t.findMatches.length === 0}
+      @click=${() => t.findNext()}
     >
       ↓
     </button>
     <button
       type="button"
       class="tool-btn"
-      aria-label=${n.t("textAreaFindCaseSensitive")}
-      aria-pressed=${n.findCaseSensitive ? "true" : "false"}
+      aria-label=${t.t("textAreaFindCaseSensitive")}
+      aria-pressed=${t.findCaseSensitive ? "true" : "false"}
       @click=${() => {
-		n.findCaseSensitive = !n.findCaseSensitive, n.refreshFindMatches(!0);
+		t.findCaseSensitive = !t.findCaseSensitive, t.refreshFindMatches(!0);
 	}}
     >
       Aa
@@ -59,15 +73,22 @@ function n(n) {
     <button
       type="button"
       class="tool-btn"
-      aria-label=${n.t("textAreaFindWholeWord")}
-      aria-pressed=${n.findWholeWord ? "true" : "false"}
+      aria-label=${t.t("textAreaFindWholeWord")}
+      aria-pressed=${t.findWholeWord ? "true" : "false"}
       @click=${() => {
-		n.findWholeWord = !n.findWholeWord, n.refreshFindMatches(!0);
+		t.findWholeWord = !t.findWholeWord, t.refreshFindMatches(!0);
 	}}
     >
       \\b
-    </button>
-    ${n.readOnly ? t : e`<input
+    </button>`;
+}
+function a(n) {
+	return n ? e`<span part="find-count" class="find-count" aria-live="polite"
+          >${n}</span
+        >` : t;
+}
+function o(n) {
+	return n.readOnly ? t : e`<input
             type="text"
             part="replace-input"
             class="find-input"
@@ -98,15 +119,6 @@ function n(n) {
             @click=${() => n.replaceAll()}
           >
             ${n.t("textAreaReplaceAll")}
-          </button>`}
-    <button
-      type="button"
-      class="tool-btn"
-      aria-label=${n.t("textAreaFindClose")}
-      @click=${() => n.closeFind()}
-    >
-      ×
-    </button>
-  </div>`;
+          </button>`;
 }
 export { n as renderFindBar };

@@ -41,6 +41,8 @@ type NativeElement = HTMLElement & {
   labelPlacement?: WarSunburstLabelPlacement;
   labelRotation?: 'radial' | 'tangential' | 'none';
   legend?: WarChartLegendPosition;
+  sort?: WarChartSort;
+  height?: number;
   idField?: string;
   parentField?: string;
   groupBy?: string[] | undefined;
@@ -74,8 +76,25 @@ type NativeElement = HTMLElement & {
   lineage?: boolean;
   borderWidth?: number;
   shadow?: boolean;
-  sort?: WarChartSort;
-  height?: number;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -106,25 +125,6 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export const WarSunburst = defineComponent({
@@ -151,6 +151,8 @@ export const WarSunburst = defineComponent({
       type: null as unknown as PropType<'radial' | 'tangential' | 'none'>,
     },
     legend: { type: null as unknown as PropType<WarChartLegendPosition> },
+    sort: { type: null as unknown as PropType<WarChartSort> },
+    height: Number,
     idField: String,
     parentField: String,
     groupBy: { type: null as unknown as PropType<string[] | undefined> },
@@ -186,8 +188,37 @@ export const WarSunburst = defineComponent({
     lineage: { type: Boolean, default: undefined },
     borderWidth: Number,
     shadow: { type: Boolean, default: undefined },
-    sort: { type: null as unknown as PropType<WarChartSort> },
-    height: Number,
+    frame: Number,
+    frameDuration: Number,
+    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
+    unit: String,
+    valueFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((value: number) => string) | undefined
+      >,
+    },
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
+    },
+    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'normal' | 'comfortable' | ''
+      >,
+    },
+    noAnimation: { type: Boolean, default: undefined },
+    duration: Number,
+    stagger: Number,
+    patterns: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<unknown[]> },
     labelField: String,
     valueField: String,
@@ -238,37 +269,6 @@ export const WarSunburst = defineComponent({
       >,
     },
     frames: { type: null as unknown as PropType<WarChartFrame[] | undefined> },
-    frame: Number,
-    frameDuration: Number,
-    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
-    unit: String,
-    valueFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        ((value: number) => string) | undefined
-      >,
-    },
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'normal' | 'comfortable' | ''
-      >,
-    },
-    noAnimation: { type: Boolean, default: undefined },
-    duration: Number,
-    stagger: Number,
-    patterns: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    exportName: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
-    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -313,6 +313,8 @@ export const WarSunburst = defineComponent({
         if (props.labelRotation !== undefined)
           node.labelRotation = props.labelRotation;
         if (props.legend !== undefined) node.legend = props.legend;
+        if (props.sort !== undefined) node.sort = props.sort;
+        if (props.height !== undefined) node.height = props.height;
         if (props.idField !== undefined) node.idField = props.idField;
         if (props.parentField !== undefined)
           node.parentField = props.parentField;
@@ -355,8 +357,30 @@ export const WarSunburst = defineComponent({
         if (props.borderWidth !== undefined)
           node.borderWidth = props.borderWidth;
         if (props.shadow !== undefined) node.shadow = props.shadow;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.height !== undefined) node.height = props.height;
+        if (props.frame !== undefined) node.frame = props.frame;
+        if (props.frameDuration !== undefined)
+          node.frameDuration = props.frameDuration;
+        if (props.compareData !== undefined)
+          node.compareData = props.compareData;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.valueFormat !== undefined)
+          node.valueFormat = props.valueFormat;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.noAnimation !== undefined)
+          node.noAnimation = props.noAnimation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.patterns !== undefined) node.patterns = props.patterns;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.data !== undefined) node.data = props.data;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.valueField !== undefined) node.valueField = props.valueField;
@@ -395,30 +419,6 @@ export const WarSunburst = defineComponent({
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.source !== undefined) node.source = props.source;
         if (props.frames !== undefined) node.frames = props.frames;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );

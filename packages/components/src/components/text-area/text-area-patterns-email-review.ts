@@ -155,7 +155,22 @@ export function renderReviewControls( host: WarTextAreaHost, ): typeof nothing |
         role="radiogroup"
         aria-label=${getMessage(host, 'textAreaReviewRatingLabel')}
       >
-        ${Array.from({ length: maxStars }, (_, idx) => {
+        ${renderSection(host, maxStars)}
+      </div>
+      <div
+        class="review-tags"
+        role="group"
+        aria-label=${getMessage(host, 'textAreaReviewTagsLabel')}
+      >
+        ${renderReviewTag(host, tags)}
+      </div>
+      ${renderOptionMeta(host, minLen, remaining)}
+    </div>`;
+}
+
+/** Render the section section. */
+function renderSection(host: WarTextAreaHost, maxStars: number): TemplateResult<1>[] {
+  return Array.from({ length: maxStars }, (_, idx) => {
           const star = idx + 1;
           const active = star <= host.rating;
           return html`<button
@@ -173,14 +188,12 @@ export function renderReviewControls( host: WarTextAreaHost, ): typeof nothing |
         >
           ${active ? '★' : '☆'}
         </button>`;
-        })}
-      </div>
-      <div
-        class="review-tags"
-        role="group"
-        aria-label=${getMessage(host, 'textAreaReviewTagsLabel')}
-      >
-        ${tags.map((tag) => {
+        });
+}
+
+/** Render the review tag section. */
+function renderReviewTag(host: WarTextAreaHost, tags: readonly string[]): TemplateResult<1>[] {
+  return tags.map((tag) => {
           const pressed = host.selectedTags.includes(tag);
           return html`<button
           type="button"
@@ -194,17 +207,20 @@ export function renderReviewControls( host: WarTextAreaHost, ): typeof nothing |
         >
           ${tag}
         </button>`;
-        })}
-      </div>
-      ${minLen > 0
+        });
+}
+
+/** Render the option meta section. */
+function renderOptionMeta(host: WarTextAreaHost, minLen: number, remaining: number): TemplateResult<1> | typeof nothing {
+  return minLen > 0
         ? html`<span id=${host.reviewHintId} class="option-meta">
           ${remaining > 0
             ? getMessage(host, 'textAreaReviewMinHint', { remaining })
             : getMessage(host, 'textAreaReviewMinMet')}
         </span>`
-        : nothing}
-    </div>`;
+        : nothing;
 }
+
 
 /** Render note preview for the text area. */
 export function renderNotePreview(

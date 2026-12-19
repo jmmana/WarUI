@@ -20,6 +20,41 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  voice?: boolean;
+  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
+  page?: number | undefined;
+  refine?: boolean;
+  builder?: string;
+  followable?: boolean;
+  followed?: boolean;
+  newCount?: number | undefined;
+  places?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<readonly WarSearchBoxPlace[]>)
+    | undefined;
+  dateParsing?: boolean;
+  scan?: boolean;
+  imageSearch?: boolean;
+  dateFormat?: WarSearchBoxDateFormat;
+  calendar?: string;
+  timeZone?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: WarSearchBoxUnitSystem;
+  sortSuggestions?: boolean;
+  abbreviateAt?: number;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  motion?: 'auto' | 'reduce' | 'full';
+  tooltips?: boolean;
+  animated?: boolean;
+  testId?: string;
+  debug?: boolean;
+  clock?: WarSearchBoxClock;
   value?: string;
   label?: string;
   placeholder?: string;
@@ -69,45 +104,40 @@ type NativeElement = HTMLElement & {
   cache?: number;
   suggestionTemplate?:
     ((suggestion: WarSearchBoxSuggestion) => unknown) | undefined;
-  voice?: boolean;
-  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
-  page?: number | undefined;
-  refine?: boolean;
-  builder?: string;
-  followable?: boolean;
-  followed?: boolean;
-  newCount?: number | undefined;
-  places?:
-    | ((
-        query: string,
-        signal: AbortSignal,
-      ) => Promise<readonly WarSearchBoxPlace[]>)
-    | undefined;
-  dateParsing?: boolean;
-  scan?: boolean;
-  imageSearch?: boolean;
-  dateFormat?: WarSearchBoxDateFormat;
-  calendar?: string;
-  timeZone?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: WarSearchBoxUnitSystem;
-  sortSuggestions?: boolean;
-  abbreviateAt?: number;
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'categorical' | 'sequential' | 'diverging';
-  motion?: 'auto' | 'reduce' | 'full';
-  tooltips?: boolean;
-  animated?: boolean;
-  testId?: string;
-  debug?: boolean;
-  clock?: WarSearchBoxClock;
 };
 
 export interface WarSearchBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'voice'
+  | 'recognizer'
+  | 'page'
+  | 'refine'
+  | 'builder'
+  | 'followable'
+  | 'followed'
+  | 'newCount'
+  | 'places'
+  | 'dateParsing'
+  | 'scan'
+  | 'imageSearch'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'sortSuggestions'
+  | 'abbreviateAt'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'theme'
+  | 'palette'
+  | 'motion'
+  | 'tooltips'
+  | 'animated'
+  | 'testId'
+  | 'debug'
+  | 'clock'
   | 'value'
   | 'label'
   | 'placeholder'
@@ -151,36 +181,6 @@ export interface WarSearchBoxProps extends Omit<
   | 'provider'
   | 'cache'
   | 'suggestionTemplate'
-  | 'voice'
-  | 'recognizer'
-  | 'page'
-  | 'refine'
-  | 'builder'
-  | 'followable'
-  | 'followed'
-  | 'newCount'
-  | 'places'
-  | 'dateParsing'
-  | 'scan'
-  | 'imageSearch'
-  | 'dateFormat'
-  | 'calendar'
-  | 'timeZone'
-  | 'currency'
-  | 'unit'
-  | 'unitSystem'
-  | 'sortSuggestions'
-  | 'abbreviateAt'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'theme'
-  | 'palette'
-  | 'motion'
-  | 'tooltips'
-  | 'animated'
-  | 'testId'
-  | 'debug'
-  | 'clock'
   | 'onInput'
   | 'onSearch'
   | 'onSelect'
@@ -201,6 +201,41 @@ export interface WarSearchBoxProps extends Omit<
   | 'prefixContent'
   | 'suffixContent'
 > {
+  voice?: boolean;
+  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
+  page?: number | undefined;
+  refine?: boolean;
+  builder?: string;
+  followable?: boolean;
+  followed?: boolean;
+  newCount?: number | undefined;
+  places?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<readonly WarSearchBoxPlace[]>)
+    | undefined;
+  dateParsing?: boolean;
+  scan?: boolean;
+  imageSearch?: boolean;
+  dateFormat?: WarSearchBoxDateFormat;
+  calendar?: string;
+  timeZone?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: WarSearchBoxUnitSystem;
+  sortSuggestions?: boolean;
+  abbreviateAt?: number;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  motion?: 'auto' | 'reduce' | 'full';
+  tooltips?: boolean;
+  animated?: boolean;
+  testId?: string;
+  debug?: boolean;
+  clock?: WarSearchBoxClock;
   value?: string;
   label?: string;
   placeholder?: string;
@@ -250,41 +285,6 @@ export interface WarSearchBoxProps extends Omit<
   cache?: number;
   suggestionTemplate?:
     ((suggestion: WarSearchBoxSuggestion) => unknown) | undefined;
-  voice?: boolean;
-  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
-  page?: number | undefined;
-  refine?: boolean;
-  builder?: string;
-  followable?: boolean;
-  followed?: boolean;
-  newCount?: number | undefined;
-  places?:
-    | ((
-        query: string,
-        signal: AbortSignal,
-      ) => Promise<readonly WarSearchBoxPlace[]>)
-    | undefined;
-  dateParsing?: boolean;
-  scan?: boolean;
-  imageSearch?: boolean;
-  dateFormat?: WarSearchBoxDateFormat;
-  calendar?: string;
-  timeZone?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: WarSearchBoxUnitSystem;
-  sortSuggestions?: boolean;
-  abbreviateAt?: number;
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'categorical' | 'sequential' | 'diverging';
-  motion?: 'auto' | 'reduce' | 'full';
-  tooltips?: boolean;
-  animated?: boolean;
-  testId?: string;
-  debug?: boolean;
-  clock?: WarSearchBoxClock;
   onInput?: (event: CustomEvent<unknown>) => void;
   onSearch?: (event: CustomEvent<unknown>) => void;
   onSelect?: (event: CustomEvent<unknown>) => void;
@@ -309,6 +309,36 @@ export interface WarSearchBoxProps extends Omit<
 export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
   function WarSearchBox(
     {
+      voice,
+      recognizer,
+      page,
+      refine,
+      builder,
+      followable,
+      followed,
+      newCount,
+      places,
+      dateParsing,
+      scan,
+      imageSearch,
+      dateFormat,
+      calendar,
+      timeZone,
+      currency,
+      unit,
+      unitSystem,
+      sortSuggestions,
+      abbreviateAt,
+      pseudoLocale,
+      writingMode,
+      theme,
+      palette,
+      motion,
+      tooltips,
+      animated,
+      testId,
+      debug,
+      clock,
       value,
       label,
       placeholder,
@@ -352,36 +382,6 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       provider,
       cache,
       suggestionTemplate,
-      voice,
-      recognizer,
-      page,
-      refine,
-      builder,
-      followable,
-      followed,
-      newCount,
-      places,
-      dateParsing,
-      scan,
-      imageSearch,
-      dateFormat,
-      calendar,
-      timeZone,
-      currency,
-      unit,
-      unitSystem,
-      sortSuggestions,
-      abbreviateAt,
-      pseudoLocale,
-      writingMode,
-      theme,
-      palette,
-      motion,
-      tooltips,
-      animated,
-      testId,
-      debug,
-      clock,
       onInput,
       onSearch,
       onSelect,
@@ -412,6 +412,36 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (voice !== undefined) node.voice = voice;
+      if (recognizer !== undefined) node.recognizer = recognizer;
+      if (page !== undefined) node.page = page;
+      if (refine !== undefined) node.refine = refine;
+      if (builder !== undefined) node.builder = builder;
+      if (followable !== undefined) node.followable = followable;
+      if (followed !== undefined) node.followed = followed;
+      if (newCount !== undefined) node.newCount = newCount;
+      if (places !== undefined) node.places = places;
+      if (dateParsing !== undefined) node.dateParsing = dateParsing;
+      if (scan !== undefined) node.scan = scan;
+      if (imageSearch !== undefined) node.imageSearch = imageSearch;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (sortSuggestions !== undefined) node.sortSuggestions = sortSuggestions;
+      if (abbreviateAt !== undefined) node.abbreviateAt = abbreviateAt;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (theme !== undefined) node.theme = theme;
+      if (palette !== undefined) node.palette = palette;
+      if (motion !== undefined) node.motion = motion;
+      if (tooltips !== undefined) node.tooltips = tooltips;
+      if (animated !== undefined) node.animated = animated;
+      if (testId !== undefined) node.testId = testId;
+      if (debug !== undefined) node.debug = debug;
+      if (clock !== undefined) node.clock = clock;
       if (value !== undefined) node.value = value;
       if (label !== undefined) node.label = label;
       if (placeholder !== undefined) node.placeholder = placeholder;
@@ -456,36 +486,6 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       if (cache !== undefined) node.cache = cache;
       if (suggestionTemplate !== undefined)
         node.suggestionTemplate = suggestionTemplate;
-      if (voice !== undefined) node.voice = voice;
-      if (recognizer !== undefined) node.recognizer = recognizer;
-      if (page !== undefined) node.page = page;
-      if (refine !== undefined) node.refine = refine;
-      if (builder !== undefined) node.builder = builder;
-      if (followable !== undefined) node.followable = followable;
-      if (followed !== undefined) node.followed = followed;
-      if (newCount !== undefined) node.newCount = newCount;
-      if (places !== undefined) node.places = places;
-      if (dateParsing !== undefined) node.dateParsing = dateParsing;
-      if (scan !== undefined) node.scan = scan;
-      if (imageSearch !== undefined) node.imageSearch = imageSearch;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (unitSystem !== undefined) node.unitSystem = unitSystem;
-      if (sortSuggestions !== undefined) node.sortSuggestions = sortSuggestions;
-      if (abbreviateAt !== undefined) node.abbreviateAt = abbreviateAt;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (theme !== undefined) node.theme = theme;
-      if (palette !== undefined) node.palette = palette;
-      if (motion !== undefined) node.motion = motion;
-      if (tooltips !== undefined) node.tooltips = tooltips;
-      if (animated !== undefined) node.animated = animated;
-      if (testId !== undefined) node.testId = testId;
-      if (debug !== undefined) node.debug = debug;
-      if (clock !== undefined) node.clock = clock;
       const handleonInput = (event: Event) => {
         onInput?.(event as CustomEvent<unknown>);
       };

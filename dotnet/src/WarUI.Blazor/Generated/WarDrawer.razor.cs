@@ -21,6 +21,40 @@ public partial class WarDrawer : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? ContentBehavior { get; set; }
+    [Parameter] public JsonElement? ContentTarget { get; set; }
+    [Parameter] public bool? ExpandOnHover { get; set; }
+    [Parameter] public JsonElement? ModeMap { get; set; }
+    [Parameter] public double? CollapseThreshold { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public bool? Stagger { get; set; }
+    [Parameter] public bool? SwipeToClose { get; set; }
+    [Parameter] public bool? EdgeSwipe { get; set; }
+    [Parameter] public double? EdgeSize { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public double? VelocityThreshold { get; set; }
+    [Parameter] public JsonElement? DragRegion { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public string? Hotkey { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public JsonElement? ModeBasis { get; set; }
+    [Parameter] public bool? CloseOnModeChange { get; set; }
+    [Parameter] public bool? CloseOnNavigate { get; set; }
+    [Parameter] public bool? PublishOffsets { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? Hash { get; set; }
+    [Parameter] public bool? CloseOnBack { get; set; }
+    [Parameter] public bool? KeyboardAware { get; set; }
+    [Parameter] public string? DirectionSource { get; set; }
+    [Parameter] public string? DirectionSelector { get; set; }
+    [Parameter] public string? A11yWarnings { get; set; }
+    [Parameter] public bool? VelocitySettle { get; set; }
+    [Parameter] public string? MountStrategy { get; set; }
+    [Parameter] public JsonElement? LoadContent { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public string? ContentState { get; set; }
+    [Parameter] public bool? ScrolledToEnd { get; set; }
+    [Parameter] public string? TestId { get; set; }
     [Parameter] public bool? Open { get; set; }
     [Parameter] public bool? DefaultOpen { get; set; }
     [Parameter] public bool? Controlled { get; set; }
@@ -55,40 +89,6 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public string? SnapPoints { get; set; }
     [Parameter] public double? SnapIndex { get; set; }
     [Parameter] public bool? ScrollLock { get; set; }
-    [Parameter] public JsonElement? ContentBehavior { get; set; }
-    [Parameter] public JsonElement? ContentTarget { get; set; }
-    [Parameter] public bool? ExpandOnHover { get; set; }
-    [Parameter] public JsonElement? ModeMap { get; set; }
-    [Parameter] public double? CollapseThreshold { get; set; }
-    [Parameter] public bool? RestoreScroll { get; set; }
-    [Parameter] public bool? Stagger { get; set; }
-    [Parameter] public bool? SwipeToClose { get; set; }
-    [Parameter] public bool? EdgeSwipe { get; set; }
-    [Parameter] public double? EdgeSize { get; set; }
-    [Parameter] public double? SwipeThreshold { get; set; }
-    [Parameter] public double? VelocityThreshold { get; set; }
-    [Parameter] public JsonElement? DragRegion { get; set; }
-    [Parameter] public string? InitialFocus { get; set; }
-    [Parameter] public string? Hotkey { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public JsonElement? ModeBasis { get; set; }
-    [Parameter] public bool? CloseOnModeChange { get; set; }
-    [Parameter] public bool? CloseOnNavigate { get; set; }
-    [Parameter] public bool? PublishOffsets { get; set; }
-    [Parameter] public bool? Unstyled { get; set; }
-    [Parameter] public string? Hash { get; set; }
-    [Parameter] public bool? CloseOnBack { get; set; }
-    [Parameter] public bool? KeyboardAware { get; set; }
-    [Parameter] public string? DirectionSource { get; set; }
-    [Parameter] public string? DirectionSelector { get; set; }
-    [Parameter] public string? A11yWarnings { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public bool? VelocitySettle { get; set; }
-    [Parameter] public string? MountStrategy { get; set; }
-    [Parameter] public JsonElement? LoadContent { get; set; }
-    [Parameter] public string? Fallback { get; set; }
-    [Parameter] public string? ContentState { get; set; }
-    [Parameter] public bool? ScrolledToEnd { get; set; }
     [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
@@ -120,6 +120,34 @@ public partial class WarDrawer : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["expand-on-hover"] = ExpandOnHover,
+        ["collapse-threshold"] = CollapseThreshold,
+        ["restore-scroll"] = RestoreScroll,
+        ["stagger"] = Stagger,
+        ["swipe-to-close"] = SwipeToClose,
+        ["edge-swipe"] = EdgeSwipe,
+        ["edge-size"] = EdgeSize,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["velocity-threshold"] = VelocityThreshold,
+        ["initial-focus"] = InitialFocus,
+        ["hotkey"] = Hotkey,
+        ["announce"] = Announce,
+        ["close-on-mode-change"] = CloseOnModeChange,
+        ["close-on-navigate"] = CloseOnNavigate,
+        ["publish-offsets"] = PublishOffsets,
+        ["unstyled"] = Unstyled,
+        ["hash"] = Hash,
+        ["close-on-back"] = CloseOnBack,
+        ["keyboard-aware"] = KeyboardAware,
+        ["direction-source"] = DirectionSource,
+        ["direction-selector"] = DirectionSelector,
+        ["a11y-warnings"] = A11yWarnings,
+        ["velocity-settle"] = VelocitySettle,
+        ["mount-strategy"] = MountStrategy,
+        ["fallback"] = Fallback,
+        ["content-state"] = ContentState,
+        ["scrolled-to-end"] = ScrolledToEnd,
+        ["test-id"] = TestId,
         ["open"] = Open,
         ["default-open"] = DefaultOpen,
         ["controlled"] = Controlled,
@@ -150,34 +178,6 @@ public partial class WarDrawer : IAsyncDisposable
         ["snap-points"] = SnapPoints,
         ["snap-index"] = SnapIndex,
         ["scroll-lock"] = ScrollLock,
-        ["expand-on-hover"] = ExpandOnHover,
-        ["collapse-threshold"] = CollapseThreshold,
-        ["restore-scroll"] = RestoreScroll,
-        ["stagger"] = Stagger,
-        ["swipe-to-close"] = SwipeToClose,
-        ["edge-swipe"] = EdgeSwipe,
-        ["edge-size"] = EdgeSize,
-        ["swipe-threshold"] = SwipeThreshold,
-        ["velocity-threshold"] = VelocityThreshold,
-        ["initial-focus"] = InitialFocus,
-        ["hotkey"] = Hotkey,
-        ["announce"] = Announce,
-        ["close-on-mode-change"] = CloseOnModeChange,
-        ["close-on-navigate"] = CloseOnNavigate,
-        ["publish-offsets"] = PublishOffsets,
-        ["unstyled"] = Unstyled,
-        ["hash"] = Hash,
-        ["close-on-back"] = CloseOnBack,
-        ["keyboard-aware"] = KeyboardAware,
-        ["direction-source"] = DirectionSource,
-        ["direction-selector"] = DirectionSelector,
-        ["a11y-warnings"] = A11yWarnings,
-        ["test-id"] = TestId,
-        ["velocity-settle"] = VelocitySettle,
-        ["mount-strategy"] = MountStrategy,
-        ["fallback"] = Fallback,
-        ["content-state"] = ContentState,
-        ["scrolled-to-end"] = ScrolledToEnd,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -216,6 +216,40 @@ public partial class WarDrawer : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["contentBehavior"] = ContentBehavior,
+            ["contentTarget"] = ContentTarget,
+            ["expandOnHover"] = ExpandOnHover,
+            ["modeMap"] = ModeMap,
+            ["collapseThreshold"] = CollapseThreshold,
+            ["restoreScroll"] = RestoreScroll,
+            ["stagger"] = Stagger,
+            ["swipeToClose"] = SwipeToClose,
+            ["edgeSwipe"] = EdgeSwipe,
+            ["edgeSize"] = EdgeSize,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["velocityThreshold"] = VelocityThreshold,
+            ["dragRegion"] = DragRegion,
+            ["initialFocus"] = InitialFocus,
+            ["hotkey"] = Hotkey,
+            ["announce"] = Announce,
+            ["modeBasis"] = ModeBasis,
+            ["closeOnModeChange"] = CloseOnModeChange,
+            ["closeOnNavigate"] = CloseOnNavigate,
+            ["publishOffsets"] = PublishOffsets,
+            ["unstyled"] = Unstyled,
+            ["hash"] = Hash,
+            ["closeOnBack"] = CloseOnBack,
+            ["keyboardAware"] = KeyboardAware,
+            ["directionSource"] = DirectionSource,
+            ["directionSelector"] = DirectionSelector,
+            ["a11yWarnings"] = A11yWarnings,
+            ["velocitySettle"] = VelocitySettle,
+            ["mountStrategy"] = MountStrategy,
+            ["loadContent"] = LoadContent,
+            ["fallback"] = Fallback,
+            ["contentState"] = ContentState,
+            ["scrolledToEnd"] = ScrolledToEnd,
+            ["testId"] = TestId,
             ["open"] = Open,
             ["defaultOpen"] = DefaultOpen,
             ["controlled"] = Controlled,
@@ -250,40 +284,6 @@ public partial class WarDrawer : IAsyncDisposable
             ["snapPoints"] = SnapPoints,
             ["snapIndex"] = SnapIndex,
             ["scrollLock"] = ScrollLock,
-            ["contentBehavior"] = ContentBehavior,
-            ["contentTarget"] = ContentTarget,
-            ["expandOnHover"] = ExpandOnHover,
-            ["modeMap"] = ModeMap,
-            ["collapseThreshold"] = CollapseThreshold,
-            ["restoreScroll"] = RestoreScroll,
-            ["stagger"] = Stagger,
-            ["swipeToClose"] = SwipeToClose,
-            ["edgeSwipe"] = EdgeSwipe,
-            ["edgeSize"] = EdgeSize,
-            ["swipeThreshold"] = SwipeThreshold,
-            ["velocityThreshold"] = VelocityThreshold,
-            ["dragRegion"] = DragRegion,
-            ["initialFocus"] = InitialFocus,
-            ["hotkey"] = Hotkey,
-            ["announce"] = Announce,
-            ["modeBasis"] = ModeBasis,
-            ["closeOnModeChange"] = CloseOnModeChange,
-            ["closeOnNavigate"] = CloseOnNavigate,
-            ["publishOffsets"] = PublishOffsets,
-            ["unstyled"] = Unstyled,
-            ["hash"] = Hash,
-            ["closeOnBack"] = CloseOnBack,
-            ["keyboardAware"] = KeyboardAware,
-            ["directionSource"] = DirectionSource,
-            ["directionSelector"] = DirectionSelector,
-            ["a11yWarnings"] = A11yWarnings,
-            ["testId"] = TestId,
-            ["velocitySettle"] = VelocitySettle,
-            ["mountStrategy"] = MountStrategy,
-            ["loadContent"] = LoadContent,
-            ["fallback"] = Fallback,
-            ["contentState"] = ContentState,
-            ["scrolledToEnd"] = ScrolledToEnd,
             ["bodyScroll"] = BodyScroll,
         });
     }

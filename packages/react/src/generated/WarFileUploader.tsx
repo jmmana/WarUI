@@ -22,45 +22,64 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  accept?: string;
-  multiple?: boolean;
-  disabled?: boolean;
-  label?: string;
-  hint?: string;
-  items?: WarFileUploaderItem[];
-  maxSize?: number;
-  minSize?: number;
-  allowEmpty?: boolean;
-  maxFiles?: number;
-  maxTotalSize?: number;
-  maxSizeByType?: Record<string, number>;
-  sniffType?: boolean;
-  namePattern?: string;
-  sanitizeNames?: boolean;
-  duplicates?: 'allow' | 'skip' | 'rename' | 'ask';
-  pasteFiles?: boolean;
-  pageDrop?: boolean;
-  directory?: boolean;
-  ignorePatterns?: string[];
-  capture?: '' | 'user' | 'environment';
-  warnSize?: number;
-  validators?: ((
-    file: File,
-  ) => string | undefined | Promise<string | undefined>)[];
-  imageRules?: {
-    minWidth?: number;
-    maxWidth?: number;
-    minHeight?: number;
-    maxHeight?: number;
-    aspectRatio?: number;
-  };
-  mediaRules?: { maxDuration?: number };
-  documentRules?: { maxPages?: number; blockProtected?: boolean };
-  confirm?:
-    ((message: string, file: File) => boolean | Promise<boolean>) | undefined;
-  initialFiles?: File[];
-  action?: string;
-  method?: string;
+  requireConsent?: boolean;
+  consent?: boolean;
+  existingFiles?: WarFileUploaderItem[];
+  openMode?: 'download' | 'tab';
+  targets?: Record<string, string>;
+  route?: ((file: File) => string) | undefined;
+  quota?: number;
+  usedBytes?: number;
+  previews?: boolean;
+  editable?: boolean;
+  processing?: WarFileUploaderProcessing | undefined;
+  imageRenderer?: WarFileUploaderImageRenderer | undefined;
+  maxReadSize?: number;
+  captureModes?: WarFileUploaderCaptureKind[];
+  mediaDevices?: WarFileUploaderMediaDevices | undefined;
+  maxRecordingTime?: number;
+  background?: boolean;
+  backgroundRegistration?: () => Promise<
+    WarFileUploaderBackgroundRegistration | undefined
+  >;
+  virtualRows?: number;
+  rowHeight?: number;
+  now?: () => number;
+  generateId?: (() => string) | undefined;
+  announce?: boolean;
+  announceLevel?: 'all' | 'errors';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  theme?: '' | 'high-contrast';
+  dropzoneStyle?: 'dashed' | 'solid' | 'filled';
+  progressStyle?: 'bar' | 'thin' | 'segmented';
+  itemTemplate?: ((item: WarFileUploaderItem) => unknown) | undefined;
+  messages?: Record<string, string>;
+  locale?: string;
+  sizeUnits?: 'si' | 'binary';
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  truncate?: '' | 'middle';
+  maxNameLength?: number;
+  normalizeName?: boolean;
+  pseudoLocale?: boolean;
+  typeNames?: Record<string, string>;
+  showTypes?: boolean;
+  showDates?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  buildRequest?:
+    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined;
+  getToken?: ((refresh: boolean) => Promise<string>) | undefined;
+  responseMapper?: ((body: unknown) => WarFileUploaderResult) | undefined;
+  onRemove?: ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
+  undoWindow?: number;
+  name?: string;
+  required?: boolean;
+  blockSubmit?: boolean;
+  security?: 'off' | 'strict';
+  scanHook?: ((file: File) => Promise<boolean>) | undefined;
   headers?: Record<string, string>;
   fields?: Record<string, string>;
   transport?: WarFileUploaderTransport | undefined;
@@ -100,127 +119,74 @@ type NativeElement = HTMLElement & {
   layout?: 'list' | 'grid' | 'compact' | 'button';
   hideAfter?: number;
   persistQueue?: string;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  size?: 'sm' | 'md' | 'lg';
-  theme?: '' | 'high-contrast';
-  dropzoneStyle?: 'dashed' | 'solid' | 'filled';
-  progressStyle?: 'bar' | 'thin' | 'segmented';
-  itemTemplate?: ((item: WarFileUploaderItem) => unknown) | undefined;
-  messages?: Record<string, string>;
-  locale?: string;
-  sizeUnits?: 'si' | 'binary';
-  numberingSystem?: string;
-  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
-  timeZone?: string;
-  truncate?: '' | 'middle';
-  maxNameLength?: number;
-  normalizeName?: boolean;
-  pseudoLocale?: boolean;
-  typeNames?: Record<string, string>;
-  showTypes?: boolean;
-  showDates?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  buildRequest?:
-    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined;
-  getToken?: ((refresh: boolean) => Promise<string>) | undefined;
-  responseMapper?: ((body: unknown) => WarFileUploaderResult) | undefined;
-  onRemove?: ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
-  undoWindow?: number;
-  name?: string;
-  required?: boolean;
-  blockSubmit?: boolean;
-  security?: 'off' | 'strict';
-  scanHook?: ((file: File) => Promise<boolean>) | undefined;
-  requireConsent?: boolean;
-  consent?: boolean;
-  existingFiles?: WarFileUploaderItem[];
-  openMode?: 'download' | 'tab';
-  targets?: Record<string, string>;
-  route?: ((file: File) => string) | undefined;
-  quota?: number;
-  usedBytes?: number;
-  previews?: boolean;
-  editable?: boolean;
-  processing?: WarFileUploaderProcessing | undefined;
-  imageRenderer?: WarFileUploaderImageRenderer | undefined;
-  maxReadSize?: number;
-  captureModes?: WarFileUploaderCaptureKind[];
-  mediaDevices?: WarFileUploaderMediaDevices | undefined;
-  maxRecordingTime?: number;
-  background?: boolean;
-  backgroundRegistration?: () => Promise<
-    WarFileUploaderBackgroundRegistration | undefined
-  >;
-  virtualRows?: number;
-  rowHeight?: number;
-  now?: () => number;
-  generateId?: (() => string) | undefined;
-  announce?: boolean;
-  announceLevel?: 'all' | 'errors';
+  accept?: string;
+  multiple?: boolean;
+  disabled?: boolean;
+  label?: string;
+  hint?: string;
+  items?: WarFileUploaderItem[];
+  maxSize?: number;
+  minSize?: number;
+  allowEmpty?: boolean;
+  maxFiles?: number;
+  maxTotalSize?: number;
+  maxSizeByType?: Record<string, number>;
+  sniffType?: boolean;
+  namePattern?: string;
+  sanitizeNames?: boolean;
+  duplicates?: 'allow' | 'skip' | 'rename' | 'ask';
+  pasteFiles?: boolean;
+  pageDrop?: boolean;
+  directory?: boolean;
+  ignorePatterns?: string[];
+  capture?: '' | 'user' | 'environment';
+  warnSize?: number;
+  validators?: ((
+    file: File,
+  ) => string | undefined | Promise<string | undefined>)[];
+  imageRules?: {
+    minWidth?: number;
+    maxWidth?: number;
+    minHeight?: number;
+    maxHeight?: number;
+    aspectRatio?: number;
+  };
+  mediaRules?: { maxDuration?: number };
+  documentRules?: { maxPages?: number; blockProtected?: boolean };
+  confirm?:
+    ((message: string, file: File) => boolean | Promise<boolean>) | undefined;
+  initialFiles?: File[];
+  action?: string;
+  method?: string;
   value?: string[];
 };
 
 export interface WarFileUploaderProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'accept'
-  | 'multiple'
-  | 'disabled'
-  | 'label'
-  | 'hint'
-  | 'items'
-  | 'maxSize'
-  | 'minSize'
-  | 'allowEmpty'
-  | 'maxFiles'
-  | 'maxTotalSize'
-  | 'maxSizeByType'
-  | 'sniffType'
-  | 'namePattern'
-  | 'sanitizeNames'
-  | 'duplicates'
-  | 'pasteFiles'
-  | 'pageDrop'
-  | 'directory'
-  | 'ignorePatterns'
-  | 'capture'
-  | 'warnSize'
-  | 'validators'
-  | 'imageRules'
-  | 'mediaRules'
-  | 'documentRules'
-  | 'confirm'
-  | 'initialFiles'
-  | 'action'
-  | 'method'
-  | 'headers'
-  | 'fields'
-  | 'transport'
-  | 'signer'
-  | 'chunked'
-  | 'chunkSize'
-  | 'retries'
-  | 'backoff'
-  | 'retryOn'
-  | 'concurrency'
-  | 'autoUpload'
-  | 'timeout'
-  | 'stallTimeout'
-  | 'maxSpeed'
-  | 'checksum'
-  | 'resumable'
-  | 'resumeKey'
-  | 'networkAware'
-  | 'offline'
-  | 'summary'
-  | 'sortBy'
-  | 'sortable'
-  | 'groups'
-  | 'metadataFields'
-  | 'selectable'
-  | 'layout'
-  | 'hideAfter'
-  | 'persistQueue'
+  | 'requireConsent'
+  | 'consent'
+  | 'existingFiles'
+  | 'openMode'
+  | 'targets'
+  | 'route'
+  | 'quota'
+  | 'usedBytes'
+  | 'previews'
+  | 'editable'
+  | 'processing'
+  | 'imageRenderer'
+  | 'maxReadSize'
+  | 'captureModes'
+  | 'mediaDevices'
+  | 'maxRecordingTime'
+  | 'background'
+  | 'backgroundRegistration'
+  | 'virtualRows'
+  | 'rowHeight'
+  | 'now'
+  | 'generateId'
+  | 'announce'
+  | 'announceLevel'
   | 'density'
   | 'size'
   | 'theme'
@@ -252,30 +218,64 @@ export interface WarFileUploaderProps extends Omit<
   | 'blockSubmit'
   | 'security'
   | 'scanHook'
-  | 'requireConsent'
-  | 'consent'
-  | 'existingFiles'
-  | 'openMode'
-  | 'targets'
-  | 'route'
-  | 'quota'
-  | 'usedBytes'
-  | 'previews'
-  | 'editable'
-  | 'processing'
-  | 'imageRenderer'
-  | 'maxReadSize'
-  | 'captureModes'
-  | 'mediaDevices'
-  | 'maxRecordingTime'
-  | 'background'
-  | 'backgroundRegistration'
-  | 'virtualRows'
-  | 'rowHeight'
-  | 'now'
-  | 'generateId'
-  | 'announce'
-  | 'announceLevel'
+  | 'headers'
+  | 'fields'
+  | 'transport'
+  | 'signer'
+  | 'chunked'
+  | 'chunkSize'
+  | 'retries'
+  | 'backoff'
+  | 'retryOn'
+  | 'concurrency'
+  | 'autoUpload'
+  | 'timeout'
+  | 'stallTimeout'
+  | 'maxSpeed'
+  | 'checksum'
+  | 'resumable'
+  | 'resumeKey'
+  | 'networkAware'
+  | 'offline'
+  | 'summary'
+  | 'sortBy'
+  | 'sortable'
+  | 'groups'
+  | 'metadataFields'
+  | 'selectable'
+  | 'layout'
+  | 'hideAfter'
+  | 'persistQueue'
+  | 'accept'
+  | 'multiple'
+  | 'disabled'
+  | 'label'
+  | 'hint'
+  | 'items'
+  | 'maxSize'
+  | 'minSize'
+  | 'allowEmpty'
+  | 'maxFiles'
+  | 'maxTotalSize'
+  | 'maxSizeByType'
+  | 'sniffType'
+  | 'namePattern'
+  | 'sanitizeNames'
+  | 'duplicates'
+  | 'pasteFiles'
+  | 'pageDrop'
+  | 'directory'
+  | 'ignorePatterns'
+  | 'capture'
+  | 'warnSize'
+  | 'validators'
+  | 'imageRules'
+  | 'mediaRules'
+  | 'documentRules'
+  | 'confirm'
+  | 'initialFiles'
+  | 'action'
+  | 'method'
   | 'value'
   | 'onFilesAdd'
   | 'onFilesReject'
@@ -284,45 +284,64 @@ export interface WarFileUploaderProps extends Omit<
   | 'onFilesClear'
   | 'onChange'
 > {
-  accept?: string;
-  multiple?: boolean;
-  disabled?: boolean;
-  label?: string;
-  hint?: string;
-  items?: WarFileUploaderItem[];
-  maxSize?: number;
-  minSize?: number;
-  allowEmpty?: boolean;
-  maxFiles?: number;
-  maxTotalSize?: number;
-  maxSizeByType?: Record<string, number>;
-  sniffType?: boolean;
-  namePattern?: string;
-  sanitizeNames?: boolean;
-  duplicates?: 'allow' | 'skip' | 'rename' | 'ask';
-  pasteFiles?: boolean;
-  pageDrop?: boolean;
-  directory?: boolean;
-  ignorePatterns?: string[];
-  capture?: '' | 'user' | 'environment';
-  warnSize?: number;
-  validators?: ((
-    file: File,
-  ) => string | undefined | Promise<string | undefined>)[];
-  imageRules?: {
-    minWidth?: number;
-    maxWidth?: number;
-    minHeight?: number;
-    maxHeight?: number;
-    aspectRatio?: number;
-  };
-  mediaRules?: { maxDuration?: number };
-  documentRules?: { maxPages?: number; blockProtected?: boolean };
-  confirm?:
-    ((message: string, file: File) => boolean | Promise<boolean>) | undefined;
-  initialFiles?: File[];
-  action?: string;
-  method?: string;
+  requireConsent?: boolean;
+  consent?: boolean;
+  existingFiles?: WarFileUploaderItem[];
+  openMode?: 'download' | 'tab';
+  targets?: Record<string, string>;
+  route?: ((file: File) => string) | undefined;
+  quota?: number;
+  usedBytes?: number;
+  previews?: boolean;
+  editable?: boolean;
+  processing?: WarFileUploaderProcessing | undefined;
+  imageRenderer?: WarFileUploaderImageRenderer | undefined;
+  maxReadSize?: number;
+  captureModes?: WarFileUploaderCaptureKind[];
+  mediaDevices?: WarFileUploaderMediaDevices | undefined;
+  maxRecordingTime?: number;
+  background?: boolean;
+  backgroundRegistration?: () => Promise<
+    WarFileUploaderBackgroundRegistration | undefined
+  >;
+  virtualRows?: number;
+  rowHeight?: number;
+  now?: () => number;
+  generateId?: (() => string) | undefined;
+  announce?: boolean;
+  announceLevel?: 'all' | 'errors';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  theme?: '' | 'high-contrast';
+  dropzoneStyle?: 'dashed' | 'solid' | 'filled';
+  progressStyle?: 'bar' | 'thin' | 'segmented';
+  itemTemplate?: ((item: WarFileUploaderItem) => unknown) | undefined;
+  messages?: Record<string, string>;
+  locale?: string;
+  sizeUnits?: 'si' | 'binary';
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  truncate?: '' | 'middle';
+  maxNameLength?: number;
+  normalizeName?: boolean;
+  pseudoLocale?: boolean;
+  typeNames?: Record<string, string>;
+  showTypes?: boolean;
+  showDates?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  buildRequest?:
+    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined;
+  getToken?: ((refresh: boolean) => Promise<string>) | undefined;
+  responseMapper?: ((body: unknown) => WarFileUploaderResult) | undefined;
+  onRemove?: ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
+  undoWindow?: number;
+  name?: string;
+  required?: boolean;
+  blockSubmit?: boolean;
+  security?: 'off' | 'strict';
+  scanHook?: ((file: File) => Promise<boolean>) | undefined;
   headers?: Record<string, string>;
   fields?: Record<string, string>;
   transport?: WarFileUploaderTransport | undefined;
@@ -362,64 +381,45 @@ export interface WarFileUploaderProps extends Omit<
   layout?: 'list' | 'grid' | 'compact' | 'button';
   hideAfter?: number;
   persistQueue?: string;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  size?: 'sm' | 'md' | 'lg';
-  theme?: '' | 'high-contrast';
-  dropzoneStyle?: 'dashed' | 'solid' | 'filled';
-  progressStyle?: 'bar' | 'thin' | 'segmented';
-  itemTemplate?: ((item: WarFileUploaderItem) => unknown) | undefined;
-  messages?: Record<string, string>;
-  locale?: string;
-  sizeUnits?: 'si' | 'binary';
-  numberingSystem?: string;
-  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
-  timeZone?: string;
-  truncate?: '' | 'middle';
-  maxNameLength?: number;
-  normalizeName?: boolean;
-  pseudoLocale?: boolean;
-  typeNames?: Record<string, string>;
-  showTypes?: boolean;
-  showDates?: boolean;
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  buildRequest?:
-    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined;
-  getToken?: ((refresh: boolean) => Promise<string>) | undefined;
-  responseMapper?: ((body: unknown) => WarFileUploaderResult) | undefined;
-  onRemove?: ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
-  undoWindow?: number;
-  name?: string;
-  required?: boolean;
-  blockSubmit?: boolean;
-  security?: 'off' | 'strict';
-  scanHook?: ((file: File) => Promise<boolean>) | undefined;
-  requireConsent?: boolean;
-  consent?: boolean;
-  existingFiles?: WarFileUploaderItem[];
-  openMode?: 'download' | 'tab';
-  targets?: Record<string, string>;
-  route?: ((file: File) => string) | undefined;
-  quota?: number;
-  usedBytes?: number;
-  previews?: boolean;
-  editable?: boolean;
-  processing?: WarFileUploaderProcessing | undefined;
-  imageRenderer?: WarFileUploaderImageRenderer | undefined;
-  maxReadSize?: number;
-  captureModes?: WarFileUploaderCaptureKind[];
-  mediaDevices?: WarFileUploaderMediaDevices | undefined;
-  maxRecordingTime?: number;
-  background?: boolean;
-  backgroundRegistration?: () => Promise<
-    WarFileUploaderBackgroundRegistration | undefined
-  >;
-  virtualRows?: number;
-  rowHeight?: number;
-  now?: () => number;
-  generateId?: (() => string) | undefined;
-  announce?: boolean;
-  announceLevel?: 'all' | 'errors';
+  accept?: string;
+  multiple?: boolean;
+  disabled?: boolean;
+  label?: string;
+  hint?: string;
+  items?: WarFileUploaderItem[];
+  maxSize?: number;
+  minSize?: number;
+  allowEmpty?: boolean;
+  maxFiles?: number;
+  maxTotalSize?: number;
+  maxSizeByType?: Record<string, number>;
+  sniffType?: boolean;
+  namePattern?: string;
+  sanitizeNames?: boolean;
+  duplicates?: 'allow' | 'skip' | 'rename' | 'ask';
+  pasteFiles?: boolean;
+  pageDrop?: boolean;
+  directory?: boolean;
+  ignorePatterns?: string[];
+  capture?: '' | 'user' | 'environment';
+  warnSize?: number;
+  validators?: ((
+    file: File,
+  ) => string | undefined | Promise<string | undefined>)[];
+  imageRules?: {
+    minWidth?: number;
+    maxWidth?: number;
+    minHeight?: number;
+    maxHeight?: number;
+    aspectRatio?: number;
+  };
+  mediaRules?: { maxDuration?: number };
+  documentRules?: { maxPages?: number; blockProtected?: boolean };
+  confirm?:
+    ((message: string, file: File) => boolean | Promise<boolean>) | undefined;
+  initialFiles?: File[];
+  action?: string;
+  method?: string;
   value?: string[];
   onFilesAdd?: (event: CustomEvent<{ files: File[]; items: object[] }>) => void;
   onFilesReject?: (event: CustomEvent<{ rejected: object[] }>) => void;
@@ -432,64 +432,30 @@ export interface WarFileUploaderProps extends Omit<
 export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
   function WarFileUploader(
     {
-      accept,
-      multiple,
-      disabled,
-      label,
-      hint,
-      items,
-      maxSize,
-      minSize,
-      allowEmpty,
-      maxFiles,
-      maxTotalSize,
-      maxSizeByType,
-      sniffType,
-      namePattern,
-      sanitizeNames,
-      duplicates,
-      pasteFiles,
-      pageDrop,
-      directory,
-      ignorePatterns,
-      capture,
-      warnSize,
-      validators,
-      imageRules,
-      mediaRules,
-      documentRules,
-      confirm,
-      initialFiles,
-      action,
-      method,
-      headers,
-      fields,
-      transport,
-      signer,
-      chunked,
-      chunkSize,
-      retries,
-      backoff,
-      retryOn,
-      concurrency,
-      autoUpload,
-      timeout,
-      stallTimeout,
-      maxSpeed,
-      checksum,
-      resumable,
-      resumeKey,
-      networkAware,
-      offline,
-      summary,
-      sortBy,
-      sortable,
-      groups,
-      metadataFields,
-      selectable,
-      layout,
-      hideAfter,
-      persistQueue,
+      requireConsent,
+      consent,
+      existingFiles,
+      openMode,
+      targets,
+      route,
+      quota,
+      usedBytes,
+      previews,
+      editable,
+      processing,
+      imageRenderer,
+      maxReadSize,
+      captureModes,
+      mediaDevices,
+      maxRecordingTime,
+      background,
+      backgroundRegistration,
+      virtualRows,
+      rowHeight,
+      now,
+      generateId,
+      announce,
+      announceLevel,
       density,
       size,
       theme,
@@ -521,30 +487,64 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
       blockSubmit,
       security,
       scanHook,
-      requireConsent,
-      consent,
-      existingFiles,
-      openMode,
-      targets,
-      route,
-      quota,
-      usedBytes,
-      previews,
-      editable,
-      processing,
-      imageRenderer,
-      maxReadSize,
-      captureModes,
-      mediaDevices,
-      maxRecordingTime,
-      background,
-      backgroundRegistration,
-      virtualRows,
-      rowHeight,
-      now,
-      generateId,
-      announce,
-      announceLevel,
+      headers,
+      fields,
+      transport,
+      signer,
+      chunked,
+      chunkSize,
+      retries,
+      backoff,
+      retryOn,
+      concurrency,
+      autoUpload,
+      timeout,
+      stallTimeout,
+      maxSpeed,
+      checksum,
+      resumable,
+      resumeKey,
+      networkAware,
+      offline,
+      summary,
+      sortBy,
+      sortable,
+      groups,
+      metadataFields,
+      selectable,
+      layout,
+      hideAfter,
+      persistQueue,
+      accept,
+      multiple,
+      disabled,
+      label,
+      hint,
+      items,
+      maxSize,
+      minSize,
+      allowEmpty,
+      maxFiles,
+      maxTotalSize,
+      maxSizeByType,
+      sniffType,
+      namePattern,
+      sanitizeNames,
+      duplicates,
+      pasteFiles,
+      pageDrop,
+      directory,
+      ignorePatterns,
+      capture,
+      warnSize,
+      validators,
+      imageRules,
+      mediaRules,
+      documentRules,
+      confirm,
+      initialFiles,
+      action,
+      method,
       value,
       onFilesAdd,
       onFilesReject,
@@ -562,64 +562,32 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (accept !== undefined) node.accept = accept;
-      if (multiple !== undefined) node.multiple = multiple;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (label !== undefined) node.label = label;
-      if (hint !== undefined) node.hint = hint;
-      if (items !== undefined) node.items = items;
-      if (maxSize !== undefined) node.maxSize = maxSize;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (allowEmpty !== undefined) node.allowEmpty = allowEmpty;
-      if (maxFiles !== undefined) node.maxFiles = maxFiles;
-      if (maxTotalSize !== undefined) node.maxTotalSize = maxTotalSize;
-      if (maxSizeByType !== undefined) node.maxSizeByType = maxSizeByType;
-      if (sniffType !== undefined) node.sniffType = sniffType;
-      if (namePattern !== undefined) node.namePattern = namePattern;
-      if (sanitizeNames !== undefined) node.sanitizeNames = sanitizeNames;
-      if (duplicates !== undefined) node.duplicates = duplicates;
-      if (pasteFiles !== undefined) node.pasteFiles = pasteFiles;
-      if (pageDrop !== undefined) node.pageDrop = pageDrop;
-      if (directory !== undefined) node.directory = directory;
-      if (ignorePatterns !== undefined) node.ignorePatterns = ignorePatterns;
-      if (capture !== undefined) node.capture = capture;
-      if (warnSize !== undefined) node.warnSize = warnSize;
-      if (validators !== undefined) node.validators = validators;
-      if (imageRules !== undefined) node.imageRules = imageRules;
-      if (mediaRules !== undefined) node.mediaRules = mediaRules;
-      if (documentRules !== undefined) node.documentRules = documentRules;
-      if (confirm !== undefined) node.confirm = confirm;
-      if (initialFiles !== undefined) node.initialFiles = initialFiles;
-      if (action !== undefined) node.action = action;
-      if (method !== undefined) node.method = method;
-      if (headers !== undefined) node.headers = headers;
-      if (fields !== undefined) node.fields = fields;
-      if (transport !== undefined) node.transport = transport;
-      if (signer !== undefined) node.signer = signer;
-      if (chunked !== undefined) node.chunked = chunked;
-      if (chunkSize !== undefined) node.chunkSize = chunkSize;
-      if (retries !== undefined) node.retries = retries;
-      if (backoff !== undefined) node.backoff = backoff;
-      if (retryOn !== undefined) node.retryOn = retryOn;
-      if (concurrency !== undefined) node.concurrency = concurrency;
-      if (autoUpload !== undefined) node.autoUpload = autoUpload;
-      if (timeout !== undefined) node.timeout = timeout;
-      if (stallTimeout !== undefined) node.stallTimeout = stallTimeout;
-      if (maxSpeed !== undefined) node.maxSpeed = maxSpeed;
-      if (checksum !== undefined) node.checksum = checksum;
-      if (resumable !== undefined) node.resumable = resumable;
-      if (resumeKey !== undefined) node.resumeKey = resumeKey;
-      if (networkAware !== undefined) node.networkAware = networkAware;
-      if (offline !== undefined) node.offline = offline;
-      if (summary !== undefined) node.summary = summary;
-      if (sortBy !== undefined) node.sortBy = sortBy;
-      if (sortable !== undefined) node.sortable = sortable;
-      if (groups !== undefined) node.groups = groups;
-      if (metadataFields !== undefined) node.metadataFields = metadataFields;
-      if (selectable !== undefined) node.selectable = selectable;
-      if (layout !== undefined) node.layout = layout;
-      if (hideAfter !== undefined) node.hideAfter = hideAfter;
-      if (persistQueue !== undefined) node.persistQueue = persistQueue;
+      if (requireConsent !== undefined) node.requireConsent = requireConsent;
+      if (consent !== undefined) node.consent = consent;
+      if (existingFiles !== undefined) node.existingFiles = existingFiles;
+      if (openMode !== undefined) node.openMode = openMode;
+      if (targets !== undefined) node.targets = targets;
+      if (route !== undefined) node.route = route;
+      if (quota !== undefined) node.quota = quota;
+      if (usedBytes !== undefined) node.usedBytes = usedBytes;
+      if (previews !== undefined) node.previews = previews;
+      if (editable !== undefined) node.editable = editable;
+      if (processing !== undefined) node.processing = processing;
+      if (imageRenderer !== undefined) node.imageRenderer = imageRenderer;
+      if (maxReadSize !== undefined) node.maxReadSize = maxReadSize;
+      if (captureModes !== undefined) node.captureModes = captureModes;
+      if (mediaDevices !== undefined) node.mediaDevices = mediaDevices;
+      if (maxRecordingTime !== undefined)
+        node.maxRecordingTime = maxRecordingTime;
+      if (background !== undefined) node.background = background;
+      if (backgroundRegistration !== undefined)
+        node.backgroundRegistration = backgroundRegistration;
+      if (virtualRows !== undefined) node.virtualRows = virtualRows;
+      if (rowHeight !== undefined) node.rowHeight = rowHeight;
+      if (now !== undefined) node.now = now;
+      if (generateId !== undefined) node.generateId = generateId;
+      if (announce !== undefined) node.announce = announce;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
       if (density !== undefined) node.density = density;
       if (size !== undefined) node.size = size;
       if (theme !== undefined) node.theme = theme;
@@ -651,32 +619,64 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
       if (blockSubmit !== undefined) node.blockSubmit = blockSubmit;
       if (security !== undefined) node.security = security;
       if (scanHook !== undefined) node.scanHook = scanHook;
-      if (requireConsent !== undefined) node.requireConsent = requireConsent;
-      if (consent !== undefined) node.consent = consent;
-      if (existingFiles !== undefined) node.existingFiles = existingFiles;
-      if (openMode !== undefined) node.openMode = openMode;
-      if (targets !== undefined) node.targets = targets;
-      if (route !== undefined) node.route = route;
-      if (quota !== undefined) node.quota = quota;
-      if (usedBytes !== undefined) node.usedBytes = usedBytes;
-      if (previews !== undefined) node.previews = previews;
-      if (editable !== undefined) node.editable = editable;
-      if (processing !== undefined) node.processing = processing;
-      if (imageRenderer !== undefined) node.imageRenderer = imageRenderer;
-      if (maxReadSize !== undefined) node.maxReadSize = maxReadSize;
-      if (captureModes !== undefined) node.captureModes = captureModes;
-      if (mediaDevices !== undefined) node.mediaDevices = mediaDevices;
-      if (maxRecordingTime !== undefined)
-        node.maxRecordingTime = maxRecordingTime;
-      if (background !== undefined) node.background = background;
-      if (backgroundRegistration !== undefined)
-        node.backgroundRegistration = backgroundRegistration;
-      if (virtualRows !== undefined) node.virtualRows = virtualRows;
-      if (rowHeight !== undefined) node.rowHeight = rowHeight;
-      if (now !== undefined) node.now = now;
-      if (generateId !== undefined) node.generateId = generateId;
-      if (announce !== undefined) node.announce = announce;
-      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (headers !== undefined) node.headers = headers;
+      if (fields !== undefined) node.fields = fields;
+      if (transport !== undefined) node.transport = transport;
+      if (signer !== undefined) node.signer = signer;
+      if (chunked !== undefined) node.chunked = chunked;
+      if (chunkSize !== undefined) node.chunkSize = chunkSize;
+      if (retries !== undefined) node.retries = retries;
+      if (backoff !== undefined) node.backoff = backoff;
+      if (retryOn !== undefined) node.retryOn = retryOn;
+      if (concurrency !== undefined) node.concurrency = concurrency;
+      if (autoUpload !== undefined) node.autoUpload = autoUpload;
+      if (timeout !== undefined) node.timeout = timeout;
+      if (stallTimeout !== undefined) node.stallTimeout = stallTimeout;
+      if (maxSpeed !== undefined) node.maxSpeed = maxSpeed;
+      if (checksum !== undefined) node.checksum = checksum;
+      if (resumable !== undefined) node.resumable = resumable;
+      if (resumeKey !== undefined) node.resumeKey = resumeKey;
+      if (networkAware !== undefined) node.networkAware = networkAware;
+      if (offline !== undefined) node.offline = offline;
+      if (summary !== undefined) node.summary = summary;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (sortable !== undefined) node.sortable = sortable;
+      if (groups !== undefined) node.groups = groups;
+      if (metadataFields !== undefined) node.metadataFields = metadataFields;
+      if (selectable !== undefined) node.selectable = selectable;
+      if (layout !== undefined) node.layout = layout;
+      if (hideAfter !== undefined) node.hideAfter = hideAfter;
+      if (persistQueue !== undefined) node.persistQueue = persistQueue;
+      if (accept !== undefined) node.accept = accept;
+      if (multiple !== undefined) node.multiple = multiple;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (label !== undefined) node.label = label;
+      if (hint !== undefined) node.hint = hint;
+      if (items !== undefined) node.items = items;
+      if (maxSize !== undefined) node.maxSize = maxSize;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (allowEmpty !== undefined) node.allowEmpty = allowEmpty;
+      if (maxFiles !== undefined) node.maxFiles = maxFiles;
+      if (maxTotalSize !== undefined) node.maxTotalSize = maxTotalSize;
+      if (maxSizeByType !== undefined) node.maxSizeByType = maxSizeByType;
+      if (sniffType !== undefined) node.sniffType = sniffType;
+      if (namePattern !== undefined) node.namePattern = namePattern;
+      if (sanitizeNames !== undefined) node.sanitizeNames = sanitizeNames;
+      if (duplicates !== undefined) node.duplicates = duplicates;
+      if (pasteFiles !== undefined) node.pasteFiles = pasteFiles;
+      if (pageDrop !== undefined) node.pageDrop = pageDrop;
+      if (directory !== undefined) node.directory = directory;
+      if (ignorePatterns !== undefined) node.ignorePatterns = ignorePatterns;
+      if (capture !== undefined) node.capture = capture;
+      if (warnSize !== undefined) node.warnSize = warnSize;
+      if (validators !== undefined) node.validators = validators;
+      if (imageRules !== undefined) node.imageRules = imageRules;
+      if (mediaRules !== undefined) node.mediaRules = mediaRules;
+      if (documentRules !== undefined) node.documentRules = documentRules;
+      if (confirm !== undefined) node.confirm = confirm;
+      if (initialFiles !== undefined) node.initialFiles = initialFiles;
+      if (action !== undefined) node.action = action;
+      if (method !== undefined) node.method = method;
       if (value !== undefined) node.value = value;
       const handleonFilesAdd = (event: Event) => {
         onFilesAdd?.(event as CustomEvent<{ files: File[]; items: object[] }>);

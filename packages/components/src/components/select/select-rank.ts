@@ -82,19 +82,7 @@ export function rank(
       if (result === null || result < settings.minScore) return [];
       score = result;
     } else {
-      const texts = fields
-        ? fields.map((f) => ({
-            text: str(read(item.option, f.key, 0) ?? ''),
-            weight: f.weight,
-          }))
-        : [{ text: item.label, weight: 1 }];
-      for (const { text, weight } of texts) {
-        const found = tier(text, query, search);
-        if (found * weight > score) {
-          score = found * weight;
-          level = found;
-        }
-      }
+      ({ score, level } = computeTextScore(fields, item, query, search, score, level));
     }
     const extra =
       (settings.pinned(item.value) ? (boost?.pinned ?? 0) : 0) +
@@ -117,4 +105,22 @@ export function rank(
               : 0),
     )
     .map((entry) => ({ ...entry.item, group: '' }));
+}
+
+/** Scores the item texts against the query and keeps the best tier. */
+function computeTextScore(fields: WarSelectSearchField[] | undefined, item: Item, query: string, search: SearchSettings, score: number, level: number) {
+  const texts = fields
+    ? fields.map((f) => ({
+      text: str(read(item.option, f.key, 0) ?? ''),
+      weight: f.weight,
+    }))
+    : [{ text: item.label, weight: 1 }];
+  for (const { text, weight } of texts) {
+    const found = tier(text, query, search);
+    if (found * weight > score) {
+      score = found * weight;
+      level = found;
+    }
+  }
+  return { score, level };
 }

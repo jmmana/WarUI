@@ -1,6 +1,6 @@
 import { r as e, t } from "./warui-lit-html.mjs";
 import { n, r, t as i } from "./warui-directive.mjs";
-// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/unsafe-html.js
+// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directives/unsafe-html.js
 var a = class extends n {
 	constructor(e) {
 		if (super(e), this.it = t, e.type !== r.CHILD) throw Error(this.constructor.directiveName + "() can only be used in child bindings");

@@ -1,8 +1,8 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
 import { n as r } from "./warui-dev-warn.mjs";
-import { u as i } from "./warui-tree-columns.mjs";
-// packages/components/dist/components/tree-grid/features/status.js
+import { n as i } from "./warui-tree-number-format.mjs";
+// packages/components/dist/components/tree-grid/features/status/status-types.js
 var a = [
 	"total",
 	"visible",
@@ -11,7 +11,23 @@ var a = [
 	"sum",
 	"avg",
 	"loading"
-], o = class {
+], o = e`
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.25rem 0.5rem;
+      border-block-start: 1px solid var(--_border);
+    }
+    .sb-group {
+      display: flex;
+      gap: 1rem;
+    }
+    .sb-label {
+      opacity: 0.7;
+      margin-inline-end: 0.25rem;
+    }
+`, s = class {
 	grid;
 	snap;
 	sig = "";
@@ -187,29 +203,12 @@ var a = [
       <span class="sb-group sb-end">${o("end")}</span>
     </div>`;
 	}
-}, s = /* @__PURE__ */ new WeakMap();
-function c(e) {
-	let t = s.get(e);
-	return t || (t = new o(e), s.set(e, t)), t;
-}
+}, c = /* @__PURE__ */ new WeakMap();
 function l(e) {
-	return c(e).render();
+	let t = c.get(e);
+	return t || (t = new s(e), c.set(e, t)), t;
 }
-var u = e`
-    .status-bar {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.25rem 0.5rem;
-      border-block-start: 1px solid var(--_border);
-    }
-    .sb-group {
-      display: flex;
-      gap: 1rem;
-    }
-    .sb-label {
-      opacity: 0.7;
-      margin-inline-end: 0.25rem;
-    }
-`;
-export { a as TREE_STATUS_BUILTINS, o as TreeStatus, c as get, l as render, u as styles };
+function u(e) {
+	return l(e).render();
+}
+export { a as TREE_STATUS_BUILTINS, s as TreeStatus, l as get, u as render, o as styles };

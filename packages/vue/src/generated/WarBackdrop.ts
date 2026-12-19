@@ -8,36 +8,26 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  open?: boolean;
-  opacity?: number;
-  color?: string;
-  blurRadius?: number;
-  background?: string;
-  container?: string | HTMLElement | null | undefined;
-  fixed?: boolean;
-  zIndex?: number | undefined;
-  layer?: string;
-  stack?: string;
-  transition?: string;
-  duration?: number;
-  easing?: string;
-  delay?: number;
-  minDuration?: number;
-  spotlight?: string | HTMLElement | null | undefined;
-  spotlightPadding?: number;
-  spotlightShape?: string;
-  spotlightRadius?: number;
-  safeArea?: boolean;
-  dismissOnClick?: boolean;
-  dismissOnEscape?: boolean;
-  pointer?: string;
-  lockScroll?: boolean;
-  swipe?: string;
-  swipeThreshold?: number;
-  passive?: boolean;
-  closeButton?: string;
-  closeLabel?: string;
-  modal?: boolean;
+  loading?: boolean;
+  message?: string | undefined;
+  detail?: string | undefined;
+  progress?: number | undefined;
+  steps?: string | readonly string[] | undefined;
+  step?: number;
+  cancelAfter?: number | undefined;
+  cancelLabel?: string;
+  timeout?: number | undefined;
+  errorMessage?: string;
+  retryLabel?: string;
+  skeleton?: boolean;
+  skeletonLines?: number;
+  successDuration?: number;
+  busyText?: string | undefined;
+  doneText?: string | undefined;
+  align?: string;
+  passZones?: string;
+  hoverDismiss?: number;
+  propagation?: string;
   messages?: Readonly<Record<string, string>> | undefined;
   pseudo?: boolean;
   locale?: string | undefined;
@@ -79,26 +69,36 @@ type NativeElement = HTMLElement & {
   portal?: boolean;
   routeRule?: 'keep' | 'close';
   print?: 'hide' | 'show' | undefined;
-  loading?: boolean;
-  message?: string | undefined;
-  detail?: string | undefined;
-  progress?: number | undefined;
-  steps?: string | readonly string[] | undefined;
-  step?: number;
-  cancelAfter?: number | undefined;
-  cancelLabel?: string;
-  timeout?: number | undefined;
-  errorMessage?: string;
-  retryLabel?: string;
-  skeleton?: boolean;
-  skeletonLines?: number;
-  successDuration?: number;
-  busyText?: string | undefined;
-  doneText?: string | undefined;
-  align?: string;
-  passZones?: string;
-  hoverDismiss?: number;
-  propagation?: string;
+  open?: boolean;
+  opacity?: number;
+  color?: string;
+  blurRadius?: number;
+  background?: string;
+  container?: string | HTMLElement | null | undefined;
+  fixed?: boolean;
+  zIndex?: number | undefined;
+  layer?: string;
+  stack?: string;
+  transition?: string;
+  duration?: number;
+  easing?: string;
+  delay?: number;
+  minDuration?: number;
+  spotlight?: string | HTMLElement | null | undefined;
+  spotlightPadding?: number;
+  spotlightShape?: string;
+  spotlightRadius?: number;
+  safeArea?: boolean;
+  dismissOnClick?: boolean;
+  dismissOnEscape?: boolean;
+  pointer?: string;
+  lockScroll?: boolean;
+  swipe?: string;
+  swipeThreshold?: number;
+  passive?: boolean;
+  closeButton?: string;
+  closeLabel?: string;
+  modal?: boolean;
   beforeDismiss?: (() => boolean | Promise<boolean>) | undefined;
   imageLoader?: (url: string) => Promise<boolean>;
 };
@@ -107,44 +107,28 @@ export const WarBackdrop = defineComponent({
   name: 'WarBackdrop',
   inheritAttrs: false,
   props: {
-    open: { type: Boolean, default: undefined },
-    opacity: Number,
-    color: String,
-    blurRadius: Number,
-    background: String,
-    container: {
-      type: null as unknown as PropType<
-        string | HTMLElement | null | undefined
-      >,
+    loading: { type: Boolean, default: undefined },
+    message: { type: null as unknown as PropType<string | undefined> },
+    detail: { type: null as unknown as PropType<string | undefined> },
+    progress: { type: null as unknown as PropType<number | undefined> },
+    steps: {
+      type: null as unknown as PropType<string | readonly string[] | undefined>,
     },
-    fixed: { type: Boolean, default: undefined },
-    zIndex: { type: null as unknown as PropType<number | undefined> },
-    layer: String,
-    stack: String,
-    transition: String,
-    duration: Number,
-    easing: String,
-    delay: Number,
-    minDuration: Number,
-    spotlight: {
-      type: null as unknown as PropType<
-        string | HTMLElement | null | undefined
-      >,
-    },
-    spotlightPadding: Number,
-    spotlightShape: String,
-    spotlightRadius: Number,
-    safeArea: { type: Boolean, default: undefined },
-    dismissOnClick: { type: Boolean, default: undefined },
-    dismissOnEscape: { type: Boolean, default: undefined },
-    pointer: String,
-    lockScroll: { type: Boolean, default: undefined },
-    swipe: String,
-    swipeThreshold: Number,
-    passive: { type: Boolean, default: undefined },
-    closeButton: String,
-    closeLabel: String,
-    modal: { type: Boolean, default: undefined },
+    step: Number,
+    cancelAfter: { type: null as unknown as PropType<number | undefined> },
+    cancelLabel: String,
+    timeout: { type: null as unknown as PropType<number | undefined> },
+    errorMessage: String,
+    retryLabel: String,
+    skeleton: { type: Boolean, default: undefined },
+    skeletonLines: Number,
+    successDuration: Number,
+    busyText: { type: null as unknown as PropType<string | undefined> },
+    doneText: { type: null as unknown as PropType<string | undefined> },
+    align: String,
+    passZones: String,
+    hoverDismiss: Number,
+    propagation: String,
     messages: {
       type: null as unknown as PropType<
         Readonly<Record<string, string>> | undefined
@@ -215,28 +199,44 @@ export const WarBackdrop = defineComponent({
     portal: { type: Boolean, default: undefined },
     routeRule: { type: null as unknown as PropType<'keep' | 'close'> },
     print: { type: null as unknown as PropType<'hide' | 'show' | undefined> },
-    loading: { type: Boolean, default: undefined },
-    message: { type: null as unknown as PropType<string | undefined> },
-    detail: { type: null as unknown as PropType<string | undefined> },
-    progress: { type: null as unknown as PropType<number | undefined> },
-    steps: {
-      type: null as unknown as PropType<string | readonly string[] | undefined>,
+    open: { type: Boolean, default: undefined },
+    opacity: Number,
+    color: String,
+    blurRadius: Number,
+    background: String,
+    container: {
+      type: null as unknown as PropType<
+        string | HTMLElement | null | undefined
+      >,
     },
-    step: Number,
-    cancelAfter: { type: null as unknown as PropType<number | undefined> },
-    cancelLabel: String,
-    timeout: { type: null as unknown as PropType<number | undefined> },
-    errorMessage: String,
-    retryLabel: String,
-    skeleton: { type: Boolean, default: undefined },
-    skeletonLines: Number,
-    successDuration: Number,
-    busyText: { type: null as unknown as PropType<string | undefined> },
-    doneText: { type: null as unknown as PropType<string | undefined> },
-    align: String,
-    passZones: String,
-    hoverDismiss: Number,
-    propagation: String,
+    fixed: { type: Boolean, default: undefined },
+    zIndex: { type: null as unknown as PropType<number | undefined> },
+    layer: String,
+    stack: String,
+    transition: String,
+    duration: Number,
+    easing: String,
+    delay: Number,
+    minDuration: Number,
+    spotlight: {
+      type: null as unknown as PropType<
+        string | HTMLElement | null | undefined
+      >,
+    },
+    spotlightPadding: Number,
+    spotlightShape: String,
+    spotlightRadius: Number,
+    safeArea: { type: Boolean, default: undefined },
+    dismissOnClick: { type: Boolean, default: undefined },
+    dismissOnEscape: { type: Boolean, default: undefined },
+    pointer: String,
+    lockScroll: { type: Boolean, default: undefined },
+    swipe: String,
+    swipeThreshold: Number,
+    passive: { type: Boolean, default: undefined },
+    closeButton: String,
+    closeLabel: String,
+    modal: { type: Boolean, default: undefined },
     beforeDismiss: {
       type: null as unknown as PropType<
         (() => boolean | Promise<boolean>) | undefined
@@ -276,44 +276,33 @@ export const WarBackdrop = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.opacity !== undefined) node.opacity = props.opacity;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
-        if (props.background !== undefined) node.background = props.background;
-        if (props.container !== undefined) node.container = props.container;
-        if (props.fixed !== undefined) node.fixed = props.fixed;
-        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
-        if (props.layer !== undefined) node.layer = props.layer;
-        if (props.stack !== undefined) node.stack = props.stack;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.easing !== undefined) node.easing = props.easing;
-        if (props.delay !== undefined) node.delay = props.delay;
-        if (props.minDuration !== undefined)
-          node.minDuration = props.minDuration;
-        if (props.spotlight !== undefined) node.spotlight = props.spotlight;
-        if (props.spotlightPadding !== undefined)
-          node.spotlightPadding = props.spotlightPadding;
-        if (props.spotlightShape !== undefined)
-          node.spotlightShape = props.spotlightShape;
-        if (props.spotlightRadius !== undefined)
-          node.spotlightRadius = props.spotlightRadius;
-        if (props.safeArea !== undefined) node.safeArea = props.safeArea;
-        if (props.dismissOnClick !== undefined)
-          node.dismissOnClick = props.dismissOnClick;
-        if (props.dismissOnEscape !== undefined)
-          node.dismissOnEscape = props.dismissOnEscape;
-        if (props.pointer !== undefined) node.pointer = props.pointer;
-        if (props.lockScroll !== undefined) node.lockScroll = props.lockScroll;
-        if (props.swipe !== undefined) node.swipe = props.swipe;
-        if (props.swipeThreshold !== undefined)
-          node.swipeThreshold = props.swipeThreshold;
-        if (props.passive !== undefined) node.passive = props.passive;
-        if (props.closeButton !== undefined)
-          node.closeButton = props.closeButton;
-        if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
-        if (props.modal !== undefined) node.modal = props.modal;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.message !== undefined) node.message = props.message;
+        if (props.detail !== undefined) node.detail = props.detail;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.steps !== undefined) node.steps = props.steps;
+        if (props.step !== undefined) node.step = props.step;
+        if (props.cancelAfter !== undefined)
+          node.cancelAfter = props.cancelAfter;
+        if (props.cancelLabel !== undefined)
+          node.cancelLabel = props.cancelLabel;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.errorMessage !== undefined)
+          node.errorMessage = props.errorMessage;
+        if (props.retryLabel !== undefined) node.retryLabel = props.retryLabel;
+        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
+        if (props.skeletonLines !== undefined)
+          node.skeletonLines = props.skeletonLines;
+        if (props.successDuration !== undefined)
+          node.successDuration = props.successDuration;
+        if (props.busyText !== undefined) node.busyText = props.busyText;
+        if (props.doneText !== undefined) node.doneText = props.doneText;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.passZones !== undefined) node.passZones = props.passZones;
+        if (props.hoverDismiss !== undefined)
+          node.hoverDismiss = props.hoverDismiss;
+        if (props.propagation !== undefined)
+          node.propagation = props.propagation;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.pseudo !== undefined) node.pseudo = props.pseudo;
         if (props.locale !== undefined) node.locale = props.locale;
@@ -364,33 +353,44 @@ export const WarBackdrop = defineComponent({
         if (props.portal !== undefined) node.portal = props.portal;
         if (props.routeRule !== undefined) node.routeRule = props.routeRule;
         if (props.print !== undefined) node.print = props.print;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.message !== undefined) node.message = props.message;
-        if (props.detail !== undefined) node.detail = props.detail;
-        if (props.progress !== undefined) node.progress = props.progress;
-        if (props.steps !== undefined) node.steps = props.steps;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.cancelAfter !== undefined)
-          node.cancelAfter = props.cancelAfter;
-        if (props.cancelLabel !== undefined)
-          node.cancelLabel = props.cancelLabel;
-        if (props.timeout !== undefined) node.timeout = props.timeout;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.retryLabel !== undefined) node.retryLabel = props.retryLabel;
-        if (props.skeleton !== undefined) node.skeleton = props.skeleton;
-        if (props.skeletonLines !== undefined)
-          node.skeletonLines = props.skeletonLines;
-        if (props.successDuration !== undefined)
-          node.successDuration = props.successDuration;
-        if (props.busyText !== undefined) node.busyText = props.busyText;
-        if (props.doneText !== undefined) node.doneText = props.doneText;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.passZones !== undefined) node.passZones = props.passZones;
-        if (props.hoverDismiss !== undefined)
-          node.hoverDismiss = props.hoverDismiss;
-        if (props.propagation !== undefined)
-          node.propagation = props.propagation;
+        if (props.open !== undefined) node.open = props.open;
+        if (props.opacity !== undefined) node.opacity = props.opacity;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
+        if (props.background !== undefined) node.background = props.background;
+        if (props.container !== undefined) node.container = props.container;
+        if (props.fixed !== undefined) node.fixed = props.fixed;
+        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
+        if (props.layer !== undefined) node.layer = props.layer;
+        if (props.stack !== undefined) node.stack = props.stack;
+        if (props.transition !== undefined) node.transition = props.transition;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.easing !== undefined) node.easing = props.easing;
+        if (props.delay !== undefined) node.delay = props.delay;
+        if (props.minDuration !== undefined)
+          node.minDuration = props.minDuration;
+        if (props.spotlight !== undefined) node.spotlight = props.spotlight;
+        if (props.spotlightPadding !== undefined)
+          node.spotlightPadding = props.spotlightPadding;
+        if (props.spotlightShape !== undefined)
+          node.spotlightShape = props.spotlightShape;
+        if (props.spotlightRadius !== undefined)
+          node.spotlightRadius = props.spotlightRadius;
+        if (props.safeArea !== undefined) node.safeArea = props.safeArea;
+        if (props.dismissOnClick !== undefined)
+          node.dismissOnClick = props.dismissOnClick;
+        if (props.dismissOnEscape !== undefined)
+          node.dismissOnEscape = props.dismissOnEscape;
+        if (props.pointer !== undefined) node.pointer = props.pointer;
+        if (props.lockScroll !== undefined) node.lockScroll = props.lockScroll;
+        if (props.swipe !== undefined) node.swipe = props.swipe;
+        if (props.swipeThreshold !== undefined)
+          node.swipeThreshold = props.swipeThreshold;
+        if (props.passive !== undefined) node.passive = props.passive;
+        if (props.closeButton !== undefined)
+          node.closeButton = props.closeButton;
+        if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
+        if (props.modal !== undefined) node.modal = props.modal;
         if (props.beforeDismiss !== undefined)
           node.beforeDismiss = props.beforeDismiss;
         if (props.imageLoader !== undefined)

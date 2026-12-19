@@ -22,6 +22,27 @@ const text = (value: unknown): string =>
 const empty = (value: unknown) =>
   value === null || value === undefined || value === '';
 
+/** Writes a model value without emitting, even when disabled or read-only. */
+function writeAccessorValue(element: WarColorPicker, next: unknown): void {
+  // The model may write while the control is disabled or read-only.
+  const { disabled, readonly } = element;
+  element.disabled = false;
+  element.readonly = false;
+  element.setValue(empty(next) ? null : text(next), { emit: false });
+  element.disabled = disabled;
+  element.readonly = readonly;
+}
+
+/** Reports the required and colour validation errors of the element. */
+function validateAccessor(
+  element: WarColorPicker,
+): { required?: true; color?: { message: string } } | null {
+  if (element.required && (element as unknown as { empty: boolean }).empty)
+    return { required: true };
+  const failing = element.validationMessage;
+  return failing ? { color: { message: failing } } : null;
+}
+
 /** Angular ControlValueAccessor and Validator behaviour for one picker element. */
 export function createValueAccessor(
   element: WarColorPicker,
@@ -47,13 +68,7 @@ export function createValueAccessor(
   return {
     // writeValue never emits: the model already holds this value.
     writeValue(next) {
-      // The model may write while the control is disabled or read-only.
-      const { disabled, readonly } = element;
-      element.disabled = false;
-      element.readonly = false;
-      element.setValue(empty(next) ? null : text(next), { emit: false });
-      element.disabled = disabled;
-      element.readonly = readonly;
+      writeAccessorValue(element, next);
     },
     registerOnChange(fn) {
       onChange = fn;
@@ -65,10 +80,7 @@ export function createValueAccessor(
       element.disabled = disabled;
     },
     validate() {
-      if (element.required && (element as unknown as { empty: boolean }).empty)
-        return { required: true };
-      const failing = element.validationMessage;
-      return failing ? { color: { message: failing } } : null;
+      return validateAccessor(element);
     },
     dispose() {
       element.removeEventListener('valueChange', changed);

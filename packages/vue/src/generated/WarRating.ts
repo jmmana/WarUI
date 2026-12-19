@@ -37,10 +37,10 @@ type NativeElement = HTMLElement & {
     ratingScore?: string;
     ratingRequired?: string;
   };
-  respectReducedMotion?: boolean | undefined;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   announceChange?: boolean;
+  respectReducedMotion?: boolean | undefined;
   animated?: boolean;
 };
 
@@ -99,12 +99,12 @@ export const WarRating = defineComponent({
         ratingRequired?: string;
       }>,
     },
-    respectReducedMotion: {
-      type: null as unknown as PropType<boolean | undefined>,
-    },
     ariaLabel: { type: null as unknown as PropType<string | null> },
     ariaLabelledby: { type: null as unknown as PropType<string | null> },
     announceChange: { type: Boolean, default: undefined },
+    respectReducedMotion: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     animated: { type: Boolean, default: undefined },
   },
   emits: {
@@ -143,13 +143,13 @@ export const WarRating = defineComponent({
           node.getItemLabel = props.getItemLabel;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.i18n !== undefined) node.i18n = props.i18n;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
         if (props.ariaLabel !== undefined) node.ariaLabel = props.ariaLabel;
         if (props.ariaLabelledby !== undefined)
           node.ariaLabelledby = props.ariaLabelledby;
         if (props.announceChange !== undefined)
           node.announceChange = props.announceChange;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
         if (props.animated !== undefined) node.animated = props.animated;
       },
       { flush: 'post' },

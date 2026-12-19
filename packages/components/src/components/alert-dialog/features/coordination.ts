@@ -10,16 +10,17 @@ import type { AlertDialogInternals } from './internals.js';
 const internal = (host: WarAlertDialog) =>
   host as unknown as AlertDialogInternals;
 
-export function attach(host: WarAlertDialog): void {
+/** Applies attach. */
+export function applyAttach(host: WarAlertDialog): void {
   const self = internal(host);
   if (host.guardUnload)
     host.ownerDocument.defaultView?.addEventListener(
       'beforeunload',
-      self.onUnload,
+      self.handleUnload,
     );
   if (host.crossTabKey && typeof BroadcastChannel === 'function') {
     self.channel = new BroadcastChannel(`war-alert:${host.crossTabKey}`);
-    self.channel.onmessage = () => self.request('remote');
+    self.channel.onmessage = () => self.handleValue('remote');
   }
 }
 
@@ -35,3 +36,6 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
     ${text.back}
   </button>`;
 }
+
+// public name kept (rule 4)
+export { applyAttach as attach };

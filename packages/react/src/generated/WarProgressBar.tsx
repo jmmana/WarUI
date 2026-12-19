@@ -12,6 +12,54 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  minimal?: boolean;
+  remainingItems?: number | null;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
+  blocks?: number;
+  color?: string;
+  striped?: boolean;
+  animated?: boolean;
+  gradient?: boolean;
+  shimmer?: boolean;
+  pattern?: boolean;
+  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
+  orientation?: 'horizontal' | 'vertical';
+  density?: 'compact' | 'regular' | 'comfortable';
+  contrast?: 'normal' | 'high';
+  showDelay?: number;
+  minVisible?: number;
+  autoHide?: number;
+  celebrate?: boolean;
+  pauseWhenHidden?: boolean;
+  loop?: boolean;
+  pulse?: boolean;
+  frameSync?: boolean;
+  countUp?: number;
+  interactive?: boolean;
+  step?: number;
+  disabled?: boolean;
+  controls?: boolean;
+  textAlternative?: boolean;
+  describeChanges?: boolean;
+  announceEvery?: number;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: { other: string } & Record<string, string>;
+      }
+  > | null;
+  persistKey?: string;
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  clock?: () => number;
+  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
+  showStateIcon?: boolean;
+  announcement?: unknown;
+  shownValue?: unknown;
+  counted?: unknown;
   value?: number;
   min?: number;
   max?: number;
@@ -60,59 +108,51 @@ type NativeElement = HTMLElement & {
   statusText?: string;
   showEta?: boolean;
   showElapsed?: boolean;
-  showStateIcon?: boolean;
   textPosition?: 'outside' | 'inside';
-  minimal?: boolean;
-  remainingItems?: number | null;
-  size?: 'sm' | 'md' | 'lg';
-  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
-  blocks?: number;
-  color?: string;
-  striped?: boolean;
-  animated?: boolean;
-  gradient?: boolean;
-  shimmer?: boolean;
-  pattern?: boolean;
-  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
-  orientation?: 'horizontal' | 'vertical';
-  density?: 'compact' | 'regular' | 'comfortable';
-  contrast?: 'normal' | 'high';
-  showDelay?: number;
-  minVisible?: number;
-  autoHide?: number;
-  celebrate?: boolean;
-  pauseWhenHidden?: boolean;
-  loop?: boolean;
-  pulse?: boolean;
-  frameSync?: boolean;
-  countUp?: number;
-  interactive?: boolean;
-  step?: number;
-  disabled?: boolean;
-  controls?: boolean;
-  textAlternative?: boolean;
-  describeChanges?: boolean;
-  announceEvery?: number;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: { other: string } & Record<string, string>;
-      }
-  > | null;
-  persistKey?: string;
-  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
-  clock?: () => number;
-  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
-  announcement?: unknown;
-  shownValue?: unknown;
-  counted?: unknown;
 };
 
 export interface WarProgressBarProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'minimal'
+  | 'remainingItems'
+  | 'size'
+  | 'shape'
+  | 'blocks'
+  | 'color'
+  | 'striped'
+  | 'animated'
+  | 'gradient'
+  | 'shimmer'
+  | 'pattern'
+  | 'indeterminateStyle'
+  | 'orientation'
+  | 'density'
+  | 'contrast'
+  | 'showDelay'
+  | 'minVisible'
+  | 'autoHide'
+  | 'celebrate'
+  | 'pauseWhenHidden'
+  | 'loop'
+  | 'pulse'
+  | 'frameSync'
+  | 'countUp'
+  | 'interactive'
+  | 'step'
+  | 'disabled'
+  | 'controls'
+  | 'textAlternative'
+  | 'describeChanges'
+  | 'announceEvery'
+  | 'messages'
+  | 'persistKey'
+  | 'storage'
+  | 'clock'
+  | 'onUsage'
+  | 'showStateIcon'
+  | 'announcement'
+  | 'shownValue'
+  | 'counted'
   | 'value'
   | 'min'
   | 'max'
@@ -151,47 +191,7 @@ export interface WarProgressBarProps extends Omit<
   | 'statusText'
   | 'showEta'
   | 'showElapsed'
-  | 'showStateIcon'
   | 'textPosition'
-  | 'minimal'
-  | 'remainingItems'
-  | 'size'
-  | 'shape'
-  | 'blocks'
-  | 'color'
-  | 'striped'
-  | 'animated'
-  | 'gradient'
-  | 'shimmer'
-  | 'pattern'
-  | 'indeterminateStyle'
-  | 'orientation'
-  | 'density'
-  | 'contrast'
-  | 'showDelay'
-  | 'minVisible'
-  | 'autoHide'
-  | 'celebrate'
-  | 'pauseWhenHidden'
-  | 'loop'
-  | 'pulse'
-  | 'frameSync'
-  | 'countUp'
-  | 'interactive'
-  | 'step'
-  | 'disabled'
-  | 'controls'
-  | 'textAlternative'
-  | 'describeChanges'
-  | 'announceEvery'
-  | 'messages'
-  | 'persistKey'
-  | 'storage'
-  | 'clock'
-  | 'onUsage'
-  | 'announcement'
-  | 'shownValue'
-  | 'counted'
   | 'onChange'
   | 'onComplete'
   | 'onStateChange'
@@ -202,6 +202,54 @@ export interface WarProgressBarProps extends Omit<
   | 'labelContent'
   | 'iconContent'
 > {
+  minimal?: boolean;
+  remainingItems?: number | null;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
+  blocks?: number;
+  color?: string;
+  striped?: boolean;
+  animated?: boolean;
+  gradient?: boolean;
+  shimmer?: boolean;
+  pattern?: boolean;
+  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
+  orientation?: 'horizontal' | 'vertical';
+  density?: 'compact' | 'regular' | 'comfortable';
+  contrast?: 'normal' | 'high';
+  showDelay?: number;
+  minVisible?: number;
+  autoHide?: number;
+  celebrate?: boolean;
+  pauseWhenHidden?: boolean;
+  loop?: boolean;
+  pulse?: boolean;
+  frameSync?: boolean;
+  countUp?: number;
+  interactive?: boolean;
+  step?: number;
+  disabled?: boolean;
+  controls?: boolean;
+  textAlternative?: boolean;
+  describeChanges?: boolean;
+  announceEvery?: number;
+  messages?: Record<
+    string,
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: { other: string } & Record<string, string>;
+      }
+  > | null;
+  persistKey?: string;
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  clock?: () => number;
+  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
+  showStateIcon?: boolean;
+  announcement?: unknown;
+  shownValue?: unknown;
+  counted?: unknown;
   value?: number;
   min?: number;
   max?: number;
@@ -250,55 +298,7 @@ export interface WarProgressBarProps extends Omit<
   statusText?: string;
   showEta?: boolean;
   showElapsed?: boolean;
-  showStateIcon?: boolean;
   textPosition?: 'outside' | 'inside';
-  minimal?: boolean;
-  remainingItems?: number | null;
-  size?: 'sm' | 'md' | 'lg';
-  shape?: 'linear' | 'circle' | 'semicircle' | 'blocks' | 'top';
-  blocks?: number;
-  color?: string;
-  striped?: boolean;
-  animated?: boolean;
-  gradient?: boolean;
-  shimmer?: boolean;
-  pattern?: boolean;
-  indeterminateStyle?: 'slide' | 'pulse' | 'stripes';
-  orientation?: 'horizontal' | 'vertical';
-  density?: 'compact' | 'regular' | 'comfortable';
-  contrast?: 'normal' | 'high';
-  showDelay?: number;
-  minVisible?: number;
-  autoHide?: number;
-  celebrate?: boolean;
-  pauseWhenHidden?: boolean;
-  loop?: boolean;
-  pulse?: boolean;
-  frameSync?: boolean;
-  countUp?: number;
-  interactive?: boolean;
-  step?: number;
-  disabled?: boolean;
-  controls?: boolean;
-  textAlternative?: boolean;
-  describeChanges?: boolean;
-  announceEvery?: number;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: { other: string } & Record<string, string>;
-      }
-  > | null;
-  persistKey?: string;
-  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
-  clock?: () => number;
-  onUsage?: ((name: string, detail: Record<string, unknown>) => void) | null;
-  announcement?: unknown;
-  shownValue?: unknown;
-  counted?: unknown;
   onChange?: (event: CustomEvent<unknown>) => void;
   onComplete?: (event: CustomEvent<unknown>) => void;
   onStateChange?: (event: CustomEvent<unknown>) => void;
@@ -313,6 +313,46 @@ export interface WarProgressBarProps extends Omit<
 export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
   function WarProgressBar(
     {
+      minimal,
+      remainingItems,
+      size,
+      shape,
+      blocks,
+      color,
+      striped,
+      animated,
+      gradient,
+      shimmer,
+      pattern,
+      indeterminateStyle,
+      orientation,
+      density,
+      contrast,
+      showDelay,
+      minVisible,
+      autoHide,
+      celebrate,
+      pauseWhenHidden,
+      loop,
+      pulse,
+      frameSync,
+      countUp,
+      interactive,
+      step,
+      disabled,
+      controls,
+      textAlternative,
+      describeChanges,
+      announceEvery,
+      messages,
+      persistKey,
+      storage,
+      clock,
+      onUsage,
+      showStateIcon,
+      announcement,
+      shownValue,
+      counted,
       value,
       min,
       max,
@@ -351,47 +391,7 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
       statusText,
       showEta,
       showElapsed,
-      showStateIcon,
       textPosition,
-      minimal,
-      remainingItems,
-      size,
-      shape,
-      blocks,
-      color,
-      striped,
-      animated,
-      gradient,
-      shimmer,
-      pattern,
-      indeterminateStyle,
-      orientation,
-      density,
-      contrast,
-      showDelay,
-      minVisible,
-      autoHide,
-      celebrate,
-      pauseWhenHidden,
-      loop,
-      pulse,
-      frameSync,
-      countUp,
-      interactive,
-      step,
-      disabled,
-      controls,
-      textAlternative,
-      describeChanges,
-      announceEvery,
-      messages,
-      persistKey,
-      storage,
-      clock,
-      onUsage,
-      announcement,
-      shownValue,
-      counted,
       onChange,
       onComplete,
       onStateChange,
@@ -412,6 +412,47 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (minimal !== undefined) node.minimal = minimal;
+      if (remainingItems !== undefined) node.remainingItems = remainingItems;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (blocks !== undefined) node.blocks = blocks;
+      if (color !== undefined) node.color = color;
+      if (striped !== undefined) node.striped = striped;
+      if (animated !== undefined) node.animated = animated;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (shimmer !== undefined) node.shimmer = shimmer;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (indeterminateStyle !== undefined)
+        node.indeterminateStyle = indeterminateStyle;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (density !== undefined) node.density = density;
+      if (contrast !== undefined) node.contrast = contrast;
+      if (showDelay !== undefined) node.showDelay = showDelay;
+      if (minVisible !== undefined) node.minVisible = minVisible;
+      if (autoHide !== undefined) node.autoHide = autoHide;
+      if (celebrate !== undefined) node.celebrate = celebrate;
+      if (pauseWhenHidden !== undefined) node.pauseWhenHidden = pauseWhenHidden;
+      if (loop !== undefined) node.loop = loop;
+      if (pulse !== undefined) node.pulse = pulse;
+      if (frameSync !== undefined) node.frameSync = frameSync;
+      if (countUp !== undefined) node.countUp = countUp;
+      if (interactive !== undefined) node.interactive = interactive;
+      if (step !== undefined) node.step = step;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (controls !== undefined) node.controls = controls;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (describeChanges !== undefined) node.describeChanges = describeChanges;
+      if (announceEvery !== undefined) node.announceEvery = announceEvery;
+      if (messages !== undefined) node.messages = messages;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (storage !== undefined) node.storage = storage;
+      if (clock !== undefined) node.clock = clock;
+      if (onUsage !== undefined) node.onUsage = onUsage;
+      if (showStateIcon !== undefined) node.showStateIcon = showStateIcon;
+      if (announcement !== undefined) node.announcement = announcement;
+      if (shownValue !== undefined) node.shownValue = shownValue;
+      if (counted !== undefined) node.counted = counted;
       if (value !== undefined) node.value = value;
       if (min !== undefined) node.min = min;
       if (max !== undefined) node.max = max;
@@ -451,48 +492,7 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
       if (statusText !== undefined) node.statusText = statusText;
       if (showEta !== undefined) node.showEta = showEta;
       if (showElapsed !== undefined) node.showElapsed = showElapsed;
-      if (showStateIcon !== undefined) node.showStateIcon = showStateIcon;
       if (textPosition !== undefined) node.textPosition = textPosition;
-      if (minimal !== undefined) node.minimal = minimal;
-      if (remainingItems !== undefined) node.remainingItems = remainingItems;
-      if (size !== undefined) node.size = size;
-      if (shape !== undefined) node.shape = shape;
-      if (blocks !== undefined) node.blocks = blocks;
-      if (color !== undefined) node.color = color;
-      if (striped !== undefined) node.striped = striped;
-      if (animated !== undefined) node.animated = animated;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (shimmer !== undefined) node.shimmer = shimmer;
-      if (pattern !== undefined) node.pattern = pattern;
-      if (indeterminateStyle !== undefined)
-        node.indeterminateStyle = indeterminateStyle;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (density !== undefined) node.density = density;
-      if (contrast !== undefined) node.contrast = contrast;
-      if (showDelay !== undefined) node.showDelay = showDelay;
-      if (minVisible !== undefined) node.minVisible = minVisible;
-      if (autoHide !== undefined) node.autoHide = autoHide;
-      if (celebrate !== undefined) node.celebrate = celebrate;
-      if (pauseWhenHidden !== undefined) node.pauseWhenHidden = pauseWhenHidden;
-      if (loop !== undefined) node.loop = loop;
-      if (pulse !== undefined) node.pulse = pulse;
-      if (frameSync !== undefined) node.frameSync = frameSync;
-      if (countUp !== undefined) node.countUp = countUp;
-      if (interactive !== undefined) node.interactive = interactive;
-      if (step !== undefined) node.step = step;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (controls !== undefined) node.controls = controls;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (describeChanges !== undefined) node.describeChanges = describeChanges;
-      if (announceEvery !== undefined) node.announceEvery = announceEvery;
-      if (messages !== undefined) node.messages = messages;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (storage !== undefined) node.storage = storage;
-      if (clock !== undefined) node.clock = clock;
-      if (onUsage !== undefined) node.onUsage = onUsage;
-      if (announcement !== undefined) node.announcement = announcement;
-      if (shownValue !== undefined) node.shownValue = shownValue;
-      if (counted !== undefined) node.counted = counted;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<unknown>);
       };

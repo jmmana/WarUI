@@ -48,6 +48,7 @@ export const styles = css`
   }
 `;
 
+/** Renders the value. */
 export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
   const self = internal(host);
   const [typeBefore, typeAfter] = text.type.split('{text}');
@@ -58,7 +59,7 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
             <legend>
               ${warAlertDialogCount(
                 self.language,
-                self.result('api').selected.length,
+                self.getResult('api').selected.length,
                 text.item,
                 text.items,
               )}
@@ -138,9 +139,9 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
             ><input
               type="checkbox"
               data-guard="ack"
-              .checked=${self.ticked}
+              .checked=${self.isTicked}
               @change=${(event: Event) => {
-                self.ticked = (event.target as HTMLInputElement).checked;
+                self.isTicked = (event.target as HTMLInputElement).checked;
                 self.requestUpdate();
               }}
             />${host.requireCheckbox}</label
@@ -153,9 +154,9 @@ export function render(host: WarAlertDialog, text: WarAlertDialogLabels) {
             ><input
               type="checkbox"
               data-guard="remember"
-              .checked=${self.remember}
+              .checked=${self.isRemember}
               @change=${(event: Event) => {
-                self.remember = (event.target as HTMLInputElement).checked;
+                self.isRemember = (event.target as HTMLInputElement).checked;
               }}
             />${host.rememberLabel}</label
           >`

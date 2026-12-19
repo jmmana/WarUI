@@ -34,57 +34,14 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  value?: WarRichTextEditorNode | string | undefined;
-  defaultValue?: WarRichTextEditorNode | string | undefined;
-  placeholder?: string;
-  autoFocus?: boolean;
-  editable?: boolean;
-  readOnly?: boolean;
-  disabled?: boolean;
-  allowApiChangesWhenReadOnly?: boolean;
-  schema?:
-    | WarRichTextEditorSchema
-    | WarRichTextEditorSchemaSpec
-    | 'full'
-    | 'minimal'
-    | 'headline'
-    | undefined;
-  normalizeOnLoad?: boolean;
-  strictMode?: boolean;
-  attrPolicy?: WarRichTextEditorAttrPolicy;
-  historyDepth?: number;
-  groupDelay?: number;
-  clearHistoryOnExternal?: boolean;
-  maxLength?: number | undefined;
-  filterTransaction?:
-    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
-  appendTransaction?:
-    | WarRichTextEditorAppendTransaction
-    | WarRichTextEditorAppendTransaction[]
-    | undefined;
-  normalizers?: WarRichTextEditorNormalizer[] | undefined;
-  commands?: WarRichTextEditorCommands | undefined;
-  deferDuringComposition?: boolean;
-  changeDebounce?: number;
-  coalesceChanges?: boolean;
-  atomBackspace?: 'select' | 'delete';
-  gapCursor?: boolean;
-  label?: string;
-  labelledBy?: string;
-  name?: string;
-  required?: boolean;
-  schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  keepStoredMarks?: boolean;
   markStateDebounce?: number;
   markStateAttributes?: boolean;
-  keepStoredMarks?: boolean;
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -138,10 +95,83 @@ type NativeElement = HTMLElement & {
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
   onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  value?: WarRichTextEditorNode | string | undefined;
+  defaultValue?: WarRichTextEditorNode | string | undefined;
+  placeholder?: string;
+  autoFocus?: boolean;
+  editable?: boolean;
+  readOnly?: boolean;
+  disabled?: boolean;
+  allowApiChangesWhenReadOnly?: boolean;
+  schema?:
+    | WarRichTextEditorSchema
+    | WarRichTextEditorSchemaSpec
+    | 'full'
+    | 'minimal'
+    | 'headline'
+    | undefined;
+  normalizeOnLoad?: boolean;
+  strictMode?: boolean;
+  attrPolicy?: WarRichTextEditorAttrPolicy;
+  historyDepth?: number;
+  groupDelay?: number;
+  clearHistoryOnExternal?: boolean;
+  maxLength?: number | undefined;
+  filterTransaction?:
+    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
+  appendTransaction?:
+    | WarRichTextEditorAppendTransaction
+    | WarRichTextEditorAppendTransaction[]
+    | undefined;
+  normalizers?: WarRichTextEditorNormalizer[] | undefined;
+  commands?: WarRichTextEditorCommands | undefined;
+  deferDuringComposition?: boolean;
+  changeDebounce?: number;
+  coalesceChanges?: boolean;
+  atomBackspace?: 'select' | 'delete';
+  gapCursor?: boolean;
+  label?: string;
+  labelledBy?: string;
+  name?: string;
+  required?: boolean;
+  schemaVersion?: number | undefined;
 };
 
 export interface WarRichTextEditorProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'migrations'
+  | 'failOnMissingMigration'
+  | 'keepStoredMarks'
+  | 'markStateDebounce'
+  | 'markStateAttributes'
+  | 'toolbar'
+  | 'keymap'
+  | 'markOptions'
+  | 'platform'
+  | 'pasteAsPlainText'
+  | 'stripUnknownMarks'
+  | 'plainTextNewlines'
+  | 'transformPastedContent'
+  | 'onPaste'
+  | 'onReady'
+  | 'onValueChange'
+  | 'onTransaction'
+  | 'onSelectionChange'
+  | 'onNormalize'
+  | 'onTransactionRejected'
+  | 'onEditableChange'
+  | 'onCompositionStart'
+  | 'onCompositionEnd'
+  | 'onAttributeError'
+  | 'onMigrate'
+  | 'onLossyConversion'
+  | 'onEditorError'
+  | 'onMarkRejected'
+  | 'onMarkAdjusted'
+  | 'onMarkStateChange'
   | 'value'
   | 'defaultValue'
   | 'placeholder'
@@ -172,36 +202,6 @@ export interface WarRichTextEditorProps extends Omit<
   | 'name'
   | 'required'
   | 'schemaVersion'
-  | 'migrations'
-  | 'failOnMissingMigration'
-  | 'markStateDebounce'
-  | 'markStateAttributes'
-  | 'keepStoredMarks'
-  | 'toolbar'
-  | 'keymap'
-  | 'markOptions'
-  | 'onMarkStateChange'
-  | 'onMarkAdjusted'
-  | 'onMarkRejected'
-  | 'platform'
-  | 'pasteAsPlainText'
-  | 'stripUnknownMarks'
-  | 'plainTextNewlines'
-  | 'transformPastedContent'
-  | 'onPaste'
-  | 'onReady'
-  | 'onValueChange'
-  | 'onTransaction'
-  | 'onSelectionChange'
-  | 'onNormalize'
-  | 'onTransactionRejected'
-  | 'onEditableChange'
-  | 'onCompositionStart'
-  | 'onCompositionEnd'
-  | 'onAttributeError'
-  | 'onMigrate'
-  | 'onLossyConversion'
-  | 'onEditorError'
   | 'onChange'
   | 'onSelectionchange'
   | 'onTransactionrejected'
@@ -214,57 +214,14 @@ export interface WarRichTextEditorProps extends Omit<
   | 'onMarkadjusted'
   | 'onMarkrejected'
 > {
-  value?: WarRichTextEditorNode | string | undefined;
-  defaultValue?: WarRichTextEditorNode | string | undefined;
-  placeholder?: string;
-  autoFocus?: boolean;
-  editable?: boolean;
-  readOnly?: boolean;
-  disabled?: boolean;
-  allowApiChangesWhenReadOnly?: boolean;
-  schema?:
-    | WarRichTextEditorSchema
-    | WarRichTextEditorSchemaSpec
-    | 'full'
-    | 'minimal'
-    | 'headline'
-    | undefined;
-  normalizeOnLoad?: boolean;
-  strictMode?: boolean;
-  attrPolicy?: WarRichTextEditorAttrPolicy;
-  historyDepth?: number;
-  groupDelay?: number;
-  clearHistoryOnExternal?: boolean;
-  maxLength?: number | undefined;
-  filterTransaction?:
-    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
-  appendTransaction?:
-    | WarRichTextEditorAppendTransaction
-    | WarRichTextEditorAppendTransaction[]
-    | undefined;
-  normalizers?: WarRichTextEditorNormalizer[] | undefined;
-  commands?: WarRichTextEditorCommands | undefined;
-  deferDuringComposition?: boolean;
-  changeDebounce?: number;
-  coalesceChanges?: boolean;
-  atomBackspace?: 'select' | 'delete';
-  gapCursor?: boolean;
-  label?: string;
-  labelledBy?: string;
-  name?: string;
-  required?: boolean;
-  schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  keepStoredMarks?: boolean;
   markStateDebounce?: number;
   markStateAttributes?: boolean;
-  keepStoredMarks?: boolean;
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -318,6 +275,49 @@ export interface WarRichTextEditorProps extends Omit<
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
   onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  value?: WarRichTextEditorNode | string | undefined;
+  defaultValue?: WarRichTextEditorNode | string | undefined;
+  placeholder?: string;
+  autoFocus?: boolean;
+  editable?: boolean;
+  readOnly?: boolean;
+  disabled?: boolean;
+  allowApiChangesWhenReadOnly?: boolean;
+  schema?:
+    | WarRichTextEditorSchema
+    | WarRichTextEditorSchemaSpec
+    | 'full'
+    | 'minimal'
+    | 'headline'
+    | undefined;
+  normalizeOnLoad?: boolean;
+  strictMode?: boolean;
+  attrPolicy?: WarRichTextEditorAttrPolicy;
+  historyDepth?: number;
+  groupDelay?: number;
+  clearHistoryOnExternal?: boolean;
+  maxLength?: number | undefined;
+  filterTransaction?:
+    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
+  appendTransaction?:
+    | WarRichTextEditorAppendTransaction
+    | WarRichTextEditorAppendTransaction[]
+    | undefined;
+  normalizers?: WarRichTextEditorNormalizer[] | undefined;
+  commands?: WarRichTextEditorCommands | undefined;
+  deferDuringComposition?: boolean;
+  changeDebounce?: number;
+  coalesceChanges?: boolean;
+  atomBackspace?: 'select' | 'delete';
+  gapCursor?: boolean;
+  label?: string;
+  labelledBy?: string;
+  name?: string;
+  required?: boolean;
+  schemaVersion?: number | undefined;
   onChange?: (event: CustomEvent) => void;
   onSelectionchange?: (event: CustomEvent) => void;
   onTransactionrejected?: (event: CustomEvent) => void;
@@ -336,6 +336,36 @@ export const WarRichTextEditor = forwardRef<
   WarRichTextEditorProps
 >(function WarRichTextEditor(
   {
+    migrations,
+    failOnMissingMigration,
+    keepStoredMarks,
+    markStateDebounce,
+    markStateAttributes,
+    toolbar,
+    keymap,
+    markOptions,
+    platform,
+    pasteAsPlainText,
+    stripUnknownMarks,
+    plainTextNewlines,
+    transformPastedContent,
+    onPaste,
+    onReady,
+    onValueChange,
+    onTransaction,
+    onSelectionChange,
+    onNormalize,
+    onTransactionRejected,
+    onEditableChange,
+    onCompositionStart,
+    onCompositionEnd,
+    onAttributeError,
+    onMigrate,
+    onLossyConversion,
+    onEditorError,
+    onMarkRejected,
+    onMarkAdjusted,
+    onMarkStateChange,
     value,
     defaultValue,
     placeholder,
@@ -366,36 +396,6 @@ export const WarRichTextEditor = forwardRef<
     name,
     required,
     schemaVersion,
-    migrations,
-    failOnMissingMigration,
-    markStateDebounce,
-    markStateAttributes,
-    keepStoredMarks,
-    toolbar,
-    keymap,
-    markOptions,
-    onMarkStateChange,
-    onMarkAdjusted,
-    onMarkRejected,
-    platform,
-    pasteAsPlainText,
-    stripUnknownMarks,
-    plainTextNewlines,
-    transformPastedContent,
-    onPaste,
-    onReady,
-    onValueChange,
-    onTransaction,
-    onSelectionChange,
-    onNormalize,
-    onTransactionRejected,
-    onEditableChange,
-    onCompositionStart,
-    onCompositionEnd,
-    onAttributeError,
-    onMigrate,
-    onLossyConversion,
-    onEditorError,
     onChange,
     onSelectionchange,
     onTransactionrejected,
@@ -417,6 +417,51 @@ export const WarRichTextEditor = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (migrations !== undefined) node.migrations = migrations;
+    if (failOnMissingMigration !== undefined)
+      node.failOnMissingMigration = failOnMissingMigration;
+    if (keepStoredMarks !== undefined) node.keepStoredMarks = keepStoredMarks;
+    if (markStateDebounce !== undefined)
+      node.markStateDebounce = markStateDebounce;
+    if (markStateAttributes !== undefined)
+      node.markStateAttributes = markStateAttributes;
+    if (toolbar !== undefined) node.toolbar = toolbar;
+    if (keymap !== undefined) node.keymap = keymap;
+    if (markOptions !== undefined) node.markOptions = markOptions;
+    if (platform !== undefined) node.platform = platform;
+    if (pasteAsPlainText !== undefined)
+      node.pasteAsPlainText = pasteAsPlainText;
+    if (stripUnknownMarks !== undefined)
+      node.stripUnknownMarks = stripUnknownMarks;
+    if (plainTextNewlines !== undefined)
+      node.plainTextNewlines = plainTextNewlines;
+    if (transformPastedContent !== undefined)
+      node.transformPastedContent = transformPastedContent;
+    if (onPaste !== undefined) node.onPaste = onPaste;
+    if (onReady !== undefined) node.onReady = onReady;
+    if (onValueChange !== undefined) node.onValueChange = onValueChange;
+    if (onTransaction !== undefined) node.onTransaction = onTransaction;
+    if (onSelectionChange !== undefined)
+      node.onSelectionChange = onSelectionChange;
+    if (onNormalize !== undefined) node.onNormalize = onNormalize;
+    if (onTransactionRejected !== undefined)
+      node.onTransactionRejected = onTransactionRejected;
+    if (onEditableChange !== undefined)
+      node.onEditableChange = onEditableChange;
+    if (onCompositionStart !== undefined)
+      node.onCompositionStart = onCompositionStart;
+    if (onCompositionEnd !== undefined)
+      node.onCompositionEnd = onCompositionEnd;
+    if (onAttributeError !== undefined)
+      node.onAttributeError = onAttributeError;
+    if (onMigrate !== undefined) node.onMigrate = onMigrate;
+    if (onLossyConversion !== undefined)
+      node.onLossyConversion = onLossyConversion;
+    if (onEditorError !== undefined) node.onEditorError = onEditorError;
+    if (onMarkRejected !== undefined) node.onMarkRejected = onMarkRejected;
+    if (onMarkAdjusted !== undefined) node.onMarkAdjusted = onMarkAdjusted;
+    if (onMarkStateChange !== undefined)
+      node.onMarkStateChange = onMarkStateChange;
     if (value !== undefined) node.value = value;
     if (defaultValue !== undefined) node.defaultValue = defaultValue;
     if (placeholder !== undefined) node.placeholder = placeholder;
@@ -452,51 +497,6 @@ export const WarRichTextEditor = forwardRef<
     if (name !== undefined) node.name = name;
     if (required !== undefined) node.required = required;
     if (schemaVersion !== undefined) node.schemaVersion = schemaVersion;
-    if (migrations !== undefined) node.migrations = migrations;
-    if (failOnMissingMigration !== undefined)
-      node.failOnMissingMigration = failOnMissingMigration;
-    if (markStateDebounce !== undefined)
-      node.markStateDebounce = markStateDebounce;
-    if (markStateAttributes !== undefined)
-      node.markStateAttributes = markStateAttributes;
-    if (keepStoredMarks !== undefined) node.keepStoredMarks = keepStoredMarks;
-    if (toolbar !== undefined) node.toolbar = toolbar;
-    if (keymap !== undefined) node.keymap = keymap;
-    if (markOptions !== undefined) node.markOptions = markOptions;
-    if (onMarkStateChange !== undefined)
-      node.onMarkStateChange = onMarkStateChange;
-    if (onMarkAdjusted !== undefined) node.onMarkAdjusted = onMarkAdjusted;
-    if (onMarkRejected !== undefined) node.onMarkRejected = onMarkRejected;
-    if (platform !== undefined) node.platform = platform;
-    if (pasteAsPlainText !== undefined)
-      node.pasteAsPlainText = pasteAsPlainText;
-    if (stripUnknownMarks !== undefined)
-      node.stripUnknownMarks = stripUnknownMarks;
-    if (plainTextNewlines !== undefined)
-      node.plainTextNewlines = plainTextNewlines;
-    if (transformPastedContent !== undefined)
-      node.transformPastedContent = transformPastedContent;
-    if (onPaste !== undefined) node.onPaste = onPaste;
-    if (onReady !== undefined) node.onReady = onReady;
-    if (onValueChange !== undefined) node.onValueChange = onValueChange;
-    if (onTransaction !== undefined) node.onTransaction = onTransaction;
-    if (onSelectionChange !== undefined)
-      node.onSelectionChange = onSelectionChange;
-    if (onNormalize !== undefined) node.onNormalize = onNormalize;
-    if (onTransactionRejected !== undefined)
-      node.onTransactionRejected = onTransactionRejected;
-    if (onEditableChange !== undefined)
-      node.onEditableChange = onEditableChange;
-    if (onCompositionStart !== undefined)
-      node.onCompositionStart = onCompositionStart;
-    if (onCompositionEnd !== undefined)
-      node.onCompositionEnd = onCompositionEnd;
-    if (onAttributeError !== undefined)
-      node.onAttributeError = onAttributeError;
-    if (onMigrate !== undefined) node.onMigrate = onMigrate;
-    if (onLossyConversion !== undefined)
-      node.onLossyConversion = onLossyConversion;
-    if (onEditorError !== undefined) node.onEditorError = onEditorError;
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent);
       if (value !== undefined) node.value = value;

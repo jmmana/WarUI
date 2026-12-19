@@ -18,6 +18,8 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string;
   disabled?: boolean;
+  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
+  indeterminate?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
@@ -33,7 +35,10 @@ type NativeElement = HTMLElement & {
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
   showRequiredIndicator?: boolean;
-  errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   announceChanges?: boolean;
   announcementFormatter?:
     | ((
@@ -45,7 +50,6 @@ type NativeElement = HTMLElement & {
   indeterminateLabel?: string;
   checkedLabel?: string;
   respectReducedMotion?: boolean;
-  announcement?: string;
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   checkedIcon?: string;
@@ -53,12 +57,8 @@ type NativeElement = HTMLElement & {
   labelPosition?: 'end' | 'start';
   labelAlign?: 'center' | 'top';
   variant?: 'default' | 'accent' | 'subtle';
-  animated?: boolean;
-  transitionDuration?: number;
-  showStateBadge?: boolean;
-  trackHistory?: boolean;
-  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
-  indeterminate?: boolean;
+  announcement?: string;
+  errorShown?: boolean;
   value?: string;
 };
 
@@ -86,6 +86,12 @@ export const WarTriStateCheckbox = defineComponent({
     name: String,
     label: String,
     disabled: { type: Boolean, default: undefined },
+    state: {
+      type: null as unknown as PropType<
+        'unchecked' | 'indeterminate' | 'checked' | undefined
+      >,
+    },
+    indeterminate: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
@@ -106,7 +112,10 @@ export const WarTriStateCheckbox = defineComponent({
     },
     description: String,
     showRequiredIndicator: { type: Boolean, default: undefined },
-    errorShown: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    showStateBadge: { type: Boolean, default: undefined },
+    trackHistory: { type: Boolean, default: undefined },
     announceChanges: { type: Boolean, default: undefined },
     announcementFormatter: {
       type: null as unknown as PropType<
@@ -121,7 +130,6 @@ export const WarTriStateCheckbox = defineComponent({
     indeterminateLabel: String,
     checkedLabel: String,
     respectReducedMotion: { type: Boolean, default: undefined },
-    announcement: String,
     theme: {
       type: null as unknown as PropType<
         'auto' | 'light' | 'dark' | 'high-contrast'
@@ -137,16 +145,8 @@ export const WarTriStateCheckbox = defineComponent({
     variant: {
       type: null as unknown as PropType<'default' | 'accent' | 'subtle'>,
     },
-    animated: { type: Boolean, default: undefined },
-    transitionDuration: Number,
-    showStateBadge: { type: Boolean, default: undefined },
-    trackHistory: { type: Boolean, default: undefined },
-    state: {
-      type: null as unknown as PropType<
-        'unchecked' | 'indeterminate' | 'checked' | undefined
-      >,
-    },
-    indeterminate: { type: Boolean, default: undefined },
+    announcement: String,
+    errorShown: { type: Boolean, default: undefined },
     modelValue: String,
   },
   emits: {
@@ -194,6 +194,9 @@ export const WarTriStateCheckbox = defineComponent({
         if (props.name !== undefined) node.name = props.name;
         if (props.label !== undefined) node.label = props.label;
         if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.state !== undefined) node.state = props.state;
+        if (props.indeterminate !== undefined)
+          node.indeterminate = props.indeterminate;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.required !== undefined) node.required = props.required;
@@ -212,7 +215,13 @@ export const WarTriStateCheckbox = defineComponent({
           node.description = props.description;
         if (props.showRequiredIndicator !== undefined)
           node.showRequiredIndicator = props.showRequiredIndicator;
-        if (props.errorShown !== undefined) node.errorShown = props.errorShown;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.showStateBadge !== undefined)
+          node.showStateBadge = props.showStateBadge;
+        if (props.trackHistory !== undefined)
+          node.trackHistory = props.trackHistory;
         if (props.announceChanges !== undefined)
           node.announceChanges = props.announceChanges;
         if (props.announcementFormatter !== undefined)
@@ -225,8 +234,6 @@ export const WarTriStateCheckbox = defineComponent({
           node.checkedLabel = props.checkedLabel;
         if (props.respectReducedMotion !== undefined)
           node.respectReducedMotion = props.respectReducedMotion;
-        if (props.announcement !== undefined)
-          node.announcement = props.announcement;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.density !== undefined) node.density = props.density;
         if (props.checkedIcon !== undefined)
@@ -237,16 +244,9 @@ export const WarTriStateCheckbox = defineComponent({
           node.labelPosition = props.labelPosition;
         if (props.labelAlign !== undefined) node.labelAlign = props.labelAlign;
         if (props.variant !== undefined) node.variant = props.variant;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.transitionDuration !== undefined)
-          node.transitionDuration = props.transitionDuration;
-        if (props.showStateBadge !== undefined)
-          node.showStateBadge = props.showStateBadge;
-        if (props.trackHistory !== undefined)
-          node.trackHistory = props.trackHistory;
-        if (props.state !== undefined) node.state = props.state;
-        if (props.indeterminate !== undefined)
-          node.indeterminate = props.indeterminate;
+        if (props.announcement !== undefined)
+          node.announcement = props.announcement;
+        if (props.errorShown !== undefined) node.errorShown = props.errorShown;
         if (props.modelValue !== undefined) node.value = props.modelValue;
       },
       { flush: 'post' },

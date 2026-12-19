@@ -19,7 +19,6 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
-  value?: string;
   name?: string;
   required?: boolean;
   minLength?: number;
@@ -27,6 +26,7 @@ type NativeElement = HTMLElement & {
   hint?: string;
   error?: string;
   accessibleName?: string;
+  value?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -121,7 +121,6 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarPasswordInput implements ControlValueAccessor {
-  readonly value = input<string>();
   readonly name = input<string>();
   readonly required = input<boolean>();
   readonly minLength = input<number>();
@@ -129,6 +128,7 @@ export class WarPasswordInput implements ControlValueAccessor {
   readonly hint = input<string>();
   readonly error = input<string>();
   readonly accessibleName = input<string>();
+  readonly value = input<string>();
   readonly label = input<string>();
   readonly autocomplete = input<string>();
   readonly revealable = input<boolean>();
@@ -204,8 +204,6 @@ export class WarPasswordInput implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
       const name = this.name();
       if (name !== undefined) control.name = name;
       const required = this.required();
@@ -220,6 +218,8 @@ export class WarPasswordInput implements ControlValueAccessor {
       if (error !== undefined) control.error = error;
       const accessibleName = this.accessibleName();
       if (accessibleName !== undefined) control.accessibleName = accessibleName;
+      const value = this.value() ?? this.formValue();
+      if (value !== undefined) control.value = value;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const autocomplete = this.autocomplete();

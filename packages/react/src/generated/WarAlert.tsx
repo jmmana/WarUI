@@ -19,76 +19,31 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  severity?: string | undefined;
-  inheritSeverity?: boolean;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  variant?: 'filled' | 'outlined' | 'soft' | undefined;
-  icon?: string | undefined;
-  iconLabel?: string | undefined;
-  showIcon?: boolean;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  accent?: boolean;
-  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
-  elevation?: number;
-  shadow?: boolean;
-  monochrome?: boolean;
-  inverse?: boolean;
-  politeness?: 'polite' | 'assertive' | 'off' | undefined;
-  surface?: 'flat' | 'gradient' | undefined;
-  gradient?: boolean;
-  statusIndicator?: boolean;
-  indicatorTarget?: string | Element | undefined;
-  indicatorLabel?: string | undefined;
-  collapsed?: boolean;
-  dismissible?: boolean;
-  open?: boolean;
-  heading?: string;
-  description?: string;
-  media?: string;
-  mediaAlt?: string;
-  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
-  closable?: boolean;
-  closeButton?: boolean;
-  singleLine?: boolean;
-  compact?: boolean;
-  maxLines?: number;
-  expandable?: boolean;
-  expanded?: boolean;
-  showMoreLabel?: string;
-  showLessLabel?: string;
-  timestamp?: string;
-  meta?: string;
-  code?: boolean;
-  loading?: boolean;
-  messages?: string[] | undefined;
-  priority?: 'all' | 'primary' | 'auto';
-  detailsOpen?: boolean;
-  autoClose?: boolean;
-  duration?: number;
-  durationBySeverity?: { [severity: string]: number } | undefined;
-  pauseOnHover?: boolean;
-  pauseOnFocus?: boolean;
-  transitionDuration?: number;
-  persistent?: boolean;
-  queue?: string;
-  queuePriority?: number;
-  showProgress?: boolean;
-  progressType?: 'bar' | 'thin';
-  historySize?: number;
-  primaryAction?: WarAlertAction | undefined;
-  secondaryActions?: WarAlertAction[] | undefined;
-  undoAction?: WarAlertAction | undefined;
-  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
-  formControls?: WarAlertFormControl[] | undefined;
-  actionLoading?: string[] | undefined;
-  actionDisabled?: string[] | undefined;
-  confirmDestructive?: boolean;
-  maxVisibleActions?: number;
-  busy?: boolean;
-  actionsDisabled?: boolean;
-  updateOnAction?: boolean;
-  actionCallback?: ((actionId: string) => unknown) | undefined;
-  undoCallback?: ((actionId: string) => void) | undefined;
+  highContrast?: boolean;
+  severityTokens?:
+    { [severity: string]: { [token: string]: string } } | undefined;
+  theme?: { [token: string]: string } | undefined;
+  tokenMap?: { [componentToken: string]: string } | undefined;
+  formatTimestamp?: boolean;
+  timeZone?: string;
+  calendar?: string;
+  count?: number | undefined;
+  countMessages?: WarAlertPluralForms | undefined;
+  directionalIcon?: boolean;
+  defaultOpen?: boolean | undefined;
+  ssrOpen?: boolean;
+  validationFor?: string;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  observeSize?: boolean;
+  fallback?: string;
+  contentErrorCallback?: ((error: unknown) => void) | undefined;
+  virtualizeMessages?: boolean;
+  overscan?: number;
+  onMetrics?:
+    ((metric: { name: string; duration: number }) => void) | undefined;
+  maxConcurrentOpen?: number;
+  testMode?: boolean;
   placement?: 'inline' | 'banner' | 'toast' | 'contextual';
   placementBreakpoints?:
     { [minWidth: number]: 'inline' | 'banner' | 'toast' } | undefined;
@@ -149,105 +104,103 @@ type NativeElement = HTMLElement & {
   testId?: string;
   stripTestIds?: boolean;
   colorScheme?: 'light' | 'dark' | 'system' | undefined;
-  highContrast?: boolean;
-  severityTokens?:
-    { [severity: string]: { [token: string]: string } } | undefined;
-  theme?: { [token: string]: string } | undefined;
-  tokenMap?: { [componentToken: string]: string } | undefined;
-  formatTimestamp?: boolean;
-  timeZone?: string;
-  calendar?: string;
-  count?: number | undefined;
-  countMessages?: WarAlertPluralForms | undefined;
-  directionalIcon?: boolean;
-  defaultOpen?: boolean | undefined;
-  ssrOpen?: boolean;
-  validationFor?: string;
-  lazyContent?: boolean;
-  releaseContent?: boolean;
-  observeSize?: boolean;
-  fallback?: string;
-  contentErrorCallback?: ((error: unknown) => void) | undefined;
-  virtualizeMessages?: boolean;
-  overscan?: number;
-  onMetrics?:
-    ((metric: { name: string; duration: number }) => void) | undefined;
-  maxConcurrentOpen?: number;
-  testMode?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
+  primaryAction?: WarAlertAction | undefined;
+  secondaryActions?: WarAlertAction[] | undefined;
+  undoAction?: WarAlertAction | undefined;
+  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
+  formControls?: WarAlertFormControl[] | undefined;
+  actionLoading?: string[] | undefined;
+  actionDisabled?: string[] | undefined;
+  confirmDestructive?: boolean;
+  maxVisibleActions?: number;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  updateOnAction?: boolean;
+  actionCallback?: ((actionId: string) => unknown) | undefined;
+  undoCallback?: ((actionId: string) => void) | undefined;
+  severity?: string | undefined;
+  inheritSeverity?: boolean;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  variant?: 'filled' | 'outlined' | 'soft' | undefined;
+  icon?: string | undefined;
+  iconLabel?: string | undefined;
+  showIcon?: boolean;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  accent?: boolean;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  elevation?: number;
+  shadow?: boolean;
+  monochrome?: boolean;
+  inverse?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off' | undefined;
+  surface?: 'flat' | 'gradient' | undefined;
+  gradient?: boolean;
+  statusIndicator?: boolean;
+  indicatorTarget?: string | Element | undefined;
+  indicatorLabel?: string | undefined;
+  collapsed?: boolean;
+  dismissible?: boolean;
+  open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
 };
 
 export interface WarAlertProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'severity'
-  | 'inheritSeverity'
-  | 'appearance'
-  | 'variant'
-  | 'icon'
-  | 'iconLabel'
-  | 'showIcon'
-  | 'density'
-  | 'accent'
-  | 'accentPosition'
-  | 'elevation'
-  | 'shadow'
-  | 'monochrome'
-  | 'inverse'
-  | 'politeness'
-  | 'surface'
-  | 'gradient'
-  | 'statusIndicator'
-  | 'indicatorTarget'
-  | 'indicatorLabel'
-  | 'collapsed'
-  | 'dismissible'
-  | 'open'
-  | 'heading'
-  | 'description'
-  | 'media'
-  | 'mediaAlt'
-  | 'mediaPosition'
-  | 'closable'
-  | 'closeButton'
-  | 'singleLine'
-  | 'compact'
-  | 'maxLines'
-  | 'expandable'
-  | 'expanded'
-  | 'showMoreLabel'
-  | 'showLessLabel'
-  | 'timestamp'
-  | 'meta'
-  | 'code'
-  | 'loading'
-  | 'messages'
-  | 'priority'
-  | 'detailsOpen'
-  | 'autoClose'
-  | 'duration'
-  | 'durationBySeverity'
-  | 'pauseOnHover'
-  | 'pauseOnFocus'
-  | 'transitionDuration'
-  | 'persistent'
-  | 'queue'
-  | 'queuePriority'
-  | 'showProgress'
-  | 'progressType'
-  | 'historySize'
-  | 'primaryAction'
-  | 'secondaryActions'
-  | 'undoAction'
-  | 'actionOrder'
-  | 'formControls'
-  | 'actionLoading'
-  | 'actionDisabled'
-  | 'confirmDestructive'
-  | 'maxVisibleActions'
-  | 'busy'
-  | 'actionsDisabled'
-  | 'updateOnAction'
-  | 'actionCallback'
-  | 'undoCallback'
+  | 'highContrast'
+  | 'severityTokens'
+  | 'theme'
+  | 'tokenMap'
+  | 'formatTimestamp'
+  | 'timeZone'
+  | 'calendar'
+  | 'count'
+  | 'countMessages'
+  | 'directionalIcon'
+  | 'defaultOpen'
+  | 'ssrOpen'
+  | 'validationFor'
+  | 'lazyContent'
+  | 'releaseContent'
+  | 'observeSize'
+  | 'fallback'
+  | 'contentErrorCallback'
+  | 'virtualizeMessages'
+  | 'overscan'
+  | 'onMetrics'
+  | 'maxConcurrentOpen'
+  | 'testMode'
   | 'placement'
   | 'placementBreakpoints'
   | 'position'
@@ -304,29 +257,76 @@ export interface WarAlertProps extends Omit<
   | 'testId'
   | 'stripTestIds'
   | 'colorScheme'
-  | 'highContrast'
-  | 'severityTokens'
-  | 'theme'
-  | 'tokenMap'
-  | 'formatTimestamp'
-  | 'timeZone'
-  | 'calendar'
-  | 'count'
-  | 'countMessages'
-  | 'directionalIcon'
-  | 'defaultOpen'
-  | 'ssrOpen'
-  | 'validationFor'
-  | 'lazyContent'
-  | 'releaseContent'
-  | 'observeSize'
-  | 'fallback'
-  | 'contentErrorCallback'
-  | 'virtualizeMessages'
-  | 'overscan'
-  | 'onMetrics'
-  | 'maxConcurrentOpen'
-  | 'testMode'
+  | 'loading'
+  | 'messages'
+  | 'priority'
+  | 'detailsOpen'
+  | 'autoClose'
+  | 'duration'
+  | 'durationBySeverity'
+  | 'pauseOnHover'
+  | 'pauseOnFocus'
+  | 'transitionDuration'
+  | 'persistent'
+  | 'queue'
+  | 'queuePriority'
+  | 'showProgress'
+  | 'progressType'
+  | 'historySize'
+  | 'primaryAction'
+  | 'secondaryActions'
+  | 'undoAction'
+  | 'actionOrder'
+  | 'formControls'
+  | 'actionLoading'
+  | 'actionDisabled'
+  | 'confirmDestructive'
+  | 'maxVisibleActions'
+  | 'busy'
+  | 'actionsDisabled'
+  | 'updateOnAction'
+  | 'actionCallback'
+  | 'undoCallback'
+  | 'severity'
+  | 'inheritSeverity'
+  | 'appearance'
+  | 'variant'
+  | 'icon'
+  | 'iconLabel'
+  | 'showIcon'
+  | 'density'
+  | 'accent'
+  | 'accentPosition'
+  | 'elevation'
+  | 'shadow'
+  | 'monochrome'
+  | 'inverse'
+  | 'politeness'
+  | 'surface'
+  | 'gradient'
+  | 'statusIndicator'
+  | 'indicatorTarget'
+  | 'indicatorLabel'
+  | 'collapsed'
+  | 'dismissible'
+  | 'open'
+  | 'heading'
+  | 'description'
+  | 'media'
+  | 'mediaAlt'
+  | 'mediaPosition'
+  | 'closable'
+  | 'closeButton'
+  | 'singleLine'
+  | 'compact'
+  | 'maxLines'
+  | 'expandable'
+  | 'expanded'
+  | 'showMoreLabel'
+  | 'showLessLabel'
+  | 'timestamp'
+  | 'meta'
+  | 'code'
   | 'onDismiss'
   | 'onAction'
   | 'onUndo'
@@ -339,76 +339,31 @@ export interface WarAlertProps extends Omit<
   | 'iconContent'
   | 'actionsContent'
 > {
-  severity?: string | undefined;
-  inheritSeverity?: boolean;
-  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  variant?: 'filled' | 'outlined' | 'soft' | undefined;
-  icon?: string | undefined;
-  iconLabel?: string | undefined;
-  showIcon?: boolean;
-  density?: 'compact' | 'comfortable' | 'spacious';
-  accent?: boolean;
-  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
-  elevation?: number;
-  shadow?: boolean;
-  monochrome?: boolean;
-  inverse?: boolean;
-  politeness?: 'polite' | 'assertive' | 'off' | undefined;
-  surface?: 'flat' | 'gradient' | undefined;
-  gradient?: boolean;
-  statusIndicator?: boolean;
-  indicatorTarget?: string | Element | undefined;
-  indicatorLabel?: string | undefined;
-  collapsed?: boolean;
-  dismissible?: boolean;
-  open?: boolean;
-  heading?: string;
-  description?: string;
-  media?: string;
-  mediaAlt?: string;
-  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
-  closable?: boolean;
-  closeButton?: boolean;
-  singleLine?: boolean;
-  compact?: boolean;
-  maxLines?: number;
-  expandable?: boolean;
-  expanded?: boolean;
-  showMoreLabel?: string;
-  showLessLabel?: string;
-  timestamp?: string;
-  meta?: string;
-  code?: boolean;
-  loading?: boolean;
-  messages?: string[] | undefined;
-  priority?: 'all' | 'primary' | 'auto';
-  detailsOpen?: boolean;
-  autoClose?: boolean;
-  duration?: number;
-  durationBySeverity?: { [severity: string]: number } | undefined;
-  pauseOnHover?: boolean;
-  pauseOnFocus?: boolean;
-  transitionDuration?: number;
-  persistent?: boolean;
-  queue?: string;
-  queuePriority?: number;
-  showProgress?: boolean;
-  progressType?: 'bar' | 'thin';
-  historySize?: number;
-  primaryAction?: WarAlertAction | undefined;
-  secondaryActions?: WarAlertAction[] | undefined;
-  undoAction?: WarAlertAction | undefined;
-  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
-  formControls?: WarAlertFormControl[] | undefined;
-  actionLoading?: string[] | undefined;
-  actionDisabled?: string[] | undefined;
-  confirmDestructive?: boolean;
-  maxVisibleActions?: number;
-  busy?: boolean;
-  actionsDisabled?: boolean;
-  updateOnAction?: boolean;
-  actionCallback?: ((actionId: string) => unknown) | undefined;
-  undoCallback?: ((actionId: string) => void) | undefined;
+  highContrast?: boolean;
+  severityTokens?:
+    { [severity: string]: { [token: string]: string } } | undefined;
+  theme?: { [token: string]: string } | undefined;
+  tokenMap?: { [componentToken: string]: string } | undefined;
+  formatTimestamp?: boolean;
+  timeZone?: string;
+  calendar?: string;
+  count?: number | undefined;
+  countMessages?: WarAlertPluralForms | undefined;
+  directionalIcon?: boolean;
+  defaultOpen?: boolean | undefined;
+  ssrOpen?: boolean;
+  validationFor?: string;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  observeSize?: boolean;
+  fallback?: string;
+  contentErrorCallback?: ((error: unknown) => void) | undefined;
+  virtualizeMessages?: boolean;
+  overscan?: number;
+  onMetrics?:
+    ((metric: { name: string; duration: number }) => void) | undefined;
+  maxConcurrentOpen?: number;
+  testMode?: boolean;
   placement?: 'inline' | 'banner' | 'toast' | 'contextual';
   placementBreakpoints?:
     { [minWidth: number]: 'inline' | 'banner' | 'toast' } | undefined;
@@ -469,31 +424,76 @@ export interface WarAlertProps extends Omit<
   testId?: string;
   stripTestIds?: boolean;
   colorScheme?: 'light' | 'dark' | 'system' | undefined;
-  highContrast?: boolean;
-  severityTokens?:
-    { [severity: string]: { [token: string]: string } } | undefined;
-  theme?: { [token: string]: string } | undefined;
-  tokenMap?: { [componentToken: string]: string } | undefined;
-  formatTimestamp?: boolean;
-  timeZone?: string;
-  calendar?: string;
-  count?: number | undefined;
-  countMessages?: WarAlertPluralForms | undefined;
-  directionalIcon?: boolean;
-  defaultOpen?: boolean | undefined;
-  ssrOpen?: boolean;
-  validationFor?: string;
-  lazyContent?: boolean;
-  releaseContent?: boolean;
-  observeSize?: boolean;
-  fallback?: string;
-  contentErrorCallback?: ((error: unknown) => void) | undefined;
-  virtualizeMessages?: boolean;
-  overscan?: number;
-  onMetrics?:
-    ((metric: { name: string; duration: number }) => void) | undefined;
-  maxConcurrentOpen?: number;
-  testMode?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
+  primaryAction?: WarAlertAction | undefined;
+  secondaryActions?: WarAlertAction[] | undefined;
+  undoAction?: WarAlertAction | undefined;
+  actionOrder?: 'auto' | 'primary-first' | 'primary-last';
+  formControls?: WarAlertFormControl[] | undefined;
+  actionLoading?: string[] | undefined;
+  actionDisabled?: string[] | undefined;
+  confirmDestructive?: boolean;
+  maxVisibleActions?: number;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  updateOnAction?: boolean;
+  actionCallback?: ((actionId: string) => unknown) | undefined;
+  undoCallback?: ((actionId: string) => void) | undefined;
+  severity?: string | undefined;
+  inheritSeverity?: boolean;
+  appearance?: 'filled' | 'outlined' | 'soft' | undefined;
+  variant?: 'filled' | 'outlined' | 'soft' | undefined;
+  icon?: string | undefined;
+  iconLabel?: string | undefined;
+  showIcon?: boolean;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  accent?: boolean;
+  accentPosition?: 'start' | 'end' | 'top' | 'bottom';
+  elevation?: number;
+  shadow?: boolean;
+  monochrome?: boolean;
+  inverse?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off' | undefined;
+  surface?: 'flat' | 'gradient' | undefined;
+  gradient?: boolean;
+  statusIndicator?: boolean;
+  indicatorTarget?: string | Element | undefined;
+  indicatorLabel?: string | undefined;
+  collapsed?: boolean;
+  dismissible?: boolean;
+  open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
   onDismiss?: (event: CustomEvent<unknown>) => void;
   onAction?: (event: CustomEvent<unknown>) => void;
   onUndo?: (event: CustomEvent<unknown>) => void;
@@ -510,76 +510,29 @@ export interface WarAlertProps extends Omit<
 export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
   function WarAlert(
     {
-      severity,
-      inheritSeverity,
-      appearance,
-      variant,
-      icon,
-      iconLabel,
-      showIcon,
-      density,
-      accent,
-      accentPosition,
-      elevation,
-      shadow,
-      monochrome,
-      inverse,
-      politeness,
-      surface,
-      gradient,
-      statusIndicator,
-      indicatorTarget,
-      indicatorLabel,
-      collapsed,
-      dismissible,
-      open,
-      heading,
-      description,
-      media,
-      mediaAlt,
-      mediaPosition,
-      closable,
-      closeButton,
-      singleLine,
-      compact,
-      maxLines,
-      expandable,
-      expanded,
-      showMoreLabel,
-      showLessLabel,
-      timestamp,
-      meta,
-      code,
-      loading,
-      messages,
-      priority,
-      detailsOpen,
-      autoClose,
-      duration,
-      durationBySeverity,
-      pauseOnHover,
-      pauseOnFocus,
-      transitionDuration,
-      persistent,
-      queue,
-      queuePriority,
-      showProgress,
-      progressType,
-      historySize,
-      primaryAction,
-      secondaryActions,
-      undoAction,
-      actionOrder,
-      formControls,
-      actionLoading,
-      actionDisabled,
-      confirmDestructive,
-      maxVisibleActions,
-      busy,
-      actionsDisabled,
-      updateOnAction,
-      actionCallback,
-      undoCallback,
+      highContrast,
+      severityTokens,
+      theme,
+      tokenMap,
+      formatTimestamp,
+      timeZone,
+      calendar,
+      count,
+      countMessages,
+      directionalIcon,
+      defaultOpen,
+      ssrOpen,
+      validationFor,
+      lazyContent,
+      releaseContent,
+      observeSize,
+      fallback,
+      contentErrorCallback,
+      virtualizeMessages,
+      overscan,
+      onMetrics,
+      maxConcurrentOpen,
+      testMode,
       placement,
       placementBreakpoints,
       position,
@@ -636,29 +589,76 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       testId,
       stripTestIds,
       colorScheme,
-      highContrast,
-      severityTokens,
-      theme,
-      tokenMap,
-      formatTimestamp,
-      timeZone,
-      calendar,
-      count,
-      countMessages,
-      directionalIcon,
-      defaultOpen,
-      ssrOpen,
-      validationFor,
-      lazyContent,
-      releaseContent,
-      observeSize,
-      fallback,
-      contentErrorCallback,
-      virtualizeMessages,
-      overscan,
-      onMetrics,
-      maxConcurrentOpen,
-      testMode,
+      loading,
+      messages,
+      priority,
+      detailsOpen,
+      autoClose,
+      duration,
+      durationBySeverity,
+      pauseOnHover,
+      pauseOnFocus,
+      transitionDuration,
+      persistent,
+      queue,
+      queuePriority,
+      showProgress,
+      progressType,
+      historySize,
+      primaryAction,
+      secondaryActions,
+      undoAction,
+      actionOrder,
+      formControls,
+      actionLoading,
+      actionDisabled,
+      confirmDestructive,
+      maxVisibleActions,
+      busy,
+      actionsDisabled,
+      updateOnAction,
+      actionCallback,
+      undoCallback,
+      severity,
+      inheritSeverity,
+      appearance,
+      variant,
+      icon,
+      iconLabel,
+      showIcon,
+      density,
+      accent,
+      accentPosition,
+      elevation,
+      shadow,
+      monochrome,
+      inverse,
+      politeness,
+      surface,
+      gradient,
+      statusIndicator,
+      indicatorTarget,
+      indicatorLabel,
+      collapsed,
+      dismissible,
+      open,
+      heading,
+      description,
+      media,
+      mediaAlt,
+      mediaPosition,
+      closable,
+      closeButton,
+      singleLine,
+      compact,
+      maxLines,
+      expandable,
+      expanded,
+      showMoreLabel,
+      showLessLabel,
+      timestamp,
+      meta,
+      code,
       onDismiss,
       onAction,
       onUndo,
@@ -681,81 +681,32 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (severity !== undefined) node.severity = severity;
-      if (inheritSeverity !== undefined) node.inheritSeverity = inheritSeverity;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (variant !== undefined) node.variant = variant;
-      if (icon !== undefined) node.icon = icon;
-      if (iconLabel !== undefined) node.iconLabel = iconLabel;
-      if (showIcon !== undefined) node.showIcon = showIcon;
-      if (density !== undefined) node.density = density;
-      if (accent !== undefined) node.accent = accent;
-      if (accentPosition !== undefined) node.accentPosition = accentPosition;
-      if (elevation !== undefined) node.elevation = elevation;
-      if (shadow !== undefined) node.shadow = shadow;
-      if (monochrome !== undefined) node.monochrome = monochrome;
-      if (inverse !== undefined) node.inverse = inverse;
-      if (politeness !== undefined) node.politeness = politeness;
-      if (surface !== undefined) node.surface = surface;
-      if (gradient !== undefined) node.gradient = gradient;
-      if (statusIndicator !== undefined) node.statusIndicator = statusIndicator;
-      if (indicatorTarget !== undefined) node.indicatorTarget = indicatorTarget;
-      if (indicatorLabel !== undefined) node.indicatorLabel = indicatorLabel;
-      if (collapsed !== undefined) node.collapsed = collapsed;
-      if (dismissible !== undefined) node.dismissible = dismissible;
-      if (open !== undefined) node.open = open;
-      if (heading !== undefined) node.heading = heading;
-      if (description !== undefined) node.description = description;
-      if (media !== undefined) node.media = media;
-      if (mediaAlt !== undefined) node.mediaAlt = mediaAlt;
-      if (mediaPosition !== undefined) node.mediaPosition = mediaPosition;
-      if (closable !== undefined) node.closable = closable;
-      if (closeButton !== undefined) node.closeButton = closeButton;
-      if (singleLine !== undefined) node.singleLine = singleLine;
-      if (compact !== undefined) node.compact = compact;
-      if (maxLines !== undefined) node.maxLines = maxLines;
-      if (expandable !== undefined) node.expandable = expandable;
-      if (expanded !== undefined) node.expanded = expanded;
-      if (showMoreLabel !== undefined) node.showMoreLabel = showMoreLabel;
-      if (showLessLabel !== undefined) node.showLessLabel = showLessLabel;
-      if (timestamp !== undefined) node.timestamp = timestamp;
-      if (meta !== undefined) node.meta = meta;
-      if (code !== undefined) node.code = code;
-      if (loading !== undefined) node.loading = loading;
-      if (messages !== undefined) node.messages = messages;
-      if (priority !== undefined) node.priority = priority;
-      if (detailsOpen !== undefined) node.detailsOpen = detailsOpen;
-      if (autoClose !== undefined) node.autoClose = autoClose;
-      if (duration !== undefined) node.duration = duration;
-      if (durationBySeverity !== undefined)
-        node.durationBySeverity = durationBySeverity;
-      if (pauseOnHover !== undefined) node.pauseOnHover = pauseOnHover;
-      if (pauseOnFocus !== undefined) node.pauseOnFocus = pauseOnFocus;
-      if (transitionDuration !== undefined)
-        node.transitionDuration = transitionDuration;
-      if (persistent !== undefined) node.persistent = persistent;
-      if (queue !== undefined) node.queue = queue;
-      if (queuePriority !== undefined) node.queuePriority = queuePriority;
-      if (showProgress !== undefined) node.showProgress = showProgress;
-      if (progressType !== undefined) node.progressType = progressType;
-      if (historySize !== undefined) node.historySize = historySize;
-      if (primaryAction !== undefined) node.primaryAction = primaryAction;
-      if (secondaryActions !== undefined)
-        node.secondaryActions = secondaryActions;
-      if (undoAction !== undefined) node.undoAction = undoAction;
-      if (actionOrder !== undefined) node.actionOrder = actionOrder;
-      if (formControls !== undefined) node.formControls = formControls;
-      if (actionLoading !== undefined) node.actionLoading = actionLoading;
-      if (actionDisabled !== undefined) node.actionDisabled = actionDisabled;
-      if (confirmDestructive !== undefined)
-        node.confirmDestructive = confirmDestructive;
-      if (maxVisibleActions !== undefined)
-        node.maxVisibleActions = maxVisibleActions;
-      if (busy !== undefined) node.busy = busy;
-      if (actionsDisabled !== undefined) node.actionsDisabled = actionsDisabled;
-      if (updateOnAction !== undefined) node.updateOnAction = updateOnAction;
-      if (actionCallback !== undefined) node.actionCallback = actionCallback;
-      if (undoCallback !== undefined) node.undoCallback = undoCallback;
+      if (highContrast !== undefined) node.highContrast = highContrast;
+      if (severityTokens !== undefined) node.severityTokens = severityTokens;
+      if (theme !== undefined) node.theme = theme;
+      if (tokenMap !== undefined) node.tokenMap = tokenMap;
+      if (formatTimestamp !== undefined) node.formatTimestamp = formatTimestamp;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (count !== undefined) node.count = count;
+      if (countMessages !== undefined) node.countMessages = countMessages;
+      if (directionalIcon !== undefined) node.directionalIcon = directionalIcon;
+      if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
+      if (ssrOpen !== undefined) node.ssrOpen = ssrOpen;
+      if (validationFor !== undefined) node.validationFor = validationFor;
+      if (lazyContent !== undefined) node.lazyContent = lazyContent;
+      if (releaseContent !== undefined) node.releaseContent = releaseContent;
+      if (observeSize !== undefined) node.observeSize = observeSize;
+      if (fallback !== undefined) node.fallback = fallback;
+      if (contentErrorCallback !== undefined)
+        node.contentErrorCallback = contentErrorCallback;
+      if (virtualizeMessages !== undefined)
+        node.virtualizeMessages = virtualizeMessages;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (onMetrics !== undefined) node.onMetrics = onMetrics;
+      if (maxConcurrentOpen !== undefined)
+        node.maxConcurrentOpen = maxConcurrentOpen;
+      if (testMode !== undefined) node.testMode = testMode;
       if (placement !== undefined) node.placement = placement;
       if (placementBreakpoints !== undefined)
         node.placementBreakpoints = placementBreakpoints;
@@ -817,32 +768,81 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       if (testId !== undefined) node.testId = testId;
       if (stripTestIds !== undefined) node.stripTestIds = stripTestIds;
       if (colorScheme !== undefined) node.colorScheme = colorScheme;
-      if (highContrast !== undefined) node.highContrast = highContrast;
-      if (severityTokens !== undefined) node.severityTokens = severityTokens;
-      if (theme !== undefined) node.theme = theme;
-      if (tokenMap !== undefined) node.tokenMap = tokenMap;
-      if (formatTimestamp !== undefined) node.formatTimestamp = formatTimestamp;
-      if (timeZone !== undefined) node.timeZone = timeZone;
-      if (calendar !== undefined) node.calendar = calendar;
-      if (count !== undefined) node.count = count;
-      if (countMessages !== undefined) node.countMessages = countMessages;
-      if (directionalIcon !== undefined) node.directionalIcon = directionalIcon;
-      if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
-      if (ssrOpen !== undefined) node.ssrOpen = ssrOpen;
-      if (validationFor !== undefined) node.validationFor = validationFor;
-      if (lazyContent !== undefined) node.lazyContent = lazyContent;
-      if (releaseContent !== undefined) node.releaseContent = releaseContent;
-      if (observeSize !== undefined) node.observeSize = observeSize;
-      if (fallback !== undefined) node.fallback = fallback;
-      if (contentErrorCallback !== undefined)
-        node.contentErrorCallback = contentErrorCallback;
-      if (virtualizeMessages !== undefined)
-        node.virtualizeMessages = virtualizeMessages;
-      if (overscan !== undefined) node.overscan = overscan;
-      if (onMetrics !== undefined) node.onMetrics = onMetrics;
-      if (maxConcurrentOpen !== undefined)
-        node.maxConcurrentOpen = maxConcurrentOpen;
-      if (testMode !== undefined) node.testMode = testMode;
+      if (loading !== undefined) node.loading = loading;
+      if (messages !== undefined) node.messages = messages;
+      if (priority !== undefined) node.priority = priority;
+      if (detailsOpen !== undefined) node.detailsOpen = detailsOpen;
+      if (autoClose !== undefined) node.autoClose = autoClose;
+      if (duration !== undefined) node.duration = duration;
+      if (durationBySeverity !== undefined)
+        node.durationBySeverity = durationBySeverity;
+      if (pauseOnHover !== undefined) node.pauseOnHover = pauseOnHover;
+      if (pauseOnFocus !== undefined) node.pauseOnFocus = pauseOnFocus;
+      if (transitionDuration !== undefined)
+        node.transitionDuration = transitionDuration;
+      if (persistent !== undefined) node.persistent = persistent;
+      if (queue !== undefined) node.queue = queue;
+      if (queuePriority !== undefined) node.queuePriority = queuePriority;
+      if (showProgress !== undefined) node.showProgress = showProgress;
+      if (progressType !== undefined) node.progressType = progressType;
+      if (historySize !== undefined) node.historySize = historySize;
+      if (primaryAction !== undefined) node.primaryAction = primaryAction;
+      if (secondaryActions !== undefined)
+        node.secondaryActions = secondaryActions;
+      if (undoAction !== undefined) node.undoAction = undoAction;
+      if (actionOrder !== undefined) node.actionOrder = actionOrder;
+      if (formControls !== undefined) node.formControls = formControls;
+      if (actionLoading !== undefined) node.actionLoading = actionLoading;
+      if (actionDisabled !== undefined) node.actionDisabled = actionDisabled;
+      if (confirmDestructive !== undefined)
+        node.confirmDestructive = confirmDestructive;
+      if (maxVisibleActions !== undefined)
+        node.maxVisibleActions = maxVisibleActions;
+      if (busy !== undefined) node.busy = busy;
+      if (actionsDisabled !== undefined) node.actionsDisabled = actionsDisabled;
+      if (updateOnAction !== undefined) node.updateOnAction = updateOnAction;
+      if (actionCallback !== undefined) node.actionCallback = actionCallback;
+      if (undoCallback !== undefined) node.undoCallback = undoCallback;
+      if (severity !== undefined) node.severity = severity;
+      if (inheritSeverity !== undefined) node.inheritSeverity = inheritSeverity;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (variant !== undefined) node.variant = variant;
+      if (icon !== undefined) node.icon = icon;
+      if (iconLabel !== undefined) node.iconLabel = iconLabel;
+      if (showIcon !== undefined) node.showIcon = showIcon;
+      if (density !== undefined) node.density = density;
+      if (accent !== undefined) node.accent = accent;
+      if (accentPosition !== undefined) node.accentPosition = accentPosition;
+      if (elevation !== undefined) node.elevation = elevation;
+      if (shadow !== undefined) node.shadow = shadow;
+      if (monochrome !== undefined) node.monochrome = monochrome;
+      if (inverse !== undefined) node.inverse = inverse;
+      if (politeness !== undefined) node.politeness = politeness;
+      if (surface !== undefined) node.surface = surface;
+      if (gradient !== undefined) node.gradient = gradient;
+      if (statusIndicator !== undefined) node.statusIndicator = statusIndicator;
+      if (indicatorTarget !== undefined) node.indicatorTarget = indicatorTarget;
+      if (indicatorLabel !== undefined) node.indicatorLabel = indicatorLabel;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (dismissible !== undefined) node.dismissible = dismissible;
+      if (open !== undefined) node.open = open;
+      if (heading !== undefined) node.heading = heading;
+      if (description !== undefined) node.description = description;
+      if (media !== undefined) node.media = media;
+      if (mediaAlt !== undefined) node.mediaAlt = mediaAlt;
+      if (mediaPosition !== undefined) node.mediaPosition = mediaPosition;
+      if (closable !== undefined) node.closable = closable;
+      if (closeButton !== undefined) node.closeButton = closeButton;
+      if (singleLine !== undefined) node.singleLine = singleLine;
+      if (compact !== undefined) node.compact = compact;
+      if (maxLines !== undefined) node.maxLines = maxLines;
+      if (expandable !== undefined) node.expandable = expandable;
+      if (expanded !== undefined) node.expanded = expanded;
+      if (showMoreLabel !== undefined) node.showMoreLabel = showMoreLabel;
+      if (showLessLabel !== undefined) node.showLessLabel = showLessLabel;
+      if (timestamp !== undefined) node.timestamp = timestamp;
+      if (meta !== undefined) node.meta = meta;
+      if (code !== undefined) node.code = code;
       const handleonDismiss = (event: Event) => {
         onDismiss?.(event as CustomEvent<unknown>);
       };

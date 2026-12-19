@@ -4,47 +4,13 @@
  * filter, expand/collapse all, density, export) and custom items are bound to
  * the command registry; narrow toolbars move trailing items into a More menu.
  */
-import {
-  css,
-  html,
-  nothing,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { devWarn } from '../../../base/dev-warn.js';
 import { treeShortcutAria } from '../tree-commands.js';
 import type { WarTreeGrid } from '../war-tree-grid.js';
-
-export interface ToolbarItem {
-  id: string;
-  type?: 'button' | 'toggle' | 'search' | 'custom';
-  label?: string;
-  icon?: string;
-  command?: string;
-  pressed?: (api: WarTreeGrid['api']) => boolean;
-  render?: (api: WarTreeGrid['api']) => TemplateResult | HTMLElement | string;
-}
-
-export interface ToolbarConfig {
-  items?: readonly (ToolbarItem | string)[];
-  position?: 'top' | 'bottom';
-  overflow?: 'menu' | 'none' | { maxVisible?: number };
-  ariaLabel?: string;
-}
-
-export interface TreeToolbarProps {
-  toolbar?: boolean | ToolbarConfig;
-  toolbarRender?: (api: WarTreeGrid['api']) => TemplateResult | HTMLElement;
-}
-
-export const TREE_TOOLBAR_BUILTINS = [
-  'quickFilter',
-  'expandAll',
-  'collapseAll',
-  'density',
-  'export',
-] as const;
-
+import { TREE_TOOLBAR_BUILTINS, type ToolbarConfig, type ToolbarItem, type TreeToolbarProps } from './toolbar/toolbar-types.js';
+export * from './toolbar/toolbar-types.js';
+export { styles } from './toolbar/toolbar-styles.js';
 export class TreeToolbar {
   private moreOpen = false;
   private visible = Infinity;
@@ -332,42 +298,3 @@ export function get(host: WarTreeGrid): TreeToolbar {
 export function render(host: WarTreeGrid, position: 'top' | 'bottom') {
   return get(host).render(position);
 }
-
-export const styles = css`
-    .toolbar {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 0.25rem;
-      align-items: center;
-      padding: 0.25rem;
-      position: relative;
-      overflow: hidden;
-      border-block-end: 1px solid var(--_border);
-    }
-    .tb-btn,
-    .tb-more {
-      min-block-size: 24px;
-      background: transparent;
-      border: 1px solid var(--_border);
-      color: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tb-btn[aria-pressed='true'] {
-      outline: 2px solid var(--_focus, currentColor);
-    }
-    .tb-btn[aria-disabled='true'] {
-      opacity: 0.5;
-      cursor: default;
-    }
-    .tb-menu {
-      position: absolute;
-      inset-inline-end: 0;
-      inset-block-start: 100%;
-      z-index: 15;
-      display: grid;
-      padding: 0.25rem;
-      background: var(--_surface);
-      border: 1px solid var(--_border);
-    }
-`;

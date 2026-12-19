@@ -65,22 +65,24 @@ export function renderRules(
 
 const keys = [...'abcdefghijklmnopqrstuvwxyz0123456789!?@#$%&*-_'];
 
+/** Moves the focus between the keyboard buttons with the arrow keys. */
+function handleKeyboardMove(event: KeyboardEvent): void {
+  const group = event.currentTarget as HTMLElement;
+  const buttons = [...group.querySelectorAll('button')];
+  const at = buttons.indexOf(event.target as HTMLButtonElement);
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!step || at < 0) return;
+  event.preventDefault();
+  const next = buttons[(at + step + buttons.length) % buttons.length]!;
+  buttons.forEach((button) => (button.tabIndex = button === next ? 0 : -1));
+  next.focus();
+}
+
 export function renderKeyboard(
   view: PasswordView,
   shift: boolean,
   press: (key: string) => void,
 ) {
-  const move = (event: KeyboardEvent) => {
-    const group = event.currentTarget as HTMLElement;
-    const buttons = [...group.querySelectorAll('button')];
-    const at = buttons.indexOf(event.target as HTMLButtonElement);
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step || at < 0) return;
-    event.preventDefault();
-    const next = buttons[(at + step + buttons.length) % buttons.length]!;
-    buttons.forEach((button) => (button.tabIndex = button === next ? 0 : -1));
-    next.focus();
-  };
   const hold = (event: Event) => event.preventDefault();
   return html`<div
     class="keyboard"
@@ -88,7 +90,7 @@ export function renderKeyboard(
     dir="ltr"
     role="group"
     aria-label=${view.text('passwordKeyboard')}
-    @keydown=${move}
+    @keydown=${handleKeyboardMove}
   >
     <button
       type="button"

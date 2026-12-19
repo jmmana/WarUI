@@ -53,14 +53,6 @@ type NativeElement = HTMLElement & {
   shape?: 'rounded' | 'square' | 'circle';
   defaultValue?: string | undefined;
   alternative?: string;
-  revealable?: boolean;
-  revealed?: boolean;
-  label?: string;
-  name?: string;
-  value?: string;
-  required?: boolean;
-  disabled?: boolean;
-  readonly?: boolean;
   hostLabel?: string | null;
   labelledBy?: string | null;
   describedBy?: string | null;
@@ -114,6 +106,14 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
+  revealable?: boolean;
+  revealed?: boolean;
+  label?: string;
+  name?: string;
+  value?: string;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
 };
 
 @Component({
@@ -196,14 +196,6 @@ export class WarPinInput implements ControlValueAccessor {
   readonly shape = input<'rounded' | 'square' | 'circle'>();
   readonly defaultValue = input<string | undefined>();
   readonly alternative = input<string>();
-  readonly revealable = input<boolean>();
-  readonly revealed = input<boolean>();
-  readonly label = input<string>();
-  readonly name = input<string>();
-  readonly value = input<string>();
-  readonly required = input<boolean>();
-  readonly disabled = input<boolean>();
-  readonly readonly = input<boolean>();
   readonly hostLabel = input<string | null>();
   readonly labelledBy = input<string | null>();
   readonly describedBy = input<string | null>();
@@ -265,6 +257,14 @@ export class WarPinInput implements ControlValueAccessor {
   readonly resizeMode = input<'fixed' | 'fit'>();
   readonly testId = input<string>();
   readonly logEvents = input<boolean>();
+  readonly revealable = input<boolean>();
+  readonly revealed = input<boolean>();
+  readonly label = input<string>();
+  readonly name = input<string>();
+  readonly value = input<string>();
+  readonly required = input<boolean>();
+  readonly disabled = input<boolean>();
+  readonly readonly = input<boolean>();
   readonly resend = output<CustomEvent<{ value: string }>>();
   readonly expire = output<CustomEvent<{ value: string }>>();
   readonly lockout = output<CustomEvent<{ value: string }>>();
@@ -367,22 +367,6 @@ export class WarPinInput implements ControlValueAccessor {
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const alternative = this.alternative();
       if (alternative !== undefined) control.alternative = alternative;
-      const revealable = this.revealable();
-      if (revealable !== undefined) control.revealable = revealable;
-      const revealed = this.revealed();
-      if (revealed !== undefined) control.revealed = revealed;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
       const hostLabel = this.hostLabel();
       if (hostLabel !== undefined) control.hostLabel = hostLabel;
       const labelledBy = this.labelledBy();
@@ -458,6 +442,22 @@ export class WarPinInput implements ControlValueAccessor {
       if (testId !== undefined) control.testId = testId;
       const logEvents = this.logEvents();
       if (logEvents !== undefined) control.logEvents = logEvents;
+      const revealable = this.revealable();
+      if (revealable !== undefined) control.revealable = revealable;
+      const revealed = this.revealed();
+      if (revealed !== undefined) control.revealed = revealed;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const value = this.value() ?? this.formValue();
+      if (value !== undefined) control.value = value;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const disabled = this.disabled() || this.formDisabled();
+      if (disabled !== undefined) control.disabled = disabled;
+      const readonly = this.readonly();
+      if (readonly !== undefined) control.readonly = readonly;
     });
   }
 

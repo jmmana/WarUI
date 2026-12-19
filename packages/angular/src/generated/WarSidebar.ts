@@ -17,34 +17,34 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  items?: readonly WarSidebarItem[] | undefined;
-  label?: string;
-  active?: string;
-  currentPath?: string;
-  collapsible?: boolean;
-  collapsed?: boolean;
-  overlay?: boolean;
-  open?: boolean;
-  breakpoint?: number;
-  expanded?: readonly string[];
-  accordion?: boolean;
-  collapsibleGroups?: boolean;
-  controlled?: boolean;
-  closable?: boolean;
-  closed?: boolean;
-  hoverExpand?: boolean;
-  hoverDelay?: number;
-  pinnable?: boolean;
-  pinned?: boolean;
-  resizable?: boolean;
-  width?: number;
-  minWidth?: number;
-  maxWidth?: number;
-  side?: 'start' | 'end';
-  motion?: 'auto' | 'reduce' | 'full';
-  duration?: number;
-  shortcut?: string;
-  autoCollapse?: number;
+  loadChildren?:
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
+  itemTemplate?:
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined;
+  data?: unknown;
+  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
+  configVersion?: number;
+  loading?: boolean;
+  error?: string;
+  virtual?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string;
+  maxBadge?: number;
+  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
+  timeZone?: string;
+  calendar?: string;
+  sortLabels?: boolean;
+  maxLabel?: number;
+  pseudoLocale?: boolean;
+  writing?: '' | 'vertical';
+  announce?: 'off' | 'polite' | 'assertive';
+  textAlternative?: boolean;
+  clock?: (() => number) | undefined;
   resizeMode?: 'viewport' | 'container';
   persistKey?: string;
   position?: 'static' | 'sticky' | 'fixed';
@@ -81,34 +81,34 @@ type NativeElement = HTMLElement & {
   dirty?: boolean;
   beforeNavigate?:
     ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined;
-  loadChildren?:
-    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
-  itemTemplate?:
-    | ((
-        item: WarSidebarItem,
-        state: { active: boolean; collapsed: boolean },
-      ) => unknown)
-    | undefined;
-  data?: unknown;
-  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
-  configVersion?: number;
-  loading?: boolean;
-  error?: string;
-  virtual?: boolean;
-  messages?: Readonly<Record<string, string>> | undefined;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  numberingSystem?: string;
-  maxBadge?: number;
-  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
-  timeZone?: string;
-  calendar?: string;
-  sortLabels?: boolean;
-  maxLabel?: number;
-  pseudoLocale?: boolean;
-  writing?: '' | 'vertical';
-  announce?: 'off' | 'polite' | 'assertive';
-  textAlternative?: boolean;
-  clock?: (() => number) | undefined;
+  items?: readonly WarSidebarItem[] | undefined;
+  label?: string;
+  active?: string;
+  currentPath?: string;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  overlay?: boolean;
+  open?: boolean;
+  breakpoint?: number;
+  expanded?: readonly string[];
+  accordion?: boolean;
+  collapsibleGroups?: boolean;
+  controlled?: boolean;
+  closable?: boolean;
+  closed?: boolean;
+  hoverExpand?: boolean;
+  hoverDelay?: number;
+  pinnable?: boolean;
+  pinned?: boolean;
+  resizable?: boolean;
+  width?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  side?: 'start' | 'end';
+  motion?: 'auto' | 'reduce' | 'full';
+  duration?: number;
+  shortcut?: string;
+  autoCollapse?: number;
 };
 
 @Component({
@@ -140,34 +140,40 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSidebar {
-  readonly items = input<readonly WarSidebarItem[] | undefined>();
-  readonly label = input<string>();
-  readonly active = input<string>();
-  readonly currentPath = input<string>();
-  readonly collapsible = input<boolean>();
-  readonly collapsed = input<boolean>();
-  readonly overlay = input<boolean>();
-  readonly open = input<boolean>();
-  readonly breakpoint = input<number>();
-  readonly expanded = input<readonly string[]>();
-  readonly accordion = input<boolean>();
-  readonly collapsibleGroups = input<boolean>();
-  readonly controlled = input<boolean>();
-  readonly closable = input<boolean>();
-  readonly closed = input<boolean>();
-  readonly hoverExpand = input<boolean>();
-  readonly hoverDelay = input<number>();
-  readonly pinnable = input<boolean>();
-  readonly pinned = input<boolean>();
-  readonly resizable = input<boolean>();
-  readonly width = input<number>();
-  readonly minWidth = input<number>();
-  readonly maxWidth = input<number>();
-  readonly side = input<'start' | 'end'>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly duration = input<number>();
-  readonly shortcut = input<string>();
-  readonly autoCollapse = input<number>();
+  readonly loadChildren = input<
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined
+  >();
+  readonly itemTemplate = input<
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined
+  >();
+  readonly data = input<unknown>();
+  readonly adapter = input<
+    ((data: unknown) => readonly WarSidebarItem[]) | undefined
+  >();
+  readonly configVersion = input<number>();
+  readonly loading = input<boolean>();
+  readonly error = input<string>();
+  readonly virtual = input<boolean>();
+  readonly messages = input<Readonly<Record<string, string>> | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly numberingSystem = input<string>();
+  readonly maxBadge = input<number>();
+  readonly dateFormat = input<
+    Intl.DateTimeFormatOptions | 'relative' | undefined
+  >();
+  readonly timeZone = input<string>();
+  readonly calendar = input<string>();
+  readonly sortLabels = input<boolean>();
+  readonly maxLabel = input<number>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writing = input<'' | 'vertical'>();
+  readonly announce = input<'off' | 'polite' | 'assertive'>();
+  readonly textAlternative = input<boolean>();
+  readonly clock = input<(() => number) | undefined>();
   readonly resizeMode = input<'viewport' | 'container'>();
   readonly persistKey = input<string>();
   readonly position = input<'static' | 'sticky' | 'fixed'>();
@@ -208,40 +214,34 @@ export class WarSidebar {
   readonly beforeNavigate = input<
     ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined
   >();
-  readonly loadChildren = input<
-    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined
-  >();
-  readonly itemTemplate = input<
-    | ((
-        item: WarSidebarItem,
-        state: { active: boolean; collapsed: boolean },
-      ) => unknown)
-    | undefined
-  >();
-  readonly data = input<unknown>();
-  readonly adapter = input<
-    ((data: unknown) => readonly WarSidebarItem[]) | undefined
-  >();
-  readonly configVersion = input<number>();
-  readonly loading = input<boolean>();
-  readonly error = input<string>();
-  readonly virtual = input<boolean>();
-  readonly messages = input<Readonly<Record<string, string>> | undefined>();
-  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
-  readonly numberingSystem = input<string>();
-  readonly maxBadge = input<number>();
-  readonly dateFormat = input<
-    Intl.DateTimeFormatOptions | 'relative' | undefined
-  >();
-  readonly timeZone = input<string>();
-  readonly calendar = input<string>();
-  readonly sortLabels = input<boolean>();
-  readonly maxLabel = input<number>();
-  readonly pseudoLocale = input<boolean>();
-  readonly writing = input<'' | 'vertical'>();
-  readonly announce = input<'off' | 'polite' | 'assertive'>();
-  readonly textAlternative = input<boolean>();
-  readonly clock = input<(() => number) | undefined>();
+  readonly items = input<readonly WarSidebarItem[] | undefined>();
+  readonly label = input<string>();
+  readonly active = input<string>();
+  readonly currentPath = input<string>();
+  readonly collapsible = input<boolean>();
+  readonly collapsed = input<boolean>();
+  readonly overlay = input<boolean>();
+  readonly open = input<boolean>();
+  readonly breakpoint = input<number>();
+  readonly expanded = input<readonly string[]>();
+  readonly accordion = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly closable = input<boolean>();
+  readonly closed = input<boolean>();
+  readonly hoverExpand = input<boolean>();
+  readonly hoverDelay = input<number>();
+  readonly pinnable = input<boolean>();
+  readonly pinned = input<boolean>();
+  readonly resizable = input<boolean>();
+  readonly width = input<number>();
+  readonly minWidth = input<number>();
+  readonly maxWidth = input<number>();
+  readonly side = input<'start' | 'end'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly duration = input<number>();
+  readonly shortcut = input<string>();
+  readonly autoCollapse = input<number>();
   readonly navigate = output<CustomEvent<WarSidebarNavigateDetail>>();
   readonly toggle = output<CustomEvent<WarSidebarToggleDetail>>();
   readonly expand = output<CustomEvent<WarSidebarChangeDetail>>();
@@ -258,63 +258,52 @@ export class WarSidebar {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const active = this.active();
-      if (active !== undefined) control.active = active;
-      const currentPath = this.currentPath();
-      if (currentPath !== undefined) control.currentPath = currentPath;
-      const collapsible = this.collapsible();
-      if (collapsible !== undefined) control.collapsible = collapsible;
-      const collapsed = this.collapsed();
-      if (collapsed !== undefined) control.collapsed = collapsed;
-      const overlay = this.overlay();
-      if (overlay !== undefined) control.overlay = overlay;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const breakpoint = this.breakpoint();
-      if (breakpoint !== undefined) control.breakpoint = breakpoint;
-      const expanded = this.expanded();
-      if (expanded !== undefined) control.expanded = expanded;
-      const accordion = this.accordion();
-      if (accordion !== undefined) control.accordion = accordion;
-      const collapsibleGroups = this.collapsibleGroups();
-      if (collapsibleGroups !== undefined)
-        control.collapsibleGroups = collapsibleGroups;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const closable = this.closable();
-      if (closable !== undefined) control.closable = closable;
-      const closed = this.closed();
-      if (closed !== undefined) control.closed = closed;
-      const hoverExpand = this.hoverExpand();
-      if (hoverExpand !== undefined) control.hoverExpand = hoverExpand;
-      const hoverDelay = this.hoverDelay();
-      if (hoverDelay !== undefined) control.hoverDelay = hoverDelay;
-      const pinnable = this.pinnable();
-      if (pinnable !== undefined) control.pinnable = pinnable;
-      const pinned = this.pinned();
-      if (pinned !== undefined) control.pinned = pinned;
-      const resizable = this.resizable();
-      if (resizable !== undefined) control.resizable = resizable;
-      const width = this.width();
-      if (width !== undefined) control.width = width;
-      const minWidth = this.minWidth();
-      if (minWidth !== undefined) control.minWidth = minWidth;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const side = this.side();
-      if (side !== undefined) control.side = side;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const autoCollapse = this.autoCollapse();
-      if (autoCollapse !== undefined) control.autoCollapse = autoCollapse;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const itemTemplate = this.itemTemplate();
+      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
+      const data = this.data();
+      if (data !== undefined) control.data = data;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const configVersion = this.configVersion();
+      if (configVersion !== undefined) control.configVersion = configVersion;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const maxBadge = this.maxBadge();
+      if (maxBadge !== undefined) control.maxBadge = maxBadge;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const sortLabels = this.sortLabels();
+      if (sortLabels !== undefined) control.sortLabels = sortLabels;
+      const maxLabel = this.maxLabel();
+      if (maxLabel !== undefined) control.maxLabel = maxLabel;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writing = this.writing();
+      if (writing !== undefined) control.writing = writing;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
       const resizeMode = this.resizeMode();
       if (resizeMode !== undefined) control.resizeMode = resizeMode;
       const persistKey = this.persistKey();
@@ -384,52 +373,63 @@ export class WarSidebar {
       if (dirty !== undefined) control.dirty = dirty;
       const beforeNavigate = this.beforeNavigate();
       if (beforeNavigate !== undefined) control.beforeNavigate = beforeNavigate;
-      const loadChildren = this.loadChildren();
-      if (loadChildren !== undefined) control.loadChildren = loadChildren;
-      const itemTemplate = this.itemTemplate();
-      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
-      const adapter = this.adapter();
-      if (adapter !== undefined) control.adapter = adapter;
-      const configVersion = this.configVersion();
-      if (configVersion !== undefined) control.configVersion = configVersion;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const error = this.error();
-      if (error !== undefined) control.error = error;
-      const virtual = this.virtual();
-      if (virtual !== undefined) control.virtual = virtual;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const maxBadge = this.maxBadge();
-      if (maxBadge !== undefined) control.maxBadge = maxBadge;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const sortLabels = this.sortLabels();
-      if (sortLabels !== undefined) control.sortLabels = sortLabels;
-      const maxLabel = this.maxLabel();
-      if (maxLabel !== undefined) control.maxLabel = maxLabel;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writing = this.writing();
-      if (writing !== undefined) control.writing = writing;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
+      const items = this.items();
+      if (items !== undefined) control.items = items;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const active = this.active();
+      if (active !== undefined) control.active = active;
+      const currentPath = this.currentPath();
+      if (currentPath !== undefined) control.currentPath = currentPath;
+      const collapsible = this.collapsible();
+      if (collapsible !== undefined) control.collapsible = collapsible;
+      const collapsed = this.collapsed();
+      if (collapsed !== undefined) control.collapsed = collapsed;
+      const overlay = this.overlay();
+      if (overlay !== undefined) control.overlay = overlay;
+      const open = this.open();
+      if (open !== undefined) control.open = open;
+      const breakpoint = this.breakpoint();
+      if (breakpoint !== undefined) control.breakpoint = breakpoint;
+      const expanded = this.expanded();
+      if (expanded !== undefined) control.expanded = expanded;
+      const accordion = this.accordion();
+      if (accordion !== undefined) control.accordion = accordion;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const closable = this.closable();
+      if (closable !== undefined) control.closable = closable;
+      const closed = this.closed();
+      if (closed !== undefined) control.closed = closed;
+      const hoverExpand = this.hoverExpand();
+      if (hoverExpand !== undefined) control.hoverExpand = hoverExpand;
+      const hoverDelay = this.hoverDelay();
+      if (hoverDelay !== undefined) control.hoverDelay = hoverDelay;
+      const pinnable = this.pinnable();
+      if (pinnable !== undefined) control.pinnable = pinnable;
+      const pinned = this.pinned();
+      if (pinned !== undefined) control.pinned = pinned;
+      const resizable = this.resizable();
+      if (resizable !== undefined) control.resizable = resizable;
+      const width = this.width();
+      if (width !== undefined) control.width = width;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const side = this.side();
+      if (side !== undefined) control.side = side;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const autoCollapse = this.autoCollapse();
+      if (autoCollapse !== undefined) control.autoCollapse = autoCollapse;
     });
   }
 

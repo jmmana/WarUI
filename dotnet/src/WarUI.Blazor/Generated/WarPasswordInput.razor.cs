@@ -17,7 +17,6 @@ public partial class WarPasswordInput : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Value { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public double? MinLength { get; set; }
@@ -25,6 +24,7 @@ public partial class WarPasswordInput : IAsyncDisposable
     [Parameter] public string? Hint { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? AccessibleName { get; set; }
+    [Parameter] public string? Value { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public bool? Revealable { get; set; }
@@ -183,7 +183,6 @@ public partial class WarPasswordInput : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["value"] = Value,
             ["name"] = Name,
             ["required"] = Required,
             ["minLength"] = MinLength,
@@ -191,6 +190,7 @@ public partial class WarPasswordInput : IAsyncDisposable
             ["hint"] = Hint,
             ["error"] = Error,
             ["accessibleName"] = AccessibleName,
+            ["value"] = Value,
             ["label"] = Label,
             ["autocomplete"] = Autocomplete,
             ["revealable"] = Revealable,

@@ -47,6 +47,76 @@ export interface WarAppBarController {
  * which items fit, whether the bar is scrolled or hidden, and the ARIA
  * attributes each part needs. Build any header on top of it.
  */
+/** Partitions navigation items into inline visible and overflow indices for a container width. */
+function getPartitionAppBarItems(widths: readonly number[], width: number, gap: number, overflowWidth: number): Pick<WarAppBarControllerState, 'visible' | 'overflow'> {
+  const total = widths.reduce((sum, w, i) => sum + w + (i ? gap : 0), 0);
+  if (total <= width)
+    return { visible: widths.map((_, index) => index), overflow: [] };
+  // Reserve room for "More", then fill in priority order until the next item does not fit.
+  let used = overflowWidth;
+  const visible: number[] = [];
+  for (let index = 0; index < widths.length; index += 1) {
+    const next = used + gap + widths[index]!;
+    if (next > width) break;
+    used = next;
+    visible.push(index);
+  }
+  return {
+    visible,
+    overflow: widths
+    .map((_, index) => index)
+    .filter((index) => !visible.includes(index)),
+  };
+}
+
+/** Creates width-partitioning and scroll-tracking methods for an app-bar controller. */
+function createAppBarScrollMethods(options: WarAppBarControllerOptions, gap: number, overflowWidth: number, scrollThreshold: number, hideThreshold: number, getState: () => WarAppBarControllerState, update: (patch: Partial<WarAppBarControllerState>) => void) {
+  return {
+    getState: getState,
+    setContainerWidth(width: number) {
+      const parts = getPartitionAppBarItems(options.itemWidths, width, gap, overflowWidth);
+      update({
+        containerWidth: width,
+        ...parts,
+        overflowOpen: parts.overflow.length ? getState().overflowOpen : false,
+      });
+    },
+    setScroll(y: number) {
+      const down = y > getState().scrollY;
+      update({
+        scrollY: y,
+        isScrolled: y > scrollThreshold,
+        isHidden:
+          y > hideThreshold && down
+            ? true
+            : y < getState().scrollY
+              ? false
+              : getState().isHidden,
+      });
+    },
+  };
+}
+
+/** Creates ARIA prop getters bound to the current app-bar controller state. */
+function createAppBarAriaGetters(getState: () => WarAppBarControllerState, options: WarAppBarControllerOptions) {
+  return {
+    getRootProps: () => ({ role: 'banner' }),
+    getNavProps: () => ({ role: 'navigation', 'aria-label': 'Main' }),
+    getSearchInputProps: () => ({
+      role: 'combobox',
+      'aria-autocomplete': 'list',
+      'aria-expanded': String(getState().searchOpen),
+      ...(options.resultsId ? { 'aria-controls': options.resultsId } : {}),
+    }),
+    getOverflowTriggerProps: () => ({
+      'aria-haspopup': 'menu',
+      'aria-expanded': String(getState().overflowOpen),
+      hidden: getState().overflow.length === 0,
+    }),
+  };
+}
+
+/** Creates app bar controller. */
 export function createAppBarController(
   options: WarAppBarControllerOptions,
 ): WarAppBarController {
@@ -67,58 +137,13 @@ export function createAppBarController(
     searchOpen: false,
   };
 
-  const partition = (
-    width: number,
-  ): Pick<WarAppBarControllerState, 'visible' | 'overflow'> => {
-    const widths = options.itemWidths;
-    const total = widths.reduce((sum, w, i) => sum + w + (i ? gap : 0), 0);
-    if (total <= width)
-      return { visible: widths.map((_, index) => index), overflow: [] };
-    // Reserve room for "More", then fill in priority order until the next item does not fit.
-    let used = overflowWidth;
-    const visible: number[] = [];
-    for (let index = 0; index < widths.length; index += 1) {
-      const next = used + gap + widths[index]!;
-      if (next > width) break;
-      used = next;
-      visible.push(index);
-    }
-    return {
-      visible,
-      overflow: widths
-        .map((_, index) => index)
-        .filter((index) => !visible.includes(index)),
-    };
-  };
-
   const update = (patch: Partial<WarAppBarControllerState>): void => {
     state = { ...state, ...patch };
     for (const listener of [...listeners]) listener(state);
   };
 
   return {
-    getState: () => state,
-    setContainerWidth(width) {
-      const parts = partition(width);
-      update({
-        containerWidth: width,
-        ...parts,
-        overflowOpen: parts.overflow.length ? state.overflowOpen : false,
-      });
-    },
-    setScroll(y) {
-      const down = y > state.scrollY;
-      update({
-        scrollY: y,
-        isScrolled: y > scrollThreshold,
-        isHidden:
-          y > hideThreshold && down
-            ? true
-            : y < state.scrollY
-              ? false
-              : state.isHidden,
-      });
-    },
+    ...createAppBarScrollMethods(options, gap, overflowWidth, scrollThreshold, hideThreshold, () => state, update),
     setActiveItem: (index) => update({ activeItem: index }),
     toggleOverflow(open) {
       if (!state.overflow.length) return;
@@ -131,18 +156,6 @@ export function createAppBarController(
         listeners.delete(listener);
       };
     },
-    getRootProps: () => ({ role: 'banner' }),
-    getNavProps: () => ({ role: 'navigation', 'aria-label': 'Main' }),
-    getSearchInputProps: () => ({
-      role: 'combobox',
-      'aria-autocomplete': 'list',
-      'aria-expanded': String(state.searchOpen),
-      ...(options.resultsId ? { 'aria-controls': options.resultsId } : {}),
-    }),
-    getOverflowTriggerProps: () => ({
-      'aria-haspopup': 'menu',
-      'aria-expanded': String(state.overflowOpen),
-      hidden: state.overflow.length === 0,
-    }),
+    ...createAppBarAriaGetters(() => state, options),
   };
 }

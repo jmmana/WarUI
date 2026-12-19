@@ -79,24 +79,59 @@ function fallbackPair(host: SwatchesHost): { value: string; fallback: string } {
 }
 const rule = (value: string) => `[data-swatch="${value}"]{--chip:${value}}`;
 const css = (c: string) => (c.startsWith('#') ? c : c);
+/** Renders the display gamut badge and its limited-display note. */
+function renderGamutBadge(host: SwatchesHost, gamut: string): TemplateResult {
+  const g = displayGamut(host);
+  return html`<p class="gamut-badge" data-gamut-badge>
+    Your display:
+    ${label(g)}${
+      g === 'srgb' && gamut !== 'srgb'
+        ? html` <span data-gamut-note
+            >This display cannot show the true color.</span
+          >`
+        : nothing
+    }
+  </p>`;
+}
+
+/** Renders the original and mapped colours with their deltas. */
+function renderGamutPair(
+  r: NonNullable<ReturnType<typeof report>>,
+  o: NonNullable<ReturnType<typeof originals.get>>,
+): TemplateResult {
+  const original =
+    r.target === 'display-p3' || !r.inGamut ? p3Text(o.rgb) : hexOfRgb(o.rgb);
+  const mapped =
+    r.target === 'display-p3' ? p3Text(r.mapped) : hexOfRgb(r.mapped);
+  return html`<div
+      class="gamut-pair"
+      role="group"
+      aria-label="Gamut mapping"
+      data-gamut-report
+    >
+      <style>
+        ${[original, mapped].map(rule).join('')}
+      </style>
+      <span class="gamut-item" data-role="original"
+        ><span class="chip" data-swatch=${css(original)}></span>Original
+        ${original}</span
+      >
+      <span class="gamut-item" data-role="mapped"
+        ><span class="chip" data-swatch=${css(mapped)}></span>Mapped
+        ${mapped}</span
+      >
+      <span data-delta
+        >Lightness ${r.delta.lightness.toFixed(3)}, chroma
+        ${r.delta.chroma.toFixed(3)}, hue ${r.delta.hue.toFixed(1)}
+        degrees</span
+      >
+    </div>`;
+}
+
 function block(host: SwatchesHost): TemplateResult | undefined {
   const parts: (TemplateResult | typeof nothing)[] = [];
   const gamut = (rec(host).workingGamut as string | undefined) ?? 'srgb';
-  if (rec(host).detectDisplayGamut) {
-    const g = displayGamut(host);
-    parts.push(
-      html`<p class="gamut-badge" data-gamut-badge>
-        Your display:
-        ${label(g)}${
-          g === 'srgb' && gamut !== 'srgb'
-            ? html` <span data-gamut-note
-                >This display cannot show the true color.</span
-              >`
-            : nothing
-        }
-      </p>`,
-    );
-  }
+  if (rec(host).detectDisplayGamut) parts.push(renderGamutBadge(host, gamut));
   const r = rec(host).showGamutReport ? report(host) : undefined;
   const o = originals.get(host);
   const outside = o ? !mapGamut(o.rgb, 'none', 'srgb').inGamut : false;
@@ -107,37 +142,7 @@ function block(host: SwatchesHost): TemplateResult | undefined {
         sRGB boundary.
       </p>`,
     );
-  if (r && o) {
-    const original =
-      r.target === 'display-p3' || !r.inGamut ? p3Text(o.rgb) : hexOfRgb(o.rgb);
-    const mapped =
-      r.target === 'display-p3' ? p3Text(r.mapped) : hexOfRgb(r.mapped);
-    parts.push(
-      html`<div
-        class="gamut-pair"
-        role="group"
-        aria-label="Gamut mapping"
-        data-gamut-report
-      >
-        <style>
-          ${[original, mapped].map(rule).join('')}
-        </style>
-        <span class="gamut-item" data-role="original"
-          ><span class="chip" data-swatch=${css(original)}></span>Original
-          ${original}</span
-        >
-        <span class="gamut-item" data-role="mapped"
-          ><span class="chip" data-swatch=${css(mapped)}></span>Mapped
-          ${mapped}</span
-        >
-        <span data-delta
-          >Lightness ${r.delta.lightness.toFixed(3)}, chroma
-          ${r.delta.chroma.toFixed(3)}, hue ${r.delta.hue.toFixed(1)}
-          degrees</span
-        >
-      </div>`,
-    );
-  }
+  if (r && o) parts.push(renderGamutPair(r, o));
   return parts.length
     ? html`<div class="gamut" data-gamut>${parts}</div>`
     : undefined;

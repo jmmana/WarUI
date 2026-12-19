@@ -47,42 +47,58 @@ function r(t, r) {
     ${(a.comments ?? []).map((t) => e`<q>${i.isolate(t)}</q>`)}
   </div>`;
 }
-function i(i, a) {
-	let o = n(i), s = o.current;
-	if (!s) return t;
-	if (a === "marks") return i.editable ? r(i, s) : t;
-	if (a === "info") return i.info ? e`<dl part="info">
-      ${Object.entries({
-		...s.alt ? { name: s.alt } : {},
-		...s.date ? { date: o.format(new Date(s.date)) } : {},
-		...s.tags ? { tags: s.tags.join(", ") } : {},
-		...s.meta
+function i(r, i) {
+	let a = n(r);
+	return r.info ? e`<dl part="info">
+    ${Object.entries({
+		...i.alt ? { name: i.alt } : {},
+		...i.date ? { date: a.format(new Date(i.date)) } : {},
+		...i.tags ? { tags: i.tags.join(", ") } : {},
+		...i.meta
 	}).map(([t, n]) => e`<dt>${t}</dt>
-            <dd>${o.isolate(n)}</dd>`)}
-    </dl>` : t;
-	let c = i.permissions, l = i.shareInfo?.expires && new Date(i.shareInfo.expires) < /* @__PURE__ */ new Date(), u = c ? [
+          <dd>${a.isolate(n)}</dd>`)}
+  </dl>` : t;
+}
+function a(n) {
+	let r = n.permissions;
+	if (!r && !n.shareInfo) return t;
+	let i = n.shareInfo?.expires && new Date(n.shareInfo.expires) < /* @__PURE__ */ new Date(), a = r ? [
 		"download",
 		"print",
 		"share",
 		"edit"
-	].filter((e) => c[e] === !1) : [];
-	return e`
-    ${c || i.shareInfo ? e`<p part="permissions" id="permission-note" role="status">
-            ${u.length ? `View only: ${u.join(", ")} off.` : "Full access."}
-            ${i.shareInfo?.url ? e`<a href=${i.shareInfo.url}>${i.shareInfo.url}</a>` : t}
-            ${i.shareInfo?.expires ? l ? " Link expired." : ` Link expires ${i.shareInfo.expires}.` : t}
-          </p>` : t}
-    ${i.metadataFields && o.metadata ? e`<dl part="metadata" aria-label="Metadata">
-            ${o.metadata.length ? o.metadata.map(([t, n]) => e`<dt>${t}</dt>
-                        <dd>${n}</dd>`) : e`<dd>No metadata</dd>`}
-          </dl>` : t}
-    ${o.duplicateGroups ? e`<ul part="duplicates" aria-label="Similar images">
-            ${o.duplicateGroups.length ? o.duplicateGroups.map((t) => e`<li>${t.length} similar: ${t.join(", ")}</li>`) : e`<li>No duplicates found</li>`}
-          </ul>` : t}
-    ${i.diagnosticsPanel ? e`<details part="diagnostics">
-            <summary>Diagnostics (local only)</summary>
-            <pre>${JSON.stringify(o.diagnostics(), null, 1)}</pre>
-          </details>` : t}
-  `;
+	].filter((e) => r[e] === !1) : [];
+	return e`<p part="permissions" id="permission-note" role="status">
+    ${a.length ? `View only: ${a.join(", ")} off.` : "Full access."}
+    ${n.shareInfo?.url ? e`<a href=${n.shareInfo.url}>${n.shareInfo.url}</a>` : t}
+    ${n.shareInfo?.expires ? i ? " Link expired." : ` Link expires ${n.shareInfo.expires}.` : t}
+  </p>`;
 }
-export { i as render };
+function o(r) {
+	let i = n(r);
+	return !r.metadataFields || !i.metadata ? t : e`<dl part="metadata" aria-label="Metadata">
+    ${i.metadata.length ? i.metadata.map(([t, n]) => e`<dt>${t}</dt>
+                <dd>${n}</dd>`) : e`<dd>No metadata</dd>`}
+  </dl>`;
+}
+function s(r) {
+	let i = n(r);
+	return i.duplicateGroups ? e`<ul part="duplicates" aria-label="Similar images">
+    ${i.duplicateGroups.length ? i.duplicateGroups.map((t) => e`<li>${t.length} similar: ${t.join(", ")}</li>`) : e`<li>No duplicates found</li>`}
+  </ul>` : t;
+}
+function c(r) {
+	let i = n(r);
+	return r.diagnosticsPanel ? e`<details part="diagnostics">
+    <summary>Diagnostics (local only)</summary>
+    <pre>${JSON.stringify(i.diagnostics(), null, 1)}</pre>
+  </details>` : t;
+}
+function l(l, u) {
+	let d = n(l).current;
+	return d ? u === "marks" ? l.editable ? r(l, d) : t : u === "info" ? i(l, d) : e`
+    ${a(l)} ${o(l)}
+    ${s(l)} ${c(l)}
+  ` : t;
+}
+export { l as render };

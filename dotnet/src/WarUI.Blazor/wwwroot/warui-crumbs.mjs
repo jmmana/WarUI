@@ -2,9 +2,9 @@ import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
 // packages/components/dist/components/app-bar/features/crumbs.js
 function n(n) {
-	let r = n.clean(n.breadcrumbs);
+	let r = n.getClean(n.breadcrumbs);
 	if (!r.length) return t;
-	let i = n.narrow && r.length > 1 ? [r.at(-2)] : r;
+	let i = n.isNarrow && r.length > 1 ? [r.at(-2)] : r;
 	return e`<nav part="row" aria-label="Breadcrumb">
     <ol part="breadcrumbs">
       ${i.map((i, a) => e`<li>

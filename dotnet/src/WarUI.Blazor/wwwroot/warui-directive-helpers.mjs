@@ -1,5 +1,5 @@
 import { o as e } from "./warui-lit-html.mjs";
-// ../button-shell/node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directive-helpers.js
+// node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/directive-helpers.js
 var { I: t } = e, n = (e) => e, r = (e) => e.strings === void 0, i = () => document.createComment(""), a = (e, r, a) => {
 	let o = e._$AA.parentNode, s = r === void 0 ? e._$AB : r._$AA;
 	if (a === void 0) a = new t(o.insertBefore(i(), s), o.insertBefore(i(), s), e, e.options);

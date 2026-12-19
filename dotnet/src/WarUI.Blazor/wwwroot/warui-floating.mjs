@@ -1,8 +1,8 @@
-// ../gemini-lote3/packages/core/dist/dock/document-area.js
+// packages/core/dist/dock/document-area.js
 var e = class extends Error {
 	name = "DockLayoutError";
 };
-// ../gemini-lote3/packages/core/dist/dock/tree.js
+// packages/core/dist/dock/tree.js
 function t(e) {
 	return JSON.parse(JSON.stringify(e));
 }
@@ -41,7 +41,7 @@ function o(e, t) {
 	});
 	return i;
 }
-// ../gemini-lote3/packages/core/dist/dock/floating.js
+// packages/core/dist/dock/floating.js
 function s(e) {
 	return Array.isArray(e.floating) ? e.floating : [];
 }

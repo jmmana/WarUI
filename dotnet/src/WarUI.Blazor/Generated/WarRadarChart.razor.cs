@@ -17,6 +17,7 @@ public partial class WarRadarChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? Height { get; set; }
     [Parameter] public bool? AvoidOverlap { get; set; }
     [Parameter] public JsonElement? AxisPriority { get; set; }
     [Parameter] public double? Zoom { get; set; }
@@ -48,7 +49,25 @@ public partial class WarRadarChart : IAsyncDisposable
     [Parameter] public JsonElement? Annotations { get; set; }
     [Parameter] public bool? Editable { get; set; }
     [Parameter] public double? Step { get; set; }
-    [Parameter] public double? Height { get; set; }
+    [Parameter] public double? Frame { get; set; }
+    [Parameter] public double? FrameDuration { get; set; }
+    [Parameter] public JsonElement? CompareData { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? NoAnimation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public double? Stagger { get; set; }
+    [Parameter] public bool? Patterns { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public string? ValueField { get; set; }
@@ -81,25 +100,6 @@ public partial class WarRadarChart : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? Frames { get; set; }
-    [Parameter] public double? Frame { get; set; }
-    [Parameter] public double? FrameDuration { get; set; }
-    [Parameter] public JsonElement? CompareData { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? NoAnimation { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public double? Stagger { get; set; }
-    [Parameter] public bool? Patterns { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -116,6 +116,7 @@ public partial class WarRadarChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["height"] = Height,
         ["avoid-overlap"] = AvoidOverlap,
         ["zoom"] = Zoom,
         ["zoom-controls"] = ZoomControls,
@@ -136,7 +137,17 @@ public partial class WarRadarChart : IAsyncDisposable
         ["range"] = Range,
         ["editable"] = Editable,
         ["step"] = Step,
-        ["height"] = Height,
+        ["frame"] = Frame,
+        ["frame-duration"] = FrameDuration,
+        ["unit"] = Unit,
+        ["locale"] = Locale,
+        ["no-animation"] = NoAnimation,
+        ["duration"] = Duration,
+        ["stagger"] = Stagger,
+        ["patterns"] = Patterns,
+        ["gradient"] = Gradient,
+        ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
         ["label-field"] = LabelField,
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
@@ -154,17 +165,6 @@ public partial class WarRadarChart : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-text"] = EmptyText,
-        ["frame"] = Frame,
-        ["frame-duration"] = FrameDuration,
-        ["unit"] = Unit,
-        ["locale"] = Locale,
-        ["no-animation"] = NoAnimation,
-        ["duration"] = Duration,
-        ["stagger"] = Stagger,
-        ["patterns"] = Patterns,
-        ["gradient"] = Gradient,
-        ["export-name"] = ExportName,
-        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -192,6 +192,7 @@ public partial class WarRadarChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["height"] = Height,
             ["avoidOverlap"] = AvoidOverlap,
             ["axisPriority"] = AxisPriority,
             ["zoom"] = Zoom,
@@ -223,7 +224,25 @@ public partial class WarRadarChart : IAsyncDisposable
             ["annotations"] = Annotations,
             ["editable"] = Editable,
             ["step"] = Step,
-            ["height"] = Height,
+            ["frame"] = Frame,
+            ["frameDuration"] = FrameDuration,
+            ["compareData"] = CompareData,
+            ["unit"] = Unit,
+            ["valueFormat"] = ValueFormat,
+            ["formatter"] = Formatter,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["noAnimation"] = NoAnimation,
+            ["duration"] = Duration,
+            ["stagger"] = Stagger,
+            ["patterns"] = Patterns,
+            ["gradient"] = Gradient,
+            ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
             ["data"] = Data,
             ["labelField"] = LabelField,
             ["valueField"] = ValueField,
@@ -256,25 +275,6 @@ public partial class WarRadarChart : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["source"] = Source,
             ["frames"] = Frames,
-            ["frame"] = Frame,
-            ["frameDuration"] = FrameDuration,
-            ["compareData"] = CompareData,
-            ["unit"] = Unit,
-            ["valueFormat"] = ValueFormat,
-            ["formatter"] = Formatter,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["noAnimation"] = NoAnimation,
-            ["duration"] = Duration,
-            ["stagger"] = Stagger,
-            ["patterns"] = Patterns,
-            ["gradient"] = Gradient,
-            ["exportName"] = ExportName,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["lazy"] = Lazy,
         });
     }
 

@@ -17,31 +17,29 @@ public partial class WarDocumentViewer : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Source { get; set; }
-    [Parameter] public JsonElement? SourceEncoding { get; set; }
-    [Parameter] public bool? TransferBuffer { get; set; }
-    [Parameter] public string? FormatHint { get; set; }
-    [Parameter] public JsonElement? AcceptedTypes { get; set; }
-    [Parameter] public double? MaxFileSize { get; set; }
-    [Parameter] public bool? ShowOpenButton { get; set; }
-    [Parameter] public bool? AllowDrop { get; set; }
-    [Parameter] public bool? ShowCancelButton { get; set; }
-    [Parameter] public bool? ShowLoadingIndicator { get; set; }
-    [Parameter] public string? ProgressStyle { get; set; }
-    [Parameter] public bool? KeepPreviousOnCancel { get; set; }
-    [Parameter] public JsonElement? LoadingTemplate { get; set; }
-    [Parameter] public JsonElement? ProgressTemplate { get; set; }
-    [Parameter] public JsonElement? ErrorTemplate { get; set; }
-    [Parameter] public JsonElement? DropOverlayTemplate { get; set; }
-    [Parameter] public JsonElement? PasswordPromptTemplate { get; set; }
-    [Parameter] public JsonElement? ErrorMessages { get; set; }
-    [Parameter] public JsonElement? RequestHeaders { get; set; }
-    [Parameter] public string? WithCredentials { get; set; }
-    [Parameter] public JsonElement? RequestMode { get; set; }
-    [Parameter] public JsonElement? ReferrerPolicy { get; set; }
-    [Parameter] public JsonElement? FetchFn { get; set; }
-    [Parameter] public JsonElement? OnAuthChallenge { get; set; }
-    [Parameter] public JsonElement? Retry { get; set; }
+    [Parameter] public JsonElement? Signal { get; set; }
+    [Parameter] public JsonElement? LoadState { get; set; }
+    [Parameter] public JsonElement? LoadProgress { get; set; }
+    [Parameter] public JsonElement? LastError { get; set; }
+    [Parameter] public JsonElement? DocumentInfo { get; set; }
+    [Parameter] public double? LoadId { get; set; }
+    [Parameter] public JsonElement? Policy { get; set; }
+    [Parameter] public JsonElement? Detection { get; set; }
+    [Parameter] public JsonElement? Fallback { get; set; }
+    [Parameter] public JsonElement? Image { get; set; }
+    [Parameter] public JsonElement? Svg { get; set; }
+    [Parameter] public JsonElement? Text { get; set; }
+    [Parameter] public JsonElement? Markdown { get; set; }
+    [Parameter] public JsonElement? Worker { get; set; }
+    [Parameter] public JsonElement? Diagnostics { get; set; }
+    [Parameter] public JsonElement? Converters { get; set; }
+    [Parameter] public JsonElement? DecoderLoader { get; set; }
+    [Parameter] public string? AssetBaseUrl { get; set; }
+    [Parameter] public JsonElement? Capabilities { get; set; }
+    [Parameter] public JsonElement? DiagnosticsLog { get; set; }
+    [Parameter] public bool? Dragging { get; set; }
+    [Parameter] public JsonElement? Rejection { get; set; }
+    [Parameter] public JsonElement? PasswordPrompt { get; set; }
     [Parameter] public double? Timeout { get; set; }
     [Parameter] public double? StallTimeout { get; set; }
     [Parameter] public string? RangeRequests { get; set; }
@@ -67,29 +65,31 @@ public partial class WarDocumentViewer : IAsyncDisposable
     [Parameter] public JsonElement? PasswordProvider { get; set; }
     [Parameter] public double? MaxPasswordAttempts { get; set; }
     [Parameter] public JsonElement? Decoders { get; set; }
-    [Parameter] public JsonElement? Signal { get; set; }
-    [Parameter] public JsonElement? LoadState { get; set; }
-    [Parameter] public JsonElement? LoadProgress { get; set; }
-    [Parameter] public JsonElement? LastError { get; set; }
-    [Parameter] public JsonElement? DocumentInfo { get; set; }
-    [Parameter] public double? LoadId { get; set; }
-    [Parameter] public JsonElement? Policy { get; set; }
-    [Parameter] public JsonElement? Detection { get; set; }
-    [Parameter] public JsonElement? Fallback { get; set; }
-    [Parameter] public JsonElement? Image { get; set; }
-    [Parameter] public JsonElement? Svg { get; set; }
-    [Parameter] public JsonElement? Text { get; set; }
-    [Parameter] public JsonElement? Markdown { get; set; }
-    [Parameter] public JsonElement? Worker { get; set; }
-    [Parameter] public JsonElement? Diagnostics { get; set; }
-    [Parameter] public JsonElement? Converters { get; set; }
-    [Parameter] public JsonElement? DecoderLoader { get; set; }
-    [Parameter] public string? AssetBaseUrl { get; set; }
-    [Parameter] public JsonElement? Capabilities { get; set; }
-    [Parameter] public JsonElement? DiagnosticsLog { get; set; }
-    [Parameter] public bool? Dragging { get; set; }
-    [Parameter] public JsonElement? Rejection { get; set; }
-    [Parameter] public JsonElement? PasswordPrompt { get; set; }
+    [Parameter] public JsonElement? Source { get; set; }
+    [Parameter] public JsonElement? SourceEncoding { get; set; }
+    [Parameter] public bool? TransferBuffer { get; set; }
+    [Parameter] public string? FormatHint { get; set; }
+    [Parameter] public JsonElement? AcceptedTypes { get; set; }
+    [Parameter] public double? MaxFileSize { get; set; }
+    [Parameter] public bool? ShowOpenButton { get; set; }
+    [Parameter] public bool? AllowDrop { get; set; }
+    [Parameter] public bool? ShowCancelButton { get; set; }
+    [Parameter] public bool? ShowLoadingIndicator { get; set; }
+    [Parameter] public string? ProgressStyle { get; set; }
+    [Parameter] public bool? KeepPreviousOnCancel { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
+    [Parameter] public JsonElement? ProgressTemplate { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public JsonElement? DropOverlayTemplate { get; set; }
+    [Parameter] public JsonElement? PasswordPromptTemplate { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public JsonElement? RequestHeaders { get; set; }
+    [Parameter] public string? WithCredentials { get; set; }
+    [Parameter] public JsonElement? RequestMode { get; set; }
+    [Parameter] public JsonElement? ReferrerPolicy { get; set; }
+    [Parameter] public JsonElement? FetchFn { get; set; }
+    [Parameter] public JsonElement? OnAuthChallenge { get; set; }
+    [Parameter] public JsonElement? Retry { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoadstart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoadprogress { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoadcomplete { get; set; }
@@ -117,16 +117,8 @@ public partial class WarDocumentViewer : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["transfer-buffer"] = TransferBuffer,
-        ["format-hint"] = FormatHint,
-        ["max-file-size"] = MaxFileSize,
-        ["show-open-button"] = ShowOpenButton,
-        ["allow-drop"] = AllowDrop,
-        ["show-cancel-button"] = ShowCancelButton,
-        ["show-loading-indicator"] = ShowLoadingIndicator,
-        ["progress-style"] = ProgressStyle,
-        ["keep-previous-on-cancel"] = KeepPreviousOnCancel,
-        ["with-credentials"] = WithCredentials,
+        ["asset-base-url"] = AssetBaseUrl,
+        ["dragging"] = Dragging,
         ["timeout"] = Timeout,
         ["stall-timeout"] = StallTimeout,
         ["range-requests"] = RangeRequests,
@@ -145,8 +137,16 @@ public partial class WarDocumentViewer : IAsyncDisposable
         ["max-canvas-dimension"] = MaxCanvasDimension,
         ["progressive-render"] = ProgressiveRender,
         ["max-password-attempts"] = MaxPasswordAttempts,
-        ["asset-base-url"] = AssetBaseUrl,
-        ["dragging"] = Dragging,
+        ["transfer-buffer"] = TransferBuffer,
+        ["format-hint"] = FormatHint,
+        ["max-file-size"] = MaxFileSize,
+        ["show-open-button"] = ShowOpenButton,
+        ["allow-drop"] = AllowDrop,
+        ["show-cancel-button"] = ShowCancelButton,
+        ["show-loading-indicator"] = ShowLoadingIndicator,
+        ["progress-style"] = ProgressStyle,
+        ["keep-previous-on-cancel"] = KeepPreviousOnCancel,
+        ["with-credentials"] = WithCredentials,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -186,31 +186,29 @@ public partial class WarDocumentViewer : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["source"] = Source,
-            ["sourceEncoding"] = SourceEncoding,
-            ["transferBuffer"] = TransferBuffer,
-            ["formatHint"] = FormatHint,
-            ["acceptedTypes"] = AcceptedTypes,
-            ["maxFileSize"] = MaxFileSize,
-            ["showOpenButton"] = ShowOpenButton,
-            ["allowDrop"] = AllowDrop,
-            ["showCancelButton"] = ShowCancelButton,
-            ["showLoadingIndicator"] = ShowLoadingIndicator,
-            ["progressStyle"] = ProgressStyle,
-            ["keepPreviousOnCancel"] = KeepPreviousOnCancel,
-            ["loadingTemplate"] = LoadingTemplate,
-            ["progressTemplate"] = ProgressTemplate,
-            ["errorTemplate"] = ErrorTemplate,
-            ["dropOverlayTemplate"] = DropOverlayTemplate,
-            ["passwordPromptTemplate"] = PasswordPromptTemplate,
-            ["errorMessages"] = ErrorMessages,
-            ["requestHeaders"] = RequestHeaders,
-            ["withCredentials"] = WithCredentials,
-            ["requestMode"] = RequestMode,
-            ["referrerPolicy"] = ReferrerPolicy,
-            ["fetchFn"] = FetchFn,
-            ["onAuthChallenge"] = OnAuthChallenge,
-            ["retry"] = Retry,
+            ["signal"] = Signal,
+            ["loadState"] = LoadState,
+            ["loadProgress"] = LoadProgress,
+            ["lastError"] = LastError,
+            ["documentInfo"] = DocumentInfo,
+            ["loadId"] = LoadId,
+            ["policy"] = Policy,
+            ["detection"] = Detection,
+            ["fallback"] = Fallback,
+            ["image"] = Image,
+            ["svg"] = Svg,
+            ["text"] = Text,
+            ["markdown"] = Markdown,
+            ["worker"] = Worker,
+            ["diagnostics"] = Diagnostics,
+            ["converters"] = Converters,
+            ["decoderLoader"] = DecoderLoader,
+            ["assetBaseUrl"] = AssetBaseUrl,
+            ["capabilities"] = Capabilities,
+            ["diagnosticsLog"] = DiagnosticsLog,
+            ["dragging"] = Dragging,
+            ["rejection"] = Rejection,
+            ["passwordPrompt"] = PasswordPrompt,
             ["timeout"] = Timeout,
             ["stallTimeout"] = StallTimeout,
             ["rangeRequests"] = RangeRequests,
@@ -236,29 +234,31 @@ public partial class WarDocumentViewer : IAsyncDisposable
             ["passwordProvider"] = PasswordProvider,
             ["maxPasswordAttempts"] = MaxPasswordAttempts,
             ["decoders"] = Decoders,
-            ["signal"] = Signal,
-            ["loadState"] = LoadState,
-            ["loadProgress"] = LoadProgress,
-            ["lastError"] = LastError,
-            ["documentInfo"] = DocumentInfo,
-            ["loadId"] = LoadId,
-            ["policy"] = Policy,
-            ["detection"] = Detection,
-            ["fallback"] = Fallback,
-            ["image"] = Image,
-            ["svg"] = Svg,
-            ["text"] = Text,
-            ["markdown"] = Markdown,
-            ["worker"] = Worker,
-            ["diagnostics"] = Diagnostics,
-            ["converters"] = Converters,
-            ["decoderLoader"] = DecoderLoader,
-            ["assetBaseUrl"] = AssetBaseUrl,
-            ["capabilities"] = Capabilities,
-            ["diagnosticsLog"] = DiagnosticsLog,
-            ["dragging"] = Dragging,
-            ["rejection"] = Rejection,
-            ["passwordPrompt"] = PasswordPrompt,
+            ["source"] = Source,
+            ["sourceEncoding"] = SourceEncoding,
+            ["transferBuffer"] = TransferBuffer,
+            ["formatHint"] = FormatHint,
+            ["acceptedTypes"] = AcceptedTypes,
+            ["maxFileSize"] = MaxFileSize,
+            ["showOpenButton"] = ShowOpenButton,
+            ["allowDrop"] = AllowDrop,
+            ["showCancelButton"] = ShowCancelButton,
+            ["showLoadingIndicator"] = ShowLoadingIndicator,
+            ["progressStyle"] = ProgressStyle,
+            ["keepPreviousOnCancel"] = KeepPreviousOnCancel,
+            ["loadingTemplate"] = LoadingTemplate,
+            ["progressTemplate"] = ProgressTemplate,
+            ["errorTemplate"] = ErrorTemplate,
+            ["dropOverlayTemplate"] = DropOverlayTemplate,
+            ["passwordPromptTemplate"] = PasswordPromptTemplate,
+            ["errorMessages"] = ErrorMessages,
+            ["requestHeaders"] = RequestHeaders,
+            ["withCredentials"] = WithCredentials,
+            ["requestMode"] = RequestMode,
+            ["referrerPolicy"] = ReferrerPolicy,
+            ["fetchFn"] = FetchFn,
+            ["onAuthChallenge"] = OnAuthChallenge,
+            ["retry"] = Retry,
         });
     }
 

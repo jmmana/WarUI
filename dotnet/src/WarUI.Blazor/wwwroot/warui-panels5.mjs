@@ -1,85 +1,108 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { c as n } from "./warui-tour-model.mjs";
+import { i as n } from "./warui-tour-markdown.mjs";
 // packages/components/dist/components/tour/features/panels.js
-function r(r) {
-	let i = r, a = i.tasks, o = a.filter((e) => e.done).length, s = Object.entries({
-		...i.tours,
-		...i.registry
-	}).filter(([, e]) => (!e.page || e.page === i.page) && !i.allowed(e.audience)), c = (t, n) => e`<button
-      type="button"
-      @click=${() => {
-		n(), i.requestUpdate();
+function r(t, n, r) {
+	return e`<button
+    type="button"
+    @click=${() => {
+		r(), t.requestUpdate();
 	}}
-    >
-      ${t}
-    </button>`;
-	return e`${a.length ? e`<div class="panel" part="checklist">
-          <progress max=${a.length} value=${o}></progress>
-          <span
-            >${i.text("tourTasks", {
+  >
+    ${n}
+  </button>`;
+}
+function i(i) {
+	let a = i.tasks;
+	if (!a.length) return t;
+	let o = a.filter((e) => e.done).length;
+	return e`<div class="panel" part="checklist">
+    <progress max=${a.length} value=${o}></progress>
+    <span>${i.text("tourTasks", {
 		done: o,
 		count: a.length
-	})}</span
-          >
-          <ul>
-            ${a.map((r) => e`<li>
-                  <span aria-hidden="true">${r.done ? "✓" : "○"}</span>
-                  ${r.tour ? c(r.label, () => i.start(r.tour, "button")) : r.href && n(r.href) ? e`<a href=${r.href}>${r.label}</a>` : r.label}
-                  ${r.done ? e`<small>${i.text("tourDone")}</small>` : t}
-                </li>`)}
-          </ul>
-        </div>` : t}
-  ${i.paths && !i.opened ? e`<div
-          class="row"
-          role="group"
-          aria-label=${i.text("tourChoosePath")}
-        >
-          <span>${i.text("tourChoosePath")}</span>
-          ${i.paths.map((e) => c(e.label, () => i.choosePath(e.id)))}
-        </div>` : t}
-  ${i.launcher || i.announcements ? e`<div class="row">
-          ${i.launcher ? c(i.text("tourHelp"), () => i.panel = i.panel === "launcher" ? null : "launcher") : t}
-          ${i.announcements ? c(e`${i.text("tourNews")}
-                  ${i.unread ? e`<span class="badge"
-                          >${i.format(i.unread)}</span
-                        >` : t}`, () => {
-		i.panel = i.panel === "news" ? null : "news", i.saved.read = i.announcements.map((e) => e.id), i.save();
+	})}</span>
+    <ul>
+      ${a.map((a) => e`<li>
+            <span aria-hidden="true">${a.done ? "✓" : "○"}</span>
+            ${a.tour ? r(i, a.label, () => i.start(a.tour, "button")) : a.href && n(a.href) ? e`<a href=${a.href}>${a.label}</a>` : a.label}
+            ${a.done ? e`<small>${i.text("tourDone")}</small>` : t}
+          </li>`)}
+    </ul>
+  </div>`;
+}
+function a(n) {
+	return !n.paths || n.opened ? t : e`<div
+    class="row"
+    role="group"
+    aria-label=${n.text("tourChoosePath")}
+  >
+    <span>${n.text("tourChoosePath")}</span>
+    ${n.paths.map((e) => r(n, e.label, () => n.choosePath(e.id)))}
+  </div>`;
+}
+function o(n) {
+	return n.launcher || n.announcements ? e`<div class="row">
+    ${n.launcher ? r(n, n.text("tourHelp"), () => n.panel = n.panel === "launcher" ? null : "launcher") : t}
+    ${n.announcements ? r(n, e`${n.text("tourNews")}
+            ${n.unread ? e`<span class="badge">${n.format(n.unread)}</span>` : t}`, () => {
+		n.panel = n.panel === "news" ? null : "news", n.saved.read = n.announcements.map((e) => e.id), n.save();
 	}) : t}
-        </div>` : t}
-  ${i.panel === "launcher" ? e`<ul class="panel">
-          ${s.map(([n, r]) => e`<li>
-                ${c(r.title ?? n, () => i.start(n, "button"))}
-                ${i.isCompleted(n) ? e`<small>✓ ${i.text("tourDone")}</small>` : t}
-              </li>`)}
-        </ul>` : t}
-  ${i.panel === "news" ? e`<ul class="panel">
-          ${(i.announcements ?? []).map((n) => e`<li>
-                <strong>${n.title}</strong>
-                ${n.date ? e`<small
-                        >${i.format(new Date(n.date))}</small
-                      >` : t}
-                <p>${n.text}</p>
-                ${n.tour ? c(i.text("tourTry"), () => i.start(n.tour, "button")) : t}
-              </li>`)}
-        </ul>` : t}
-  ${i.prompt ? e`<div class="banner row" role="status">
-          <span
-            >${i.prompt === "remind" ? i.text("tourRemind") : i.discovery.title}</span
-          >
-          ${i.prompt === "remind" ? c(i.text("tourResume"), () => i.resume()) : i.discovery.tour ? c(i.text("tourTry"), () => i.start(i.discovery.tour, "button")) : t}
-          ${c(i.text("tourSnooze"), () => i.dismissPrompt(!1))}
-          ${c(i.text("tourStopReminding"), () => i.dismissPrompt(!0))}
-        </div>` : t}
-  ${i.celebration ? e`<div class="celebrate" role="status">★ ${i.celebration}</div>` : t}
-  ${i.asking ? e`<div class="row" role="group" aria-label=${i.feedback}>
-          <span>${i.feedback}</span>
-          ${["yes", "no"].map((e) => c(i.text(e === "yes" ? "tourYes" : "tourNo"), () => {
-		i.asking = !1, i.send("feedback", {
-			tour: i.tour,
+  </div>` : t;
+}
+function s(n) {
+	if (n.panel !== "launcher") return t;
+	let i = Object.entries({
+		...n.tours,
+		...n.registry
+	}).filter(([, e]) => (!e.page || e.page === n.page) && !n.allowed(e.audience));
+	return e`<ul class="panel">
+    ${i.map(([i, a]) => e`<li>
+          ${r(n, a.title ?? i, () => n.start(i, "button"))}
+          ${n.isCompleted(i) ? e`<small>✓ ${n.text("tourDone")}</small>` : t}
+        </li>`)}
+  </ul>`;
+}
+function c(n) {
+	return n.panel === "news" ? e`<ul class="panel">
+    ${(n.announcements ?? []).map((i) => e`<li>
+          <strong>${i.title}</strong>
+          ${i.date ? e`<small>${n.format(new Date(i.date))}</small>` : t}
+          <p>${i.text}</p>
+          ${i.tour ? r(n, n.text("tourTry"), () => n.start(i.tour, "button")) : t}
+        </li>`)}
+  </ul>` : t;
+}
+function l(n) {
+	return n.prompt ? e`<div class="banner row" role="status">
+    <span
+      >${n.prompt === "remind" ? n.text("tourRemind") : n.discovery.title}</span
+    >
+    ${n.prompt === "remind" ? r(n, n.text("tourResume"), () => n.resume()) : n.discovery.tour ? r(n, n.text("tourTry"), () => n.start(n.discovery.tour, "button")) : t}
+    ${r(n, n.text("tourSnooze"), () => n.dismissPrompt(!1))}
+    ${r(n, n.text("tourStopReminding"), () => n.dismissPrompt(!0))}
+  </div>` : t;
+}
+function u(n) {
+	return n.asking ? e`<div class="row" role="group" aria-label=${n.feedback}>
+    <span>${n.feedback}</span>
+    ${["yes", "no"].map((e) => r(n, n.text(e === "yes" ? "tourYes" : "tourNo"), () => {
+		n.asking = !1, n.send("feedback", {
+			tour: n.tour,
 			answer: e
 		});
 	}))}
-        </div>` : t}`;
+  </div>` : t;
 }
-export { r as render };
+function d(n) {
+	let r = n;
+	return e`${i(r)}
+  ${a(r)}
+  ${o(r)}
+  ${s(r)}
+  ${c(r)}
+  ${l(r)}
+  ${r.celebration ? e`<div class="celebrate" role="status">★ ${r.celebration}</div>` : t}
+  ${u(r)}`;
+}
+export { d as render };

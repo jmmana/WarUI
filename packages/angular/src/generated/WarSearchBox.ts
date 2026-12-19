@@ -18,6 +18,41 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  voice?: boolean;
+  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
+  page?: number | undefined;
+  refine?: boolean;
+  builder?: string;
+  followable?: boolean;
+  followed?: boolean;
+  newCount?: number | undefined;
+  places?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<readonly WarSearchBoxPlace[]>)
+    | undefined;
+  dateParsing?: boolean;
+  scan?: boolean;
+  imageSearch?: boolean;
+  dateFormat?: WarSearchBoxDateFormat;
+  calendar?: string;
+  timeZone?: string;
+  currency?: string;
+  unit?: string;
+  unitSystem?: WarSearchBoxUnitSystem;
+  sortSuggestions?: boolean;
+  abbreviateAt?: number;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  motion?: 'auto' | 'reduce' | 'full';
+  tooltips?: boolean;
+  animated?: boolean;
+  testId?: string;
+  debug?: boolean;
+  clock?: WarSearchBoxClock;
   value?: string;
   label?: string;
   placeholder?: string;
@@ -67,41 +102,6 @@ type NativeElement = HTMLElement & {
   cache?: number;
   suggestionTemplate?:
     ((suggestion: WarSearchBoxSuggestion) => unknown) | undefined;
-  voice?: boolean;
-  recognizer?: (() => WarSearchBoxRecognizer) | undefined;
-  page?: number | undefined;
-  refine?: boolean;
-  builder?: string;
-  followable?: boolean;
-  followed?: boolean;
-  newCount?: number | undefined;
-  places?:
-    | ((
-        query: string,
-        signal: AbortSignal,
-      ) => Promise<readonly WarSearchBoxPlace[]>)
-    | undefined;
-  dateParsing?: boolean;
-  scan?: boolean;
-  imageSearch?: boolean;
-  dateFormat?: WarSearchBoxDateFormat;
-  calendar?: string;
-  timeZone?: string;
-  currency?: string;
-  unit?: string;
-  unitSystem?: WarSearchBoxUnitSystem;
-  sortSuggestions?: boolean;
-  abbreviateAt?: number;
-  pseudoLocale?: boolean;
-  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'categorical' | 'sequential' | 'diverging';
-  motion?: 'auto' | 'reduce' | 'full';
-  tooltips?: boolean;
-  animated?: boolean;
-  testId?: string;
-  debug?: boolean;
-  clock?: WarSearchBoxClock;
 };
 
 @Component({
@@ -136,6 +136,42 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSearchBox {
+  readonly voice = input<boolean>();
+  readonly recognizer = input<(() => WarSearchBoxRecognizer) | undefined>();
+  readonly page = input<number | undefined>();
+  readonly refine = input<boolean>();
+  readonly builder = input<string>();
+  readonly followable = input<boolean>();
+  readonly followed = input<boolean>();
+  readonly newCount = input<number | undefined>();
+  readonly places = input<
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<readonly WarSearchBoxPlace[]>)
+    | undefined
+  >();
+  readonly dateParsing = input<boolean>();
+  readonly scan = input<boolean>();
+  readonly imageSearch = input<boolean>();
+  readonly dateFormat = input<WarSearchBoxDateFormat>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<WarSearchBoxUnitSystem>();
+  readonly sortSuggestions = input<boolean>();
+  readonly abbreviateAt = input<number>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<'' | 'vertical-rl' | 'vertical-lr'>();
+  readonly theme = input<'' | 'high-contrast'>();
+  readonly palette = input<'' | 'categorical' | 'sequential' | 'diverging'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly tooltips = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly testId = input<string>();
+  readonly debug = input<boolean>();
+  readonly clock = input<WarSearchBoxClock>();
   readonly value = input<string>();
   readonly label = input<string>();
   readonly placeholder = input<string>();
@@ -189,42 +225,6 @@ export class WarSearchBox {
   readonly suggestionTemplate = input<
     ((suggestion: WarSearchBoxSuggestion) => unknown) | undefined
   >();
-  readonly voice = input<boolean>();
-  readonly recognizer = input<(() => WarSearchBoxRecognizer) | undefined>();
-  readonly page = input<number | undefined>();
-  readonly refine = input<boolean>();
-  readonly builder = input<string>();
-  readonly followable = input<boolean>();
-  readonly followed = input<boolean>();
-  readonly newCount = input<number | undefined>();
-  readonly places = input<
-    | ((
-        query: string,
-        signal: AbortSignal,
-      ) => Promise<readonly WarSearchBoxPlace[]>)
-    | undefined
-  >();
-  readonly dateParsing = input<boolean>();
-  readonly scan = input<boolean>();
-  readonly imageSearch = input<boolean>();
-  readonly dateFormat = input<WarSearchBoxDateFormat>();
-  readonly calendar = input<string>();
-  readonly timeZone = input<string>();
-  readonly currency = input<string>();
-  readonly unit = input<string>();
-  readonly unitSystem = input<WarSearchBoxUnitSystem>();
-  readonly sortSuggestions = input<boolean>();
-  readonly abbreviateAt = input<number>();
-  readonly pseudoLocale = input<boolean>();
-  readonly writingMode = input<'' | 'vertical-rl' | 'vertical-lr'>();
-  readonly theme = input<'' | 'high-contrast'>();
-  readonly palette = input<'' | 'categorical' | 'sequential' | 'diverging'>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly tooltips = input<boolean>();
-  readonly animated = input<boolean>();
-  readonly testId = input<string>();
-  readonly debug = input<boolean>();
-  readonly clock = input<WarSearchBoxClock>();
   readonly input = output<CustomEvent<unknown>>();
   readonly search = output<CustomEvent<unknown>>();
   readonly select = output<CustomEvent<unknown>>();
@@ -249,6 +249,67 @@ export class WarSearchBox {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const voice = this.voice();
+      if (voice !== undefined) control.voice = voice;
+      const recognizer = this.recognizer();
+      if (recognizer !== undefined) control.recognizer = recognizer;
+      const page = this.page();
+      if (page !== undefined) control.page = page;
+      const refine = this.refine();
+      if (refine !== undefined) control.refine = refine;
+      const builder = this.builder();
+      if (builder !== undefined) control.builder = builder;
+      const followable = this.followable();
+      if (followable !== undefined) control.followable = followable;
+      const followed = this.followed();
+      if (followed !== undefined) control.followed = followed;
+      const newCount = this.newCount();
+      if (newCount !== undefined) control.newCount = newCount;
+      const places = this.places();
+      if (places !== undefined) control.places = places;
+      const dateParsing = this.dateParsing();
+      if (dateParsing !== undefined) control.dateParsing = dateParsing;
+      const scan = this.scan();
+      if (scan !== undefined) control.scan = scan;
+      const imageSearch = this.imageSearch();
+      if (imageSearch !== undefined) control.imageSearch = imageSearch;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const sortSuggestions = this.sortSuggestions();
+      if (sortSuggestions !== undefined)
+        control.sortSuggestions = sortSuggestions;
+      const abbreviateAt = this.abbreviateAt();
+      if (abbreviateAt !== undefined) control.abbreviateAt = abbreviateAt;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const tooltips = this.tooltips();
+      if (tooltips !== undefined) control.tooltips = tooltips;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const debug = this.debug();
+      if (debug !== undefined) control.debug = debug;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
       const value = this.value();
       if (value !== undefined) control.value = value;
       const label = this.label();
@@ -336,67 +397,6 @@ export class WarSearchBox {
       const suggestionTemplate = this.suggestionTemplate();
       if (suggestionTemplate !== undefined)
         control.suggestionTemplate = suggestionTemplate;
-      const voice = this.voice();
-      if (voice !== undefined) control.voice = voice;
-      const recognizer = this.recognizer();
-      if (recognizer !== undefined) control.recognizer = recognizer;
-      const page = this.page();
-      if (page !== undefined) control.page = page;
-      const refine = this.refine();
-      if (refine !== undefined) control.refine = refine;
-      const builder = this.builder();
-      if (builder !== undefined) control.builder = builder;
-      const followable = this.followable();
-      if (followable !== undefined) control.followable = followable;
-      const followed = this.followed();
-      if (followed !== undefined) control.followed = followed;
-      const newCount = this.newCount();
-      if (newCount !== undefined) control.newCount = newCount;
-      const places = this.places();
-      if (places !== undefined) control.places = places;
-      const dateParsing = this.dateParsing();
-      if (dateParsing !== undefined) control.dateParsing = dateParsing;
-      const scan = this.scan();
-      if (scan !== undefined) control.scan = scan;
-      const imageSearch = this.imageSearch();
-      if (imageSearch !== undefined) control.imageSearch = imageSearch;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const sortSuggestions = this.sortSuggestions();
-      if (sortSuggestions !== undefined)
-        control.sortSuggestions = sortSuggestions;
-      const abbreviateAt = this.abbreviateAt();
-      if (abbreviateAt !== undefined) control.abbreviateAt = abbreviateAt;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const tooltips = this.tooltips();
-      if (tooltips !== undefined) control.tooltips = tooltips;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
-      const debug = this.debug();
-      if (debug !== undefined) control.debug = debug;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
     });
   }
 

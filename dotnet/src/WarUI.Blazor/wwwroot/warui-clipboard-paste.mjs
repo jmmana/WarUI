@@ -1,4 +1,4 @@
-// ../gemini-lote3/packages/core/dist/grid/clipboard-paste.js
+// packages/core/dist/grid/clipboard-paste.js
 function e(e) {
 	let t = [], n = [], r = "", i = !1, a = !0;
 	for (let o = 0; o < e.length; o++) {

@@ -28,7 +28,83 @@ export interface WarTreeGridCoreHandle {
   ): () => void;
 }
 
+interface CoreState {
+  element: WarTreeGrid | undefined;
+  destroyed: boolean;
+  current: WarTreeGridCoreOptions;
+  listeners: [string, EventListener][];
+}
+
 const hosts = new WeakMap<Element, WarTreeGridCoreHandle>();
+
+/** Creates the element, wires the listeners and appends it to the host. */
+function mountCoreGrid(
+  host: Element,
+  handle: WarTreeGridCoreHandle,
+  state: CoreState,
+): WarTreeGridCoreHandle {
+  if (state.destroyed) {
+    devWarn('war-tree-grid', 'mount() after destroy() is ignored', true);
+    return handle;
+  }
+  if (state.element) return handle;
+  const el = document.createElement('war-tree-grid');
+  Object.assign(el, state.current);
+  for (const [name, fn] of state.listeners) el.addEventListener(name, fn);
+  host.append(el);
+  state.element = el;
+  hosts.set(host, handle);
+  return handle;
+}
+
+/** Removes the element and its listeners, and frees the host. */
+function destroyCoreGrid(
+  host: Element,
+  handle: WarTreeGridCoreHandle,
+  state: CoreState,
+): void {
+  if (state.destroyed) return;
+  state.destroyed = true;
+  if (state.element) {
+    for (const [name, fn] of state.listeners)
+      state.element.removeEventListener(name, fn);
+    state.element.remove();
+  }
+  state.listeners.length = 0;
+  state.element = undefined;
+  if (hosts.get(host) === handle) hosts.delete(host);
+}
+
+/** Merges new options and applies them to the live element. */
+function updateCoreOptions(
+  state: CoreState,
+  next: WarTreeGridCoreOptions,
+): void {
+  if (state.destroyed) {
+    devWarn('war-tree-grid', 'setOptions() after destroy() is ignored', true);
+    return;
+  }
+  state.current = { ...state.current, ...next };
+  if (state.element) Object.assign(state.element, next);
+}
+
+/** Subscribes to a grid event and returns its unsubscribe function. */
+function subscribeCoreEvent(
+  state: CoreState,
+  name: string,
+  listener: (detail: unknown, event: CustomEvent) => void,
+): () => void {
+  const type = name.startsWith('war-') ? name : `war-${name}`;
+  const fn: EventListener = (e) =>
+    listener((e as CustomEvent).detail, e as CustomEvent);
+  state.listeners.push([type, fn]);
+  state.element?.addEventListener(type, fn);
+  return () => {
+    const i = state.listeners.findIndex((l) => l[1] === fn);
+    if (i >= 0) state.listeners.splice(i, 1);
+    state.element?.removeEventListener(type, fn);
+  };
+}
 
 /**
  * Creates a grid in `host`. The handle returns synchronously and the 'ready'
@@ -41,74 +117,27 @@ export function createTreeGrid(
   settings: { mount?: boolean } = {},
 ): WarTreeGridCoreHandle {
   hosts.get(host)?.destroy();
-  let element: WarTreeGrid | undefined;
-  let destroyed = false;
-  let current: WarTreeGridCoreOptions = { ...options };
-  const listeners: [string, EventListener][] = [];
-
+  const state: CoreState = {
+    element: undefined,
+    destroyed: false,
+    current: { ...options },
+    listeners: [],
+  };
   const handle: WarTreeGridCoreHandle = {
     get element() {
-      return element;
+      return state.element;
     },
     get mounted() {
-      return !!element;
+      return !!state.element;
     },
     get destroyed() {
-      return destroyed;
+      return state.destroyed;
     },
-    mount() {
-      if (destroyed) {
-        devWarn('war-tree-grid', 'mount() after destroy() is ignored', true);
-        return handle;
-      }
-      if (element) return handle;
-      const el = document.createElement('war-tree-grid');
-      Object.assign(el, current);
-      for (const [name, fn] of listeners) el.addEventListener(name, fn);
-      host.append(el);
-      element = el;
-      hosts.set(host, handle);
-      return handle;
-    },
-    destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      if (element) {
-        for (const [name, fn] of listeners)
-          element.removeEventListener(name, fn);
-        element.remove();
-      }
-      listeners.length = 0;
-      element = undefined;
-      if (hosts.get(host) === handle) hosts.delete(host);
-    },
-    setOptions(next) {
-      if (destroyed) {
-        devWarn(
-          'war-tree-grid',
-          'setOptions() after destroy() is ignored',
-          true,
-        );
-        return;
-      }
-      current = { ...current, ...next };
-      if (element) Object.assign(element, next);
-    },
-    getApi() {
-      return element?.api;
-    },
-    on(name, listener) {
-      const type = name.startsWith('war-') ? name : `war-${name}`;
-      const fn: EventListener = (e) =>
-        listener((e as CustomEvent).detail, e as CustomEvent);
-      listeners.push([type, fn]);
-      element?.addEventListener(type, fn);
-      return () => {
-        const i = listeners.findIndex((l) => l[1] === fn);
-        if (i >= 0) listeners.splice(i, 1);
-        element?.removeEventListener(type, fn);
-      };
-    },
+    mount: () => mountCoreGrid(host, handle, state),
+    destroy: () => destroyCoreGrid(host, handle, state),
+    setOptions: (next) => updateCoreOptions(state, next),
+    getApi: () => state.element?.api,
+    on: (name, listener) => subscribeCoreEvent(state, name, listener),
   };
   if (settings.mount !== false) handle.mount();
   return handle;

@@ -30,7 +30,54 @@ function i(e) {
 	if (!e.annotationComposerOpen && e.annotations.length === 0) return n;
 	let r = e.annotations.find((t) => t.id === e.activeAnnotationId);
 	return t`<div class="panel-section">
-    ${e.annotationComposerOpen ? t`<div part="annotation-composer" class="annotation-thread">
+    ${s(e)}
+    ${c(e)}
+    ${r ? t`<div
+          part="annotation-thread"
+          class="annotation-thread"
+          role="region"
+          aria-label=${e.t("textAreaAnnotationsLabel")}
+          @keydown=${(t) => {
+		t.key === "Escape" && (t.preventDefault(), e.openAnnotation(null));
+	}}
+        >
+          ${a(e, r)}
+          ${o(r)}
+          <div>${r.body}</div>
+          ${l(r)}
+          ${u(e, r)}
+        </div>` : n}
+  </div>`;
+}
+function a(e, n) {
+	return t`<div class="panel-header">
+            <span>${n.author ?? e.t("textAreaAnnotationsLabel")}</span>
+            <span class="draft-bar-actions">
+              <button
+                type="button"
+                class="tool-btn"
+                @click=${() => e.resolveAnnotation(n.id, !n.resolved)}
+              >
+                ${n.resolved ? e.t("textAreaAnnotationReopen") : e.t("textAreaAnnotationResolve")}
+              </button>
+              <button
+                type="button"
+                class="tool-btn"
+                aria-label=${e.t("textAreaAnnotationClose")}
+                @click=${() => e.openAnnotation(null)}
+              >
+                ×
+              </button>
+            </span>
+          </div>`;
+}
+function o(e) {
+	return e.quote ? t`<blockquote class="annotation-quote">
+                ${e.quote}
+              </blockquote>` : n;
+}
+function s(e) {
+	return e.annotationComposerOpen ? t`<div part="annotation-composer" class="annotation-thread">
           <input
             type="text"
             class="inline-mini-input"
@@ -62,8 +109,10 @@ function i(e) {
               ${e.t("textAreaAnnotationCancel")}
             </button>
           </div>
-        </div>` : n}
-    ${e.annotations.length > 0 ? t`<div
+        </div>` : n;
+}
+function c(e) {
+	return e.annotations.length > 0 ? t`<div
           part="annotation-markers"
           class="annotation-markers"
           role="list"
@@ -88,45 +137,16 @@ function i(e) {
               ${r.replies && r.replies.length > 0 ? t`<span class="option-meta">(${r.replies.length})</span>` : n}
             </button>`;
 	})}
-        </div>` : n}
-    ${r ? t`<div
-          part="annotation-thread"
-          class="annotation-thread"
-          role="region"
-          aria-label=${e.t("textAreaAnnotationsLabel")}
-          @keydown=${(t) => {
-		t.key === "Escape" && (t.preventDefault(), e.openAnnotation(null));
-	}}
-        >
-          <div class="panel-header">
-            <span>${r.author ?? e.t("textAreaAnnotationsLabel")}</span>
-            <span class="draft-bar-actions">
-              <button
-                type="button"
-                class="tool-btn"
-                @click=${() => e.resolveAnnotation(r.id, !r.resolved)}
-              >
-                ${r.resolved ? e.t("textAreaAnnotationReopen") : e.t("textAreaAnnotationResolve")}
-              </button>
-              <button
-                type="button"
-                class="tool-btn"
-                aria-label=${e.t("textAreaAnnotationClose")}
-                @click=${() => e.openAnnotation(null)}
-              >
-                ×
-              </button>
-            </span>
-          </div>
-          ${r.quote ? t`<blockquote class="annotation-quote">
-                ${r.quote}
-              </blockquote>` : n}
-          <div>${r.body}</div>
-          ${(r.replies ?? []).map((e) => t`<div part="annotation-reply" class="annotation-reply">
+        </div>` : n;
+}
+function l(e) {
+	return (e.replies ?? []).map((e) => t`<div part="annotation-reply" class="annotation-reply">
               ${e.author ? t`<strong>${e.author}: </strong>` : n}
               <span>${e.body}</span>
-            </div>`)}
-          ${!e.disabled && !e.readOnly ? t`<div class="draft-bar-actions">
+            </div>`);
+}
+function u(e, r) {
+	return !e.disabled && !e.readOnly ? t`<div class="draft-bar-actions">
                 <input
                   type="text"
                   part="annotation-reply-input"
@@ -148,8 +168,6 @@ function i(e) {
                 >
                   ${e.t("textAreaAnnotationReplySubmit")}
                 </button>
-              </div>` : n}
-        </div>` : n}
-  </div>`;
+              </div>` : n;
 }
 export { i as renderAnnotationsSection, r as styles };

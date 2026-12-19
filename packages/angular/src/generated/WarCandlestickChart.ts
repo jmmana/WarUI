@@ -37,6 +37,57 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  height?: number;
+  legend?: WarChartLegendPosition;
+  selectionMode?: WarChartSelectionMode;
+  compare?: WarCandlestickChartSeries[] | undefined;
+  indicators?: WarCandlestickChartIndicator[];
+  alerts?: WarCandlestickChartAlert[] | undefined;
+  drawings?: WarCandlestickChartDrawing[];
+  tool?: WarCandlestickChartTool;
+  magnet?: boolean;
+  toolKeys?: boolean;
+  markers?: WarCandlestickChartMarker[] | undefined;
+  orders?: WarCandlestickChartOrder[] | undefined;
+  findPatterns?: boolean;
+  visibleCount?: number;
+  offset?: number;
+  zoomable?: boolean;
+  navigator?: boolean;
+  ranges?: string[] | undefined;
+  ohlcLegend?: boolean;
+  crosshair?: boolean;
+  replayAt?: number | null;
+  syncGroup?: string;
+  candleTemplate?: string;
+  summary?: boolean;
+  announceThreshold?: number;
+  announceInterval?: number;
+  names?: Record<string, string> | undefined;
+  eventMap?: Record<string, string> | undefined;
+  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
+  autoThreshold?: number;
+  worker?: boolean;
+  workerFactory?: (() => object) | undefined;
+  preload?: WarCandlestickChartModuleName[] | undefined;
+  incremental?: boolean;
+  staticFallback?: boolean;
+  hydrated?: boolean;
+  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
+  legendTemplate?:
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined;
+  tabularNumbers?: boolean;
   addEventListener?: {
     <K extends keyof WarCandlestickChartEventMap>(
       type: K,
@@ -92,57 +143,25 @@ type NativeElement = HTMLElement & {
   showGrid?: boolean;
   sessionLines?: boolean;
   watermark?: string;
-  compare?: WarCandlestickChartSeries[] | undefined;
-  indicators?: WarCandlestickChartIndicator[];
-  alerts?: WarCandlestickChartAlert[] | undefined;
-  drawings?: WarCandlestickChartDrawing[];
-  tool?: WarCandlestickChartTool;
-  magnet?: boolean;
-  toolKeys?: boolean;
-  markers?: WarCandlestickChartMarker[] | undefined;
-  orders?: WarCandlestickChartOrder[] | undefined;
-  findPatterns?: boolean;
-  visibleCount?: number;
-  offset?: number;
-  zoomable?: boolean;
-  navigator?: boolean;
-  ranges?: string[] | undefined;
-  ohlcLegend?: boolean;
-  crosshair?: boolean;
-  replayAt?: number | null;
-  syncGroup?: string;
-  candleTemplate?: string;
-  summary?: boolean;
-  announceThreshold?: number;
-  announceInterval?: number;
-  names?: Record<string, string> | undefined;
-  tabularNumbers?: boolean;
-  eventMap?: Record<string, string> | undefined;
-  renderer?: 'auto' | 'svg' | 'canvas' | 'gpu';
-  autoThreshold?: number;
-  worker?: boolean;
-  workerFactory?: (() => object) | undefined;
-  preload?: WarCandlestickChartModuleName[] | undefined;
-  incremental?: boolean;
-  staticFallback?: boolean;
-  hydrated?: boolean;
-  tooltipTemplate?: ((candle: unknown, key: string) => unknown) | undefined;
-  legendTemplate?:
-    | ((
-        candle: {
-          open: number;
-          high: number;
-          low: number;
-          close: number;
-          volume: number;
-          time: string;
-        },
-        change: number,
-      ) => string)
-    | undefined;
-  height?: number;
-  legend?: WarChartLegendPosition;
-  selectionMode?: WarChartSelectionMode;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -173,25 +192,6 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 @Component({
@@ -226,6 +226,60 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCandlestickChart {
+  readonly height = input<number>();
+  readonly legend = input<WarChartLegendPosition>();
+  readonly selectionMode = input<WarChartSelectionMode>();
+  readonly compare = input<WarCandlestickChartSeries[] | undefined>();
+  readonly indicators = input<WarCandlestickChartIndicator[]>();
+  readonly alerts = input<WarCandlestickChartAlert[] | undefined>();
+  readonly drawings = input<WarCandlestickChartDrawing[]>();
+  readonly tool = input<WarCandlestickChartTool>();
+  readonly magnet = input<boolean>();
+  readonly toolKeys = input<boolean>();
+  readonly markers = input<WarCandlestickChartMarker[] | undefined>();
+  readonly orders = input<WarCandlestickChartOrder[] | undefined>();
+  readonly findPatterns = input<boolean>();
+  readonly visibleCount = input<number>();
+  readonly offset = input<number>();
+  readonly zoomable = input<boolean>();
+  readonly navigator = input<boolean>();
+  readonly ranges = input<string[] | undefined>();
+  readonly ohlcLegend = input<boolean>();
+  readonly crosshair = input<boolean>();
+  readonly replayAt = input<number | null>();
+  readonly syncGroup = input<string>();
+  readonly candleTemplate = input<string>();
+  readonly summary = input<boolean>();
+  readonly announceThreshold = input<number>();
+  readonly announceInterval = input<number>();
+  readonly names = input<Record<string, string> | undefined>();
+  readonly eventMap = input<Record<string, string> | undefined>();
+  readonly renderer = input<'auto' | 'svg' | 'canvas' | 'gpu'>();
+  readonly autoThreshold = input<number>();
+  readonly worker = input<boolean>();
+  readonly workerFactory = input<(() => object) | undefined>();
+  readonly preload = input<WarCandlestickChartModuleName[] | undefined>();
+  readonly incremental = input<boolean>();
+  readonly staticFallback = input<boolean>();
+  readonly hydrated = input<boolean>();
+  readonly tooltipTemplate = input<
+    ((candle: unknown, key: string) => unknown) | undefined
+  >();
+  readonly legendTemplate = input<
+    | ((
+        candle: {
+          open: number;
+          high: number;
+          low: number;
+          close: number;
+          volume: number;
+          time: string;
+        },
+        change: number,
+      ) => string)
+    | undefined
+  >();
+  readonly tabularNumbers = input<boolean>();
   readonly addEventListener = input<{
     <K extends keyof WarCandlestickChartEventMap>(
       type: K,
@@ -283,60 +337,25 @@ export class WarCandlestickChart {
   readonly showGrid = input<boolean>();
   readonly sessionLines = input<boolean>();
   readonly watermark = input<string>();
-  readonly compare = input<WarCandlestickChartSeries[] | undefined>();
-  readonly indicators = input<WarCandlestickChartIndicator[]>();
-  readonly alerts = input<WarCandlestickChartAlert[] | undefined>();
-  readonly drawings = input<WarCandlestickChartDrawing[]>();
-  readonly tool = input<WarCandlestickChartTool>();
-  readonly magnet = input<boolean>();
-  readonly toolKeys = input<boolean>();
-  readonly markers = input<WarCandlestickChartMarker[] | undefined>();
-  readonly orders = input<WarCandlestickChartOrder[] | undefined>();
-  readonly findPatterns = input<boolean>();
-  readonly visibleCount = input<number>();
-  readonly offset = input<number>();
-  readonly zoomable = input<boolean>();
-  readonly navigator = input<boolean>();
-  readonly ranges = input<string[] | undefined>();
-  readonly ohlcLegend = input<boolean>();
-  readonly crosshair = input<boolean>();
-  readonly replayAt = input<number | null>();
-  readonly syncGroup = input<string>();
-  readonly candleTemplate = input<string>();
-  readonly summary = input<boolean>();
-  readonly announceThreshold = input<number>();
-  readonly announceInterval = input<number>();
-  readonly names = input<Record<string, string> | undefined>();
-  readonly tabularNumbers = input<boolean>();
-  readonly eventMap = input<Record<string, string> | undefined>();
-  readonly renderer = input<'auto' | 'svg' | 'canvas' | 'gpu'>();
-  readonly autoThreshold = input<number>();
-  readonly worker = input<boolean>();
-  readonly workerFactory = input<(() => object) | undefined>();
-  readonly preload = input<WarCandlestickChartModuleName[] | undefined>();
-  readonly incremental = input<boolean>();
-  readonly staticFallback = input<boolean>();
-  readonly hydrated = input<boolean>();
-  readonly tooltipTemplate = input<
-    ((candle: unknown, key: string) => unknown) | undefined
-  >();
-  readonly legendTemplate = input<
-    | ((
-        candle: {
-          open: number;
-          high: number;
-          low: number;
-          close: number;
-          volume: number;
-          time: string;
-        },
-        change: number,
-      ) => string)
-    | undefined
-  >();
-  readonly height = input<number>();
-  readonly legend = input<WarChartLegendPosition>();
-  readonly selectionMode = input<WarChartSelectionMode>();
+  readonly frame = input<number>();
+  readonly frameDuration = input<number>();
+  readonly compareData = input<unknown[] | undefined>();
+  readonly unit = input<string>();
+  readonly valueFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly formatter = input<((value: number) => string) | undefined>();
+  readonly locale = input<string>();
+  readonly messages = input<Partial<WarChartMessages> | undefined>();
+  readonly theme = input<WarChartTheme | ''>();
+  readonly density = input<'compact' | 'normal' | 'comfortable' | ''>();
+  readonly noAnimation = input<boolean>();
+  readonly duration = input<number>();
+  readonly stagger = input<number>();
+  readonly patterns = input<boolean>();
+  readonly gradient = input<boolean>();
+  readonly exportName = input<string>();
+  readonly writingMode = input<WarChartWritingMode>();
+  readonly lineHeight = input<number | undefined>();
+  readonly lazy = input<boolean>();
   readonly data = input<unknown[]>();
   readonly labelField = input<string>();
   readonly valueField = input<string>();
@@ -373,25 +392,6 @@ export class WarCandlestickChart {
     ((signal: AbortSignal) => Promise<unknown[]>) | undefined
   >();
   readonly frames = input<WarChartFrame[] | undefined>();
-  readonly frame = input<number>();
-  readonly frameDuration = input<number>();
-  readonly compareData = input<unknown[] | undefined>();
-  readonly unit = input<string>();
-  readonly valueFormat = input<Intl.NumberFormatOptions | undefined>();
-  readonly formatter = input<((value: number) => string) | undefined>();
-  readonly locale = input<string>();
-  readonly messages = input<Partial<WarChartMessages> | undefined>();
-  readonly theme = input<WarChartTheme | ''>();
-  readonly density = input<'compact' | 'normal' | 'comfortable' | ''>();
-  readonly noAnimation = input<boolean>();
-  readonly duration = input<number>();
-  readonly stagger = input<number>();
-  readonly patterns = input<boolean>();
-  readonly gradient = input<boolean>();
-  readonly exportName = input<string>();
-  readonly writingMode = input<WarChartWritingMode>();
-  readonly lineHeight = input<number | undefined>();
-  readonly lazy = input<boolean>();
   readonly itemClick = output<CustomEvent>();
   readonly itemHover = output<CustomEvent>();
   readonly itemMenu = output<CustomEvent>();
@@ -414,6 +414,87 @@ export class WarCandlestickChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const height = this.height();
+      if (height !== undefined) control.height = height;
+      const legend = this.legend();
+      if (legend !== undefined) control.legend = legend;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const compare = this.compare();
+      if (compare !== undefined) control.compare = compare;
+      const indicators = this.indicators();
+      if (indicators !== undefined) control.indicators = indicators;
+      const alerts = this.alerts();
+      if (alerts !== undefined) control.alerts = alerts;
+      const drawings = this.drawings();
+      if (drawings !== undefined) control.drawings = drawings;
+      const tool = this.tool();
+      if (tool !== undefined) control.tool = tool;
+      const magnet = this.magnet();
+      if (magnet !== undefined) control.magnet = magnet;
+      const toolKeys = this.toolKeys();
+      if (toolKeys !== undefined) control.toolKeys = toolKeys;
+      const markers = this.markers();
+      if (markers !== undefined) control.markers = markers;
+      const orders = this.orders();
+      if (orders !== undefined) control.orders = orders;
+      const findPatterns = this.findPatterns();
+      if (findPatterns !== undefined) control.findPatterns = findPatterns;
+      const visibleCount = this.visibleCount();
+      if (visibleCount !== undefined) control.visibleCount = visibleCount;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const zoomable = this.zoomable();
+      if (zoomable !== undefined) control.zoomable = zoomable;
+      const navigator = this.navigator();
+      if (navigator !== undefined) control.navigator = navigator;
+      const ranges = this.ranges();
+      if (ranges !== undefined) control.ranges = ranges;
+      const ohlcLegend = this.ohlcLegend();
+      if (ohlcLegend !== undefined) control.ohlcLegend = ohlcLegend;
+      const crosshair = this.crosshair();
+      if (crosshair !== undefined) control.crosshair = crosshair;
+      const replayAt = this.replayAt();
+      if (replayAt !== undefined) control.replayAt = replayAt;
+      const syncGroup = this.syncGroup();
+      if (syncGroup !== undefined) control.syncGroup = syncGroup;
+      const candleTemplate = this.candleTemplate();
+      if (candleTemplate !== undefined) control.candleTemplate = candleTemplate;
+      const summary = this.summary();
+      if (summary !== undefined) control.summary = summary;
+      const announceThreshold = this.announceThreshold();
+      if (announceThreshold !== undefined)
+        control.announceThreshold = announceThreshold;
+      const announceInterval = this.announceInterval();
+      if (announceInterval !== undefined)
+        control.announceInterval = announceInterval;
+      const names = this.names();
+      if (names !== undefined) control.names = names;
+      const eventMap = this.eventMap();
+      if (eventMap !== undefined) control.eventMap = eventMap;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
+      const autoThreshold = this.autoThreshold();
+      if (autoThreshold !== undefined) control.autoThreshold = autoThreshold;
+      const worker = this.worker();
+      if (worker !== undefined) control.worker = worker;
+      const workerFactory = this.workerFactory();
+      if (workerFactory !== undefined) control.workerFactory = workerFactory;
+      const preload = this.preload();
+      if (preload !== undefined) control.preload = preload;
+      const incremental = this.incremental();
+      if (incremental !== undefined) control.incremental = incremental;
+      const staticFallback = this.staticFallback();
+      if (staticFallback !== undefined) control.staticFallback = staticFallback;
+      const hydrated = this.hydrated();
+      if (hydrated !== undefined) control.hydrated = hydrated;
+      const tooltipTemplate = this.tooltipTemplate();
+      if (tooltipTemplate !== undefined)
+        control.tooltipTemplate = tooltipTemplate;
+      const legendTemplate = this.legendTemplate();
+      if (legendTemplate !== undefined) control.legendTemplate = legendTemplate;
+      const tabularNumbers = this.tabularNumbers();
+      if (tabularNumbers !== undefined) control.tabularNumbers = tabularNumbers;
       const addEventListener = this.addEventListener();
       if (addEventListener !== undefined)
         control.addEventListener = addEventListener;
@@ -497,87 +578,44 @@ export class WarCandlestickChart {
       if (sessionLines !== undefined) control.sessionLines = sessionLines;
       const watermark = this.watermark();
       if (watermark !== undefined) control.watermark = watermark;
-      const compare = this.compare();
-      if (compare !== undefined) control.compare = compare;
-      const indicators = this.indicators();
-      if (indicators !== undefined) control.indicators = indicators;
-      const alerts = this.alerts();
-      if (alerts !== undefined) control.alerts = alerts;
-      const drawings = this.drawings();
-      if (drawings !== undefined) control.drawings = drawings;
-      const tool = this.tool();
-      if (tool !== undefined) control.tool = tool;
-      const magnet = this.magnet();
-      if (magnet !== undefined) control.magnet = magnet;
-      const toolKeys = this.toolKeys();
-      if (toolKeys !== undefined) control.toolKeys = toolKeys;
-      const markers = this.markers();
-      if (markers !== undefined) control.markers = markers;
-      const orders = this.orders();
-      if (orders !== undefined) control.orders = orders;
-      const findPatterns = this.findPatterns();
-      if (findPatterns !== undefined) control.findPatterns = findPatterns;
-      const visibleCount = this.visibleCount();
-      if (visibleCount !== undefined) control.visibleCount = visibleCount;
-      const offset = this.offset();
-      if (offset !== undefined) control.offset = offset;
-      const zoomable = this.zoomable();
-      if (zoomable !== undefined) control.zoomable = zoomable;
-      const navigator = this.navigator();
-      if (navigator !== undefined) control.navigator = navigator;
-      const ranges = this.ranges();
-      if (ranges !== undefined) control.ranges = ranges;
-      const ohlcLegend = this.ohlcLegend();
-      if (ohlcLegend !== undefined) control.ohlcLegend = ohlcLegend;
-      const crosshair = this.crosshair();
-      if (crosshair !== undefined) control.crosshair = crosshair;
-      const replayAt = this.replayAt();
-      if (replayAt !== undefined) control.replayAt = replayAt;
-      const syncGroup = this.syncGroup();
-      if (syncGroup !== undefined) control.syncGroup = syncGroup;
-      const candleTemplate = this.candleTemplate();
-      if (candleTemplate !== undefined) control.candleTemplate = candleTemplate;
-      const summary = this.summary();
-      if (summary !== undefined) control.summary = summary;
-      const announceThreshold = this.announceThreshold();
-      if (announceThreshold !== undefined)
-        control.announceThreshold = announceThreshold;
-      const announceInterval = this.announceInterval();
-      if (announceInterval !== undefined)
-        control.announceInterval = announceInterval;
-      const names = this.names();
-      if (names !== undefined) control.names = names;
-      const tabularNumbers = this.tabularNumbers();
-      if (tabularNumbers !== undefined) control.tabularNumbers = tabularNumbers;
-      const eventMap = this.eventMap();
-      if (eventMap !== undefined) control.eventMap = eventMap;
-      const renderer = this.renderer();
-      if (renderer !== undefined) control.renderer = renderer;
-      const autoThreshold = this.autoThreshold();
-      if (autoThreshold !== undefined) control.autoThreshold = autoThreshold;
-      const worker = this.worker();
-      if (worker !== undefined) control.worker = worker;
-      const workerFactory = this.workerFactory();
-      if (workerFactory !== undefined) control.workerFactory = workerFactory;
-      const preload = this.preload();
-      if (preload !== undefined) control.preload = preload;
-      const incremental = this.incremental();
-      if (incremental !== undefined) control.incremental = incremental;
-      const staticFallback = this.staticFallback();
-      if (staticFallback !== undefined) control.staticFallback = staticFallback;
-      const hydrated = this.hydrated();
-      if (hydrated !== undefined) control.hydrated = hydrated;
-      const tooltipTemplate = this.tooltipTemplate();
-      if (tooltipTemplate !== undefined)
-        control.tooltipTemplate = tooltipTemplate;
-      const legendTemplate = this.legendTemplate();
-      if (legendTemplate !== undefined) control.legendTemplate = legendTemplate;
-      const height = this.height();
-      if (height !== undefined) control.height = height;
-      const legend = this.legend();
-      if (legend !== undefined) control.legend = legend;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const frame = this.frame();
+      if (frame !== undefined) control.frame = frame;
+      const frameDuration = this.frameDuration();
+      if (frameDuration !== undefined) control.frameDuration = frameDuration;
+      const compareData = this.compareData();
+      if (compareData !== undefined) control.compareData = compareData;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const valueFormat = this.valueFormat();
+      if (valueFormat !== undefined) control.valueFormat = valueFormat;
+      const formatter = this.formatter();
+      if (formatter !== undefined) control.formatter = formatter;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const noAnimation = this.noAnimation();
+      if (noAnimation !== undefined) control.noAnimation = noAnimation;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const stagger = this.stagger();
+      if (stagger !== undefined) control.stagger = stagger;
+      const patterns = this.patterns();
+      if (patterns !== undefined) control.patterns = patterns;
+      const gradient = this.gradient();
+      if (gradient !== undefined) control.gradient = gradient;
+      const exportName = this.exportName();
+      if (exportName !== undefined) control.exportName = exportName;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
       const data = this.data();
       if (data !== undefined) control.data = data;
       const labelField = this.labelField();
@@ -638,44 +676,6 @@ export class WarCandlestickChart {
       if (source !== undefined) control.source = source;
       const frames = this.frames();
       if (frames !== undefined) control.frames = frames;
-      const frame = this.frame();
-      if (frame !== undefined) control.frame = frame;
-      const frameDuration = this.frameDuration();
-      if (frameDuration !== undefined) control.frameDuration = frameDuration;
-      const compareData = this.compareData();
-      if (compareData !== undefined) control.compareData = compareData;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const valueFormat = this.valueFormat();
-      if (valueFormat !== undefined) control.valueFormat = valueFormat;
-      const formatter = this.formatter();
-      if (formatter !== undefined) control.formatter = formatter;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const noAnimation = this.noAnimation();
-      if (noAnimation !== undefined) control.noAnimation = noAnimation;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const stagger = this.stagger();
-      if (stagger !== undefined) control.stagger = stagger;
-      const patterns = this.patterns();
-      if (patterns !== undefined) control.patterns = patterns;
-      const gradient = this.gradient();
-      if (gradient !== undefined) control.gradient = gradient;
-      const exportName = this.exportName();
-      if (exportName !== undefined) control.exportName = exportName;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
     });
   }
 

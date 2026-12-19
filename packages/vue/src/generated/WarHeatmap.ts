@@ -33,6 +33,41 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  legend?: WarChartLegendPosition;
+  labelLength?: number;
+  labelEvery?: number;
+  xTitle?: string;
+  yTitle?: string;
+  tickFormat?: ((label: string, axis: 'x' | 'y') => string) | undefined;
+  columnGroups?: WarHeatmapGroup[] | undefined;
+  collapsedGroups?: string[];
+  sortRows?: WarHeatmapLine;
+  sortColumns?: WarHeatmapLine;
+  rowOrder?: string[] | undefined;
+  reorderable?: boolean;
+  marginals?: boolean;
+  scaleLegend?: 'top' | 'bottom' | 'none';
+  legendTitle?: string;
+  legendTicks?: number;
+  valueRange?: [number, number] | null;
+  crosshair?: boolean;
+  brush?: boolean;
+  headerSelect?: boolean;
+  zoom?: number;
+  scrollX?: number;
+  scrollY?: number;
+  keymap?: Record<string, string> | undefined;
+  detailData?: ((row: string, column: string) => unknown[]) | undefined;
+  triangle?: 'full' | 'lower' | 'upper';
+  hideDiagonal?: boolean;
+  cluster?: WarHeatmapLinkage | '';
+  distance?: 'euclidean' | 'correlation';
+  backgroundImage?: string;
+  overlayOpacity?: number;
+  notes?: WarHeatmapNote[] | undefined;
+  compareMode?: 'current' | 'baseline' | 'difference';
+  anomaly?: number;
+  summary?: boolean;
   calendarSystem?: string;
   tileLoader?: WarHeatmapTileLoader | undefined;
   tileSize?: number;
@@ -97,41 +132,25 @@ type NativeElement = HTMLElement & {
   xAxis?: 'top' | 'bottom' | 'none';
   yAxis?: 'start' | 'end' | 'none';
   labelRotation?: number;
-  labelLength?: number;
-  labelEvery?: number;
-  xTitle?: string;
-  yTitle?: string;
-  tickFormat?: ((label: string, axis: 'x' | 'y') => string) | undefined;
-  columnGroups?: WarHeatmapGroup[] | undefined;
-  collapsedGroups?: string[];
-  sortRows?: WarHeatmapLine;
-  sortColumns?: WarHeatmapLine;
-  rowOrder?: string[] | undefined;
-  reorderable?: boolean;
-  marginals?: boolean;
-  scaleLegend?: 'top' | 'bottom' | 'none';
-  legendTitle?: string;
-  legendTicks?: number;
-  valueRange?: [number, number] | null;
-  crosshair?: boolean;
-  brush?: boolean;
-  headerSelect?: boolean;
-  zoom?: number;
-  scrollX?: number;
-  scrollY?: number;
-  keymap?: Record<string, string> | undefined;
-  detailData?: ((row: string, column: string) => unknown[]) | undefined;
-  triangle?: 'full' | 'lower' | 'upper';
-  hideDiagonal?: boolean;
-  cluster?: WarHeatmapLinkage | '';
-  distance?: 'euclidean' | 'correlation';
-  backgroundImage?: string;
-  overlayOpacity?: number;
-  notes?: WarHeatmapNote[] | undefined;
-  compareMode?: 'current' | 'baseline' | 'difference';
-  anomaly?: number;
-  summary?: boolean;
-  legend?: WarChartLegendPosition;
+  frame?: number;
+  frameDuration?: number;
+  compareData?: unknown[] | undefined;
+  unit?: string;
+  valueFormat?: Intl.NumberFormatOptions | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  locale?: string;
+  messages?: Partial<WarChartMessages> | undefined;
+  theme?: WarChartTheme | '';
+  density?: 'compact' | 'normal' | 'comfortable' | '';
+  noAnimation?: boolean;
+  duration?: number;
+  stagger?: number;
+  patterns?: boolean;
+  gradient?: boolean;
+  exportName?: string;
+  writingMode?: WarChartWritingMode;
+  lineHeight?: number | undefined;
+  lazy?: boolean;
   data?: unknown[];
   labelField?: string;
   valueField?: string;
@@ -164,31 +183,65 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   source?: ((signal: AbortSignal) => Promise<unknown[]>) | undefined;
   frames?: WarChartFrame[] | undefined;
-  frame?: number;
-  frameDuration?: number;
-  compareData?: unknown[] | undefined;
-  unit?: string;
-  valueFormat?: Intl.NumberFormatOptions | undefined;
-  formatter?: ((value: number) => string) | undefined;
-  locale?: string;
-  messages?: Partial<WarChartMessages> | undefined;
-  theme?: WarChartTheme | '';
-  density?: 'compact' | 'normal' | 'comfortable' | '';
-  noAnimation?: boolean;
-  duration?: number;
-  stagger?: number;
-  patterns?: boolean;
-  gradient?: boolean;
-  exportName?: string;
-  writingMode?: WarChartWritingMode;
-  lineHeight?: number | undefined;
-  lazy?: boolean;
 };
 
 export const WarHeatmap = defineComponent({
   name: 'WarHeatmap',
   inheritAttrs: false,
   props: {
+    legend: { type: null as unknown as PropType<WarChartLegendPosition> },
+    labelLength: Number,
+    labelEvery: Number,
+    xTitle: String,
+    yTitle: String,
+    tickFormat: {
+      type: null as unknown as PropType<
+        ((label: string, axis: 'x' | 'y') => string) | undefined
+      >,
+    },
+    columnGroups: {
+      type: null as unknown as PropType<WarHeatmapGroup[] | undefined>,
+    },
+    collapsedGroups: { type: null as unknown as PropType<string[]> },
+    sortRows: { type: null as unknown as PropType<WarHeatmapLine> },
+    sortColumns: { type: null as unknown as PropType<WarHeatmapLine> },
+    rowOrder: { type: null as unknown as PropType<string[] | undefined> },
+    reorderable: { type: Boolean, default: undefined },
+    marginals: { type: Boolean, default: undefined },
+    scaleLegend: {
+      type: null as unknown as PropType<'top' | 'bottom' | 'none'>,
+    },
+    legendTitle: String,
+    legendTicks: Number,
+    valueRange: { type: null as unknown as PropType<[number, number] | null> },
+    crosshair: { type: Boolean, default: undefined },
+    brush: { type: Boolean, default: undefined },
+    headerSelect: { type: Boolean, default: undefined },
+    zoom: Number,
+    scrollX: Number,
+    scrollY: Number,
+    keymap: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    detailData: {
+      type: null as unknown as PropType<
+        ((row: string, column: string) => unknown[]) | undefined
+      >,
+    },
+    triangle: { type: null as unknown as PropType<'full' | 'lower' | 'upper'> },
+    hideDiagonal: { type: Boolean, default: undefined },
+    cluster: { type: null as unknown as PropType<WarHeatmapLinkage | ''> },
+    distance: {
+      type: null as unknown as PropType<'euclidean' | 'correlation'>,
+    },
+    backgroundImage: String,
+    overlayOpacity: Number,
+    notes: { type: null as unknown as PropType<WarHeatmapNote[] | undefined> },
+    compareMode: {
+      type: null as unknown as PropType<'current' | 'baseline' | 'difference'>,
+    },
+    anomaly: Number,
+    summary: { type: Boolean, default: undefined },
     calendarSystem: String,
     tileLoader: {
       type: null as unknown as PropType<WarHeatmapTileLoader | undefined>,
@@ -280,59 +333,37 @@ export const WarHeatmap = defineComponent({
     xAxis: { type: null as unknown as PropType<'top' | 'bottom' | 'none'> },
     yAxis: { type: null as unknown as PropType<'start' | 'end' | 'none'> },
     labelRotation: Number,
-    labelLength: Number,
-    labelEvery: Number,
-    xTitle: String,
-    yTitle: String,
-    tickFormat: {
+    frame: Number,
+    frameDuration: Number,
+    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
+    unit: String,
+    valueFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    formatter: {
       type: null as unknown as PropType<
-        ((label: string, axis: 'x' | 'y') => string) | undefined
+        ((value: number) => string) | undefined
       >,
     },
-    columnGroups: {
-      type: null as unknown as PropType<WarHeatmapGroup[] | undefined>,
+    locale: String,
+    messages: {
+      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
     },
-    collapsedGroups: { type: null as unknown as PropType<string[]> },
-    sortRows: { type: null as unknown as PropType<WarHeatmapLine> },
-    sortColumns: { type: null as unknown as PropType<WarHeatmapLine> },
-    rowOrder: { type: null as unknown as PropType<string[] | undefined> },
-    reorderable: { type: Boolean, default: undefined },
-    marginals: { type: Boolean, default: undefined },
-    scaleLegend: {
-      type: null as unknown as PropType<'top' | 'bottom' | 'none'>,
-    },
-    legendTitle: String,
-    legendTicks: Number,
-    valueRange: { type: null as unknown as PropType<[number, number] | null> },
-    crosshair: { type: Boolean, default: undefined },
-    brush: { type: Boolean, default: undefined },
-    headerSelect: { type: Boolean, default: undefined },
-    zoom: Number,
-    scrollX: Number,
-    scrollY: Number,
-    keymap: {
-      type: null as unknown as PropType<Record<string, string> | undefined>,
-    },
-    detailData: {
+    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
+    density: {
       type: null as unknown as PropType<
-        ((row: string, column: string) => unknown[]) | undefined
+        'compact' | 'normal' | 'comfortable' | ''
       >,
     },
-    triangle: { type: null as unknown as PropType<'full' | 'lower' | 'upper'> },
-    hideDiagonal: { type: Boolean, default: undefined },
-    cluster: { type: null as unknown as PropType<WarHeatmapLinkage | ''> },
-    distance: {
-      type: null as unknown as PropType<'euclidean' | 'correlation'>,
-    },
-    backgroundImage: String,
-    overlayOpacity: Number,
-    notes: { type: null as unknown as PropType<WarHeatmapNote[] | undefined> },
-    compareMode: {
-      type: null as unknown as PropType<'current' | 'baseline' | 'difference'>,
-    },
-    anomaly: Number,
-    summary: { type: Boolean, default: undefined },
-    legend: { type: null as unknown as PropType<WarChartLegendPosition> },
+    noAnimation: { type: Boolean, default: undefined },
+    duration: Number,
+    stagger: Number,
+    patterns: { type: Boolean, default: undefined },
+    gradient: { type: Boolean, default: undefined },
+    exportName: String,
+    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
+    lazy: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<unknown[]> },
     labelField: String,
     valueField: String,
@@ -385,37 +416,6 @@ export const WarHeatmap = defineComponent({
       >,
     },
     frames: { type: null as unknown as PropType<WarChartFrame[] | undefined> },
-    frame: Number,
-    frameDuration: Number,
-    compareData: { type: null as unknown as PropType<unknown[] | undefined> },
-    unit: String,
-    valueFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
-    },
-    formatter: {
-      type: null as unknown as PropType<
-        ((value: number) => string) | undefined
-      >,
-    },
-    locale: String,
-    messages: {
-      type: null as unknown as PropType<Partial<WarChartMessages> | undefined>,
-    },
-    theme: { type: null as unknown as PropType<WarChartTheme | ''> },
-    density: {
-      type: null as unknown as PropType<
-        'compact' | 'normal' | 'comfortable' | ''
-      >,
-    },
-    noAnimation: { type: Boolean, default: undefined },
-    duration: Number,
-    stagger: Number,
-    patterns: { type: Boolean, default: undefined },
-    gradient: { type: Boolean, default: undefined },
-    exportName: String,
-    writingMode: { type: null as unknown as PropType<WarChartWritingMode> },
-    lineHeight: { type: null as unknown as PropType<number | undefined> },
-    lazy: { type: Boolean, default: undefined },
   },
   emits: {
     'item-click': (event: CustomEvent) => event instanceof CustomEvent,
@@ -437,6 +437,54 @@ export const WarHeatmap = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.legend !== undefined) node.legend = props.legend;
+        if (props.labelLength !== undefined)
+          node.labelLength = props.labelLength;
+        if (props.labelEvery !== undefined) node.labelEvery = props.labelEvery;
+        if (props.xTitle !== undefined) node.xTitle = props.xTitle;
+        if (props.yTitle !== undefined) node.yTitle = props.yTitle;
+        if (props.tickFormat !== undefined) node.tickFormat = props.tickFormat;
+        if (props.columnGroups !== undefined)
+          node.columnGroups = props.columnGroups;
+        if (props.collapsedGroups !== undefined)
+          node.collapsedGroups = props.collapsedGroups;
+        if (props.sortRows !== undefined) node.sortRows = props.sortRows;
+        if (props.sortColumns !== undefined)
+          node.sortColumns = props.sortColumns;
+        if (props.rowOrder !== undefined) node.rowOrder = props.rowOrder;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.marginals !== undefined) node.marginals = props.marginals;
+        if (props.scaleLegend !== undefined)
+          node.scaleLegend = props.scaleLegend;
+        if (props.legendTitle !== undefined)
+          node.legendTitle = props.legendTitle;
+        if (props.legendTicks !== undefined)
+          node.legendTicks = props.legendTicks;
+        if (props.valueRange !== undefined) node.valueRange = props.valueRange;
+        if (props.crosshair !== undefined) node.crosshair = props.crosshair;
+        if (props.brush !== undefined) node.brush = props.brush;
+        if (props.headerSelect !== undefined)
+          node.headerSelect = props.headerSelect;
+        if (props.zoom !== undefined) node.zoom = props.zoom;
+        if (props.scrollX !== undefined) node.scrollX = props.scrollX;
+        if (props.scrollY !== undefined) node.scrollY = props.scrollY;
+        if (props.keymap !== undefined) node.keymap = props.keymap;
+        if (props.detailData !== undefined) node.detailData = props.detailData;
+        if (props.triangle !== undefined) node.triangle = props.triangle;
+        if (props.hideDiagonal !== undefined)
+          node.hideDiagonal = props.hideDiagonal;
+        if (props.cluster !== undefined) node.cluster = props.cluster;
+        if (props.distance !== undefined) node.distance = props.distance;
+        if (props.backgroundImage !== undefined)
+          node.backgroundImage = props.backgroundImage;
+        if (props.overlayOpacity !== undefined)
+          node.overlayOpacity = props.overlayOpacity;
+        if (props.notes !== undefined) node.notes = props.notes;
+        if (props.compareMode !== undefined)
+          node.compareMode = props.compareMode;
+        if (props.anomaly !== undefined) node.anomaly = props.anomaly;
+        if (props.summary !== undefined) node.summary = props.summary;
         if (props.calendarSystem !== undefined)
           node.calendarSystem = props.calendarSystem;
         if (props.tileLoader !== undefined) node.tileLoader = props.tileLoader;
@@ -507,54 +555,30 @@ export const WarHeatmap = defineComponent({
         if (props.yAxis !== undefined) node.yAxis = props.yAxis;
         if (props.labelRotation !== undefined)
           node.labelRotation = props.labelRotation;
-        if (props.labelLength !== undefined)
-          node.labelLength = props.labelLength;
-        if (props.labelEvery !== undefined) node.labelEvery = props.labelEvery;
-        if (props.xTitle !== undefined) node.xTitle = props.xTitle;
-        if (props.yTitle !== undefined) node.yTitle = props.yTitle;
-        if (props.tickFormat !== undefined) node.tickFormat = props.tickFormat;
-        if (props.columnGroups !== undefined)
-          node.columnGroups = props.columnGroups;
-        if (props.collapsedGroups !== undefined)
-          node.collapsedGroups = props.collapsedGroups;
-        if (props.sortRows !== undefined) node.sortRows = props.sortRows;
-        if (props.sortColumns !== undefined)
-          node.sortColumns = props.sortColumns;
-        if (props.rowOrder !== undefined) node.rowOrder = props.rowOrder;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.marginals !== undefined) node.marginals = props.marginals;
-        if (props.scaleLegend !== undefined)
-          node.scaleLegend = props.scaleLegend;
-        if (props.legendTitle !== undefined)
-          node.legendTitle = props.legendTitle;
-        if (props.legendTicks !== undefined)
-          node.legendTicks = props.legendTicks;
-        if (props.valueRange !== undefined) node.valueRange = props.valueRange;
-        if (props.crosshair !== undefined) node.crosshair = props.crosshair;
-        if (props.brush !== undefined) node.brush = props.brush;
-        if (props.headerSelect !== undefined)
-          node.headerSelect = props.headerSelect;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.scrollX !== undefined) node.scrollX = props.scrollX;
-        if (props.scrollY !== undefined) node.scrollY = props.scrollY;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.detailData !== undefined) node.detailData = props.detailData;
-        if (props.triangle !== undefined) node.triangle = props.triangle;
-        if (props.hideDiagonal !== undefined)
-          node.hideDiagonal = props.hideDiagonal;
-        if (props.cluster !== undefined) node.cluster = props.cluster;
-        if (props.distance !== undefined) node.distance = props.distance;
-        if (props.backgroundImage !== undefined)
-          node.backgroundImage = props.backgroundImage;
-        if (props.overlayOpacity !== undefined)
-          node.overlayOpacity = props.overlayOpacity;
-        if (props.notes !== undefined) node.notes = props.notes;
-        if (props.compareMode !== undefined)
-          node.compareMode = props.compareMode;
-        if (props.anomaly !== undefined) node.anomaly = props.anomaly;
-        if (props.summary !== undefined) node.summary = props.summary;
-        if (props.legend !== undefined) node.legend = props.legend;
+        if (props.frame !== undefined) node.frame = props.frame;
+        if (props.frameDuration !== undefined)
+          node.frameDuration = props.frameDuration;
+        if (props.compareData !== undefined)
+          node.compareData = props.compareData;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.valueFormat !== undefined)
+          node.valueFormat = props.valueFormat;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.noAnimation !== undefined)
+          node.noAnimation = props.noAnimation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.patterns !== undefined) node.patterns = props.patterns;
+        if (props.gradient !== undefined) node.gradient = props.gradient;
+        if (props.exportName !== undefined) node.exportName = props.exportName;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
         if (props.data !== undefined) node.data = props.data;
         if (props.labelField !== undefined) node.labelField = props.labelField;
         if (props.valueField !== undefined) node.valueField = props.valueField;
@@ -595,30 +619,6 @@ export const WarHeatmap = defineComponent({
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.source !== undefined) node.source = props.source;
         if (props.frames !== undefined) node.frames = props.frames;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
       },
       { flush: 'post' },
     );

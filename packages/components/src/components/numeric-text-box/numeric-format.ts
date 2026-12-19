@@ -88,26 +88,9 @@ export function limitValue(o: NumericFormatOptions, value: number): number {
 }
 
 /** Reads typed text into a number using the locale; null when it is not a number. */
-export function parseText(
-  o: NumericFormatOptions,
-  hooks: NumericHooks,
-  input: string,
-): number | null {
-  const parser = o.parser;
-  if (parser) return hooks.guard(() => parser(input), null);
-  let text = input.trim();
-  if (o.format === 'date') {
-    const time = Date.parse(text);
-    return Number.isNaN(time) ? null : time;
-  }
-  if (o.prefix && text.startsWith(o.prefix)) text = text.slice(o.prefix.length);
-  if (o.suffix && text.endsWith(o.suffix))
-    text = text.slice(0, -o.suffix.length);
-  if (o.allowExpressions && hooks.expression) {
-    const body = text.replace(/^=/, '');
-    if (/[()*/^%]|\d\s*[-+]\s*[\d(.]|[A-Za-z]\(/.test(body))
-      return hooks.expression(body);
-  }
+/** Normalizes Arabic/Persian/custom numbering-system digits, minus signs, and k/m/b shortcuts. */
+function normalizeLocaleDigits(o: NumericFormatOptions, input: string): { text: string; factor: number } {
+  let text = input;
   text = text.replace(/[\u0660-\u0669]/g, (d) =>
     String(d.charCodeAt(0) - 0x660),
   );
@@ -135,7 +118,12 @@ export function parseText(
     }
   }
   text = text.replace(/[%\p{Sc}\s\u00a0\u202f\p{L}]/gu, '');
-  if (!text) return null;
+  return { text, factor };
+}
+
+/** Resolves locale decimal and grouping separators into a standard dot-decimal string. */
+function normalizeDecimalMarks(o: NumericFormatOptions, raw: string): string | null {
+  let text = raw;
   const { decimal, group } = separators(o);
   const hasDot = text.includes('.');
   const hasComma = text.includes(',');
@@ -156,6 +144,36 @@ export function parseText(
       text = text.split(mark).join('');
     else text = text.replace(mark, '.');
   }
+  return text;
+}
+
+export function parseText(
+  o: NumericFormatOptions,
+  hooks: NumericHooks,
+  input: string,
+): number | null {
+  const parser = o.parser;
+  if (parser) return hooks.guard(() => parser(input), null);
+  let text = input.trim();
+  if (o.format === 'date') {
+    const time = Date.parse(text);
+    return Number.isNaN(time) ? null : time;
+  }
+  if (o.prefix && text.startsWith(o.prefix)) text = text.slice(o.prefix.length);
+  if (o.suffix && text.endsWith(o.suffix))
+    text = text.slice(0, -o.suffix.length);
+  if (o.allowExpressions && hooks.expression) {
+    const body = text.replace(/^=/, '');
+    if (/[()*/^%]|\d\s*[-+]\s*[\d(.]|[A-Za-z]\(/.test(body))
+      return hooks.expression(body);
+  }
+  const norm = normalizeLocaleDigits(o, text);
+  text = norm.text;
+  const factor = norm.factor;
+  if (!text) return null;
+  const dotted = normalizeDecimalMarks(o, text);
+  if (dotted === null) return null;
+  text = dotted;
   if (!o.allowNegative) text = text.replace(/^-/, '');
   if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text)) return null;
   let parsed = Number(text) * factor;
@@ -204,11 +222,7 @@ export function dateText(o: NumericFormatOptions, value: number): string {
   }
 }
 
-export function plainText(
-  o: NumericFormatOptions,
-  hooks: NumericHooks,
-  value: number,
-): string {
+export function plainText(o: NumericFormatOptions, hooks: NumericHooks, value: number): string {
   const formatter = o.formatter;
   if (formatter) return hooks.guard(() => formatter(value), String(value));
   if (o.exact !== null && o.valueType !== 'number')

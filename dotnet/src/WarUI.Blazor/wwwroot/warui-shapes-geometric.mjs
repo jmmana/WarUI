@@ -1,5 +1,5 @@
 import { a as e, n as t, t as n } from "./warui-shape-helpers.mjs";
-// ../gemini-lote3/packages/core/dist/diagram/shapes-geometric.js
+// packages/core/dist/diagram/shapes-geometric.js
 var r = (e, t, n, r) => ({
 	x: e,
 	y: t,

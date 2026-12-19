@@ -12,11 +12,7 @@ import {
   type RichTextSchema,
 } from './rte-schema.js';
 
-export interface RichTextViewInfo {
-  start: number;
-  end: number;
-  block: boolean;
-}
+export interface RichTextViewInfo { start: number; end: number; block: boolean; }
 export type RichTextViewMap = WeakMap<Node, RichTextViewInfo>;
 
 const MARK_TAG: Record<string, string> = {
@@ -56,103 +52,9 @@ function markElement(doc: Document, m: RichTextMark): HTMLElement {
 }
 
 /** Renders the content of `doc` into `root`, filling `map`; returns nothing. */
-export function renderInto(
-  root: HTMLElement,
-  node: RichTextNode,
-  schema: RichTextSchema,
-  map: RichTextViewMap,
-  labels: { atom?: (n: RichTextNode) => string } = {},
-): void {
-  const d = root.ownerDocument;
-  let pos = 0;
-  const renderInline = (parent: HTMLElement, n: RichTextNode): void => {
-    const marks = n.marks ?? [];
-    let host: HTMLElement = parent;
-    const wrappers: { el: HTMLElement; start: number }[] = [];
-    // reuse the previous wrapper if marks continue (keeps adjacent runs in one element)
-    for (const m of marks) {
-      const last = host.lastElementChild as HTMLElement | null;
-      if (
-        last &&
-        last.dataset['sig'] === m.type + JSON.stringify(m.attrs ?? {}) &&
-        map.get(last)?.end === pos &&
-        last.dataset['m'] === '1'
-      )
-        host = last;
-      else {
-        const el = markElement(d, m);
-        el.dataset['sig'] = m.type + JSON.stringify(m.attrs ?? {});
-        el.dataset['m'] = '1';
-        map.set(el, { start: pos, end: pos, block: false });
-        host.append(el);
-        host = el;
-        wrappers.push({ el, start: pos });
-      }
-    }
-    if (n.type === 'text') {
-      const text = d.createTextNode(n.text ?? '');
-      map.set(text, { start: pos, end: pos + text.length, block: false });
-      host.append(text);
-      pos += text.length;
-    } else {
-      const el = renderLeaf(n);
-      host.append(el);
-    }
-    for (
-      let h: HTMLElement | null = host;
-      h && h !== parent;
-      h = h.parentElement
-    ) {
-      const info = map.get(h);
-      if (info) info.end = pos;
-    }
-  };
-  const renderLeaf = (n: RichTextNode): HTMLElement => {
-    let el: HTMLElement;
-    const a = n.attrs ?? {};
-    switch (n.type) {
-      case 'hard_break':
-        el = d.createElement('br');
-        break;
-      case 'horizontal_rule':
-        el = d.createElement('hr');
-        break;
-      case 'image': {
-        el = d.createElement('img');
-        el.setAttribute('src', attrStr(a['src']));
-        el.setAttribute('alt', attrStr(a['alt']));
-        if (a['title']) el.title = attrStr(a['title']);
-        break;
-      }
-      default: {
-        el = d.createElement('span');
-        el.dataset['atom'] = n.type;
-        el.contentEditable = 'false';
-        el.textContent = labels.atom
-          ? labels.atom(n)
-          : a['label'] === undefined
-            ? n.type
-            : attrStr(a['label']);
-        if (a['id'] !== undefined) el.dataset['id'] = attrStr(a['id']);
-      }
-    }
-    el.dataset['node'] = n.type;
-    map.set(el, {
-      start: pos,
-      end: pos + 1,
-      block: !schema.nodes[n.type]?.isInline,
-    });
-    pos += 1;
-    return el;
-  };
-  const renderBlock = (parent: HTMLElement, n: RichTextNode): void => {
-    const t = schema.nodes[n.type];
-    if (!t) return;
-    if (t.isLeaf) {
-      if (t.isInline) renderInline(parent, n);
-      else parent.append(renderLeaf(n));
-      return;
-    }
+interface ViewRenderContext { d: Document; schema: RichTextSchema; map: RichTextViewMap; labels: { atom?: (n: RichTextNode) => string }; pos: number; }
+/** Creates the DOM container element for a non-leaf block node. */
+function createBlockElement(d: Document, n: RichTextNode): HTMLElement {
     const a = n.attrs ?? {};
     let el: HTMLElement;
     switch (n.type) {
@@ -184,28 +86,128 @@ export function renderInto(
       default:
         el = d.createElement('div');
     }
+  return el;
+}
+
+/** Renders a leaf node (br, hr, image, or inline/block atom) and records its position. */
+function renderLeafNode(ctx: ViewRenderContext, n: RichTextNode): HTMLElement {
+    let el: HTMLElement;
+    const a = n.attrs ?? {};
+    switch (n.type) {
+      case 'hard_break':
+        el = ctx.d.createElement('br');
+        break;
+      case 'horizontal_rule':
+        el = ctx.d.createElement('hr');
+        break;
+      case 'image': {
+        el = ctx.d.createElement('img');
+        el.setAttribute('src', attrStr(a['src']));
+        el.setAttribute('alt', attrStr(a['alt']));
+        if (a['title']) el.title = attrStr(a['title']);
+        break;
+      }
+      default: {
+        el = ctx.d.createElement('span');
+        el.dataset['atom'] = n.type;
+        el.contentEditable = 'false';
+        el.textContent = ctx.labels.atom
+          ? ctx.labels.atom(n)
+          : a['label'] === undefined
+            ? n.type
+            : attrStr(a['label']);
+        if (a['id'] !== undefined) el.dataset['id'] = attrStr(a['id']);
+      }
+    }
     el.dataset['node'] = n.type;
-    const info: RichTextViewInfo = { start: pos, end: pos, block: true };
-    map.set(el, info);
-    pos += 1;
+    ctx.map.set(el, {
+      start: ctx.pos,
+      end: ctx.pos + 1,
+      block: !ctx.schema.nodes[n.type]?.isInline,
+    });
+    ctx.pos += 1;
+    return el;
+}
+
+/** Renders an inline text or leaf node inside active mark wrapper elements. */
+function renderInlineNode(ctx: ViewRenderContext, parent: HTMLElement, n: RichTextNode): void {
+    const marks = n.marks ?? [];
+    let host: HTMLElement = parent;
+    const wrappers: { el: HTMLElement; start: number }[] = [];
+    // reuse the previous wrapper if marks continue (keeps adjacent runs in one element)
+    for (const m of marks) {
+      const last = host.lastElementChild as HTMLElement | null;
+      if (
+        last &&
+        last.dataset['sig'] === m.type + JSON.stringify(m.attrs ?? {}) &&
+        ctx.map.get(last)?.end === ctx.pos &&
+        last.dataset['m'] === '1'
+      )
+        host = last;
+      else {
+        const el = markElement(ctx.d, m);
+        el.dataset['sig'] = m.type + JSON.stringify(m.attrs ?? {});
+        el.dataset['m'] = '1';
+        ctx.map.set(el, { start: ctx.pos, end: ctx.pos, block: false });
+        host.append(el);
+        host = el;
+        wrappers.push({ el, start: ctx.pos });
+      }
+    }
+    if (n.type === 'text') {
+      const text = ctx.d.createTextNode(n.text ?? '');
+      ctx.map.set(text, { start: ctx.pos, end: ctx.pos + text.length, block: false });
+      host.append(text);
+      ctx.pos += text.length;
+    } else {
+      const el = renderLeafNode(ctx, n);
+      host.append(el);
+    }
+    for (
+      let h: HTMLElement | null = host;
+      h && h !== parent;
+      h = h.parentElement
+    ) {
+      const info = ctx.map.get(h);
+      if (info) info.end = ctx.pos;
+    }
+}
+
+/** Renders a block node and its children recursively into `parent`. */
+function renderBlockNode(ctx: ViewRenderContext, parent: HTMLElement, n: RichTextNode): void {
+    const t = ctx.schema.nodes[n.type];
+    if (!t) return;
+    if (t.isLeaf) {
+      if (t.isInline) renderInlineNode(ctx, parent, n);
+      else parent.append(renderLeafNode(ctx, n));
+      return;
+    }
+  const el = createBlockElement(ctx.d, n);
+    el.dataset['node'] = n.type;
+    const info: RichTextViewInfo = { start: ctx.pos, end: ctx.pos, block: true };
+    ctx.map.set(el, info);
+    ctx.pos += 1;
     parent.append(el);
     if (t.isTextblock) {
-      for (const c of n.content ?? []) renderInline(el, c);
+      for (const c of n.content ?? []) renderInlineNode(ctx, el, c);
       if (
         !n.content?.length ||
         n.content[n.content.length - 1]!.type === 'hard_break'
       ) {
-        const br = d.createElement('br');
+        const br = ctx.d.createElement('br');
         br.dataset['filler'] = '1';
         el.append(br);
       }
-    } else for (const c of n.content ?? []) renderBlock(el, c);
-    pos += 1;
-    info.end = pos;
-  };
+    } else for (const c of n.content ?? []) renderBlockNode(ctx, el, c);
+    ctx.pos += 1;
+    info.end = ctx.pos;
+}
+
+export function renderInto(root: HTMLElement, node: RichTextNode, schema: RichTextSchema, map: RichTextViewMap, labels: { atom?: (n: RichTextNode) => string } = {}): void {
+  const ctx: ViewRenderContext = { d: root.ownerDocument, schema, map, labels, pos: 0 };
   root.replaceChildren();
-  for (const c of node.content ?? []) renderBlock(root, c);
-  map.set(root, { start: 0, end: pos, block: true });
+  for (const c of node.content ?? []) renderBlockNode(ctx, root, c);
+  map.set(root, { start: 0, end: ctx.pos, block: true });
 }
 
 /** Maps a DOM boundary point to a model position. */

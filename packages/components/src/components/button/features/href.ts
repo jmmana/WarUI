@@ -14,6 +14,16 @@ import { isHardDisabled, isSoftDisabled } from '../button-host.js';
 import { resolveButtonRel, isButtonRouteActive } from '../button-link.js';
 import type { WarButton } from '../war-button.js';
 
+/** The tab order of a link: removed when disabled, focusable when it has no `href`. */
+function resolveLinkTabindex(
+  host: WarButton,
+  disabled: boolean,
+  href: string | undefined,
+): number | undefined {
+  if (disabled && !host.focusableWhenDisabled) return -1;
+  return href === undefined ? 0 : undefined;
+}
+
 /** Renders the button as a link; disabled links lose their `href`. */
 export function renderLink(
   host: WarButton,
@@ -56,13 +66,7 @@ export function renderLink(
       )}
       download=${ifDefined(host.download)}
       role=${ifDefined(href === undefined ? 'link' : undefined)}
-      tabindex=${ifDefined(
-        disabled && !host.focusableWhenDisabled
-          ? -1
-          : href === undefined
-            ? 0
-            : undefined,
-      )}
+      tabindex=${ifDefined(resolveLinkTabindex(host, disabled, href))}
       >${contents}${extras}</a
     >${tail}`;
 }

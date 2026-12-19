@@ -12,6 +12,86 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
+  openOnFocus?: boolean;
+  openOnHash?: boolean;
+  closeOnOutside?: boolean;
+  autoHeight?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'none' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  keyHelp?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  itemPosition?: number;
+  itemCount?: number;
+  accessibleLabel?: string;
+  labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
+  fontScale?: number;
+  label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
+  trigger?: 'click' | 'hover';
+  enterDelay?: number;
+  leaveDelay?: number;
   open?: boolean | undefined;
   defaultOpen?: boolean;
   controlled?: boolean;
@@ -47,144 +127,28 @@ type NativeElement = HTMLElement & {
   emptyText?: string;
   lazyParts?: boolean;
   diagnose?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
-  fontScale?: number;
-  label?: string;
-  header?: string;
-  subtitle?: string;
-  icon?: 'plus' | 'chevron' | 'none';
-  iconPosition?: 'start' | 'end';
-  openIcon?: string;
-  closeIcon?: string;
-  loadingIcon?: string;
-  disabledReason?: string;
-  status?: string;
-  stickyHeader?: boolean;
-  stickyOffset?: number;
-  headingLevel?: number;
-  triggerArea?: 'header' | 'icon';
-  progress?: number | undefined;
-  progressLabel?: string;
-  headerTooltip?: boolean;
-  tooltipDelay?: number;
-  hint?: string;
-  trigger?: 'click' | 'hover';
-  enterDelay?: number;
-  leaveDelay?: number;
-  openOnFocus?: boolean;
-  openOnHash?: boolean;
-  closeOnOutside?: boolean;
-  autoHeight?: boolean;
-  announceLevel?: 'off' | 'brief' | 'verbose';
-  textAlternative?: 'none' | 'visible' | 'assistive';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  keyHelp?: boolean;
-  tooltip?: string;
-  showOnFocus?: boolean;
-  itemPosition?: number;
-  itemCount?: number;
-  accessibleLabel?: string;
-  labelledby?: string;
-  locale?: string;
-  formatLocale?: string;
-  numberingSystem?: string;
-  amount?: number | undefined;
-  currency?: string;
-  unit?: string;
-  unitSystem?: string;
-  date?: string | number;
-  relativeDate?: boolean;
-  calendar?: string;
-  timeZone?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  isolate?: boolean;
-  maxLabelLength?: number;
-  abbreviate?: boolean;
-  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
-  writingMode?:
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr';
-  lineHeight?: number;
-  numberFormat?: Record<string, string | number | boolean>;
-  dateFormat?: Record<string, string | number | boolean>;
-  collator?: Record<string, string | number | boolean>;
-  messages?: Record<string, Record<string, unknown>>;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  maxHeight?: number | undefined;
-  persistKey?: string | undefined;
-  hashSync?: 'push' | 'replace' | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  collapsedSize?: number | undefined;
-  lines?: number | undefined;
-  autoToggle?: boolean;
-  printExpand?: boolean;
-  validation?: number | undefined;
 };
 
 export interface WarCollapseProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'open'
-  | 'defaultOpen'
-  | 'controlled'
-  | 'disabled'
-  | 'duration'
-  | 'easing'
-  | 'animation'
-  | 'lazy'
-  | 'keepMounted'
-  | 'loading'
-  | 'theme'
-  | 'brand'
-  | 'density'
-  | 'tone'
-  | 'appearance'
-  | 'size'
-  | 'shape'
-  | 'palette'
-  | 'colorScale'
-  | 'renderBudget'
-  | 'testHooks'
-  | 'fixedLocale'
-  | 'resizeMode'
-  | 'minSize'
-  | 'invalid'
-  | 'emptyText'
-  | 'lazyParts'
-  | 'diagnose'
-  | 'clock'
-  | 'contentProvider'
-  | 'fontScale'
-  | 'label'
-  | 'header'
-  | 'subtitle'
-  | 'icon'
-  | 'iconPosition'
-  | 'openIcon'
-  | 'closeIcon'
-  | 'loadingIcon'
-  | 'disabledReason'
-  | 'status'
-  | 'stickyHeader'
-  | 'stickyOffset'
-  | 'headingLevel'
-  | 'triggerArea'
-  | 'progress'
-  | 'progressLabel'
-  | 'headerTooltip'
-  | 'tooltipDelay'
-  | 'hint'
-  | 'trigger'
-  | 'enterDelay'
-  | 'leaveDelay'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'collator'
+  | 'messages'
+  | 'maxHeight'
+  | 'persistKey'
+  | 'hashSync'
+  | 'orientation'
+  | 'collapsedSize'
+  | 'lines'
+  | 'autoToggle'
+  | 'printExpand'
+  | 'validation'
   | 'openOnFocus'
   | 'openOnHash'
   | 'closeOnOutside'
@@ -214,24 +178,60 @@ export interface WarCollapseProps extends Omit<
   | 'bidi'
   | 'isolate'
   | 'maxLabelLength'
-  | 'abbreviate'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'lineHeight'
-  | 'numberFormat'
-  | 'dateFormat'
-  | 'collator'
-  | 'messages'
+  | 'clock'
+  | 'contentProvider'
+  | 'fontScale'
+  | 'label'
+  | 'header'
+  | 'subtitle'
+  | 'icon'
+  | 'iconPosition'
+  | 'openIcon'
+  | 'closeIcon'
+  | 'loadingIcon'
+  | 'disabledReason'
+  | 'status'
+  | 'stickyHeader'
+  | 'stickyOffset'
+  | 'headingLevel'
+  | 'triggerArea'
+  | 'progress'
+  | 'progressLabel'
+  | 'headerTooltip'
+  | 'tooltipDelay'
+  | 'hint'
+  | 'trigger'
+  | 'enterDelay'
+  | 'leaveDelay'
+  | 'open'
+  | 'defaultOpen'
+  | 'controlled'
+  | 'disabled'
+  | 'duration'
+  | 'easing'
+  | 'animation'
+  | 'lazy'
+  | 'keepMounted'
+  | 'loading'
+  | 'theme'
+  | 'brand'
+  | 'density'
+  | 'tone'
+  | 'appearance'
+  | 'size'
+  | 'shape'
+  | 'palette'
+  | 'colorScale'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'fixedLocale'
+  | 'resizeMode'
+  | 'minSize'
+  | 'invalid'
+  | 'emptyText'
+  | 'lazyParts'
+  | 'diagnose'
   | 'featureState'
-  | 'maxHeight'
-  | 'persistKey'
-  | 'hashSync'
-  | 'orientation'
-  | 'collapsedSize'
-  | 'lines'
-  | 'autoToggle'
-  | 'printExpand'
-  | 'validation'
   | 'onBeforeToggle'
   | 'onToggleRequest'
   | 'onToggle'
@@ -250,6 +250,86 @@ export interface WarCollapseProps extends Omit<
   | 'labelContent'
   | 'emptyContent'
 > {
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean>;
+  dateFormat?: Record<string, string | number | boolean>;
+  collator?: Record<string, string | number | boolean>;
+  messages?: Record<string, Record<string, unknown>>;
+  maxHeight?: number | undefined;
+  persistKey?: string | undefined;
+  hashSync?: 'push' | 'replace' | undefined;
+  orientation?: 'vertical' | 'horizontal';
+  collapsedSize?: number | undefined;
+  lines?: number | undefined;
+  autoToggle?: boolean;
+  printExpand?: boolean;
+  validation?: number | undefined;
+  openOnFocus?: boolean;
+  openOnHash?: boolean;
+  closeOnOutside?: boolean;
+  autoHeight?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'none' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  keyHelp?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  itemPosition?: number;
+  itemCount?: number;
+  accessibleLabel?: string;
+  labelledby?: string;
+  locale?: string;
+  formatLocale?: string;
+  numberingSystem?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  unitSystem?: string;
+  date?: string | number;
+  relativeDate?: boolean;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxLabelLength?: number;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay?: number): number;
+    clearTimeout(handle: number | undefined): void;
+  };
+  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
+  fontScale?: number;
+  label?: string;
+  header?: string;
+  subtitle?: string;
+  icon?: 'plus' | 'chevron' | 'none';
+  iconPosition?: 'start' | 'end';
+  openIcon?: string;
+  closeIcon?: string;
+  loadingIcon?: string;
+  disabledReason?: string;
+  status?: string;
+  stickyHeader?: boolean;
+  stickyOffset?: number;
+  headingLevel?: number;
+  triggerArea?: 'header' | 'icon';
+  progress?: number | undefined;
+  progressLabel?: string;
+  headerTooltip?: boolean;
+  tooltipDelay?: number;
+  hint?: string;
+  trigger?: 'click' | 'hover';
+  enterDelay?: number;
+  leaveDelay?: number;
   open?: boolean | undefined;
   defaultOpen?: boolean;
   controlled?: boolean;
@@ -285,87 +365,7 @@ export interface WarCollapseProps extends Omit<
   emptyText?: string;
   lazyParts?: boolean;
   diagnose?: boolean;
-  clock?: {
-    now(): number;
-    setTimeout(callback: () => void, delay?: number): number;
-    clearTimeout(handle: number | undefined): void;
-  };
-  contentProvider?: (() => string | Node | Promise<string | Node>) | undefined;
-  fontScale?: number;
-  label?: string;
-  header?: string;
-  subtitle?: string;
-  icon?: 'plus' | 'chevron' | 'none';
-  iconPosition?: 'start' | 'end';
-  openIcon?: string;
-  closeIcon?: string;
-  loadingIcon?: string;
-  disabledReason?: string;
-  status?: string;
-  stickyHeader?: boolean;
-  stickyOffset?: number;
-  headingLevel?: number;
-  triggerArea?: 'header' | 'icon';
-  progress?: number | undefined;
-  progressLabel?: string;
-  headerTooltip?: boolean;
-  tooltipDelay?: number;
-  hint?: string;
-  trigger?: 'click' | 'hover';
-  enterDelay?: number;
-  leaveDelay?: number;
-  openOnFocus?: boolean;
-  openOnHash?: boolean;
-  closeOnOutside?: boolean;
-  autoHeight?: boolean;
-  announceLevel?: 'off' | 'brief' | 'verbose';
-  textAlternative?: 'none' | 'visible' | 'assistive';
-  motion?: 'auto' | 'reduce' | 'full';
-  touchTargets?: boolean;
-  keyHelp?: boolean;
-  tooltip?: string;
-  showOnFocus?: boolean;
-  itemPosition?: number;
-  itemCount?: number;
-  accessibleLabel?: string;
-  labelledby?: string;
-  locale?: string;
-  formatLocale?: string;
-  numberingSystem?: string;
-  amount?: number | undefined;
-  currency?: string;
-  unit?: string;
-  unitSystem?: string;
-  date?: string | number;
-  relativeDate?: boolean;
-  calendar?: string;
-  timeZone?: string;
-  bidi?: 'auto' | 'ltr' | 'rtl';
-  isolate?: boolean;
-  maxLabelLength?: number;
-  abbreviate?: boolean;
-  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
-  writingMode?:
-    | 'horizontal-tb'
-    | 'vertical-rl'
-    | 'vertical-lr'
-    | 'sideways-rl'
-    | 'sideways-lr';
-  lineHeight?: number;
-  numberFormat?: Record<string, string | number | boolean>;
-  dateFormat?: Record<string, string | number | boolean>;
-  collator?: Record<string, string | number | boolean>;
-  messages?: Record<string, Record<string, unknown>>;
   featureState?: 'idle' | 'loading' | 'ready' | 'failed';
-  maxHeight?: number | undefined;
-  persistKey?: string | undefined;
-  hashSync?: 'push' | 'replace' | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  collapsedSize?: number | undefined;
-  lines?: number | undefined;
-  autoToggle?: boolean;
-  printExpand?: boolean;
-  validation?: number | undefined;
   onBeforeToggle?: (
     event: CustomEvent<{
       open: boolean;
@@ -441,59 +441,23 @@ export interface WarCollapseProps extends Omit<
 export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
   function WarCollapse(
     {
-      open,
-      defaultOpen,
-      controlled,
-      disabled,
-      duration,
-      easing,
-      animation,
-      lazy,
-      keepMounted,
-      loading,
-      theme,
-      brand,
-      density,
-      tone,
-      appearance,
-      size,
-      shape,
-      palette,
-      colorScale,
-      renderBudget,
-      testHooks,
-      fixedLocale,
-      resizeMode,
-      minSize,
-      invalid,
-      emptyText,
-      lazyParts,
-      diagnose,
-      clock,
-      contentProvider,
-      fontScale,
-      label,
-      header,
-      subtitle,
-      icon,
-      iconPosition,
-      openIcon,
-      closeIcon,
-      loadingIcon,
-      disabledReason,
-      status,
-      stickyHeader,
-      stickyOffset,
-      headingLevel,
-      triggerArea,
-      progress,
-      progressLabel,
-      headerTooltip,
-      tooltipDelay,
-      hint,
-      trigger,
-      enterDelay,
-      leaveDelay,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
+      numberFormat,
+      dateFormat,
+      collator,
+      messages,
+      maxHeight,
+      persistKey,
+      hashSync,
+      orientation,
+      collapsedSize,
+      lines,
+      autoToggle,
+      printExpand,
+      validation,
       openOnFocus,
       openOnHash,
       closeOnOutside,
@@ -523,24 +487,60 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       bidi,
       isolate,
       maxLabelLength,
-      abbreviate,
-      pseudoLocale,
-      writingMode,
-      lineHeight,
-      numberFormat,
-      dateFormat,
-      collator,
-      messages,
+      clock,
+      contentProvider,
+      fontScale,
+      label,
+      header,
+      subtitle,
+      icon,
+      iconPosition,
+      openIcon,
+      closeIcon,
+      loadingIcon,
+      disabledReason,
+      status,
+      stickyHeader,
+      stickyOffset,
+      headingLevel,
+      triggerArea,
+      progress,
+      progressLabel,
+      headerTooltip,
+      tooltipDelay,
+      hint,
+      trigger,
+      enterDelay,
+      leaveDelay,
+      open,
+      defaultOpen,
+      controlled,
+      disabled,
+      duration,
+      easing,
+      animation,
+      lazy,
+      keepMounted,
+      loading,
+      theme,
+      brand,
+      density,
+      tone,
+      appearance,
+      size,
+      shape,
+      palette,
+      colorScale,
+      renderBudget,
+      testHooks,
+      fixedLocale,
+      resizeMode,
+      minSize,
+      invalid,
+      emptyText,
+      lazyParts,
+      diagnose,
       featureState,
-      maxHeight,
-      persistKey,
-      hashSync,
-      orientation,
-      collapsedSize,
-      lines,
-      autoToggle,
-      printExpand,
-      validation,
       onBeforeToggle,
       onToggleRequest,
       onToggle,
@@ -569,59 +569,23 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (open !== undefined) node.open = open;
-      if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
-      if (controlled !== undefined) node.controlled = controlled;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (duration !== undefined) node.duration = duration;
-      if (easing !== undefined) node.easing = easing;
-      if (animation !== undefined) node.animation = animation;
-      if (lazy !== undefined) node.lazy = lazy;
-      if (keepMounted !== undefined) node.keepMounted = keepMounted;
-      if (loading !== undefined) node.loading = loading;
-      if (theme !== undefined) node.theme = theme;
-      if (brand !== undefined) node.brand = brand;
-      if (density !== undefined) node.density = density;
-      if (tone !== undefined) node.tone = tone;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (size !== undefined) node.size = size;
-      if (shape !== undefined) node.shape = shape;
-      if (palette !== undefined) node.palette = palette;
-      if (colorScale !== undefined) node.colorScale = colorScale;
-      if (renderBudget !== undefined) node.renderBudget = renderBudget;
-      if (testHooks !== undefined) node.testHooks = testHooks;
-      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
-      if (resizeMode !== undefined) node.resizeMode = resizeMode;
-      if (minSize !== undefined) node.minSize = minSize;
-      if (invalid !== undefined) node.invalid = invalid;
-      if (emptyText !== undefined) node.emptyText = emptyText;
-      if (lazyParts !== undefined) node.lazyParts = lazyParts;
-      if (diagnose !== undefined) node.diagnose = diagnose;
-      if (clock !== undefined) node.clock = clock;
-      if (contentProvider !== undefined) node.contentProvider = contentProvider;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (label !== undefined) node.label = label;
-      if (header !== undefined) node.header = header;
-      if (subtitle !== undefined) node.subtitle = subtitle;
-      if (icon !== undefined) node.icon = icon;
-      if (iconPosition !== undefined) node.iconPosition = iconPosition;
-      if (openIcon !== undefined) node.openIcon = openIcon;
-      if (closeIcon !== undefined) node.closeIcon = closeIcon;
-      if (loadingIcon !== undefined) node.loadingIcon = loadingIcon;
-      if (disabledReason !== undefined) node.disabledReason = disabledReason;
-      if (status !== undefined) node.status = status;
-      if (stickyHeader !== undefined) node.stickyHeader = stickyHeader;
-      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
-      if (headingLevel !== undefined) node.headingLevel = headingLevel;
-      if (triggerArea !== undefined) node.triggerArea = triggerArea;
-      if (progress !== undefined) node.progress = progress;
-      if (progressLabel !== undefined) node.progressLabel = progressLabel;
-      if (headerTooltip !== undefined) node.headerTooltip = headerTooltip;
-      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
-      if (hint !== undefined) node.hint = hint;
-      if (trigger !== undefined) node.trigger = trigger;
-      if (enterDelay !== undefined) node.enterDelay = enterDelay;
-      if (leaveDelay !== undefined) node.leaveDelay = leaveDelay;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (collator !== undefined) node.collator = collator;
+      if (messages !== undefined) node.messages = messages;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (hashSync !== undefined) node.hashSync = hashSync;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (collapsedSize !== undefined) node.collapsedSize = collapsedSize;
+      if (lines !== undefined) node.lines = lines;
+      if (autoToggle !== undefined) node.autoToggle = autoToggle;
+      if (printExpand !== undefined) node.printExpand = printExpand;
+      if (validation !== undefined) node.validation = validation;
       if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
       if (openOnHash !== undefined) node.openOnHash = openOnHash;
       if (closeOnOutside !== undefined) node.closeOnOutside = closeOnOutside;
@@ -651,24 +615,60 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       if (bidi !== undefined) node.bidi = bidi;
       if (isolate !== undefined) node.isolate = isolate;
       if (maxLabelLength !== undefined) node.maxLabelLength = maxLabelLength;
-      if (abbreviate !== undefined) node.abbreviate = abbreviate;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (lineHeight !== undefined) node.lineHeight = lineHeight;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (collator !== undefined) node.collator = collator;
-      if (messages !== undefined) node.messages = messages;
+      if (clock !== undefined) node.clock = clock;
+      if (contentProvider !== undefined) node.contentProvider = contentProvider;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (label !== undefined) node.label = label;
+      if (header !== undefined) node.header = header;
+      if (subtitle !== undefined) node.subtitle = subtitle;
+      if (icon !== undefined) node.icon = icon;
+      if (iconPosition !== undefined) node.iconPosition = iconPosition;
+      if (openIcon !== undefined) node.openIcon = openIcon;
+      if (closeIcon !== undefined) node.closeIcon = closeIcon;
+      if (loadingIcon !== undefined) node.loadingIcon = loadingIcon;
+      if (disabledReason !== undefined) node.disabledReason = disabledReason;
+      if (status !== undefined) node.status = status;
+      if (stickyHeader !== undefined) node.stickyHeader = stickyHeader;
+      if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
+      if (headingLevel !== undefined) node.headingLevel = headingLevel;
+      if (triggerArea !== undefined) node.triggerArea = triggerArea;
+      if (progress !== undefined) node.progress = progress;
+      if (progressLabel !== undefined) node.progressLabel = progressLabel;
+      if (headerTooltip !== undefined) node.headerTooltip = headerTooltip;
+      if (tooltipDelay !== undefined) node.tooltipDelay = tooltipDelay;
+      if (hint !== undefined) node.hint = hint;
+      if (trigger !== undefined) node.trigger = trigger;
+      if (enterDelay !== undefined) node.enterDelay = enterDelay;
+      if (leaveDelay !== undefined) node.leaveDelay = leaveDelay;
+      if (open !== undefined) node.open = open;
+      if (defaultOpen !== undefined) node.defaultOpen = defaultOpen;
+      if (controlled !== undefined) node.controlled = controlled;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (duration !== undefined) node.duration = duration;
+      if (easing !== undefined) node.easing = easing;
+      if (animation !== undefined) node.animation = animation;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
+      if (loading !== undefined) node.loading = loading;
+      if (theme !== undefined) node.theme = theme;
+      if (brand !== undefined) node.brand = brand;
+      if (density !== undefined) node.density = density;
+      if (tone !== undefined) node.tone = tone;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (palette !== undefined) node.palette = palette;
+      if (colorScale !== undefined) node.colorScale = colorScale;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (diagnose !== undefined) node.diagnose = diagnose;
       if (featureState !== undefined) node.featureState = featureState;
-      if (maxHeight !== undefined) node.maxHeight = maxHeight;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (hashSync !== undefined) node.hashSync = hashSync;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (collapsedSize !== undefined) node.collapsedSize = collapsedSize;
-      if (lines !== undefined) node.lines = lines;
-      if (autoToggle !== undefined) node.autoToggle = autoToggle;
-      if (printExpand !== undefined) node.printExpand = printExpand;
-      if (validation !== undefined) node.validation = validation;
       const handleonBeforeToggle = (event: Event) => {
         onBeforeToggle?.(
           event as CustomEvent<{

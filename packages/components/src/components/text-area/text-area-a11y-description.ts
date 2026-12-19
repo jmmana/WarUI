@@ -41,6 +41,60 @@ export function resolveComputedAccessibleName(options: {
   return options.fallback;
 }
 
+type DescriptionOptions = Parameters<typeof createTextAreaDescription>[0];
+
+/** Describes the text: empty, or its character and line counts with an optional excerpt. */
+function describeContent(options: DescriptionOptions): string[] {
+  const parts: string[] = [];
+  if (options.value.length === 0) {
+    parts.push('Empty');
+  } else {
+    const charLabel =
+      options.charCount === 1
+        ? '1 character'
+        : `${options.charCount} characters`;
+    const lineLabel =
+      options.lineCount === 1 ? '1 line' : `${options.lineCount} lines`;
+    parts.push(`${charLabel}, ${lineLabel}`);
+
+    if (options.includeExcerpt !== false) {
+      const normalized = options.value.replace(/\s+/g, ' ').trim();
+      if (normalized) {
+        const excerpt =
+          normalized.length > MAX_DESCRIBE_PREVIEW_CHARS
+            ? `${normalized.slice(0, MAX_DESCRIBE_PREVIEW_CHARS)}… (${options.value.length} total characters)`
+            : normalized;
+        parts.push(`Text: "${excerpt}"`);
+      }
+    }
+  }
+  return parts;
+}
+
+/** Describes the configured limits, or returns nothing when there are none. */
+function describeLimits(options: DescriptionOptions): string | undefined {
+  const limits: string[] = [];
+  if (options.minLength !== undefined) {
+    limits.push(`min ${options.minLength} characters`);
+  }
+  if (options.maxLength !== undefined) {
+    limits.push(`max ${options.maxLength} characters`);
+  }
+  if (options.softLimit !== undefined) {
+    limits.push(`recommended max ${options.softLimit} characters`);
+  }
+  if (options.hardLimit !== undefined) {
+    limits.push(`hard limit ${options.hardLimit} characters`);
+  }
+  if (options.maxLines !== undefined) {
+    limits.push(`max ${options.maxLines} lines`);
+  }
+  if (options.maxLineLength !== undefined) {
+    limits.push(`max ${options.maxLineLength} characters per line`);
+  }
+  return limits.length > 0 ? `Limits: ${limits.join(', ')}` : undefined;
+}
+
 /** Builds a concise text alternative describing field state, text excerpt, and limits. */
 export function createTextAreaDescription(options: {
   name: string;
@@ -74,51 +128,10 @@ export function createTextAreaDescription(options: {
     : options.name;
   parts.push(header);
 
-  if (options.value.length === 0) {
-    parts.push('Empty');
-  } else {
-    const charLabel =
-      options.charCount === 1
-        ? '1 character'
-        : `${options.charCount} characters`;
-    const lineLabel =
-      options.lineCount === 1 ? '1 line' : `${options.lineCount} lines`;
-    parts.push(`${charLabel}, ${lineLabel}`);
+  parts.push(...describeContent(options));
 
-    if (options.includeExcerpt !== false) {
-      const normalized = options.value.replace(/\s+/g, ' ').trim();
-      if (normalized) {
-        const excerpt =
-          normalized.length > MAX_DESCRIBE_PREVIEW_CHARS
-            ? `${normalized.slice(0, MAX_DESCRIBE_PREVIEW_CHARS)}… (${options.value.length} total characters)`
-            : normalized;
-        parts.push(`Text: "${excerpt}"`);
-      }
-    }
-  }
-
-  const limits: string[] = [];
-  if (options.minLength !== undefined) {
-    limits.push(`min ${options.minLength} characters`);
-  }
-  if (options.maxLength !== undefined) {
-    limits.push(`max ${options.maxLength} characters`);
-  }
-  if (options.softLimit !== undefined) {
-    limits.push(`recommended max ${options.softLimit} characters`);
-  }
-  if (options.hardLimit !== undefined) {
-    limits.push(`hard limit ${options.hardLimit} characters`);
-  }
-  if (options.maxLines !== undefined) {
-    limits.push(`max ${options.maxLines} lines`);
-  }
-  if (options.maxLineLength !== undefined) {
-    limits.push(`max ${options.maxLineLength} characters per line`);
-  }
-  if (limits.length > 0) {
-    parts.push(`Limits: ${limits.join(', ')}`);
-  }
+  const limitsText = describeLimits(options);
+  if (limitsText) parts.push(limitsText);
 
   if (options.error) parts.push(`Error: ${options.error}`);
   else if (options.warning) parts.push(`Warning: ${options.warning}`);

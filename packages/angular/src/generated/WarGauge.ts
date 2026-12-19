@@ -57,6 +57,7 @@ type NativeElement = HTMLElement & {
   cornerRadius?: number;
   rings?: WarGaugeRing[] | undefined;
   ringGap?: number;
+  renderer?: WarGaugeRenderer;
   size?: WarGaugeSize | number | undefined;
   responsive?: boolean;
   minSize?: number | undefined;
@@ -164,7 +165,6 @@ type NativeElement = HTMLElement & {
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
-  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -240,6 +240,7 @@ export class WarGauge implements ControlValueAccessor {
   readonly cornerRadius = input<number>();
   readonly rings = input<WarGaugeRing[] | undefined>();
   readonly ringGap = input<number>();
+  readonly renderer = input<WarGaugeRenderer>();
   readonly size = input<WarGaugeSize | number | undefined>();
   readonly responsive = input<boolean>();
   readonly minSize = input<number | undefined>();
@@ -358,7 +359,6 @@ export class WarGauge implements ControlValueAccessor {
   readonly describeRanges = input<boolean>();
   readonly tableView = input<boolean>();
   readonly tableToggle = input<boolean>();
-  readonly renderer = input<WarGaugeRenderer>();
   readonly touchHitSlop = input<number>();
   readonly color = input<WarGaugeColor>();
   readonly theme = input<WarGaugeTheme>();
@@ -438,6 +438,8 @@ export class WarGauge implements ControlValueAccessor {
       if (rings !== undefined) control.rings = rings;
       const ringGap = this.ringGap();
       if (ringGap !== undefined) control.ringGap = ringGap;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const responsive = this.responsive();
@@ -676,8 +678,6 @@ export class WarGauge implements ControlValueAccessor {
       if (tableView !== undefined) control.tableView = tableView;
       const tableToggle = this.tableToggle();
       if (tableToggle !== undefined) control.tableToggle = tableToggle;
-      const renderer = this.renderer();
-      if (renderer !== undefined) control.renderer = renderer;
       const touchHitSlop = this.touchHitSlop();
       if (touchHitSlop !== undefined) control.touchHitSlop = touchHitSlop;
       const color = this.color();

@@ -11,6 +11,7 @@ import { SliderValidationPropertiesBase } from './slider-base-validation-propert
 import { SliderMediaPropertiesBase } from './slider-base-media-properties.js';
 import { SliderRuntimePropertiesBase } from './slider-base-runtime-properties.js';
 import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
+import { SliderSlottedStatePropertiesBase } from './slider-base-slotted-state-properties.js';
 import { sliderTokens } from './slider-theme.js';
 import { sliderStyles } from './slider-styles.js';
 
@@ -236,6 +237,7 @@ export class WarSlider extends SliderValuePropertiesBase {
     ...SliderMediaPropertiesBase.properties,
     ...SliderRuntimePropertiesBase.properties,
     ...SliderStatePropertiesBase.properties,
+    ...SliderSlottedStatePropertiesBase.properties,
   };
 
   /** Scoped custom-element registration helper supporting custom tag names, prefixes, and registries. */

@@ -88,8 +88,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-dock-manager
       #control
-      (war-pane-close)="handleonPaneClose($event)"
       (war-pane-activate)="handleonPaneActivate($event)"
+      (war-pane-close)="handleonPaneClose($event)"
       (war-pane-reorder)="handleonPaneReorder($event)"
       (war-pane-dock)="handleonPaneDock($event)"
       (war-pane-float)="handleonPaneFloat($event)"
@@ -165,8 +165,8 @@ export class WarDockManager {
   readonly renderBudget = input<number>();
   readonly testid = input<string | null>();
   readonly clock = input<(() => number) | null>();
-  readonly paneClose = output<CustomEvent>();
   readonly paneActivate = output<CustomEvent<unknown>>();
+  readonly paneClose = output<CustomEvent>();
   readonly paneReorder = output<CustomEvent<unknown>>();
   readonly paneDock = output<CustomEvent<unknown>>();
   readonly paneFloat = output<CustomEvent<unknown>>();
@@ -305,16 +305,16 @@ export class WarDockManager {
     });
   }
 
-  protected handleonPaneClose(event: Event): void {
-    const customEvent = event as CustomEvent;
-
-    this.paneClose.emit(customEvent);
-  }
-
   protected handleonPaneActivate(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
     this.paneActivate.emit(customEvent);
+  }
+
+  protected handleonPaneClose(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.paneClose.emit(customEvent);
   }
 
   protected handleonPaneReorder(event: Event): void {

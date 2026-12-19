@@ -34,47 +34,53 @@ function a(e, t) {
 	let n = r(e);
 	t.disabled || e.pending || n.expired || (t.form && e.ownerDocument.getElementById(t.form)?.requestSubmit(), n.emit("action", { id: t.id }));
 }
-function o(e, i, o = []) {
-	let s = r(e);
-	return i === "actions" ? [...e.actions.length ? e.actions : o].sort((e, t) => Number(!!e.primary) - Number(!!t.primary)).map((n) => t`<button
-          type="button"
-          class=${n.primary ? "primary" : ""}
-          data-action=${n.id}
-          ?disabled=${n.disabled || e.pending || s.expired}
-          @click=${() => a(e, n)}
-        >
-          ${n.label}
-        </button>`) : t`${e.pending ? t`<div class="state" role="status">
-          ${s.text("bottomSheetPending")}
-        </div>` : n}${e.error ? t`<div class="state" role="alert">
-          <span>${e.error}</span>
-          <button
-            type="button"
-            @click=${() => s.emit("retry", { reason: "retry" })}
-          >
-            ${s.text("bottomSheetRetry")}
-          </button>
-        </div>` : n}${s.confirming ? t`<div class="state" role="alertdialog" aria-label="confirm">
-          <span>${s.text("bottomSheetDiscard")}</span>
+function o(e, r) {
+	return r.confirming ? t`<div class="state" role="alertdialog" aria-label="confirm">
+          <span>${r.getText("bottomSheetDiscard")}</span>
           <button
             type="button"
             data-discard
             @click=${() => {
-		let t = s.confirming;
-		s.confirming = null, e.dirty = !1, s.request(!1, t, "user");
+		let t = r.confirming;
+		r.confirming = null, e.dirty = !1, r.handleValue(!1, t, "user");
 	}}
           >
-            ${s.text("bottomSheetDiscardConfirm")}
+            ${r.getText("bottomSheetDiscardConfirm")}
           </button>
           <button
             type="button"
             data-keep
             @click=${() => {
-		s.confirming = null, s.requestUpdate();
+		r.confirming = null, r.requestUpdate();
 	}}
           >
-            ${s.text("bottomSheetDiscardKeep")}
+            ${r.getText("bottomSheetDiscardKeep")}
           </button>
-        </div>` : n}`;
+        </div>` : n;
 }
-export { o as render, i as styles };
+function s(e, r) {
+	return t`${e.pending ? t`<div class="state" role="status">
+          ${r.getText("bottomSheetPending")}
+        </div>` : n}${e.error ? t`<div class="state" role="alert">
+          <span>${e.error}</span>
+          <button
+            type="button"
+            @click=${() => r.emit("retry", { reason: "retry" })}
+          >
+            ${r.getText("bottomSheetRetry")}
+          </button>
+        </div>` : n}${o(e, r)}`;
+}
+function c(e, n, i = []) {
+	let o = r(e);
+	return n === "actions" ? [...e.actions.length ? e.actions : i].sort((e, t) => Number(!!e.primary) - Number(!!t.primary)).map((n) => t`<button
+          type="button"
+          class=${n.primary ? "primary" : ""}
+          data-action=${n.id}
+          ?disabled=${n.disabled || e.pending || o.expired}
+          @click=${() => a(e, n)}
+        >
+          ${n.label}
+        </button>`) : s(e, o);
+}
+export { c as render, i as styles };

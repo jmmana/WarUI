@@ -77,8 +77,8 @@ public partial class WarDockManager : IAsyncDisposable
     [Parameter] public double? RenderBudget { get; set; }
     [Parameter] public JsonElement? Testid { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public EventCallback<JsonElement> OnPaneClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPaneActivate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPaneClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPaneReorder { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPaneDock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPaneFloat { get; set; }
@@ -142,8 +142,8 @@ public partial class WarDockManager : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
-                ["war-pane-close"] = nameof(ReceiveOnPaneClose),
                 ["war-pane-activate"] = nameof(ReceiveOnPaneActivate),
+                ["war-pane-close"] = nameof(ReceiveOnPaneClose),
                 ["war-pane-reorder"] = nameof(ReceiveOnPaneReorder),
                 ["war-pane-dock"] = nameof(ReceiveOnPaneDock),
                 ["war-pane-float"] = nameof(ReceiveOnPaneFloat),
@@ -219,15 +219,15 @@ public partial class WarDockManager : IAsyncDisposable
     }
 
     [JSInvokable]
-    public async Task ReceiveOnPaneClose(JsonElement detail)
-    {
-        await OnPaneClose.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
     public async Task ReceiveOnPaneActivate(JsonElement detail)
     {
         await OnPaneActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPaneClose(JsonElement detail)
+    {
+        await OnPaneClose.InvokeAsync(detail);
     }
 
     [JSInvokable]

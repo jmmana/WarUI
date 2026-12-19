@@ -38,16 +38,17 @@ function onEdgeMove(host: WarBottomSheet, event: PointerEvent): void {
     `${host.edgeSize + self.edge.travel}px`;
 }
 
-function onEdgeUp(host: WarBottomSheet, event: PointerEvent): void {
+function handleEdgeUp(host: WarBottomSheet, event: PointerEvent): void {
   const self = internal(host);
   if (self.edge?.pointer !== event.pointerId) return;
   const { travel } = self.edge;
   self.edge = null;
   (event.currentTarget as HTMLElement).style.height = `${host.edgeSize}px`;
   if (event.type === 'pointerup' && travel >= host.edgeSize * 2)
-    void self.request(true, 'drag', 'user');
+    void self.handleValue(true, 'drag', 'user');
 }
 
+/** Renders the value. */
 export function render(host: WarBottomSheet) {
   const self = internal(host);
   if (!host.edgeReveal || self.phase !== 'closed') return nothing;
@@ -58,7 +59,7 @@ export function render(host: WarBottomSheet) {
     aria-hidden="true"
     @pointerdown=${(event: PointerEvent) => onEdgeDown(host, event)}
     @pointermove=${(event: PointerEvent) => onEdgeMove(host, event)}
-    @pointerup=${(event: PointerEvent) => onEdgeUp(host, event)}
-    @pointercancel=${(event: PointerEvent) => onEdgeUp(host, event)}
+    @pointerup=${(event: PointerEvent) => handleEdgeUp(host, event)}
+    @pointercancel=${(event: PointerEvent) => handleEdgeUp(host, event)}
   ></div>`;
 }

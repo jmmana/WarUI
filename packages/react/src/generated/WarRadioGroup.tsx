@@ -18,6 +18,49 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  exclusive?: string;
+  persistKey?: string;
+  sensitive?: boolean;
+  saveChoice?: ((value: string) => Promise<void>) | undefined;
+  busy?: boolean;
+  submitValue?: ((value: string) => string) | undefined;
+  loadItems?:
+    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
+    | undefined;
+  cacheKey?: string;
+  loading?: boolean;
+  errorState?: string;
+  searchable?: boolean;
+  filter?: string;
+  sortBy?: 'none' | 'label' | 'value' | 'price';
+  comparer?:
+    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
+  virtual?: boolean;
+  itemHeight?: number;
+  maxItems?: number;
+  presets?: Readonly<Record<string, string>> | undefined;
+  summary?: boolean;
+  summaryTemplate?:
+    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
+  historyLimit?: number;
+  announce?: 'off' | 'polite' | 'verbose';
+  textAlternative?: 'none' | 'hidden' | 'visible';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'semantic' | 'safe';
+  fontScale?: number;
+  messages?: WarRadioGroupMessages | undefined;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  testId?: string;
+  clock?: () => number;
+  debug?: boolean;
   options?: readonly WarRadioGroupOption[] | undefined;
   label?: string;
   hint?: string;
@@ -79,49 +122,6 @@ type NativeElement = HTMLElement & {
   asyncValidator?: ((value: string) => Promise<string>) | undefined;
   warn?: WarRadioGroupValidator | undefined;
   parent?: string;
-  exclusive?: string;
-  persistKey?: string;
-  sensitive?: boolean;
-  saveChoice?: ((value: string) => Promise<void>) | undefined;
-  busy?: boolean;
-  submitValue?: ((value: string) => string) | undefined;
-  loadItems?:
-    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
-    | undefined;
-  cacheKey?: string;
-  loading?: boolean;
-  errorState?: string;
-  searchable?: boolean;
-  filter?: string;
-  sortBy?: 'none' | 'label' | 'value' | 'price';
-  comparer?:
-    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
-  virtual?: boolean;
-  itemHeight?: number;
-  maxItems?: number;
-  presets?: Readonly<Record<string, string>> | undefined;
-  summary?: boolean;
-  summaryTemplate?:
-    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
-  historyLimit?: number;
-  announce?: 'off' | 'polite' | 'verbose';
-  textAlternative?: 'none' | 'hidden' | 'visible';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'semantic' | 'safe';
-  fontScale?: number;
-  messages?: WarRadioGroupMessages | undefined;
-  locale?: string;
-  currency?: string;
-  unit?: string;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  testId?: string;
-  clock?: () => number;
-  debug?: boolean;
   defaultValue?: string;
   name?: string;
   disabled?: boolean;
@@ -131,6 +131,45 @@ type NativeElement = HTMLElement & {
 
 export interface WarRadioGroupProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'exclusive'
+  | 'persistKey'
+  | 'sensitive'
+  | 'saveChoice'
+  | 'busy'
+  | 'submitValue'
+  | 'loadItems'
+  | 'cacheKey'
+  | 'loading'
+  | 'errorState'
+  | 'searchable'
+  | 'filter'
+  | 'sortBy'
+  | 'comparer'
+  | 'virtual'
+  | 'itemHeight'
+  | 'maxItems'
+  | 'presets'
+  | 'summary'
+  | 'summaryTemplate'
+  | 'historyLimit'
+  | 'announce'
+  | 'textAlternative'
+  | 'motion'
+  | 'theme'
+  | 'palette'
+  | 'fontScale'
+  | 'messages'
+  | 'locale'
+  | 'currency'
+  | 'unit'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'numberingSystem'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'testId'
+  | 'clock'
+  | 'debug'
   | 'options'
   | 'label'
   | 'hint'
@@ -179,45 +218,6 @@ export interface WarRadioGroupProps extends Omit<
   | 'asyncValidator'
   | 'warn'
   | 'parent'
-  | 'exclusive'
-  | 'persistKey'
-  | 'sensitive'
-  | 'saveChoice'
-  | 'busy'
-  | 'submitValue'
-  | 'loadItems'
-  | 'cacheKey'
-  | 'loading'
-  | 'errorState'
-  | 'searchable'
-  | 'filter'
-  | 'sortBy'
-  | 'comparer'
-  | 'virtual'
-  | 'itemHeight'
-  | 'maxItems'
-  | 'presets'
-  | 'summary'
-  | 'summaryTemplate'
-  | 'historyLimit'
-  | 'announce'
-  | 'textAlternative'
-  | 'motion'
-  | 'theme'
-  | 'palette'
-  | 'fontScale'
-  | 'messages'
-  | 'locale'
-  | 'currency'
-  | 'unit'
-  | 'numberFormat'
-  | 'dateFormat'
-  | 'numberingSystem'
-  | 'pseudoLocale'
-  | 'writingMode'
-  | 'testId'
-  | 'clock'
-  | 'debug'
   | 'defaultValue'
   | 'name'
   | 'disabled'
@@ -233,6 +233,49 @@ export interface WarRadioGroupProps extends Omit<
   | 'emptyContent'
   | 'footerContent'
 > {
+  exclusive?: string;
+  persistKey?: string;
+  sensitive?: boolean;
+  saveChoice?: ((value: string) => Promise<void>) | undefined;
+  busy?: boolean;
+  submitValue?: ((value: string) => string) | undefined;
+  loadItems?:
+    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
+    | undefined;
+  cacheKey?: string;
+  loading?: boolean;
+  errorState?: string;
+  searchable?: boolean;
+  filter?: string;
+  sortBy?: 'none' | 'label' | 'value' | 'price';
+  comparer?:
+    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
+  virtual?: boolean;
+  itemHeight?: number;
+  maxItems?: number;
+  presets?: Readonly<Record<string, string>> | undefined;
+  summary?: boolean;
+  summaryTemplate?:
+    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
+  historyLimit?: number;
+  announce?: 'off' | 'polite' | 'verbose';
+  textAlternative?: 'none' | 'hidden' | 'visible';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'high-contrast';
+  palette?: '' | 'semantic' | 'safe';
+  fontScale?: number;
+  messages?: WarRadioGroupMessages | undefined;
+  locale?: string;
+  currency?: string;
+  unit?: string;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  testId?: string;
+  clock?: () => number;
+  debug?: boolean;
   options?: readonly WarRadioGroupOption[] | undefined;
   label?: string;
   hint?: string;
@@ -294,49 +337,6 @@ export interface WarRadioGroupProps extends Omit<
   asyncValidator?: ((value: string) => Promise<string>) | undefined;
   warn?: WarRadioGroupValidator | undefined;
   parent?: string;
-  exclusive?: string;
-  persistKey?: string;
-  sensitive?: boolean;
-  saveChoice?: ((value: string) => Promise<void>) | undefined;
-  busy?: boolean;
-  submitValue?: ((value: string) => string) | undefined;
-  loadItems?:
-    | ((signal: AbortSignal) => Promise<readonly WarRadioGroupOption[]>)
-    | undefined;
-  cacheKey?: string;
-  loading?: boolean;
-  errorState?: string;
-  searchable?: boolean;
-  filter?: string;
-  sortBy?: 'none' | 'label' | 'value' | 'price';
-  comparer?:
-    ((a: WarRadioGroupOption, b: WarRadioGroupOption) => number) | undefined;
-  virtual?: boolean;
-  itemHeight?: number;
-  maxItems?: number;
-  presets?: Readonly<Record<string, string>> | undefined;
-  summary?: boolean;
-  summaryTemplate?:
-    ((option: WarRadioGroupOption | undefined) => unknown) | undefined;
-  historyLimit?: number;
-  announce?: 'off' | 'polite' | 'verbose';
-  textAlternative?: 'none' | 'hidden' | 'visible';
-  motion?: 'auto' | 'reduce' | 'full';
-  theme?: '' | 'high-contrast';
-  palette?: '' | 'semantic' | 'safe';
-  fontScale?: number;
-  messages?: WarRadioGroupMessages | undefined;
-  locale?: string;
-  currency?: string;
-  unit?: string;
-  numberFormat?: Intl.NumberFormatOptions | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string;
-  pseudoLocale?: boolean;
-  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
-  testId?: string;
-  clock?: () => number;
-  debug?: boolean;
   defaultValue?: string;
   name?: string;
   disabled?: boolean;
@@ -356,6 +356,45 @@ export interface WarRadioGroupProps extends Omit<
 export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
   function WarRadioGroup(
     {
+      exclusive,
+      persistKey,
+      sensitive,
+      saveChoice,
+      busy,
+      submitValue,
+      loadItems,
+      cacheKey,
+      loading,
+      errorState,
+      searchable,
+      filter,
+      sortBy,
+      comparer,
+      virtual,
+      itemHeight,
+      maxItems,
+      presets,
+      summary,
+      summaryTemplate,
+      historyLimit,
+      announce,
+      textAlternative,
+      motion,
+      theme,
+      palette,
+      fontScale,
+      messages,
+      locale,
+      currency,
+      unit,
+      numberFormat,
+      dateFormat,
+      numberingSystem,
+      pseudoLocale,
+      writingMode,
+      testId,
+      clock,
+      debug,
       options,
       label,
       hint,
@@ -404,45 +443,6 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
       asyncValidator,
       warn,
       parent,
-      exclusive,
-      persistKey,
-      sensitive,
-      saveChoice,
-      busy,
-      submitValue,
-      loadItems,
-      cacheKey,
-      loading,
-      errorState,
-      searchable,
-      filter,
-      sortBy,
-      comparer,
-      virtual,
-      itemHeight,
-      maxItems,
-      presets,
-      summary,
-      summaryTemplate,
-      historyLimit,
-      announce,
-      textAlternative,
-      motion,
-      theme,
-      palette,
-      fontScale,
-      messages,
-      locale,
-      currency,
-      unit,
-      numberFormat,
-      dateFormat,
-      numberingSystem,
-      pseudoLocale,
-      writingMode,
-      testId,
-      clock,
-      debug,
       defaultValue,
       name,
       disabled,
@@ -468,6 +468,45 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (exclusive !== undefined) node.exclusive = exclusive;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (sensitive !== undefined) node.sensitive = sensitive;
+      if (saveChoice !== undefined) node.saveChoice = saveChoice;
+      if (busy !== undefined) node.busy = busy;
+      if (submitValue !== undefined) node.submitValue = submitValue;
+      if (loadItems !== undefined) node.loadItems = loadItems;
+      if (cacheKey !== undefined) node.cacheKey = cacheKey;
+      if (loading !== undefined) node.loading = loading;
+      if (errorState !== undefined) node.errorState = errorState;
+      if (searchable !== undefined) node.searchable = searchable;
+      if (filter !== undefined) node.filter = filter;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (comparer !== undefined) node.comparer = comparer;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (itemHeight !== undefined) node.itemHeight = itemHeight;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (presets !== undefined) node.presets = presets;
+      if (summary !== undefined) node.summary = summary;
+      if (summaryTemplate !== undefined) node.summaryTemplate = summaryTemplate;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (announce !== undefined) node.announce = announce;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (motion !== undefined) node.motion = motion;
+      if (theme !== undefined) node.theme = theme;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (messages !== undefined) node.messages = messages;
+      if (locale !== undefined) node.locale = locale;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (testId !== undefined) node.testId = testId;
+      if (clock !== undefined) node.clock = clock;
+      if (debug !== undefined) node.debug = debug;
       if (options !== undefined) node.options = options;
       if (label !== undefined) node.label = label;
       if (hint !== undefined) node.hint = hint;
@@ -518,45 +557,6 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
       if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
       if (warn !== undefined) node.warn = warn;
       if (parent !== undefined) node.parent = parent;
-      if (exclusive !== undefined) node.exclusive = exclusive;
-      if (persistKey !== undefined) node.persistKey = persistKey;
-      if (sensitive !== undefined) node.sensitive = sensitive;
-      if (saveChoice !== undefined) node.saveChoice = saveChoice;
-      if (busy !== undefined) node.busy = busy;
-      if (submitValue !== undefined) node.submitValue = submitValue;
-      if (loadItems !== undefined) node.loadItems = loadItems;
-      if (cacheKey !== undefined) node.cacheKey = cacheKey;
-      if (loading !== undefined) node.loading = loading;
-      if (errorState !== undefined) node.errorState = errorState;
-      if (searchable !== undefined) node.searchable = searchable;
-      if (filter !== undefined) node.filter = filter;
-      if (sortBy !== undefined) node.sortBy = sortBy;
-      if (comparer !== undefined) node.comparer = comparer;
-      if (virtual !== undefined) node.virtual = virtual;
-      if (itemHeight !== undefined) node.itemHeight = itemHeight;
-      if (maxItems !== undefined) node.maxItems = maxItems;
-      if (presets !== undefined) node.presets = presets;
-      if (summary !== undefined) node.summary = summary;
-      if (summaryTemplate !== undefined) node.summaryTemplate = summaryTemplate;
-      if (historyLimit !== undefined) node.historyLimit = historyLimit;
-      if (announce !== undefined) node.announce = announce;
-      if (textAlternative !== undefined) node.textAlternative = textAlternative;
-      if (motion !== undefined) node.motion = motion;
-      if (theme !== undefined) node.theme = theme;
-      if (palette !== undefined) node.palette = palette;
-      if (fontScale !== undefined) node.fontScale = fontScale;
-      if (messages !== undefined) node.messages = messages;
-      if (locale !== undefined) node.locale = locale;
-      if (currency !== undefined) node.currency = currency;
-      if (unit !== undefined) node.unit = unit;
-      if (numberFormat !== undefined) node.numberFormat = numberFormat;
-      if (dateFormat !== undefined) node.dateFormat = dateFormat;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (writingMode !== undefined) node.writingMode = writingMode;
-      if (testId !== undefined) node.testId = testId;
-      if (clock !== undefined) node.clock = clock;
-      if (debug !== undefined) node.debug = debug;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (name !== undefined) node.name = name;
       if (disabled !== undefined) node.disabled = disabled;

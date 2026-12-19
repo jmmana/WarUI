@@ -14,6 +14,27 @@ import {
   applyNumberingSystem,
 } from './text-area-i18n-normalize.js';
 
+/** Converts an amount and unit to the imperial system when requested and a conversion exists. */
+function convertUnitForSystem(
+  amount: number,
+  rawUnit: string,
+  unitSystem: WarTextAreaQuantityOptions['unitSystem'],
+): { unit: string; amount: number } {
+  let targetUnit = rawUnit;
+  let converted = amount;
+  if (unitSystem === 'imperial' && targetUnit in IMPERIAL_CONVERSIONS) {
+    if (targetUnit === 'celsius') {
+      converted = (amount * 9) / 5 + 32;
+      targetUnit = 'fahrenheit';
+    } else {
+      const conv = IMPERIAL_CONVERSIONS[targetUnit]!;
+      converted = Math.round(amount * conv.factor * 10) / 10;
+      targetUnit = conv.unit;
+    }
+  }
+  return { unit: targetUnit, amount: converted };
+}
+
 /** Formats a currency, measurement unit, or plain localized quantity with safe fallbacks. */
 export function formatTextAreaQuantity(
   amount: number,
@@ -44,28 +65,14 @@ export function formatTextAreaQuantity(
 
   const rawUnit = options.unit?.trim().toLowerCase();
   if (rawUnit) {
-    let targetUnit = rawUnit;
-    let converted = amount;
-    if (
-      options.unitSystem === 'imperial' &&
-      targetUnit in IMPERIAL_CONVERSIONS
-    ) {
-      if (targetUnit === 'celsius') {
-        converted = (amount * 9) / 5 + 32;
-        targetUnit = 'fahrenheit';
-      } else {
-        const conv = IMPERIAL_CONVERSIONS[targetUnit]!;
-        converted = Math.round(amount * conv.factor * 10) / 10;
-        targetUnit = conv.unit;
-      }
-    }
+    const target = convertUnitForSystem(amount, rawUnit, options.unitSystem);
     try {
       return new Intl.NumberFormat(locale, {
         ...baseOpts,
         style: 'unit',
-        unit: targetUnit,
+        unit: target.unit,
         unitDisplay: options.unitDisplay ?? 'short',
-      }).format(converted);
+      }).format(target.amount);
     } catch {
       // Unknown unit falls back to plain localized number.
     }
@@ -142,6 +149,49 @@ function getOwnValue<T>(
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
+/** Replaces `{name}` placeholders and `#` with localized values. */
+function fillMessagePlaceholders(
+  template: string,
+  values: MessageValues,
+  locale: string,
+  numberFormat: Intl.NumberFormatOptions | undefined,
+  pluralCount: number | undefined,
+): string {
+  return template.replace(/\{([\w-]+)\}|#/g, (match, key: string | undefined) => {
+    if (key) {
+      const val = getOwnValue(values, key);
+      if (val === undefined) return match;
+      if (typeof val === 'number') {
+        return formatTextAreaNumber(val, { locale, numberFormat });
+      }
+      return String(val);
+    }
+    return pluralCount === undefined
+      ? match
+      : formatTextAreaNumber(pluralCount, { locale, numberFormat });
+  });
+}
+
+/** Picks the exact-count, plural-category or `other` variant for a count. */
+function selectPluralVariant(
+  variants: Record<string, Message>,
+  rawCount: number,
+  locale: string,
+  pluralRules: Intl.PluralRulesOptions | undefined,
+): Message {
+  let category: Intl.LDMLPluralRule = 'other';
+  try {
+    category = new Intl.PluralRules(locale, pluralRules ?? {}).select(rawCount);
+  } catch {
+    category = new Intl.PluralRules('en').select(rawCount);
+  }
+  return (
+    getOwnValue(variants, `=${rawCount}`) ??
+    getOwnValue(variants, category) ??
+    variants.other!
+  );
+}
+
 /**
  * Formats a validated plain, plural, or select message template using locale
  * plural rules and localized numeric placeholders.
@@ -161,28 +211,7 @@ export function formatTextAreaMessage(
 
   const renderNode = (node: Message, pluralCount?: number): string => {
     if (typeof node === 'string') {
-      return node.replace(
-        /\{([\w-]+)\}|#/g,
-        (match, key: string | undefined) => {
-          if (key) {
-            const val = getOwnValue(values, key);
-            if (val === undefined) return match;
-            if (typeof val === 'number') {
-              return formatTextAreaNumber(val, {
-                locale: effectiveLocale,
-                numberFormat: options.numberFormat,
-              });
-            }
-            return String(val);
-          }
-          return pluralCount === undefined
-            ? match
-            : formatTextAreaNumber(pluralCount, {
-                locale: effectiveLocale,
-                numberFormat: options.numberFormat,
-              });
-        },
-      );
+      return fillMessagePlaceholders(node, values, effectiveLocale, options.numberFormat, pluralCount);
     }
 
     const arg = getOwnValue(values, node.argument);
@@ -193,19 +222,7 @@ export function formatTextAreaMessage(
     }
 
     const rawCount = typeof arg === 'number' && Number.isFinite(arg) ? arg : 0;
-    let category: Intl.LDMLPluralRule = 'other';
-    try {
-      category = new Intl.PluralRules(
-        effectiveLocale,
-        options.pluralRules ?? {},
-      ).select(rawCount);
-    } catch {
-      category = new Intl.PluralRules('en').select(rawCount);
-    }
-    const selected =
-      getOwnValue(node.variants, `=${rawCount}`) ??
-      getOwnValue(node.variants, category) ??
-      node.variants.other;
+    const selected = selectPluralVariant(node.variants, rawCount, effectiveLocale, options.pluralRules);
     return renderNode(selected, rawCount);
   };
 

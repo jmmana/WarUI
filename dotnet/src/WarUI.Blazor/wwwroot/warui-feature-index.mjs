@@ -1,10 +1,10 @@
 import { t as e } from "./warui-features.mjs";
-// packages/components/dist/components/button/feature-index.js
-var t = e({
+// packages/components/dist/components/button/button-features-appearance.js
+var t = {
 	configProvider: {
 		props: [],
 		context: "war-config-provider,war-ui-config,[data-war-density]",
-		load: () => import("./warui-dist.mjs").then((e) => e.VJ)
+		load: () => import("./warui-dist.mjs").then((e) => e.UY)
 	},
 	state: {
 		props: ["requestedState"],
@@ -61,7 +61,7 @@ var t = e({
 			gradientTo: void 0,
 			gradientAngle: 135
 		},
-		load: () => import("./warui-dist.mjs").then((e) => e.HJ)
+		load: () => import("./warui-color2.mjs")
 	},
 	dashed: {
 		props: ["dashed"],
@@ -86,7 +86,8 @@ var t = e({
 	forcedState: {
 		props: { forcedState: void 0 },
 		load: () => import("./warui-forced-state.mjs")
-	},
+	}
+}, n = {
 	size: {
 		props: ["size"],
 		load: () => import("./warui-size.mjs")
@@ -168,7 +169,8 @@ var t = e({
 	truncateTooltip: {
 		props: ["truncateTooltip"],
 		load: () => import("./warui-truncate-tooltip.mjs")
-	},
+	}
+}, r = {
 	loading: {
 		props: {
 			loading: !1,
@@ -312,7 +314,8 @@ var t = e({
 	pendingOnSubmit: {
 		props: ["pendingOnSubmit"],
 		load: () => import("./warui-pending-on-submit.mjs")
-	},
+	}
+}, i = {
 	pressed: {
 		props: {
 			pressed: void 0,
@@ -472,5 +475,10 @@ var t = e({
 		development: !0,
 		load: () => import("./warui-development.mjs")
 	}
+}, a = e({
+	...t,
+	...n,
+	...r,
+	...i
 });
-export { t as features };
+export { a as features };

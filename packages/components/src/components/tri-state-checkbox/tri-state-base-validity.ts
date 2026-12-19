@@ -1,0 +1,138 @@
+import type { WarTriState } from './tri-state-types.js';
+import { defaultOrder } from './tri-state-values.js';
+import { getTriStateHost } from './tri-state-host.js';
+import { TriStateBaseState } from './tri-state-base-state.js';
+
+/** Validity, form value and focus handling of the tri-state checkbox. */
+export abstract class TriStateBaseValidity extends TriStateBaseState {
+  /** Validity flags computed from required, validator and custom errors. */
+  get validity(): { valueMissing: boolean; customError: boolean; valid: boolean } {
+    const host = getTriStateHost(this);
+    const state = host.getState();
+    const valueMissing =
+      host.required &&
+      (state === 'unchecked' ||
+        (state === 'indeterminate' && !host.allowIndeterminateAsValid));
+    const customError =
+      host.invalid || !!host.customMessage || !!this.validatorMessage();
+    return { valueMissing, customError, valid: !valueMissing && !customError };
+  }
+
+  get validationMessage(): string {
+    const host = getTriStateHost(this);
+    const v = this.validity;
+    if (v.valid) return '';
+    if (host.customMessage) return host.customMessage;
+    const fromValidator = this.validatorMessage();
+    if (fromValidator) return fromValidator;
+    if (host.invalid && host.errorMessage) return host.errorMessage;
+    return (
+      host.errorMessage || host.localize.message('triStateRequired')
+    );
+  }
+
+  private validatorMessage(): string {
+    const host = getTriStateHost(this);
+    if (typeof host.validator !== 'function') return '';
+    const result = host.validator(host.getState());
+    if (result === true || result == null || result === '') return '';
+    return typeof result === 'string' ? result : 'Invalid value';
+  }
+
+  /** Recorded transitions while `trackHistory` is on. */
+  getStateHistory(): readonly {
+    from: WarTriState;
+    to: WarTriState;
+    at: number;
+    source: string;
+  }[] {
+    return [...this.history];
+  }
+
+  clearStateHistory(): void {
+    this.history = [];
+    this.requestUpdate();
+  }
+
+  override focus(options?: FocusOptions): void {
+    this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.focus(options);
+  }
+
+  override blur(): void {
+    this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.blur();
+  }
+
+  checkValidity(): boolean {
+    const valid = this.validity.valid;
+    if (!valid) this.emitInvalid('programmatic');
+    return valid;
+  }
+
+  reportValidity(): boolean {
+    const host = getTriStateHost(this);
+    const valid = this.validity.valid;
+    if (!valid) {
+      host.errorShown = true;
+      this.emitInvalid('report');
+      this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.focus();
+    }
+    return valid;
+  }
+
+  setCustomValidity(message: string): void {
+    const host = getTriStateHost(this);
+    host.customMessage = message ?? '';
+    this.requestUpdate();
+  }
+
+  private emitInvalid(source: string): void {
+    const host = getTriStateHost(this);
+    this.emit('invalid', {
+      state: host.getState(),
+      validity: this.validity,
+      validationMessage: this.validationMessage,
+      source,
+    });
+  }
+
+  getFormSnapshot(): Record<string, unknown> {
+    const host = getTriStateHost(this);
+    return {
+      name: host.name,
+      state: host.getState(),
+      value: host.value,
+      dirty: host.dirty,
+      touched: host.touched,
+      required: host.required,
+      valid: this.validity.valid,
+      validationMessage: this.validationMessage,
+    };
+  }
+
+  toJSON(): Record<string, unknown> {
+    return this.getFormSnapshot();
+  }
+
+  formStateRestoreCallback(restored: string | File | FormData | null): void {
+    const host = getTriStateHost(this);
+    const value = typeof restored === 'string' ? restored : '';
+    const state = ([...defaultOrder] as string[]).find(
+      (s) => host.valueFor(s as WarTriState) === value || s === value,
+    );
+    if (state) host.setState(state as WarTriState);
+  }
+
+  private formValue(): string | null {
+    const host = getTriStateHost(this);
+    if (host.disabled || host.formDisabled) return null;
+    const state = host.getState();
+    if (state === 'indeterminate' && !host.submitWhenIndeterminate) return null;
+    if (state === 'unchecked' && !host.submitWhenUnchecked) return null;
+    return host.value;
+  }
+
+  private showError(): boolean {
+    const host = getTriStateHost(this);
+    return host.invalid || host.errorShown;
+  }
+}

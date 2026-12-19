@@ -56,6 +56,7 @@ type NativeElement = HTMLElement & {
   cornerRadius?: number;
   rings?: WarGaugeRing[] | undefined;
   ringGap?: number;
+  renderer?: WarGaugeRenderer;
   size?: WarGaugeSize | number | undefined;
   responsive?: boolean;
   minSize?: number | undefined;
@@ -163,7 +164,6 @@ type NativeElement = HTMLElement & {
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
-  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -209,6 +209,7 @@ export interface WarGaugeProps extends Omit<
   | 'cornerRadius'
   | 'rings'
   | 'ringGap'
+  | 'renderer'
   | 'size'
   | 'responsive'
   | 'minSize'
@@ -315,7 +316,6 @@ export interface WarGaugeProps extends Omit<
   | 'describeRanges'
   | 'tableView'
   | 'tableToggle'
-  | 'renderer'
   | 'touchHitSlop'
   | 'color'
   | 'theme'
@@ -370,6 +370,7 @@ export interface WarGaugeProps extends Omit<
   cornerRadius?: number;
   rings?: WarGaugeRing[] | undefined;
   ringGap?: number;
+  renderer?: WarGaugeRenderer;
   size?: WarGaugeSize | number | undefined;
   responsive?: boolean;
   minSize?: number | undefined;
@@ -477,7 +478,6 @@ export interface WarGaugeProps extends Omit<
   describeRanges?: boolean;
   tableView?: boolean;
   tableToggle?: boolean;
-  renderer?: WarGaugeRenderer;
   touchHitSlop?: number;
   color?: WarGaugeColor;
   theme?: WarGaugeTheme;
@@ -536,6 +536,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       cornerRadius,
       rings,
       ringGap,
+      renderer,
       size,
       responsive,
       minSize,
@@ -642,7 +643,6 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       describeRanges,
       tableView,
       tableToggle,
-      renderer,
       touchHitSlop,
       color,
       theme,
@@ -707,6 +707,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       if (cornerRadius !== undefined) node.cornerRadius = cornerRadius;
       if (rings !== undefined) node.rings = rings;
       if (ringGap !== undefined) node.ringGap = ringGap;
+      if (renderer !== undefined) node.renderer = renderer;
       if (size !== undefined) node.size = size;
       if (responsive !== undefined) node.responsive = responsive;
       if (minSize !== undefined) node.minSize = minSize;
@@ -830,7 +831,6 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       if (describeRanges !== undefined) node.describeRanges = describeRanges;
       if (tableView !== undefined) node.tableView = tableView;
       if (tableToggle !== undefined) node.tableToggle = tableToggle;
-      if (renderer !== undefined) node.renderer = renderer;
       if (touchHitSlop !== undefined) node.touchHitSlop = touchHitSlop;
       if (color !== undefined) node.color = color;
       if (theme !== undefined) node.theme = theme;

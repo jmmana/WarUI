@@ -1,43 +1,47 @@
 import "./warui-lit.mjs";
 import { a as e, t } from "./warui-lit-html.mjs";
-import { u as n } from "./warui-slider-model.mjs";
+import { t as n } from "./warui-slider-axis-compute.mjs";
 // packages/components/dist/components/range-slider/features/ticks.js
-function r(r) {
-	let i = r;
+function r(e) {
+	let { min: t, max: r } = e.shownBounds, i = e.stopList;
+	return i.length ? i.map((e) => ({
+		rawValue: e.index,
+		major: !0,
+		showLabel: !0,
+		label: e.label
+	})) : n({
+		ticks: e.ticks,
+		minorTicks: 0,
+		min: t,
+		max: r,
+		step: e.rules.step,
+		scale: e.scale,
+		scaleExponent: e.scaleExponent,
+		scaleFn: e.scaleFn,
+		axis: e.axis,
+		type: e.type,
+		locale: e.language,
+		timeZone: e.timeZone || "UTC",
+		trackWidth: e.width,
+		formatTick: (t) => e.formatValue(t),
+		tickFormat: e.tickFormat
+	});
+}
+function i(n) {
+	let i = n;
 	if (!i.visible || i.orientation === "vertical") return t;
-	let { min: a, max: o } = i.shownBounds, s = i.stopList, c;
+	let a = i.stopList, o;
 	try {
-		c = s.length ? s.map((e) => ({
-			rawValue: e.index,
-			major: !0,
-			showLabel: !0,
-			label: e.label
-		})) : n({
-			ticks: i.ticks,
-			minorTicks: 0,
-			min: a,
-			max: o,
-			step: i.rules.step,
-			scale: i.scale,
-			scaleExponent: i.scaleExponent,
-			scaleFn: i.scaleFn,
-			axis: i.axis,
-			type: i.type,
-			locale: i.language,
-			timeZone: i.timeZone || "UTC",
-			trackWidth: i.width,
-			formatTick: (e) => i.formatValue(e),
-			tickFormat: i.tickFormat
-		});
+		o = r(i);
 	} catch (e) {
 		return i.fail(e), t;
 	}
-	return c.length ? e`<div class="ticks" aria-hidden="true">
-    ${c.map((n) => e`<span class="tick" part="tick" style=${i.spot(n.rawValue)}>
+	return o.length ? e`<div class="ticks" aria-hidden="true">
+    ${o.map((n) => e`<span class="tick" part="tick" style=${i.spot(n.rawValue)}>
           ${n.showLabel ? e`<span
-                  >${s.length || !i.tickFormat ? n.label : i.custom(i.tickFormat, n.rawValue)}</span
+                  >${a.length || !i.tickFormat ? n.label : i.custom(i.tickFormat, n.rawValue)}</span
                 >` : t}
         </span>`)}
   </div>` : t;
 }
-export { r as render };
+export { i as render };

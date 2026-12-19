@@ -52,14 +52,6 @@ type NativeElement = HTMLElement & {
   shape?: 'rounded' | 'square' | 'circle';
   defaultValue?: string | undefined;
   alternative?: string;
-  revealable?: boolean;
-  revealed?: boolean;
-  label?: string;
-  name?: string;
-  value?: string;
-  required?: boolean;
-  disabled?: boolean;
-  readonly?: boolean;
   hostLabel?: string | null;
   labelledBy?: string | null;
   describedBy?: string | null;
@@ -113,6 +105,14 @@ type NativeElement = HTMLElement & {
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
+  revealable?: boolean;
+  revealed?: boolean;
+  label?: string;
+  name?: string;
+  value?: string;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
 };
 
 export interface WarPinInputProps extends Omit<
@@ -157,14 +157,6 @@ export interface WarPinInputProps extends Omit<
   | 'shape'
   | 'defaultValue'
   | 'alternative'
-  | 'revealable'
-  | 'revealed'
-  | 'label'
-  | 'name'
-  | 'value'
-  | 'required'
-  | 'disabled'
-  | 'readonly'
   | 'hostLabel'
   | 'labelledBy'
   | 'describedBy'
@@ -201,6 +193,14 @@ export interface WarPinInputProps extends Omit<
   | 'resizeMode'
   | 'testId'
   | 'logEvents'
+  | 'revealable'
+  | 'revealed'
+  | 'label'
+  | 'name'
+  | 'value'
+  | 'required'
+  | 'disabled'
+  | 'readonly'
   | 'onResend'
   | 'onExpire'
   | 'onLockout'
@@ -258,14 +258,6 @@ export interface WarPinInputProps extends Omit<
   shape?: 'rounded' | 'square' | 'circle';
   defaultValue?: string | undefined;
   alternative?: string;
-  revealable?: boolean;
-  revealed?: boolean;
-  label?: string;
-  name?: string;
-  value?: string;
-  required?: boolean;
-  disabled?: boolean;
-  readonly?: boolean;
   hostLabel?: string | null;
   labelledBy?: string | null;
   describedBy?: string | null;
@@ -319,6 +311,14 @@ export interface WarPinInputProps extends Omit<
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
+  revealable?: boolean;
+  revealed?: boolean;
+  label?: string;
+  name?: string;
+  value?: string;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
   onResend?: (event: CustomEvent<{ value: string }>) => void;
   onExpire?: (event: CustomEvent<{ value: string }>) => void;
   onLockout?: (event: CustomEvent<{ value: string }>) => void;
@@ -382,14 +382,6 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       shape,
       defaultValue,
       alternative,
-      revealable,
-      revealed,
-      label,
-      name,
-      value,
-      required,
-      disabled,
-      readonly,
       hostLabel,
       labelledBy,
       describedBy,
@@ -426,6 +418,14 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       resizeMode,
       testId,
       logEvents,
+      revealable,
+      revealed,
+      label,
+      name,
+      value,
+      required,
+      disabled,
+      readonly,
       onResend,
       onExpire,
       onLockout,
@@ -494,14 +494,6 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (shape !== undefined) node.shape = shape;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (alternative !== undefined) node.alternative = alternative;
-      if (revealable !== undefined) node.revealable = revealable;
-      if (revealed !== undefined) node.revealed = revealed;
-      if (label !== undefined) node.label = label;
-      if (name !== undefined) node.name = name;
-      if (value !== undefined) node.value = value;
-      if (required !== undefined) node.required = required;
-      if (disabled !== undefined) node.disabled = disabled;
-      if (readonly !== undefined) node.readonly = readonly;
       if (hostLabel !== undefined) node.hostLabel = hostLabel;
       if (labelledBy !== undefined) node.labelledBy = labelledBy;
       if (describedBy !== undefined) node.describedBy = describedBy;
@@ -539,6 +531,14 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (resizeMode !== undefined) node.resizeMode = resizeMode;
       if (testId !== undefined) node.testId = testId;
       if (logEvents !== undefined) node.logEvents = logEvents;
+      if (revealable !== undefined) node.revealable = revealable;
+      if (revealed !== undefined) node.revealed = revealed;
+      if (label !== undefined) node.label = label;
+      if (name !== undefined) node.name = name;
+      if (value !== undefined) node.value = value;
+      if (required !== undefined) node.required = required;
+      if (disabled !== undefined) node.disabled = disabled;
+      if (readonly !== undefined) node.readonly = readonly;
       const handleonResend = (event: Event) => {
         onResend?.(event as CustomEvent<{ value: string }>);
       };

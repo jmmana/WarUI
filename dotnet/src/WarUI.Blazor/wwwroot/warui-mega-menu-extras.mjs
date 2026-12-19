@@ -5,40 +5,40 @@ import { Cn as i, On as a, Sn as o, ht as s, rt as c } from "./warui-window.mjs"
 import { t as l } from "./warui-live-region.mjs";
 import { t as u } from "./warui-locale-controller.mjs";
 import { n as d } from "./warui-converters.mjs";
-import { n as f } from "./warui-dev-warn.mjs";
-import { i as p } from "./warui-formatters.mjs";
-import { t as m } from "./warui-pseudo-localize.mjs";
-import { r as h, t as g } from "./warui-theme-scope.mjs";
-import { t as _ } from "./warui-war-element.mjs";
-import { t as v } from "./warui-features.mjs";
+import { n as ee } from "./warui-dev-warn.mjs";
+import { i as f } from "./warui-formatters.mjs";
+import { t as te } from "./warui-pseudo-localize.mjs";
+import { r as p, t as m } from "./warui-theme-scope.mjs";
+import { t as h } from "./warui-war-element.mjs";
+import { t as g } from "./warui-features.mjs";
 // packages/components/dist/base/messages.js
-var y = /* @__PURE__ */ new Map();
-function b(e, t) {
+var _ = /* @__PURE__ */ new Map();
+function v(e, t) {
 	return Object.hasOwn(e, t) ? e[t] : void 0;
 }
-function x(e, t) {
-	let n = y.get(e);
-	return n || y.set(e, n = new Intl.PluralRules(e)), n.select(t);
+function y(e, t) {
+	let n = _.get(e);
+	return n || _.set(e, n = new Intl.PluralRules(e)), n.select(t);
 }
-function S(e, t, n, r) {
-	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, i) => i ? String(b(t, i) ?? e) : r === void 0 ? e : p(r, n));
-	let i = b(t, e.argument);
-	if (e.type === "select") return S(b(e.variants, String(i)) ?? e.variants.other, t, n, r);
+function b(e, t, n, r) {
+	if (typeof e == "string") return e.replace(/\{([\w-]+)\}|#/g, (e, i) => i ? String(v(t, i) ?? e) : r === void 0 ? e : f(r, n));
+	let i = v(t, e.argument);
+	if (e.type === "select") return b(v(e.variants, String(i)) ?? e.variants.other, t, n, r);
 	let a = typeof i == "number" ? i : 0;
-	return S(b(e.variants, `=${a}`) ?? b(e.variants, x(n, a)) ?? e.variants.other, t, n, a);
+	return b(v(e.variants, `=${a}`) ?? v(e.variants, y(n, a)) ?? e.variants.other, t, n, a);
 }
-function C(e, t, n = {}) {
+function ne(e, t, n = {}) {
 	let r = a(t), o = i(e, r);
-	if (o !== void 0) return S(o, n, r);
+	if (o !== void 0) return b(o, n, r);
 	let s = i(e, "en");
-	return s === void 0 ? e : S(s, n, "en");
+	return s === void 0 ? e : b(s, n, "en");
 }
-function w(e) {
+function x(e) {
 	throw Error(`WarUI: ${e} builds themes at runtime. Import '@warlockcode/warui/features/runtime-theme' once in the host application.`);
 }
 // packages/components/dist/base/war-kit-element.js
 o("kit", "en", s);
-var T = /* @__PURE__ */ new Map(), E, D = r`
+var S = /* @__PURE__ */ new Map(), C, re = r`
   :host {
     --_surface: var(--war-color-surface, var(--_theme-surface));
     --_text: var(--war-color-on-surface, var(--_theme-on-surface));
@@ -124,11 +124,11 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
     border-width: 2px;
     border-color: currentColor;
   }
-`, O = class extends _ {
+`, w = class extends h {
 	static styles = [
-		_.styles,
-		g(),
-		D
+		h.styles,
+		m(),
+		re
 	];
 	static properties = {
 		label: {},
@@ -205,7 +205,7 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 		super(), this.label = "", this.locale = "", this.messages = null, this.numberFormat = null, this.dateFormat = null, this.calendar = "", this.timeZone = "", this.numberingSystem = "", this.currency = "", this.unit = "", this.unitSystem = "metric", this.abbreviate = !1, this.pseudoLocale = !1, this.bidi = "auto", this.writingMode = "horizontal-tb", this.lineHeight = null, this.announce = !0, this.announceLevel = "normal", this.textAlternative = "hidden", this.keymap = null, this.showKeymap = !1, this.motion = "auto", this.forcedColors = "auto", this.touchTargets = "auto", this.theme = "auto", this.brand = "", this.palette = "", this.size = "md", this.density = "comfortable", this.fontScale = null, this.nonce = "", this.adapter = null, this.persistKey = "", this.loading = !1, this.error = "", this.emptyContent = "", this.loadFeature = null, this.renderBudget = 16, this.testid = null, this.clock = null;
 	}
 	static createTheme(e) {
-		return w("createTheme()").createTheme(e);
+		return x("createTheme()").createTheme(e);
 	}
 	static registerAs(t, n) {
 		let r = this;
@@ -216,19 +216,19 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 	static getSharedObserverStats() {
 		return {
-			observers: +!!E,
-			targets: T.size
+			observers: +!!C,
+			targets: S.size
 		};
 	}
 	connectedCallback() {
 		super.connectedCallback();
 		let e = this.ownerDocument.defaultView;
-		e?.ResizeObserver && (E ??= new e.ResizeObserver((e) => {
-			for (let t of e) T.get(t.target)?.(t.contentRect.width);
-		}), T.set(this, (e) => {
+		e?.ResizeObserver && (C ??= new e.ResizeObserver((e) => {
+			for (let t of e) S.get(t.target)?.(t.contentRect.width);
+		}), S.set(this, (e) => {
 			e !== this.hostWidth && (this.hostWidth = e, this.requestUpdate());
-		}), E.observe(this), this.disposables.add(() => {
-			E?.unobserve(this), T.delete(this), T.size || (E?.disconnect(), E = void 0);
+		}), C.observe(this), this.disposables.add(() => {
+			C?.unobserve(this), S.delete(this), S.size || (C?.disconnect(), C = void 0);
 		})), this.disposables.add(() => {
 			for (let e of this.timers.values()) clearTimeout(e);
 			this.timers.clear();
@@ -250,12 +250,12 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 	text(e, t = {}) {
 		let n = this.messages?.[e], r;
-		if (n === void 0) r = C(e, this.language, t);
+		if (n === void 0) r = ne(e, this.language, t);
 		else {
 			r = n;
 			for (let [e, n] of Object.entries(t)) r = r.split(`{${e}}`).join(String(n));
 		}
-		return this.pseudoLocale ? m(r, {
+		return this.pseudoLocale ? te(r, {
 			expand: !0,
 			accent: !0
 		}) : r;
@@ -371,13 +371,13 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 	get resolvedTheme() {
 		let e = this.ownerDocument.defaultView;
-		return h(this, this.theme, !!e?.matchMedia?.("(prefers-color-scheme: dark)").matches);
+		return p(this, this.theme, !!e?.matchMedia?.("(prefers-color-scheme: dark)").matches);
 	}
 	exportTokens(e = ":root") {
-		return w("exportTokens()").exportTokens(this.resolvedTheme, e);
+		return x("exportTokens()").exportTokens(this.resolvedTheme, e);
 	}
 	swatches(e) {
-		return w("swatches()").colorScale(this.palette || "okabe-ito", e);
+		return x("swatches()").colorScale(this.palette || "okabe-ito", e);
 	}
 	getDiagnostics() {
 		return {
@@ -398,7 +398,7 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 	kit(e, r = "base") {
 		let i = "";
-		return this.brand, this.brand && !this.brandWarned && (this.brandWarned = !0, f(this.localName, "`brand` is ignored until '@warlockcode/warui/features/runtime-theme' is imported.")), this.fontScale && (i += `;--_font-scale:${this.fontScale}`), this.lineHeight && (i += `;line-height:${this.lineHeight}`), this.writingMode !== "horizontal-tb" && (i += `;writing-mode:${this.writingMode}`), t`<div
+		return this.brand, this.brand && !this.brandWarned && (this.brandWarned = !0, ee(this.localName, "`brand` is ignored until '@warlockcode/warui/features/runtime-theme' is imported.")), this.fontScale && (i += `;--_font-scale:${this.fontScale}`), this.lineHeight && (i += `;line-height:${this.lineHeight}`), this.writingMode !== "horizontal-tb" && (i += `;writing-mode:${this.writingMode}`), t`<div
       class="kit base"
       part=${r}
       dir=${this.direction}
@@ -462,50 +462,50 @@ var T = /* @__PURE__ */ new Map(), E, D = r`
 	}
 };
 // packages/components/dist/components/mega-menu/mega-menu-model.js
-function k(e, t) {
+function T(e, t) {
 	if (e === void 0) return "";
 	if (typeof e == "string") return e;
 	let n = t.split("-")[0] ?? t;
 	return e[t] ?? e[n] ?? e.en ?? Object.values(e)[0] ?? "";
 }
-function A(e, t) {
+function E(e, t) {
 	return !e?.length || e.some((e) => t.includes(e));
 }
-function j(e, t) {
-	return e.filter((e) => A(e.roles, t)).map((e) => e.children ? {
+function D(e, t) {
+	return e.filter((e) => E(e.roles, t)).map((e) => e.children ? {
 		...e,
-		children: j(e.children, t)
+		children: D(e.children, t)
 	} : e);
 }
-function M(e, t) {
+function O(e, t) {
 	return e?.map((e) => ({
 		...e,
-		links: j(e.links, t)
+		links: D(e.links, t)
 	})).filter((e) => e.links.length);
 }
-function N(e, t) {
-	return e.filter((e) => A(e.roles, t)).map((e) => ({
+function k(e, t) {
+	return e.filter((e) => E(e.roles, t)).map((e) => ({
 		...e,
-		sections: M(e.sections, t),
+		sections: O(e.sections, t),
 		tabs: e.tabs?.map((e) => ({
 			...e,
-			sections: M(e.sections, t) ?? []
+			sections: O(e.sections, t) ?? []
 		})),
-		footer: e.footer && j(e.footer, t)
+		footer: e.footer && D(e.footer, t)
 	}));
 }
-function P(e, t, n) {
+function A(e, t, n) {
 	return e >= (t ? Date.parse(t) : -1e400) && e <= (n ? Date.parse(n) : 1e400);
 }
-function F(e, t, n, r) {
+function j(e, t, n, r) {
 	let i = (e, t, n) => (e.x - n.x) * (t.y - n.y) - (t.x - n.x) * (e.y - n.y), a = i(e, t, n), o = i(e, n, r), s = i(e, r, t);
 	return !((a < 0 || o < 0 || s < 0) && (a > 0 || o > 0 || s > 0));
 }
-function I(e, t, n) {
+function M(e, t, n) {
 	let r = t.trim().toLowerCase();
 	if (!r) return [];
 	let i = [], a = (e, t) => {
-		for (let o of t) `${k(o.label, n)} ${o.description ?? ""}`.toLowerCase().includes(r) && i.push({
+		for (let o of t) `${T(o.label, n)} ${o.description ?? ""}`.toLowerCase().includes(r) && i.push({
 			item: e,
 			link: o
 		}), o.children && a(e, o.children);
@@ -517,7 +517,7 @@ function I(e, t, n) {
 	}
 	return i;
 }
-function L(e, t, n) {
+function N(e, t, n) {
 	let r = t.toLowerCase();
 	for (let t = 1; t <= e.length; t++) {
 		let i = (n + t) % e.length;
@@ -525,14 +525,14 @@ function L(e, t, n) {
 	}
 	return -1;
 }
-function R(e, t) {
+function P(e, t) {
 	return e.map((e, t) => ({
 		item: e,
 		index: t
 	})).sort((e, n) => (t[n.item.id] ?? 0) - (t[e.item.id] ?? 0) || e.index - n.index).map(({ item: e }) => e);
 }
-// packages/components/dist/components/mega-menu/mega-menu-styles.js
-var z = r`
+// packages/components/dist/components/mega-menu/mega-menu-bar-styles.js
+var F = r`
   :host {
     display: block;
     position: relative;
@@ -669,6 +669,7 @@ var z = r`
     background: color-mix(in srgb, var(--_text) 35%, transparent);
     z-index: -1;
   }
+`, I = r`
   .panel {
     position: absolute;
     inset-inline-start: 0;
@@ -818,6 +819,7 @@ var z = r`
   .footer .link {
     inline-size: auto;
   }
+`, L = r`
   .card {
     position: absolute;
     z-index: 6;
@@ -953,79 +955,15 @@ var z = r`
       display: none;
     }
   }
-`;
-// packages/components/dist/components/mega-menu/war-mega-menu.js
-o("mega-menu", "en", c);
-var B = /* @__PURE__ */ new Set(), V = class extends O {
-	static features = v({
-		bottom: {
-			props: { mobileMode: "accordion" },
-			load: () => import("./warui-bottom.mjs")
-		},
-		mobile: {
-			props: { mobileMode: "accordion" },
-			load: () => import("./warui-mobile.mjs")
-		}
-	});
-	static suffix = "mega-menu";
-	static styles = [O.styles, z];
+`, R = r`${F}${I}${L}`, z = /* @__PURE__ */ new Set();
+// packages/components/dist/components/mega-menu/mega-menu-host.js
+function B(e) {
+	return e;
+}
+// packages/components/dist/components/mega-menu/mega-menu-base-keyboard-properties.js
+var V = class extends w {
 	static properties = {
-		...O.properties,
-		items: { attribute: !1 },
-		version: { type: Number },
-		pattern: {},
-		trigger: {},
-		openDelay: {
-			type: Number,
-			attribute: "open-delay"
-		},
-		closeDelay: {
-			type: Number,
-			attribute: "close-delay"
-		},
-		safeTriangle: {
-			type: Boolean,
-			attribute: "safe-triangle"
-		},
-		openOnFocus: {
-			type: Boolean,
-			attribute: "open-on-focus"
-		},
-		closeOnScroll: {
-			type: Boolean,
-			attribute: "close-on-scroll"
-		},
-		animation: {},
-		backdrop: { type: Boolean },
-		sticky: { reflect: !0 },
-		orientation: { reflect: !0 },
-		barStyle: { attribute: "bar-style" },
-		variant: { reflect: !0 },
-		width: {},
-		columns: { type: Number },
-		collapseBelow: {
-			type: Number,
-			attribute: "collapse-below"
-		},
-		mobileMode: { attribute: "mobile-mode" },
-		overflow: {},
-		searchable: { type: Boolean },
-		currentHref: { attribute: "current-href" },
-		matchMode: { attribute: "match-mode" },
-		userRoles: { attribute: !1 },
-		orderBy: { attribute: "order-by" },
-		trackUsage: {
-			type: Boolean,
-			attribute: "track-usage"
-		},
-		showRecent: {
-			type: Boolean,
-			attribute: "show-recent"
-		},
-		showTrail: {
-			type: Boolean,
-			attribute: "show-trail"
-		},
+		...w.properties,
 		skipTarget: { attribute: "skip-target" },
 		roving: { type: Boolean },
 		focusReturn: {
@@ -1052,6 +990,53 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 		},
 		now: { attribute: !1 }
 	};
+	constructor() {
+		super(), this.moreItems = 4, this.fallback = !1, this.printLayout = !1, this.skipTarget = "", this.roving = !0, this.focusReturn = !0, this.safeAreas = !1, this.now = null;
+	}
+}, H = class extends V {
+	static properties = {
+		...w.properties,
+		currentHref: { attribute: "current-href" },
+		matchMode: { attribute: "match-mode" },
+		userRoles: { attribute: !1 },
+		orderBy: { attribute: "order-by" },
+		trackUsage: {
+			type: Boolean,
+			attribute: "track-usage"
+		},
+		showRecent: {
+			type: Boolean,
+			attribute: "show-recent"
+		},
+		showTrail: {
+			type: Boolean,
+			attribute: "show-trail"
+		}
+	};
+	constructor() {
+		super(), this.currentHref = "", this.matchMode = "exact", this.userRoles = [], this.orderBy = "source", this.trackUsage = !1, this.showRecent = !1, this.showTrail = !1;
+	}
+}, U = class extends H {
+	static properties = {
+		...w.properties,
+		sticky: { reflect: !0 },
+		orientation: { reflect: !0 },
+		barStyle: { attribute: "bar-style" },
+		variant: { reflect: !0 },
+		width: {},
+		columns: { type: Number },
+		collapseBelow: {
+			type: Number,
+			attribute: "collapse-below"
+		},
+		mobileMode: { attribute: "mobile-mode" },
+		overflow: {},
+		searchable: { type: Boolean }
+	};
+	constructor() {
+		super(), this.sticky = "none", this.orientation = "horizontal", this.barStyle = "plain", this.variant = "solid", this.width = "contained", this.columns = 3, this.collapseBelow = 0, this.mobileMode = "accordion", this.overflow = "none", this.searchable = !1;
+	}
+}, W = class extends U {
 	moreOpen = !1;
 	opened = "";
 	tabs = /* @__PURE__ */ new Map();
@@ -1085,73 +1070,44 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 	};
 	active = 0;
 	lastTrigger = null;
-	constructor() {
-		super(), this.items = [], this.version = 1, this.pattern = "disclosure", this.trigger = "click", this.openDelay = 120, this.closeDelay = 200, this.safeTriangle = !0, this.openOnFocus = !1, this.closeOnScroll = !1, this.animation = "fade", this.backdrop = !1, this.sticky = "none", this.orientation = "horizontal", this.barStyle = "plain", this.variant = "solid", this.width = "contained", this.columns = 3, this.collapseBelow = 0, this.mobileMode = "accordion", this.moreItems = 4, this.fallback = !1, this.printLayout = !1, this.overflow = "none", this.searchable = !1, this.currentHref = "", this.matchMode = "exact", this.userRoles = [], this.orderBy = "source", this.trackUsage = !1, this.showRecent = !1, this.showTrail = !1, this.skipTarget = "", this.roving = !0, this.focusReturn = !0, this.safeAreas = !1, this.now = null;
-	}
-	connectedCallback() {
-		super.connectedCallback(), B.add(this), this.usage = this.load(this.usage, ":usage"), this.addEventListener("keydown", this.onKey), this.addEventListener("focusout", this.onFocusOut), this.addEventListener("pointermove", this.onMove), this.ownerDocument.addEventListener("pointerdown", this.onOutside, !0), globalThis.addEventListener?.("scroll", this.onScroll, { passive: !0 });
-		for (let e of [
-			"popstate",
-			"hashchange",
-			"war-route-change"
-		]) globalThis.addEventListener?.(e, this.onRoute);
-		typeof ResizeObserver < "u" && (this.observer = new ResizeObserver(() => this.measure()), this.observer.observe(this)), typeof MutationObserver < "u" && (this.mutations = new MutationObserver(() => this.readMarkup()), this.mutations.observe(this, {
-			childList: !0,
-			subtree: !0,
-			characterData: !0,
-			attributes: !0
-		})), this.readMarkup(), this.measure();
-	}
-	disconnectedCallback() {
-		super.disconnectedCallback(), B.delete(this), this.removeEventListener("keydown", this.onKey), this.removeEventListener("focusout", this.onFocusOut), this.removeEventListener("pointermove", this.onMove), this.ownerDocument.removeEventListener("pointerdown", this.onOutside, !0), globalThis.removeEventListener?.("scroll", this.onScroll);
-		for (let e of [
-			"popstate",
-			"hashchange",
-			"war-route-change"
-		]) globalThis.removeEventListener?.(e, this.onRoute);
-		this.observer?.disconnect(), this.mutations?.disconnect(), clearTimeout(this.timer);
-	}
-	willUpdate(e) {
-		super.willUpdate(e), (e?.has("items") || e?.has("overflow")) && (this.visibleCount = -1);
-	}
-	updated(e) {
-		super.updated(e), this.toggleAttribute("data-sticky", this.sticky !== "none"), e.has("collapseBelow") && this.hasUpdated && this.measure(), this.fit(), e.has("sticky") && this.sticky !== "hide-on-scroll" && this.removeAttribute("data-hidden");
-	}
+}, G = class extends W {
 	measure() {
-		this.hostW = this.getBoundingClientRect().width || this.clientWidth;
-		let e = this.collapseBelow > 0 && this.hostW < this.collapseBelow;
-		e !== this.collapsedNow && (this.collapsedNow = e, e || (this.mobileOpen = !1, this.drill = ""), this.closePanel("resize")), this.visibleCount = -1, this.requestUpdate();
+		let e = B(this);
+		e.hostW = this.getBoundingClientRect().width || this.clientWidth;
+		let t = this.collapseBelow > 0 && e.hostW < this.collapseBelow;
+		t !== e.collapsedNow && (e.collapsedNow = t, t || (e.mobileOpen = !1, e.drill = ""), e.closePanel("resize")), e.visibleCount = -1, this.requestUpdate();
 	}
 	fit() {
-		if (this.overflow !== "more" || this.collapsedNow || this.orientation === "vertical") return;
-		let e = this.renderRoot.querySelector(".items");
-		if (!e || this.visibleCount !== -1) return;
-		let t = Array.from(e.querySelectorAll(":scope > li[data-item]")), n = e.querySelector(":scope > li[data-more]"), r = e.clientWidth;
-		if (!r) return;
-		let i = 0, a = t.length, o = (n?.offsetWidth ?? 80) + 8;
-		if (t.reduce((e, t) => e + t.offsetWidth + 4, 0) > r) {
-			a = 0, i = 0;
-			for (let e of t) {
-				if (i += e.offsetWidth + 4, i + o > r) break;
-				a++;
+		let e = B(this);
+		if (this.overflow !== "more" || e.collapsedNow || this.orientation === "vertical") return;
+		let t = this.renderRoot.querySelector(".items");
+		if (!t || e.visibleCount !== -1) return;
+		let n = Array.from(t.querySelectorAll(":scope > li[data-item]")), r = t.querySelector(":scope > li[data-more]"), i = t.clientWidth;
+		if (!i) return;
+		let a = 0, o = n.length, s = (r?.offsetWidth ?? 80) + 8;
+		if (n.reduce((e, t) => e + t.offsetWidth + 4, 0) > i) {
+			o = 0, a = 0;
+			for (let e of n) {
+				if (a += e.offsetWidth + 4, a + s > i) break;
+				o++;
 			}
 		}
-		this.visibleCount = a, this.requestUpdate();
+		e.visibleCount = o, this.requestUpdate();
 	}
 	readMarkup() {
-		let e = [];
-		for (let t of Array.from(this.children)) {
-			if (!(t instanceof HTMLElement) || t.slot) continue;
-			let n = t.dataset.item || t.id || `item-${e.length}`;
-			if (t instanceof HTMLAnchorElement && !t.dataset.label) {
-				e.push({
+		let e = B(this), t = [];
+		for (let e of Array.from(this.children)) {
+			if (!(e instanceof HTMLElement) || e.slot) continue;
+			let n = e.dataset.item || e.id || `item-${t.length}`;
+			if (e instanceof HTMLAnchorElement && !e.dataset.label) {
+				t.push({
 					id: n,
-					label: t.textContent?.trim() ?? n,
-					href: t.getAttribute("href") ?? void 0
+					label: e.textContent?.trim() ?? n,
+					href: e.getAttribute("href") ?? void 0
 				});
 				continue;
 			}
-			let r = Array.from(t.querySelectorAll("[data-heading]")), i = (e) => Array.from(e.querySelectorAll("a")).map((e, t) => ({
+			let r = Array.from(e.querySelectorAll("[data-heading]")), i = (e) => Array.from(e.querySelectorAll("a")).map((e, t) => ({
 				id: e.dataset.id || `${n}-${e.textContent?.trim()}-${t}`,
 				label: e.textContent?.trim() ?? "",
 				href: e.getAttribute("href") ?? void 0,
@@ -1160,29 +1116,30 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 			})), a = r.length ? r.map((e) => ({
 				heading: e.dataset.heading,
 				links: i(e)
-			})) : [{ links: i(t) }];
-			e.push({
+			})) : [{ links: i(e) }];
+			t.push({
 				id: n,
-				label: t.dataset.label ?? n,
+				label: e.dataset.label ?? n,
 				sections: a,
-				columns: t.dataset.columns ? Number(t.dataset.columns) : void 0,
-				trigger: t.dataset.trigger || void 0
+				columns: e.dataset.columns ? Number(e.dataset.columns) : void 0,
+				trigger: e.dataset.trigger || void 0
 			});
 		}
-		let t = JSON.stringify(e) === JSON.stringify(this.markup);
-		this.markup = e, t || (this.visibleCount = -1, this.requestUpdate());
+		let n = JSON.stringify(t) === JSON.stringify(e.markup);
+		e.markup = t, n || (e.visibleCount = -1, this.requestUpdate());
 	}
 	get model() {
-		let e = N(this.items.length ? this.items : this.markup, this.userRoles);
-		return this.orderBy === "frequent" && (e = R(e, this.usage.counts)), e;
+		let e = B(this), t = k(e.items.length ? e.items : e.markup, this.userRoles);
+		return this.orderBy === "frequent" && (t = P(t, e.usage.counts)), t;
 	}
 	textFor(e) {
-		return k(e, this.language);
+		return T(e, this.language);
 	}
 	panelOf(e) {
+		let t = B(this);
 		return {
 			...e,
-			...this.loaded.get(e.id)
+			...t.loaded.get(e.id)
 		};
 	}
 	hasPanel(e) {
@@ -1210,186 +1167,196 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 		return [];
 	}
 	getState() {
-		let e = this.model, t = this.visibleCount < 0 ? e.length : this.visibleCount;
+		let e = B(this), t = this.model, n = e.visibleCount < 0 ? t.length : e.visibleCount;
 		return {
-			open: this.opened,
-			tab: this.tabs.get(this.opened) ?? "",
-			pinned: [...this.pins],
-			collapsed: this.collapsedNow,
-			mobileOpen: this.mobileOpen,
-			drill: this.drill,
-			visible: e.slice(0, t).map((e) => e.id),
-			overflow: e.slice(t).map((e) => e.id),
-			version: this.version
+			open: e.opened,
+			tab: e.tabs.get(e.opened) ?? "",
+			pinned: [...e.pins],
+			collapsed: e.collapsedNow,
+			mobileOpen: e.mobileOpen,
+			drill: e.drill,
+			visible: t.slice(0, n).map((e) => e.id),
+			overflow: t.slice(n).map((e) => e.id),
+			version: e.version
 		};
 	}
 	get value() {
-		return this.opened;
+		return B(this).opened;
 	}
+}, K = class extends G {
 	open(e, t = "api") {
-		let n = this.model.find((t) => t.id === e);
-		if (!n || !this.hasPanel(n)) return !1;
-		if (this.opened === e) return !0;
+		let n = B(this), r = this.model.find((t) => t.id === e);
+		if (!r || !n.hasPanel(r)) return !1;
+		if (n.opened === e) return !0;
 		if (!this.send("before-open", {
 			id: e,
 			cause: t
 		}, !0)) return !1;
-		for (let e of B) e !== this && e.closePanel("other");
-		clearTimeout(this.timer), this.opened = e, this.sub = "", this.remember(e);
-		let r = this.tabLabel(n);
-		return r && !this.tabs.has(e) && this.tabs.set(e, r), n.load && !this.loaded.has(e) && this.fetchPanel(n), this.send("menu-open", {
+		for (let e of z) e !== this && e.closePanel("other");
+		clearTimeout(n.timer), n.opened = e, n.sub = "", this.remember(e);
+		let i = this.tabLabel(r);
+		return i && !n.tabs.has(e) && n.tabs.set(e, i), r.load && !n.loaded.has(e) && this.fetchPanel(r), this.send("menu-open", {
 			id: e,
 			cause: t
 		}), this.speak(this.text("megaOpened", {
-			name: this.textFor(n.label),
-			count: this.linksOf(n).length
+			name: n.textFor(r.label),
+			count: n.linksOf(r).length
 		}), "verbose"), this.requestUpdate(), !0;
 	}
 	tabLabel(e) {
 		return e.tabs?.[0]?.id ?? "";
 	}
 	async fetchPanel(e) {
-		this.loadState.set(e.id, "loading"), this.requestUpdate();
+		let t = B(this);
+		t.loadState.set(e.id, "loading"), this.requestUpdate();
 		try {
-			let t = await e.load();
-			this.loaded.set(e.id, t), this.loadState.delete(e.id), t.tabs?.[0] && !this.tabs.has(e.id) && this.tabs.set(e.id, t.tabs[0].id);
+			let n = await e.load();
+			t.loaded.set(e.id, n), t.loadState.delete(e.id), n.tabs?.[0] && !t.tabs.has(e.id) && t.tabs.set(e.id, n.tabs[0].id);
 		} catch {
-			this.loadState.set(e.id, "error");
+			t.loadState.set(e.id, "error");
 		}
 		this.requestUpdate();
 	}
 	closePanel(e = "api") {
-		clearTimeout(this.timer);
-		let t = this.opened;
-		!t || this.pins.has(t) && e !== "api" && e !== "escape" || (this.opened = "", this.sub = "", this.card = null, this.send("menu-close", {
-			id: t,
+		let t = B(this);
+		clearTimeout(t.timer);
+		let n = t.opened;
+		!n || t.pins.has(n) && e !== "api" && e !== "escape" || (t.opened = "", t.sub = "", t.card = null, this.send("menu-close", {
+			id: n,
 			cause: e
-		}), e === "escape" && this.focusReturn && this.lastTrigger?.focus(), this.requestUpdate());
+		}), e === "escape" && this.focusReturn && t.lastTrigger?.focus(), this.requestUpdate());
 	}
 	closeAll() {
-		this.pins.clear(), this.closePanel("api"), this.mobileOpen = !1, this.drill = "", this.requestUpdate();
+		let e = B(this);
+		e.pins.clear(), this.closePanel("api"), e.mobileOpen = !1, e.drill = "", this.requestUpdate();
 	}
 	toggle(e, t = "api") {
-		this.opened === e ? this.closePanel(t === "api" ? "api" : t) : this.open(e, t);
+		B(this).opened === e ? this.closePanel(t === "api" ? "api" : t) : this.open(e, t);
 	}
 	pin(e) {
-		this.pins.add(e), this.open(e), this.requestUpdate();
+		B(this).pins.add(e), this.open(e), this.requestUpdate();
 	}
 	unpin(e) {
-		this.pins.delete(e), this.requestUpdate();
+		B(this).pins.delete(e), this.requestUpdate();
 	}
-	setItems(e, t = this.version + 1) {
-		let n = this.model.length;
-		this.items = e, this.version = t, this.send("menu-update", {
+	setItems(e, t = B(this).version + 1) {
+		let n = B(this), r = this.model.length;
+		n.items = e, n.version = t, this.send("menu-update", {
 			version: t,
-			before: n,
+			before: r,
 			after: e.length
 		}), this.speak(this.text("megaUpdated"), "minimal");
 	}
 	setSearch(e) {
-		return this.query = e, this.send("search", { query: e }), this.requestUpdate(), I(this.model, e, this.language).map((e) => e.link);
+		let t = B(this);
+		return t.query = e, this.send("search", { query: e }), this.requestUpdate(), M(this.model, e, this.language).map((e) => e.link);
 	}
 	updateBadge(e, t) {
-		let n = this.items.find((t) => t.id === e);
-		n && (this.items = this.items.map((n) => n.id === e ? {
+		let n = B(this), r = n.items.find((t) => t.id === e);
+		r && (n.items = n.items.map((n) => n.id === e ? {
 			...n,
 			badge: t
 		} : n), this.speak(this.text("megaBadge", {
-			name: this.textFor(n.label),
+			name: n.textFor(r.label),
 			badge: String(t ?? 0)
 		})));
 	}
 	recentLinks(e = 5) {
-		return this.usage.recent.slice(0, e);
+		return B(this).usage.recent.slice(0, e);
 	}
+}, q = class extends K {
 	onOutside = (e) => {
-		(this.opened || this.mobileOpen) && (e.composedPath().includes(this) || (this.closePanel("outside"), this.mobileOpen && this.mobileMode === "drawer" && (this.mobileOpen = !1, this.requestUpdate())));
+		let t = B(this);
+		(t.opened || t.mobileOpen) && (e.composedPath().includes(this) || (this.closePanel("outside"), t.mobileOpen && this.mobileMode === "drawer" && (t.mobileOpen = !1, this.requestUpdate())));
 	};
 	onScroll = () => {
-		let e = globalThis.scrollY ?? 0;
-		this.closeOnScroll && this.opened && this.closePanel("scroll"), this.sticky === "hide-on-scroll" && (e > this.lastScroll + 8 && e > 40 && !this.opened ? this.setAttribute("data-hidden", "") : (e < this.lastScroll - 8 || e <= 40) && this.removeAttribute("data-hidden")), this.lastScroll = e;
+		let e = B(this), t = globalThis.scrollY ?? 0;
+		e.closeOnScroll && e.opened && this.closePanel("scroll"), this.sticky === "hide-on-scroll" && (t > e.lastScroll + 8 && t > 40 && !e.opened ? this.setAttribute("data-hidden", "") : (t < e.lastScroll - 8 || t <= 40) && this.removeAttribute("data-hidden")), e.lastScroll = t;
 	};
 	onRoute = () => {
-		this.closePanel("route"), this.mobileOpen = !1, this.requestUpdate();
+		let e = B(this);
+		this.closePanel("route"), e.mobileOpen = !1, this.requestUpdate();
 	};
 	onFocusOut = (e) => {
-		let t = e.relatedTarget;
-		t && this.contains(t) || t && this.shadowRoot?.contains(t) || this.opened && !this.pins.has(this.opened) && t && this.closePanel("blur");
+		let t = B(this), n = e.relatedTarget;
+		n && this.contains(n) || n && this.shadowRoot?.contains(n) || t.opened && !t.pins.has(t.opened) && n && this.closePanel("blur");
 	};
 	onMove = (e) => {
-		this.lastPointer = {
+		let t = B(this);
+		t.lastPointer = {
 			x: e.clientX,
 			y: e.clientY
 		};
 	};
 	effectiveTrigger(e) {
-		return e.trigger ?? this.trigger;
+		let t = B(this);
+		return e.trigger ?? t.trigger;
 	}
 	enter(e, t) {
-		this.collapsedNow || t.pointerType === "touch" || this.hasPanel(e) && this.effectiveTrigger(e) !== "click" && (clearTimeout(this.timer), this.leavePoint = null, this.timer = setTimeout(() => this.open(e.id, "hover"), this.openDelay));
+		let n = B(this);
+		n.collapsedNow || t.pointerType === "touch" || n.hasPanel(e) && this.effectiveTrigger(e) !== "click" && (clearTimeout(n.timer), n.leavePoint = null, n.timer = setTimeout(() => this.open(e.id, "hover"), n.openDelay));
 	}
 	leave(e, t) {
-		if (this.collapsedNow || e.pointerType === "touch" || !this.opened) return;
-		let n = this.model.find((e) => e.id === this.opened);
-		if (!n || this.effectiveTrigger(n) === "click") {
-			clearTimeout(this.timer);
+		let n = B(this);
+		if (n.collapsedNow || e.pointerType === "touch" || !n.opened) return;
+		let r = this.model.find((e) => e.id === n.opened);
+		if (!r || this.effectiveTrigger(r) === "click") {
+			clearTimeout(n.timer);
 			return;
 		}
-		clearTimeout(this.timer), this.leavePoint = {
+		clearTimeout(n.timer), n.leavePoint = {
 			x: e.clientX,
 			y: e.clientY
 		};
-		let r = (e) => {
-			let n = this.renderRoot.querySelector(".panel");
-			if (this.safeTriangle && n && this.leavePoint && e < 6 && t === "item") {
-				let t = n.getBoundingClientRect(), i = F(this.lastPointer, this.leavePoint, {
+		let i = (e) => {
+			let r = this.renderRoot.querySelector(".panel");
+			if (n.safeTriangle && r && n.leavePoint && e < 6 && t === "item") {
+				let t = r.getBoundingClientRect(), a = j(n.lastPointer, n.leavePoint, {
 					x: t.left,
 					y: t.top
 				}, {
 					x: t.right,
 					y: t.top
-				}), a = this.lastPointer.x >= t.left && this.lastPointer.x <= t.right && this.lastPointer.y >= t.top && this.lastPointer.y <= t.bottom;
-				if (i || a) {
-					this.timer = setTimeout(() => r(e + 1), this.closeDelay);
+				}), o = n.lastPointer.x >= t.left && n.lastPointer.x <= t.right && n.lastPointer.y >= t.top && n.lastPointer.y <= t.bottom;
+				if (a || o) {
+					n.timer = setTimeout(() => i(e + 1), n.closeDelay);
 					return;
 				}
 			}
 			this.closePanel("hover");
 		};
-		this.timer = setTimeout(() => r(0), this.closeDelay);
+		n.timer = setTimeout(() => i(0), n.closeDelay);
 	}
 	activate(e, t) {
-		this.lastTrigger = t.currentTarget;
-		let n = this.model.indexOf(e);
-		n >= 0 && (this.active = n), this.collapsedNow || (this.effectiveTrigger(e) !== "hover" || this.opened !== e.id) && this.toggle(e.id, "click");
+		let n = B(this);
+		n.lastTrigger = t.currentTarget;
+		let r = this.model.indexOf(e);
+		r >= 0 && (n.active = r), n.collapsedNow || (this.effectiveTrigger(e) !== "hover" || n.opened !== e.id) && this.toggle(e.id, "click");
 	}
 	onLink(e, t, n) {
-		let r = e.href ?? "", i = e.id ?? this.textFor(e.label);
-		if (this.send("navigate", {
-			id: i,
-			href: r,
+		let r = B(this), i = e.href ?? "", a = e.id ?? r.textFor(e.label);
+		this.send("navigate", {
+			id: a,
+			href: i,
 			item: t.id
 		}, !0) || n.preventDefault(), this.send("link-click", {
-			id: i,
-			href: r,
-			label: this.textFor(e.label),
+			id: a,
+			href: i,
+			label: r.textFor(e.label),
 			item: t.id
-		}), this.trackUsage) {
-			let n = {
-				...this.usage.counts,
-				[t.id]: (this.usage.counts[t.id] ?? 0) + 1
-			}, a = [{
-				id: i,
-				label: this.textFor(e.label),
-				href: r
-			}, ...this.usage.recent.filter((e) => e.id !== i)].slice(0, 8);
-			this.usage = {
-				counts: n,
-				recent: a
-			}, this.store(this.usage, ":usage");
-		}
-		this.count("link"), this.pins.has(t.id) || (this.closePanel("route"), this.mobileMode === "drawer" && (this.mobileOpen = !1));
+		}), this.trackUsage && (r.usage = {
+			counts: {
+				...r.usage.counts,
+				[t.id]: (r.usage.counts[t.id] ?? 0) + 1
+			},
+			recent: [{
+				id: a,
+				label: r.textFor(e.label),
+				href: i
+			}, ...r.usage.recent.filter((e) => e.id !== a)].slice(0, 8)
+		}, this.store(r.usage, ":usage")), this.count("link"), r.pins.has(t.id) || (this.closePanel("route"), this.mobileMode === "drawer" && (r.mobileOpen = !1));
 	}
+}, J = class extends q {
 	bar() {
 		return Array.from(this.renderRoot.querySelectorAll(".items > li > .item"));
 	}
@@ -1397,49 +1364,42 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 		return Array.from(this.renderRoot.querySelectorAll(".panel .link:not([aria-disabled=\"true\"]), .panel .tab"));
 	}
 	onKey = (e) => {
-		let t = e.composedPath()[0], n = t.closest?.(".panel") !== null && t.closest?.(".panel") !== void 0, r = t.closest?.(".drawer") !== null && t.closest?.(".drawer") !== void 0;
-		if (e.key === "Escape") {
-			if (this.sub) {
-				let t = this.sub;
-				this.sub = "", this.requestUpdate(), e.preventDefault(), this.updateComplete.then(() => this.renderRoot.querySelector(`[data-sub="${t}"]`)?.focus());
-				return;
-			}
-			this.opened ? (e.preventDefault(), this.closePanel("escape")) : this.mobileOpen && (this.mobileOpen = !1, this.drill = "", this.requestUpdate(), this.renderRoot.querySelector(".burger")?.focus());
-			return;
-		}
-		if (t instanceof HTMLInputElement) return;
-		let i = this.orientation === "vertical", a = this.direction === "rtl", o = i ? "ArrowDown" : a ? "ArrowLeft" : "ArrowRight", s = i ? "ArrowUp" : a ? "ArrowRight" : "ArrowLeft";
-		if (n) {
-			let n = this.panelLinks(), r = n.indexOf(t), i = e.key;
-			if (i === "ArrowDown" || i === "ArrowUp") e.preventDefault(), n[(r + (i === "ArrowDown" ? 1 : -1) + n.length) % n.length]?.focus();
-			else if (i === "ArrowRight" || i === "ArrowLeft") {
-				let r = i === "ArrowRight" !== a, o = t.dataset.sub;
-				if (r && o) e.preventDefault(), this.sub = o, this.requestUpdate(), this.updateComplete.then(() => this.renderRoot.querySelector(".sub .link")?.focus());
-				else if (!r && this.sub) {
-					e.preventDefault();
-					let t = this.sub;
-					this.sub = "", this.requestUpdate(), this.updateComplete.then(() => this.renderRoot.querySelector(`[data-sub="${t}"]`)?.focus());
-				} else this.panelNeighbour(t, n, r) && e.preventDefault();
-			} else i === "Home" || i === "End" ? (e.preventDefault(), (i === "Home" ? n[0] : n[n.length - 1])?.focus()) : i.length === 1 && !e.ctrlKey && !e.metaKey && this.typeahead(i, n);
-			return;
-		}
-		if (r) return;
-		let c = this.bar(), l = c.indexOf(t);
-		if (l < 0) return;
-		let u = this.model, d = this.visibleCount < 0 ? u : u.slice(0, this.visibleCount);
-		if (e.key === o || e.key === s) {
-			e.preventDefault();
-			let t = c[(l + (e.key === o ? 1 : -1) + c.length) % c.length];
-			if (this.focusItem(t, c), this.pattern === "menu" && this.opened) {
-				let e = t.dataset.id;
-				e && u.find((t) => t.id === e && this.hasPanel(t)) && this.open(e, "keyboard");
-			}
-		} else if (e.key === "Home" || e.key === "End") e.preventDefault(), this.focusItem(e.key === "Home" ? c[0] : c[c.length - 1], c);
-		else if (e.key === "ArrowDown" && !i && t.dataset.id) {
-			let n = d.find((e) => e.id === t.dataset.id) ?? u.find((e) => e.id === t.dataset.id);
-			n && this.hasPanel(n) && (e.preventDefault(), this.lastTrigger = t, this.open(n.id, "keyboard"), this.updateComplete.then(() => this.panelLinks()[0]?.focus()));
-		} else e.key.length === 1 && !e.ctrlKey && !e.metaKey && this.typeahead(e.key, c);
+		let t = e.composedPath()[0];
+		e.key === "Escape" ? this.handleEscapeKey(e) : t instanceof HTMLInputElement || (t.closest?.(".panel") == null ? t.closest?.(".drawer") ?? this.handleBarKey(e, t) : this.handlePanelKey(e, t));
 	};
+	closeSubmenu() {
+		let e = B(this), t = e.sub;
+		e.sub = "", this.requestUpdate(), this.updateComplete.then(() => this.renderRoot.querySelector(`[data-sub="${t}"]`)?.focus());
+	}
+	handleEscapeKey(e) {
+		let t = B(this);
+		t.sub ? (e.preventDefault(), this.closeSubmenu()) : t.opened ? (e.preventDefault(), this.closePanel("escape")) : t.mobileOpen && (t.mobileOpen = !1, t.drill = "", this.requestUpdate(), this.renderRoot.querySelector(".burger")?.focus());
+	}
+	handlePanelKey(e, t) {
+		let n = this.panelLinks(), r = n.indexOf(t), i = e.key;
+		i === "ArrowDown" || i === "ArrowUp" ? (e.preventDefault(), n[(r + (i === "ArrowDown" ? 1 : -1) + n.length) % n.length]?.focus()) : i === "ArrowRight" || i === "ArrowLeft" ? this.handlePanelSideKey(e, t, n) : i === "Home" || i === "End" ? (e.preventDefault(), (i === "Home" ? n[0] : n[n.length - 1])?.focus()) : i.length === 1 && !e.ctrlKey && !e.metaKey && this.typeahead(i, n);
+	}
+	handlePanelSideKey(e, t, n) {
+		let r = B(this), i = e.key === "ArrowRight" != (this.direction === "rtl"), a = t.dataset.sub;
+		i && a ? (e.preventDefault(), r.sub = a, this.requestUpdate(), this.updateComplete.then(() => this.renderRoot.querySelector(".sub .link")?.focus())) : !i && r.sub ? (e.preventDefault(), this.closeSubmenu()) : this.panelNeighbour(t, n, i) && e.preventDefault();
+	}
+	handleBarKey(e, t) {
+		let n = B(this), r = this.bar(), i = r.indexOf(t);
+		if (i < 0) return;
+		let a = this.orientation === "vertical", o = this.direction === "rtl", s = a ? "ArrowDown" : o ? "ArrowLeft" : "ArrowRight", c = a ? "ArrowUp" : o ? "ArrowRight" : "ArrowLeft", l = this.model;
+		if (e.key === s || e.key === c) {
+			e.preventDefault();
+			let t = r[(i + (e.key === s ? 1 : -1) + r.length) % r.length];
+			if (this.focusItem(t, r), n.pattern === "menu" && n.opened) {
+				let e = t.dataset.id;
+				e && l.find((t) => t.id === e && n.hasPanel(t)) && this.open(e, "keyboard");
+			}
+		} else e.key === "Home" || e.key === "End" ? (e.preventDefault(), this.focusItem(e.key === "Home" ? r[0] : r[r.length - 1], r)) : e.key === "ArrowDown" && !a && t.dataset.id ? this.openBarPanel(e, t, l) : e.key.length === 1 && !e.ctrlKey && !e.metaKey && this.typeahead(e.key, r);
+	}
+	openBarPanel(e, t, n) {
+		let r = B(this), i = (r.visibleCount < 0 ? n : n.slice(0, r.visibleCount)).find((e) => e.id === t.dataset.id) ?? n.find((e) => e.id === t.dataset.id);
+		i && r.hasPanel(i) && (e.preventDefault(), r.lastTrigger = t, this.open(i.id, "keyboard"), this.updateComplete.then(() => this.panelLinks()[0]?.focus()));
+	}
 	panelNeighbour(e, t, n) {
 		let r = e.getBoundingClientRect(), i, a = 1e400;
 		for (let o of t) {
@@ -1452,17 +1412,20 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 		return i?.focus(), !!i;
 	}
 	focusItem(e, t) {
+		let n = B(this);
 		if (this.roving) for (let n of t) n.tabIndex = n === e ? 0 : -1;
-		this.active = t.indexOf(e), e.focus();
+		n.active = t.indexOf(e), e.focus();
 	}
 	typeahead(e, t) {
-		let n = Date.now();
-		this.typed = n - this.typedAt > 600 ? e : this.typed + e, this.typedAt = n;
-		let r = L(t.map((e) => e.textContent?.trim() ?? ""), this.typed, Math.max(0, t.indexOf(this.shadowRoot?.activeElement)) - +(this.typed.length > 1));
-		r >= 0 && t[r]?.focus();
+		let n = B(this), r = Date.now();
+		n.typed = r - n.typedAt > 600 ? e : n.typed + e, n.typedAt = r;
+		let i = N(t.map((e) => e.textContent?.trim() ?? ""), n.typed, Math.max(0, t.indexOf(this.shadowRoot?.activeElement)) - +(n.typed.length > 1));
+		i >= 0 && t[i]?.focus();
 	}
+}, ie = class extends J {
 	asText() {
-		return this.model.map((e) => `${this.textFor(e.label)}: ${this.linksOf(e).map((e) => this.textFor(e.label)).join(", ")}`);
+		let e = B(this);
+		return this.model.map((t) => `${e.textFor(t.label)}: ${e.linksOf(t).map((t) => e.textFor(t.label)).join(", ")}`);
 	}
 	get defaultKeys() {
 		return {
@@ -1476,83 +1439,98 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 	badge(e) {
 		return e === void 0 || e === "" ? n : t`<span class="badge" part="badge">${e}</span>`;
 	}
-	linkEl(e, r, i) {
-		let a = this.textFor(e.label), o = e.id ?? a, s = /^https?:\/\//.test(e.href ?? "") && !(e.href ?? "").startsWith(globalThis.location?.origin ?? "\0"), c = !!e.children?.length, l = this.isCurrent(e.href), u = t`${e.icon ? t`<span aria-hidden="true">${e.icon}</span>` : n}<span>${this.isolate(a)}${e.description ? t`<small>${e.description}</small>` : n}</span>${this.badge(e.badge)}${s ? t`<span aria-hidden="true">↗</span><span class="sr-only">${this.text("megaExternal")}</span>` : n}`, d = e.preview ? {
-			show: (t) => {
-				let n = t.currentTarget.getBoundingClientRect(), r = this.getBoundingClientRect();
-				this.card = {
+	linkEl(e, t, n) {
+		let r = B(this).textFor(e.label), i = e.id ?? r, a = /^https?:\/\//.test(e.href ?? "") && !(e.href ?? "").startsWith(globalThis.location?.origin ?? "\0"), o = this.renderLinkBody(e, r, a);
+		return e.children?.length ? this.renderFlyout(e, t, n, i, o) : this.renderAnchor(e, t, n, i, a, o);
+	}
+	renderLinkBody(e, r, i) {
+		return t`${e.icon ? t`<span aria-hidden="true">${e.icon}</span>` : n}<span>${this.isolate(r)}${e.description ? t`<small>${e.description}</small>` : n}</span>${this.badge(e.badge)}${i ? t`<span aria-hidden="true">↗</span><span class="sr-only">${this.text("megaExternal")}</span>` : n}`;
+	}
+	getLinkPreview(e) {
+		if (!e.preview) return null;
+		let t = B(this);
+		return {
+			onenter: (n) => {
+				let r = n.currentTarget.getBoundingClientRect(), i = this.getBoundingClientRect();
+				t.card = {
 					text: e.preview,
-					x: n.left - r.left,
-					y: n.bottom - r.top + 4
+					x: r.left - i.left,
+					y: r.bottom - i.top + 4
 				}, this.requestUpdate();
 			},
-			hide: () => {
-				this.card = null, this.requestUpdate();
+			onleave: () => {
+				t.card = null, this.requestUpdate();
 			}
-		} : null, f = d ? {
-			onenter: d.show,
-			onleave: d.hide
-		} : null;
-		return c ? t`<li class="flyout" role=${i ? "none" : n}>
-        <button
-          type="button"
-          class="link"
-          part="link"
-          role=${i ? "menuitem" : n}
-          data-sub=${o}
-          aria-expanded=${this.sub === o ? "true" : "false"}
-          aria-haspopup="true"
-          @click=${() => {
-			this.sub = this.sub === o ? "" : o, this.requestUpdate();
+		};
+	}
+	renderFlyout(e, r, i, a, o) {
+		let s = B(this);
+		return t`<li class="flyout" role=${i ? "none" : n}>
+      <button
+        type="button"
+        class="link"
+        part="link"
+        role=${i ? "menuitem" : n}
+        data-sub=${a}
+        aria-expanded=${s.sub === a ? "true" : "false"}
+        aria-haspopup="true"
+        @click=${() => {
+			s.sub = s.sub === a ? "" : a, this.requestUpdate();
 		}}
-        >
-          ${u}<span aria-hidden="true">▸</span>
-        </button>
-        ${this.sub === o ? t`<ul
-                class="sub"
-                data-flyout
-                role=${i ? "menu" : n}
-              >
-                ${e.children.map((e) => this.linkEl(e, r, i))}
-              </ul>` : n}
-      </li>` : t`<li role=${i ? "none" : n}>
+      >
+        ${o}<span aria-hidden="true">▸</span>
+      </button>
+      ${s.sub === a ? t`<ul
+              class="sub"
+              data-flyout
+              role=${i ? "menu" : n}
+            >
+              ${e.children.map((e) => this.linkEl(e, r, i))}
+            </ul>` : n}
+    </li>`;
+	}
+	renderAnchor(e, r, i, a, o, s) {
+		let c = B(this), l = this.getLinkPreview(e);
+		return t`<li role=${i ? "none" : n}>
       <a
         class="link"
         part="link"
         role=${i ? "menuitem" : n}
         href=${e.href ?? "#"}
-        target=${e.target ?? (s ? "_blank" : n)}
-        rel=${s || e.target === "_blank" ? "noopener noreferrer" : n}
-        aria-current=${l ? "page" : n}
+        target=${e.target ?? (o ? "_blank" : n)}
+        rel=${o || e.target === "_blank" ? "noopener noreferrer" : n}
+        aria-current=${c.isCurrent(e.href) ? "page" : n}
         aria-disabled=${e.disabled ? "true" : n}
-        data-link=${o}
-        @click=${(t) => this.onLink(e, r, t)}
-        @pointerenter=${f?.onenter ?? n}
-        @focus=${f?.onenter ?? n}
-        @pointerleave=${f?.onleave ?? n}
-        @blur=${f?.onleave ?? n}
-        >${u}</a
+        data-link=${a}
+        @click=${(t) => c.onLink(e, r, t)}
+        @pointerenter=${l?.onenter ?? n}
+        @focus=${l?.onenter ?? n}
+        @pointerleave=${l?.onleave ?? n}
+        @blur=${l?.onleave ?? n}
+        >${s}</a
       >
     </li>`;
 	}
+}, Y = class extends ie {
 	sectionEl(e, r, i) {
-		let a = this.textFor(e.heading);
+		let a = B(this), o = a.textFor(e.heading);
 		return t`<section
       role=${i ? "group" : n}
-      aria-label=${a || n}
+      aria-label=${o || n}
     >
-      ${a ? t`<h3>${this.isolate(a)}</h3>` : n}
+      ${o ? t`<h3>${this.isolate(o)}</h3>` : n}
       <ul role=${i ? "menu" : n}>
-        ${e.links.map((e) => this.linkEl(e, r, i))}
+        ${e.links.map((e) => a.linkEl(e, r, i))}
       </ul>
     </section>`;
 	}
 	featuredEl(e, r) {
-		return !e || !P(this.clockNow(), e.from, e.until) ? n : t`<aside class="featured" part="featured">
+		let i = B(this);
+		return !e || !A(i.clockNow(), e.from, e.until) ? n : t`<aside class="featured" part="featured">
       ${e.image ? t`<img src=${e.image} alt="" loading="lazy" />` : n}
       <strong>${this.isolate(e.title)}</strong>
       ${e.text ? t`<p>${e.text}</p>` : n}
-      ${e.href ? t`<a class="link" part="link" href=${e.href} @click=${(t) => this.onLink({
+      ${e.href ? t`<a class="link" part="link" href=${e.href} @click=${(t) => i.onLink({
 			id: e.title,
 			label: e.title,
 			href: e.href
@@ -1560,116 +1538,131 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
     </aside>`;
 	}
 	panelBody(e) {
-		let r = this.pattern === "menu", i = this.panelOf(e), a = this.loadState.get(e.id);
-		if (a === "loading") return t`<p role="status">${this.text("kitLoading")}</p>`;
-		if (a === "error") return t`<p role="alert">
-        ${this.text("kitFailed")}
-        <button
-          type="button"
-          class="link"
-          @click=${() => void this.fetchPanel(e)}
-        >
-          ${this.text("kitRetry")}
-        </button>
-      </p>`;
-		let o = e.columns ?? this.columns, s = this.query.trim().toLowerCase(), c = (e) => (e ?? []).map((e) => ({
-			...e,
-			links: s ? e.links.filter((e) => `${this.textFor(e.label)} ${e.description ?? ""}`.toLowerCase().includes(s)) : e.links
-		})).filter((e) => e.links.length), l, u = i.featured;
-		if (i.tabs?.length) {
-			let n = this.tabs.get(e.id) ?? i.tabs[0].id, a = i.tabs.find((e) => e.id === n) ?? i.tabs[0];
-			u = a.featured ?? u, l = t`<div class="tabs">
-        <div class="tablist" role="tablist" aria-orientation="vertical">
-          ${i.tabs.map((n) => t`<button
-                type="button"
-                class="tab"
-                role="tab"
-                aria-selected=${n.id === a.id ? "true" : "false"}
-                aria-controls="tp-${e.id}"
-                @click=${() => {
-				this.tabs.set(e.id, n.id), this.requestUpdate();
-			}}
-              >
-                ${this.textFor(n.label)}
-              </button>`)}
-        </div>
-        <div
-          id="tp-${e.id}"
-          role="tabpanel"
-          class="body"
-          style="--_cols:${o}"
-        >
-          ${c(a.sections).map((t) => this.sectionEl(t, e, r))}
-        </div>
-      </div>`;
-		} else {
-			let n = c(i.sections);
-			l = n.length ? t`<div class="body" style="--_cols:${o}">
-            ${n.map((t) => this.sectionEl(t, e, r))}
-          </div>` : t`<p part="empty">
-            ${s ? this.text("megaNoResults") : this.text("kitEmpty")}
-          </p>`;
-		}
-		let d = this.featuredEl(u, e);
-		return t`<div class="layout" ?data-featured=${d !== n}>
-        ${l}${d}
+		let r = B(this), i = r.pattern === "menu", a = r.panelOf(e), o = r.loadState.get(e.id);
+		if (o === "loading") return t`<p role="status">${this.text("kitLoading")}</p>`;
+		if (o === "error") return this.renderPanelError(e);
+		let s = e.columns ?? this.columns, { content: c, featured: l } = a.tabs?.length ? this.renderPanelTabs(e, a, s, i) : {
+			content: this.renderPanelSections(e, a, s, i),
+			featured: a.featured
+		}, u = this.featuredEl(l, e);
+		return t`<div class="layout" ?data-featured=${u !== n}>
+        ${c}${u}
       </div>
-      ${i.footer?.length ? t`<ul
+      ${a.footer?.length ? t`<ul
               class="footer"
               part="footer"
-              role=${r ? "menu" : n}
+              role=${i ? "menu" : n}
             >
-              ${i.footer.map((t) => this.linkEl(t, e, r))}
+              ${a.footer.map((t) => r.linkEl(t, e, i))}
             </ul>` : n}
       <slot name="panel-${e.id}"></slot>`;
 	}
+	renderPanelError(e) {
+		let n = B(this);
+		return t`<p role="alert">
+      ${this.text("kitFailed")}
+      <button
+        type="button"
+        class="link"
+        @click=${() => void n.fetchPanel(e)}
+      >
+        ${this.text("kitRetry")}
+      </button>
+    </p>`;
+	}
+	filterPanelSections(e) {
+		let t = B(this), n = t.query.trim().toLowerCase();
+		return (e ?? []).map((e) => ({
+			...e,
+			links: n ? e.links.filter((e) => `${t.textFor(e.label)} ${e.description ?? ""}`.toLowerCase().includes(n)) : e.links
+		})).filter((e) => e.links.length);
+	}
+	renderPanelTabs(e, n, r, i) {
+		let a = B(this), o = n.tabs, s = a.tabs.get(e.id) ?? o[0].id, c = o.find((e) => e.id === s) ?? o[0];
+		return {
+			content: t`<div class="tabs">
+      <div class="tablist" role="tablist" aria-orientation="vertical">
+        ${o.map((n) => t`<button
+              type="button"
+              class="tab"
+              role="tab"
+              aria-selected=${n.id === c.id ? "true" : "false"}
+              aria-controls="tp-${e.id}"
+              @click=${() => {
+				a.tabs.set(e.id, n.id), this.requestUpdate();
+			}}
+            >
+              ${a.textFor(n.label)}
+            </button>`)}
+      </div>
+      <div
+        id="tp-${e.id}"
+        role="tabpanel"
+        class="body"
+        style="--_cols:${r}"
+      >
+        ${this.filterPanelSections(c.sections).map((t) => this.sectionEl(t, e, i))}
+      </div>
+    </div>`,
+			featured: c.featured ?? n.featured
+		};
+	}
+	renderPanelSections(e, n, r, i) {
+		let a = B(this), o = this.filterPanelSections(n.sections);
+		return o.length ? t`<div class="body" style="--_cols:${r}">
+        ${o.map((t) => this.sectionEl(t, e, i))}
+      </div>` : t`<p part="empty">
+      ${a.query.trim() ? this.text("megaNoResults") : this.text("kitEmpty")}
+    </p>`;
+	}
 	itemEl(e, r) {
-		let i = this.textFor(e.label), a = this.hasPanel(e), o = this.pattern === "menu", s = this.opened === e.id, c = this.roving ? r === this.active ? 0 : -1 : 0, l = this.inTrail(e), u = t`${this.isolate(i)}${this.badge(e.badge)}${a ? t`<span aria-hidden="true">▾</span>` : n}`;
-		return t`<li role=${o ? "none" : n} data-item=${e.id}>
-      ${a ? t`<button
+		let i = B(this), a = i.textFor(e.label), o = i.hasPanel(e), s = i.pattern === "menu", c = i.opened === e.id, l = this.roving ? r === i.active ? 0 : -1 : 0, u = i.inTrail(e), d = t`${this.isolate(a)}${i.badge(e.badge)}${o ? t`<span aria-hidden="true">▾</span>` : n}`;
+		return t`<li role=${s ? "none" : n} data-item=${e.id}>
+      ${o ? t`<button
               type="button"
               class="item"
               part="item"
               data-id=${e.id}
-              role=${o ? "menuitem" : n}
-              aria-haspopup=${o ? "true" : n}
-              aria-expanded=${s ? "true" : "false"}
-              aria-controls=${s ? `panel-${e.id}` : n}
-              ?data-trail=${l}
-              tabindex=${c}
-              @click=${(t) => this.activate(e, t)}
-              @pointerenter=${(t) => this.enter(e, t)}
-              @pointerleave=${(e) => this.leave(e, "item")}
+              role=${s ? "menuitem" : n}
+              aria-haspopup=${s ? "true" : n}
+              aria-expanded=${c ? "true" : "false"}
+              aria-controls=${c ? `panel-${e.id}` : n}
+              ?data-trail=${u}
+              tabindex=${l}
+              @click=${(t) => i.activate(e, t)}
+              @pointerenter=${(t) => i.enter(e, t)}
+              @pointerleave=${(e) => i.leave(e, "item")}
               @focus=${() => {
-			this.openOnFocus && !this.collapsedNow && this.open(e.id, "focus");
+			i.openOnFocus && !i.collapsedNow && this.open(e.id, "focus");
 		}}
             >
-              ${u}
+              ${d}
             </button>` : t`<a
               class="item"
               part="item"
               data-id=${e.id}
-              role=${o ? "menuitem" : n}
+              role=${s ? "menuitem" : n}
               href=${e.href ?? "#"}
-              aria-current=${this.isCurrent(e.href) ? "page" : n}
-              ?data-trail=${l}
-              tabindex=${c}
-              @click=${(t) => this.onLink({
+              aria-current=${i.isCurrent(e.href) ? "page" : n}
+              ?data-trail=${u}
+              tabindex=${l}
+              @click=${(t) => i.onLink({
 			id: e.id,
 			label: e.label,
 			href: e.href
 		}, e, t)}
-              >${u}</a
+              >${d}</a
             >`}
     </li>`;
 	}
+}, ae = class extends Y {
 	mobile(e) {
 		return this.renderFeature("mobile", e);
 	}
 	plainList(e, r) {
-		let i = (e) => t`<ul>
+		let i = B(this), a = (e) => t`<ul>
       ${e.map((e) => t`<li>
-            <a href=${e.href ?? "#"}>${this.textFor(e.label)}</a>${e.children?.length ? i(e.children) : n}
+            <a href=${e.href ?? "#"}>${i.textFor(e.label)}</a>${e.children?.length ? a(e.children) : n}
           </li>`)}
     </ul>`;
 		return t`<nav
@@ -1679,8 +1672,8 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
     >
       <ul>
         ${e.map((e) => t`<li>
-            ${e.href ? t`<a href=${e.href}>${this.textFor(e.label)}</a>` : t`<span>${this.textFor(e.label)}</span>`}
-            ${this.linksOf(e).length ? i(this.linksOf(e)) : n}
+            ${e.href ? t`<a href=${e.href}>${i.textFor(e.label)}</a>` : t`<span>${i.textFor(e.label)}</span>`}
+            ${i.linksOf(e).length ? a(i.linksOf(e)) : n}
           </li>`)}
       </ul>
     </nav>`;
@@ -1689,15 +1682,17 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
 		return this.renderFeature("bottom", e);
 	}
 	swipe(e) {
+		let t = B(this);
 		if (this.mobileMode !== "drawer" || e.pointerType === "mouse") return;
-		let t = e.clientX, n = (e) => {
-			this.ownerDocument.removeEventListener("pointerup", n);
-			let r = e.clientX - t;
-			(this.direction === "rtl" ? r : -r) > 60 && (this.mobileOpen = !1, this.requestUpdate());
+		let n = e.clientX, r = (e) => {
+			this.ownerDocument.removeEventListener("pointerup", r);
+			let i = e.clientX - n;
+			(this.direction === "rtl" ? i : -i) > 60 && (t.mobileOpen = !1, this.requestUpdate());
 		};
-		this.ownerDocument.addEventListener("pointerup", n);
+		this.ownerDocument.addEventListener("pointerup", r);
 	}
 	searchBox() {
+		let e = B(this);
 		return t`<input
       class="search"
       part="search"
@@ -1705,113 +1700,228 @@ var B = /* @__PURE__ */ new Set(), V = class extends O {
       role="searchbox"
       aria-label=${this.text("megaSearch")}
       placeholder=${this.text("megaSearch")}
-      .value=${this.query}
+      .value=${e.query}
       @input=${(e) => {
 			this.setSearch(e.target.value);
 		}}
     />`;
 	}
-	render() {
-		let e = this.model, r = this.visibleCount < 0 || this.overflow !== "more" ? e : e.slice(0, this.visibleCount), i = this.visibleCount < 0 || this.overflow !== "more" ? [] : e.slice(this.visibleCount), a = this.pattern === "menu", o = this.opened ? e.find((e) => e.id === this.opened) : void 0, s = this.error || this.loading || !e.length ? this.renderStatus(!e.length) : null, c = this.query && !this.collapsedNow ? I(e, this.query, this.language) : [], l = i.length ? {
+}, oe = class extends ae {
+	renderNavigation(e) {
+		let r = B(this), i = r.visibleCount < 0 || this.overflow !== "more", a = i ? e : e.slice(0, r.visibleCount), o = i ? [] : e.slice(r.visibleCount), s = r.opened ? e.find((e) => e.id === r.opened) : void 0, c = this.error || this.loading || !e.length ? this.renderStatus(!e.length) : null, l = o.length ? this.buildMoreItem(o) : null, u = r.opened === "__more" ? l : s;
+		return t`<nav aria-label=${this.label || this.text("megaLabel")}>
+        ${this.skipTarget ? t`<a class="skip" href=${this.skipTarget}>${this.text("megaSkip")}</a>` : n}
+        ${this.renderBar(a, l)}
+        ${this.showTrail ? t`<div class="trail" part="trail" aria-label=${this.text("megaTrail")}>${this.getTrail().join(" › ")}</div>` : n}
+        ${this.showRecent && r.usage.recent.length ? t`<div class="recent" part="recent"><strong>${this.text("megaRecent")}</strong>${r.usage.recent.slice(0, 5).map((e) => t`<a href=${e.href}>${e.label}</a>`)}</div>` : n}
+        ${c ?? n}
+        ${this.renderSearchResults(e, s)}
+        ${this.renderOpenPanel(u)}
+        ${this.renderMobileLayer(e)}
+        ${r.card ? t`<div class="card" role="tooltip" part="card" style="inset-inline-start:${r.card.x}px;inset-block-start:${r.card.y}px">${r.card.text}</div>` : n}
+      </nav>
+      ${this.printLayout ? r.plainList(e, "plain print-only") : n}
+      ${this.renderExtras()}`;
+	}
+	buildMoreItem(e) {
+		return {
 			id: "__more",
 			label: this.text("megaMore"),
-			sections: [{ links: i.map((e) => ({
+			sections: [{ links: e.map((e) => ({
 				id: e.id,
 				label: e.label,
 				href: e.href ?? "#",
 				children: e.sections?.length ? e.sections.flatMap((e) => e.links) : void 0
 			})) }],
 			columns: 1
-		} : null, u = this.opened === "__more" ? l : o;
-		return this.fallback ? this.kit(t`${this.plainList(e, "plain")}${this.renderExtras()}`) : this.kit(t`<nav aria-label=${this.label || this.text("megaLabel")}>
-          ${this.skipTarget ? t`<a class="skip" href=${this.skipTarget}>${this.text("megaSkip")}</a>` : n}
-          <div
-            class="bar"
-            part="bar"
-            data-orientation=${this.orientation}
-            data-style=${this.barStyle}
-          >
-            <slot name="start"></slot>
-            ${this.collapsedNow && this.mobileMode === "bottom" ? n : this.collapsedNow ? t`<button
-                    type="button"
-                    class="burger"
-                    aria-expanded=${this.mobileOpen ? "true" : "false"}
-                    aria-controls="mobile-menu"
-                    @click=${() => {
-			this.mobileOpen = !this.mobileOpen, this.drill = "", this.requestUpdate();
+		};
+	}
+	renderBar(e, r) {
+		let i = B(this);
+		return t`<div
+      class="bar"
+      part="bar"
+      data-orientation=${this.orientation}
+      data-style=${this.barStyle}
+    >
+      <slot name="start"></slot>
+      ${this.renderBarItems(e, r)}
+      ${this.searchable && !i.collapsedNow ? i.searchBox() : n}
+      <slot name="end"></slot>
+      <slot></slot>
+    </div>`;
+	}
+	renderBarItems(e, r) {
+		let i = B(this), a = i.pattern === "menu";
+		return i.collapsedNow && this.mobileMode === "bottom" ? n : i.collapsedNow ? t`<button
+        type="button"
+        class="burger"
+        aria-expanded=${i.mobileOpen ? "true" : "false"}
+        aria-controls="mobile-menu"
+        @click=${() => {
+			i.mobileOpen = !i.mobileOpen, i.drill = "", this.requestUpdate();
 		}}
-                  >
-                    ☰ <span>${this.text("megaMenuButton")}</span>
-                  </button>` : t`<ul
-                    class="items"
-                    role=${a ? "menubar" : n}
-                    aria-label=${a ? this.label || this.text("megaLabel") : n}
-                  >
-                    ${r.map((e, t) => this.itemEl(e, t))}
-                    ${l ? t`<li data-more role=${a ? "none" : n}>
-                            <button
-                              type="button"
-                              class="item"
-                              part="item"
-                              data-id="__more"
-                              aria-expanded=${this.opened === "__more" ? "true" : "false"}
-                              @click=${() => this.toggle("__more", "click")}
-                            >
-                              ${this.text("megaMore")}
-                              <span aria-hidden="true">▾</span>
-                            </button>
-                          </li>` : n}
-                  </ul>`}
-            ${this.searchable && !this.collapsedNow ? this.searchBox() : n}
-            <slot name="end"></slot>
-            <slot></slot>
-          </div>
-          ${this.showTrail ? t`<div class="trail" part="trail" aria-label=${this.text("megaTrail")}>${this.getTrail().join(" › ")}</div>` : n}
-          ${this.showRecent && this.usage.recent.length ? t`<div class="recent" part="recent"><strong>${this.text("megaRecent")}</strong>${this.usage.recent.slice(0, 5).map((e) => t`<a href=${e.href}>${e.label}</a>`)}</div>` : n}
-          ${s ?? n}
-          ${c.length && this.query ? t`<div
-                  class="panel"
-                  part="panel"
-                  role="region"
-                  aria-label=${this.text("megaSearch")}
-                  data-animation="none"
-                >
-                  <ul>
-                    ${c.map((t) => this.linkEl(t.link, e.find((e) => e.id === t.item), !1))}
-                  </ul>
-                </div>` : this.query && !this.collapsedNow && !o ? t`<div class="panel" part="panel" role="status">
-                    ${this.text("megaNoResults")}
-                  </div>` : n}
-          ${u && !this.collapsedNow ? t`${this.backdrop ? t`<div class="backdrop" part="backdrop" @click=${() => this.closePanel("outside")}></div>` : n}
-                  <div
-                    class="panel"
-                    part="panel"
-                    id="panel-${u.id}"
-                    role=${a ? "menu" : "region"}
-                    aria-label=${this.textFor(u.label)}
-                    data-width=${u.width ?? this.width}
-                    data-animation=${this.animation}
-                    @pointerenter=${() => clearTimeout(this.timer)}
-                    @pointerleave=${(e) => this.leave(e, "panel")}
-                  >
-                    ${this.panelBody(u)}
-                  </div>` : n}
-          ${this.collapsedNow && this.mobileMode === "bottom" ? this.bottomBar(e) : this.collapsedNow && this.mobileOpen ? t`${this.mobileMode === "drawer" ? t`<div
-                        class="backdrop"
-                        part="backdrop"
-                        @click=${() => {
-			this.mobileOpen = !1, this.requestUpdate();
+      >
+        ☰ <span>${this.text("megaMenuButton")}</span>
+      </button>` : t`<ul
+      class="items"
+      role=${a ? "menubar" : n}
+      aria-label=${a ? this.label || this.text("megaLabel") : n}
+    >
+      ${e.map((e, t) => i.itemEl(e, t))}
+      ${r ? this.renderMoreButton() : n}
+    </ul>`;
+	}
+	renderMoreButton() {
+		let e = B(this), r = e.pattern === "menu";
+		return t`<li data-more role=${r ? "none" : n}>
+      <button
+        type="button"
+        class="item"
+        part="item"
+        data-id="__more"
+        aria-expanded=${e.opened === "__more" ? "true" : "false"}
+        @click=${() => this.toggle("__more", "click")}
+      >
+        ${this.text("megaMore")}
+        <span aria-hidden="true">▾</span>
+      </button>
+    </li>`;
+	}
+	renderSearchResults(e, r) {
+		let i = B(this), a = i.query && !i.collapsedNow ? M(e, i.query, this.language) : [];
+		return a.length && i.query ? t`<div
+        class="panel"
+        part="panel"
+        role="region"
+        aria-label=${this.text("megaSearch")}
+        data-animation="none"
+      >
+        <ul>
+          ${a.map((t) => i.linkEl(t.link, e.find((e) => e.id === t.item), !1))}
+        </ul>
+      </div>` : i.query && !i.collapsedNow && !r ? t`<div class="panel" part="panel" role="status">
+        ${this.text("megaNoResults")}
+      </div>` : n;
+	}
+	renderOpenPanel(e) {
+		let r = B(this);
+		if (!e || r.collapsedNow) return n;
+		let i = r.pattern === "menu";
+		return t`${r.backdrop ? t`<div class="backdrop" part="backdrop" @click=${() => this.closePanel("outside")}></div>` : n}
+      <div
+        class="panel"
+        part="panel"
+        id="panel-${e.id}"
+        role=${i ? "menu" : "region"}
+        aria-label=${r.textFor(e.label)}
+        data-width=${e.width ?? this.width}
+        data-animation=${r.animation}
+        @pointerenter=${() => clearTimeout(r.timer)}
+        @pointerleave=${(e) => r.leave(e, "panel")}
+      >
+        ${r.panelBody(e)}
+      </div>`;
+	}
+	renderMobileLayer(e) {
+		let r = B(this);
+		return r.collapsedNow && this.mobileMode === "bottom" ? r.bottomBar(e) : !r.collapsedNow || !r.mobileOpen ? n : t`${this.mobileMode === "drawer" ? t`<div
+            class="backdrop"
+            part="backdrop"
+            @click=${() => {
+			r.mobileOpen = !1, this.requestUpdate();
 		}}
-                      ></div>` : n}${this.mobile(e)}` : n}
-          ${this.card ? t`<div class="card" role="tooltip" part="card" style="inset-inline-start:${this.card.x}px;inset-block-start:${this.card.y}px">${this.card.text}</div>` : n}
-        </nav>
-        ${this.printLayout ? this.plainList(e, "plain print-only") : n}
-        ${this.renderExtras()}`);
+          ></div>` : n}${r.mobile(e)}`;
 	}
 };
-e("mega-menu", V);
+// packages/components/dist/components/mega-menu/war-mega-menu.js
+o("mega-menu", "en", c);
+var X = class extends oe {
+	static features = g({
+		bottom: {
+			props: { mobileMode: "accordion" },
+			load: () => import("./warui-bottom.mjs")
+		},
+		mobile: {
+			props: { mobileMode: "accordion" },
+			load: () => import("./warui-mobile.mjs")
+		}
+	});
+	static suffix = "mega-menu";
+	static styles = [w.styles, R];
+	static properties = {
+		...w.properties,
+		items: { attribute: !1 },
+		version: { type: Number },
+		pattern: {},
+		trigger: {},
+		openDelay: {
+			type: Number,
+			attribute: "open-delay"
+		},
+		closeDelay: {
+			type: Number,
+			attribute: "close-delay"
+		},
+		safeTriangle: {
+			type: Boolean,
+			attribute: "safe-triangle"
+		},
+		openOnFocus: {
+			type: Boolean,
+			attribute: "open-on-focus"
+		},
+		closeOnScroll: {
+			type: Boolean,
+			attribute: "close-on-scroll"
+		},
+		animation: {},
+		backdrop: { type: Boolean }
+	};
+	constructor() {
+		super(), this.items = [], this.version = 1, this.pattern = "disclosure", this.trigger = "click", this.openDelay = 120, this.closeDelay = 200, this.safeTriangle = !0, this.openOnFocus = !1, this.closeOnScroll = !1, this.animation = "fade", this.backdrop = !1;
+	}
+	connectedCallback() {
+		let e = B(this);
+		super.connectedCallback(), z.add(this), e.usage = this.load(e.usage, ":usage"), this.addEventListener("keydown", e.onKey), this.addEventListener("focusout", e.onFocusOut), this.addEventListener("pointermove", e.onMove), this.ownerDocument.addEventListener("pointerdown", e.onOutside, !0), globalThis.addEventListener?.("scroll", e.onScroll, { passive: !0 });
+		for (let t of [
+			"popstate",
+			"hashchange",
+			"war-route-change"
+		]) globalThis.addEventListener?.(t, e.onRoute);
+		typeof ResizeObserver < "u" && (e.observer = new ResizeObserver(() => e.measure()), e.observer.observe(this)), typeof MutationObserver < "u" && (e.mutations = new MutationObserver(() => e.readMarkup()), e.mutations.observe(this, {
+			childList: !0,
+			subtree: !0,
+			characterData: !0,
+			attributes: !0
+		})), e.readMarkup(), e.measure();
+	}
+	disconnectedCallback() {
+		let e = B(this);
+		super.disconnectedCallback(), z.delete(this), this.removeEventListener("keydown", e.onKey), this.removeEventListener("focusout", e.onFocusOut), this.removeEventListener("pointermove", e.onMove), this.ownerDocument.removeEventListener("pointerdown", e.onOutside, !0), globalThis.removeEventListener?.("scroll", e.onScroll);
+		for (let t of [
+			"popstate",
+			"hashchange",
+			"war-route-change"
+		]) globalThis.removeEventListener?.(t, e.onRoute);
+		e.observer?.disconnect(), e.mutations?.disconnect(), clearTimeout(e.timer);
+	}
+	willUpdate(e) {
+		let t = B(this);
+		super.willUpdate(e), (e?.has("items") || e?.has("overflow")) && (t.visibleCount = -1);
+	}
+	updated(e) {
+		let t = B(this);
+		super.updated(e), this.toggleAttribute("data-sticky", this.sticky !== "none"), e.has("collapseBelow") && this.hasUpdated && t.measure(), t.fit(), e.has("sticky") && this.sticky !== "hide-on-scroll" && this.removeAttribute("data-hidden");
+	}
+	render() {
+		let e = B(this), n = this.model;
+		return this.fallback ? this.kit(t`${e.plainList(n, "plain")}${this.renderExtras()}`) : this.kit(e.renderNavigation(n));
+	}
+};
+e("mega-menu", X);
 // packages/components/dist/components/mega-menu/mega-menu-extras.js
-function H(e, t) {
+function se(e, t) {
 	let n = Math.max(1, Math.floor(t));
 	return e.length > n ? {
 		main: e.slice(0, n - 1),
@@ -1821,7 +1931,7 @@ function H(e, t) {
 		more: []
 	};
 }
-function U(e, t) {
+function ce(e, t) {
 	let n = (t) => Math.max(e, Number.isFinite(t) ? t : 0);
 	return {
 		top: n(t.top),
@@ -1830,31 +1940,31 @@ function U(e, t) {
 		left: n(t.left)
 	};
 }
-var W = {
+var le = {
 	"&": "&amp;",
 	"<": "&lt;",
 	">": "&gt;",
 	"\"": "&quot;"
 };
-function G(e) {
-	return e.replace(/[&<>"]/g, (e) => W[e]);
+function Z(e) {
+	return e.replace(/[&<>"]/g, (e) => le[e]);
 }
-function K(e, t) {
-	return e.length ? `<ul>${e.map((e) => `<li><a href="${G(e.href ?? "#")}">${G(k(e.label, t))}</a>${K(e.children ?? [], t)}</li>`).join("")}</ul>` : "";
+function Q(e, t) {
+	return e.length ? `<ul>${e.map((e) => `<li><a href="${Z(e.href ?? "#")}">${Z(T(e.label, t))}</a>${Q(e.children ?? [], t)}</li>`).join("")}</ul>` : "";
 }
-function q(e, t = "en") {
+function $(e, t = "en") {
 	return `<nav class="plain"><ul>${e.map((e) => {
-		let n = G(k(e.label, t));
-		return `<li>${e.href ? `<a href="${G(e.href)}">${n}</a>` : `<span>${n}</span>`}${K([...[...e.sections ?? [], ...(e.tabs ?? []).flatMap((e) => e.sections)].flatMap((e) => e.links), ...e.footer ?? []], t)}</li>`;
+		let n = Z(T(e.label, t));
+		return `<li>${e.href ? `<a href="${Z(e.href)}">${n}</a>` : `<span>${n}</span>`}${Q([...[...e.sections ?? [], ...(e.tabs ?? []).flatMap((e) => e.sections)].flatMap((e) => e.links), ...e.footer ?? []], t)}</li>`;
 	}).join("")}</ul></nav>`;
 }
-function J(e) {
+function ue(e) {
 	return e.map((e) => `${e.id}:${e.href ?? ""}:${e.sections?.length ?? 0}`).join("|");
 }
-function Y(e, t, n = "en") {
-	return e === q(t, n);
+function de(e, t, n = "en") {
+	return e === $(t, n);
 }
-var X = {
+var fe = {
 	react: {
 		valueProp: "value",
 		changeEvent: "onChange",
@@ -1876,16 +1986,16 @@ var X = {
 		snippet: "<WarMegaMenu Items=\"items\" @bind-Value=\"open\" OnChange=\"HandleChange\" />"
 	}
 };
-function Z(e) {
+function pe(e) {
 	return {
 		framework: e,
-		...X[e]
+		...fe[e]
 	};
 }
-function Q(e, t) {
+function me(e, t) {
 	return e.value === t ? "same" : t ? e.open(t) ? "opened" : "rejected" : (e.closePanel("api"), "closed");
 }
-function $(e) {
+function he(e) {
 	let t = (n) => e.filter((e) => e.parentId === n).map((e) => {
 		let n = t(e.id);
 		return {
@@ -1905,14 +2015,14 @@ function $(e) {
 		};
 	});
 }
-function ee(e) {
+function ge(e) {
 	let t = [], n = (e, r) => {
 		for (let i of e) {
-			let e = i.id ?? `${r}/${k(i.label, "en")}`;
+			let e = i.id ?? `${r}/${T(i.label, "en")}`;
 			t.push({
 				id: e,
 				parentId: r,
-				label: k(i.label, "en"),
+				label: T(i.label, "en"),
 				href: i.href
 			}), n(i.children ?? [], e);
 		}
@@ -1920,23 +2030,23 @@ function ee(e) {
 	for (let r of e) t.push({
 		id: r.id,
 		parentId: null,
-		label: k(r.label, "en"),
+		label: T(r.label, "en"),
 		href: r.href
 	}), n((r.sections ?? []).flatMap((e) => e.links), r.id);
 	return t;
 }
-function te(t, n) {
+function _e(t, n) {
 	let r = `${t}-mega-menu`, i = n ?? globalThis.customElements;
-	return i.get(r) ? r : e("mega-menu", class extends V {}, {
+	return i.get(r) ? r : e("mega-menu", class extends X {}, {
 		prefix: t,
 		registry: i
 	});
 }
-function ne(e) {
+function ve(e) {
 	let t;
 	return () => t ??= e();
 }
-var re = {
+var ye = {
 	async setData(e, t) {
 		e.setItems(t), await e.updateComplete;
 	},
@@ -1947,4 +2057,4 @@ var re = {
 		return e.getState();
 	}
 };
-export { O as S, R as _, J as a, L as b, q as c, re as d, ee as f, P as g, F as h, $ as i, te as l, A as m, Z as n, Y as o, V as p, H as r, ne as s, Q as t, U as u, I as v, N as x, k as y };
+export { w as S, P as _, ue as a, N as b, $ as c, ye as d, ge as f, A as g, j as h, he as i, _e as l, E as m, pe as n, de as o, X as p, se as r, ve as s, me as t, ce as u, M as v, k as x, T as y };

@@ -120,16 +120,7 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
     return null;
   }
   try {
-    const extractedBounds = adapter.extractBounds?.(model);
-    if (extractedBounds) {
-      if (typeof extractedBounds.min === 'number') host.min = extractedBounds.min;
-      if (typeof extractedBounds.max === 'number') host.max = extractedBounds.max;
-      if (typeof extractedBounds.step === 'number') host.step = extractedBounds.step;
-    }
-    const extractedStops = adapter.extractStops?.(model);
-    if (extractedStops) {
-      host.stops = extractedStops;
-    }
+    applyAdapterExtras(adapter, model, host);
     const converted = adapter.fromModel(model);
     if (converted === null || converted === undefined) {
       return null;
@@ -150,6 +141,20 @@ export function applyModelWithAdapter(host: SliderHost, model: unknown, syncMode
   } catch (err) {
     handleCaptureBoundaryError(host, 'adapter', err);
     return host.lastGoodExternalValue;
+  }
+}
+
+/** Applies the bounds and stops an adapter extracts from the model. */
+function applyAdapterExtras(adapter: { name?: string; fromModel(model: unknown): number | string | Date | null | undefined; toModel(value: number | string | Date, previousModel?: unknown): unknown; extractStops?(model: unknown): readonly (string | number | Record<string, unknown>)[] | null; extractBounds?(model: unknown): { min?: number; max?: number; step?: number; } | null; }, model: NonNullable<unknown>, host: SliderHost) {
+  const extractedBounds = adapter.extractBounds?.(model);
+  if (extractedBounds) {
+    if (typeof extractedBounds.min === 'number') host.min = extractedBounds.min;
+    if (typeof extractedBounds.max === 'number') host.max = extractedBounds.max;
+    if (typeof extractedBounds.step === 'number') host.step = extractedBounds.step;
+  }
+  const extractedStops = adapter.extractStops?.(model);
+  if (extractedStops) {
+    host.stops = extractedStops;
   }
 }
 

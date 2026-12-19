@@ -49,7 +49,6 @@ type NativeElement = HTMLElement & {
   visibilityThreshold?: number;
   observeResize?: boolean;
   breakpointSource?: 'container' | 'viewport';
-  announceChanges?: boolean;
   removalStrategy?: 'instant' | 'fade' | 'collapse';
   virtual?: boolean;
   overscan?: number;
@@ -99,6 +98,7 @@ type NativeElement = HTMLElement & {
   scheduler?: 'frame' | 'idle' | 'microtask';
   useWorker?: boolean;
   packerWorker?: WarMasonryWorkerLike | null;
+  announceChanges?: boolean;
   layoutCount?: number;
   label?: string;
   locale?: string;
@@ -199,7 +199,6 @@ export const WarMasonry = defineComponent({
     breakpointSource: {
       type: null as unknown as PropType<'container' | 'viewport'>,
     },
-    announceChanges: { type: Boolean, default: undefined },
     removalStrategy: {
       type: null as unknown as PropType<'instant' | 'fade' | 'collapse'>,
     },
@@ -263,6 +262,7 @@ export const WarMasonry = defineComponent({
     packerWorker: {
       type: null as unknown as PropType<WarMasonryWorkerLike | null>,
     },
+    announceChanges: { type: Boolean, default: undefined },
     layoutCount: Number,
     label: String,
     locale: String,
@@ -409,8 +409,6 @@ export const WarMasonry = defineComponent({
           node.observeResize = props.observeResize;
         if (props.breakpointSource !== undefined)
           node.breakpointSource = props.breakpointSource;
-        if (props.announceChanges !== undefined)
-          node.announceChanges = props.announceChanges;
         if (props.removalStrategy !== undefined)
           node.removalStrategy = props.removalStrategy;
         if (props.virtual !== undefined) node.virtual = props.virtual;
@@ -492,6 +490,8 @@ export const WarMasonry = defineComponent({
         if (props.useWorker !== undefined) node.useWorker = props.useWorker;
         if (props.packerWorker !== undefined)
           node.packerWorker = props.packerWorker;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
         if (props.layoutCount !== undefined)
           node.layoutCount = props.layoutCount;
         if (props.label !== undefined) node.label = props.label;

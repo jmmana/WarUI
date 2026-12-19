@@ -15,6 +15,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  pointerType?: string;
   value?: string;
   name?: string;
   disabled?: boolean;
@@ -82,7 +83,6 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   invalid?: boolean;
   drawing?: boolean;
-  pointerType?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -129,6 +129,7 @@ export const WarSignaturePad = defineComponent({
   name: 'WarSignaturePad',
   inheritAttrs: false,
   props: {
+    pointerType: String,
     modelValue: String,
     name: String,
     disabled: { type: Boolean, default: undefined },
@@ -206,7 +207,6 @@ export const WarSignaturePad = defineComponent({
     touched: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
     drawing: { type: Boolean, default: undefined },
-    pointerType: String,
     label: String,
     locale: String,
     messages: {
@@ -290,6 +290,8 @@ export const WarSignaturePad = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.pointerType !== undefined)
+          node.pointerType = props.pointerType;
         if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.name !== undefined) node.name = props.name;
         if (props.disabled !== undefined) node.disabled = props.disabled;
@@ -370,8 +372,6 @@ export const WarSignaturePad = defineComponent({
         if (props.touched !== undefined) node.touched = props.touched;
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.drawing !== undefined) node.drawing = props.drawing;
-        if (props.pointerType !== undefined)
-          node.pointerType = props.pointerType;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;

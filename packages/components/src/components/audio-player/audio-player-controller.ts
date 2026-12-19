@@ -1,4 +1,4 @@
-import { audioPlayerClamp } from './audio-player-model.js';
+import { getAudioPlayerClamp } from './audio-player-model.js';
 
 export interface AudioControllerOptions {
   media: HTMLMediaElement;
@@ -31,7 +31,7 @@ export function createAudioController(options: AudioControllerOptions) {
     pause: () => m.pause(),
     toggle: () => (m.paused ? m.play() : (m.pause(), Promise.resolve())),
     seek: (t: number) => {
-      m.currentTime = audioPlayerClamp(t, 0, Number.isFinite(m.duration) ? m.duration : t);
+      m.currentTime = getAudioPlayerClamp(t, 0, Number.isFinite(m.duration) ? m.duration : t);
     },
     getPlayButtonProps: () => ({
       type: 'button' as const,

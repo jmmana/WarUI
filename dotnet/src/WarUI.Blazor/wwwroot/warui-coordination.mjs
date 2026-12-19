@@ -4,7 +4,7 @@ import { a as e, t } from "./warui-lit-html.mjs";
 var n = (e) => e;
 function r(e) {
 	let t = n(e);
-	e.guardUnload && e.ownerDocument.defaultView?.addEventListener("beforeunload", t.onUnload), e.crossTabKey && typeof BroadcastChannel == "function" && (t.channel = new BroadcastChannel(`war-alert:${e.crossTabKey}`), t.channel.onmessage = () => t.request("remote"));
+	e.guardUnload && e.ownerDocument.defaultView?.addEventListener("beforeunload", t.handleUnload), e.crossTabKey && typeof BroadcastChannel == "function" && (t.channel = new BroadcastChannel(`war-alert:${e.crossTabKey}`), t.channel.onmessage = () => t.handleValue("remote"));
 }
 function i(n, r) {
 	return n.step <= 0 ? t : e`<button
@@ -17,4 +17,4 @@ function i(n, r) {
     ${r.back}
   </button>`;
 }
-export { r as attach, i as render };
+export { r as applyAttach, r as attach, i as render };

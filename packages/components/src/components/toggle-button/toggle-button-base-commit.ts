@@ -1,0 +1,69 @@
+import type { WarToggleButton } from './war-toggle-button.js';
+import type * as History from './features/history.js';
+import type { WarToggleSource, WarToggleChangeDetail } from './toggle-button-types.js';
+import { getToggleButtonHost } from './toggle-button-host.js';
+import { WarToggleButtonBaseApi } from './toggle-button-base-api.js';
+
+/** Value resolution, guarded writes, history and form sync of the toggle button. */
+export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
+  private valueFor(pressed: boolean): string {
+    return pressed
+      ? (this.pressedValue ?? 'true')
+      : (this.unpressedValue ?? 'false');
+  }
+  private get hardDisabled(): boolean {
+    const host = getToggleButtonHost(this);
+    return this.disabled || host.disabledByForm;
+  }
+  private guarded(next: boolean): boolean {
+    const host = getToggleButtonHost(this);
+    if (!this.hardDisabled && !this.readOnly) this.commit(next, 'programmatic');
+    return host.pressedState;
+  }
+  private write(next: boolean): void {
+    const host = getToggleButtonHost(this);
+    host.writing = true;
+    try {
+      this.pressed = next;
+    } finally {
+      host.writing = false;
+    }
+    this.setAttribute('data-war-pressed', String(next));
+  }
+  private record(previous: boolean, source: WarToggleSource): void {
+    if (this.trackHistory)
+      this.feature<typeof History>('history')?.record(this as unknown as WarToggleButton, previous, source);
+  }
+  /** Programmatic commit: apply, record, then notify. */
+  private commit(next: boolean, source: WarToggleSource): void {
+    const host = getToggleButtonHost(this);
+    const previous = host.pressedState;
+    if (next === previous) return;
+    this.write(next);
+    host.interacted = true;
+    this.record(previous, source);
+    this.emit<WarToggleChangeDetail>('change', {
+      pressed: next,
+      previousPressed: previous,
+      value: this.valueFor(next),
+      source,
+    });
+  }
+  private syncFlags(): void {
+    const host = getToggleButtonHost(this);
+    this.setAttribute('data-war-pressed', String(host.pressedState));
+    this.toggleAttribute('data-war-disabled', this.hardDisabled);
+    this.toggleAttribute('data-war-readonly', this.readOnly);
+    this.setAttribute('data-war-variant', this.variant ?? 'outlined');
+    this.setAttribute('data-war-size', this.size);
+    this.toggleAttribute('data-dirty', host.isDirty);
+    this.toggleAttribute('data-touched', host.isTouched);
+  }
+  private syncForm(): void {
+    const host = getToggleButtonHost(this);
+    if (!host.internals?.setFormValue) return;
+    const submit =
+      !this.hardDisabled && (host.pressedState || this.submitWhenUnpressed);
+    host.internals.setFormValue(submit ? this.value : null);
+  }
+}

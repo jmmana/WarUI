@@ -16,6 +16,7 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  dragOptions?: DashboardDragOptions;
   items?: DashboardItem[];
   maxHeaderActions?: number | undefined;
   layouts?: Record<string, DashboardItem[]> | null;
@@ -39,7 +40,6 @@ type NativeElement = HTMLElement & {
   hiddenPanelAccess?: boolean;
   editable?: boolean;
   locked?: boolean;
-  dragOptions?: DashboardDragOptions;
   collisionMode?: 'push' | 'block';
   compact?: 'vertical' | 'none';
   handleVisibility?: 'always' | 'hover' | 'focus' | 'never';
@@ -55,8 +55,8 @@ type NativeElement = HTMLElement & {
   acceleratorMultiplier?: number;
   editShortcut?: boolean;
   focusOnAdd?: boolean;
-  tokens?: Record<string, string> | null;
   modality?: 'keyboard' | 'pointer' | 'none';
+  tokens?: Record<string, string> | null;
   opened?: string;
   label?: string;
   locale?: string;
@@ -131,6 +131,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarDashboardLayout {
+  readonly dragOptions = input<DashboardDragOptions>();
   readonly items = input<DashboardItem[]>();
   readonly maxHeaderActions = input<number | undefined>();
   readonly layouts = input<Record<string, DashboardItem[]> | null>();
@@ -155,7 +156,6 @@ export class WarDashboardLayout {
   readonly hiddenPanelAccess = input<boolean>();
   readonly editable = input<boolean>();
   readonly locked = input<boolean>();
-  readonly dragOptions = input<DashboardDragOptions>();
   readonly collisionMode = input<'push' | 'block'>();
   readonly compact = input<'vertical' | 'none'>();
   readonly handleVisibility = input<'always' | 'hover' | 'focus' | 'never'>();
@@ -172,8 +172,8 @@ export class WarDashboardLayout {
   readonly acceleratorMultiplier = input<number>();
   readonly editShortcut = input<boolean>();
   readonly focusOnAdd = input<boolean>();
-  readonly tokens = input<Record<string, string> | null>();
   readonly modality = input<'keyboard' | 'pointer' | 'none'>();
+  readonly tokens = input<Record<string, string> | null>();
   readonly opened = input<string>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -241,6 +241,8 @@ export class WarDashboardLayout {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const dragOptions = this.dragOptions();
+      if (dragOptions !== undefined) control.dragOptions = dragOptions;
       const items = this.items();
       if (items !== undefined) control.items = items;
       const maxHeaderActions = this.maxHeaderActions();
@@ -289,8 +291,6 @@ export class WarDashboardLayout {
       if (editable !== undefined) control.editable = editable;
       const locked = this.locked();
       if (locked !== undefined) control.locked = locked;
-      const dragOptions = this.dragOptions();
-      if (dragOptions !== undefined) control.dragOptions = dragOptions;
       const collisionMode = this.collisionMode();
       if (collisionMode !== undefined) control.collisionMode = collisionMode;
       const compact = this.compact();
@@ -323,10 +323,10 @@ export class WarDashboardLayout {
       if (editShortcut !== undefined) control.editShortcut = editShortcut;
       const focusOnAdd = this.focusOnAdd();
       if (focusOnAdd !== undefined) control.focusOnAdd = focusOnAdd;
-      const tokens = this.tokens();
-      if (tokens !== undefined) control.tokens = tokens;
       const modality = this.modality();
       if (modality !== undefined) control.modality = modality;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
       const opened = this.opened();
       if (opened !== undefined) control.opened = opened;
       const label = this.label();

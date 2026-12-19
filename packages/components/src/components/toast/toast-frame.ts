@@ -47,20 +47,12 @@ export interface WarToastFrameBridge {
  * Child side: pass `parentOrigin` and a `mode`. `auto` forwards when the page
  * is embedded and falls back to a local toaster when forwarding is not possible.
  */
-export function createFrameBridge(options: {
-  win: FrameWindow;
-  mode?: WarToastFrameMode;
-  allowOrigins?: readonly string[];
-  parentOrigin?: string;
-  toasterId?: string;
-  fallbackLocal?: boolean;
-}): WarToastFrameBridge {
-  const store = createToaster({ id: options.toasterId ?? 'default' });
-  const allowed = new Set(options.allowOrigins ?? []);
-  const listener = (event: { data: unknown; origin: string }) => {
+/** Creates the postMessage listener that validates origins and forwards toasts to the store. */
+function createFrameMessageListener(win: FrameWindow, allowed: Set<string>, store: ReturnType<typeof createToaster>) {
+  return (event: { data: unknown; origin: string }) => {
     if (!isFrameToastMessage(event.data)) return;
     if (!allowed.has(event.origin)) {
-      options.win.dispatchEvent?.(
+      win.dispatchEvent?.(
         new CustomEvent('war-toast-frame-rejected', {
           detail: { origin: event.origin },
         }),
@@ -72,6 +64,19 @@ export function createFrameBridge(options: {
       duration: event.data.duration,
     });
   };
+}
+
+export function createFrameBridge(options: {
+  win: FrameWindow;
+  mode?: WarToastFrameMode;
+  allowOrigins?: readonly string[];
+  parentOrigin?: string;
+  toasterId?: string;
+  fallbackLocal?: boolean;
+}): WarToastFrameBridge {
+  const store = createToaster({ id: options.toasterId ?? 'default' });
+  const allowed = new Set(options.allowOrigins ?? []);
+  const listener = createFrameMessageListener(options.win, allowed, store);
   if (allowed.size > 0) options.win.addEventListener('message', listener);
   const mode = options.mode ?? 'auto';
   return {

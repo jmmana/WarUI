@@ -47,13 +47,13 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   numberingSystem?: string;
   testId?: string;
+  clock?: (() => number) | undefined;
   brand?: string;
   palette?: string;
   inputMode?: 'auto' | 'touch' | 'pointer';
   gestures?: boolean;
   swipeThreshold?: number;
   lazyMenus?: boolean;
-  clock?: (() => number) | undefined;
 };
 
 @Component({
@@ -114,13 +114,13 @@ export class WarMenuBar {
   readonly pseudoLocale = input<boolean>();
   readonly numberingSystem = input<string>();
   readonly testId = input<string>();
+  readonly clock = input<(() => number) | undefined>();
   readonly brand = input<string>();
   readonly palette = input<string>();
   readonly inputMode = input<'auto' | 'touch' | 'pointer'>();
   readonly gestures = input<boolean>();
   readonly swipeThreshold = input<number>();
   readonly lazyMenus = input<boolean>();
-  readonly clock = input<(() => number) | undefined>();
   readonly command = output<CustomEvent<{ id: string }>>();
   readonly menuChange = output<CustomEvent<{ id: string; open: boolean }>>();
   readonly beforeMenuOpen = output<CustomEvent<{ id: string }>>();
@@ -210,6 +210,8 @@ export class WarMenuBar {
         control.numberingSystem = numberingSystem;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
       const brand = this.brand();
       if (brand !== undefined) control.brand = brand;
       const palette = this.palette();
@@ -222,8 +224,6 @@ export class WarMenuBar {
       if (swipeThreshold !== undefined) control.swipeThreshold = swipeThreshold;
       const lazyMenus = this.lazyMenus();
       if (lazyMenus !== undefined) control.lazyMenus = lazyMenus;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
     });
   }
 

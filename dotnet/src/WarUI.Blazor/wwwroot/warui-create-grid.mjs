@@ -3,9 +3,9 @@ import { t as v } from "./warui-dev.mjs";
 import { t as y } from "./warui-type-inference.mjs";
 import { t as b } from "./warui-spreadsheet-formulas.mjs";
 import { a as ee, i as x, o as S } from "./warui-export-output.mjs";
-// ../gemini-lote3/packages/core/dist/version.js
+// packages/core/dist/version.js
 var C = "0.0.0";
-// ../gemini-lote3/packages/core/dist/grid/value-cache.js
+// packages/core/dist/grid/value-cache.js
 function w(e, t) {
 	let n = /* @__PURE__ */ new WeakMap(), r = /* @__PURE__ */ new Map(), i, a = e === "manual", o = (e) => {
 		if (e) for (let i of e) a ? r.delete(String(t(i))) : n.delete(i);
@@ -22,7 +22,7 @@ function w(e, t) {
 		clear: o
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/storage-wiring.js
+// packages/core/dist/grid/storage-wiring.js
 var T = 5e3;
 function E(e) {
 	return { async fetchWindow({ startIndex: t, endIndex: n, signal: r }) {
@@ -87,7 +87,7 @@ function te(e, t) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/csp-styles.js
+// packages/core/dist/grid/csp-styles.js
 function ne(e, t = {}) {
 	let n = e.ownerDocument ?? e, r = e === n ? n.head : e, i = t.styleInjection ?? "constructable", a = i, o, s;
 	if (i === "constructable") {
@@ -306,7 +306,7 @@ async function N(e, t = {}) {
 		}), n.addEventListener("click", o);
 	});
 }
-// ../gemini-lote3/packages/core/dist/grid/import-commit.js
+// packages/core/dist/grid/import-commit.js
 var P = class extends Error {
 	code;
 	keys;
@@ -523,7 +523,7 @@ function se(e) {
 		undoState: r
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/dropped-features.js
+// packages/core/dist/grid/dropped-features.js
 var R = class extends Error {
 	report;
 	constructor(e) {
@@ -554,7 +554,7 @@ function ce(e, t, n = {}) {
 	if (n.failOnDrop && t.length) throw new R(o);
 	return o;
 }
-// ../gemini-lote3/packages/core/dist/grid/server-export.js
+// packages/core/dist/grid/server-export.js
 var z = class extends Error {
 	status;
 	constructor(e, t) {
@@ -646,7 +646,7 @@ function V(e, t) {
 		setTimeout(() => URL.revokeObjectURL(n), 0);
 	}
 }
-// ../gemini-lote3/packages/core/dist/grid/features.js
+// packages/core/dist/grid/features.js
 function de(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	return {
@@ -685,7 +685,7 @@ function de(e, t) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/state-atoms.js
+// packages/core/dist/grid/state-atoms.js
 var fe = (e, t) => Object.is(e, t) || JSON.stringify(e) === JSON.stringify(t), pe = "data-war-grid-instance", me = (e) => {
 	let t = e.composedPath?.() ?? [];
 	for (let e of t) {
@@ -752,7 +752,7 @@ function he(e, t, n = {}) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/dev-diagnostics.js
+// packages/core/dist/grid/dev-diagnostics.js
 var ge = "wargrid:", _e = (e) => Object.values(e), ve = (e, t) => {
 	let n = Object.values(t);
 	if (e.length !== n.length) return !1;
@@ -891,7 +891,7 @@ function ye(e = {}) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/grid-environment.js
+// packages/core/dist/grid/grid-environment.js
 function be(e = {}) {
 	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Map(), a = 0, o = e.server ?? (typeof document > "u" || typeof window > "u"), s = e.onWarning ?? ((e) => console.warn(e));
 	return {
@@ -951,7 +951,7 @@ var xe;
 function H() {
 	return xe ??= be();
 }
-// ../gemini-lote3/packages/core/dist/grid/html-export.js
+// packages/core/dist/grid/html-export.js
 var Se = (e) => (e ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;").replaceAll("'", "&#39;"), Ce = ":root{color-scheme:light dark}body{font:14px/1.4 system-ui,sans-serif;margin:16px;color:CanvasText;background:Canvas}table{border-collapse:collapse;inline-size:100%}caption{text-align:start;font-weight:650;padding:8px 0}th,td{border:1px solid color-mix(in srgb,CanvasText 22%,transparent);padding:4px 8px;text-align:start;vertical-align:top}th{background:color-mix(in srgb,CanvasText 8%,Canvas);font-weight:650}td.end{text-align:end;font-variant-numeric:tabular-nums}tbody tr:nth-child(even){background:color-mix(in srgb,CanvasText 4%,Canvas)}tr.group th,tr.group td,tr.subtotal td,tr.total td{font-weight:650;background:color-mix(in srgb,CanvasText 10%,Canvas)}";
 function we(e, t, n = {}) {
 	let { columns: r, header: i } = e, a = n.title ?? e.title, o = [], s = i?.rows ?? [r.map((e) => e.label)], c = i?.merges ?? [], l = /* @__PURE__ */ new Set();
@@ -998,7 +998,7 @@ function Ee() {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/export-adapters.js
+// packages/core/dist/grid/export-adapters.js
 var De = /* @__PURE__ */ new Map(), Oe = /* @__PURE__ */ new WeakSet();
 function ke() {
 	return [...De.values()];
@@ -1196,7 +1196,7 @@ function Le() {
 		end: async (e, n) => (await t()).end(e, n)
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/state.js
+// packages/core/dist/grid/state.js
 function Re(e, t, n, r, i) {
 	let a = t(e), o = a, s = 0, c = !1, l = !1, u = 0, d = /* @__PURE__ */ new Set(), f = [], p = [], m = [];
 	function h() {
@@ -1289,7 +1289,7 @@ function Re(e, t, n, r, i) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/events.js
+// packages/core/dist/grid/events.js
 function ze(e) {
 	let t = /* @__PURE__ */ new Map();
 	function n(e, n, r, i) {
@@ -1343,7 +1343,7 @@ function ze(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/identity.js
+// packages/core/dist/grid/identity.js
 var Be = class extends Error {
 	id;
 	name = "DuplicateRowIdError";
@@ -1377,7 +1377,7 @@ function He(e, t, n = {}) {
 		}));
 	}), r;
 }
-// ../gemini-lote3/packages/core/dist/grid/pipeline.js
+// packages/core/dist/grid/pipeline.js
 function Ue(e, t) {
 	return Object.is(e, t) ? 0 : e == null ? 1 : t == null ? -1 : typeof e == "number" && typeof t == "number" || typeof e == "string" && typeof t == "string" ? e < t ? -1 : +(e > t) : 0;
 }
@@ -1475,7 +1475,7 @@ function Ke(e, t, n, r, i = !1) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/lifecycle.js
+// packages/core/dist/grid/lifecycle.js
 var G = class extends Error {
 	name = "GridLifecycleError";
 };
@@ -1557,7 +1557,7 @@ function qe(e, t) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/safe-error.js
+// packages/core/dist/grid/safe-error.js
 var Je = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/gu;
 function Ye(e, t, n = 0) {
 	if (typeof e == "string") return e;
@@ -1619,7 +1619,7 @@ function Qe(e, t, n = {}) {
 		detail: a.join("\n")
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/block-error.js
+// packages/core/dist/grid/block-error.js
 function $e(e, t, n) {
 	let r = t === void 0 ? e.endIndex : Math.min(e.endIndex, t), i = Qe(e.error, "Failed to load rows").message, a;
 	if (n) try {
@@ -1644,7 +1644,7 @@ function $e(e, t, n) {
 		role: "alert"
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/field-path.js
+// packages/core/dist/grid/field-path.js
 var et = /* @__PURE__ */ new Set([
 	"__proto__",
 	"constructor",
@@ -1664,7 +1664,7 @@ function rt(e, t, n = !1) {
 	}
 	return r;
 }
-// ../gemini-lote3/packages/core/dist/grid/remote.js
+// packages/core/dist/grid/remote.js
 function it(e) {
 	let t = e;
 	if (t?.name === "AbortError") return !1;
@@ -2070,7 +2070,7 @@ function st(e, t) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/selection-engine.js
+// packages/core/dist/grid/selection-engine.js
 function ct(e = {}) {
 	let t = e.mode ?? "multi", n = e.isSelectable ?? (() => !0), r = !0, i = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Set(), o = 0, s = /* @__PURE__ */ new Set(), c = /* @__PURE__ */ new Set(), l = !1, u = (e, t) => {
 		t ? c.delete(e) || s.add(e) : s.delete(e) || c.add(e);
@@ -2166,7 +2166,7 @@ function ct(e = {}) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/history-engine.js
+// packages/core/dist/grid/history-engine.js
 function lt(e = {}) {
 	let t = Math.max(0, e.limit ?? 100), n = e.includeQuery ?? !0, r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Set(), a = [], o = [], s, c = 0, l = /* @__PURE__ */ new Set(), u = (e) => {
 		let t = {
@@ -2248,7 +2248,7 @@ function lt(e = {}) {
 	};
 	return p;
 }
-// ../gemini-lote3/packages/core/dist/grid/validation-engine.js
+// packages/core/dist/grid/validation-engine.js
 var ut = (e, t) => `${e}\u0000${t ?? ""}`, dt = () => new Promise((e) => setTimeout(e, 0));
 function ft(e = {}) {
 	let t = e.policy ?? "block", n = Math.max(1, e.chunkSize ?? 500), r = e.yieldControl ?? dt, i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Set(), s = () => {
@@ -2366,7 +2366,7 @@ function ft(e = {}) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/plugin-guard.js
+// packages/core/dist/grid/plugin-guard.js
 function pt(e = {}) {
 	let t = e.errorPolicy ?? "quarantine", n = e.maxReportsPerWindow ?? 10, r = e.windowMs ?? 1e3, i = e.now ?? (() => Date.now()), a = /* @__PURE__ */ new Set(), o = -1e400, s = 0, c = 0, l = (t) => {
 		let a = i();
@@ -2422,7 +2422,7 @@ function pt(e = {}) {
 		getDroppedReports: () => c
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/viewport.js
+// packages/core/dist/grid/viewport.js
 var mt = (e) => {
 	typeof requestAnimationFrame == "function" ? requestAnimationFrame(e) : setTimeout(e, 16);
 };
@@ -2496,7 +2496,7 @@ function ht(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/computed-columns.js
+// packages/core/dist/grid/computed-columns.js
 function gt(e) {
 	let t = /* @__PURE__ */ new Map();
 	e.columns.forEach((e, n) => {
@@ -2557,7 +2557,7 @@ function gt(e) {
 	};
 	return p;
 }
-// ../gemini-lote3/packages/core/dist/grid/expression-engine.js
+// packages/core/dist/grid/expression-engine.js
 var _t = Object.freeze({
 	maxLength: 1e3,
 	maxDepth: 32,
@@ -3632,7 +3632,7 @@ function Kt(e, t = {}) {
 		announcement: `View loaded: ${d?.ids.length ?? 0} selected row(s)`
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/capabilities.js
+// packages/core/dist/grid/capabilities.js
 var qt = class extends Error {
 	capability;
 	name = "CapabilityMissingError";
@@ -3666,7 +3666,7 @@ function Jt() {
 		clear: () => t.clear()
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/placeholder.js
+// packages/core/dist/grid/placeholder.js
 function Yt(e, t, n, r) {
 	let i;
 	if (r) try {
@@ -3689,7 +3689,7 @@ function Yt(e, t, n, r) {
 		editable: !1
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/command-log.js
+// packages/core/dist/grid/command-log.js
 function Xt(e, t) {
 	let n = [], r = typeof e == "object" ? e.redact : void 0, i = !1, a = 0, o = typeof e == "object" ? e.maxBatches ?? 1e3 : 1e3, s = () => {
 		n.length > o && n.splice(0, n.length - o);
@@ -3731,7 +3731,7 @@ function Xt(e, t) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/data-source.js
+// packages/core/dist/grid/data-source.js
 var Zt = class {
 	kind = "client";
 	current;
@@ -3860,7 +3860,7 @@ function rn(e) {
 		}
 	};
 }
-// ../gemini-lote3/packages/core/dist/grid/plugin.js
+// packages/core/dist/grid/plugin.js
 var an = class extends Error {
 	name = "PluginError";
 }, on = class extends an {
@@ -4062,7 +4062,7 @@ function gn(e, t) {
 	}
 	return n;
 }
-// ../gemini-lote3/packages/core/dist/grid/create-grid.js
+// packages/core/dist/grid/create-grid.js
 var _n = class extends Error {
 	name = "GridDisposedError";
 	constructor() {

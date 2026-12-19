@@ -1,9 +1,28 @@
 import { a as e, f as t, h as n, i as r, l as i, r as a } from "./warui-text-area-collaboration-helpers.mjs";
-import { _ as o, a as s, f as c, n as l } from "./warui-text-area-a11y-changes.mjs";
+import { a as o, f as s, n as c, w as l } from "./warui-text-area-a11y-changes.mjs";
 import { i as u, v as d, y as f } from "./warui-text-area-editing-helpers.mjs";
 import { n as p, r as m, t as h } from "./warui-text-area-field-normalize.mjs";
+// packages/components/dist/components/text-area/text-area-api-remote-change.js
+function g(e, t) {
+	let n = e.now();
+	n - e.lastRemoteAnnounceAt > 1200 && (e.lastRemoteAnnounceAt = n, e.announce(t.author ? e.t("textAreaRemoteEditedBy", { author: t.author }) : e.t("textAreaRemoteUpdated")));
+}
+function _(e, t) {
+	if (!t || typeof t != "object") return !1;
+	let r = e.value, a = e.textareaElement, o = a ? a.selectionStart : e.selectionStart ?? r.length, s = a ? a.selectionEnd : e.selectionEnd ?? o, c = i(r, o, s, t);
+	return e.pendingInternalValue = c.value, e.value = c.value, e.committedValue = c.value, e.selectionStart = c.selectionStart, e.selectionEnd = c.selectionEnd, e.savedSelection = {
+		start: c.selectionStart,
+		end: c.selectionEnd
+	}, e.mentionTokens = f(e.mentionTokens, c.value), e.annotations = n(e.annotations, r, c.value), a && (a.value = c.value, e.applySelectionToElement(c.selectionStart, c.selectionEnd)), e.syncFormValue(), e.syncHostFlags(), e.resolveEffectiveBoxConfig().autoGrow && e.syncAutoGrow(), e.emitMentionsIfChanged(), g(e, t), e.emit("text-area-remote-change", {
+		change: t,
+		value: c.value,
+		previousValue: r,
+		selectionStart: c.selectionStart,
+		selectionEnd: c.selectionEnd
+	}), !0;
+}
 // packages/components/dist/components/text-area/features/api.js
-function g(e) {
+function v(e) {
 	let t = (t) => {
 		let n = Number(e.getAttribute(t));
 		return Number.isInteger(n) && n > 0 ? n : void 0;
@@ -21,21 +40,21 @@ function g(e) {
 		invalid: e.computeValidationState().visibleErrors.length > 0
 	};
 }
-function _(e) {
-	let t = [...u()], n = c(e.sendOnEnter, e.pattern === "chat");
+function y(e) {
+	let t = [...u()], n = s(e.sendOnEnter, e.pattern === "chat");
 	return n !== "none" && t.push({
 		keys: n === "enter" ? "Enter (Shift+Enter for new line)" : n === "shift-enter" ? "Shift+Enter" : n === "ctrl-enter" ? "Ctrl+Enter" : n === "meta-enter" ? "Cmd+Enter" : "Ctrl/Cmd+Enter",
 		action: e.t("textAreaSendButton")
 	}), t;
 }
-function v(e, t = {}) {
-	let n = e.captureChangeSnapshot(), r = e.changeBaseline ?? n, { summary: i, changed: a } = l(r, n, e.accessibleName), o = a ? i : e.t("textAreaNoChanges");
+function b(e, t = {}) {
+	let n = e.captureChangeSnapshot(), r = e.changeBaseline ?? n, { summary: i, changed: a } = c(r, n, e.accessibleName), o = a ? i : e.t("textAreaNoChanges");
 	return e.changeBaseline = n, e.changeSummary = o, e.emit("text-area-change-summary", {
 		summary: o,
 		changed: a
 	}), t.announce !== !1 && e.announceLevel !== "off" && e.announce(o), o;
 }
-function y() {
+function x() {
 	return [
 		"war-text-area-focus",
 		"war-text-area-input",
@@ -46,7 +65,7 @@ function y() {
 		"war-text-area-invalid"
 	];
 }
-function b(e, n, r) {
+function S(e, n, r) {
 	let i = {
 		id: `ver-${e.now()}-${e.versions.length + 1}`,
 		value: e.value,
@@ -59,7 +78,7 @@ function b(e, n, r) {
 		versions: [...e.versions]
 	}), i;
 }
-function x(e, t) {
+function C(e, t) {
 	let n = e.versions.find((e) => e.id === t);
 	if (!n) return !1;
 	let r = e.value;
@@ -68,7 +87,7 @@ function x(e, t) {
 		previousValue: r
 	}), !0;
 }
-function S(e, t) {
+function w(e, t) {
 	let n = t.body.trim();
 	if (!n) return;
 	let r = e.getActiveSelectionRange(), i = t.start ?? r.start, a = t.end ?? r.end, o = h(i, e.value.length), s = Math.max(o, h(a, e.value.length)), c = e.value.slice(o, s), l = {
@@ -84,9 +103,9 @@ function S(e, t) {
 	};
 	return e.annotations = [...e.annotations, l], e.activeAnnotationId = l.id, e.annotationComposerOpen = !1, e.annotationComposerText = "", e.announce(e.t("textAreaAnnotationAdded")), e.emit("text-area-annotations-change", { annotations: [...e.annotations] }), l;
 }
-function C(e) {
-	let t = e.resolveEffectiveBoxConfig(), n = o(e.toolbar, e.toolbarPosition);
-	return s({
+function T(e) {
+	let t = e.resolveEffectiveBoxConfig(), n = l(e.toolbar, e.toolbarPosition);
+	return o({
 		resizeEnabled: p(e.resize) !== "none",
 		attachable: t.attachable,
 		dropText: e.dropText,
@@ -98,7 +117,7 @@ function C(e) {
 		hasSnippets: e.snippets.length > 0
 	});
 }
-function w(t, n) {
+function E(t, n) {
 	let i = n?.encoding ?? t.selectedEncoding ?? t.defaultEncoding, o = n?.lineEnding ?? t.selectedLineEnding ?? t.defaultLineEnding, s = n?.fileName?.trim() || `${t.name?.trim() || "notes"}.txt`, c = a(t.value, o), l = r(c, i), u = n?.mimeType || `text/plain;charset=${i}`, d = {
 		fileName: s,
 		encoding: i,
@@ -121,20 +140,4 @@ function w(t, n) {
 		};
 	}
 }
-function T(e, t) {
-	if (!t || typeof t != "object") return !1;
-	let r = e.value, a = e.textareaElement, o = a ? a.selectionStart : e.selectionStart ?? r.length, s = a ? a.selectionEnd : e.selectionEnd ?? o, c = i(r, o, s, t);
-	e.pendingInternalValue = c.value, e.value = c.value, e.committedValue = c.value, e.selectionStart = c.selectionStart, e.selectionEnd = c.selectionEnd, e.savedSelection = {
-		start: c.selectionStart,
-		end: c.selectionEnd
-	}, e.mentionTokens = f(e.mentionTokens, c.value), e.annotations = n(e.annotations, r, c.value), a && (a.value = c.value, e.applySelectionToElement(c.selectionStart, c.selectionEnd)), e.syncFormValue(), e.syncHostFlags(), e.resolveEffectiveBoxConfig().autoGrow && e.syncAutoGrow(), e.emitMentionsIfChanged();
-	let l = e.now();
-	return l - e.lastRemoteAnnounceAt > 1200 && (e.lastRemoteAnnounceAt = l, e.announce(t.author ? e.t("textAreaRemoteEditedBy", { author: t.author }) : e.t("textAreaRemoteUpdated"))), e.emit("text-area-remote-change", {
-		change: t,
-		value: c.value,
-		previousValue: r,
-		selectionStart: c.selectionStart,
-		selectionEnd: c.selectionEnd
-	}), !0;
-}
-export { T as applyRemoteChange, S as createAnnotation, b as createVersion, v as getChangesDescription, y as getEventOrderReference, g as getItemState, C as getKeyboardAlternatives, _ as getShortcutReference, w as handleExportFile, x as restoreVersion };
+export { _ as applyRemoteChange, w as createAnnotation, S as createVersion, b as getChangesDescription, x as getEventOrderReference, v as getItemState, T as getKeyboardAlternatives, y as getShortcutReference, E as handleExportFile, C as restoreVersion };

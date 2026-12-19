@@ -17,76 +17,29 @@ public partial class WarAlert : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Severity { get; set; }
-    [Parameter] public bool? InheritSeverity { get; set; }
-    [Parameter] public string? Appearance { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? Icon { get; set; }
-    [Parameter] public string? IconLabel { get; set; }
-    [Parameter] public bool? ShowIcon { get; set; }
-    [Parameter] public string? Density { get; set; }
-    [Parameter] public bool? Accent { get; set; }
-    [Parameter] public string? AccentPosition { get; set; }
-    [Parameter] public double? Elevation { get; set; }
-    [Parameter] public bool? Shadow { get; set; }
-    [Parameter] public bool? Monochrome { get; set; }
-    [Parameter] public bool? Inverse { get; set; }
-    [Parameter] public string? Politeness { get; set; }
-    [Parameter] public string? Surface { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public bool? StatusIndicator { get; set; }
-    [Parameter] public JsonElement? IndicatorTarget { get; set; }
-    [Parameter] public string? IndicatorLabel { get; set; }
-    [Parameter] public bool? Collapsed { get; set; }
-    [Parameter] public bool? Dismissible { get; set; }
-    [Parameter] public bool? Open { get; set; }
-    [Parameter] public string? Heading { get; set; }
-    [Parameter] public string? Description { get; set; }
-    [Parameter] public string? Media { get; set; }
-    [Parameter] public string? MediaAlt { get; set; }
-    [Parameter] public string? MediaPosition { get; set; }
-    [Parameter] public bool? Closable { get; set; }
-    [Parameter] public bool? CloseButton { get; set; }
-    [Parameter] public bool? SingleLine { get; set; }
-    [Parameter] public bool? Compact { get; set; }
-    [Parameter] public double? MaxLines { get; set; }
-    [Parameter] public bool? Expandable { get; set; }
-    [Parameter] public bool? Expanded { get; set; }
-    [Parameter] public string? ShowMoreLabel { get; set; }
-    [Parameter] public string? ShowLessLabel { get; set; }
-    [Parameter] public string? Timestamp { get; set; }
-    [Parameter] public string? Meta { get; set; }
-    [Parameter] public bool? Code { get; set; }
-    [Parameter] public bool? Loading { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public string? Priority { get; set; }
-    [Parameter] public bool? DetailsOpen { get; set; }
-    [Parameter] public bool? AutoClose { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public JsonElement? DurationBySeverity { get; set; }
-    [Parameter] public bool? PauseOnHover { get; set; }
-    [Parameter] public bool? PauseOnFocus { get; set; }
-    [Parameter] public double? TransitionDuration { get; set; }
-    [Parameter] public bool? Persistent { get; set; }
-    [Parameter] public string? Queue { get; set; }
-    [Parameter] public double? QueuePriority { get; set; }
-    [Parameter] public bool? ShowProgress { get; set; }
-    [Parameter] public string? ProgressType { get; set; }
-    [Parameter] public double? HistorySize { get; set; }
-    [Parameter] public JsonElement? PrimaryAction { get; set; }
-    [Parameter] public JsonElement? SecondaryActions { get; set; }
-    [Parameter] public JsonElement? UndoAction { get; set; }
-    [Parameter] public string? ActionOrder { get; set; }
-    [Parameter] public JsonElement? FormControls { get; set; }
-    [Parameter] public JsonElement? ActionLoading { get; set; }
-    [Parameter] public JsonElement? ActionDisabled { get; set; }
-    [Parameter] public bool? ConfirmDestructive { get; set; }
-    [Parameter] public double? MaxVisibleActions { get; set; }
-    [Parameter] public bool? Busy { get; set; }
-    [Parameter] public bool? ActionsDisabled { get; set; }
-    [Parameter] public bool? UpdateOnAction { get; set; }
-    [Parameter] public JsonElement? ActionCallback { get; set; }
-    [Parameter] public JsonElement? UndoCallback { get; set; }
+    [Parameter] public bool? HighContrast { get; set; }
+    [Parameter] public JsonElement? SeverityTokens { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? TokenMap { get; set; }
+    [Parameter] public bool? FormatTimestamp { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public JsonElement? Count { get; set; }
+    [Parameter] public JsonElement? CountMessages { get; set; }
+    [Parameter] public bool? DirectionalIcon { get; set; }
+    [Parameter] public JsonElement? DefaultOpen { get; set; }
+    [Parameter] public bool? SsrOpen { get; set; }
+    [Parameter] public string? ValidationFor { get; set; }
+    [Parameter] public bool? LazyContent { get; set; }
+    [Parameter] public bool? ReleaseContent { get; set; }
+    [Parameter] public bool? ObserveSize { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public JsonElement? ContentErrorCallback { get; set; }
+    [Parameter] public bool? VirtualizeMessages { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public JsonElement? OnMetrics { get; set; }
+    [Parameter] public double? MaxConcurrentOpen { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
     [Parameter] public string? Placement { get; set; }
     [Parameter] public JsonElement? PlacementBreakpoints { get; set; }
     [Parameter] public string? Position { get; set; }
@@ -143,29 +96,76 @@ public partial class WarAlert : IAsyncDisposable
     [Parameter] public string? TestId { get; set; }
     [Parameter] public bool? StripTestIds { get; set; }
     [Parameter] public string? ColorScheme { get; set; }
-    [Parameter] public bool? HighContrast { get; set; }
-    [Parameter] public JsonElement? SeverityTokens { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? TokenMap { get; set; }
-    [Parameter] public bool? FormatTimestamp { get; set; }
-    [Parameter] public string? TimeZone { get; set; }
-    [Parameter] public string? Calendar { get; set; }
-    [Parameter] public JsonElement? Count { get; set; }
-    [Parameter] public JsonElement? CountMessages { get; set; }
-    [Parameter] public bool? DirectionalIcon { get; set; }
-    [Parameter] public JsonElement? DefaultOpen { get; set; }
-    [Parameter] public bool? SsrOpen { get; set; }
-    [Parameter] public string? ValidationFor { get; set; }
-    [Parameter] public bool? LazyContent { get; set; }
-    [Parameter] public bool? ReleaseContent { get; set; }
-    [Parameter] public bool? ObserveSize { get; set; }
-    [Parameter] public string? Fallback { get; set; }
-    [Parameter] public JsonElement? ContentErrorCallback { get; set; }
-    [Parameter] public bool? VirtualizeMessages { get; set; }
-    [Parameter] public double? Overscan { get; set; }
-    [Parameter] public JsonElement? OnMetrics { get; set; }
-    [Parameter] public double? MaxConcurrentOpen { get; set; }
-    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Priority { get; set; }
+    [Parameter] public bool? DetailsOpen { get; set; }
+    [Parameter] public bool? AutoClose { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public JsonElement? DurationBySeverity { get; set; }
+    [Parameter] public bool? PauseOnHover { get; set; }
+    [Parameter] public bool? PauseOnFocus { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? Persistent { get; set; }
+    [Parameter] public string? Queue { get; set; }
+    [Parameter] public double? QueuePriority { get; set; }
+    [Parameter] public bool? ShowProgress { get; set; }
+    [Parameter] public string? ProgressType { get; set; }
+    [Parameter] public double? HistorySize { get; set; }
+    [Parameter] public JsonElement? PrimaryAction { get; set; }
+    [Parameter] public JsonElement? SecondaryActions { get; set; }
+    [Parameter] public JsonElement? UndoAction { get; set; }
+    [Parameter] public string? ActionOrder { get; set; }
+    [Parameter] public JsonElement? FormControls { get; set; }
+    [Parameter] public JsonElement? ActionLoading { get; set; }
+    [Parameter] public JsonElement? ActionDisabled { get; set; }
+    [Parameter] public bool? ConfirmDestructive { get; set; }
+    [Parameter] public double? MaxVisibleActions { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public bool? ActionsDisabled { get; set; }
+    [Parameter] public bool? UpdateOnAction { get; set; }
+    [Parameter] public JsonElement? ActionCallback { get; set; }
+    [Parameter] public JsonElement? UndoCallback { get; set; }
+    [Parameter] public string? Severity { get; set; }
+    [Parameter] public bool? InheritSeverity { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? IconLabel { get; set; }
+    [Parameter] public bool? ShowIcon { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Accent { get; set; }
+    [Parameter] public string? AccentPosition { get; set; }
+    [Parameter] public double? Elevation { get; set; }
+    [Parameter] public bool? Shadow { get; set; }
+    [Parameter] public bool? Monochrome { get; set; }
+    [Parameter] public bool? Inverse { get; set; }
+    [Parameter] public string? Politeness { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public bool? StatusIndicator { get; set; }
+    [Parameter] public JsonElement? IndicatorTarget { get; set; }
+    [Parameter] public string? IndicatorLabel { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public bool? Dismissible { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Media { get; set; }
+    [Parameter] public string? MediaAlt { get; set; }
+    [Parameter] public string? MediaPosition { get; set; }
+    [Parameter] public bool? Closable { get; set; }
+    [Parameter] public bool? CloseButton { get; set; }
+    [Parameter] public bool? SingleLine { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public double? MaxLines { get; set; }
+    [Parameter] public bool? Expandable { get; set; }
+    [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public string? ShowMoreLabel { get; set; }
+    [Parameter] public string? ShowLessLabel { get; set; }
+    [Parameter] public string? Timestamp { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public bool? Code { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDismiss { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnUndo { get; set; }
@@ -181,65 +181,21 @@ public partial class WarAlert : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["severity"] = Severity,
-        ["inherit-severity"] = InheritSeverity,
-        ["appearance"] = Appearance,
-        ["variant"] = Variant,
-        ["icon"] = Icon,
-        ["icon-label"] = IconLabel,
-        ["show-icon"] = ShowIcon,
-        ["density"] = Density,
-        ["accent"] = Accent,
-        ["accent-position"] = AccentPosition,
-        ["elevation"] = Elevation,
-        ["shadow"] = Shadow,
-        ["monochrome"] = Monochrome,
-        ["inverse"] = Inverse,
-        ["politeness"] = Politeness,
-        ["surface"] = Surface,
-        ["gradient"] = Gradient,
-        ["status-indicator"] = StatusIndicator,
-        ["indicator-label"] = IndicatorLabel,
-        ["collapsed"] = Collapsed,
-        ["dismissible"] = Dismissible,
-        ["open"] = Open,
-        ["heading"] = Heading,
-        ["description"] = Description,
-        ["media"] = Media,
-        ["media-alt"] = MediaAlt,
-        ["media-position"] = MediaPosition,
-        ["closable"] = Closable,
-        ["close-button"] = CloseButton,
-        ["single-line"] = SingleLine,
-        ["compact"] = Compact,
-        ["max-lines"] = MaxLines,
-        ["expandable"] = Expandable,
-        ["expanded"] = Expanded,
-        ["show-more-label"] = ShowMoreLabel,
-        ["show-less-label"] = ShowLessLabel,
-        ["timestamp"] = Timestamp,
-        ["meta"] = Meta,
-        ["code"] = Code,
-        ["loading"] = Loading,
-        ["priority"] = Priority,
-        ["detailsOpen"] = DetailsOpen,
-        ["auto-close"] = AutoClose,
-        ["duration"] = Duration,
-        ["pause-on-hover"] = PauseOnHover,
-        ["pause-on-focus"] = PauseOnFocus,
-        ["transition-duration"] = TransitionDuration,
-        ["persistent"] = Persistent,
-        ["queue"] = Queue,
-        ["queue-priority"] = QueuePriority,
-        ["show-progress"] = ShowProgress,
-        ["progress-type"] = ProgressType,
-        ["history-size"] = HistorySize,
-        ["action-order"] = ActionOrder,
-        ["confirm-destructive"] = ConfirmDestructive,
-        ["max-visible-actions"] = MaxVisibleActions,
-        ["busy"] = Busy,
-        ["actions-disabled"] = ActionsDisabled,
-        ["update-on-action"] = UpdateOnAction,
+        ["high-contrast"] = HighContrast,
+        ["format-timestamp"] = FormatTimestamp,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["directional-icon"] = DirectionalIcon,
+        ["ssr-open"] = SsrOpen,
+        ["validation-for"] = ValidationFor,
+        ["lazy-content"] = LazyContent,
+        ["release-content"] = ReleaseContent,
+        ["observe-size"] = ObserveSize,
+        ["fallback"] = Fallback,
+        ["virtualize-messages"] = VirtualizeMessages,
+        ["overscan"] = Overscan,
+        ["max-concurrent-open"] = MaxConcurrentOpen,
+        ["test-mode"] = TestMode,
         ["placement"] = Placement,
         ["position"] = Position,
         ["sticky"] = Sticky,
@@ -285,21 +241,65 @@ public partial class WarAlert : IAsyncDisposable
         ["test-id"] = TestId,
         ["strip-test-ids"] = StripTestIds,
         ["color-scheme"] = ColorScheme,
-        ["high-contrast"] = HighContrast,
-        ["format-timestamp"] = FormatTimestamp,
-        ["time-zone"] = TimeZone,
-        ["calendar"] = Calendar,
-        ["directional-icon"] = DirectionalIcon,
-        ["ssr-open"] = SsrOpen,
-        ["validation-for"] = ValidationFor,
-        ["lazy-content"] = LazyContent,
-        ["release-content"] = ReleaseContent,
-        ["observe-size"] = ObserveSize,
-        ["fallback"] = Fallback,
-        ["virtualize-messages"] = VirtualizeMessages,
-        ["overscan"] = Overscan,
-        ["max-concurrent-open"] = MaxConcurrentOpen,
-        ["test-mode"] = TestMode,
+        ["loading"] = Loading,
+        ["priority"] = Priority,
+        ["detailsOpen"] = DetailsOpen,
+        ["auto-close"] = AutoClose,
+        ["duration"] = Duration,
+        ["pause-on-hover"] = PauseOnHover,
+        ["pause-on-focus"] = PauseOnFocus,
+        ["transition-duration"] = TransitionDuration,
+        ["persistent"] = Persistent,
+        ["queue"] = Queue,
+        ["queue-priority"] = QueuePriority,
+        ["show-progress"] = ShowProgress,
+        ["progress-type"] = ProgressType,
+        ["history-size"] = HistorySize,
+        ["action-order"] = ActionOrder,
+        ["confirm-destructive"] = ConfirmDestructive,
+        ["max-visible-actions"] = MaxVisibleActions,
+        ["busy"] = Busy,
+        ["actions-disabled"] = ActionsDisabled,
+        ["update-on-action"] = UpdateOnAction,
+        ["severity"] = Severity,
+        ["inherit-severity"] = InheritSeverity,
+        ["appearance"] = Appearance,
+        ["variant"] = Variant,
+        ["icon"] = Icon,
+        ["icon-label"] = IconLabel,
+        ["show-icon"] = ShowIcon,
+        ["density"] = Density,
+        ["accent"] = Accent,
+        ["accent-position"] = AccentPosition,
+        ["elevation"] = Elevation,
+        ["shadow"] = Shadow,
+        ["monochrome"] = Monochrome,
+        ["inverse"] = Inverse,
+        ["politeness"] = Politeness,
+        ["surface"] = Surface,
+        ["gradient"] = Gradient,
+        ["status-indicator"] = StatusIndicator,
+        ["indicator-label"] = IndicatorLabel,
+        ["collapsed"] = Collapsed,
+        ["dismissible"] = Dismissible,
+        ["open"] = Open,
+        ["heading"] = Heading,
+        ["description"] = Description,
+        ["media"] = Media,
+        ["media-alt"] = MediaAlt,
+        ["media-position"] = MediaPosition,
+        ["closable"] = Closable,
+        ["close-button"] = CloseButton,
+        ["single-line"] = SingleLine,
+        ["compact"] = Compact,
+        ["max-lines"] = MaxLines,
+        ["expandable"] = Expandable,
+        ["expanded"] = Expanded,
+        ["show-more-label"] = ShowMoreLabel,
+        ["show-less-label"] = ShowLessLabel,
+        ["timestamp"] = Timestamp,
+        ["meta"] = Meta,
+        ["code"] = Code,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -325,76 +325,29 @@ public partial class WarAlert : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["severity"] = Severity,
-            ["inheritSeverity"] = InheritSeverity,
-            ["appearance"] = Appearance,
-            ["variant"] = Variant,
-            ["icon"] = Icon,
-            ["iconLabel"] = IconLabel,
-            ["showIcon"] = ShowIcon,
-            ["density"] = Density,
-            ["accent"] = Accent,
-            ["accentPosition"] = AccentPosition,
-            ["elevation"] = Elevation,
-            ["shadow"] = Shadow,
-            ["monochrome"] = Monochrome,
-            ["inverse"] = Inverse,
-            ["politeness"] = Politeness,
-            ["surface"] = Surface,
-            ["gradient"] = Gradient,
-            ["statusIndicator"] = StatusIndicator,
-            ["indicatorTarget"] = IndicatorTarget,
-            ["indicatorLabel"] = IndicatorLabel,
-            ["collapsed"] = Collapsed,
-            ["dismissible"] = Dismissible,
-            ["open"] = Open,
-            ["heading"] = Heading,
-            ["description"] = Description,
-            ["media"] = Media,
-            ["mediaAlt"] = MediaAlt,
-            ["mediaPosition"] = MediaPosition,
-            ["closable"] = Closable,
-            ["closeButton"] = CloseButton,
-            ["singleLine"] = SingleLine,
-            ["compact"] = Compact,
-            ["maxLines"] = MaxLines,
-            ["expandable"] = Expandable,
-            ["expanded"] = Expanded,
-            ["showMoreLabel"] = ShowMoreLabel,
-            ["showLessLabel"] = ShowLessLabel,
-            ["timestamp"] = Timestamp,
-            ["meta"] = Meta,
-            ["code"] = Code,
-            ["loading"] = Loading,
-            ["messages"] = Messages,
-            ["priority"] = Priority,
-            ["detailsOpen"] = DetailsOpen,
-            ["autoClose"] = AutoClose,
-            ["duration"] = Duration,
-            ["durationBySeverity"] = DurationBySeverity,
-            ["pauseOnHover"] = PauseOnHover,
-            ["pauseOnFocus"] = PauseOnFocus,
-            ["transitionDuration"] = TransitionDuration,
-            ["persistent"] = Persistent,
-            ["queue"] = Queue,
-            ["queuePriority"] = QueuePriority,
-            ["showProgress"] = ShowProgress,
-            ["progressType"] = ProgressType,
-            ["historySize"] = HistorySize,
-            ["primaryAction"] = PrimaryAction,
-            ["secondaryActions"] = SecondaryActions,
-            ["undoAction"] = UndoAction,
-            ["actionOrder"] = ActionOrder,
-            ["formControls"] = FormControls,
-            ["actionLoading"] = ActionLoading,
-            ["actionDisabled"] = ActionDisabled,
-            ["confirmDestructive"] = ConfirmDestructive,
-            ["maxVisibleActions"] = MaxVisibleActions,
-            ["busy"] = Busy,
-            ["actionsDisabled"] = ActionsDisabled,
-            ["updateOnAction"] = UpdateOnAction,
-            ["actionCallback"] = ActionCallback,
-            ["undoCallback"] = UndoCallback,
+            ["highContrast"] = HighContrast,
+            ["severityTokens"] = SeverityTokens,
+            ["theme"] = Theme,
+            ["tokenMap"] = TokenMap,
+            ["formatTimestamp"] = FormatTimestamp,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["count"] = Count,
+            ["countMessages"] = CountMessages,
+            ["directionalIcon"] = DirectionalIcon,
+            ["defaultOpen"] = DefaultOpen,
+            ["ssrOpen"] = SsrOpen,
+            ["validationFor"] = ValidationFor,
+            ["lazyContent"] = LazyContent,
+            ["releaseContent"] = ReleaseContent,
+            ["observeSize"] = ObserveSize,
+            ["fallback"] = Fallback,
+            ["contentErrorCallback"] = ContentErrorCallback,
+            ["virtualizeMessages"] = VirtualizeMessages,
+            ["overscan"] = Overscan,
+            ["onMetrics"] = OnMetrics,
+            ["maxConcurrentOpen"] = MaxConcurrentOpen,
+            ["testMode"] = TestMode,
             ["placement"] = Placement,
             ["placementBreakpoints"] = PlacementBreakpoints,
             ["position"] = Position,
@@ -451,29 +404,76 @@ public partial class WarAlert : IAsyncDisposable
             ["testId"] = TestId,
             ["stripTestIds"] = StripTestIds,
             ["colorScheme"] = ColorScheme,
-            ["highContrast"] = HighContrast,
-            ["severityTokens"] = SeverityTokens,
-            ["theme"] = Theme,
-            ["tokenMap"] = TokenMap,
-            ["formatTimestamp"] = FormatTimestamp,
-            ["timeZone"] = TimeZone,
-            ["calendar"] = Calendar,
-            ["count"] = Count,
-            ["countMessages"] = CountMessages,
-            ["directionalIcon"] = DirectionalIcon,
-            ["defaultOpen"] = DefaultOpen,
-            ["ssrOpen"] = SsrOpen,
-            ["validationFor"] = ValidationFor,
-            ["lazyContent"] = LazyContent,
-            ["releaseContent"] = ReleaseContent,
-            ["observeSize"] = ObserveSize,
-            ["fallback"] = Fallback,
-            ["contentErrorCallback"] = ContentErrorCallback,
-            ["virtualizeMessages"] = VirtualizeMessages,
-            ["overscan"] = Overscan,
-            ["onMetrics"] = OnMetrics,
-            ["maxConcurrentOpen"] = MaxConcurrentOpen,
-            ["testMode"] = TestMode,
+            ["loading"] = Loading,
+            ["messages"] = Messages,
+            ["priority"] = Priority,
+            ["detailsOpen"] = DetailsOpen,
+            ["autoClose"] = AutoClose,
+            ["duration"] = Duration,
+            ["durationBySeverity"] = DurationBySeverity,
+            ["pauseOnHover"] = PauseOnHover,
+            ["pauseOnFocus"] = PauseOnFocus,
+            ["transitionDuration"] = TransitionDuration,
+            ["persistent"] = Persistent,
+            ["queue"] = Queue,
+            ["queuePriority"] = QueuePriority,
+            ["showProgress"] = ShowProgress,
+            ["progressType"] = ProgressType,
+            ["historySize"] = HistorySize,
+            ["primaryAction"] = PrimaryAction,
+            ["secondaryActions"] = SecondaryActions,
+            ["undoAction"] = UndoAction,
+            ["actionOrder"] = ActionOrder,
+            ["formControls"] = FormControls,
+            ["actionLoading"] = ActionLoading,
+            ["actionDisabled"] = ActionDisabled,
+            ["confirmDestructive"] = ConfirmDestructive,
+            ["maxVisibleActions"] = MaxVisibleActions,
+            ["busy"] = Busy,
+            ["actionsDisabled"] = ActionsDisabled,
+            ["updateOnAction"] = UpdateOnAction,
+            ["actionCallback"] = ActionCallback,
+            ["undoCallback"] = UndoCallback,
+            ["severity"] = Severity,
+            ["inheritSeverity"] = InheritSeverity,
+            ["appearance"] = Appearance,
+            ["variant"] = Variant,
+            ["icon"] = Icon,
+            ["iconLabel"] = IconLabel,
+            ["showIcon"] = ShowIcon,
+            ["density"] = Density,
+            ["accent"] = Accent,
+            ["accentPosition"] = AccentPosition,
+            ["elevation"] = Elevation,
+            ["shadow"] = Shadow,
+            ["monochrome"] = Monochrome,
+            ["inverse"] = Inverse,
+            ["politeness"] = Politeness,
+            ["surface"] = Surface,
+            ["gradient"] = Gradient,
+            ["statusIndicator"] = StatusIndicator,
+            ["indicatorTarget"] = IndicatorTarget,
+            ["indicatorLabel"] = IndicatorLabel,
+            ["collapsed"] = Collapsed,
+            ["dismissible"] = Dismissible,
+            ["open"] = Open,
+            ["heading"] = Heading,
+            ["description"] = Description,
+            ["media"] = Media,
+            ["mediaAlt"] = MediaAlt,
+            ["mediaPosition"] = MediaPosition,
+            ["closable"] = Closable,
+            ["closeButton"] = CloseButton,
+            ["singleLine"] = SingleLine,
+            ["compact"] = Compact,
+            ["maxLines"] = MaxLines,
+            ["expandable"] = Expandable,
+            ["expanded"] = Expanded,
+            ["showMoreLabel"] = ShowMoreLabel,
+            ["showLessLabel"] = ShowLessLabel,
+            ["timestamp"] = Timestamp,
+            ["meta"] = Meta,
+            ["code"] = Code,
         });
     }
 

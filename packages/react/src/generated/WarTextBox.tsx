@@ -22,42 +22,41 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  defaultValue?: string | undefined;
-  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
-  autofocus?: boolean;
-  mask?: string;
-  unmask?: boolean;
-  allowedChars?: string;
-  textCase?: 'none' | 'upper' | 'lower';
-  trim?: 'none' | 'blur' | 'input';
-  counter?: '' | 'used' | 'remaining';
-  countMode?: WarTextBoxCountMode;
-  maxWords?: number | undefined;
-  clearable?: boolean;
-  revealable?: boolean;
-  copyable?: boolean;
-  loading?: boolean;
-  prefixText?: string;
-  suffixText?: string;
-  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  fullWidth?: boolean;
-  showOptional?: boolean;
-  enterKeyHint?: string;
-  spellCheck?: string;
-  autocapitalize?: string;
-  suggestions?: readonly string[] | undefined;
-  dirty?: boolean;
-  touched?: boolean;
-  type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
-  label?: string;
-  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
-  labelWidth?: string;
-  placementBreakpoint?: number;
-  density?: 'compact' | 'standard' | 'comfortable';
-  infoHint?: string;
-  unstyled?: boolean;
-  partClasses?: Readonly<Record<string, string>> | undefined;
+  multiline?: boolean;
+  rows?: number;
+  autoGrow?: boolean;
+  noShrink?: boolean;
+  minRows?: number | undefined;
+  maxRows?: number | undefined;
+  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
+  resizeStep?: number;
+  wrap?: 'soft' | 'off' | 'anywhere';
+  wrapColumn?: number;
+  tabBehavior?: 'focus' | 'insert';
+  tabSize?: number;
+  insertSpaces?: boolean;
+  enterBehavior?: 'newline' | 'send';
+  sizeToPlaceholder?: boolean;
+  debounceMs?: number;
+  throttleMs?: number;
+  noThrottleTrailing?: boolean;
+  coalesce?: boolean;
+  perfMarks?: boolean;
+  testMode?: boolean;
+  testId?: string;
+  rules?: readonly WarTextBoxRule[] | undefined;
+  dependsOn?: string;
+  asyncValidator?: WarTextBoxAsyncValidator | undefined;
+  asyncDebounce?: number;
+  messageDisplay?: 'first' | 'all';
+  purpose?: string;
+  detectAutofill?: boolean;
+  announceAutofill?: boolean;
+  suggestionProvider?:
+    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
+  ariaDelegate?: Readonly<Record<string, string>> | undefined;
+  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
+  inlineHint?: string;
   visuallyHiddenLabel?: boolean;
   inputId?: string;
   placeholder?: string;
@@ -101,82 +100,81 @@ type NativeElement = HTMLElement & {
   localizedCounter?: boolean;
   textDirection?: '' | 'auto' | 'ltr' | 'rtl';
   normalizeDigits?: boolean;
-  multiline?: boolean;
-  rows?: number;
-  autoGrow?: boolean;
-  noShrink?: boolean;
-  minRows?: number | undefined;
-  maxRows?: number | undefined;
-  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
-  resizeStep?: number;
-  wrap?: 'soft' | 'off' | 'anywhere';
-  wrapColumn?: number;
-  tabBehavior?: 'focus' | 'insert';
-  tabSize?: number;
-  insertSpaces?: boolean;
-  enterBehavior?: 'newline' | 'send';
-  sizeToPlaceholder?: boolean;
-  debounceMs?: number;
-  throttleMs?: number;
-  noThrottleTrailing?: boolean;
-  coalesce?: boolean;
-  perfMarks?: boolean;
-  testMode?: boolean;
-  testId?: string;
-  rules?: readonly WarTextBoxRule[] | undefined;
-  dependsOn?: string;
-  asyncValidator?: WarTextBoxAsyncValidator | undefined;
-  asyncDebounce?: number;
-  messageDisplay?: 'first' | 'all';
-  purpose?: string;
-  detectAutofill?: boolean;
-  announceAutofill?: boolean;
-  suggestionProvider?:
-    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
-  ariaDelegate?: Readonly<Record<string, string>> | undefined;
-  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
-  inlineHint?: string;
+  defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
+  autofocus?: boolean;
+  mask?: string;
+  unmask?: boolean;
+  allowedChars?: string;
+  textCase?: 'none' | 'upper' | 'lower';
+  trim?: 'none' | 'blur' | 'input';
+  counter?: '' | 'used' | 'remaining';
+  countMode?: WarTextBoxCountMode;
+  maxWords?: number | undefined;
+  clearable?: boolean;
+  revealable?: boolean;
+  copyable?: boolean;
+  loading?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  showOptional?: boolean;
+  enterKeyHint?: string;
+  spellCheck?: string;
+  autocapitalize?: string;
+  suggestions?: readonly string[] | undefined;
+  dirty?: boolean;
+  touched?: boolean;
+  type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
+  label?: string;
+  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
+  labelWidth?: string;
+  placementBreakpoint?: number;
+  density?: 'compact' | 'standard' | 'comfortable';
+  infoHint?: string;
+  unstyled?: boolean;
+  partClasses?: Readonly<Record<string, string>> | undefined;
   value?: string;
 };
 
 export interface WarTextBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'defaultValue'
-  | 'hydrationPolicy'
-  | 'autofocus'
-  | 'mask'
-  | 'unmask'
-  | 'allowedChars'
-  | 'textCase'
-  | 'trim'
-  | 'counter'
-  | 'countMode'
-  | 'maxWords'
-  | 'clearable'
-  | 'revealable'
-  | 'copyable'
-  | 'loading'
-  | 'prefixText'
-  | 'suffixText'
-  | 'variant'
-  | 'size'
-  | 'fullWidth'
-  | 'showOptional'
-  | 'enterKeyHint'
-  | 'spellCheck'
-  | 'autocapitalize'
-  | 'suggestions'
-  | 'dirty'
-  | 'touched'
-  | 'type'
-  | 'label'
-  | 'labelPlacement'
-  | 'labelWidth'
-  | 'placementBreakpoint'
-  | 'density'
-  | 'infoHint'
-  | 'unstyled'
-  | 'partClasses'
+  | 'multiline'
+  | 'rows'
+  | 'autoGrow'
+  | 'noShrink'
+  | 'minRows'
+  | 'maxRows'
+  | 'resize'
+  | 'resizeStep'
+  | 'wrap'
+  | 'wrapColumn'
+  | 'tabBehavior'
+  | 'tabSize'
+  | 'insertSpaces'
+  | 'enterBehavior'
+  | 'sizeToPlaceholder'
+  | 'debounceMs'
+  | 'throttleMs'
+  | 'noThrottleTrailing'
+  | 'coalesce'
+  | 'perfMarks'
+  | 'testMode'
+  | 'testId'
+  | 'rules'
+  | 'dependsOn'
+  | 'asyncValidator'
+  | 'asyncDebounce'
+  | 'messageDisplay'
+  | 'purpose'
+  | 'detectAutofill'
+  | 'announceAutofill'
+  | 'suggestionProvider'
+  | 'ariaDelegate'
+  | 'beforeKey'
+  | 'inlineHint'
   | 'visuallyHiddenLabel'
   | 'inputId'
   | 'placeholder'
@@ -219,40 +217,42 @@ export interface WarTextBoxProps extends Omit<
   | 'localizedCounter'
   | 'textDirection'
   | 'normalizeDigits'
-  | 'multiline'
-  | 'rows'
-  | 'autoGrow'
-  | 'noShrink'
-  | 'minRows'
-  | 'maxRows'
-  | 'resize'
-  | 'resizeStep'
-  | 'wrap'
-  | 'wrapColumn'
-  | 'tabBehavior'
-  | 'tabSize'
-  | 'insertSpaces'
-  | 'enterBehavior'
-  | 'sizeToPlaceholder'
-  | 'debounceMs'
-  | 'throttleMs'
-  | 'noThrottleTrailing'
-  | 'coalesce'
-  | 'perfMarks'
-  | 'testMode'
-  | 'testId'
-  | 'rules'
-  | 'dependsOn'
-  | 'asyncValidator'
-  | 'asyncDebounce'
-  | 'messageDisplay'
-  | 'purpose'
-  | 'detectAutofill'
-  | 'announceAutofill'
-  | 'suggestionProvider'
-  | 'ariaDelegate'
-  | 'beforeKey'
-  | 'inlineHint'
+  | 'defaultValue'
+  | 'hydrationPolicy'
+  | 'autofocus'
+  | 'mask'
+  | 'unmask'
+  | 'allowedChars'
+  | 'textCase'
+  | 'trim'
+  | 'counter'
+  | 'countMode'
+  | 'maxWords'
+  | 'clearable'
+  | 'revealable'
+  | 'copyable'
+  | 'loading'
+  | 'prefixText'
+  | 'suffixText'
+  | 'variant'
+  | 'size'
+  | 'fullWidth'
+  | 'showOptional'
+  | 'enterKeyHint'
+  | 'spellCheck'
+  | 'autocapitalize'
+  | 'suggestions'
+  | 'dirty'
+  | 'touched'
+  | 'type'
+  | 'label'
+  | 'labelPlacement'
+  | 'labelWidth'
+  | 'placementBreakpoint'
+  | 'density'
+  | 'infoHint'
+  | 'unstyled'
+  | 'partClasses'
   | 'value'
   | 'onSubmit'
   | 'onCountChange'
@@ -275,42 +275,41 @@ export interface WarTextBoxProps extends Omit<
   | 'beforeContent'
   | 'afterContent'
 > {
-  defaultValue?: string | undefined;
-  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
-  autofocus?: boolean;
-  mask?: string;
-  unmask?: boolean;
-  allowedChars?: string;
-  textCase?: 'none' | 'upper' | 'lower';
-  trim?: 'none' | 'blur' | 'input';
-  counter?: '' | 'used' | 'remaining';
-  countMode?: WarTextBoxCountMode;
-  maxWords?: number | undefined;
-  clearable?: boolean;
-  revealable?: boolean;
-  copyable?: boolean;
-  loading?: boolean;
-  prefixText?: string;
-  suffixText?: string;
-  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  fullWidth?: boolean;
-  showOptional?: boolean;
-  enterKeyHint?: string;
-  spellCheck?: string;
-  autocapitalize?: string;
-  suggestions?: readonly string[] | undefined;
-  dirty?: boolean;
-  touched?: boolean;
-  type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
-  label?: string;
-  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
-  labelWidth?: string;
-  placementBreakpoint?: number;
-  density?: 'compact' | 'standard' | 'comfortable';
-  infoHint?: string;
-  unstyled?: boolean;
-  partClasses?: Readonly<Record<string, string>> | undefined;
+  multiline?: boolean;
+  rows?: number;
+  autoGrow?: boolean;
+  noShrink?: boolean;
+  minRows?: number | undefined;
+  maxRows?: number | undefined;
+  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
+  resizeStep?: number;
+  wrap?: 'soft' | 'off' | 'anywhere';
+  wrapColumn?: number;
+  tabBehavior?: 'focus' | 'insert';
+  tabSize?: number;
+  insertSpaces?: boolean;
+  enterBehavior?: 'newline' | 'send';
+  sizeToPlaceholder?: boolean;
+  debounceMs?: number;
+  throttleMs?: number;
+  noThrottleTrailing?: boolean;
+  coalesce?: boolean;
+  perfMarks?: boolean;
+  testMode?: boolean;
+  testId?: string;
+  rules?: readonly WarTextBoxRule[] | undefined;
+  dependsOn?: string;
+  asyncValidator?: WarTextBoxAsyncValidator | undefined;
+  asyncDebounce?: number;
+  messageDisplay?: 'first' | 'all';
+  purpose?: string;
+  detectAutofill?: boolean;
+  announceAutofill?: boolean;
+  suggestionProvider?:
+    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
+  ariaDelegate?: Readonly<Record<string, string>> | undefined;
+  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
+  inlineHint?: string;
   visuallyHiddenLabel?: boolean;
   inputId?: string;
   placeholder?: string;
@@ -354,41 +353,42 @@ export interface WarTextBoxProps extends Omit<
   localizedCounter?: boolean;
   textDirection?: '' | 'auto' | 'ltr' | 'rtl';
   normalizeDigits?: boolean;
-  multiline?: boolean;
-  rows?: number;
-  autoGrow?: boolean;
-  noShrink?: boolean;
-  minRows?: number | undefined;
-  maxRows?: number | undefined;
-  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
-  resizeStep?: number;
-  wrap?: 'soft' | 'off' | 'anywhere';
-  wrapColumn?: number;
-  tabBehavior?: 'focus' | 'insert';
-  tabSize?: number;
-  insertSpaces?: boolean;
-  enterBehavior?: 'newline' | 'send';
-  sizeToPlaceholder?: boolean;
-  debounceMs?: number;
-  throttleMs?: number;
-  noThrottleTrailing?: boolean;
-  coalesce?: boolean;
-  perfMarks?: boolean;
-  testMode?: boolean;
-  testId?: string;
-  rules?: readonly WarTextBoxRule[] | undefined;
-  dependsOn?: string;
-  asyncValidator?: WarTextBoxAsyncValidator | undefined;
-  asyncDebounce?: number;
-  messageDisplay?: 'first' | 'all';
-  purpose?: string;
-  detectAutofill?: boolean;
-  announceAutofill?: boolean;
-  suggestionProvider?:
-    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
-  ariaDelegate?: Readonly<Record<string, string>> | undefined;
-  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
-  inlineHint?: string;
+  defaultValue?: string | undefined;
+  hydrationPolicy?: 'adopt-dom' | 'prefer-state';
+  autofocus?: boolean;
+  mask?: string;
+  unmask?: boolean;
+  allowedChars?: string;
+  textCase?: 'none' | 'upper' | 'lower';
+  trim?: 'none' | 'blur' | 'input';
+  counter?: '' | 'used' | 'remaining';
+  countMode?: WarTextBoxCountMode;
+  maxWords?: number | undefined;
+  clearable?: boolean;
+  revealable?: boolean;
+  copyable?: boolean;
+  loading?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  showOptional?: boolean;
+  enterKeyHint?: string;
+  spellCheck?: string;
+  autocapitalize?: string;
+  suggestions?: readonly string[] | undefined;
+  dirty?: boolean;
+  touched?: boolean;
+  type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
+  label?: string;
+  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
+  labelWidth?: string;
+  placementBreakpoint?: number;
+  density?: 'compact' | 'standard' | 'comfortable';
+  infoHint?: string;
+  unstyled?: boolean;
+  partClasses?: Readonly<Record<string, string>> | undefined;
   value?: string;
   onSubmit?: (event: CustomEvent<unknown>) => void;
   onCountChange?: (event: CustomEvent<unknown>) => void;
@@ -415,42 +415,40 @@ export interface WarTextBoxProps extends Omit<
 export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
   function WarTextBox(
     {
-      defaultValue,
-      hydrationPolicy,
-      autofocus,
-      mask,
-      unmask,
-      allowedChars,
-      textCase,
-      trim,
-      counter,
-      countMode,
-      maxWords,
-      clearable,
-      revealable,
-      copyable,
-      loading,
-      prefixText,
-      suffixText,
-      variant,
-      size,
-      fullWidth,
-      showOptional,
-      enterKeyHint,
-      spellCheck,
-      autocapitalize,
-      suggestions,
-      dirty,
-      touched,
-      type,
-      label,
-      labelPlacement,
-      labelWidth,
-      placementBreakpoint,
-      density,
-      infoHint,
-      unstyled,
-      partClasses,
+      multiline,
+      rows,
+      autoGrow,
+      noShrink,
+      minRows,
+      maxRows,
+      resize,
+      resizeStep,
+      wrap,
+      wrapColumn,
+      tabBehavior,
+      tabSize,
+      insertSpaces,
+      enterBehavior,
+      sizeToPlaceholder,
+      debounceMs,
+      throttleMs,
+      noThrottleTrailing,
+      coalesce,
+      perfMarks,
+      testMode,
+      testId,
+      rules,
+      dependsOn,
+      asyncValidator,
+      asyncDebounce,
+      messageDisplay,
+      purpose,
+      detectAutofill,
+      announceAutofill,
+      suggestionProvider,
+      ariaDelegate,
+      beforeKey,
+      inlineHint,
       visuallyHiddenLabel,
       inputId,
       placeholder,
@@ -493,40 +491,42 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       localizedCounter,
       textDirection,
       normalizeDigits,
-      multiline,
-      rows,
-      autoGrow,
-      noShrink,
-      minRows,
-      maxRows,
-      resize,
-      resizeStep,
-      wrap,
-      wrapColumn,
-      tabBehavior,
-      tabSize,
-      insertSpaces,
-      enterBehavior,
-      sizeToPlaceholder,
-      debounceMs,
-      throttleMs,
-      noThrottleTrailing,
-      coalesce,
-      perfMarks,
-      testMode,
-      testId,
-      rules,
-      dependsOn,
-      asyncValidator,
-      asyncDebounce,
-      messageDisplay,
-      purpose,
-      detectAutofill,
-      announceAutofill,
-      suggestionProvider,
-      ariaDelegate,
-      beforeKey,
-      inlineHint,
+      defaultValue,
+      hydrationPolicy,
+      autofocus,
+      mask,
+      unmask,
+      allowedChars,
+      textCase,
+      trim,
+      counter,
+      countMode,
+      maxWords,
+      clearable,
+      revealable,
+      copyable,
+      loading,
+      prefixText,
+      suffixText,
+      variant,
+      size,
+      fullWidth,
+      showOptional,
+      enterKeyHint,
+      spellCheck,
+      autocapitalize,
+      suggestions,
+      dirty,
+      touched,
+      type,
+      label,
+      labelPlacement,
+      labelWidth,
+      placementBreakpoint,
+      density,
+      infoHint,
+      unstyled,
+      partClasses,
       value,
       onSubmit,
       onCountChange,
@@ -559,43 +559,44 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (defaultValue !== undefined) node.defaultValue = defaultValue;
-      if (hydrationPolicy !== undefined) node.hydrationPolicy = hydrationPolicy;
-      if (autofocus !== undefined) node.autofocus = autofocus;
-      if (mask !== undefined) node.mask = mask;
-      if (unmask !== undefined) node.unmask = unmask;
-      if (allowedChars !== undefined) node.allowedChars = allowedChars;
-      if (textCase !== undefined) node.textCase = textCase;
-      if (trim !== undefined) node.trim = trim;
-      if (counter !== undefined) node.counter = counter;
-      if (countMode !== undefined) node.countMode = countMode;
-      if (maxWords !== undefined) node.maxWords = maxWords;
-      if (clearable !== undefined) node.clearable = clearable;
-      if (revealable !== undefined) node.revealable = revealable;
-      if (copyable !== undefined) node.copyable = copyable;
-      if (loading !== undefined) node.loading = loading;
-      if (prefixText !== undefined) node.prefixText = prefixText;
-      if (suffixText !== undefined) node.suffixText = suffixText;
-      if (variant !== undefined) node.variant = variant;
-      if (size !== undefined) node.size = size;
-      if (fullWidth !== undefined) node.fullWidth = fullWidth;
-      if (showOptional !== undefined) node.showOptional = showOptional;
-      if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
-      if (spellCheck !== undefined) node.spellCheck = spellCheck;
-      if (autocapitalize !== undefined) node.autocapitalize = autocapitalize;
-      if (suggestions !== undefined) node.suggestions = suggestions;
-      if (dirty !== undefined) node.dirty = dirty;
-      if (touched !== undefined) node.touched = touched;
-      if (type !== undefined) node.type = type;
-      if (label !== undefined) node.label = label;
-      if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
-      if (labelWidth !== undefined) node.labelWidth = labelWidth;
-      if (placementBreakpoint !== undefined)
-        node.placementBreakpoint = placementBreakpoint;
-      if (density !== undefined) node.density = density;
-      if (infoHint !== undefined) node.infoHint = infoHint;
-      if (unstyled !== undefined) node.unstyled = unstyled;
-      if (partClasses !== undefined) node.partClasses = partClasses;
+      if (multiline !== undefined) node.multiline = multiline;
+      if (rows !== undefined) node.rows = rows;
+      if (autoGrow !== undefined) node.autoGrow = autoGrow;
+      if (noShrink !== undefined) node.noShrink = noShrink;
+      if (minRows !== undefined) node.minRows = minRows;
+      if (maxRows !== undefined) node.maxRows = maxRows;
+      if (resize !== undefined) node.resize = resize;
+      if (resizeStep !== undefined) node.resizeStep = resizeStep;
+      if (wrap !== undefined) node.wrap = wrap;
+      if (wrapColumn !== undefined) node.wrapColumn = wrapColumn;
+      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
+      if (tabSize !== undefined) node.tabSize = tabSize;
+      if (insertSpaces !== undefined) node.insertSpaces = insertSpaces;
+      if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
+      if (sizeToPlaceholder !== undefined)
+        node.sizeToPlaceholder = sizeToPlaceholder;
+      if (debounceMs !== undefined) node.debounceMs = debounceMs;
+      if (throttleMs !== undefined) node.throttleMs = throttleMs;
+      if (noThrottleTrailing !== undefined)
+        node.noThrottleTrailing = noThrottleTrailing;
+      if (coalesce !== undefined) node.coalesce = coalesce;
+      if (perfMarks !== undefined) node.perfMarks = perfMarks;
+      if (testMode !== undefined) node.testMode = testMode;
+      if (testId !== undefined) node.testId = testId;
+      if (rules !== undefined) node.rules = rules;
+      if (dependsOn !== undefined) node.dependsOn = dependsOn;
+      if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
+      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
+      if (messageDisplay !== undefined) node.messageDisplay = messageDisplay;
+      if (purpose !== undefined) node.purpose = purpose;
+      if (detectAutofill !== undefined) node.detectAutofill = detectAutofill;
+      if (announceAutofill !== undefined)
+        node.announceAutofill = announceAutofill;
+      if (suggestionProvider !== undefined)
+        node.suggestionProvider = suggestionProvider;
+      if (ariaDelegate !== undefined) node.ariaDelegate = ariaDelegate;
+      if (beforeKey !== undefined) node.beforeKey = beforeKey;
+      if (inlineHint !== undefined) node.inlineHint = inlineHint;
       if (visuallyHiddenLabel !== undefined)
         node.visuallyHiddenLabel = visuallyHiddenLabel;
       if (inputId !== undefined) node.inputId = inputId;
@@ -645,44 +646,43 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
         node.localizedCounter = localizedCounter;
       if (textDirection !== undefined) node.textDirection = textDirection;
       if (normalizeDigits !== undefined) node.normalizeDigits = normalizeDigits;
-      if (multiline !== undefined) node.multiline = multiline;
-      if (rows !== undefined) node.rows = rows;
-      if (autoGrow !== undefined) node.autoGrow = autoGrow;
-      if (noShrink !== undefined) node.noShrink = noShrink;
-      if (minRows !== undefined) node.minRows = minRows;
-      if (maxRows !== undefined) node.maxRows = maxRows;
-      if (resize !== undefined) node.resize = resize;
-      if (resizeStep !== undefined) node.resizeStep = resizeStep;
-      if (wrap !== undefined) node.wrap = wrap;
-      if (wrapColumn !== undefined) node.wrapColumn = wrapColumn;
-      if (tabBehavior !== undefined) node.tabBehavior = tabBehavior;
-      if (tabSize !== undefined) node.tabSize = tabSize;
-      if (insertSpaces !== undefined) node.insertSpaces = insertSpaces;
-      if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
-      if (sizeToPlaceholder !== undefined)
-        node.sizeToPlaceholder = sizeToPlaceholder;
-      if (debounceMs !== undefined) node.debounceMs = debounceMs;
-      if (throttleMs !== undefined) node.throttleMs = throttleMs;
-      if (noThrottleTrailing !== undefined)
-        node.noThrottleTrailing = noThrottleTrailing;
-      if (coalesce !== undefined) node.coalesce = coalesce;
-      if (perfMarks !== undefined) node.perfMarks = perfMarks;
-      if (testMode !== undefined) node.testMode = testMode;
-      if (testId !== undefined) node.testId = testId;
-      if (rules !== undefined) node.rules = rules;
-      if (dependsOn !== undefined) node.dependsOn = dependsOn;
-      if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
-      if (asyncDebounce !== undefined) node.asyncDebounce = asyncDebounce;
-      if (messageDisplay !== undefined) node.messageDisplay = messageDisplay;
-      if (purpose !== undefined) node.purpose = purpose;
-      if (detectAutofill !== undefined) node.detectAutofill = detectAutofill;
-      if (announceAutofill !== undefined)
-        node.announceAutofill = announceAutofill;
-      if (suggestionProvider !== undefined)
-        node.suggestionProvider = suggestionProvider;
-      if (ariaDelegate !== undefined) node.ariaDelegate = ariaDelegate;
-      if (beforeKey !== undefined) node.beforeKey = beforeKey;
-      if (inlineHint !== undefined) node.inlineHint = inlineHint;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (hydrationPolicy !== undefined) node.hydrationPolicy = hydrationPolicy;
+      if (autofocus !== undefined) node.autofocus = autofocus;
+      if (mask !== undefined) node.mask = mask;
+      if (unmask !== undefined) node.unmask = unmask;
+      if (allowedChars !== undefined) node.allowedChars = allowedChars;
+      if (textCase !== undefined) node.textCase = textCase;
+      if (trim !== undefined) node.trim = trim;
+      if (counter !== undefined) node.counter = counter;
+      if (countMode !== undefined) node.countMode = countMode;
+      if (maxWords !== undefined) node.maxWords = maxWords;
+      if (clearable !== undefined) node.clearable = clearable;
+      if (revealable !== undefined) node.revealable = revealable;
+      if (copyable !== undefined) node.copyable = copyable;
+      if (loading !== undefined) node.loading = loading;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (variant !== undefined) node.variant = variant;
+      if (size !== undefined) node.size = size;
+      if (fullWidth !== undefined) node.fullWidth = fullWidth;
+      if (showOptional !== undefined) node.showOptional = showOptional;
+      if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
+      if (spellCheck !== undefined) node.spellCheck = spellCheck;
+      if (autocapitalize !== undefined) node.autocapitalize = autocapitalize;
+      if (suggestions !== undefined) node.suggestions = suggestions;
+      if (dirty !== undefined) node.dirty = dirty;
+      if (touched !== undefined) node.touched = touched;
+      if (type !== undefined) node.type = type;
+      if (label !== undefined) node.label = label;
+      if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
+      if (labelWidth !== undefined) node.labelWidth = labelWidth;
+      if (placementBreakpoint !== undefined)
+        node.placementBreakpoint = placementBreakpoint;
+      if (density !== undefined) node.density = density;
+      if (infoHint !== undefined) node.infoHint = infoHint;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (partClasses !== undefined) node.partClasses = partClasses;
       if (value !== undefined) node.value = value;
       const handleonSubmit = (event: Event) => {
         onSubmit?.(event as CustomEvent<unknown>);

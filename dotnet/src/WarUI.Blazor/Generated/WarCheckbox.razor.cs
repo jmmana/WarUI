@@ -17,6 +17,10 @@ public partial class WarCheckbox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
+    [Parameter] public bool? Checked { get; set; }
+    [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public bool? DefaultChecked { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -40,8 +44,6 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public JsonElement? ValidateOn { get; set; }
     [Parameter] public JsonElement? Validator { get; set; }
     [Parameter] public JsonElement? ValidationSummary { get; set; }
-    [Parameter] public bool? Dirty { get; set; }
-    [Parameter] public bool? Touched { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
     [Parameter] public string? Color { get; set; }
@@ -79,8 +81,6 @@ public partial class WarCheckbox : IAsyncDisposable
     [Parameter] public string? StorageKey { get; set; }
     [Parameter] public bool? TriState { get; set; }
     [Parameter] public string? CycleOrder { get; set; }
-    [Parameter] public bool? Checked { get; set; }
-    [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckboxMetrics { get; set; }
@@ -91,6 +91,8 @@ public partial class WarCheckbox : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["checked"] = Checked,
+        ["indeterminate"] = Indeterminate,
         ["default-checked"] = DefaultChecked,
         ["controlled"] = Controlled,
         ["value"] = Value,
@@ -148,8 +150,6 @@ public partial class WarCheckbox : IAsyncDisposable
         ["storage-key"] = StorageKey,
         ["tri-state"] = TriState,
         ["cycle-order"] = CycleOrder,
-        ["checked"] = Checked,
-        ["indeterminate"] = Indeterminate,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -169,6 +169,10 @@ public partial class WarCheckbox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
+            ["checked"] = Checked,
+            ["indeterminate"] = Indeterminate,
             ["defaultChecked"] = DefaultChecked,
             ["controlled"] = Controlled,
             ["value"] = Value,
@@ -192,8 +196,6 @@ public partial class WarCheckbox : IAsyncDisposable
             ["validateOn"] = ValidateOn,
             ["validator"] = Validator,
             ["validationSummary"] = ValidationSummary,
-            ["dirty"] = Dirty,
-            ["touched"] = Touched,
             ["size"] = Size,
             ["shape"] = Shape,
             ["color"] = Color,
@@ -231,8 +233,6 @@ public partial class WarCheckbox : IAsyncDisposable
             ["storageKey"] = StorageKey,
             ["triState"] = TriState,
             ["cycleOrder"] = CycleOrder,
-            ["checked"] = Checked,
-            ["indeterminate"] = Indeterminate,
         });
     }
 

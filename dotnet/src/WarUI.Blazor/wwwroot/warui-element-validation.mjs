@@ -1,6 +1,6 @@
 import { t as e } from "./warui-local-data.mjs";
 import { r as t, t as n } from "./warui-create-grid.mjs";
-// ../gemini-lote3/packages/core/dist/grid/validation-rules.js
+// packages/core/dist/grid/validation-rules.js
 var r = [
 	"required",
 	"min",
@@ -137,7 +137,7 @@ function u(e, t = "rule") {
 		}
 	}
 }
-// ../gemini-lote3/packages/core/dist/grid/element-validation.js
+// packages/core/dist/grid/element-validation.js
 var d = (e, t = "") => `${e}\u0000${t}`;
 function f(e, n) {
 	let r = {};
