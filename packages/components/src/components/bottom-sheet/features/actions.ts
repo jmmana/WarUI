@@ -115,6 +115,7 @@ function renderActionStatus(host: WarBottomSheet, self: BottomSheetInternals) {
   }`;
 }
 
+/** Renders the value. */
 export function render(
   host: WarBottomSheet,
   where: 'actions' | 'status',

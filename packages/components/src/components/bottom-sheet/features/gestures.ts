@@ -148,7 +148,8 @@ function resolvePendingGesture(host: WarBottomSheet, self: BottomSheetInternals,
   return true;
 }
 
-export function moveGesture(
+/** Handles move gesture. */
+export function applyGestureMove(
   host: WarBottomSheet,
   x: number,
   y: number,
@@ -210,7 +211,8 @@ function handleHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternal
   return false;
 }
 
-export function endGesture(
+/** Handles end gesture. */
+export function handleGestureEnd(
   host: WarBottomSheet,
   time: number,
   cancelled: boolean,
@@ -252,3 +254,9 @@ export function endGesture(
   self.rest(true);
   if (detent && detent.id !== host.snapPoint) self.proposeSnap(detent);
 }
+
+/** Keeps the original public name moveGesture as an alias of applyGestureMove. */
+export { applyGestureMove as moveGesture };
+
+/** Keeps the original public name endGesture as an alias of handleGestureEnd. */
+export { handleGestureEnd as endGesture };

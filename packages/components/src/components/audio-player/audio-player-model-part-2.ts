@@ -2,6 +2,7 @@
 import { type WarAudioPlayerCue } from './audio-player-model-part-1.js';
 
 
+/** Gets audio player export. */
 export function getAudioPlayerExport(
   cues: readonly WarAudioPlayerCue[],
   format: 'txt' | 'vtt' | 'srt' | 'json',
@@ -40,12 +41,13 @@ export function getAudioPlayerShareUrl(
 
 
 /** Which text colour role reads best on a surface of given luminance. */
-export function audioPlayerContrastRole(luminance: number): 'light' | 'dark' {
+export function getAudioPlayerContrastRole(luminance: number): 'light' | 'dark' {
   return luminance > 0.4 ? 'dark' : 'light';
 }
 
 
-export function audioPlayerLuminance(r: number, g: number, b: number): number {
+/** Handles audio player luminance. */
+export function getAudioPlayerLuminance(r: number, g: number, b: number): number {
   const f = (c: number) => {
     const v = c / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -68,6 +70,7 @@ export function getAudioPlayerDueCues(
 export const audioPlayerRtlLanguages = ['ar', 'he', 'fa', 'ur'];
 
 
+/** Tells whether audio player is rtl. */
 export function isAudioPlayerIsRtl(locale: string): boolean {
   return audioPlayerRtlLanguages.includes(locale.toLowerCase().split('-')[0] ?? '');
 }
@@ -220,7 +223,7 @@ export function getAudioPlayerParseId3(bytes: Uint8Array): Record<string, string
 
 
 /** Static markup that reserves the player space before it upgrades. */
-export function audioPlayerRenderToString(
+export function renderAudioPlayerToString(
   props: Record<string, string | number | boolean> = {},
 ): string {
   const attrs = Object.entries(props)
@@ -230,3 +233,12 @@ export function audioPlayerRenderToString(
     .join(' ');
   return `<war-audio-player ${attrs}><template shadowrootmode="open"><div class="root" part="base" role="region" aria-label="${audioPlayerLabels.en!.player}"><div class="skeleton"></div></div></template></war-audio-player>`;
 }
+
+/** Keeps the original public name audioPlayerContrastRole as an alias of getAudioPlayerContrastRole. */
+export { getAudioPlayerContrastRole as audioPlayerContrastRole };
+
+/** Keeps the original public name audioPlayerLuminance as an alias of getAudioPlayerLuminance. */
+export { getAudioPlayerLuminance as audioPlayerLuminance };
+
+/** Keeps the original public name audioPlayerRenderToString as an alias of renderAudioPlayerToString. */
+export { renderAudioPlayerToString as audioPlayerRenderToString };

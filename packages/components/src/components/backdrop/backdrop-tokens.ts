@@ -80,6 +80,7 @@ export const SAFE_VALUE = /^[^;{}<>"'\\]{1,200}$/;
 
 export const SAFE_SELECTOR = /^[a-zA-Z0-9\s:.,#[\]="'_-]{1,120}$/;
 
+/** Gets clean. */
 export function getClean(value: string | undefined): string | undefined {
   const v = value?.trim();
   return v && SAFE_VALUE.test(v) ? v : undefined;
@@ -105,6 +106,7 @@ export function parseBrandColor(value: string): Rgb | undefined {
   return fn ? [Number(fn[1]), Number(fn[2]), Number(fn[3])] : undefined;
 }
 
+/** Gets luminance. */
 export function getLuminance([r, g, b]: Rgb): number {
   const lin = (c: number): number => {
     const s = c / 255;

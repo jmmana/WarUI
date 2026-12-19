@@ -46,6 +46,7 @@ export const OWNED = [
   'left',
 ] as const;
 
+/** Resolves element. */
 export function resolveElement(
   from: HTMLElement,
   target: string | Element | undefined,

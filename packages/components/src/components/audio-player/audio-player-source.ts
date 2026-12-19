@@ -77,16 +77,9 @@ export function applyLoaded(host: AudioPlayerHost): Promise<void> {
   return Promise.resolve();
 }
 
-/** Executes onTime for WarAudioPlayer. */
-export function handleTime(host: AudioPlayerHost): void {
+/** Applies the A-B loop and the clip range at the given time. */
+function applyLoopAndClip(host: AudioPlayerHost, t: number): void {
   const m = host.media;
-  const t = m.currentTime || 0;
-  const from = host.lastTime;
-  host.lastTime = t;
-  if (!host.scrubbing) host.currentTime = t;
-  if (host.playing) host.listened.add(Math.floor(t));
-  host.send('timeupdate', { currentTime: t });
-  // A-B loop and clip range
   if (
     host.loopEnd > host.loopStart &&
     host.loopStart >= 0 &&
@@ -97,6 +90,35 @@ export function handleTime(host: AudioPlayerHost): void {
     m.pause();
     host.seek(host.clipStart);
   }
+}
+
+/** Starts the crossfade to the next track when the end is near. */
+function applyCrossfade(host: AudioPlayerHost, t: number, total: number): void {
+  if (
+    host.crossfadeDuration > 0 &&
+    total > 0 &&
+    total - t <= host.crossfadeDuration &&
+    !host.crossfading &&
+    host.hasNext()
+  ) {
+    host.crossfading = true;
+    host.send('crossfade-start', { from: host.activeTrackIndex });
+    void host.fadeTo(0, host.crossfadeDuration * 1000).then(() =>
+      host.advance(true),
+    );
+  }
+}
+
+/** Executes onTime for WarAudioPlayer. */
+export function handleTime(host: AudioPlayerHost): void {
+  const m = host.media;
+  const t = m.currentTime || 0;
+  const from = host.lastTime;
+  host.lastTime = t;
+  if (!host.scrubbing) host.currentTime = t;
+  if (host.playing) host.listened.add(Math.floor(t));
+  host.send('timeupdate', { currentTime: t });
+  applyLoopAndClip(host, t);
   // milestones, cue points
   const total = host.duration;
   if (total > 0) {
@@ -121,20 +143,7 @@ export function handleTime(host: AudioPlayerHost): void {
       host.requestUpdate();
   }
   host.syncChapter();
-  // crossfade
-  if (
-    host.crossfadeDuration > 0 &&
-    total > 0 &&
-    total - t <= host.crossfadeDuration &&
-    !host.crossfading &&
-    host.hasNext()
-  ) {
-    host.crossfading = true;
-    host.send('crossfade-start', { from: host.activeTrackIndex });
-    void host.fadeTo(0, host.crossfadeDuration * 1000).then(() =>
-      host.advance(true),
-    );
-  }
+  applyCrossfade(host, t, total);
   host.save();
   host.requestUpdate();
 }

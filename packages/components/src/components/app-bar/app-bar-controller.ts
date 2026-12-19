@@ -116,6 +116,7 @@ function createAppBarAriaGetters(getState: () => WarAppBarControllerState, optio
   };
 }
 
+/** Creates app bar controller. */
 export function createAppBarController(
   options: WarAppBarControllerOptions,
 ): WarAppBarController {

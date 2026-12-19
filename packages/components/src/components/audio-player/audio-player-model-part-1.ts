@@ -28,7 +28,7 @@ export interface WarAudioPlayerTrack {
 
 
 /** Formats seconds as m:ss or h:mm:ss with locale digits. */
-export function audioPlayerFormatTime(
+export function formatAudioPlayerTime(
   seconds: number,
   locale = 'en',
   numberingSystem = '',
@@ -67,6 +67,7 @@ export function getAudioPlayerSpokenTime(seconds: number, locale = 'en'): string
 }
 
 
+/** Gets audio player clamp. */
 export function getAudioPlayerClamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
@@ -92,6 +93,7 @@ export function getAudioPlayerSliderFromGain(
 }
 
 
+/** Gets stamp. */
 export function getStamp(raw: string): number {
   const parts = raw.trim().replace(',', '.').split(':').map(Number);
   return parts.reduce((total, part) => total * 60 + (part || 0), 0);
@@ -99,7 +101,7 @@ export function getStamp(raw: string): number {
 
 
 /** Parses WebVTT or SRT text into cues. */
-export function audioPlayerParseCues(text: string): WarAudioPlayerCue[] {
+export function parseAudioPlayerCues(text: string): WarAudioPlayerCue[] {
   const cues: WarAudioPlayerCue[] = [];
   const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
   for (const block of blocks) {
@@ -122,7 +124,7 @@ export function audioPlayerParseCues(text: string): WarAudioPlayerCue[] {
 
 
 /** Index of the cue active at a time, in O(log n); -1 when none. */
-export function audioPlayerFindCue(
+export function getAudioPlayerCue(
   cues: readonly { start: number; end: number }[],
   time: number,
 ): number {
@@ -152,6 +154,7 @@ export function getAudioPlayerFold(text: string, accents = true): string {
 }
 
 
+/** Gets audio player search. */
 export function getAudioPlayerSearch<T>(
   items: readonly T[],
   query: string,
@@ -185,6 +188,7 @@ export function getAudioPlayerShuffleOrder(
 }
 
 
+/** Gets audio player move. */
 export function getAudioPlayerMove<T>(list: readonly T[], from: number, to: number): T[] {
   const copy = [...list];
   if (from < 0 || from >= copy.length) return copy;
@@ -229,3 +233,12 @@ export function getAudioPlayerLevel(samples: ArrayLike<number>): {
     rmsDb: db(samples.length ? Math.sqrt(sum / samples.length) : 0),
   };
 }
+
+/** Keeps the original public name audioPlayerFormatTime as an alias of formatAudioPlayerTime. */
+export { formatAudioPlayerTime as audioPlayerFormatTime };
+
+/** Keeps the original public name audioPlayerParseCues as an alias of parseAudioPlayerCues. */
+export { parseAudioPlayerCues as audioPlayerParseCues };
+
+/** Keeps the original public name audioPlayerFindCue as an alias of getAudioPlayerCue. */
+export { getAudioPlayerCue as audioPlayerFindCue };

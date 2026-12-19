@@ -164,6 +164,7 @@ export function computeBackdropLabels<T>(
   return [...items].sort((a, b) => collator.compare(label(a), label(b)));
 }
 
+/** Gets graphemes. */
 export function getGraphemes(text: string, locale: string): string[] {
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {

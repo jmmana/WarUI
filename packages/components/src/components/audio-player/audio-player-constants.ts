@@ -10,8 +10,10 @@ export const localBus = new Map<
   Set<(m: { type?: string; id?: string; at?: number }) => void>
 >();
 
+/** Gets kebab. */
 export const getKebab = (n: string) => n.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+/** Gets props. */
 export function getProps(spec: string): Spec {
   const out: Spec = {};
   for (const item of spec.split(/\s+/).filter(Boolean)) {
