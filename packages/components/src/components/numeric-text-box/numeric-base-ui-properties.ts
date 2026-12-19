@@ -1,7 +1,7 @@
 import { NumericBaseInputProperties } from './numeric-base-input-properties.js';
-import { text } from './numeric-state.js';
-import { parse, display } from './numeric-formula.js';
-import { spinner } from './numeric-render.js';
+import './numeric-state.js';
+import './numeric-formula.js';
+import './numeric-render.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de presentación, spinners, barra de rango, etiquetas, tooltips y temas de `WarNumericTextBox`. */

@@ -5,7 +5,6 @@ import type { WarChartMark } from './chart-types.js';
 import { flatten, type WarHierarchyNode } from './hierarchy.js';
 import type { WarHierarchyView } from './hierarchy-element-types.js';
 import type { HierarchyElementHost } from './hierarchy-element-host.js';
-import type { WarHierarchyElement } from './hierarchy-element.js';
 
 /** Executes getNode for WarHierarchyElement. */
 export function getNode(host: HierarchyElementHost, key: string): WarHierarchyNode | undefined {

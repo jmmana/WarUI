@@ -1,5 +1,5 @@
 import type { WarSidebarItem, WarSidebarRoute, WarSidebarState } from './sidebar-model-types.js';
-import { strings, flatten } from './sidebar-model-tree.js';
+import { flatten } from './sidebar-model-tree.js';
 
 /** Builds the menu from a route table so the two never drift apart. */
 export function fromRoutes(

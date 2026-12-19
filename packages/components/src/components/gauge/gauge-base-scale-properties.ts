@@ -1,4 +1,4 @@
-import { clamp } from './gauge-core.js';
+import './gauge-core.js';
 import { defaultTrue } from './gauge-defaults.js';
 import type { WarGaugeType, WarGaugeVariant, WarGaugePreset, WarGaugeCap, WarGaugeRing, WarGaugeRenderer, WarGaugeSize } from './gauge-types.js';
 import type { PropertyDeclarations } from 'lit';

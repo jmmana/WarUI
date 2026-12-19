@@ -1,6 +1,5 @@
 import { defineWarElement } from '../../base/registration.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarScatterShape, WarScatterSeries, WarScatterReference, WarScatterAnnotation, WarScatterView, WarScatterStats, Frame } from './scatter-types.js';
 import { ScatterBaseAxisProperties } from './scatter-base-axis-properties.js';
 import { ScatterBaseOverlayProperties } from './scatter-base-overlay-properties.js';
 

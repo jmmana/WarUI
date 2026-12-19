@@ -8,7 +8,6 @@ import type { WarDividerBreakpoint, WarDividerContext } from './divider-contexts
 import { en as dividerEnglish } from '@warlockcode/warui-core/i18n/messages/divider';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarDividerAnnounceLevel, WarDividerTextAlternative, WarDividerKeyBinding, WarDividerKeyboardAlternative, WarDividerItem, WarDividerLabelPosition, WarDividerLabelOrientation, WarDividerOffset, WarDividerOrientation, WarDividerLineStyle, WarDividerGradient, WarDividerInset, WarDividerSpacing, WarDividerCap, WarDividerPattern, WarDividerAlign, WarDividerSelfAlign, WarDividerVariant } from './divider-types.js';
 import { DIVIDER_LAYOUT_STYLES } from './divider-styles-layout.js';
 import { DIVIDER_APPEARANCE_STYLES } from './divider-styles-appearance.js';
 import { DIVIDER_STATES_STYLES } from './divider-styles-states.js';

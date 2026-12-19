@@ -10,10 +10,9 @@ import type { WarToasterPosition, Swipe, ActionState } from './toaster-types.js'
 import { getToasterHost } from './toaster-host.js';
 import { resolvePortal, applyResponsive, willUpdate, writeLive, text, bind, unbind, setTheme, applyTheme } from './toaster-lifecycle.js';
 import { scheduleObscureCheck, checkObscured, clearObscure, travelDirection, runMotion, updated } from './toaster-motion.js';
-import { focus, pause, resume } from './toaster-focus.js';
+import './toaster-focus.js';
 import { expandGroup, renderGroupSummary, renderText, renderExtras, renderAvatar, renderTimestamp, roleFor, context, renderedContent, customActions } from './toaster-render-parts.js';
 import { renderToast, renderFrame } from './toaster-render-card.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Campos privados, ciclo de vida de Lit, portal, movimiento y renderizado de `WarToaster`. */
 export class ToasterBaseLifecycle extends WarElement {

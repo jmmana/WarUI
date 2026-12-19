@@ -1,5 +1,4 @@
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Computes error for WarCollapse. */
 export function error(host: CollapseHost): Error | undefined {

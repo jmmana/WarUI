@@ -2,7 +2,6 @@ import { windows } from './window-manager.js';
 import type { WarWindowCommand } from './window-types.js';
 import { ARROWS, FOCUSABLE } from './window-constants.js';
 import type { WindowHost } from './window-host.js';
-import type { WarWindow } from './war-window.js';
 
 /** Computes keymap for WarWindow. */
 export function keymap(host: WindowHost): { keys: string; action: string }[] {

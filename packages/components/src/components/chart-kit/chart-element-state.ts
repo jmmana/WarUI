@@ -2,7 +2,6 @@ import { themes } from '@warlockcode/warui-themes';
 import type { PropertyValues } from 'lit';
 import type { WarChartMark, WarChartState } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
-import type { WarChartElement } from './chart-element.js';
 
 /** Executes say for WarChartElement. */
 export function say(host: ChartElementHost, message: string): void {

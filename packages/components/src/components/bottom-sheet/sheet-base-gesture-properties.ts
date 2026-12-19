@@ -1,9 +1,9 @@
 import { SheetBaseSessionProperties } from './sheet-base-session-properties.js';
 import type { WarBottomSheetBackdrop, WarBottomSheetVariant, WarBottomSheetRadius, WarBottomSheetInputProfiles } from './sheet-types.js';
 import { onByDefault } from './sheet-constants.js';
-import { height, show, hide, skip } from './sheet-api.js';
-import { keyboard } from './sheet-layout.js';
-import { dismiss, trap } from './sheet-focus.js';
+import './sheet-api.js';
+import './sheet-layout.js';
+import './sheet-focus.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de gestos, inercia, resistencia, scroll y persistencia de `WarBottomSheet`. */

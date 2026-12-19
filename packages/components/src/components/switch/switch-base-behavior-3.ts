@@ -1,7 +1,7 @@
 import type { WarSwitch } from './war-switch.js';
 import { announceState } from './switch-accessibility.js';
 import { getSwitchHost, type SwitchHost } from './switch-host.js';
-import { next } from './switch-toggle.js';
+import './switch-toggle.js';
 import { type SwitchModel } from './switch-state.js';
 import { needsConfirm, gate, feedback, request, settle, answer } from './switch-confirmation.js';
 import { type WarSwitchCause } from './switch-types.js';

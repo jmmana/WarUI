@@ -5,7 +5,7 @@ import { radioGroupOtherValue } from './logic.js';
 import { radioGroupStyles } from './styles.js';
 import type { WarRadioGroupCause, WarRadioGroupChangeDetail, WarRadioGroupOption, WarRadioGroupState, WarRadioGroupValidator } from './types.js';
 import { defineFeatures } from '../../base/features.js';
-import { touched } from './radio-group-items.js';
+import './radio-group-items.js';
 import type { PropertyDeclarations } from 'lit';
 import { RadioGroupBaseOptionsProperties } from './radio-group-base-options-properties.js';
 import { RadioGroupBaseBehaviorProperties } from './radio-group-base-behavior-properties.js';

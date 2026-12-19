@@ -1,26 +1,13 @@
 /** Editing commands: pure functions from a state to a transaction (or null when not applicable). */
-import {
-  nodeEnd,
-  resolvePos,
-  sameMark,
-  textblocks,
-  tokensOf,
-  type RichTextToken,
-} from './rte-doc.js';
-import { parseSize, stepSize, type RichTextSizeConfig } from './rte-marks.js';
+import { resolvePos, sameMark, textblocks, tokensOf, type RichTextToken } from './rte-doc.js';
+import './rte-marks.js';
 import {
   attrStr,
   type RichTextMark,
   type RichTextNode,
   type RichTextSchema,
 } from './rte-schema.js';
-import {
-  createState,
-  selRange,
-  textSel,
-  type RichTextState,
-  type RichTextTransaction,
-} from './rte-state.js';
+import { selRange, type RichTextState, type RichTextTransaction } from './rte-state.js';
 
 export type RichTextCommand = (
   state: RichTextState,

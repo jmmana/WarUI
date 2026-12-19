@@ -1,8 +1,8 @@
 import { SheetBaseGestureProperties } from './sheet-base-gesture-properties.js';
 import type { WarBottomSheetReason, WarBottomSheetPreset, WarBottomSheetAction } from './sheet-types.js';
 import { onByDefault } from './sheet-constants.js';
-import { detents, push } from './sheet-api.js';
-import { body } from './sheet-layout.js';
+import './sheet-api.js';
+import './sheet-layout.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de presentación, cabecera, acciones, temas y paneles de `WarBottomSheet`. */

@@ -1,9 +1,8 @@
-import { html, nothing, svg, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { nearestSnap } from './carousel-model.js';
 import { chevron } from './carousel-constants.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Executes arrow for WarCarousel. */
 export function arrow(host: CarouselHost, dir: 'prev' | 'next'): TemplateResult {

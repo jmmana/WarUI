@@ -1,19 +1,7 @@
 /** Editing commands: pure functions from a state to a transaction (or null when not applicable). */
-import {
-  nodeEnd,
-  resolvePos,
-  sameMark,
-  textblocks,
-  tokensOf,
-  type RichTextToken,
-} from './rte-doc.js';
-import { parseSize, stepSize, type RichTextSizeConfig } from './rte-marks.js';
-import {
-  attrStr,
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
+import { nodeEnd, resolvePos, tokensOf, type RichTextToken } from './rte-doc.js';
+import './rte-marks.js';
+import { type RichTextSchema } from './rte-schema.js';
 import {
   createState,
   selRange,
@@ -22,7 +10,7 @@ import {
   type RichTextTransaction,
 } from './rte-state.js';
 
-import { nodesToTokens, selectedBlocks, type RichTextCommand } from './rte-commands-marks.js';
+import { selectedBlocks } from './rte-commands-marks.js';
 
 /** Executes setBlockType. */
 export function setBlockType(

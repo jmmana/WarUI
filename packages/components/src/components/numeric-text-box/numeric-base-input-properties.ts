@@ -1,8 +1,8 @@
 import { NumericBaseValueProperties } from './numeric-base-value-properties.js';
-import { live } from 'lit/directives/live.js';
-import { focus } from './numeric-lifecycle.js';
-import { text } from './numeric-state.js';
-import { display } from './numeric-formula.js';
+import 'lit/directives/live.js';
+import './numeric-lifecycle.js';
+import './numeric-state.js';
+import './numeric-formula.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de entrada, validación, accesibilidad, sugerencias y expresiones de `WarNumericTextBox`. */

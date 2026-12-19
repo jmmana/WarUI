@@ -11,7 +11,7 @@ import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { en as collapseEnglish } from '@warlockcode/warui-core/i18n/messages/collapse';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarCollapseTheme, WarCollapseDensity, WarCollapsePalette, WarCollapseSource, WarCollapseKey, WarCollapseItemState, WarCollapseAlternative, WarCollapseToggleDetail } from './collapse-types.js';
+import type { WarCollapseKey, WarCollapseToggleDetail } from './collapse-types.js';
 import { KEYMAP } from './collapse-constants.js';
 import { COLLAPSE_LAYOUT_STYLES } from './collapse-styles-layout.js';
 import { COLLAPSE_STATES_STYLES } from './collapse-styles-states.js';

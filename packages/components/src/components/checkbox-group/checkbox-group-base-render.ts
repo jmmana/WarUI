@@ -1,14 +1,5 @@
 import { type TemplateResult, nothing, html } from 'lit';
-import {
-  buildRenderContext,
-  renderGroupHeader,
-  renderToolbar,
-  renderOptionList,
-  renderMoreControls,
-  renderSummary,
-  renderStatusAreas,
-  type RenderContext,
-} from './checkbox-group-view.js';
+import { buildRenderContext, renderGroupHeader, renderToolbar, renderOptionList, renderMoreControls, renderSummary, renderStatusAreas } from './checkbox-group-view.js';
 import { getCheckboxGroupHost } from './checkbox-group-host.js';
 import { CheckboxGroupBaseOptionTemplate } from './checkbox-group-base-option-template.js';
 

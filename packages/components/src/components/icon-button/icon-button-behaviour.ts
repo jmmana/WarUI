@@ -1,7 +1,6 @@
 import type * as Shortcut from './features/shortcut.js';
 import { toMs } from './icon-button-actions.js';
 import type { IconButtonHost } from './icon-button-host.js';
-import type { WarIconButton } from './war-icon-button.js';
 
 /** Executes wireBehaviour for WarIconButton. */
 export function wireBehaviour(host: IconButtonHost): void {

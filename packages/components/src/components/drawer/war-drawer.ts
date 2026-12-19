@@ -5,11 +5,11 @@ import { en as drawerEnglish } from '@warlockcode/warui-core/i18n/messages/drawe
 import { registerMessages } from '../../base/messages.js';
 import { drawerCoreStyles } from './drawer-core-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarDrawerPlacement, WarDrawerMode, WarDrawerBackdrop, WarDrawerState, WarDrawerReason, WarDrawerContentBehavior, WarDrawerModeMap, WarDrawerMetrics, WarDrawerModeBasis, WarDrawerModeDetail, WarDrawerOutcome, WarDrawerResult, WarDrawerLifecycleDetail, WarDrawerOpenChangeDetail, WarDrawerStateDetail, WarDrawerBackdropDetail, WarDrawerSizeDetail, WarDrawerResizeDetail, WarDrawerSnapDetail, WarDrawerSizeMap } from './drawer-types.js';
+import type { WarDrawerOutcome, WarDrawerResult, WarDrawerLifecycleDetail, WarDrawerStateDetail } from './drawer-types.js';
 import { getDrawerHost } from './drawer-host.js';
-import { state } from './drawer-layout.js';
-import { onNavigate } from './drawer-events.js';
-import { show, hide, closed } from './drawer-transitions.js';
+import './drawer-layout.js';
+import './drawer-events.js';
+import './drawer-transitions.js';
 import type { PropertyDeclarations } from 'lit';
 import { DrawerBasePanelProperties } from './drawer-base-panel-properties.js';
 import { DrawerBaseBehaviorProperties } from './drawer-base-behavior-properties.js';

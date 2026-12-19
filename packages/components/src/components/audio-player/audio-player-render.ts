@@ -1,7 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { audioPlayerEqPresets } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Executes btn for WarAudioPlayer. */
 export function btn(host: AudioPlayerHost, part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = '',): TemplateResult {

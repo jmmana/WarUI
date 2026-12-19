@@ -1,5 +1,5 @@
 /** Document model types and the schema (node and mark specs, content expressions). */
-import { isSafeCssValue } from './rte-marks.js';
+import './rte-marks.js';
 export interface RichTextMark {
   type: string;
   attrs?: Record<string, unknown>;

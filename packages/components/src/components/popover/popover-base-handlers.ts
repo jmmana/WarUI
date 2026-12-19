@@ -1,4 +1,4 @@
-import { hide } from '@floating-ui/dom';
+import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseOverlay } from './popover-base-overlay.js';
 

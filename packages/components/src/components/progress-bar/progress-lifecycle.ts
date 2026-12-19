@@ -1,7 +1,6 @@
 import type { PropertyValues } from 'lit';
 import { finite } from './progress-util.js';
 import type { ProgressBarHost } from './progress-host.js';
-import type { WarProgressBar } from './war-progress-bar.js';
 
 /** Executes notify for WarProgressBar. */
 export function notify(host: ProgressBarHost, name: string, detail: Record<string, unknown>): void {

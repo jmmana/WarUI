@@ -10,7 +10,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { devWarn } from '../../../base/dev-warn.js';
 import { treeFormatNumber } from '../tree-intl.js';
-import { TREE_STATUS_BUILTINS, type Snapshot, type StatusBarConfig, type StatusPanel, type StatusPanelContext, type TreeStatusProps } from './status/status-types.js';
+import { type Snapshot, type StatusBarConfig, type StatusPanel, type TreeStatusProps } from './status/status-types.js';
 export { TREE_STATUS_BUILTINS } from './status/status-types.js';
 export type { StatusPanelContext, StatusPanel, StatusBarConfig, TreeStatusProps } from './status/status-types.js';
 export { styles } from './status/status-styles.js';

@@ -5,7 +5,7 @@ import { THEMES } from './backdrop-constants.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { state, visible, scope, request, moveToBody } from './backdrop-visibility.js';
+import { request } from './backdrop-visibility.js';
 import { throttleProgress, holdContainer, releaseContainer, startTracking, stopTracking, loadImage } from './backdrop-status.js';
 
 /** Computes eventLog for WarBackdrop. */

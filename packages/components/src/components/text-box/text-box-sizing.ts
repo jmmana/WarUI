@@ -1,7 +1,6 @@
 import type * as Multiline from './features/multiline.js';
 import { lineAt, lineCount, type WarTextBoxSize } from './text-box-multiline.js';
 import type { TextBoxHost } from './text-box-host.js';
-import type { WarTextBox } from './war-text-box.js';
 
 /** Executes getWrappedValue for WarTextBox. */
 export function getWrappedValue(host: TextBoxHost): string {

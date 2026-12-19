@@ -1,12 +1,4 @@
-import {
-  WarDocumentViewerError,
-  type WarDocumentViewerAuthChallenge,
-  type WarDocumentViewerFetch,
-  type WarDocumentViewerLoadMode,
-  type WarDocumentViewerRetry,
-  type WarDocumentViewerSource,
-  type WarDocumentViewerSourceEncoding,
-} from './viewer-types.js';
+import { WarDocumentViewerError } from './viewer-types.js';
 
 import { type LoaderOptions, type LoadedBytes, decodeBase64, readStream, takeBuffer, withStall, abortError } from './viewer-loader-stream.js';
 import { fetchWithRetry } from './viewer-loader-fetch.js';

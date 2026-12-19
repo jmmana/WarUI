@@ -1,11 +1,10 @@
 import { warnToast } from './toast-warnings.js';
 import { readingTime } from './toast-i18n.js';
-import type { WarToastContent, WarToastDismissReason, WarToastEventName, WarToastState, WarToastType, WarToastTypeName } from './toast-store-types.js';
-import type { WarToastClose, WarToastEvent, WarToastHandle, WarToastOptions, WarToastPatch, WarToastPromiseMessages, WarToastPromiseOptions } from './toast-store-options.js';
+import type { WarToastContent, WarToastType, WarToastTypeName } from './toast-store-types.js';
+import type { WarToastHandle, WarToastOptions, WarToastPromiseMessages, WarToastPromiseOptions } from './toast-store-options.js';
 import type { Item, WarToastTimerEventType, WarToastTimingStep } from './toast-store-config.js';
-import { customTypes, historyReason } from './toast-registry.js';
+import { customTypes } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Updates the loading toast when the tracked promise resolves or rejects. */
 function bindPromiseSettlement<T>(work: Promise<T>, handle: WarToastHandle, messages: WarToastPromiseMessages<T>, rest: Omit<WarToastPromiseOptions, 'signal' | 'cancellable' | 'cancelLabel'>): void {

@@ -4,9 +4,9 @@ import { WarColorPicker } from './war-color-picker.js';
 import type { WarColorPickerColor } from './color.js';
 import { type Host, rec, wired, drags, gate, priv, lastType } from './war-color-picker-pointer-internals.js';
 import { queued, frames, geo, move, up, cancel, tally, lastReads } from './war-color-picker-pointer-drag.js';
-import { down, afterDown, raw } from './war-color-picker-pointer-press.js';
+import { down, afterDown } from './war-color-picker-pointer-press.js';
 import { wheel } from './war-color-picker-pointer-wheel.js';
-import { detail } from './war-color-picker-pointer-input.js';
+import './war-color-picker-pointer-input.js';
 
 const BASE =
   '.area{touch-action:var(--war-cp-touch-action,none)}.slider{touch-action:var(--war-cp-track-touch-action,none)}' +

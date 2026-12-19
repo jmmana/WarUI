@@ -1,6 +1,6 @@
 import type * as Formatting from './features/formatting.js';
 import type * as Spotlight from './features/spotlight.js';
-import { css, html, nothing } from 'lit';
+import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { enumOr } from '../../base/variants.js';
 import { WAR_BACKDROP_ALIGNS, WAR_BACKDROP_CORNERS } from './backdrop-interaction.js';
@@ -10,10 +10,10 @@ import { edgeOf } from './backdrop-constants.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { visible, scope, show, dismiss, isTop } from './backdrop-visibility.js';
-import { t, num, eta, short, describe } from './backdrop-locale.js';
-import { pending, container } from './backdrop-status.js';
-import { onBaseClick, onPointerDown, onPointerUp, onContentLeave, onContentEnter } from './backdrop-events.js';
+import { dismiss, isTop } from './backdrop-visibility.js';
+import { t, num, eta, short } from './backdrop-locale.js';
+import { pending } from './backdrop-status.js';
+import './backdrop-events.js';
 import { motionMs } from './backdrop-motion.js';
 
 /** Builds the inline style map and returns the parsed blur radius. */

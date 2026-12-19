@@ -2,7 +2,6 @@ import { nothing, svg, type SVGTemplateResult } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
 import type { WarChartMark } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
-import type { WarChartElement } from './chart-element.js';
 
 /** Executes markNode for WarChartElement. */
 export function markNode(host: ChartElementHost, key: string): SVGGElement | undefined {

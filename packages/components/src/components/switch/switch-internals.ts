@@ -1,6 +1,5 @@
 import type { SwitchModel, WarSwitchState } from './switch-state.js';
 import type { WarSwitchChangeDetail } from './switch-types.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Private `#` field state of WarSwitch. */
 export interface SwitchInternals {

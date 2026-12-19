@@ -3,7 +3,6 @@ import { devWarn } from '../../base/dev-warn.js';
 import type { WarSparklineTheme, WarSparklineThemeDetail, WarSparklineThemeFile } from './sparkline-types.js';
 import { sizes } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Executes getToken for WarSparkline. */
 export function getToken(host: SparklineHost, name: string): string {

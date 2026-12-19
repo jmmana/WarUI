@@ -1,6 +1,5 @@
 import { type PropertyDeclarations } from 'lit';
 import { defineFeatures } from '../../base/features.js';
-import type { WarHierarchyColorMode, WarHierarchyLabels, WarHierarchyNote, WarHierarchyView } from './hierarchy-element-types.js';
 import { HierarchyElementBaseProperties } from './hierarchy-element-base-properties.js';
 
 export type { WarHierarchyColorMode, WarHierarchyLabels, WarHierarchyNote, WarHierarchyView } from './hierarchy-element-types.js';

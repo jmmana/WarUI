@@ -1,6 +1,6 @@
 import { defaultTrue } from './alert-constants.js';
 import { type WarAlertStore, type WarAlertSelection } from './rules.js';
-import { state } from './alert-visibility.js';
+import './alert-visibility.js';
 import { type PropertyDeclarations } from 'lit';
 import { AlertActionPropertiesBase } from './alert-base-action-properties.js';
 

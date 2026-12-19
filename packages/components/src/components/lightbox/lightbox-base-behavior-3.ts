@@ -1,6 +1,6 @@
 import { shared } from './lightbox-shared.js';
 import { sizeTargets, stack } from './lightbox-constants.js';
-import { dialog, focus, prepare } from './lightbox-dialog.js';
+import { focus, prepare } from './lightbox-dialog.js';
 import { destroy, willUpdate, updated } from './lightbox-state.js';
 import { getLightboxHost } from './lightbox-host.js';
 import { type PropertyValues, type TemplateResult } from 'lit';
@@ -11,7 +11,7 @@ import { onMediaError, onMediaLoad } from './lightbox-navigation.js';
 import { type WarLightboxItem } from './lightbox-model.js';
 import { thumb, renderFallback, renderMedia, renderSlide } from './lightbox-render-slide.js';
 import { button, tool, renderIndicator, renderStage } from './lightbox-render-chrome.js';
-import { name } from './lightbox-locale.js';
+import './lightbox-locale.js';
 import { render } from './lightbox-render.js';
 import { LightboxBaseBehavior2 } from './lightbox-base-behavior-2.js';
 import type { WarLightbox } from './war-lightbox.js';

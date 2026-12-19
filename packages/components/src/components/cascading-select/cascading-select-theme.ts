@@ -2,8 +2,7 @@ import { cascadingSelectPath, type CascadingNode } from './cascading-model.js';
 import type { CascadingMessageOverrides } from './cascading-messages.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { live } from './cascading-select-state.js';
+import './cascading-select-state.js';
 
 /** Executes lang for WarCascadingSelect. */
 export function lang(host: CascadingSelectHost): string {

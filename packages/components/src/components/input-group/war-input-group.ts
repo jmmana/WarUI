@@ -1,41 +1,16 @@
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { type PropertyValues, type TemplateResult } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
-import {
-  countries,
-  formatColor,
-  formatPhone,
-  parseColor,
-  patterns,
-  phoneValid,
-  pseudo,
-  toE164,
-  type WarInputGroupOption,
-  type WarInputGroupPart,
-  type WarInputGroupPatternDefinition,
-  type WarInputGroupSuggestion,
-  type WarInputGroupToggle,
-  type WarInputGroupValues,
-} from './input-group-model.js';
+import '../../controllers/localize-controller.js';
+import { parseColor, patterns, type WarInputGroupPatternDefinition } from './input-group-model.js';
 import { inputGroupStyles } from './input-group-styles.js';
 import { en as inputGroupEnglish } from '@warlockcode/warui-core/i18n/messages/input-group';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { logEvent } from '../../base/event-log.js';
-import {
-  type WarInputGroupStatus,
-  type WarInputGroupValidator,
-  type WarInputGroupTransform,
-  type WarInputGroupSource,
-  type WarInputGroupChangeDetail,
-  type WarInputGroupActionDetail,
-  type WarInputGroupState,
-  type WarInputGroupSchema,
-  type WarInputGroupPartView,
-} from './input-group-types.js';
-import { baseTag } from './input-group-tag.js';
-import { WarInputGroupBaseStateProperties } from './input-group-base-state-properties.js';
+import '../../base/event-log.js';
+import './input-group-types.js';
+import './input-group-tag.js';
+import './input-group-base-state-properties.js';
 import { WarInputGroupBaseRenderView } from './input-group-base-render-view.js';
 import { getInputGroupHost } from './input-group-host.js';
 

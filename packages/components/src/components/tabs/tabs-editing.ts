@@ -1,7 +1,6 @@
 import { tabKey, type WarTabsItem } from './types.js';
 import type { Tab, Edit } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes change for WarTabs. */
 export function change(host: TabsHost, value: string, patch: Partial<WarTabsItem>): void {

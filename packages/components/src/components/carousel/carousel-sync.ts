@@ -1,6 +1,5 @@
 import { parseSlideHash, type WarCarouselCause } from './carousel-model.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Executes loadNear for WarCarousel. */
 export function loadNear(host: CarouselHost): void {

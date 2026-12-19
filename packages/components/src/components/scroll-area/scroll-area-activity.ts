@@ -1,6 +1,5 @@
 import type { WarScrollAreaEdge, WarScrollAreaCommand, WarScrollAreaScrollState, WarScrollAreaEdgeDetail } from './scroll-area-types.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Executes setPinned for WarScrollArea. */
 export function setPinned(host: ScrollAreaHost, pinned: boolean): void {

@@ -2,7 +2,7 @@ import { DocumentViewerBaseLifecycle } from './document-viewer-base-lifecycle.js
 import { type PropertyDeclarations } from 'lit';
 import { type WarDocumentViewerAuthChallenge, type WarDocumentViewerErrorCode, type WarDocumentViewerFetch, type WarDocumentViewerProgress, type WarDocumentViewerRetry, type WarDocumentViewerSource, type WarDocumentViewerSourceEncoding, type WarDocumentViewerTemplateContext } from './viewer-types.js';
 import type { WarDocumentViewerTemplateResult } from './document-viewer-constants.js';
-import { message } from './document-viewer-rendering.js';
+import './document-viewer-rendering.js';
 
 /** Propiedades reactivas de fuente, transporte HTTP, reintentos, rangos y tamaño de `WarDocumentViewer`. */
 export class DocumentViewerBaseSourceProperties extends DocumentViewerBaseLifecycle {

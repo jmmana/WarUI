@@ -4,7 +4,7 @@ import { MAX_DELAY, parseBackground, parseMs } from './backdrop-values.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { visible, show, hide } from './backdrop-visibility.js';
+import './backdrop-visibility.js';
 import { t, num, announce } from './backdrop-locale.js';
 import { later } from './backdrop-motion.js';
 

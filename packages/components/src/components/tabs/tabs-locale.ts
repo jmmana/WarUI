@@ -3,7 +3,6 @@ import { formatMessage, type Message } from '@warlockcode/warui-core';
 import type { Tab } from './tabs-types.js';
 import { catalog } from './tabs-constants.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes resolvedLocale for WarTabs. */
 export function resolvedLocale(host: TabsHost): string {

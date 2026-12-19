@@ -1,11 +1,4 @@
 /** Public types of the document viewer. Every name starts with WarDocumentViewer. */
-import type {
-  WarDocumentViewerAnnotationItem,
-  WarDocumentViewerFontInfo,
-  WarDocumentViewerFormFieldItem,
-  WarDocumentViewerPaintContext,
-  WarDocumentViewerTextItem,
-} from './viewer-render-types.js';
 
 /** Why a load failed. */
 export type WarDocumentViewerErrorCode =

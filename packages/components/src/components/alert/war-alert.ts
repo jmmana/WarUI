@@ -4,11 +4,8 @@ import { AlertPlacementPropertiesBase } from './alert-base-placement-properties.
 import { AlertRuntimePropertiesBase } from './alert-base-runtime-properties.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import type { WarAlertAction, WarAlertFormControl } from './actions.js';
 import { alertFeatureStyles, alertStyles } from './alert-styles.js';
-import type { WarAlertPluralForms } from './format.js';
-import type { WarAlertSelection, WarAlertStore } from './rules.js';
-import { defineSeverity, knownSeverities, type WarAlertBuiltinSeverity, type WarAlertSeverity } from './severity.js';
+import { defineSeverity, knownSeverities, type WarAlertSeverity } from './severity.js';
 import { en as alertEnglish } from '@warlockcode/warui-core/i18n/messages/alert';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
@@ -16,7 +13,7 @@ import { defineFeatures } from '../../base/features.js';
 export type { WarAlertDensity, WarAlertAccentPosition, WarAlertSurface, WarAlertEventMap } from './alert-types.js';
 
 registerMessages('alert', 'en', alertEnglish);
-import { queues } from './alert-shared-state.js';
+import './alert-shared-state.js';
 
 export type { WarAlertAction, WarAlertFormControl } from './actions.js';
 

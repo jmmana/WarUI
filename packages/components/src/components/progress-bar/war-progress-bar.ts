@@ -1,7 +1,7 @@
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { progressBarStyles } from './progress-styles.js';
-import { list } from './progress-util.js';
+import './progress-util.js';
 import { en as progressBarEnglish } from '@warlockcode/warui-core/i18n/messages/progress-bar';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';

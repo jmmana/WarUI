@@ -3,7 +3,6 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarDropdown } from '../dropdown/war-dropdown.js';
 import { splitButtonStyles } from './split-button-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSplitButtonMode, WarSplitButtonAppearance, WarSplitButtonColor, WarSplitButtonSize, WarSplitButtonType, WarSplitButtonStorage, WarSplitButtonLoadingPlacement, WarSplitButtonTrackDetail, WarSplitButtonClickDetail, WarSplitButtonToggleDetail } from './split-button-types.js';
 import { SplitButtonBaseProperties } from './split-button-base-properties.js';
 
 export type { WarSplitButtonMode, WarSplitButtonAppearance, WarSplitButtonColor, WarSplitButtonSize, WarSplitButtonType, WarSplitButtonStorage, WarSplitButtonLoadingPlacement, WarSplitButtonTrackDetail, WarSplitButtonClickDetail, WarSplitButtonToggleDetail } from './split-button-types.js';

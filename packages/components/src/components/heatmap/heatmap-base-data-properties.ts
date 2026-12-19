@@ -1,5 +1,5 @@
 import { HeatmapBaseBehavior } from './heatmap-base-behavior.js';
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 import type { WarHeatmapCombine, WarHeatmapCombineFn } from './heatmap-data.js';
 import type { WarHeatmapVariant, WarHeatmapScale, WarHeatmapPalette, WarHeatmapShape, WarHeatmapRule, WarHeatmapCellContext } from './heatmap-types.js';
 

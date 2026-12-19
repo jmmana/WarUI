@@ -1,10 +1,9 @@
 import { cascadingSelectBuildTree, cascadingSelectFindByPath, cascadingSelectFormatMessage, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectWalk, type CascadingNode } from './cascading-model.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, problems, msgs, getConfig, syncFromValue } from './cascading-select-state.js';
+import { getConfig, syncFromValue } from './cascading-select-state.js';
 import { lang, say } from './cascading-select-theme.js';
-import { clear } from './cascading-select-form.js';
+import './cascading-select-form.js';
 import { searchOptions } from './cascading-select-search.js';
 
 /** Executes setOptions for WarCascadingSelect. */

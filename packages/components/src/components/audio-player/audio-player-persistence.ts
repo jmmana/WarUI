@@ -1,7 +1,6 @@
 import { audioPlayerShareUrl } from './audio-player-model.js';
 import { localBus } from './audio-player-constants.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Executes key for WarAudioPlayer. */
 export function key(host: AudioPlayerHost): string {

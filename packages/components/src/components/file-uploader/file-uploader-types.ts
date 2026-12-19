@@ -1,4 +1,4 @@
-import { checksum as digest, type Transport, type UploadRequest } from './upload.js';
+import { type Transport, type UploadRequest } from './upload.js';
 import type { MappedResult } from './server.js';
 
 /** One row of the file list. The application owns the upload and updates it. */

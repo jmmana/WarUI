@@ -3,7 +3,6 @@ import { keyed } from 'lit/directives/keyed.js';
 import { stepIndex } from './lightbox-model.js';
 import type { WarLightboxToolbarItem } from './lightbox-types.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Executes button for WarLightbox. */
 export function button(host: LightboxHost, label: string, content: string, run: () => unknown, pressed?: boolean, className = '',): TemplateResult {

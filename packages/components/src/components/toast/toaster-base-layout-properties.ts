@@ -1,8 +1,8 @@
 import { ToasterBaseBehavior } from './toaster-base-behavior.js';
 import type { WarToasterResponsiveRule } from './toast-responsive.js';
 import type { WarToasterPosition, WarToasterDurationByType, WarToasterQueueOverflow, WarToasterActionDismiss, WarToasterActionDuration, WarToasterCloseButton, WarToasterActionLayout, WarToasterProgress, WarToasterPauseScope } from './toaster-types.js';
-import { text } from './toaster-lifecycle.js';
-import { focus, pause, close } from './toaster-focus.js';
+import './toaster-lifecycle.js';
+import './toaster-focus.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de posición, apilado, visibilidad y diseño de `WarToaster`. */

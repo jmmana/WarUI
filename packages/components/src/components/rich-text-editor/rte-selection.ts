@@ -1,18 +1,6 @@
 /** Steps, position mapping, transactions, selections and immutable editor state. */
-import {
-  buildDoc,
-  docSize,
-  resolvePos,
-  stableStringify,
-  textblocks,
-  tokensOf,
-  type RichTextToken,
-} from './rte-doc.js';
-import {
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
+import { docSize, resolvePos, stableStringify, tokensOf } from './rte-doc.js';
+import { type RichTextNode, type RichTextSchema } from './rte-schema.js';
 
 export interface RichTextSelection {
   type: 'text' | 'node' | 'all' | 'gap' | (string & {});

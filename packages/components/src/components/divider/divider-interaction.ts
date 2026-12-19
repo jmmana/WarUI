@@ -1,5 +1,4 @@
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Executes showTooltip for WarDivider. */
 export function showTooltip(host: DividerHost): void {

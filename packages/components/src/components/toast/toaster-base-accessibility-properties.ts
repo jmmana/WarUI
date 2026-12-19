@@ -1,7 +1,7 @@
 import { ToasterBaseBehaviorProperties } from './toaster-base-behavior-properties.js';
 import type { WarToasterMotion, WarToasterSize, WarToasterDensity, WarToasterPoliteness, WarToasterClassNames } from './toaster-types.js';
-import { text } from './toaster-lifecycle.js';
-import { directions, travel } from './toaster-gestures.js';
+import './toaster-lifecycle.js';
+import './toaster-gestures.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de accesibilidad, idioma, regiones live y slots de `WarToaster`. */

@@ -1,12 +1,11 @@
 import { type PropertyValues } from 'lit';
-import type * as Corpus from './features/corpus.js';
 import { defineWarElement } from '../../base/registration.js';
 import { ratingProviderValues, subscribeRatingConfig } from '../rating/rating-config.js';
 import { WarChartElement } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { defineFeatures } from '../../base/features.js';
 import { wordCloudStyles } from './word-cloud-styles.js';
-import { type WarWordCloudPalette, type WarWordCloudHoverEffect, type WarWordCloudVariant, type WarWordCloudLayoutMode, type WarWordCloudWord, type WarWordCloudStats, type WarWordCloudLayoutItem, type WarWordCloudDiagnostic } from './word-cloud-types.js';
+import { type WarWordCloudWord } from './word-cloud-types.js';
 import { WarWordCloudBaseLayout } from './word-cloud-base-layout.js';
 import { getWordCloudHost } from './word-cloud-host.js';
 

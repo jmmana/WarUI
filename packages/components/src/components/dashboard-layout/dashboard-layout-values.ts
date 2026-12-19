@@ -1,5 +1,4 @@
 
-import type * as Pointer from './features/pointer.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 
 export const pick = <T>(

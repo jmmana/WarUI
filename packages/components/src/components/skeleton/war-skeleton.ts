@@ -1,4 +1,4 @@
-import { css, nothing, type PropertyDeclaration, type PropertyValues } from 'lit';
+import { type PropertyDeclaration, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { watchLocale } from '../../base/locale-watch.js';
@@ -7,7 +7,7 @@ import { registerSkeletonLocale, subscribeSkeletonLocales, type WarSkeletonI18n,
 import { leaveGroup } from './skeleton-loading.js';
 import { adoptSharedSheet } from './skeleton-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { type SkeletonVariant, type SkeletonAnimation, type WarLoadingChangeDetail, type Responsive } from './skeleton-types.js';
+import { type WarLoadingChangeDetail, type Responsive } from './skeleton-types.js';
 import { skeletonCssBase } from './skeleton-css-base.js';
 import { skeletonCssThemes } from './skeleton-css-themes.js';
 import { skeletonCssLayout } from './skeleton-css-layout.js';

@@ -1,7 +1,6 @@
 import { groups } from './candlestick-groups.js';
-import { svg } from 'lit';
+import 'lit';
 import type { CandlestickChartHost } from './candlestick-host.js';
-import type { WarCandlestickChart } from './war-candlestick-chart.js';
 
 /** Executes cursorPrice for WarCandlestickChart. */
 export function cursorPrice(host: CandlestickChartHost): number | undefined {

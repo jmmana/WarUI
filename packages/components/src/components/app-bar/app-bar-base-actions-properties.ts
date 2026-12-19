@@ -1,8 +1,8 @@
 import { AppBarBaseNavigationProperties } from './app-bar-base-navigation-properties.js';
 import type { WarAppBarEntry } from './app-bar-types.js';
 import { asBoolean } from './app-bar-constants.js';
-import { count } from './app-bar-lifecycle.js';
-import { clean } from './app-bar-state.js';
+import './app-bar-lifecycle.js';
+import './app-bar-state.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de acciones, notificaciones, aplicaciones, cuenta, tema y selección de `WarAppBar`. */

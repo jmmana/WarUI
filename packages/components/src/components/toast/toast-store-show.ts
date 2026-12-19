@@ -4,9 +4,8 @@ import { warnToast } from './toast-warnings.js';
 import type { WarToastContent } from './toast-store-types.js';
 import type { WarToastClose, WarToastHandle, WarToastOptions, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
 import type { Item } from './toast-store-config.js';
-import { clampProgress, cleanToastText, customTypes, groupsOf, normalizeType, tokenStyle } from './toast-registry.js';
+import { cleanToastText, customTypes, normalizeType } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Executes show for ToasterStore. */
 import { createInitialToastSnapshot, createPatchedToastSnapshot } from './toast-store-snapshot.js';

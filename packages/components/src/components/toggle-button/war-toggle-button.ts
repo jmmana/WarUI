@@ -1,6 +1,5 @@
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
-import type * as History from './features/history.js';
 import { WarElement } from '../../base/war-element.js';
 import { toggleButtonStyles } from './toggle-button-styles.js';
 import { defineFeatures } from '../../base/features.js';

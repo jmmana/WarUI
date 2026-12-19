@@ -7,7 +7,6 @@ import { en as windowEnglish } from '@warlockcode/warui-core/i18n/messages/windo
 import { registerMessages } from '../../base/messages.js';
 import { windowCoreStyles } from './window-core-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarWindowState, WarWindowLayer, WarWindowCause, WarWindowArea, WarWindowSnapshot, WarWindowLifecycleDetail, WarWindowOpenChangeDetail, WarWindowBoundsDetail, WarWindowStateDetail, WarWindowChangeRequestDetail, WarWindowVisibilityDetail, WarWindowTransferDetail, WarWindowLocaleDetail, WarWindowCommand, WarWindowErrorDetail, WarWindowInteractionDetail } from './window-types.js';
 
 export type { WarWindowState, WarWindowLayer, WarWindowCause, WarWindowArea, WarWindowSnapshot, WarWindowTemplate, WarWindowLifecycleDetail, WarWindowOpenChangeDetail, WarWindowBoundsDetail, WarWindowStateDetail, WarWindowChangeRequestDetail, WarWindowVisibilityDetail, WarWindowTransferDetail, WarWindowLocaleDetail, WarWindowCommand, WarWindowErrorDetail, WarWindowInteractionDetail } from './window-types.js';
 

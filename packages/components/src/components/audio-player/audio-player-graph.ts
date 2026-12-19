@@ -1,7 +1,6 @@
 import { audioPlayerClamp, audioPlayerEqPresets, audioPlayerLevel, audioPlayerParseId3, audioPlayerPeaks } from './audio-player-model.js';
 import { peakCache } from './audio-player-constants.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Executes makeContext for WarAudioPlayer. */
 export function makeContext(host: AudioPlayerHost): AudioContext | undefined {

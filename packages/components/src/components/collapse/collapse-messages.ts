@@ -1,7 +1,6 @@
 import { abbreviateLabel, formatMeasure, formatWhen, labelDirection, parseDate, truncateMiddle, validLocale } from './collapse-locale.js';
 import { copy } from './collapse-constants.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Computes direction for WarCollapse. */
 export function direction(host: CollapseHost): 'ltr' | 'rtl' {

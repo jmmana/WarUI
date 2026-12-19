@@ -1,7 +1,7 @@
 import { warn } from './text-box-warnings.js';
 import type * as Counter from './features/counter.js';
 import type * as Mask from './features/mask.js';
-import { nothing } from 'lit';
+import 'lit';
 import type { WarTextBoxValueDetail } from './text-box-types.js';
 import { graphemes } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';

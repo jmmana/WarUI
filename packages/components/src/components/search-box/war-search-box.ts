@@ -1,15 +1,12 @@
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import type { WarSearchBoxCondition } from './builder.js';
-import { type WarSearchBoxClock, type WarSearchBoxDateFormat, type WarSearchBoxDateRange, type WarSearchBoxUnitSystem } from './extras.js';
+import './extras.js';
 import { searchBoxStyles } from './styles.js';
-import type { Suggestion } from './suggest.js';
 import { en as searchBoxEnglish } from '@warlockcode/warui-core/i18n/messages/search-box';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSearchBoxSuggestion, WarSearchBoxPlace, WarSearchBoxRecognizer, WarSearchBoxState } from './search-box-types.js';
-import { clear } from './search-box-api.js';
-import { choose } from './search-box-suggestions.js';
+import './search-box-api.js';
+import './search-box-suggestions.js';
 import type { PropertyDeclarations } from 'lit';
 import { SearchBoxBaseSearchProperties } from './search-box-base-search-properties.js';
 import { SearchBoxBaseOptionsProperties } from './search-box-base-options-properties.js';

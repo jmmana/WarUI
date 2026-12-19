@@ -1,7 +1,6 @@
 import { type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import type * as Mask from './features/mask.js';
 import { inPlaceEditorStyles } from './in-place-editor-styles.js';
 import { inPlaceEditorText } from './in-place-editor-model.js';
 import { defineFeatures } from '../../base/features.js';

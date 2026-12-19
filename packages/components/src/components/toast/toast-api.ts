@@ -2,7 +2,7 @@ import { ToasterStore } from './toast-store-class.js';
 import type { WarToastDebugState, WarToasterConfig } from './toast-store-config.js';
 import type { WarToastHandle, WarToastOptions } from './toast-store-options.js';
 import type { WarToastContent, WarToastType } from './toast-store-types.js';
-import { customTypes, instances, memoryRestore, resetToastSequence, templates, warnedTypes } from './toast-registry.js';
+import { customTypes, instances, templates, warnedTypes } from './toast-registry.js';
 
 export type WarToasterStore = ToasterStore;
 

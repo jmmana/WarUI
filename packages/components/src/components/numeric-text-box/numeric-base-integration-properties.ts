@@ -1,7 +1,7 @@
 import { NumericBaseUiProperties } from './numeric-base-ui-properties.js';
-import { focus } from './numeric-lifecycle.js';
-import { text, model } from './numeric-state.js';
-import { render } from './numeric-render.js';
+import './numeric-lifecycle.js';
+import './numeric-state.js';
+import './numeric-render.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de fórmulas, pares, persistencia, conversión, streaming y diagnóstico de `WarNumericTextBox`. */

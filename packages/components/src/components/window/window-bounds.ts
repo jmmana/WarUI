@@ -2,7 +2,6 @@ import { contain, resolveLength, type WarWindowBounds, type WarWindowLimits, typ
 import { readStored, windows, windowStorage } from './window-manager.js';
 import type { WarWindowCause, WarWindowBoundsDetail, WarWindowChangeRequestDetail } from './window-types.js';
 import type { WindowHost } from './window-host.js';
-import type { WarWindow } from './war-window.js';
 
 /** Executes area for WarWindow. */
 export function area(host: WindowHost): WarWindowSize {

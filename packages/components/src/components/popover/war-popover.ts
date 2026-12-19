@@ -1,4 +1,4 @@
-import { arrow, offset } from '@floating-ui/dom';
+import '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -10,7 +10,7 @@ import { popoverStyles } from './popover-styles.js';
 import type * as Theme from './features/theme.js';
 import { en as popoverEnglish } from '@warlockcode/warui-core/i18n/messages/popover';
 import { registerMessages } from '../../base/messages.js';
-import { type WarPopoverPlacement, type WarPopoverReason, type WarPopoverVariant, type WarPopoverPattern, type WarPopoverPicker, type WarPopoverSize, type WarPopoverElevation, type WarPopoverSeverity, type WarPopoverShape, type WarPopoverTheme, type WarPopoverMotion, type WarPopoverAnnounce, type WarPopoverDock, type WarPopoverPoint, type WarPopoverRect, type WarPopoverItem, type WarPopoverAction, type WarPopoverStep, type WarPopoverOpenChangeDetail, type WarPopoverState, type WarPopoverStats } from './popover-types.js';
+import './popover-types.js';
 import { WarPopoverBaseRenderPanel } from './popover-base-render-panel.js';
 import { getPopoverHost } from './popover-host.js';
 

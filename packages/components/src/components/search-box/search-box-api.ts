@@ -5,7 +5,6 @@ import { parseDateWords, pseudoLocalize, type WarSearchBoxDateRange } from './ex
 import { exportSearchBoxTokens, searchBoxTokenNames } from './tooling.js';
 import type { WarSearchBoxState } from './search-box-types.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Computes normalizedValue for WarSearchBox. */
 export function normalizedValue(host: SearchBoxHost): string {

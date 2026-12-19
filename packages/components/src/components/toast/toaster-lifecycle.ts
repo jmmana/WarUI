@@ -6,7 +6,6 @@ import type { WarToastAnnouncement } from './toast-announce.js';
 import { createToaster, type WarToasterStore, type WarToasterConfig } from './toast-store.js';
 import { pseudoLocalize } from './toaster-constants.js';
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Computes store for WarToaster. */
 export function store(host: ToasterHost): WarToasterStore {

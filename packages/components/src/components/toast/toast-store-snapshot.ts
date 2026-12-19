@@ -1,13 +1,12 @@
 import type { WarToastTypeName } from './toast-store-types.js';
-import { getNextToastSequence } from './toast-registry.js';
-import { applyCompat } from './toast-deprecations.js';
-import { warnToast } from './toast-warnings.js';
+import './toast-registry.js';
+import './toast-deprecations.js';
+import './toast-warnings.js';
 import type { WarToastContent } from './toast-store-types.js';
-import type { WarToastClose, WarToastHandle, WarToastOptions, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
+import type { WarToastClose, WarToastOptions, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
 import type { Item } from './toast-store-config.js';
-import { clampProgress, cleanToastText, customTypes, groupsOf, normalizeType, tokenStyle } from './toast-registry.js';
+import { clampProgress, customTypes, groupsOf, tokenStyle } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Executes show for ToasterStore. */
 

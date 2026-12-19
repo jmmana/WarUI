@@ -1,7 +1,6 @@
 import type { WarTabsItem } from './types.js';
-import { fields } from './tabs-constants.js';
+import './tabs-constants.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes store for WarTabs. */
 export function store(host: TabsHost): Storage | undefined {

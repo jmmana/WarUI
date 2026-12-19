@@ -7,7 +7,7 @@ import { textBoxStyles } from './text-box-styles.js';
 import { en as textBoxEnglish } from '@warlockcode/warui-core/i18n/messages/text-box';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarTextBoxValidity, WarTextBoxProblem, WarTextBoxMessages } from './text-box-types.js';
+import type { WarTextBoxProblem, WarTextBoxMessages } from './text-box-types.js';
 
 export type { WarTextBoxValueDetail, WarTextBoxValidationDetail, WarTextBoxValidity, WarTextBoxProblem, WarTextBoxMessages } from './text-box-types.js';
 

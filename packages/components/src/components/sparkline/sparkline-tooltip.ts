@@ -1,6 +1,5 @@
 import type { WarSparklinePointDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Executes problem for WarSparkline. */
 export function problem(host: SparklineHost): '' | 'empty' | 'short' | 'invalid' {

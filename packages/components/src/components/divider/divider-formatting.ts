@@ -1,7 +1,6 @@
 import { formatDate, formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Executes convertUnit for WarDivider. */
 export function convertUnit(host: DividerHost, value: number, unit: string, system: string | undefined,): { value: number; unit: string } {

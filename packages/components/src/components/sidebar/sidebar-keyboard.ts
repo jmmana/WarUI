@@ -1,6 +1,5 @@
 import { flatten, pathTo } from './sidebar-model.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Handles onEscape callback for WarSidebar. */
 export function onEscape(host: SidebarHost, event: KeyboardEvent): void {

@@ -1,6 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import type * as History from './features/history.js';
 
 import { WarToggleButtonBaseContentProperties } from './toggle-button-base-content-properties.js';
 

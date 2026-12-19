@@ -1,7 +1,6 @@
 import { stateOf } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes referencedText for WarSwitch. */
 export function referencedText(host: SwitchHost, attribute: string): string {

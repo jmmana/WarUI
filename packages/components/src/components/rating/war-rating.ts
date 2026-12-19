@@ -1,18 +1,18 @@
-import { svg, type PropertyValues } from 'lit';
+import { type PropertyValues } from 'lit';
 import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { subscribeRatingConfig } from './rating-config.js';
 import { WarElement } from '../../base/war-element.js';
-import { registerLocale, subscribeLocales, type WarRatingI18n } from './rating-locale.js';
+import { registerLocale, subscribeLocales } from './rating-locale.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
 import { normalizeValue } from './rating-value.js';
 import { en as ratingEnglish } from '@warlockcode/warui-core/i18n/messages/rating';
 import { registerMessages } from '../../base/messages.js';
 import { ratingStyles } from './rating-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { icons } from './rating-icons.js';
-import { type RatingIconPreset, type WarRatingTheme, type WarRatingDensity } from './rating-types.js';
+import './rating-icons.js';
+import './rating-types.js';
 import { REDUCED_MOTION } from './rating-constants.js';
 
 registerMessages('rating', 'en', ratingEnglish);

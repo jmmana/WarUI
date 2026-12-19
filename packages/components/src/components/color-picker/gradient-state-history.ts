@@ -1,7 +1,7 @@
 import type { SwatchesHost } from './features.js';
 import { cloneGradient, type WarColorPickerGradient, sortStops, toGradientCSS } from './gradient.js';
 import { cfg, type GState, type Snapshot, S, emitChange, live, selStop, output } from './gradient-state-internals.js';
-import { snap } from './gradient-state-stops.js';
+import './gradient-state-stops.js';
 
 /* history */
 const limit = (host: SwatchesHost) => cfg(host, 'historyLimit', 100);

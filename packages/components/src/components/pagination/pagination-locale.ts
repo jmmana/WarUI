@@ -1,4 +1,4 @@
-import { paginationRange } from './pagination-items.js';
+import './pagination-items.js';
 import { catalogues, loaders } from './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 import type { WarPagination } from './war-pagination.js';

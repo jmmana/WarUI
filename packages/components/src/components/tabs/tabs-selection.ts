@@ -1,6 +1,5 @@
 import type { WarTabsCause, WarTabsChangeDetail } from './types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes select for WarTabs. */
 export function select(host: TabsHost, value: string): void {

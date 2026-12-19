@@ -1,14 +1,6 @@
-import {
-  WarDocumentViewerError,
-  type WarDocumentViewerAuthChallenge,
-  type WarDocumentViewerFetch,
-  type WarDocumentViewerLoadMode,
-  type WarDocumentViewerRetry,
-  type WarDocumentViewerSource,
-  type WarDocumentViewerSourceEncoding,
-} from './viewer-types.js';
+import { WarDocumentViewerError, type WarDocumentViewerFetch } from './viewer-types.js';
 
-import { type LoaderOptions, type LoadedBytes, type ResolvedRetry, isAbort, readStream, fileNameOf, withStall, retryable, abortError, sleep } from './viewer-loader-stream.js';
+import { type LoaderOptions, type LoadedBytes, isAbort, readStream, fileNameOf, withStall, retryable, abortError, sleep } from './viewer-loader-stream.js';
 
 /** Handles a single 401/403 authentication challenge and updates request headers. */
 async function applyAuthChallenge(o: LoaderOptions, url: string, headers: Record<string, string>, error: WarDocumentViewerError): Promise<void> {

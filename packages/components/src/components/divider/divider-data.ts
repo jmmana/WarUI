@@ -1,7 +1,6 @@
 import { classifyItems } from './reliability.js';
 import type { WarDividerItem } from './divider-types.js';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Computes error for WarDivider. */
 export function error(host: DividerHost): Error | undefined {

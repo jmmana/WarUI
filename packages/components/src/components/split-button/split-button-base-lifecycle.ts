@@ -7,8 +7,8 @@ import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
 import { findItem } from '../dropdown/dropdown-model.js';
 import type { WarPopoverReason } from '../popover/war-popover.js';
 import { asSplitButton, getSplitButtonHost } from './split-button-host.js';
-import { track, failed, completed, declarative, runPrimary } from './split-button-actions.js';
-import { triggerButton, focus, keys } from './split-button-focus.js';
+import './split-button-actions.js';
+import { keys } from './split-button-focus.js';
 import { spinner, renderTrigger, moreLabel } from './split-button-render.js';
 
 /** Campos privados, ciclo de vida, overrides de `WarDropdown` y renderizado de `WarSplitButton`. */

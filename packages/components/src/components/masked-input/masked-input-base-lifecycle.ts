@@ -5,9 +5,9 @@ import { WarTextBox } from '../text-box/war-text-box.js';
 import type { MaskSlot, MaskState } from './mask-engine.js';
 import type { WarMaskedInputState, WarMaskedInputDetail } from './masked-input-types.js';
 import { getMaskedInputHost } from './masked-input-host.js';
-import { segments, pseudo, formattedDate, spec, guard, retry, maskFor, slotsFor, run, clean, rewrites, shape, serialise } from './masked-input-format.js';
-import { rawValue, typedValue, completion, describeMask, exampleValue, restoreDraft, locked, tick } from './masked-input-value.js';
-import { onKey, onPaste, onCopy } from './masked-input-keyboard.js';
+import { segments, pseudo, formattedDate, guard, retry, maskFor, slotsFor, run, clean, shape, serialise } from './masked-input-format.js';
+import './masked-input-value.js';
+import './masked-input-keyboard.js';
 import { place } from './masked-input-lifecycle.js';
 import { renderExtras } from './masked-input-render.js';
 

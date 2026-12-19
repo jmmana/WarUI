@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { type WarSelectState, persistAdapter, type WarSelectPersistTarget, type WarSelectStateKey } from './select-storage.js';
+import { type WarSelectState, type WarSelectPersistTarget, type WarSelectStateKey } from './select-storage.js';
 import { SelectApi } from './select-api.js';
 
 

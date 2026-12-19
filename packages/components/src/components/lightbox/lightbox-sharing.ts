@@ -1,7 +1,6 @@
-import { html } from 'lit';
+import 'lit';
 import { safeUrl } from './lightbox-model.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Executes copyLink for WarLightbox. */
 export async function copyLink(host: LightboxHost): Promise<boolean> {

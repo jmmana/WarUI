@@ -10,7 +10,7 @@ import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import { adaptive, handoff, stepTour } from './backdrop-events.js';
 import { t, say, note } from './backdrop-locale.js';
-import { pending, statusOpen, statusClose, container, measure } from './backdrop-status.js';
+import { statusOpen, statusClose, container, measure } from './backdrop-status.js';
 import { motionMs, settle } from './backdrop-motion.js';
 
 /** Computes state for WarBackdrop. */

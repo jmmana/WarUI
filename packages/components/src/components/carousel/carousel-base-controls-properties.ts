@@ -1,6 +1,6 @@
 import { defaultTrueConverter } from '../../base/converters.js';
 import { type WarCarouselIndicator, type WarCarouselArrowPlacement, type WarCarouselArrowVariant, type WarCarouselPagination, type WarCarouselCaptions, type WarCarouselInactive } from './carousel-types.js';
-import { type PropertyDeclarations } from 'lit';
+import 'lit';
 import { CarouselLayoutPropertiesBase } from './carousel-base-layout-properties.js';
 
 /** Declares the autoplay, control, pagination and accessibility properties of the carousel. */

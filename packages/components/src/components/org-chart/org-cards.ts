@@ -5,7 +5,6 @@ import { warOrgChartLabelBox, type WarOrgChartPlaced } from './org-layout.js';
 import type { WarOrgChartNode } from './org-tree.js';
 import { str, initials, clip } from './org-constants.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Executes sizeOf for WarOrgChart. */
 export function sizeOf(host: OrgChartHost, node: WarOrgChartNode): { width: number; height: number } {

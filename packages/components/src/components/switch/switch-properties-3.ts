@@ -1,4 +1,4 @@
-import { detail } from './switch-toggle.js';
+import './switch-toggle.js';
 import { type WarSwitchChangeDetail } from './switch-types.js';
 import { type PropertyDeclarations } from 'lit';
 import { SwitchProperties2 } from './switch-properties-2.js';

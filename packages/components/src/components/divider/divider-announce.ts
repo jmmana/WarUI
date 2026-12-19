@@ -1,7 +1,6 @@
 import { enumOr } from '../../base/variants.js';
 import { ANNOUNCE_DELAY, MAX_CHANGES, LINE_STYLES, SPACINGS } from './divider-constants.js';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Executes snapshot for WarDivider. */
 export function snapshot(host: DividerHost): Record<string, string> {

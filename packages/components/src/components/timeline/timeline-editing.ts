@@ -1,6 +1,5 @@
 import { DAY, type WarTimelineEvent } from './timeline-core.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Computes canUndo for WarTimeline. */
 export function canUndo(host: TimelineHost): boolean {

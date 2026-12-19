@@ -1,7 +1,6 @@
 import { cleanPerView, createCarouselController, localized, nearestSnap, resolveLayout, snapIndexes, type WarCarouselController, type WarCarouselLayout } from './carousel-model.js';
 import { type WarCarouselState, type WarCarouselIssue, lightSheets, lightCss } from './carousel-types.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Computes track for WarCarousel. */
 export function track(host: CarouselHost): HTMLElement | null {

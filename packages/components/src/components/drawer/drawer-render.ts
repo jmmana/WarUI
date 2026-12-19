@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import { enumOr } from '../../base/variants.js';
 import { MODES, BACKDROPS } from './drawer-constants.js';
 import type { DrawerHost } from './drawer-host.js';
-import type { WarDrawer } from './war-drawer.js';
 
 /** Executes panelStyle for WarDrawer. */
 export function panelStyle(host: DrawerHost): string {

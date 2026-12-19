@@ -1,7 +1,7 @@
-import { html, type PropertyValues } from 'lit';
+import { type PropertyValues } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import { RichTextCore } from './rte-core.js';
-import { fromHTML, fromJSON, fromMarkdown, toEnvelope, toHTML, toMarkdown } from './rte-serialize.js';
+import './rte-serialize.js';
 import { type RichTextSchema } from './rte-schema.js';
 import type { WarRichTextEditorEnvelope, WarRichTextEditorNormalizationReport, WarRichTextEditorState, WarRichTextEditorTemplateResult } from './rte-public.js';
 import { getRichTextEditorHost } from './rte-editor-host.js';

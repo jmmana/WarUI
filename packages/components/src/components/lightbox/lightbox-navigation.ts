@@ -1,7 +1,6 @@
 import { detectType, initialView, safeUrl, stepIndex, type WarLightboxItem, type WarLightboxType } from './lightbox-model.js';
 import type { WarLightboxCause, WarLightboxChangeDetail } from './lightbox-types.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Computes slides for WarLightbox. */
 export function slides(host: LightboxHost): readonly WarLightboxItem[] {

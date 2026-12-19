@@ -1,6 +1,5 @@
 import { moveValues } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Executes snapshot for WarListBox. */
 export function snapshot(host: ListBoxHost): void {

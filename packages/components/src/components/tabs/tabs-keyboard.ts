@@ -1,7 +1,6 @@
 import type { Tab } from './tabs-types.js';
 import { fields } from './tabs-constants.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes button for WarTabs. */
 export function button(host: TabsHost, value: string): HTMLElement | undefined {

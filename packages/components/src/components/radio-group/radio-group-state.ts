@@ -4,7 +4,6 @@ import { formatNumber } from './logic.js';
 import { radioGroupStyles } from './styles.js';
 import type { WarRadioGroupCause, WarRadioGroupChangeDetail, WarRadioGroupState } from './types.js';
 import { asRadioGroup, type RadioGroupHost } from './radio-group-host.js';
-import type { WarRadioGroup } from './war-radio-group.js';
 
 /** Executes log for WarRadioGroup. */
 export function log(host: RadioGroupHost, type: string): void {

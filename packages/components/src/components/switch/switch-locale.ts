@@ -1,6 +1,5 @@
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 import type { SwitchHost } from './switch-host.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Computes activeLocale for WarSwitch. */
 export function activeLocale(host: SwitchHost): string {

@@ -1,8 +1,7 @@
-import { separators } from './numeric-format.js';
+import './numeric-format.js';
 import { exactDecimal } from './numeric-i18n.js';
 import type { WarNumericChangeDetail } from './numeric-types.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Executes change for WarNumericTextBox. */
 export function change(host: NumericTextBoxHost, value: number | null, history = true): void {

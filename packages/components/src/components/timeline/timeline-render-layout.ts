@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { DAY, packLanes, parseDate, fieldText, type WarTimelineItem } from './timeline-core.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes row for WarTimeline. */
 export function row(host: TimelineHost, item: WarTimelineItem, flags: string[]) {

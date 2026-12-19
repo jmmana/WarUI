@@ -1,9 +1,9 @@
 import { ModalBaseDialogProperties } from './modal-base-dialog-properties.js';
 import type { WarModalButton } from './modal-types.js';
-import { show, close, dialog } from './modal-dialog.js';
-import { attention } from './modal-timer.js';
-import { focus } from './modal-accessibility.js';
-import { next, back, text } from './modal-media.js';
+import './modal-dialog.js';
+import './modal-timer.js';
+import './modal-accessibility.js';
+import './modal-media.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de tamaño, posición, transición y apariencia de `WarModal`. */

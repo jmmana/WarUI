@@ -1,7 +1,7 @@
 import type { WarElement } from '../../base/war-element.js';
 import type { WarSidebar } from './war-sidebar.js';
 import { nothing, type TemplateResult } from 'lit';
-import { storageKey } from '../../features/shared/persistence.js';
+import '../../features/shared/persistence.js';
 import { FocusRestoreController } from '../../controllers/focus-restore.js';
 import { FocusTrapController } from '../../controllers/focus-trap.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';

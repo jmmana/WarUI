@@ -4,7 +4,6 @@ import { RichTextMapping, RichTextStep, RichTextTransaction, mapSelection, selEq
 import type { RichTextHistoryEntry, RichTextEventName, Listener } from './rte-engine-types.js';
 import { RichTextLoadError, parseContent } from './rte-engine-constants.js';
 import type { RichTextCoreHost } from './rte-engine-host.js';
-import type { RichTextCore } from './rte-engine.js';
 
 /** Executes load for RichTextCore. */
 export function load(host: RichTextCoreHost, value: unknown): RichTextNode {

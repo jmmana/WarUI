@@ -1,6 +1,5 @@
 import { toMs } from './icon-button-actions.js';
 import type { IconButtonHost } from './icon-button-host.js';
-import type { WarIconButton } from './war-icon-button.js';
 
 /** Executes focus for WarIconButton. */
 export function focus(host: IconButtonHost, options?: FocusOptions): void {

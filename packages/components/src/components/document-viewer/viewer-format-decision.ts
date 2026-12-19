@@ -1,14 +1,5 @@
 import { detectFormat, formatFromHint } from './viewer-format.js';
-import {
-  WarDocumentViewerError,
-  type WarDocumentViewerDecoder,
-  type WarDocumentViewerDetection,
-  type WarDocumentViewerDetectionSignal,
-  type WarDocumentViewerDiagnosticEntry,
-  type WarDocumentViewerDocumentHandle,
-  type WarDocumentViewerInfo,
-  type WarDocumentViewerPolicy,
-} from './viewer-types.js';
+import { WarDocumentViewerError, type WarDocumentViewerDecoder, type WarDocumentViewerDetection, type WarDocumentViewerDetectionSignal, type WarDocumentViewerPolicy } from './viewer-types.js';
 
 /** The outcome of format detection. */
 export interface FormatDecision {

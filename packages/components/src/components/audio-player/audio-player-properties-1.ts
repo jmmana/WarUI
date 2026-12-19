@@ -1,5 +1,5 @@
 import { type WarAudioPlayerSource } from './audio-player-types.js';
-import { type PropertyDeclarations } from 'lit';
+import 'lit';
 import { AudioPlayerBaseBehavior5 } from './audio-player-base-behavior-5.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 

@@ -1,6 +1,5 @@
 import { createTheme, exportCollapseTokens, resolveScopedTheme } from './collapse-theme.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Executes exportTokens for WarCollapse. */
 export function exportTokens(host: CollapseHost): string {

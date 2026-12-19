@@ -1,8 +1,8 @@
 import { HierarchyElementBaseBehavior } from './hierarchy-element-base-behavior.js';
 import { type PropertyDeclarations } from 'lit';
-import { field } from './chart-element.js';
+import './chart-element.js';
 import type { WarHierarchyColorMode, WarHierarchyLabels, WarHierarchyNote } from './hierarchy-element-types.js';
-import { top } from './hierarchy-element-navigation.js';
+import './hierarchy-element-navigation.js';
 
 /** Propiedades reactivas y valores iniciales de `WarHierarchyElement`. */
 export abstract class HierarchyElementBaseProperties extends HierarchyElementBaseBehavior {

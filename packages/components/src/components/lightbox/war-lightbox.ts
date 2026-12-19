@@ -11,9 +11,8 @@ import { en as lightboxEnglish } from '@warlockcode/warui-core/i18n/messages/lig
 import { registerMessages } from '../../base/messages.js';
 import { lightboxCoreStyles } from './lightbox-core-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarLightboxCause, WarLightboxAction, WarLightboxToolbarItem, WarLightboxTemplate, WarLightboxLoader, WarLightboxPalette, WarLightboxNumberFormat, WarLightboxDateFormat, WarLightboxState } from './lightbox-types.js';
 import { catalog, sizeTargets } from './lightbox-constants.js';
-import { name } from './lightbox-locale.js';
+import './lightbox-locale.js';
 
 export type { WarLightboxCause, WarLightboxChangeDetail, WarLightboxAction, WarLightboxToolbarItem, WarLightboxTemplate, WarLightboxLoader, WarLightboxPalette, WarLightboxNumberFormat, WarLightboxDateFormat, WarLightboxState } from './lightbox-types.js';
 

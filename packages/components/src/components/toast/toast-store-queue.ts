@@ -1,12 +1,11 @@
 import type { WarToastHookContext } from './toast-store-options.js';
 import { warnToast } from './toast-warnings.js';
-import { readingTime } from './toast-i18n.js';
-import type { WarToastContent, WarToastDismissReason, WarToastEventName, WarToastState, WarToastType, WarToastTypeName } from './toast-store-types.js';
-import type { WarToastClose, WarToastEvent, WarToastHandle, WarToastOptions, WarToastPatch, WarToastPromiseMessages, WarToastPromiseOptions } from './toast-store-options.js';
-import type { Item, WarToastTimerEventType, WarToastTimingStep } from './toast-store-config.js';
-import { customTypes, historyReason } from './toast-registry.js';
+import './toast-i18n.js';
+import type { WarToastDismissReason, WarToastEventName, WarToastState } from './toast-store-types.js';
+import type { WarToastClose, WarToastEvent, WarToastOptions, WarToastPatch } from './toast-store-options.js';
+import type { Item } from './toast-store-config.js';
+import { historyReason } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Executes duplicateOf for ToasterStore. */
 export function duplicateOf(host: ToasterStoreHost, options: WarToastOptions): Item | undefined {

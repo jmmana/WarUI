@@ -4,13 +4,13 @@
  * Roadmap IDs: none in source (customColor, labelColor, contrastMode,
  * gradientFrom, gradientTo, gradientAngle, registered intents).
  */
-import { themes } from '@warlockcode/warui-themes';
-import { computeCompositeColor } from '../../../functions/theme/compute-composite-color.js';
-import { computeOklchFromRgb } from '../../../functions/theme/compute-oklch-from-rgb.js';
-import { computeRgbFromOklch } from '../../../functions/theme/compute-rgb-from-oklch.js';
-import { computeWcagContrast } from '../../../functions/theme/compute-wcag-contrast.js';
-import { resolveContrastLabel } from '../../../functions/theme/resolve-contrast-label.js';
-import { resolveNonTextBorder } from '../../../functions/theme/resolve-non-text-border.js';
+import '@warlockcode/warui-themes';
+import '../../../functions/theme/compute-composite-color.js';
+import '../../../functions/theme/compute-oklch-from-rgb.js';
+import '../../../functions/theme/compute-rgb-from-oklch.js';
+import '../../../functions/theme/compute-wcag-contrast.js';
+import '../../../functions/theme/resolve-contrast-label.js';
+import '../../../functions/theme/resolve-non-text-border.js';
 import { css, type PropertyValues } from 'lit';
 import { setAttributeValue } from '../../../base/attributes.js';
 import { devWarn } from '../../../base/dev-warn.js';
@@ -31,9 +31,9 @@ import {
 import type { WarButton } from '../war-button.js';
 import type * as Inverse from './inverse.js';
 import type * as Theme from './theme.js';
-import { computeIntentPalette, deriveIntentPalette, MIN_TEXT_CONTRAST, type DerivePaletteOptions } from '../button-intent-palette.js';
+import { computeIntentPalette, deriveIntentPalette, type DerivePaletteOptions } from '../button-intent-palette.js';
 import { computeGradientContrast, evaluateGradientContrast, type GradientContrastEvaluation } from '../button-gradient-contrast.js';
-import { computeClampedUnit, getRegisteredIntent, parseButtonColor, formatRgbHex, type ButtonContrastMode, type WarButtonContrastWarning, type WarButtonIntentPalette } from '../button-colors-base.js';
+import { getRegisteredIntent, parseButtonColor, type ButtonContrastMode, type WarButtonContrastWarning, type WarButtonIntentPalette } from '../button-colors-base.js';
 
 export const styles = css`
   @layer war.components {

@@ -6,7 +6,6 @@ import { TabsProperties5 } from './tabs-properties-5.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { tabsStyles } from './tabs-styles.js';
-import type { WarTabsAdapter, WarTabsBrand, WarTabsCause, WarTabsChangeDetail, WarTabsGroup, WarTabsItem, WarTabsState } from './types.js';
 import { en as tabsEnglish } from '@warlockcode/warui-core/i18n/messages/tabs';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';

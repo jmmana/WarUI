@@ -1,6 +1,5 @@
 import { a11yControl, normalize, readableText, text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Computes changeSummary for WarEmptyState. */
 export function changeSummary(host: EmptyStateHost): string {

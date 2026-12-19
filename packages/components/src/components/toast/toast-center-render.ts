@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { Row } from './toast-center-types.js';
 import type { ToastCenterHost } from './toast-center-host.js';
-import type { WarToastCenter } from './war-toast-center.js';
 
 /** Executes renderRow for WarToastCenter. */
 export function renderRow(host: ToastCenterHost, row: Row) {

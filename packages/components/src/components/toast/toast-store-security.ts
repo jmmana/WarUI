@@ -10,7 +10,6 @@ import type { WarToastOptions, WarToastPatch } from './toast-store-options.js';
 import type { Item, WarToastClock, WarToastDebugState, WarToasterConfig, WarToastTestMode, WarToastTimerEventType, WarToastTimingStep } from './toast-store-config.js';
 import { systemClock } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Executes onSecurity for ToasterStore. */
 export function onSecurity(host: ToasterStoreHost, listener: (event: WarToastSecurityEvent) => void): () => void {

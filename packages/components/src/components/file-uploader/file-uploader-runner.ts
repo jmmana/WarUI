@@ -4,7 +4,6 @@ import { mapResponse, withToken, type MappedResult } from './server.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import { BACKGROUND_PREFIX } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes resumeStorageKey for WarFileUploader. */
 export function resumeStorageKey(host: FileUploaderHost, item: WarFileUploaderItem): string {

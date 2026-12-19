@@ -1,9 +1,9 @@
 import { SearchBoxBaseSearchProperties } from './search-box-base-search-properties.js';
 import type { BuilderView, WarSearchBoxCondition } from './builder.js';
-import { abbreviate, systemClock, type WarSearchBoxClock, type WarSearchBoxDateFormat, type WarSearchBoxDateRange, type WarSearchBoxUnitSystem } from './extras.js';
+import { systemClock, type WarSearchBoxClock, type WarSearchBoxDateFormat, type WarSearchBoxDateRange, type WarSearchBoxUnitSystem } from './extras.js';
 import type { Suggestion } from './suggest.js';
 import type { WarSearchBoxPlace, WarSearchBoxRecognizer } from './search-box-types.js';
-import { submit } from './search-box-api.js';
+import './search-box-api.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de herramientas, formato internacional, tema y estado interno. */

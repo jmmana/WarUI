@@ -1,8 +1,8 @@
 import { NumericBaseLifecycle } from './numeric-base-lifecycle.js';
-import { editText, separators, type NumericHooks } from './numeric-format.js';
+import { type NumericHooks } from './numeric-format.js';
 import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
-import { focus } from './numeric-lifecycle.js';
+import './numeric-lifecycle.js';
 import { getPerf, pushUpdate, pause, resume, destroy, isDestroyed, featuresLoaded, retry, eventLog, clearEventLog, getState, changes, diagnostics, text, activeLocale, model, setModel, valueAsNumber, setValueAsNumber, sortValues, getDiagnostics } from './numeric-state.js';
 import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, validationMessage, warningMessage, validate, validationText, formValue, count, getStats, resetStats, save, restore, forget, syncForm, formResetCallback, formDisabledCallback } from './numeric-validation.js';
 import { guard, watchFormula, watchPair, pushPair, convertedValue, convertedText, handleSeparators, limit, hooks, parse, handleEditText, display } from './numeric-formula.js';

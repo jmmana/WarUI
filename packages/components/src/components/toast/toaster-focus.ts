@@ -1,5 +1,4 @@
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Executes hasFocusWithin for WarToaster. */
 export function hasFocusWithin(host: ToasterHost): boolean {

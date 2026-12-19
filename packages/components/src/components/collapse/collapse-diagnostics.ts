@@ -1,6 +1,5 @@
 import { FrameMeter, observeResize, type WarCollapseDiagnostics, type WarCollapseFrameReport } from './reliability.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Computes perf for WarCollapse. */
 export function perf(host: CollapseHost): WarCollapseFrameReport {

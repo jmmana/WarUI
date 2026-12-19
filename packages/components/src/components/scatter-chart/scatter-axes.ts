@@ -6,7 +6,6 @@ import { ellipse, fit, hull, mean, type XY } from './scatter-math.js';
 import type { Frame } from './scatter-types.js';
 import { quantile } from './scatter-constants.js';
 import type { ScatterChartHost } from './scatter-host.js';
-import type { WarScatterChart } from './war-scatter-chart.js';
 
 /** Renders the x, primary y, and secondary y axis titles. */
 function renderAxisTitles(host: ScatterChartHost, f: Frame, box: ChartBox, y2: Frame['y'] | null): SVGTemplateResult {

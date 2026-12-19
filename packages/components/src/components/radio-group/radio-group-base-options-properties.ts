@@ -1,7 +1,7 @@
 import { RadioGroupBaseApi } from './radio-group-base-api.js';
 import type { WarRadioGroupOption, WarRadioGroupValidator } from './types.js';
-import { text, items, touched } from './radio-group-items.js';
-import { choose, select, focus } from './radio-group-state.js';
+import './radio-group-items.js';
+import './radio-group-state.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de valor, opciones, plantilla, presentación, orientación y validación de `WarRadioGroup`. */

@@ -3,7 +3,6 @@ import { safeUrl } from './sidebar-url.js';
 import type { WarSidebarNavigateDetail } from './sidebar-types.js';
 import { ROW_HEIGHT } from './sidebar-constants.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Computes activePath for WarSidebar. */
 export function activePath(host: SidebarHost): WarSidebarItem[] {

@@ -1,5 +1,5 @@
 import { ScatterBaseAxisProperties } from './scatter-base-axis-properties.js';
-import { ellipse, fit, hull, type WarScatterTrend, type XY } from './scatter-math.js';
+import { type WarScatterTrend, type XY } from './scatter-math.js';
 import type { WarScatterShape, WarScatterReference, WarScatterAnnotation } from './scatter-types.js';
 
 /** Propiedades reactivas de formas, tamaños, tendencias, cuadrantes, zoom, selección y densidad de `WarScatterChart`. */

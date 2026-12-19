@@ -1,4 +1,4 @@
-import { css, unsafeCSS } from 'lit';
+import { css } from 'lit';
 import { TIMELINE_LAYOUT_STYLES } from './timeline-styles-layout.js';
 import { TIMELINE_INTERACTIONS_STYLES } from './timeline-styles-interactions.js';
 import { TIMELINE_VARIANTS_STYLES } from './timeline-styles-variants.js';

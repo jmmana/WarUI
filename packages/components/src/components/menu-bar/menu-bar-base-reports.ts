@@ -2,7 +2,7 @@ import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { applyMenuBarTheme } from './menu-bar-apply-theme.js';
 import { getMenuBarInternals } from './menu-bar-internals.js';
 import { type MenuBarPaletteReport, parseMenuBarBrand, createMenuBarTheme } from './menu-bar-theme.js';
-import { css } from 'lit';
+import 'lit';
 import { getMenuBarHost } from './menu-bar-host.js';
 import { MenuBarBaseState } from './menu-bar-base-state.js';
 

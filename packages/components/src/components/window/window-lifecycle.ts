@@ -3,7 +3,6 @@ import { resolveLength, type WarWindowBounds } from './window-geometry.js';
 import { windows } from './window-manager.js';
 import type { WarWindowLifecycleDetail } from './window-types.js';
 import type { WindowHost } from './window-host.js';
-import type { WarWindow } from './war-window.js';
 
 /** Executes firstUpdated for WarWindow. */
 export function firstUpdated(host: WindowHost): void {

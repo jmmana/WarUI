@@ -5,7 +5,7 @@ import { passwordInputStyles } from './styles.js';
 import { en as passwordInputEnglish } from '@warlockcode/warui-core/i18n/messages/password-input';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarPasswordVisibilityDetail, type WarPasswordInputChangeDetail, type WarPasswordInputStrengthDetail, type WarPasswordInputDiagnostics, type WarPasswordInputValidator, type WarPasswordInputBreachCheck } from './password-input-types.js';
+import { type WarPasswordInputStrengthDetail } from './password-input-types.js';
 
 registerMessages('password-input', 'en', passwordInputEnglish);
 

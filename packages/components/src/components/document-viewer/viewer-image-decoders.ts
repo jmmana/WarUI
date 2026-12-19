@@ -1,25 +1,5 @@
-import {
-  WarDocumentViewerError,
-  type WarDocumentViewerBytes,
-  type WarDocumentViewerDecoded,
-  type WarDocumentViewerDecoder,
-  type WarDocumentViewerDocumentHandle,
-  type WarDocumentViewerImageOptions,
-  type WarDocumentViewerInfo,
-  type WarDocumentViewerMarkdownOptions,
-  type WarDocumentViewerSvgOptions,
-  type WarDocumentViewerTextOptions,
-} from './viewer-types.js';
-import {
-  decodeTextBytes,
-  paintTiffPage,
-  parseTiff,
-  readImageFacts,
-  renderMarkdown,
-  renderText,
-  sanitizeSvg,
-  TIFF_COMPRESSION,
-} from './viewer-media.js';
+import { WarDocumentViewerError, type WarDocumentViewerDecoder, type WarDocumentViewerImageOptions, type WarDocumentViewerInfo } from './viewer-types.js';
+import { paintTiffPage, parseTiff, readImageFacts, sanitizeSvg, TIFF_COMPRESSION } from './viewer-media.js';
 
 const IMAGE_FORMATS = ['png', 'jpeg', 'gif', 'webp', 'avif'];
 

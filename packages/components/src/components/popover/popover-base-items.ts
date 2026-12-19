@@ -1,5 +1,5 @@
 import type { WarPopoverAction, WarPopoverItem } from './popover-types.js';
-import { hide } from '@floating-ui/dom';
+import '@floating-ui/dom';
 import { stackFor } from '../../controllers/overlay/stack.js';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseReporting } from './popover-base-reporting.js';

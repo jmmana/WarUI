@@ -1,9 +1,8 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarPaginationVariant } from './pagination-types.js';
-import { list } from './pagination-constants.js';
+import './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
-import type { WarPagination } from './war-pagination.js';
 
 /** Executes renderMore for WarPagination. */
 export function renderMore(host: PaginationHost, variant: WarPaginationVariant) {

@@ -1,11 +1,10 @@
 import type { PropertyDeclarations } from 'lit';
-import { hide } from '@floating-ui/dom';
+import '@floating-ui/dom';
 
 import { type WarPopoverFormatters } from './popover-format.js';
 
 import { BOOLEAN_DEFAULT_TRUE } from './popover-shared.js';
 
-import type * as Theme from './features/theme.js';
 
 import { type WarPopoverDock } from './popover-types.js';
 import { WarPopoverBaseInteractionProperties } from './popover-base-interaction-properties.js';

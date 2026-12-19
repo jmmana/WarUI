@@ -2,7 +2,7 @@ import { onScrub } from './carousel-events.js';
 import { getCarouselHost } from './carousel-host.js';
 import { captionOf } from './carousel-slides.js';
 import { type PropertyValues } from 'lit';
-import { track } from './carousel-state.js';
+import './carousel-state.js';
 import { measure, decorate } from './carousel-lifecycle.js';
 import { CarouselInteractionBase } from './carousel-base-interaction.js';
 

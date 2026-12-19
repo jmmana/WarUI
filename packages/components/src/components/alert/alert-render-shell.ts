@@ -6,13 +6,12 @@ import { pluralMessage } from './format.js';
 import { ALERT_POLITENESS, severityFor } from './severity.js';
 import { DENSITIES, POSITIONS, SURFACES } from './alert-constants.js';
 import type { AlertHost } from './alert-host.js';
-import type { WarAlert } from './war-alert.js';
-import { rules } from './alert-rules-api.js';
-import { formatNumber, formatDate, locale, partTestId, effectiveSeverity, severityLabel, moreLabel, lessLabel, clamped } from './alert-theming.js';
-import { renderBody, renderSecondary } from './alert-render.js';
-import { state, close, onDismiss, target } from './alert-visibility.js';
-import { remainingTime, effectiveDuration } from './alert-timer.js';
-import { renderIcon } from './alert-icons.js';
+import './alert-rules-api.js';
+import './alert-theming.js';
+import './alert-render.js';
+import './alert-visibility.js';
+import './alert-timer.js';
+import './alert-icons.js';
 
 /** Executes render for WarAlert. */
 export function render(host: AlertHost) {

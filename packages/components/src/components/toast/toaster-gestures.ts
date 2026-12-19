@@ -1,7 +1,6 @@
 import type { WarToastSnapshot } from './toast-store.js';
 import type { WarToasterSwipeDirection } from './toaster-types.js';
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Executes onToastKey for WarToaster. */
 export function onToastKey(host: ToasterHost, event: KeyboardEvent, toast: WarToastSnapshot): void {

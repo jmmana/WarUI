@@ -5,7 +5,6 @@ import { devWarn } from '../../base/dev-warn.js';
 import type { WarDividerAnnounceLevel, WarDividerTextAlternative, WarDividerKeyBinding, WarDividerKeyboardAlternative } from './divider-types.js';
 import { ANNOUNCE_LEVELS, TEXT_ALTERNATIVES, MOTIONS, WAR_DIVIDER_KEYMAP, LINE_STYLES, SPACINGS } from './divider-constants.js';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Computes contextDecorative for WarDivider. */
 export function contextDecorative(host: DividerHost): boolean {

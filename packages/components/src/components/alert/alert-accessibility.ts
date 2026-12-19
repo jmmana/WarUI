@@ -1,7 +1,7 @@
 import type * as Actions from './features/actions.js';
 import type { AlertHost } from './alert-host.js';
 import type { WarAlert } from './war-alert.js';
-import { dismiss, target } from './alert-visibility.js';
+import './alert-visibility.js';
 
 /** Executes reannounce for WarAlert. */
 export function reannounce(host: AlertHost): void {

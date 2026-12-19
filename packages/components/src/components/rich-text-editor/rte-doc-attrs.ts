@@ -1,9 +1,5 @@
 /** Flat token view of a document (ProseMirror-style integer positions), tree rebuild and normalization. */
-import {
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
+import './rte-schema.js';
 
 export interface RichTextNormalizeEntry {
   path: string;

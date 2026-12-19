@@ -1,4 +1,4 @@
-import { html, nothing, svg, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { WarChartElement, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import type { WarHeatmapGrid, WarHeatmapMerge } from './heatmap-data.js';
@@ -6,8 +6,8 @@ import type { CrunchJob } from './heatmap-crunch.js';
 import type { TileManager } from './heatmap-tiles.js';
 import { getHeatmapHost } from './heatmap-host.js';
 import { read, arrange, buildMarks, category } from './heatmap-grid.js';
-import { drillUp, getSummary } from './heatmap-selection.js';
-import { paintCanvas, restartRefinement, startTiles } from './heatmap-tiles-runner.js';
+import './heatmap-selection.js';
+import { paintCanvas } from './heatmap-tiles-runner.js';
 import { draw, renderScale } from './heatmap-render.js';
 
 /** Campos internos, ciclo de vida de Lit, lectura/marcas y renderizado de `WarHeatmap`. */

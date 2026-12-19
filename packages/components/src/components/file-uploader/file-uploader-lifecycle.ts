@@ -4,7 +4,6 @@ import { quotaState } from './server.js';
 import type { WarFileUploaderItem, WarFileUploaderDiagnostics } from './file-uploader-types.js';
 import { STATUS_KEYS, TOKENS } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes t for WarFileUploader. */
 export function t(host: FileUploaderHost, key: string, params: Record<string, string> = {}): string {

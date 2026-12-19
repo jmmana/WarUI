@@ -1,10 +1,9 @@
 import { defineWarElement } from '../../base/registration.js';
 import { WarChartElement } from '../chart-kit/chart-element.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarOrgChartConnectorStyle, WarOrgChartShape, WarOrgChartFilterMode, WarOrgChartAction, WarOrgChartLink, WarOrgChartRule, WarOrgChartRelations, WarOrgChartStats, WarOrgChartSummaryItem, WarOrgChartKeymap, WarOrgChartTourStep, WarOrgChartUsage, WarOrgChartDiff } from './org-types.js';
 import { getOrgChartHost } from './org-host.js';
 import { ORG_LAYOUT_STYLES } from './org-styles-layout.js';
-import { treeKey } from './org-interaction.js';
+import './org-interaction.js';
 import { OrgBaseDataProperties } from './org-base-data-properties.js';
 import { OrgBaseLayoutProperties } from './org-base-layout-properties.js';
 import { OrgBaseInteractionProperties } from './org-base-interaction-properties.js';

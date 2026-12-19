@@ -1,6 +1,5 @@
 import { audioPlayerExport, audioPlayerParseCues, audioPlayerSearch, type WarAudioPlayerCue } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Computes currentChapter for WarAudioPlayer. */
 export function currentChapter(host: AudioPlayerHost): number {

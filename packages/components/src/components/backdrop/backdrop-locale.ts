@@ -4,7 +4,7 @@ import { stackSize } from './backdrop-stack.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { state, visible, layerPosition } from './backdrop-visibility.js';
+import './backdrop-visibility.js';
 import { later } from './backdrop-motion.js';
 
 /** Executes t for WarBackdrop. */

@@ -1,6 +1,6 @@
 import type { WarOrgChart } from './war-org-chart.js';
 import type { PropertyValues, SVGTemplateResult } from 'lit';
-import { field, type ChartBox } from '../chart-kit/chart-element.js';
+import { type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import type { OrgLayout, WarOrgChartPlaced } from './org-layout.js';
 import type { OrgTree, WarOrgChartNode } from './org-tree.js';

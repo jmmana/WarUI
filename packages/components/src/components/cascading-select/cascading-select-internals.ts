@@ -1,9 +1,9 @@
 import type { CascadingNode, CascadingTree } from './cascading-model.js';
 import { getCascadingSelectHost } from './cascading-select-host.js';
 import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, problems, live, dirty, valid } from './cascading-select-state.js';
-import { recent } from './cascading-select-popup.js';
-import { indexStats } from './cascading-select-loading.js';
+import './cascading-select-state.js';
+import './cascading-select-popup.js';
+import './cascading-select-loading.js';
 import { onKeydown } from './cascading-select-interaction.js';
 
 let uid = 0;

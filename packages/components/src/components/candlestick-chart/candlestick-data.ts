@@ -4,7 +4,6 @@ import { adjust, defaultFields, fromTrades, merge, readCandles, resample, valida
 import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import { colorsOf, shapeTypes } from './candlestick-constants.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
-import type { WarCandlestickChart } from './war-candlestick-chart.js';
 
 /** Executes readServerData for WarCandlestickChart. */
 export function readServerData(host: CandlestickChartHost): void {

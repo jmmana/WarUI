@@ -2,7 +2,6 @@ import type { SwitchModel } from './switch-state.js';
 import type { WarSwitchCause } from './switch-types.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes needsConfirm for WarSwitch. */
 export function needsConfirm(host: SwitchHost, next: SwitchModel): boolean {

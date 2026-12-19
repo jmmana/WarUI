@@ -5,7 +5,6 @@ import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import type { WarCandlestickChartDrawing } from './candlestick-types.js';
 import { ownPane } from './candlestick-constants.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
-import type { WarCandlestickChart } from './war-candlestick-chart.js';
 
 /** Executes addIndicator for WarCandlestickChart. */
 export function addIndicator(host: CandlestickChartHost, indicator: WarCandlestickChartIndicator): string {

@@ -2,7 +2,7 @@ import type { PropertyDeclarations } from 'lit';
 
 import { WarKitElement } from '../../base/war-kit-element.js';
 
-import { marker, type WarStepperGuard, type WarStepperValidator } from './stepper-model.js';
+import { type WarStepperGuard, type WarStepperValidator } from './stepper-model.js';
 
 import { type WarStepperVariant, type WarStepperStatusDef } from './stepper-types.js';
 

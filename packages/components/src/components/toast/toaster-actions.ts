@@ -4,7 +4,6 @@ import type { WarToastAction, WarToastSnapshot } from './toast-store.js';
 import type { ActionState } from './toaster-types.js';
 import { setStyles } from './toaster-constants.js';
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Executes setActionState for WarToaster. */
 export function setActionState(host: ToasterHost, id: string, state?: ActionState): void {

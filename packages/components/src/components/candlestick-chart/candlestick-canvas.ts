@@ -1,9 +1,8 @@
-import { svg } from 'lit';
-import { merge, type WarCandlestickChartCandle } from './candle-data.js';
+import 'lit';
+import { type WarCandlestickChartCandle } from './candle-data.js';
 import { moduleLoaders, type WarCandlestickChartModuleName } from './candle-modules.js';
 import { paintCandles } from './candle-canvas.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
-import type { WarCandlestickChart } from './war-candlestick-chart.js';
 
 /** Executes rendererUsed for WarCandlestickChart. */
 export function rendererUsed(host: CandlestickChartHost, count = host.window.length): 'svg' | 'canvas' {

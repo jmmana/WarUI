@@ -3,7 +3,7 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarDrawerState, WarDrawerReason, WarDrawerOutcome, WarDrawerResult, Source } from './drawer-types.js';
 import { getDrawerHost } from './drawer-host.js';
-import { pixels, state } from './drawer-layout.js';
+import './drawer-layout.js';
 import { show, hide, toggle, closed, syncDialog, setPhase, request, commit, transition } from './drawer-transitions.js';
 import { willUpdate, firstUpdated, updated } from './drawer-lifecycle.js';
 import { panelStyle, render } from './drawer-render.js';

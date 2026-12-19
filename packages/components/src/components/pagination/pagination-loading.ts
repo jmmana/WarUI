@@ -3,7 +3,6 @@ import type { WarPaginationControllerState } from './pagination-controller.js';
 import { parseUrlState, serializeUrlState, type WarPaginationResponse } from './pagination-data.js';
 import type { WarPaginationState } from './pagination-types.js';
 import type { PaginationHost } from './pagination-host.js';
-import type { WarPagination } from './war-pagination.js';
 
 /** Executes refresh for WarPagination. */
 export function refresh(host: PaginationHost): Promise<void> {

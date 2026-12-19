@@ -2,7 +2,6 @@ import type * as Responsive from './features/responsive.js';
 import { WAR_ICON_BUTTON_STATES, iconButtonStateNames } from './icon-button-theme.js';
 import type { WarIconState } from './icon-button-types.js';
 import type { IconButtonHost } from './icon-button-host.js';
-import type { WarIconButton } from './war-icon-button.js';
 
 /** Executes setFact for WarIconButton. */
 export function setFact(host: IconButtonHost, name: 'hovered' | 'focused', on: boolean): void {

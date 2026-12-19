@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { createTheme } from '@warlockcode/warui-themes';
+import '@warlockcode/warui-themes';
 import { resolveTheme } from '../../base/theme-scope.js';
 import { DEFAULT_TOOLBAR } from './lightbox-constants.js';
 import type { LightboxHost } from './lightbox-host.js';

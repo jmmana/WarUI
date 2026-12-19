@@ -1,10 +1,9 @@
 import { cascadingSelectBuildTree, cascadingSelectFormatMessage, cascadingSelectMatches, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectSearch, cascadingSelectToggle, cascadingSelectWalk, type CascadingNode, type CascadingSearchOptions } from './cascading-model.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, msgs, strict, getConfig, commit } from './cascading-select-state.js';
+import { strict, getConfig, commit } from './cascading-select-state.js';
 import { lang, say } from './cascading-select-theme.js';
-import { hide, select, rememberRecent } from './cascading-select-popup.js';
+import { rememberRecent } from './cascading-select-popup.js';
 
 /** Executes searchAsync for WarCascadingSelect. */
 export async function searchAsync(host: CascadingSelectHost, text: string, options: { onProgress?: (done: number, total: number) => void } = {},): Promise<CascadingNode[]> {

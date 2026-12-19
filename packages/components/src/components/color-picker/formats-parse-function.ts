@@ -3,7 +3,7 @@ import type { WarColorPickerColor } from './color.js';
 import { inSrgbGamut, fromRgbUnit, PREDEFINED_SPACES, type Vec3 } from './spaces.js';
 import { namedHex } from './named-colors.js';
 import type { WarColorPickerTextFormat, WarColorPickerFormatOptions } from './formats-types.js';
-import { alphaText } from './formats-text.js';
+import './formats-text.js';
 import { createParseState, parseHexDigits, parseCurrentColor, splitFunctionBody, parseAlphaToken, createParseContext, parseChannels } from './formats-parse-channels.js';
 
 /** Custom CMYK conversion pair; channels are 0..1. */

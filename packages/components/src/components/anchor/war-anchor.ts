@@ -4,8 +4,8 @@ import { WarElement } from '../../base/war-element.js';
 
 import { anchorStyles } from './anchor-styles.js';
 
-import { type WarAnchorBehavior, type WarAnchorEasing, type WarAnchorHistoryMode, type WarAnchorRouterMode, type WarAnchorDuplicatePolicy, type WarAnchorOrientation, type WarAnchorVariant, type WarAnchorSize, type WarAnchorDensity, type WarAnchorIndicator, type WarAnchorTheme, type WarAnchorMotion, type WarAnchorPlural, type WarAnchorAdapter, type WarAnchorChangeDetail, type WarAnchorNavigateDetail, type WarAnchorState } from './anchor-types.js';
-import { type WarAnchorMessages } from './anchor-messages.js';
+import './anchor-types.js';
+import './anchor-messages.js';
 
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseSourceProperties } from './anchor-base-source-properties.js';

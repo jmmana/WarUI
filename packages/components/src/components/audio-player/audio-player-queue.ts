@@ -1,6 +1,5 @@
 import { audioPlayerGain, audioPlayerMove, audioPlayerSearch, audioPlayerShuffleOrder, type WarAudioPlayerTrack } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Computes queue for WarAudioPlayer. */
 export function queue(host: AudioPlayerHost): WarAudioPlayerTrack[] {

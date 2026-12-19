@@ -1,40 +1,20 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
-import { repeat } from 'lit/directives/repeat.js';
-import {
-  dockPane,
-  floatPane,
-  getFloating,
-} from '@warlockcode/warui-core/dock/floating';
-import {
-  closePaneGuarded,
-  reorderPane,
-} from '@warlockcode/warui-core/dock/tabs';
-import { dockAt, type DockZone } from '@warlockcode/warui-core/dock/docking';
-import {
-  normalizeLayout,
-  resizeDividerByKey,
-  type DockLayout,
-} from '@warlockcode/warui-core/dock/layout';
-import {
-  type DockNode,
-  type DockPane,
-} from '@warlockcode/warui-core/dock/document-area';
+import 'lit/directives/style-map.js';
+import 'lit/directives/repeat.js';
+import { getFloating } from '@warlockcode/warui-core/dock/floating';
+import '@warlockcode/warui-core/dock/tabs';
+import '@warlockcode/warui-core/dock/docking';
+import { normalizeLayout } from '@warlockcode/warui-core/dock/layout';
+import '@warlockcode/warui-core/dock/document-area';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dockStyles } from './dock-styles.js';
 import { en as dockManagerMessages } from '@warlockcode/warui-core/i18n/messages/dock-manager';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import {
-  type WarDockTabPosition,
-  type WarDockTabSizing,
-  type WarDockOverflow,
-  type WarDockTabContext,
-  type DragState,
-} from './dock-manager-types.js';
-import { str, ZONES } from './dock-manager-zones.js';
-import { WarDockManagerBaseProperties } from './dock-manager-base-properties.js';
+import './dock-manager-types.js';
+import './dock-manager-zones.js';
+import './dock-manager-base-properties.js';
 import { WarDockManagerBaseGroupRender } from './dock-manager-base-group-render.js';
 import { getDockManagerHost } from './dock-manager-host.js';
 

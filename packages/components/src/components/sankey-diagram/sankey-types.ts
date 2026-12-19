@@ -1,4 +1,4 @@
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 
 export type WarSankeyDiagramLinkColor =
   'source' | 'target' | 'gradient' | 'neutral';

@@ -1,7 +1,7 @@
 import { shared } from './list-box-constants.js';
 import { form, showInvalid } from './list-box-validation.js';
 import { getListBoxHost } from './list-box-host.js';
-import { readOptions, entries, entry, source } from './list-box-entries.js';
+import { readOptions } from './list-box-entries.js';
 import { sizeTargets } from './list-box-constants.js';
 import { destroy, willUpdate, firstUpdated, updated, loadLazy } from './list-box-state.js';
 import { type PropertyValues, type TemplateResult } from 'lit';
@@ -11,7 +11,7 @@ import { type WarListBoxEntry } from './list-box-model.js';
 import { type WarListBoxSource } from './list-box-types.js';
 import { choose, onClick } from './list-box-selection.js';
 import { edit, endEdit } from './list-box-items.js';
-import { text } from './list-box-locale.js';
+import './list-box-locale.js';
 import { renderText, renderBody } from './list-box-render-body.js';
 import { renderOption } from './list-box-render-option.js';
 import { ListBoxBaseBehavior2 } from './list-box-base-behavior-2.js';

@@ -2,7 +2,6 @@ import { clamp } from '../../base/variants.js';
 import { arrowMove } from './collapse-locale.js';
 import { interactiveHeaderContent, copy } from './collapse-constants.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Handles onKeydown callback for WarCollapse. */
 export function onKeydown(host: CollapseHost, event: KeyboardEvent): void {

@@ -1,6 +1,5 @@
 import { clampPan, initialView, zoomAround, type WarLightboxView } from './lightbox-model.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Computes zoomLevel for WarLightbox. */
 export function zoomLevel(host: LightboxHost): number {

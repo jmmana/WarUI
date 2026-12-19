@@ -1,6 +1,6 @@
 import type { WarPopoverReason } from './popover-types.js';
 import { GROUP_CLOSED_AT } from './popover-shared.js';
-import { hide } from '@floating-ui/dom';
+import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseOpening } from './popover-base-opening.js';
 

@@ -1,7 +1,6 @@
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { candlestickEvents } from './candle-types.js';
-import type { WarCandlestickChartType, WarCandlestickChartScale, WarCandlestickChartTool, WarCandlestickChartDrawing, WarCandlestickChartMarker, WarCandlestickChartOrder, WarCandlestickChartAlert, WarCandlestickChartSession, WarCandlestickChartSeries, WarCandlestickChartView, CandleWorkerLike } from './candlestick-types.js';
 import { CandlestickBaseSeriesProperties } from './candlestick-base-series-properties.js';
 import { CandlestickBaseOverlayProperties } from './candlestick-base-overlay-properties.js';
 

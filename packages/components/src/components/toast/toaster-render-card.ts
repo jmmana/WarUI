@@ -1,11 +1,10 @@
 import { html, nothing } from 'lit';
 import { ref } from 'lit/directives/ref.js';
-import { repeat } from 'lit/directives/repeat.js';
+import 'lit/directives/repeat.js';
 import { shouldMirrorIcon } from './toast-i18n.js';
 import type { WarToastSnapshot, WarToastType } from './toast-store.js';
 import { icons, setStyles } from './toaster-constants.js';
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Resolves icon, close-button visibility, ARIA role, and custom content for a toast card. */
 function resolveToastCardMeta(host: ToasterHost, toast: WarToastSnapshot) {

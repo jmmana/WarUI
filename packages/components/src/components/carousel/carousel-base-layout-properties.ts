@@ -1,7 +1,7 @@
 import { defaultTrueConverter } from '../../base/converters.js';
 import { type WarCarouselItem, type WarCarouselSlidesPerView, type WarCarouselAlign, type WarCarouselBreakpoint, type WarCarouselEffect, type WarCarouselSpring } from './carousel-model.js';
 import { type WarCarouselRenderer, type WarCarouselOrientation } from './carousel-types.js';
-import { type PropertyDeclarations } from 'lit';
+import 'lit';
 import { CarouselRenderBase } from './carousel-base-render.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 

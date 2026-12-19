@@ -2,7 +2,6 @@ import { clearFind, ensureHighlightStyles, filterItems, findInRoot, paintFind } 
 import { parseOperators, splitTerms } from './query.js';
 import type { SearchSource } from './search-box-types.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Executes setValue for WarSearchBox. */
 export function setValue(host: SearchBoxHost, value: string, notify: boolean, programmatic = false): void {

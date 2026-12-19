@@ -1,4 +1,4 @@
-import { css } from 'lit';
+import 'lit';
 import type { WarSize } from '../../base/variants.js';
 import { WAR_ICON_ANIMATIONS, LABEL_POSITIONS, MIRRORS, TYPES } from './icon-button-constants.js';
 

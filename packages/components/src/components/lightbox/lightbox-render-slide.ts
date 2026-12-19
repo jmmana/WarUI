@@ -3,7 +3,6 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { safeUrl, type WarLightboxItem } from './lightbox-model.js';
 import { sanitize } from './lightbox-constants.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Executes thumb for WarLightbox. */
 export function thumb(host: LightboxHost, item: WarLightboxItem): string {

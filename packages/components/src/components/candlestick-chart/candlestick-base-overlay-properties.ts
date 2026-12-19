@@ -1,12 +1,12 @@
 import { CandlestickBaseSeriesProperties } from './candlestick-base-series-properties.js';
-import { svg } from 'lit';
+import 'lit';
 import type { WarCandlestickChartIndicator } from './candle-indicators.js';
 import type { WarCandlestickChartModuleName } from './candle-modules.js';
 import { type WarCandlestickChartEventMap } from './candle-types.js';
 import type { WarCandlestickChartTool, WarCandlestickChartDrawing, WarCandlestickChartMarker, WarCandlestickChartOrder, WarCandlestickChartAlert, WarCandlestickChartSeries } from './candlestick-types.js';
-import { line, time } from './candlestick-data.js';
-import { indicator } from './candlestick-indicators-api.js';
-import { keys } from './candlestick-interaction.js';
+import { time } from './candlestick-data.js';
+import './candlestick-indicators-api.js';
+import './candlestick-interaction.js';
 
 /** Propiedades reactivas de indicadores, dibujos, alertas, navegación y rendimiento de `WarCandlestickChart`. */
 export class CandlestickBaseOverlayProperties extends CandlestickBaseSeriesProperties {

@@ -1,40 +1,15 @@
-import { WarDocumentViewerError } from './viewer-types.js';
-import {
-  acquireSharedWorker,
-  WarDocumentViewerRenderWorkerClient,
-  type WarDocumentViewerWorkerFailure,
-  type WarDocumentViewerWorkerPort,
-} from './viewer-render-worker.js';
-import type {
-  WarDocumentViewerWorkerOptions,
-  WarDocumentViewerDocumentHandle,
-  WarDocumentViewerPageHandle,
-} from './viewer-types.js';
-import {
-  planTiles,
-  selectTiles,
-  type TileSpec,
-  clampRenderScale,
-  DEFAULT_MAX_CANVAS_DIMENSION,
-  DEFAULT_MAX_CANVAS_PIXELS,
-} from './viewer-render-math.js';
-import type {
-  WarDocumentViewerPaintContext,
-  WarDocumentViewerRegion,
-  WarDocumentViewerTiling,
-  WarDocumentViewerProgressive,
-  WarDocumentViewerRenderDiagnostics,
-  WarDocumentViewerLayerName,
-  WarDocumentViewerLayers,
-  WarDocumentViewerRenderTimings,
-} from './viewer-render-types.js';
+import './viewer-types.js';
+import './viewer-render-worker.js';
+import type { WarDocumentViewerDocumentHandle } from './viewer-types.js';
+import './viewer-render-math.js';
+import type { WarDocumentViewerLayerName } from './viewer-render-types.js';
 
 /** The built-in layers from the bottom of the stack to the top. */
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
-import { ABORT, LAYER_ORDER, isLayerName, getRendererInternals, type PageFrame, type RenderSettings, type RendererHost } from './viewer-render-internals.js';
+import { ABORT, LAYER_ORDER, getRendererInternals, type PageFrame } from './viewer-render-internals.js';
 import { buildPageCanvas } from './viewer-render-canvas.js';
 import { buildOverlayLayer } from './viewer-render-layers.js';
-import { refresh, watchDevicePixelRatio, watchScrollContainer, yieldToMainThread } from './viewer-render-offload.js';
+import { watchDevicePixelRatio, watchScrollContainer, yieldToMainThread } from './viewer-render-offload.js';
 
 /** Stops the render worker, if one is running. */
 export function dispose(host: WarDocumentViewerRenderer): void {

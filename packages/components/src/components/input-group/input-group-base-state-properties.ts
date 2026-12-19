@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { pseudo, type WarInputGroupSuggestion } from './input-group-model.js';
+import { type WarInputGroupSuggestion } from './input-group-model.js';
 
 import { WarElement } from '../../base/war-element.js';
 

@@ -1,4 +1,4 @@
-import { nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { type PropertyValues, type SVGTemplateResult } from 'lit';
 import { watchLocale } from '../../base/locale-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -6,8 +6,8 @@ import type { WarChartFeature } from './chart-features.js';
 import type { WarChartMark } from './chart-types.js';
 import type { ChartBox } from './chart-element-types.js';
 import { getChartElementHost } from './chart-element-host.js';
-import { records, visible } from './chart-element-data.js';
-import { pause, settle, willUpdate, applyTheme } from './chart-element-state.js';
+import './chart-element-data.js';
+import { willUpdate, applyTheme } from './chart-element-state.js';
 import { markNode, mark as markMethod, fill, defs, markFrom, tipAt, showTooltip, hideTooltip, over, out, activate, press, menu, key, focused } from './chart-element-interaction.js';
 import { tooltipContent, renderTooltip, renderTable, renderState, plotBox, hasNoData, render } from './chart-element-render.js';
 

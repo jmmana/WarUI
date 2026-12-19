@@ -1,7 +1,6 @@
 import type { Field } from './tabs-types.js';
 import { fields } from './tabs-constants.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes fieldsOf for WarTabs. */
 export function fieldsOf(host: TabsHost, value: string): Field[] {

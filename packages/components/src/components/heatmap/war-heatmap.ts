@@ -1,6 +1,5 @@
 import { defineWarElement } from '../../base/registration.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarHeatmapTileLoader, WarHeatmapVariant, WarHeatmapScale, WarHeatmapPalette, WarHeatmapShape, WarHeatmapLine, WarHeatmapRule, WarHeatmapNote, WarHeatmapGroup, WarHeatmapCellContext, WarHeatmapView } from './heatmap-types.js';
 import { HeatmapBaseDataProperties } from './heatmap-base-data-properties.js';
 import { HeatmapBaseViewProperties } from './heatmap-base-view-properties.js';
 

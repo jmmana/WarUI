@@ -4,10 +4,9 @@ import type { WarToastAction, WarToasterStore, WarToastSnapshot } from './toast-
 import type { ActionState } from './toaster-types.js';
 import { getToasterHost } from './toaster-host.js';
 import { store, resolvedTheme } from './toaster-lifecycle.js';
-import { hasFocusWithin, hasFocusable, focus, focusRegion, newestOnTop, pause, resume, onFocusIn, onFocusOut, close, onArrow, focusAlerts } from './toaster-focus.js';
+import { hasFocusWithin, hasFocusable, focus, newestOnTop, pause, resume, onFocusIn, onFocusOut, close, onArrow, focusAlerts } from './toaster-focus.js';
 import { setActionState, act, submit, renderActions, renderInput, renderProgress } from './toaster-actions.js';
 import { onToastKey, onBodyClick, directions, emitSwipe, travel, onPointerDown, onPointerMove, onPointerUp } from './toaster-gestures.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Delegadores de foco, acciones, entrada, progreso y gestos de `WarToaster`. */
 export class ToasterBaseBehavior extends ToasterBaseLifecycle {

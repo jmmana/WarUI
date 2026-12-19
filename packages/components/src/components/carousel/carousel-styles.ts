@@ -1,4 +1,4 @@
-import { css, unsafeCSS } from 'lit';
+import { css } from 'lit';
 import { CAROUSEL_TRACK_STYLES } from './carousel-styles-track.js';
 import { CAROUSEL_CONTROLS_STYLES } from './carousel-styles-controls.js';
 import { CAROUSEL_EFFECTS_STYLES } from './carousel-styles-effects.js';

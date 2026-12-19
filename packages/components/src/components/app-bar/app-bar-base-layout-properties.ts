@@ -1,6 +1,6 @@
 import { AppBarBaseApi } from './app-bar-base-api.js';
-import { count, spy } from './app-bar-lifecycle.js';
-import { heading } from './app-bar-render-start.js';
+import './app-bar-lifecycle.js';
+import './app-bar-render-start.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de superficie, posición, comportamiento de scroll y diseño de `WarAppBar`. */

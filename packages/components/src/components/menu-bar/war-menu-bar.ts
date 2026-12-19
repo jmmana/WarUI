@@ -6,7 +6,7 @@ import { registerMessages } from '../../base/messages.js';
 import { menuBarStyles } from './menu-bar-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { applyMenuBarTheme } from './menu-bar-apply-theme.js';
-import { type WarMenuBarItem, type WarMenuBarCommand, type WarMenuBarState } from './menu-bar-types.js';
+import './menu-bar-types.js';
 
 registerMessages('menu-bar', 'en', menuBarEnglish);
 

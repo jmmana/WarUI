@@ -1,6 +1,5 @@
 import { matchScore, readText, type WarListBoxEntry, type WarListBoxMatchOptions } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Computes matching for WarListBox. */
 export function matching(host: ListBoxHost): WarListBoxMatchOptions {

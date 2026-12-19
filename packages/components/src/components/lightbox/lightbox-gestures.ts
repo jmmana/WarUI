@@ -1,6 +1,5 @@
 import type { WarLightboxCause } from './lightbox-types.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Executes run for WarLightbox. */
 export function run(host: LightboxHost, action: string, cause: WarLightboxCause): void {

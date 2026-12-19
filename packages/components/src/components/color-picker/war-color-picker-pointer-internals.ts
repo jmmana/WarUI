@@ -1,6 +1,6 @@
 import type { SwatchesHost } from './features.js';
 import type { WarColorPickerColor } from './color.js';
-import { detail } from './war-color-picker-pointer-input.js';
+import './war-color-picker-pointer-input.js';
 
 /**
  * Opt-in pointer interaction layer (area 11): device filtering, click behaviour,

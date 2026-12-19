@@ -1,5 +1,4 @@
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes mediaBelow for WarSidebar. */
 export function mediaBelow(host: SidebarHost, width: number): MediaQueryList | undefined {

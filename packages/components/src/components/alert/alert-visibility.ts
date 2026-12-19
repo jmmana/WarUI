@@ -1,9 +1,8 @@
 import type { AlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
-import type { WarAlert } from './war-alert.js';
-import { rules } from './alert-rules-api.js';
-import { focusOnClose } from './alert-accessibility.js';
-import { effectiveSeverity } from './alert-theming.js';
+import './alert-rules-api.js';
+import './alert-accessibility.js';
+import './alert-theming.js';
 
 /** Computes state for WarAlert. */
 export function state(host: AlertHost): 'closed' | 'entering' | 'open' | 'exiting' {

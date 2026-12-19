@@ -1,5 +1,4 @@
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes materialise for WarTabs. */
 export function materialise(host: TabsHost, value: string): void {

@@ -9,7 +9,7 @@ import { zoomLevel } from './lightbox-viewport.js';
 import { language, text, format, digits, name, counterText, describe, describeChanges, speak, say } from './lightbox-locale.js';
 import { type MessageValues } from '@warlockcode/warui-core';
 import { count, now, send, getStats, fail, later } from './lightbox-state.js';
-import { run } from './lightbox-gestures.js';
+import './lightbox-gestures.js';
 import { dialog, open, close } from './lightbox-dialog.js';
 import { WarElement } from '../../base/war-element.js';
 

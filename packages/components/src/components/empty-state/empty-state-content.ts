@@ -4,7 +4,6 @@ import { resolveScopedTheme } from './theming.js';
 import type { WarEmptyStatePreset } from './empty-state-types.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Computes resolvedTheme for WarEmptyState. */
 export function resolvedTheme(host: EmptyStateHost): string | undefined {

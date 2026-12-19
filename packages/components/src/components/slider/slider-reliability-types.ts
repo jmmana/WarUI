@@ -1,4 +1,4 @@
-import { resizeObserversCreated, intersectionObserversCreated } from './slider-shared-observers.js';
+import './slider-shared-observers.js';
 
 /**
  * Area 11 reliability, performance, determinism, shared observers, data sampling,

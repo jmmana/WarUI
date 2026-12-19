@@ -2,7 +2,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { scrollAreaStyles } from './scroll-area-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarScrollAreaOrientation, type WarScrollAreaOverflow, type WarScrollAreaGutter, type WarScrollAreaScrollbar, type WarScrollAreaVisibility, type WarScrollAreaVariant, type WarScrollAreaSize, type WarScrollAreaColor, type WarScrollAreaTheme, type WarScrollAreaTrackClick, type WarScrollAreaChain, type WarScrollAreaOverscroll, type WarScrollAreaPrintMode, type WarScrollAreaEasing, type WarScrollAreaAnchor, type WarScrollAreaSnap, type WarScrollAreaMomentum, type WarScrollAreaShadows, type WarScrollAreaEdgeFeedback, type WarScrollAreaEdge, type WarScrollAreaCommand, type WarScrollAreaMarker, type WarScrollAreaScrollOptions, type WarScrollAreaElementOptions, type WarScrollAreaMetrics, type WarScrollAreaScrollState, type WarScrollAreaEdgeDetail, type WarScrollAreaTooltipFormat, type WarScrollAreaOverflowDetail, type WarScrollAreaDragDetail, type WarScrollAreaStateDetail, type WarScrollAreaPinDetail, type WarScrollAreaSnapDetail, type WarScrollAreaWindowDetail, type WarScrollAreaOverscrollDetail, type WarScrollAreaKeyDetail, type WarScrollAreaZoomDetail } from './scroll-area-types.js';
+import './scroll-area-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { ScrollAreaBaseAppearanceProperties } from './scroll-area-base-appearance-properties.js';
 import { ScrollAreaBaseBehaviorProperties } from './scroll-area-base-behavior-properties.js';

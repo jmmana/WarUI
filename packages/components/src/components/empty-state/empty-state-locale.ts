@@ -6,7 +6,6 @@ import { clamp } from '../../base/variants.js';
 import { defaultEmptyStateClock } from './reliability.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Executes setMessages for WarEmptyState. */
 export function setMessages(host: EmptyStateHost, messages: WarEmptyStateMessages): void {

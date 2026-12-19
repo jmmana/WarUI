@@ -1,7 +1,6 @@
 import { DAY, findConflicts, parseDate } from './timeline-core.js';
 import type { WarTimelineOrientation } from './timeline-types.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes getState for WarTimeline. */
 export function getState(host: TimelineHost) {

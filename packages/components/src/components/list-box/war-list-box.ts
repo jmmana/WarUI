@@ -10,7 +10,6 @@ import { listBoxStyles } from './list-box-styles.js';
 import { en as listBoxEnglish } from '@warlockcode/warui-core/i18n/messages/list-box';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarListBoxSource, WarListBoxFacet, WarListBoxAction, WarListBoxPreset, WarListBoxPalette, WarListBoxNumberFormat, WarListBoxDateFormat, WarListBoxItemTemplate, WarListBoxFilter, WarListBoxRank, WarListBoxComparer, WarListBoxLoader, WarListBoxRule, WarListBoxState } from './list-box-types.js';
 import { catalog, shared, sizeTargets } from './list-box-constants.js';
 
 export type { WarListBoxSource, WarListBoxChangeDetail, WarListBoxFacet, WarListBoxAction, WarListBoxPreset, WarListBoxPalette, WarListBoxNumberFormat, WarListBoxDateFormat, WarListBoxItemTemplate, WarListBoxFilter, WarListBoxRank, WarListBoxComparer, WarListBoxLoader, WarListBoxRule, WarListBoxState } from './list-box-types.js';

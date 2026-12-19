@@ -7,7 +7,7 @@ import { stepperStyles } from './stepper-styles.js';
 import { en as stepperMessages } from '@warlockcode/warui-core/i18n/messages/stepper';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarStepperCause, type WarStepperVariant, type WarStepperStatusDef, type WarStepperProblem, type WarStepperState } from './stepper-types.js';
+import './stepper-types.js';
 import { WarStepperBaseLifecycle } from './stepper-base-lifecycle.js';
 import { getStepperHost } from './stepper-host.js';
 

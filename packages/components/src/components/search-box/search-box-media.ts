@@ -3,7 +3,6 @@ import { parseList } from './query.js';
 import type { WarSearchBoxDateRange } from './extras.js';
 import { MAX_IMAGE_BYTES, browserRecognizer } from './search-box-constants.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Executes toggleVoice for WarSearchBox. */
 export function toggleVoice(host: SearchBoxHost): void {

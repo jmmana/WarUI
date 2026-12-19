@@ -3,13 +3,12 @@ import { cssomStyle } from '../../base/cssom-style.js';
 import { cascadingSelectCheckState, cascadingSelectFormatMessage, cascadingSelectHighlight, cascadingSelectPath, cascadingSelectWindow, type CascadingNode } from './cascading-model.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, msgs, selectedNodes, strict } from './cascading-select-state.js';
-import { hasChildren, expand } from './cascading-select-popup.js';
-import { loadMore, retry } from './cascading-select-loading.js';
+import { strict } from './cascading-select-state.js';
+import { hasChildren } from './cascading-select-popup.js';
+import './cascading-select-loading.js';
 import { searchOptions } from './cascading-select-search.js';
 import { fieldText } from './cascading-select-theme.js';
-import { removeTag } from './cascading-select-form.js';
+import './cascading-select-form.js';
 import { onOptionClick, onHover } from './cascading-select-interaction.js';
 
 /** Renders the tag list of a multiple select with overflow count. */

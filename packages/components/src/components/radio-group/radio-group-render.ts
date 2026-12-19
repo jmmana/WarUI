@@ -1,10 +1,9 @@
-import { renderList } from './radio-group-render-list.js';
+import './radio-group-render-list.js';
 import type { WarRadioGroupOption } from './types.js';
 import { html, nothing } from 'lit';
-import { live } from 'lit/directives/live.js';
+import 'lit/directives/live.js';
 import { pseudo } from './logic.js';
 import type { RadioGroupHost } from './radio-group-host.js';
-import type { WarRadioGroup } from './war-radio-group.js';
 
 /** Renders the confirmation alertdialog when a choice requires user acceptance. */
 function renderPendingConfirm(host: RadioGroupHost) {

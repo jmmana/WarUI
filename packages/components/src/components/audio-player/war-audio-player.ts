@@ -6,7 +6,6 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 import { audioPlayerStyles } from './audio-player-styles.js';
 import { audioPlayerConfig } from './audio-player-model.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarAudioPlayerSource, WarAudioPlayerTextTrack, WarAudioPlayerAnnotation, WarAudioPlayerBookmark, WarAudioPlayerGraph } from './audio-player-types.js';
 import { peakCache } from './audio-player-constants.js';
 
 export type { WarAudioPlayerSource, WarAudioPlayerTextTrack, WarAudioPlayerAnnotation, WarAudioPlayerBookmark, WarAudioPlayerGraph } from './audio-player-types.js';

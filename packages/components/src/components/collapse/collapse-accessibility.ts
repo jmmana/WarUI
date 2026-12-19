@@ -1,7 +1,6 @@
 import type { WarCollapseItemState, WarCollapseAlternative, ChangeSnapshot } from './collapse-types.js';
 import { copy } from './collapse-constants.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Executes getItemState for WarCollapse. */
 export function getItemState(host: CollapseHost): WarCollapseItemState {

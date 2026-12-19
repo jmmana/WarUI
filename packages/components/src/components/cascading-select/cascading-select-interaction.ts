@@ -2,10 +2,9 @@ import { cascadingSelectPath, type CascadingNode } from './cascading-model.js';
 import { DEFAULT_KEYMAP } from './cascading-select-constants.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, commit } from './cascading-select-state.js';
+import { commit } from './cascading-select-state.js';
 import { lang } from './cascading-select-theme.js';
-import { show, hide, toggle, handleColumns, isChoosable, hasChildren, expand, select, rememberRecent } from './cascading-select-popup.js';
+import { handleColumns, isChoosable, hasChildren, rememberRecent } from './cascading-select-popup.js';
 import { load } from './cascading-select-loading.js';
 import { handleResults, setQuery, chooseResult, selectAllMatches } from './cascading-select-search.js';
 

@@ -3,8 +3,8 @@ import type { PropertyValues } from 'lit';
 import { releaseOpenSlot, reportMissing, requestOpenSlot } from './scheduler.js';
 import type { AlertHost } from './alert-host.js';
 import type { WarAlert } from './war-alert.js';
-import { rules, placer } from './alert-rules-api.js';
-import { target } from './alert-visibility.js';
+import './alert-rules-api.js';
+import './alert-visibility.js';
 
 /** Handles onValidity callback for WarAlert. */
 export function onValidity(host: AlertHost, event: Event): void {

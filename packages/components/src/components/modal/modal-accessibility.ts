@@ -1,6 +1,6 @@
 import type * as Actions from './features/actions.js';
 import type * as Media from './features/media.js';
-import { nothing } from 'lit';
+import 'lit';
 import type { WarModalReason, WarModalOpenChangeDetail } from './modal-types.js';
 import { focusable } from './modal-constants.js';
 import type { ModalHost } from './modal-host.js';

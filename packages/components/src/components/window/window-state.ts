@@ -2,7 +2,6 @@ import type { WarWindowBounds } from './window-geometry.js';
 import { windows, windowStorage } from './window-manager.js';
 import type { WarWindowSnapshot, WarWindowInteractionDetail } from './window-types.js';
 import type { WindowHost } from './window-host.js';
-import type { WarWindow } from './war-window.js';
 
 /** Executes holdUpdates for WarWindow. */
 export function holdUpdates(host: WindowHost): void {

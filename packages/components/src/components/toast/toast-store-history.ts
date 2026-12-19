@@ -6,7 +6,6 @@ import type { WarToastOptions, WarToastSnapshot } from './toast-store-options.js
 import type { Item, WarToasterConfig, WarToastRestoreConfig, WarToastRestoreRecord } from './toast-store-config.js';
 import { memoryRestore } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Executes applyAnnounce for ToasterStore. */
 export function applyAnnounce(host: ToasterStoreHost, input: WarToasterConfig['announce']): void {

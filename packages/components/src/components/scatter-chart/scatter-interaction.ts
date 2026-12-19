@@ -1,10 +1,9 @@
-import { svg } from 'lit';
+import 'lit';
 import { exportTokens, themes } from '@warlockcode/warui-themes';
 import { scale } from './scatter-math.js';
 import type { ChartExportFeature } from '../chart-kit/chart-features.js';
 import { contrast } from './scatter-constants.js';
 import type { ScatterChartHost } from './scatter-host.js';
-import type { WarScatterChart } from './war-scatter-chart.js';
 
 /** Executes importFeature for WarScatterChart. */
 export function importFeature(host: ScatterChartHost): Promise<ChartExportFeature> {

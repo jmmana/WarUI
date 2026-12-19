@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import { captureBody, editOps, editorBody, viewBody } from './dialogs.js';
 import { CAPTURE_KEYS } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes renderDialog for WarFileUploader. */
 export function renderDialog(host: FileUploaderHost) {

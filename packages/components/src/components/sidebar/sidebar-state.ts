@@ -3,7 +3,6 @@ import { flatten, mergeConfig, parseState, sanitizeItems, type WarSidebarItem, t
 import type { WarSidebarToggleDetail, WarSidebarChangeDetail, WarSidebarSnapshot, UiState } from './sidebar-types.js';
 import { HISTORY } from './sidebar-constants.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes put for WarSidebar. */
 export function put<K extends keyof UiState>(host: SidebarHost, key: K, value: UiState[K]): void {

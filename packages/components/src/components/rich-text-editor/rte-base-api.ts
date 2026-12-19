@@ -1,6 +1,6 @@
 import { RichTextEditorBaseLifecycle } from './rte-base-lifecycle.js';
-import { html } from 'lit';
-import { isMarkActive } from './rte-commands.js';
+import 'lit';
+import './rte-commands.js';
 import type { WarRichTextEditorBookmark, WarRichTextEditorMarkStates, WarRichTextEditorMarkState, WarRichTextEditorMark, WarRichTextEditorNode, WarRichTextEditorNormalizationReport, WarRichTextEditorOrigin, WarRichTextEditorRange, WarRichTextEditorSelection, WarRichTextEditorTrackedPosition, WarRichTextEditorTransaction } from './rte-public.js';
 import { getRichTextEditorHost } from './rte-editor-host.js';
 import { canExecute, canRedo, canUndo, closeHistoryGroup, createTransaction, dispatch, execute, getBookmark, getHistoryDepthUsed, handleEditorInsertContent, handleEditorInsertText, handleEditorUpdateAttributes, redo, restoreBookmark, runCommand, trackPosition, undo } from './rte-editor-commands.js';

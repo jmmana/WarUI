@@ -1,5 +1,4 @@
-import { html, nothing, svg, type PropertyValues } from 'lit';
-import type * as Handoff from './features/handoff.js';
+import { html, nothing, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { parseStrokes } from './signature-model.js';
@@ -7,7 +6,6 @@ import { signaturePadReferenceStates } from './signature-extras.js';
 import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSignaturePadExport } from './signature-pad-types.js';
 import { signaturePadStyles } from './signature-pad-styles.js';
 
 registerMessages('signature-pad', 'en', signaturePadMessages);

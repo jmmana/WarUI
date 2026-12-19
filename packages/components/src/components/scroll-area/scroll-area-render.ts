@@ -3,7 +3,6 @@ import { html, nothing } from 'lit';
 import type { WarScrollAreaAxis } from './scroll-area-core.js';
 import type { WarScrollAreaMarker } from './scroll-area-types.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Executes arrow for WarScrollArea. */
 export function arrow(host: ScrollAreaHost, axis: WarScrollAreaAxis, direction: number, label: string) {

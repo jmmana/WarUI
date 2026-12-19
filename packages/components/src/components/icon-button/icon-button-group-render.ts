@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { IconButtonGroupHost } from './icon-button-group-host.js';
-import type { WarIconButtonGroup } from './war-icon-button-group.js';
 
 /** Executes render for WarIconButtonGroup. */
 export function render(host: IconButtonGroupHost) {

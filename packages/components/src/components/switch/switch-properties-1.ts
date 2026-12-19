@@ -1,5 +1,5 @@
 import { optionalBoolean, optional } from './switch-constants.js';
-import { detail } from './switch-toggle.js';
+import './switch-toggle.js';
 import { type PropertyDeclarations } from 'lit';
 import { SwitchBaseBehavior4 } from './switch-base-behavior-4.js';
 

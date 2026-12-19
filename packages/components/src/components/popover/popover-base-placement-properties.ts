@@ -1,9 +1,8 @@
 import type { PropertyDeclarations } from 'lit';
-import { arrow, flip, offset, shift, size } from '@floating-ui/dom';
+import '@floating-ui/dom';
 
 import { BOOLEAN_DEFAULT_TRUE } from './popover-shared.js';
 
-import type * as Theme from './features/theme.js';
 
 import { type WarPopoverPlacement, type WarPopoverPoint, type WarPopoverRect } from './popover-types.js';
 import { WarPopoverBaseContentProperties } from './popover-base-content-properties.js';

@@ -1,6 +1,6 @@
-import { nothing } from 'lit';
-import { WarUIConfig } from '../../base/war-ui-config.js';
-import { registerStackLocale, type WarStackI18n, type WarStackStrings } from './stack-i18n.js';
+import 'lit';
+import '../../base/war-ui-config.js';
+import { registerStackLocale, type WarStackStrings } from './stack-i18n.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { defineFeatures } from '../../base/features.js';

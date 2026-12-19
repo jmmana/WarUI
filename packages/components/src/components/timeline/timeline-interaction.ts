@@ -1,7 +1,6 @@
 import { DAY, parseDate, type WarTimelineAction, type WarTimelineItem } from './timeline-core.js';
 import type { WarTimelineCommand } from './timeline-types.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes extent for WarTimeline. */
 export function extent(host: TimelineHost, items: readonly WarTimelineItem[]): [number, number] {

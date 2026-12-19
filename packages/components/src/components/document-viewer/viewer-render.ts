@@ -1,4 +1,4 @@
-import type { WarDocumentViewerDocumentHandle, WarDocumentViewerPageHandle } from './viewer-types.js';
+import type { WarDocumentViewerDocumentHandle } from './viewer-types.js';
 import type { WarDocumentViewerRenderDiagnostics } from './viewer-render-types.js';
 import { LAYER_ORDER, isLayerName, initRendererInternals, type PageFrame, type RenderSettings, type RendererHost } from './viewer-render-internals.js';
 import { dispose, clear, enabled, start, getPageElement, inWindow, restyle, getRenderScale } from './viewer-render-frames.js';

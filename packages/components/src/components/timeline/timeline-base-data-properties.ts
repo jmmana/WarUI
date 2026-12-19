@@ -1,7 +1,7 @@
 import { defaultTrue } from './timeline-constants.js';
 import { type WarTimelineEvent, type WarTimelineItem } from './timeline-core.js';
 import { type WarTimelineType, type WarTimelineGroup, type WarTimelineOrientation, type WarTimelinePreset, type WarTimelineCommand } from './timeline-types.js';
-import { time } from './timeline-data.js';
+import './timeline-data.js';
 import { type PropertyDeclarations } from 'lit';
 import { TimelineRenderBase } from './timeline-base-render.js';
 

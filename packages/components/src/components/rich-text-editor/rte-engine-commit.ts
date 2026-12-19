@@ -4,7 +4,6 @@ import { RichTextMapping, RichTextTransaction, applyTransaction, createState, ma
 import type { RichTextRejection, RichTextChangeEvent, RichTextTransactionFilter, RichTextAppendTransaction } from './rte-engine-types.js';
 import { diffStep } from './rte-engine-constants.js';
 import type { RichTextCoreHost } from './rte-engine-host.js';
-import type { RichTextCore } from './rte-engine.js';
 
 /** Executes dispatch for RichTextCore. */
 export function dispatch(host: RichTextCoreHost, tr: RichTextTransaction, origin?: RichTextOrigin): boolean {

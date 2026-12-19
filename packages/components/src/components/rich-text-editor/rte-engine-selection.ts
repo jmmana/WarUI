@@ -8,7 +8,6 @@ import { RichTextMapping, RichTextStep, nearestTextPos, selEquals, selRange, tex
 import type { RichTextBookmark } from './rte-engine-types.js';
 import { diffStep, RichTextTrackedPosition } from './rte-engine-constants.js';
 import type { RichTextCoreHost } from './rte-engine-host.js';
-import type { RichTextCore } from './rte-engine.js';
 
 /** Executes run for RichTextCore. */
 export function run(host: RichTextCoreHost, name: string, ...args: unknown[]): boolean {

@@ -3,7 +3,6 @@ import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.j
 import { buildOrgTree, type OrgTree, type WarOrgChartIssue, type WarOrgChartNode } from './org-tree.js';
 import { str } from './org-constants.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Computes issues for WarOrgChart. */
 export function issues(host: OrgChartHost): WarOrgChartIssue[] {

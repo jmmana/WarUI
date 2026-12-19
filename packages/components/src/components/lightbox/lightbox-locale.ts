@@ -3,7 +3,6 @@ import type { MessageValues } from '@warlockcode/warui-core';
 import { formatLocaleValue } from '../../base/locale-format.js';
 import { catalog } from './lightbox-constants.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Computes language for WarLightbox. */
 export function language(host: LightboxHost): string {

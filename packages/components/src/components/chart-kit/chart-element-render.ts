@@ -1,10 +1,9 @@
-import { html, nothing, svg } from 'lit';
+import { html, nothing } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
 import { renderLegend } from '../bar-chart/bar-chart-legend.js';
 import type { WarChartMark } from './chart-types.js';
 import type { ChartBox } from './chart-element-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
-import type { WarChartElement } from './chart-element.js';
 
 /** Executes tooltipContent for WarChartElement. */
 export function tooltipContent(host: ChartElementHost, mark: WarChartMark): unknown {

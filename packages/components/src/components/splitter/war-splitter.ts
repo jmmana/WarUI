@@ -4,8 +4,7 @@ import { splitterStyles } from './splitter-styles.js';
 import { en as splitterMessages } from '@warlockcode/warui-core/i18n/messages/splitter';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSplitterOrientation, WarSplitterCause, WarSplitterLayout, WarSplitterState, WarSplitterBreakpoint, WarSplitterPreset } from './splitter-types.js';
-import { floating } from './splitter-docking.js';
+import './splitter-docking.js';
 import { SplitterBaseProperties } from './splitter-base-properties.js';
 
 export type { WarSplitterOrientation, WarSplitterCause, WarSplitterLayout, WarSplitterState, WarSplitterBreakpoint, WarSplitterPreset } from './splitter-types.js';

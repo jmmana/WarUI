@@ -1,7 +1,6 @@
 import { windows } from './window-manager.js';
 import type { WarWindowLocaleDetail } from './window-types.js';
 import type { WindowHost } from './window-host.js';
-import type { WarWindow } from './war-window.js';
 
 /** Executes text for WarWindow. */
 export function text(host: WindowHost, key: string): string {

@@ -2,7 +2,6 @@ import { parseList } from './query.js';
 import { inlineCompletion, matchSuggestions, parseSuggestions, parseSynonyms, type Suggestion } from './suggest.js';
 import type { Entry } from './search-box-types.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Computes items for WarSearchBox. */
 export function items(host: SearchBoxHost): Suggestion[] {

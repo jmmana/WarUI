@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import { clamp } from './gauge-core.js';
+import './gauge-core.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getGaugeHost } from './gauge-host.js';
 import { GaugeBaseValueLayer } from './gauge-base-value-layer.js';

@@ -1,7 +1,6 @@
-import { nothing } from 'lit';
+import 'lit';
 import type { NumericStats } from './numeric-types.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Executes setCustomValidity for WarNumericTextBox. */
 export function setCustomValidity(host: NumericTextBoxHost, message: string): void {

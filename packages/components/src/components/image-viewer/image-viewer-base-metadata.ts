@@ -1,5 +1,5 @@
 import { type WarImageMetadata, sniffFormat, readExif, pickMetadata, averageHash, groupSimilar, type WarSlideLayout, slidesHtml, cropRect, pixelText } from './image-tools.js';
-import { html, css } from 'lit';
+import 'lit';
 import { getImageViewerHost } from './image-viewer-host.js';
 import { ImageViewerBaseActions } from './image-viewer-base-actions.js';
 

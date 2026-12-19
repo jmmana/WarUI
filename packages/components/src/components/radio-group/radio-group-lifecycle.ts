@@ -4,7 +4,6 @@ import { radioGroupOtherValue } from './logic.js';
 import { watchWidth } from './radio-group-constants.js';
 import type * as Persistence from './features/persistence.js';
 import type { RadioGroupHost } from './radio-group-host.js';
-import type { WarRadioGroup } from './war-radio-group.js';
 
 /** Executes shouldUpdate for WarRadioGroup. */
 export function shouldUpdate(host: RadioGroupHost): boolean {

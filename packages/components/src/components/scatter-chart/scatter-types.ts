@@ -1,5 +1,5 @@
 import type { WarSparklineShape } from '../sparkline/sparkline-core.js';
-import { correlation, mean, scale, type XY } from './scatter-math.js';
+import { scale, type XY } from './scatter-math.js';
 
 export type WarScatterShape = WarSparklineShape | 'cross';
 

@@ -7,7 +7,7 @@ import type { WarOrgChartTourStep, WarOrgChartUsage } from './org-types.js';
 import { getOrgChartHost } from './org-host.js';
 import { issues, validate, node, nameOf, titleOf, rollupOf, tagsOf, categoryOf, matching, passes, filtering, shownKids, isAssistant, reportsOf, getAssistants, subtreeHas, top, legendKey, direct, describe, compareValue, compareTree, tooltipContent, getTableData } from './org-nodes.js';
 import { buildMarks } from './org-marks.js';
-import { edit } from './org-mutations.js';
+import './org-mutations.js';
 import { sizeOf, lines, card, diffOf, spanFlag } from './org-cards.js';
 import { plan, stripHeight, effectiveZoomRaw, draw, summaryView, detailView, tourView, crumbs } from './org-render.js';
 

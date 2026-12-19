@@ -4,7 +4,6 @@ import { parseList } from './query.js';
 import { formatSuggestionAmount, formatSuggestionDate, type MetaFormat } from './extras.js';
 import { didYouMean, type Suggestion } from './suggest.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Executes renderMetaValues for WarSearchBox. */
 export function renderMetaValues(host: SearchBoxHost, suggestion: Suggestion) {

@@ -1,6 +1,6 @@
 import { NumericBaseEditing } from './numeric-base-editing.js';
-import { text } from './numeric-state.js';
-import { parse } from './numeric-formula.js';
+import './numeric-state.js';
+import './numeric-formula.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de valor, límites, pasos, formato, moneda, unidades y fecha de `WarNumericTextBox`. */

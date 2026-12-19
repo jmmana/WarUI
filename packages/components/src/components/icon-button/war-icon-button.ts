@@ -3,11 +3,10 @@ import { IconButtonBehaviourPropertiesBase } from './icon-button-base-behaviour-
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { safeHref, safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
+import './icon-sanitizer.js';
 import { en as iconButtonEnglish } from '@warlockcode/warui-core/i18n/messages/icon-button';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarIconState, WarIconErrorReason, WarIconButtonErrorDetail } from './icon-button-types.js';
 import { ICON_BUTTON_LAYOUT_STYLES } from './icon-button-styles-layout.js';
 import { ICON_BUTTON_VARIANTS_STYLES } from './icon-button-styles-variants.js';
 import { ICON_BUTTON_OVERLAYS_STYLES } from './icon-button-styles-overlays.js';

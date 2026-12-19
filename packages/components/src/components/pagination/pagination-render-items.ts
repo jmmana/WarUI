@@ -4,7 +4,6 @@ import type { WarPaginationItem } from './pagination-items.js';
 import type { ControlType } from './pagination-types.js';
 import { GLYPHS, SHORT, NAMES } from './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
-import type { WarPagination } from './war-pagination.js';
 
 /** Executes name for WarPagination. */
 export function name(host: PaginationHost): string {

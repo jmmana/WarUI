@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import type { ChatMessage } from './chat-types.js';
-import { formatChat } from './chat-messages.js';
-import type { WarChatMessages } from './chat-messages.js';
+import './chat-messages.js';
 import type { WarChatMessageHost } from './war-chat-message-internals.js';
 
 /** Renders the avatar, author name and time row. */

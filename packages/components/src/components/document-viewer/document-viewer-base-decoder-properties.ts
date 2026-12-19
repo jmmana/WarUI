@@ -3,7 +3,7 @@ import { type PropertyDeclarations } from 'lit';
 import { type WarDocumentViewerDecoder, type WarDocumentViewerPasswordProvider } from './viewer-types.js';
 import { DEFAULT_MAX_CANVAS_DIMENSION, DEFAULT_MAX_CANVAS_PIXELS } from './viewer-render-math.js';
 import type { WarDocumentViewerLayers, WarDocumentViewerTiling, WarDocumentViewerProgressive } from './viewer-render-types.js';
-import { download } from './document-viewer-controls.js';
+import './document-viewer-controls.js';
 
 /** Propiedades reactivas de detección, políticas, contraseñas, opciones de formato y plantillas de `WarDocumentViewer`. */
 export class DocumentViewerBaseDecoderProperties extends DocumentViewerBaseSourceProperties {

@@ -3,7 +3,6 @@ import { html, nothing } from 'lit';
 import { shortcutLabel } from './dropdown-model.js';
 import { getDropdownHost } from './dropdown-host.js';
 import { DropdownBaseNavigation } from './dropdown-base-navigation.js';
-import type * as Reorder from './features/reorder.js';
 
 /** Item content and row rendering of the dropdown.
  *

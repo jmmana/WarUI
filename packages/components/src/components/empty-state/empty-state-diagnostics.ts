@@ -1,7 +1,6 @@
 import { clamp } from '../../base/variants.js';
 import { observeEmptyStateSize, observeEmptyStateVisibility, type WarEmptyStateEventName, type WarEmptyStatePerf } from './reliability.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Executes diagnostics for WarEmptyState. */
 export function diagnostics(host: EmptyStateHost) {

@@ -4,7 +4,6 @@ import { highlightParts, parseSuggestions } from './suggest.js';
 import type { Entry } from './search-box-types.js';
 import { SYMBOLS } from './search-box-constants.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Renders a single grouped suggestion option item with highlights, metadata, and remove action. */
 function renderPopupOption(host: SearchBoxHost, entry: Entry, index: number, heading: string, marker: unknown) {

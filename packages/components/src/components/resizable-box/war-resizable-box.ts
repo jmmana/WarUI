@@ -1,4 +1,4 @@
-import { nothing, type PropertyValues } from 'lit';
+import { type PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
@@ -6,7 +6,7 @@ import { subscribeRatingConfig } from '../rating/rating-config.js';
 import { resizableBoxStyles } from './resizable-box-styles.js';
 import { en as resizableBoxMessages } from '@warlockcode/warui-core/i18n/messages/resizable-box';
 import { registerMessages } from '../../base/messages.js';
-import { type WarResizableBoxSize, type WarResizableBoxPreset, type WarResizableBoxDiagnostic } from './resizable-box-types.js';
+import { type WarResizableBoxSize } from './resizable-box-types.js';
 import { PROVIDED } from './resizable-box-values.js';
 
 registerMessages('resizable-box', 'en', resizableBoxMessages);

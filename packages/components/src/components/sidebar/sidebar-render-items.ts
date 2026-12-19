@@ -3,7 +3,6 @@ import { abbreviate, type WarSidebarItem } from './sidebar-model.js';
 import { safeUrl } from './sidebar-url.js';
 import type { Row } from './sidebar-types.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes button for WarSidebar. */
 export function button(host: SidebarHost, label: string, glyph: unknown, action: () => void, pressed?: boolean,): TemplateResult {

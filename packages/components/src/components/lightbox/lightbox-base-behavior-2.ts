@@ -1,5 +1,5 @@
 import type { WarLightbox } from './war-lightbox.js';
-import { dialog, getUrl, writeHistory, clearHash, openFromUrl, enterFullscreen, exitFullscreen } from './lightbox-dialog.js';
+import { getUrl, writeHistory, clearHash, openFromUrl, enterFullscreen, exitFullscreen } from './lightbox-dialog.js';
 import { stack } from './lightbox-constants.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import { getLightboxHost } from './lightbox-host.js';

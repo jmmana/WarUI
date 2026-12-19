@@ -1,116 +1,18 @@
-import {
-  html,
-  nothing,
-  type PropertyDeclarations,
-  type PropertyValues,
-} from 'lit';
-import { defineWarElement } from '../../base/registration.js';
-import { WarElement } from '../../base/war-element.js';
-import {
-  activeMarks,
-  blockingMark,
-  insertFragment,
-  isMarkActive,
-  markValues,
-} from './rte-commands.js';
-import {
-  RichTextCore,
-  RichTextLoadError,
-  parseContent,
-  type RichTextCoreOptions,
-} from './rte-core.js';
-import {
-  docEquals,
-  docHash,
-  normalizeDoc,
-  resolveAttrs,
-  textContent,
-  tokensOf,
-} from './rte-doc.js';
-import {
-  fromHTML,
-  fromJSON,
-  fromMarkdown,
-  migrateDocument,
-  parseHTML,
-  toEnvelope,
-  toHTML,
-  toJSONString,
-  toMarkdown,
-} from './rte-serialize.js';
-import {
-  attrStr,
-  createSchema,
-  richTextFullSpec,
-  richTextHeadlineSpec,
-  richTextMinimalSpec,
-  richTextSchema,
-  type RichTextSchema,
-} from './rte-schema.js';
-import {
-  nearestTextPos,
-  selRange,
-  textSel,
-  type RichTextSelection,
-} from './rte-state.js';
-import {
-  bindingMatches,
-  detectPlatform,
-  resolveKeymap,
-  resolveTags,
-  richTextToolbarLabels,
-  normalizeColor,
-  parseSize,
-  richTextDefaultSizes,
-  type RichTextSizeConfig,
-  richTextDefaultFonts,
-  richTextDefaultHighlightPalette,
-  richTextDefaultTextPalette,
-  richTextValueAttr,
-  type RichTextPaletteEntry,
-} from './rte-marks.js';
-import type { ToolbarContext } from './features/toolbar.js';
-import { richTextStyles } from './rte-styles.js';
-import {
-  domToPos,
-  posToDom,
-  renderInto,
-  type RichTextViewMap,
-} from './rte-view.js';
-import type {
-  WarRichTextEditorAppendTransaction,
-  WarRichTextEditorAttrIssue,
-  WarRichTextEditorAttrPolicy,
-  WarRichTextEditorBookmark,
-  WarRichTextEditorChange,
-  WarRichTextEditorCommands,
-  WarRichTextEditorEnvelope,
-  WarRichTextEditorFilter,
-  WarRichTextEditorLossyReport,
-  WarRichTextEditorMarkOptions,
-  WarRichTextEditorMarkStates,
-  WarRichTextEditorMarkState,
-  WarRichTextEditorPlatform,
-  WarRichTextEditorMigration,
-  WarRichTextEditorMigrationReport,
-  WarRichTextEditorMark,
-  WarRichTextEditorNode,
-  WarRichTextEditorNormalizationReport,
-  WarRichTextEditorNormalizer,
-  WarRichTextEditorOrigin,
-  WarRichTextEditorRange,
-  WarRichTextEditorRejection,
-  WarRichTextEditorSchema,
-  WarRichTextEditorSchemaSpec,
-  WarRichTextEditorSelection,
-  WarRichTextEditorState,
-  WarRichTextEditorTemplateResult,
-  WarRichTextEditorTrackedPosition,
-  WarRichTextEditorTransaction,
-} from './rte-public.js';
-import { defineFeatures } from '../../base/features.js';
+import 'lit';
+import '../../base/registration.js';
+import '../../base/war-element.js';
+import './rte-commands.js';
+import { RichTextLoadError, parseContent } from './rte-core.js';
+import { normalizeDoc } from './rte-doc.js';
+import './rte-serialize.js';
+import './rte-schema.js';
+import './rte-state.js';
+import './rte-marks.js';
+import './rte-styles.js';
+import './rte-view.js';
+import type { WarRichTextEditorNode, WarRichTextEditorNormalizationReport, WarRichTextEditorOrigin } from './rte-public.js';
+import '../../base/features.js';
 
-import type { WarRichTextEditor } from './war-rich-text-editor.js';
 import { type RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import { removeDocumentListeners, renderEditorView } from './rte-editor-dom-sync.js';

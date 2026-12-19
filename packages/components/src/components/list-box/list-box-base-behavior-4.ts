@@ -1,5 +1,5 @@
 import { type TemplateResult, html, nothing } from 'lit';
-import { shown, entry, entries } from './list-box-entries.js';
+import './list-box-entries.js';
 import { colorScale } from '@warlockcode/warui-themes';
 import { type WarListBoxEntry } from './list-box-model.js';
 import { repeat } from 'lit/directives/repeat.js';

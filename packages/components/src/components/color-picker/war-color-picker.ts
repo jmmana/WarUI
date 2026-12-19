@@ -1,10 +1,10 @@
 import type { WarColorPickerPanel, WarColorPickerOpenChange } from './types.js';
 import { WarElement } from '../../base/war-element.js';
 import { pickerStyles } from './styles.js';
-import { features, type ResponsiveHost, type SwatchesHost, type OverlayHost, type PickerHost } from './features.js';
+import { features, type ResponsiveHost, type SwatchesHost, type OverlayHost } from './features.js';
 import { type PropertyValues, html, nothing } from 'lit';
-import { normalize, type WarColorPickerColor, serializeColor } from './color.js';
-import { repeat } from 'lit/directives/repeat.js';
+import { normalize } from './color.js';
+import 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarColorPickerBaseRender } from './war-color-picker-base-render.js';
 

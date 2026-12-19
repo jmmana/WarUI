@@ -8,7 +8,6 @@ import { WarElement } from '../../base/war-element.js';
 import { uploaderStyles } from './styles.js';
 import { en as fileUploaderEnglish } from '@warlockcode/warui-core/i18n/messages/file-uploader';
 import { registerMessages } from '../../base/messages.js';
-import type { WarFileUploaderItem, WarFileUploaderReject, WarFileUploaderTransport, WarFileUploaderRequest, WarFileUploaderResult, WarFileUploaderDiagnostics } from './file-uploader-types.js';
 
 export type { WarFileUploaderItem, WarFileUploaderReject, WarFileUploaderTransport, WarFileUploaderRequest, WarFileUploaderResult, WarFileUploaderDiagnostics } from './file-uploader-types.js';
 export { TOKENS } from './file-uploader-constants.js';

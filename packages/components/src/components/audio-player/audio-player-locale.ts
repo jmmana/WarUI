@@ -1,6 +1,5 @@
 import { audioPlayerFormatTime, audioPlayerIsRtl, audioPlayerLabels, audioPlayerSpokenTime } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Executes asText for WarAudioPlayer. */
 export function asText(host: AudioPlayerHost): string[] {

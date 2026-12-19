@@ -1,6 +1,5 @@
 import { easingFunction } from './carousel-model.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Executes setHostVar for WarCarousel. */
 export function setHostVar(host: CarouselHost, name: string, value: string): void {

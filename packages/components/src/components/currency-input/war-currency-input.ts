@@ -2,10 +2,10 @@ import { css } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarNumericTextBox } from '../numeric-text-box/war-numeric-text-box.js';
 
-import { historicalCurrencies, type WarCurrencyInputHistory } from './historical.js';
+import { type WarCurrencyInputHistory } from './historical.js';
 import { type WarCurrencyInputDefinitions } from './money.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarCurrencyInputConversion, type WarCurrencyInputNegative, type WarCurrencyInputOutOfRange, type WarCurrencyInputChange } from './currency-input-types.js';
+import { type WarCurrencyInputConversion, type WarCurrencyInputNegative, type WarCurrencyInputOutOfRange } from './currency-input-types.js';
 
 import { getCurrencyInputHost } from './currency-input-host.js';
 import { CurrencyInputBaseRender } from './currency-input-base-render.js';

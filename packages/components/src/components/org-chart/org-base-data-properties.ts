@@ -1,10 +1,10 @@
 import { OrgBaseApi } from './org-base-api.js';
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 import { type WarOrgChartChildLayout, type WarOrgChartOrientation } from './org-layout.js';
 import type { WarOrgChartLink, WarOrgChartRule } from './org-types.js';
-import { node, top } from './org-nodes.js';
-import { relations } from './org-analytics.js';
-import { lines } from './org-cards.js';
+import './org-nodes.js';
+import './org-analytics.js';
+import './org-cards.js';
 
 /** Propiedades reactivas de campos de datos, filtros, orden, jerarquía y agrupación de `WarOrgChart`. */
 export class OrgBaseDataProperties extends OrgBaseApi {

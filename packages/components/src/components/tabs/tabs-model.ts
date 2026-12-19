@@ -1,7 +1,6 @@
 import { tabKey, type WarTabsItem } from './types.js';
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes panels for WarTabs. */
 export function panels(host: TabsHost): HTMLElement[] {

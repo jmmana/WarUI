@@ -1,6 +1,6 @@
 import { ProgressBaseLifecycle } from './progress-base-lifecycle.js';
-import { reset } from './progress-api.js';
-import { range, state, text, number, percent, failure } from './progress-metrics.js';
+import './progress-api.js';
+import './progress-metrics.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de valor, rango, formato, estado, segmentos y marcas de `WarProgressBar`. */

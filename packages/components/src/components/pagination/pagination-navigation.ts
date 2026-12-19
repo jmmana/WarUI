@@ -1,7 +1,6 @@
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import type { WarPaginationSource, WarPaginationSizeStrategy, WarPaginationState, WarPaginationBeforeChange } from './pagination-types.js';
 import type { PaginationHost } from './pagination-host.js';
-import type { WarPagination } from './war-pagination.js';
 
 /** Executes goTo for WarPagination. */
 export function goTo(host: PaginationHost, page: number, source: WarPaginationSource = 'api'): boolean {

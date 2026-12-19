@@ -1,9 +1,8 @@
 import { ModalBaseLayoutProperties } from './modal-base-layout-properties.js';
-import type * as Wizard from './features/wizard.js';
 import type { WarModalReason, WarModalMedia } from './modal-types.js';
-import { show, close, dismiss, dialog } from './modal-dialog.js';
-import { now } from './modal-accessibility.js';
-import { print, text } from './modal-media.js';
+import './modal-dialog.js';
+import './modal-accessibility.js';
+import './modal-media.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de interacción, accesibilidad, temporizador y carga de `WarModal`. */

@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { type WarColorPickerValue, type WarColorPickerFormat, type WarColorPickerColor, parseColor } from './color.js';
+import { type WarColorPickerValue, type WarColorPickerFormat, type WarColorPickerColor } from './color.js';
 import type { WarColorPickerHexLength, WarColorPickerSyntax, WarColorPickerChannelUnit, WarColorPickerHueUnit, WarColorPickerFormatOptions, WarColorPickerParseResult, WarColorPickerCustomFormat, WarColorPickerCmykConverter, WarColorPickerParseError } from './formats.js';
 import { WarColorPickerBaseSwatches } from './war-color-picker-base-swatches.js';
 

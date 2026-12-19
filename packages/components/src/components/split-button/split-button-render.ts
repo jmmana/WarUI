@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
 import type { SplitButtonHost } from './split-button-host.js';
-import type { WarSplitButton } from './war-split-button.js';
 
 /** Executes spinner for WarSplitButton. */
 export function spinner(host: SplitButtonHost): unknown {

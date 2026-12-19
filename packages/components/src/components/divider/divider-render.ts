@@ -4,7 +4,6 @@ import { clamp, enumOr } from '../../base/variants.js';
 import { CONTEXT_PRESETS } from './divider-contexts.js';
 import { LINE_STYLES, INSETS, SPACINGS, parseThickness, parseLength } from './divider-constants.js';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Computes lineStyles for WarDivider. */
 export function lineStyles(host: DividerHost): Record<string, string> {

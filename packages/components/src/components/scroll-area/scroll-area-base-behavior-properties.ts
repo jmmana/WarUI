@@ -1,9 +1,9 @@
 import { ScrollAreaBaseAppearanceProperties } from './scroll-area-base-appearance-properties.js';
 import type { WarScrollAreaMessages } from './scroll-area-messages.js';
 import { type WarScrollAreaMomentum, type WarScrollAreaShadows, type WarScrollAreaEdgeFeedback, type WarScrollAreaCommand, type WarScrollAreaTooltipFormat, defaultTrue } from './scroll-area-types.js';
-import { isolate } from './scroll-area-layout.js';
-import { storage, announce } from './scroll-area-navigation.js';
-import { shift } from './scroll-area-activity.js';
+import './scroll-area-layout.js';
+import './scroll-area-navigation.js';
+import './scroll-area-activity.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de anclaje, snap, persistencia, gestos, teclado, zoom y localización. */

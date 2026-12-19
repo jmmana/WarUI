@@ -1,8 +1,8 @@
 import { ModalBaseBehavior } from './modal-base-behavior.js';
-import { close, hide, dismiss, dialog } from './modal-dialog.js';
-import { pause } from './modal-timer.js';
-import { focus } from './modal-accessibility.js';
-import { back, text } from './modal-media.js';
+import './modal-dialog.js';
+import './modal-timer.js';
+import './modal-accessibility.js';
+import './modal-media.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de diálogo, contenido y severidad de `WarModal`. */

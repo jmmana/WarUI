@@ -1,11 +1,10 @@
 import { cascadingSelectCheckState, cascadingSelectFindByPath, cascadingSelectFormatMessage, cascadingSelectLeaves, cascadingSelectPath, cascadingSelectResult, cascadingSelectToggle, cascadingSelectWalk, type CascadingNode } from './cascading-model.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, msgs, selectedNodes, strict, commit } from './cascading-select-state.js';
+import { strict, commit } from './cascading-select-state.js';
 import { lang, say } from './cascading-select-theme.js';
 import { load } from './cascading-select-loading.js';
-import { search, setQuery } from './cascading-select-search.js';
+import { setQuery } from './cascading-select-search.js';
 
 /** Executes afterOpenChange for WarCascadingSelect. */
 export function afterOpenChange(host: CascadingSelectHost, previous: boolean | undefined): void {

@@ -1,11 +1,9 @@
 import type { WarCandlestickChartCandle } from './candle-data.js';
 import type { WarCandlestickChartIndicator, WarCandlestickChartIndicatorResult } from './candle-indicators.js';
-import { html, nothing, svg, type SVGTemplateResult } from 'lit';
+import 'lit';
 import type { ChartBox } from '../chart-kit/chart-element.js';
-import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { defaultFields, readCandles } from './candle-data.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
-import type { WarCandlestickChart } from './war-candlestick-chart.js';
 
 
 export interface CandlePaneLayout {

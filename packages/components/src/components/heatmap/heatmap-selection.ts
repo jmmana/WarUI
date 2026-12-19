@@ -4,7 +4,6 @@ import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.j
 import type { WarHeatmapCellContext } from './heatmap-types.js';
 import { clamp } from './heatmap-constants.js';
 import type { HeatmapHost } from './heatmap-host.js';
-import type { WarHeatmap } from './war-heatmap.js';
 
 /** Executes setRange for WarHeatmap. */
 export function setRange(host: HeatmapHost, range: [number, number] | null): void {

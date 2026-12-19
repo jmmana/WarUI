@@ -3,7 +3,6 @@ import type { PropertyValues } from 'lit';
 import type { WarBottomSheetState, WarBottomSheetLifecycleDetail } from './sheet-types.js';
 import { lockPage } from './sheet-constants.js';
 import type { BottomSheetHost } from './sheet-host.js';
-import type { WarBottomSheet } from './war-bottom-sheet.js';
 
 /** Executes listen for WarBottomSheet. */
 export function listen(host: BottomSheetHost, target: EventTarget, type: string, listener: (event: never) => void, capture = false, bag: Set<() => void> | null = null,): void {

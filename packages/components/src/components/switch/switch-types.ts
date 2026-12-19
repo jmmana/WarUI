@@ -1,4 +1,4 @@
-import { nothing } from 'lit';
+import 'lit';
 import type { WarSwitchState } from './switch-state.js';
 
 export type WarSwitchCause = 'pointer' | 'keyboard' | 'programmatic' | 'reset';

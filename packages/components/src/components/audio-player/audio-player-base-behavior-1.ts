@@ -1,7 +1,7 @@
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
 import { asText, lbl, resolvedDir, tf, nf, reduced, say } from './audio-player-locale.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
-import { key } from './audio-player-persistence.js';
+import './audio-player-persistence.js';
 import { paused, ended, state, buffered, effectiveVolume, autoplayBlocked } from './audio-player-playback.js';
 import { currentChapter, activeCue } from './audio-player-transcript.js';
 import { type WarAudioPlayerTrack } from './audio-player-model.js';

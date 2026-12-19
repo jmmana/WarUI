@@ -7,8 +7,8 @@ import { collapse, expand, toggle, announceCollapse, close, reopen, maximize, un
 import { dock, leaveStack, activateTab, floating, float, moveFloat, unfloat, stackOf, stepPane } from './splitter-docking.js';
 import { specsFrom, moved, apply, collapseByDrag, nudge, locked, point, onPointerDown, onPointerMove, onPointerUp, endDrag, onKeydown, onDblClick } from './splitter-drag.js';
 import { syncScroll, keyboardInset, followKeyboard, measure, autoCollapse, stampLazy, reportSizes } from './splitter-lifecycle.js';
-import { basis, pane } from './splitter-pane-render.js';
-import { valueOf, divider } from './splitter-render.js';
+import { basis } from './splitter-pane-render.js';
+import { valueOf } from './splitter-render.js';
 
 /** API pública de layout, tamaños, colapso, historial, dock y ventanas flotantes de `WarSplitter`. */
 export class SplitterBaseApi extends SplitterBaseLifecycle {

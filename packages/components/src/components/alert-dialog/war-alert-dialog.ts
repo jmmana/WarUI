@@ -9,7 +9,7 @@ import type * as Coordination from './features/coordination.js';
 
 import type * as Timers from './features/timers.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarAlertDialogReason, type WarAlertDialogResult, type WarAlertDialogStep, type WarAlertDialogContext, type WarAlertDialogStore } from './alert-dialog-types.js';
+import { type WarAlertDialogReason, type WarAlertDialogResult } from './alert-dialog-types.js';
 
 import { defaults } from './alert-dialog-defaults.js';
 

@@ -2,8 +2,7 @@ import { cascadingSelectToggle, type CascadingNode } from './cascading-model.js'
 import type { CascadingChangeDetail } from './cascading-select-types.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { dirty, valid, msgs, selectedNodes, strict, syncFromValue, commit, afterChange, serialize } from './cascading-select-state.js';
+import { strict, syncFromValue, commit, afterChange, serialize } from './cascading-select-state.js';
 
 /** Executes setValue for WarCascadingSelect. */
 export function setValue(host: CascadingSelectHost, value: unknown, source: CascadingChangeDetail['source'] = 'api',): void {

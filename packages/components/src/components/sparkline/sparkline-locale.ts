@@ -3,7 +3,6 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { stats } from './sparkline-core.js';
 import { sparklineMessages, type WarSparklineMessages } from './sparkline-messages.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Computes resolvedLocale for WarSparkline. */
 export function resolvedLocale(host: SparklineHost): string {

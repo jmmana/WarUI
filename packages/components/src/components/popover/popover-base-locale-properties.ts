@@ -2,11 +2,10 @@ import type { PropertyDeclarations } from 'lit';
 
 import { WarElement } from '../../base/war-element.js';
 
-import { pseudo } from './popover-format.js';
+import './popover-format.js';
 
 import { type WarPopoverAdapter, type WarPopoverAdapterName } from './popover-adapters.js';
 
-import type * as Theme from './features/theme.js';
 
 /** Locale, brand, data adapter, safe-area and phase properties of the popover. */
 export abstract class WarPopoverBaseLocaleProperties extends WarElement {

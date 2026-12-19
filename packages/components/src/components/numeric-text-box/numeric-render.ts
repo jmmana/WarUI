@@ -3,9 +3,8 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { editText } from './numeric-format.js';
+import './numeric-format.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Executes hasSuggestions for WarNumericTextBox. */
 export function hasSuggestions(host: NumericTextBoxHost): boolean {

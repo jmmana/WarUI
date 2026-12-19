@@ -3,11 +3,11 @@ import { BackdropLocalePropertiesBase } from './backdrop-base-locale-properties.
 import { BackdropLoadingPropertiesBase } from './backdrop-base-loading-properties.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { WAR_BACKDROP_LAYERS, type WarBackdropLayer } from './backdrop-values.js';
+import './backdrop-values.js';
 import { en as backdropEnglish } from '@warlockcode/warui-core/i18n/messages/backdrop';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarBackdropCause, WarBackdropState, WarBackdropEventDetail } from './backdrop-types.js';
+import type { WarBackdropEventDetail } from './backdrop-types.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import { BACKDROP_LAYOUT_STYLES } from './backdrop-styles-layout.js';
 import { BACKDROP_STATES_STYLES } from './backdrop-styles-states.js';

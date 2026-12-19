@@ -2,7 +2,6 @@ import { extent, rectPath, shapePath, slicePath, type WarSparklineShape } from '
 import type { WarSparklineThreshold, Shape, Series, Scene } from './sparkline-types.js';
 import { PALETTE } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Computes mirrored for WarSparkline. */
 export function mirrored(host: SparklineHost): boolean {

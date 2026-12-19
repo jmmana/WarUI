@@ -1,7 +1,6 @@
 import { serializeValue, type WarSwitchState } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes exportState for WarSwitch. */
 export function exportState(host: SwitchHost): { [name: string]: WarSwitchState } {

@@ -1,6 +1,5 @@
 import { pseudo, type WarSidebarItem } from './sidebar-model.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes text for WarSidebar. */
 export function text(host: SidebarHost, key: string, values?: Record<string, string | number>): string {

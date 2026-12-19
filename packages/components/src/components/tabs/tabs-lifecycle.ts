@@ -1,7 +1,6 @@
 import { createTheme } from '@warlockcode/warui-themes';
 import type { WarTabsState } from './types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Computes lastRenderMs for WarTabs. */
 export function lastRenderMs(host: TabsHost): number {

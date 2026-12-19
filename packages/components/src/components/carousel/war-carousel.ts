@@ -5,7 +5,6 @@ import { carouselStyles } from './carousel-styles.js';
 import { en as carouselMessages } from '@warlockcode/warui-core/i18n/messages/carousel';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarCarouselOrientation, WarCarouselPagination, WarCarouselArrowPlacement, WarCarouselArrowVariant, WarCarouselIndicator, WarCarouselInactive, WarCarouselCaptions, WarCarouselState, WarCarouselIssue, WarCarouselRenderer } from './carousel-types.js';
 
 export type { WarCarouselOrientation, WarCarouselPagination, WarCarouselArrowPlacement, WarCarouselArrowVariant, WarCarouselIndicator, WarCarouselInactive, WarCarouselCaptions, WarCarouselState, WarCarouselIssue, WarCarouselRenderer } from './carousel-types.js';
 

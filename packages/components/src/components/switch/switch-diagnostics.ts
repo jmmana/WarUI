@@ -1,7 +1,6 @@
 import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes now for WarSwitch. */
 export function now(host: SwitchHost): number {

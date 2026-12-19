@@ -6,7 +6,7 @@ import type { WarDocumentViewerLayerName } from './viewer-render-types.js';
 import { viewerStyles } from './viewer-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import type { WarDocumentViewerTemplateResult } from './document-viewer-constants.js';
-import { load } from './document-viewer-loading.js';
+import './document-viewer-loading.js';
 import { DocumentViewerBaseSourceProperties } from './document-viewer-base-source-properties.js';
 import { DocumentViewerBaseDecoderProperties } from './document-viewer-base-decoder-properties.js';
 import { DocumentViewerBaseRenderProperties } from './document-viewer-base-render-properties.js';

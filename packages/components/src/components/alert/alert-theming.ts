@@ -3,8 +3,7 @@ import { inspectAlertTokens, setTokens, severityTokenPackage, type WarAlertTheme
 import { resolvedName, type WarAlertBuiltinSeverity, type WarAlertSeverity } from './severity.js';
 import { severityMessages } from './alert-constants.js';
 import type { AlertHost } from './alert-host.js';
-import type { WarAlert } from './war-alert.js';
-import { target } from './alert-visibility.js';
+import './alert-visibility.js';
 
 /** Executes applyBrandTokens for WarAlert. */
 export function applyBrandTokens(host: AlertHost, theme: { [token: string]: string }): void {

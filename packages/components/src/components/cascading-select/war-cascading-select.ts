@@ -5,7 +5,6 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { cascadingStyles } from './cascading-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarCascadingSelectTemplateResult, CascadingDisplay, CascadingLoader, CascadingChangeDetail } from './cascading-select-types.js';
 
 export type { WarCascadingSelectTemplateResult, CascadingDisplay, CascadingPage, CascadingLoadResult, CascadingLoader, CascadingChangeDetail } from './cascading-select-types.js';
 

@@ -2,7 +2,6 @@ import { field, toNumber } from '../chart-kit/chart-element.js';
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
 import { cluster, type WarScatterScale, type XY } from './scatter-math.js';
 import type { ScatterChartHost } from './scatter-host.js';
-import type { WarScatterChart } from './war-scatter-chart.js';
 
 /** Computes skippedCount for WarScatterChart. */
 export function skippedCount(host: ScatterChartHost): number {

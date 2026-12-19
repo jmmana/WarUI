@@ -1,8 +1,7 @@
 import { html, nothing, svg } from 'lit';
 import { shapePath, stats } from './sparkline-core.js';
-import { PALETTE, SYMBOLS, live } from './sparkline-constants.js';
+import { PALETTE, SYMBOLS } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Computes usesCanvas for WarSparkline. */
 export function usesCanvas(host: SparklineHost): boolean {

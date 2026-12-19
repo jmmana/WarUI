@@ -1,6 +1,5 @@
 import { nearestSnap, type WarCarouselCause } from './carousel-model.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Executes clampIndex for WarCarousel. */
 export function clampIndex(host: CarouselHost, index: number): number {

@@ -3,7 +3,6 @@ import { WarTextBox } from '../text-box/war-text-box.js';
 import { en as maskedInputEnglish } from '@warlockcode/warui-core/i18n/messages/masked-input';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarMaskedInputState, WarMaskedInputSubmit, WarMaskedInputCopyPolicy, WarMaskedInputValidator, WarMaskedInputDispatch, WarMaskedInputStorage, WarMaskedInputDetail, WarMaskedInputDefinition, WarMaskedInputSnapshot } from './masked-input-types.js';
 import { getMaskedInputHost } from './masked-input-host.js';
 import { MASKED_INPUT_LAYOUT_STYLES } from './masked-input-styles-layout.js';
 import { MaskedInputBaseMaskProperties } from './masked-input-base-mask-properties.js';

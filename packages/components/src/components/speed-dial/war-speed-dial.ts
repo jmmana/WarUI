@@ -7,7 +7,7 @@ import { resolveSafeDirection } from './speed-dial-direction.js';
 import { applyActionOrder } from './speed-dial-actions-order.js';
 import { GAPS, HISTORY_LIMIT, defaultTrue } from './speed-dial-constants.js';
 import { speedDialStyles } from './speed-dial-styles.js';
-import type { WarSpeedDialAction, WarSpeedDialAlign, WarSpeedDialCorner, WarSpeedDialHistoryEntry, WarSpeedDialResponsiveRule, WarSpeedDialSelectDetail, WarSpeedDialShape, WarSpeedDialToggleDetail } from './speed-dial-types.js';
+import type { WarSpeedDialAlign, WarSpeedDialCorner, WarSpeedDialHistoryEntry, WarSpeedDialResponsiveRule, WarSpeedDialSelectDetail, WarSpeedDialShape } from './speed-dial-types.js';
 
 export { createSpeedDialDriver } from './speed-dial-driver.js';
 export { resolveSafeDirection };

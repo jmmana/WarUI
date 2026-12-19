@@ -5,7 +5,6 @@ import { printPages, type WarOrgChartPage } from './org-layout.js';
 import { startPan } from '../../base/pointer-pan.js';
 import type { WarOrgChartKeymap } from './org-types.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Resolves the next focused node key or sentinel status for a tree keyboard event. */
 function resolveTreeKeyTarget(host: OrgChartHost, event: KeyboardEvent, map: WarOrgChartKeymap, key: string, node: WarOrgChartNode, parent: WarOrgChartNode | undefined, row: WarOrgChartNode[], at: number, base: number): string | undefined {

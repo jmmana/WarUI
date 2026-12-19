@@ -1,6 +1,5 @@
 import { FrameMeter, observeResize, type WarDividerDiagnostics, type WarDividerFrameReport } from './reliability.js';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Computes perf for WarDivider. */
 export function perf(host: DividerHost): WarDividerFrameReport {

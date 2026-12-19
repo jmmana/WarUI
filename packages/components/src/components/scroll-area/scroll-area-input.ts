@@ -3,7 +3,6 @@ import { thumbGeometry, offsetFromThumb, type WarScrollAreaAxis } from './scroll
 import type { WarScrollAreaEdge, WarScrollAreaEdgeDetail } from './scroll-area-types.js';
 import { KEYS, capture } from './scroll-area-constants.js';
 import { asScrollArea, type ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Computes wheel delta along x/y axes taking direction and sideways flags into account. */
 function resolveWheelStep(host: ScrollAreaHost, event: WheelEvent) {

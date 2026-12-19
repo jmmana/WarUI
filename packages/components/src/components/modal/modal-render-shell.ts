@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { onServer } from '../../base/server-dialog.js';
 import type { ModalHost } from './modal-host.js';
-import type { WarModal } from './war-modal.js';
 
 /** Renders the modal panel, screen-reader description, and spotlight chrome. */
 function renderDialogInner(host: ModalHost, full: true | undefined): unknown {

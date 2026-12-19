@@ -2,7 +2,6 @@ import { formatCount } from '@warlockcode/warui-core/i18n/formatters';
 import { html, nothing } from 'lit';
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes renderContent for WarTabs. */
 export function renderContent(host: TabsHost, tab: Tab, selected: boolean) {

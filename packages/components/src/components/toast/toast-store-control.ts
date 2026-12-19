@@ -4,7 +4,6 @@ import type { WarToastClose, WarToastEvent, WarToastPatch, WarToastSnapshot } fr
 import type { Item, WarToastDismissAllOptions } from './toast-store-config.js';
 import { instances } from './toast-registry.js';
 import type { ToasterStoreHost } from './toast-store-host.js';
-import type { ToasterStore } from './toast-store-class.js';
 
 /** Executes dismiss for ToasterStore. */
 export function dismiss(host: ToasterStoreHost, id: string, close: Partial<WarToastClose> = {}): boolean {

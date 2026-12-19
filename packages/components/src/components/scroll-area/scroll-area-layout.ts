@@ -5,7 +5,6 @@ import { warScrollAreaLocales, type WarScrollAreaMessages } from './scroll-area-
 import type { WarScrollAreaVisibility, WarScrollAreaVariant, WarScrollAreaShadows } from './scroll-area-types.js';
 import { css } from './scroll-area-constants.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Computes config for WarScrollArea. */
 export function config(host: ScrollAreaHost) {

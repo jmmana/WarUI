@@ -1,5 +1,5 @@
 import { type PinInputKey, PIN_INPUT_KEYMAP, describePinInput, summarizePinInputChanges } from './pin-input-a11y.js';
-import { live } from 'lit/directives/live.js';
+import 'lit/directives/live.js';
 import { getPinInputHost } from './pin-input-host.js';
 import { PinInputBaseHandlers } from './pin-input-base-handlers.js';
 

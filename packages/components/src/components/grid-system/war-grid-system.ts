@@ -1,7 +1,7 @@
 import { type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { responsive } from './grid-system-model.js';
+import './grid-system-model.js';
 import { gridSystemStyles } from './grid-system-styles.js';
 import { en as gridSystemMessages } from '@warlockcode/warui-core/i18n/messages/grid-system';
 import { registerMessages } from '../../base/messages.js';

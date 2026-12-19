@@ -1,4 +1,4 @@
-import { WarKitElement } from '../../base/war-kit-element.js';
+import '../../base/war-kit-element.js';
 import type { WarMasonryPeer } from './masonry-types.js';
 import type { WarMasonryWorkerLike } from './masonry-model.js';
 import { MasonryBaseRender } from './masonry-base-render.js';

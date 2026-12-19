@@ -3,7 +3,6 @@ import type { PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes willUpdate for WarTimeline. */
 export function willUpdate(host: TimelineHost, changed: PropertyValues): void {

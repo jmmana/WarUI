@@ -1,7 +1,6 @@
 import { extent } from './sparkline-core.js';
 import type { WarSparklinePointDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Executes nearest for WarSparkline. */
 export function nearest(host: SparklineHost, event: { clientX: number; clientY: number }): number {

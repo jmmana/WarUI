@@ -1,5 +1,5 @@
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
-import { type PropertyDeclarations } from 'lit';
+import 'lit';
 import { AudioPlayerProperties3 } from './audio-player-properties-3.js';
 
 /** Reactive properties group 4 of the audio-player. */

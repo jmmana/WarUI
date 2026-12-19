@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes render for WarSidebar. */
 export function render(host: SidebarHost) {

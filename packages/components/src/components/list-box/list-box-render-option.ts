@@ -1,7 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { readText, type WarListBoxEntry } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Executes renderOption for WarListBox. */
 export function renderOption(host: ListBoxHost, entry: WarListBoxEntry, position: number, total: number, colors: readonly string[],): TemplateResult {

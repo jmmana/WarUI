@@ -4,7 +4,6 @@ import { THEME_OPTIONS, parseTheme, serializeTheme } from './heatmap-theme.js';
 import type { WarHeatmapLine, WarHeatmapRule } from './heatmap-types.js';
 import { palettes, mix, clamp } from './heatmap-constants.js';
 import type { HeatmapHost } from './heatmap-host.js';
-import type { WarHeatmap } from './war-heatmap.js';
 
 /** Computes colorStops for WarHeatmap. */
 export function colorStops(host: HeatmapHost): { offset: number; color: string }[] {

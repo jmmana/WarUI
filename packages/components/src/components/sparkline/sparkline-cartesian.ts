@@ -2,7 +2,6 @@ import { extent, linePath, rectPath, shapePath, stats, type WarSparklinePoint } 
 import type { WarSparklineVerticalMarker, Shape, Series, Scene } from './sparkline-types.js';
 import { PALETTE } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Executes drawCartesian for WarSparkline. */
 export function drawCartesian(host: SparklineHost, shapes: Shape[], positions: Scene['positions'], width: number, height: number,): void {

@@ -5,9 +5,8 @@ import { en as bottomSheetEnglish } from '@warlockcode/warui-core/i18n/messages/
 import { registerMessages } from '../../base/messages.js';
 import { bottomSheetCoreStyles } from './sheet-core-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarBottomSheetState, WarBottomSheetReason, WarBottomSheetBackdrop, WarBottomSheetVariant, WarBottomSheetRadius, WarBottomSheetPreset, WarBottomSheetOutcome, WarBottomSheetResult, WarBottomSheetSnapResult, WarBottomSheetAction, WarBottomSheetProfile, WarBottomSheetInputProfiles, WarBottomSheetLifecycleDetail, WarBottomSheetOpenChangeDetail, WarBottomSheetSnapDetail, WarBottomSheetDragDetail, WarBottomSheetGeometryDetail, WarBottomSheetBoundaryDetail, WarBottomSheetActionDetail, WarBottomSheetPanelDetail, WarBottomSheetErrorDetail } from './sheet-types.js';
 import { scoped } from './sheet-constants.js';
-import { layout } from './sheet-layout.js';
+import './sheet-layout.js';
 import type { PropertyDeclarations } from 'lit';
 import { SheetBaseSessionProperties } from './sheet-base-session-properties.js';
 import { SheetBaseGestureProperties } from './sheet-base-gesture-properties.js';

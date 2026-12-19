@@ -1,14 +1,5 @@
-import { detectFormat, formatFromHint } from './viewer-format.js';
-import {
-  WarDocumentViewerError,
-  type WarDocumentViewerDecoder,
-  type WarDocumentViewerDetection,
-  type WarDocumentViewerDetectionSignal,
-  type WarDocumentViewerDiagnosticEntry,
-  type WarDocumentViewerDocumentHandle,
-  type WarDocumentViewerInfo,
-  type WarDocumentViewerPolicy,
-} from './viewer-types.js';
+import './viewer-format.js';
+import { type WarDocumentViewerDecoder } from './viewer-types.js';
 
 /** The outcome of format detection. */
 /** A set of decoders with priority rules. Built-ins are always last. */

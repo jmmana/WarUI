@@ -1,11 +1,11 @@
 import type { SVGTemplateResult } from 'lit';
-import { exportTokens } from '@warlockcode/warui-themes';
+import '@warlockcode/warui-themes';
 import { WarChartElement, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartItemDetail, WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
-import { fit, inside, type WarScatterScale, type XY } from './scatter-math.js';
+import { type WarScatterScale, type XY } from './scatter-math.js';
 import type { ChartExportFeature } from '../chart-kit/chart-features.js';
 import type { WarScatterView, WarScatterStats, Frame } from './scatter-types.js';
-import { contrast } from './scatter-constants.js';
+import './scatter-constants.js';
 import { getScatterChartHost } from './scatter-host.js';
 import { skippedCount, coordinate, buildMarks, legendKey, legendEntries, formatX, compareValue, describe, tooltipContent, getTableData, movePoint, undo, addPoints, removePoint } from './scatter-data.js';
 import { stats, getFit, getOutliers, zoom, resetView, setView, domain, ticks, at, selectWithin, selectRange } from './scatter-analytics.js';

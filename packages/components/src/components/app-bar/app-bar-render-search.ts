@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
 import type { AppBarHost } from './app-bar-host.js';
-import type { WarAppBar } from './war-app-bar.js';
 
 /** Renders the collapsed expandable-search trigger button. */
 function renderSearchTrigger(host: AppBarHost): unknown {

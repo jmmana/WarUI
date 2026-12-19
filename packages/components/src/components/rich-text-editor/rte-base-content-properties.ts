@@ -1,7 +1,7 @@
 import { RichTextEditorBaseApi } from './rte-base-api.js';
 import { type PropertyDeclarations } from 'lit';
 import type { WarRichTextEditorAppendTransaction, WarRichTextEditorAttrPolicy, WarRichTextEditorCommands, WarRichTextEditorFilter, WarRichTextEditorNode, WarRichTextEditorNormalizer, WarRichTextEditorSchema, WarRichTextEditorSchemaSpec } from './rte-public.js';
-import { normalize } from './rte-editor-document.js';
+import './rte-editor-document.js';
 
 /** Propiedades reactivas de valor, esquema, modo editable, historial, normalizadores y formularios de `WarRichTextEditor`. */
 export class RichTextEditorBaseContentProperties extends RichTextEditorBaseApi {

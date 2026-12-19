@@ -1,34 +1,20 @@
 import { getWarChatMarkdownInternals, getWarChatMarkdownHost } from './war-chat-markdown-internals.js';
-import { getMarkdownStrings } from './markdown-strings.js';
-import { renderCitationText, renderCitation } from './markdown-citations.js';
-import { resolveUrl, emitBlocked, renderLink, handleLinkClick } from './markdown-link-render.js';
-import { copyTable, renderBlock } from './markdown-block-render.js';
-import { renderInline } from './markdown-inline-render.js';
-import { renderImage } from './markdown-image-render.js';
-import { css, html, nothing, type TemplateResult } from 'lit';
+import './markdown-strings.js';
+import './markdown-citations.js';
+import './markdown-link-render.js';
+import { renderBlock } from './markdown-block-render.js';
+import './markdown-inline-render.js';
+import './markdown-image-render.js';
+import { html } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { markdownStyles } from './markdown-styles.js';
 import { WarElement } from '../../base/war-element.js';
 import '../copy-button/war-copy-button.js';
-import {
-  runRenderer,
-  type WarChatBlockRenderer,
-  type WarChatRenderers,
-} from './chat-renderers.js';
-import {
-  chatMessages,
-  formatChat,
-  type WarChatMessages,
-} from './chat-messages.js';
-import { tableToText } from './markdown-core.js';
-import type { ChatSource, WarChatSourceItem } from './chat-core.js';
-import {
-  checkImage,
-  parseMarkdown,
-  safeLink,
-  type Block,
-  type Inline,
-} from './markdown-core.js';
+import { type WarChatBlockRenderer, type WarChatRenderers } from './chat-renderers.js';
+import { type WarChatMessages } from './chat-messages.js';
+import './markdown-core.js';
+import type { WarChatSourceItem } from './chat-core.js';
+import { parseMarkdown } from './markdown-core.js';
 
 export type WarChatUrlKind = 'link' | 'image';
 export type WarChatCitationStyle = 'number' | 'domain';

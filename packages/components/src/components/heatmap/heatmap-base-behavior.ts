@@ -1,5 +1,5 @@
 import { HeatmapBaseLifecycle } from './heatmap-base-lifecycle.js';
-import { svg, type SVGTemplateResult } from 'lit';
+import { type SVGTemplateResult } from 'lit';
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
 import type { HeatmapModuleName } from './heatmap-modules.js';
 import type { CrunchTask } from './heatmap-crunch.js';

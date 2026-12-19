@@ -1,6 +1,5 @@
 import { slideSize } from './carousel-model.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Executes measure for WarCarousel. */
 export function measure(host: CarouselHost): void {

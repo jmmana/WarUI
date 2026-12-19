@@ -5,9 +5,8 @@ import { EmptyStateStateProperties } from './empty-state-state-properties.js';
 import { defineWarElement } from '../../base/registration.js';
 import { toneStyles } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
-import type { WarEmptyStateClock, WarEmptyStateContent, WarEmptyStateDataMessage, WarEmptyStateEventName, WarEmptyStatePerf, WarEmptyStateProducer, WarEmptyStateSampling } from './reliability.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarEmptyStateType, WarEmptyStatePreset, WarEmptyStateDataState, WarEmptyStateBinding, WarEmptyStateLink, WarEmptyStateStep, WarEmptyStateActionDetail, WarEmptyStateVisibilityDetail, WarEmptyStateInteractionDetail, WarEmptyStateEventMap } from './empty-state-types.js';
+import type { WarEmptyStateActionDetail, WarEmptyStateVisibilityDetail, WarEmptyStateInteractionDetail } from './empty-state-types.js';
 import { EMPTY_STATE_LAYOUT_STYLES } from './empty-state-styles-layout.js';
 import { EMPTY_STATE_STATES_STYLES } from './empty-state-styles-states.js';
 

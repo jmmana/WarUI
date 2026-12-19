@@ -6,7 +6,6 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { WarBottomSheetDetent } from './sheet-geometry.js';
 import { BACKDROPS, VARIANTS, RADII, PRESETS } from './sheet-constants.js';
 import type { BottomSheetHost } from './sheet-host.js';
-import type { WarBottomSheet } from './war-bottom-sheet.js';
 
 /** Executes renderText for WarBottomSheet. */
 export function renderText(host: BottomSheetHost, value: string) {

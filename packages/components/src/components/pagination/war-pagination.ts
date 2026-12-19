@@ -9,7 +9,7 @@ import { paginationStyles } from './pagination-styles.js';
 import { en as paginationEnglish } from '@warlockcode/warui-core/i18n/messages/pagination';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarPaginationClampPolicy, WarPaginationDisabledStrategy, WarPaginationSource, WarPaginationSizeStrategy, WarPaginationState, WarPaginationRangeInfo, WarPaginationBeforeChange, WarPaginationVariant, WarPaginationBreakpoint, WarPaginationMessages, WarPaginationBigNumeric } from './pagination-types.js';
+import type { WarPaginationMessages } from './pagination-types.js';
 import { catalogues, loaders } from './pagination-constants.js';
 
 export type { WarPaginationClampPolicy, WarPaginationDisabledStrategy, WarPaginationSource, WarPaginationSizeStrategy, WarPaginationState, WarPaginationRangeInfo, WarPaginationBeforeChange, WarPaginationVariant, WarPaginationBreakpoint, WarPaginationMessage, WarPaginationMessages, WarPaginationBigNumeric } from './pagination-types.js';

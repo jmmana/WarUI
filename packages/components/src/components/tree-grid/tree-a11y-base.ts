@@ -7,9 +7,9 @@ import type {
 import type { TreeRow } from './tree-model.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { type PropertyValues, type TemplateResult, html, nothing } from 'lit';
+import { type PropertyValues } from 'lit';
 import { treeFormat } from './tree-a11y-format.js';
-import { treeLocaleDirection } from './tree-intl.js';
+import './tree-intl.js';
 
 /** State, localized messages and live announcements of the accessibility layer. */
 export abstract class TreeA11yBase {

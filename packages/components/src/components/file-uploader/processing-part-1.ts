@@ -1,5 +1,5 @@
 
-import { stripMetadata } from './processing-part-2.js';
+import './processing-part-2.js';
 /** Client-side processing of WarFileUploader: images, metadata, compression. */
 
 export interface WarFileUploaderCrop {

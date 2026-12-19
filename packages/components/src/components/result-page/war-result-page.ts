@@ -7,8 +7,8 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { type WarResultPageMessages } from './result-page-messages.js';
 import { resultPageStyles } from './result-page-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarResultPageStatus, type WarResultPagePreset, type WarResultPageLayout, type WarResultPageVariant, type WarResultPageTheme, type WarResultPageDensity, type WarResultPageAlign, type WarResultPageLive, type WarResultPageAction, type WarResultPageMeta, type WarResultPageActionDetail, type WarResultPageStatusDetail, type WarResultPageDetailsDetail, type WarResultPageCopyDetail, type WarResultPageWarningDetail } from './result-page-types.js';
-import { text } from './result-page-format.js';
+import { type WarResultPageStatus, type WarResultPagePreset, type WarResultPageLayout, type WarResultPageVariant, type WarResultPageTheme, type WarResultPageDensity, type WarResultPageAlign, type WarResultPageLive, type WarResultPageAction, type WarResultPageMeta, type WarResultPageStatusDetail, type WarResultPageWarningDetail } from './result-page-types.js';
+import './result-page-format.js';
 
 export { WarUIConfig };
 

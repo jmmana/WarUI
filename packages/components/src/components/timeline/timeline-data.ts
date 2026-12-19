@@ -1,6 +1,5 @@
 import { buildItems, parseDate, parseTimelineFile, sortItems, toCSV, toICS, type WarTimelineEvent, type WarTimelineIssue, type WarTimelineItem } from './timeline-core.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Computes issues for WarTimeline. */
 export function issues(host: TimelineHost): readonly WarTimelineIssue[] {

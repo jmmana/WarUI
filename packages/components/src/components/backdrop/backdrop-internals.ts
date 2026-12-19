@@ -1,8 +1,8 @@
 import type { Waiter } from './backdrop-types.js';
 import { getBackdropHost } from './backdrop-host.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { eventLog } from './backdrop-lifecycle.js';
-import { state } from './backdrop-visibility.js';
+import './backdrop-lifecycle.js';
+import './backdrop-visibility.js';
 import { onHover, onFocusState, onRegister, onLayerKey, onKey, onBaseClick, onPointerDown, onPointerUp, onContentLeave, onContentEnter } from './backdrop-events.js';
 
 /** Private `#` field state of WarBackdrop. */

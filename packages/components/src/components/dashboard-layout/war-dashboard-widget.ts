@@ -1,6 +1,5 @@
 import { LitElement } from 'lit';
 
-import type * as Pointer from './features/pointer.js';
 import { num } from './dashboard-layout-values.js';
 import type { DashboardItem } from './dashboard-layout-types.js';
 

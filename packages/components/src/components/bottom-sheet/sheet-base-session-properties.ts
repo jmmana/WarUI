@@ -2,9 +2,9 @@ import { SheetBaseApi } from './sheet-base-api.js';
 import type { WarBottomSheetSnapPoint } from './sheet-geometry.js';
 import type { WarBottomSheetProfile } from './sheet-types.js';
 import { onByDefault } from './sheet-constants.js';
-import { height } from './sheet-api.js';
-import { points } from './sheet-layout.js';
-import { dismiss } from './sheet-focus.js';
+import './sheet-api.js';
+import './sheet-layout.js';
+import './sheet-focus.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de apertura, detents, modalidad, cierre y accesibilidad de `WarBottomSheet`. */

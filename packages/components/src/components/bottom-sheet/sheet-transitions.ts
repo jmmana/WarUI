@@ -1,7 +1,6 @@
 import { WarUITestMode } from '../../base/dev-warn.js';
 import type { WarBottomSheetReason, WarBottomSheetOutcome, WarBottomSheetResult, WarBottomSheetLifecycleDetail, WarBottomSheetOpenChangeDetail } from './sheet-types.js';
 import type { BottomSheetHost } from './sheet-host.js';
-import type { WarBottomSheet } from './war-bottom-sheet.js';
 
 /** Races pending before-open/before-close promises against request abortion. */
 function awaitSheetRequest(host: BottomSheetHost, next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop', waits: Promise<unknown>[], outcome: (part?: Partial<WarBottomSheetOutcome>) => WarBottomSheetOutcome, cancel: () => WarBottomSheetOutcome): Promise<WarBottomSheetOutcome> {

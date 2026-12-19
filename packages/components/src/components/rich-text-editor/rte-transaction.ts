@@ -1,21 +1,13 @@
 /** Steps, position mapping, transactions, selections and immutable editor state. */
-import {
-  buildDoc,
-  docSize,
-  resolvePos,
-  stableStringify,
-  textblocks,
-  tokensOf,
-  type RichTextToken,
-} from './rte-doc.js';
+import { stableStringify, textblocks, type RichTextToken } from './rte-doc.js';
 import {
   type RichTextMark,
   type RichTextNode,
   type RichTextSchema,
 } from './rte-schema.js';
 
-import { RichTextMapping, RichTextStep, type RichTextMapResult, type RichTextStepResult } from './rte-steps.js';
-import { isTextPos, nearestTextPos, selRange, textSel, validSelection, type RichTextSelection } from './rte-selection.js';
+import { RichTextMapping, RichTextStep } from './rte-steps.js';
+import { nearestTextPos, textSel, validSelection, type RichTextSelection } from './rte-selection.js';
 
 export type RichTextOrigin =
   | (string & Record<never, never>)

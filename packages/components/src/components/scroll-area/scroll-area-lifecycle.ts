@@ -2,7 +2,6 @@ import type { PropertyValues } from 'lit';
 import { isDevMode } from '../../base/dev-warn.js';
 import { createScrollAreaController } from './scroll-area-core.js';
 import { asScrollArea, type ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Computes pinned for WarScrollArea. */
 export function pinned(host: ScrollAreaHost): boolean {

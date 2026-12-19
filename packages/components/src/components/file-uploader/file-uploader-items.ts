@@ -2,7 +2,6 @@ import { moveItem, sortItems, summarize, type QueueSummary, type SortKey } from 
 import type { WarFileUploaderMetadata } from './processing.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes addInBatches for WarFileUploader. */
 export async function addInBatches(host: FileUploaderHost, files: readonly File[], size = 50): Promise<void> {

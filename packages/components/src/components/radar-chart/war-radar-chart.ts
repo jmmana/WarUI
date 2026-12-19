@@ -1,7 +1,7 @@
-import { html, svg } from 'lit';
+import { html } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarRadarChartIndicator, type WarRadarChartSeries, type WarRadarChartZone, type WarRadarChartScore, type WarRadarChartPreset } from './radar-chart-types.js';
+import { type WarRadarChartPreset } from './radar-chart-types.js';
 import { presets } from './radar-chart-presets.js';
 
 import { getRadarChartHost } from './radar-chart-host.js';

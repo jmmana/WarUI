@@ -1,7 +1,7 @@
 import { MaskedInputBaseMaskProperties } from './masked-input-base-mask-properties.js';
 import type { WarMaskedInputCopyPolicy, WarMaskedInputStorage } from './masked-input-types.js';
-import { segments, pseudo } from './masked-input-format.js';
-import { locked } from './masked-input-value.js';
+import './masked-input-format.js';
+import './masked-input-value.js';
 
 /** Propiedades reactivas de edición, sugerencias, persistencia y accesibilidad de `WarMaskedInput`. */
 export class MaskedInputBaseBehaviorProperties extends MaskedInputBaseMaskProperties {

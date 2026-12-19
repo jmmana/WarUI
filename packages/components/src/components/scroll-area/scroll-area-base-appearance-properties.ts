@@ -1,7 +1,7 @@
 import { ScrollAreaBaseApi } from './scroll-area-base-api.js';
 import { type WarScrollAreaOrientation, type WarScrollAreaOverflow, type WarScrollAreaGutter, type WarScrollAreaScrollbar, type WarScrollAreaVisibility, type WarScrollAreaVariant, type WarScrollAreaSize, type WarScrollAreaColor, type WarScrollAreaTheme, type WarScrollAreaTrackClick, type WarScrollAreaChain, type WarScrollAreaOverscroll, type WarScrollAreaPrintMode, type WarScrollAreaEasing, type WarScrollAreaAnchor, type WarScrollAreaSnap, type WarScrollAreaMarker, defaultTrue } from './scroll-area-types.js';
-import { repeat } from './scroll-area-input.js';
-import { arrow } from './scroll-area-render.js';
+import './scroll-area-input.js';
+import './scroll-area-render.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de tamaño, barras, tema, márgenes, impresión y bordes. */

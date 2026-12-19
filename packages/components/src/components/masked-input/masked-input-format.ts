@@ -4,7 +4,6 @@ import { applySlots, bestMask, compileMask, remainingPattern, sanitizeText, stri
 import { cardBrand, phoneCountry, presets, type WarMaskedInputPreset, type WarMaskedInputPresetContext } from './mask-presets.js';
 import { separatorsOnly } from './masked-input-constants.js';
 import type { MaskedInputHost } from './masked-input-host.js';
-import type { WarMaskedInput } from './war-masked-input.js';
 
 /** Executes segments for WarMaskedInput. */
 export function segments(host: MaskedInputHost): { position: number; setSize: number; name: string; value: string; state: 'filled' | 'current' | 'empty'; }[] {

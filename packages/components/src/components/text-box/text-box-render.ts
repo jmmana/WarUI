@@ -3,7 +3,6 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { resolvePlacement } from './text-box-layout.js';
 import type { TextBoxHost } from './text-box-host.js';
-import type { WarTextBox } from './war-text-box.js';
 
 /** Executes renderInput for WarTextBox. */
 export function renderInput(host: TextBoxHost, id: string, name: string | null, invalid: boolean, message: string, describedBy: string,) {

@@ -1,9 +1,9 @@
 import { ChartElementBaseBehavior } from './chart-element-base-behavior.js';
 import { type PropertyDeclarations } from 'lit';
 import type { WarChartFrame, WarChartLegendPosition, WarChartMark, WarChartSelectionMode, WarChartSort, WarChartTable, WarChartThreshold } from './chart-types.js';
-import { field } from './chart-fields.js';
-import { records, text } from './chart-element-data.js';
-import { key } from './chart-element-interaction.js';
+import './chart-fields.js';
+import './chart-element-data.js';
+import './chart-element-interaction.js';
 
 /** Propiedades reactivas de datos, campos, títulos y formato de `WarChartElement`. */
 export abstract class ChartElementBaseDataProperties extends ChartElementBaseBehavior {

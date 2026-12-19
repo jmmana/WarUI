@@ -1,9 +1,7 @@
-import { svg } from 'lit';
+import 'lit';
 import { loadHeatmapModule, loadedHeatmapModules, type HeatmapModuleName } from './heatmap-modules.js';
 import type { CrunchTask } from './heatmap-crunch.js';
-import type { TileManager } from './heatmap-tiles.js';
 import type { HeatmapHost } from './heatmap-host.js';
-import type { WarHeatmap } from './war-heatmap.js';
 
 /** Executes getRenderer for WarHeatmap. */
 export function getRenderer(host: HeatmapHost): 'svg' | 'canvas' {

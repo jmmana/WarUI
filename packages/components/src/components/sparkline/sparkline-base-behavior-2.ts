@@ -7,7 +7,7 @@ import { problem, detail, pointText, triggers, placeTip, fitTip, say, getPointAt
 import { groups } from './sparkline-constants.js';
 import { nearest, engage, leave, onMove, onDown, onUp, onClick, onKey, showTable, play, stop } from './sparkline-interaction.js';
 import { getSummary, summaryText, formatCount, setMessages } from './sparkline-locale.js';
-import { count } from './sparkline-stream.js';
+import './sparkline-stream.js';
 import { type WarSparklineMessages } from './sparkline-messages.js';
 import { getToken, setTheme, exportTheme, importTheme, resolvedTheme, themeChanged, applyTokens } from './sparkline-theme.js';
 import { whenIdle, checksum, getMetrics, willUpdate } from './sparkline-scene.js';

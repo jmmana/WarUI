@@ -1,5 +1,5 @@
 import { WarChatExtra, extraStyles } from './base.js';
-import { css, html, nothing, type TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
 import { type ChatMessage, messageText } from '../chat-core.js';
 import { createScrollStore, renderBudget, virtualWindow, unreadIndex } from './core.js';
 import { repeat } from 'lit/directives/repeat.js';

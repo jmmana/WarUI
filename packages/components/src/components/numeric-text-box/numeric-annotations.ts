@@ -1,10 +1,9 @@
 import { html, nothing } from 'lit';
-import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
-import { styleMap } from 'lit/directives/style-map.js';
-import { editText } from './numeric-format.js';
+import 'lit/directives/if-defined.js';
+import 'lit/directives/live.js';
+import 'lit/directives/style-map.js';
+import './numeric-format.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Renders caption, empty-content slot, range bar feature, converted value, and suggestions datalist. */
 export function renderNumericAccessories(host: NumericTextBoxHost, caption: string) {

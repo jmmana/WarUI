@@ -3,7 +3,6 @@ import { devWarn } from '../../base/dev-warn.js';
 import { watchSize } from './switch-constants.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes themeTokens for WarSwitch. */
 export function themeTokens(host: SwitchHost): { [name: string]: string } {

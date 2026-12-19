@@ -1,7 +1,7 @@
 import { SearchBoxBaseApi } from './search-box-base-api.js';
 import type { WarSearchBoxSuggestion } from './search-box-types.js';
-import { clear, submit } from './search-box-api.js';
-import { items } from './search-box-suggestions.js';
+import './search-box-api.js';
+import './search-box-suggestions.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de consulta, sugerencias, filtros, ordenación, modo y red. */

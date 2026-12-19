@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes renderPanel for WarTabs. */
 export function renderPanel(host: TabsHost, tab: Tab, index: number, current: string) {

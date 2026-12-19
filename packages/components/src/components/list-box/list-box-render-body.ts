@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { readText, splitMatch, type WarListBoxEntry } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Executes renderText for WarListBox. */
 export function renderText(host: ListBoxHost, entry: WarListBoxEntry) {

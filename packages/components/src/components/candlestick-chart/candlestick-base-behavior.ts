@@ -1,6 +1,6 @@
 import { CandlestickBaseLifecycle } from './candlestick-base-lifecycle.js';
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
-import { merge, type WarCandlestickChartCandle } from './candle-data.js';
+import { type WarCandlestickChartCandle } from './candle-data.js';
 import type { WarCandlestickChartIndicator, WarCandlestickChartIndicatorResult } from './candle-indicators.js';
 import type { WarCandlestickChartModuleName } from './candle-modules.js';
 import type { WarCandlestickChartPattern } from './candle-patterns.js';

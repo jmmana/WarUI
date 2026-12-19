@@ -1,5 +1,5 @@
 import type { SwatchesHost } from './features.js';
-import { apply, endGesture, cfg, setAngle, S } from './gradient-state.js';
+import { endGesture, cfg, setAngle, S } from './gradient-state.js';
 import { html, nothing } from 'lit';
 import { hex } from './war-color-picker-gradient-internals.js';
 

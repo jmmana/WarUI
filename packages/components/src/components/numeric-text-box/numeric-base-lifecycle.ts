@@ -8,10 +8,10 @@ import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
 import { willUpdate, featuresReady, loadFeatures, runAsync, now, valueText, reducedMotion, animateTo, suggestionList, firstUpdated, focus, updated } from './numeric-lifecycle.js';
 import { describeChanges, changeSummary, describe, watchLink, linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
-import { destroy, changes } from './numeric-state.js';
-import { count } from './numeric-validation.js';
-import { limit } from './numeric-formula.js';
-import { stepBy } from './numeric-editing.js';
+import './numeric-state.js';
+import './numeric-validation.js';
+import './numeric-formula.js';
+import './numeric-editing.js';
 import { hasSuggestions, isRangeBar, spinner, captionText, render } from './numeric-render.js';
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 

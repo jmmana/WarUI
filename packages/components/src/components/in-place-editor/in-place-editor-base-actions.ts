@@ -1,4 +1,3 @@
-import type { WarInPlaceEditor } from './war-in-place-editor.js';
 import { inPlaceEditorConvertUnit, inPlaceEditorText } from './in-place-editor-model.js';
 import { getInPlaceEditorHost } from './in-place-editor-host.js';
 import { InPlaceEditorBaseValidation } from './in-place-editor-base-validation.js';

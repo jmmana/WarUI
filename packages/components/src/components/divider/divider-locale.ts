@@ -1,7 +1,6 @@
 import type { MessageValues } from '@warlockcode/warui-core';
 import { detectDirection, resolveDirection } from '@warlockcode/warui-core/i18n/locale';
 import type { DividerHost } from './divider-host.js';
-import type { WarDivider } from './war-divider.js';
 
 /** Computes effectiveLocale for WarDivider. */
 export function effectiveLocale(host: DividerHost): string {

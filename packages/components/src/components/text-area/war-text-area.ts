@@ -12,7 +12,6 @@ import { WAR_TEXT_AREA_ENGINE_NOTES, WAR_TEXT_AREA_REFERENCE_STATES, type WarTex
 import { en as textAreaEnglish } from '@warlockcode/warui-core/i18n/messages/text-area';
 import { registerMessages } from '../../base/messages.js';
 
-import type { WarTextAreaStrings } from './text-area-strings-type.js';
 
 import { catalog } from './text-area-catalog.js';
 

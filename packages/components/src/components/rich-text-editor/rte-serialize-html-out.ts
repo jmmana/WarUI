@@ -1,17 +1,11 @@
 /** JSON, HTML and Markdown serialization, sanitized HTML parsing and versioned migration. */
-import { normalizeDoc, stableStringify } from './rte-doc.js';
+import './rte-doc.js';
 import {
   isSafeCssValue,
   richTextValueAttr,
   richTextValueCss,
 } from './rte-marks.js';
-import {
-  attrStr,
-  isSafeUrl,
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
+import { attrStr, type RichTextMark, type RichTextNode } from './rte-schema.js';
 
 import { esc, escAttr } from './rte-serialize-json.js';
 export interface RichTextHtmlOptions {

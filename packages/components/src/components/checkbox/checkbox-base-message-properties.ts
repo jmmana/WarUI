@@ -1,4 +1,3 @@
-import type { WarCheckbox } from './war-checkbox.js';
 import type { WarCheckboxValidateOn } from './checkbox-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { CheckboxBaseAppearanceProperties } from './checkbox-base-appearance-properties.js';

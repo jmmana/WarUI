@@ -1,5 +1,4 @@
 import type { SplitterHost } from './splitter-host.js';
-import type { WarSplitter } from './war-splitter.js';
 
 /** Executes syncScroll for WarSplitter. */
 export function syncScroll(host: SplitterHost, event: Event): void {

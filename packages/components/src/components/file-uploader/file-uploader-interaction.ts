@@ -1,5 +1,4 @@
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes focus for WarFileUploader. */
 export function focus(host: FileUploaderHost, options?: FocusOptions): void {

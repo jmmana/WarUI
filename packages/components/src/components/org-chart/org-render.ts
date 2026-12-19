@@ -7,7 +7,6 @@ import { chainOf } from './org-tree.js';
 import type { WarOrgChartSummaryItem } from './org-types.js';
 import { str, clip } from './org-constants.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Executes plan for WarOrgChart. */
 export function plan(host: OrgChartHost): void {

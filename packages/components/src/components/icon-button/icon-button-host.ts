@@ -1,7 +1,7 @@
 import type { WarElement } from '../../base/war-element.js';
 import type { WarIconButton } from './war-icon-button.js';
 import type * as Shortcut from './features/shortcut.js';
-import { css, type PropertyValues, type TemplateResult } from 'lit';
+import { type PropertyValues, type TemplateResult } from 'lit';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarIconLookup } from './icon-registry.js';
 import type { WarIconErrorReason, WarIconButtonErrorDetail, IconView } from './icon-button-types.js';

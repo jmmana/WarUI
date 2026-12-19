@@ -6,7 +6,6 @@ import type { WarChartItemDetail, WarChartMark, WarChartMessages, WarChartTableD
 import { field, toNumber } from './chart-fields.js';
 import { seriesColor } from './chart-element-constants.js';
 import type { ChartElementHost } from './chart-element-host.js';
-import type { WarChartElement } from './chart-element.js';
 
 /** Executes reload for WarChartElement. */
 export async function reload(host: ChartElementHost): Promise<void> {

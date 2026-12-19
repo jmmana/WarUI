@@ -1,4 +1,4 @@
-import { list } from './password-input-converters.js';
+import './password-input-converters.js';
 
 export interface WarPasswordVisibilityDetail {
   visible: boolean;

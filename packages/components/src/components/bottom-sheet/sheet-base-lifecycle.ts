@@ -5,12 +5,12 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarBottomSheetDetent } from './sheet-geometry.js';
 import type { WarBottomSheetState, WarBottomSheetReason, WarBottomSheetOutcome, WarBottomSheetResult, WarBottomSheetProfile, Gesture } from './sheet-types.js';
 import { getBottomSheetHost } from './sheet-host.js';
-import { next } from './sheet-api.js';
+import './sheet-api.js';
 import { listen, willUpdate, firstUpdated, updated, syncStyles, setPhase, syncHooks, engage, disengage, pushEntry, onPopState, arm, mountContent, destroyContent } from './sheet-lifecycle.js';
 import { request, commit, transition } from './sheet-transitions.js';
-import { layout } from './sheet-layout.js';
-import { onTriggerClick, onSubmit, onFocusIn, onBodyScroll, restoreAnchor } from './sheet-focus.js';
-import { syncTheme } from './sheet-accessibility.js';
+import './sheet-layout.js';
+import './sheet-focus.js';
+import './sheet-accessibility.js';
 
 /** Campos privados, ciclo de vida de Lit, transiciones y sincronización de `WarBottomSheet`. */
 export class SheetBaseLifecycle extends WarElement {

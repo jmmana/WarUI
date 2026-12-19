@@ -4,7 +4,6 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { DAY, type WarTimelineItem } from './timeline-core.js';
 import { warTimelineLocales, type WarTimelineMessages } from './timeline-messages.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes describe for WarTimeline. */
 export function describe(host: TimelineHost): string {

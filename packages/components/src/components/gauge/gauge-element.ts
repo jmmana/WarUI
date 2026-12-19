@@ -1,44 +1,21 @@
-import { themes } from '@warlockcode/warui-themes';
-import type * as Interact from './features/interact.js';
-import { html, nothing, svg, type PropertyValues } from 'lit';
-import { guard } from 'lit/directives/guard.js';
-import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
-import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
+import '@warlockcode/warui-themes';
+import 'lit';
+import 'lit/directives/guard.js';
+import '../../base/dev-warn.js';
+import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { clamp, finite, snap, toRatio, type WarGaugeDomain, type WarGaugeScale } from './gauge-core.js';
-import { warGaugeLocales, type WarGaugeMessages } from './gauge-messages.js';
-import { gaugeGeometry, type WarGaugeGeometry, type WarGaugeShape } from './gauge-geometry.js';
-import { paintGauge, resolveGaugeColors, type WarGaugePrimitive } from './gauge-canvas.js';
+import './gauge-core.js';
+import './gauge-messages.js';
+import './gauge-geometry.js';
+import './gauge-canvas.js';
 import { gaugeStyles } from './gauge-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { missingShapes, emptyGeometry } from './gauge-shapes.js';
-import { defaultTrue, PRESETS, EASINGS } from './gauge-defaults.js';
-import { formatters, formatter } from './gauge-format.js';
-import { groups } from './gauge-groups.js';
-import type {
-  WarGaugeType,
-  WarGaugeRenderer,
-  WarGaugeVariant,
-  WarGaugePreset,
-  WarGaugeCap,
-  WarGaugeSize,
-  WarGaugeNeedle,
-  WarGaugeEasing,
-  WarGaugeColor,
-  WarGaugeTheme,
-  WarGaugePattern,
-  WarGaugeRange,
-  WarGaugeRing,
-  WarGaugeStop,
-  WarGaugeMarker,
-  WarGaugeValueDetail,
-  WarGaugeRangeDetail,
-  WarGaugeThresholdDetail,
-  WarGaugeOverflowDetail,
-  WarGaugeLocaleDetail,
-} from './gauge-types.js';
+import './gauge-shapes.js';
+import './gauge-defaults.js';
+import { formatters } from './gauge-format.js';
+import './gauge-groups.js';
 export type {
   WarGaugeType,
   WarGaugeRenderer,

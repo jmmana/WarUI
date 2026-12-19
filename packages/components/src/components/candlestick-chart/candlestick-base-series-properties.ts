@@ -1,8 +1,8 @@
 import { CandlestickBaseBehavior } from './candlestick-base-behavior.js';
 import { type WarCandlestickChartCandle, type WarCandlestickChartAdjustment, type WarCandlestickChartFields } from './candle-data.js';
 import type { WarCandlestickChartType, WarCandlestickChartScale, WarCandlestickChartSession } from './candlestick-types.js';
-import { up, down, time } from './candlestick-data.js';
-import { record } from './candlestick-canvas.js';
+import './candlestick-data.js';
+import './candlestick-canvas.js';
 
 /** Propiedades reactivas de tipo de gráfico, escala, campos, sesiones y volumen de `WarCandlestickChart`. */
 export class CandlestickBaseSeriesProperties extends CandlestickBaseBehavior {

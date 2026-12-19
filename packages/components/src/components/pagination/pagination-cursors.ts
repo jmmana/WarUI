@@ -1,7 +1,6 @@
 import { bigPageItems, bigRange, type BigNumeric, type BigRange } from './pagination-bigint.js';
 import type { WarPaginationSource } from './pagination-types.js';
 import type { PaginationHost } from './pagination-host.js';
-import type { WarPagination } from './war-pagination.js';
 
 /** Executes toIndex for WarPagination. */
 export function toIndex(host: PaginationHost, page: number): number {

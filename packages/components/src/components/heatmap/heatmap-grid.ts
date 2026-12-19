@@ -4,7 +4,6 @@ import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { binGrid, coarsen, combineValues, correlationGrid, densityGrid, matrixGrid, pivotGrid, timeGrid, type WarHeatmapGrid } from './heatmap-data.js';
 import type { WarHeatmapLine } from './heatmap-types.js';
 import type { HeatmapHost } from './heatmap-host.js';
-import type { WarHeatmap } from './war-heatmap.js';
 
 /** Executes read for WarHeatmap. */
 export function read(host: HeatmapHost, records: unknown[]): WarHeatmapGrid {

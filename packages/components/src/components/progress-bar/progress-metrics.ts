@@ -2,7 +2,6 @@ import { formatMessage, type MessageValues } from '@warlockcode/warui-core';
 import { progressPercent, type ProgressPart, type ProgressZone } from './progress-model.js';
 import { finite, list } from './progress-util.js';
 import type { ProgressBarHost } from './progress-host.js';
-import type { WarProgressBar } from './war-progress-bar.js';
 
 /** Computes range for WarProgressBar. */
 export function range(host: ProgressBarHost) {

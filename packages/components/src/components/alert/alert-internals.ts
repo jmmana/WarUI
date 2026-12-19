@@ -1,5 +1,4 @@
-import type { WarAlert } from './war-alert.js';
-import { state } from './alert-visibility.js';
+import './alert-visibility.js';
 
 /** Private `#` field state of WarAlert. */
 export interface AlertInternals {

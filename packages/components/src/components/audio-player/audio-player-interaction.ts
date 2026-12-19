@@ -1,6 +1,5 @@
 import { audioPlayerClamp } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
-import type { WarAudioPlayer } from './war-audio-player.js';
 
 /** Executes seekFraction for WarAudioPlayer. */
 export function seekFraction(host: AudioPlayerHost, f: number): void {

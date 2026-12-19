@@ -1,9 +1,7 @@
 import type { PropertyValues } from 'lit';
-import type { evaluateExpression } from './numeric-expression.js';
 import { matches } from './numeric-shared.js';
 import { applyNumericTokens } from './numeric-theme.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Executes willUpdate for WarNumericTextBox. */
 export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): void {

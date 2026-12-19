@@ -2,7 +2,7 @@ import type { FieldsHost } from './features.js';
 import { roundTo, asciiDigits, type WarColorPickerEntryReason, DEFAULT_MESSAGES } from './fields-entry.js';
 import type { WarColorPickerColor } from './color.js';
 import type { WarColorPickerChannelModel, WarColorPickerCommitOn, WarColorPickerAlphaFormat } from './war-color-picker-fields-models.js';
-import { field } from './war-color-picker-fields-input.js';
+import './war-color-picker-fields-input.js';
 
 /** Draft text of the field being edited, with the model text it started from. */
 interface Draft {

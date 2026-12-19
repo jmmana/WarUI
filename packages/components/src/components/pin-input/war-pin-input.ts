@@ -1,5 +1,5 @@
 import { type CSSResultGroup, type PropertyValues } from 'lit';
-import { live } from 'lit/directives/live.js';
+import 'lit/directives/live.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { filterText } from './pin-input-model.js';
@@ -9,7 +9,7 @@ import { en as pinInputEnglish } from '@warlockcode/warui-core/i18n/messages/pin
 import { registerMessages } from '../../base/messages.js';
 import { pinInputStyles } from './pin-input-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarPinInputType, type WarPinInputCase, type WarPinInputVariant, type WarPinInputBackspace, type WarPinInputState, type WarPinInputErrorBehavior, type WarPinInputValidateOn, type WarPinInputPattern, type WarPinInputSize, type WarPinInputShape, type WarPinInputTabMode, type WarPinInputCaret, type WarPinInputValueDetail, type WarPinInputRejectDetail } from './pin-input-types.js';
+import { type WarPinInputValueDetail } from './pin-input-types.js';
 
 registerMessages('pin-input', 'en', pinInputEnglish);
 

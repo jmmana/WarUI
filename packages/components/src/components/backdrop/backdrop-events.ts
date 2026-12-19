@@ -6,8 +6,7 @@ import { MAX_DELAY, parseMs, toNumber } from './backdrop-values.js';
 import { stackPosition } from './backdrop-stack.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
-import type { WarBackdrop } from './war-backdrop.js';
-import { hide, end, dismiss, registerDialog, isTop } from './backdrop-visibility.js';
+import { dismiss, isTop } from './backdrop-visibility.js';
 
 /** Handles onHover callback for WarBackdrop. */
 export function onHover(host: BackdropHost, event: Event): void {

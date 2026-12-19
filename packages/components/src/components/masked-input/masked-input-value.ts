@@ -1,7 +1,6 @@
 import { applySlots, explainMask } from './mask-engine.js';
 import type { WarMaskedInputState, WarMaskedInputStorage, WarMaskedInputDefinition, WarMaskedInputSnapshot } from './masked-input-types.js';
 import type { MaskedInputHost } from './masked-input-host.js';
-import type { WarMaskedInput } from './war-masked-input.js';
 
 /** Computes now for WarMaskedInput. */
 export function now(host: MaskedInputHost): number {

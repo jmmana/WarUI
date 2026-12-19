@@ -3,7 +3,6 @@ import type { WarToastSnapshot } from './toast-store.js';
 import type { WarToastHistoryReason, WarToastHistoryEntry, WarToastHistoryFilter, WarToastHistoryChange, WarToastHistoryOptions } from './toast-history-types.js';
 import { HISTORY_SCHEMA_VERSION, plainText } from './toast-history-constants.js';
 import type { ToastHistoryHost } from './toast-history-host.js';
-import type { WarToastHistory } from './toast-history.js';
 
 /** Computes enabled for WarToastHistory. */
 export function enabled(host: ToastHistoryHost): boolean {

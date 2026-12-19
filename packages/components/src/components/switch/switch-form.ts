@@ -1,7 +1,6 @@
 import { serializeValue } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Computes dirty for WarSwitch. */
 export function dirty(host: SwitchHost): boolean {

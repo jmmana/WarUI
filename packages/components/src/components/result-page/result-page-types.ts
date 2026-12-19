@@ -1,5 +1,5 @@
 import { STATUSES, PRESETS } from './result-page-values.js';
-import { text } from './result-page-format.js';
+import './result-page-format.js';
 
 export type WarResultPageStatus = (typeof STATUSES)[number];
 

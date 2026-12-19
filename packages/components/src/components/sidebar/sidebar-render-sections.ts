@@ -4,7 +4,6 @@ import { safeUrl } from './sidebar-url.js';
 import type { Row, Section } from './sidebar-types.js';
 import { ROW_HEIGHT } from './sidebar-constants.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes renderRow for WarSidebar. */
 export function renderRow(host: SidebarHost, row: Row, flat: boolean): TemplateResult {

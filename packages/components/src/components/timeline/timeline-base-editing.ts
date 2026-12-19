@@ -4,8 +4,8 @@ import { destroy, time, list, rebuild, visible, indexOf, retry, importFile, expo
 import { getTimelineHost } from './timeline-host.js';
 import { type WarTimelineEvent, type WarTimelineItem } from './timeline-core.js';
 import { commit, apply, record, addEvent, updateEvent, removeEvent, move, resize, applyChanges, undo, redo } from './timeline-editing.js';
-import { text, describe, describeChanges, announce } from './timeline-locale.js';
-import { getState, diagnostics, getStats, selectedIds, select, next, focus, eventNode } from './timeline-navigation.js';
+import { describe, describeChanges, announce } from './timeline-locale.js';
+import { getState, diagnostics, getStats, selectedIds, select, focus, eventNode } from './timeline-navigation.js';
 import { TimelineStateBase } from './timeline-base-state.js';
 
 /** Holds the lifecycle, editing, history, export and selection methods of the timeline. */

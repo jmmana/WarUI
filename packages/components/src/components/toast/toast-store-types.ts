@@ -1,4 +1,4 @@
-import type { WarToastAction, WarToastEvent, WarToastOptions, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
+import type { WarToastEvent, WarToastPatch, WarToastSnapshot } from './toast-store-options.js';
 import type { WarToastFormatters } from './toast-i18n.js';
 
 export type WarToastTypeName = WarToastType | (string & {});

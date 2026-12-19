@@ -1,8 +1,8 @@
 import { HeatmapBaseDataProperties } from './heatmap-base-data-properties.js';
-import { svg } from 'lit';
+import 'lit';
 import type { WarHeatmapLinkage } from './heatmap-data.js';
 import type { WarHeatmapTileLoader, WarHeatmapLine, WarHeatmapNote, WarHeatmapGroup } from './heatmap-types.js';
-import { runJob } from './heatmap-tiles-runner.js';
+import './heatmap-tiles-runner.js';
 
 /** Propiedades reactivas de escala de color, celdas, mosaicos, canvas e interacción de `WarHeatmap`. */
 export class HeatmapBaseViewProperties extends HeatmapBaseDataProperties {

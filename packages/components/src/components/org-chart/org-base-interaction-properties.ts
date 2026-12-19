@@ -1,9 +1,9 @@
 import { OrgBaseLayoutProperties } from './org-base-layout-properties.js';
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 import type { WarOrgChartAction, WarOrgChartSummaryItem, WarOrgChartKeymap } from './org-types.js';
-import { node } from './org-nodes.js';
-import { edit } from './org-mutations.js';
-import { card } from './org-cards.js';
+import './org-nodes.js';
+import './org-mutations.js';
+import './org-cards.js';
 
 /** Propiedades reactivas de edición, arrastre, zoom, tour, acciones y paneles de `WarOrgChart`. */
 export class OrgBaseInteractionProperties extends OrgBaseLayoutProperties {

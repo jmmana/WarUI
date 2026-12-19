@@ -4,7 +4,6 @@ import { formatBytes, formatDate } from './format.js';
 import { mediaKind } from './dialogs.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes renderItem for WarFileUploader. */
 export function renderItem(host: FileUploaderHost, item: WarFileUploaderItem) {

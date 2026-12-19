@@ -1,4 +1,4 @@
-import { css } from 'lit';
+import 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { DEFAULT_ICON_SET, isIconName, resolveWarIcon, type WarIconLookup, type WarResolvedIcon } from './icon-registry.js';
 import { safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';

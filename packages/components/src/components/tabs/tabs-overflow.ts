@@ -1,6 +1,5 @@
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes resize for WarTabs. */
 export function resize(host: TabsHost, width: number): void {

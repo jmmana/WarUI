@@ -1,12 +1,11 @@
 import { setupDrawerConnection, teardownDrawerConnection } from './drawer-lifecycle.js';
 import { DrawerBaseLifecycle } from './drawer-base-lifecycle.js';
-import type * as Swipe from './features/swipe.js';
 import type { WarDrawerState, WarDrawerReason, WarDrawerMetrics } from './drawer-types.js';
 import { getDrawerHost } from './drawer-host.js';
 import { prefetchContent, metrics, applyModeMap, restoreContent, syncContent, snaps, snapTo, resetSize, vertical, panelElement, pixels, room, growth, snapPixels, writeHash, syncBack, detectDirection, syncDirection, syncOffsets, requestedSize, mountContent, destroyContent, state, resolvedPlacement, measureScrollEnd, reportSize } from './drawer-layout.js';
 import { a11yReport, diagnose, syncTestIds, warnConfiguration } from './drawer-diagnostics.js';
 import { onBodyScroll, onSwipeDown, onSwipeMove, onSwipeUp, onSwipeCancel, onHotkey, onNavigate, onHash, onBack, onKeyboard, onViewport, onPeek, onKeydown, onCancel, onScrimClick, onFooterSlot } from './drawer-events.js';
-import { closed } from './drawer-transitions.js';
+import './drawer-transitions.js';
 
 /** Conexión al DOM, layout, snap, dirección, contenido, eventos y diagnóstico de `WarDrawer`. */
 export class DrawerBaseBehavior extends DrawerBaseLifecycle {

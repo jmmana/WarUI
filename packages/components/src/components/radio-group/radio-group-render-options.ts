@@ -1,11 +1,10 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { repeat } from 'lit/directives/repeat.js';
+import 'lit/directives/repeat.js';
 import { formatDate, formatNumber, safeMarkup } from './logic.js';
 import type { WarRadioGroupOption } from './types.js';
-import { tones } from './radio-group-constants.js';
+import './radio-group-constants.js';
 import type { RadioGroupHost } from './radio-group-host.js';
-import type { WarRadioGroup } from './war-radio-group.js';
 
 /** Executes priceText for WarRadioGroup. */
 export function priceText(host: RadioGroupHost, item: WarRadioGroupOption): string {

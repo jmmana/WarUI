@@ -2,7 +2,7 @@ import { type WarColorPickerColor, normalize } from './color.js';
 import { fromRgbUnit, colorFromHwb, rgbFromCmyk, fromPolar, oklabToSrgb, labToSrgb } from './spaces.js';
 import { type WarColorPickerParseMeta, type WarColorPickerParseResult, type Token, token, hueDegrees, finishRgb, parseInner } from './formats-parse-function.js';
 import type { WarColorPickerFormatOptions } from './formats-types.js';
-import { alphaText } from './formats-text.js';
+import './formats-text.js';
 
 type ParseDone = (
   color: WarColorPickerColor,

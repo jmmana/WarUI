@@ -1,7 +1,6 @@
 import type { WarListBoxEntry } from './list-box-model.js';
 import type { WarListBoxSource, WarListBoxChangeDetail } from './list-box-types.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Executes apply for WarListBox. */
 export function apply(host: ListBoxHost, next: string[], source: WarListBoxSource): boolean {

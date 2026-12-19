@@ -1,8 +1,7 @@
 import type { AlertHost } from './alert-host.js';
 import { getAlertInternals } from './alert-internals.js';
-import type { WarAlert } from './war-alert.js';
-import { effectiveSeverity } from './alert-theming.js';
-import { dismiss } from './alert-visibility.js';
+import './alert-theming.js';
+import './alert-visibility.js';
 
 /** Computes remainingTime for WarAlert. */
 export function remainingTime(host: AlertHost): number {

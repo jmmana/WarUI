@@ -6,7 +6,7 @@ import { tourStyles } from './tour-styles.js';
 import { en as tourMessages } from '@warlockcode/warui-core/i18n/messages/tour';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarTourCause, type WarTourState, type WarTourTask, type WarTourAnnouncement, type WarTourDiscovery, type WarTourPath, type WarTourTrigger, type WarTourTemplate } from './tour-types.js';
+import './tour-types.js';
 import { WarTourBaseRenderCard } from './tour-base-render-card.js';
 import { getTourHost } from './tour-host.js';
 

@@ -1,7 +1,6 @@
 import { stateOf, type SwitchModel, type WarSwitchState } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Computes state for WarSwitch. */
 export function state(host: SwitchHost): WarSwitchState {

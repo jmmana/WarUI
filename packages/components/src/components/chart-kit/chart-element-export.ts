@@ -1,4 +1,4 @@
-import { svg } from 'lit';
+import 'lit';
 import { chartFeatureLoaders, type ChartExportFeature, type WarChartFeature } from './chart-features.js';
 import type { WarChartExportKind } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';

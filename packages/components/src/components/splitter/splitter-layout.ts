@@ -1,7 +1,6 @@
 import { resolveSizes, toPixels, type WarSplitterLimits } from './splitter-model.js';
 import type { WarSplitterCause, WarSplitterLayout, WarSplitterState, WarSplitterBreakpoint, Info } from './splitter-types.js';
 import type { SplitterHost } from './splitter-host.js';
-import type { WarSplitter } from './war-splitter.js';
 
 /** Executes collect for WarSplitter. */
 export function collect(host: SplitterHost): void {

@@ -2,11 +2,11 @@ import { SplitterBaseApi } from './splitter-base-api.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import type { WarSplitterPane } from './splitter-model.js';
 import type { WarSplitterOrientation, WarSplitterBreakpoint, WarSplitterPreset } from './splitter-types.js';
-import { drawer, reset, equalize } from './splitter-layout.js';
-import { collapse } from './splitter-actions.js';
-import { floating, float } from './splitter-docking.js';
-import { locked } from './splitter-drag.js';
-import { pane } from './splitter-pane-render.js';
+import './splitter-layout.js';
+import './splitter-actions.js';
+import './splitter-docking.js';
+import './splitter-drag.js';
+import './splitter-pane-render.js';
 
 /** Tabla de propiedades reactivas, declaraciones y valores iniciales de `WarSplitter`. */
 export class SplitterBaseProperties extends SplitterBaseApi {

@@ -1,6 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import type * as History from './features/history.js';
 
 import { WarElement } from '../../base/war-element.js';
 

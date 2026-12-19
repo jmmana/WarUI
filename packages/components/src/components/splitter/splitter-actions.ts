@@ -2,7 +2,6 @@ import { SPLITTER_LINKS } from './splitter-constants.js';
 import { asSplitter, getSplitterHost } from './splitter-host.js';
 import type { WarSplitterCause } from './splitter-types.js';
 import type { SplitterHost } from './splitter-host.js';
-import type { WarSplitter } from './war-splitter.js';
 
 /** Executes collapse for WarSplitter. */
 export function collapse(host: SplitterHost, key: number, cause: WarSplitterCause = 'api'): boolean {

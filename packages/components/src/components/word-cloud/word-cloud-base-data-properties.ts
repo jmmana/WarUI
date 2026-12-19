@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 
 import { type WarWordCloudScale } from './word-layout.js';
 

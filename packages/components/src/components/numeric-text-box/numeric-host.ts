@@ -1,6 +1,6 @@
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 import type { PropertyValues } from 'lit';
-import { editText, separators, type NumericHooks } from './numeric-format.js';
+import { type NumericHooks } from './numeric-format.js';
 import { Repeater } from './numeric-repeat.js';
 import type { NumericStats } from './numeric-types.js';
 

@@ -6,7 +6,7 @@ import { syncChapter, goToChapter, nextChapter, prevChapter, fetchCues, setCapti
 import { type WarAudioPlayerCue, type WarAudioPlayerTrack } from './audio-player-model.js';
 import { addBookmark, getShareUrl, syncUrl, mediaSession } from './audio-player-persistence.js';
 import { syncTrack, hasNext, nextIndex, selectTrack, advance, nextTrack, previousTrack, toggleShuffle, shuffleOrder, moveTrack, removeTrack, toggleFavorite, filteredQueue, setQueueFilter } from './audio-player-queue.js';
-import { play } from './audio-player-playback.js';
+import './audio-player-playback.js';
 import { reportStreamQuality, download, setSleepTimer, setClip, inspect } from './audio-player-tools.js';
 import { seekFraction, fractionAt, onScrubDown } from './audio-player-interaction.js';
 import { AudioPlayerBaseBehavior3 } from './audio-player-base-behavior-3.js';

@@ -1,9 +1,9 @@
 import { ChartElementBaseDataProperties } from './chart-element-base-data-properties.js';
 import { type PropertyDeclarations } from 'lit';
 import type { WarChartMessages, WarChartTheme, WarChartWritingMode } from './chart-types.js';
-import { text } from './chart-element-data.js';
-import { print } from './chart-element-export.js';
-import { key } from './chart-element-interaction.js';
+import './chart-element-data.js';
+import './chart-element-export.js';
+import './chart-element-interaction.js';
 
 /** Propiedades reactivas de leyenda, animación, interacción, temas y exportación de `WarChartElement`. */
 export abstract class ChartElementBaseViewProperties extends ChartElementBaseDataProperties {

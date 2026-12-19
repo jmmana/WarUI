@@ -1,9 +1,9 @@
 import { OrgBaseDataProperties } from './org-base-data-properties.js';
 import { type WarOrgChartChildLayout, type WarOrgChartParentAlign } from './org-layout.js';
 import type { WarOrgChartConnectorStyle, WarOrgChartShape, WarOrgChartFilterMode } from './org-types.js';
-import { direct } from './org-nodes.js';
-import { fit } from './org-mutations.js';
-import { card } from './org-cards.js';
+import './org-nodes.js';
+import './org-mutations.js';
+import './org-cards.js';
 
 /** Propiedades reactivas de orientación, diseño de hijos, geometría, LOD, bandas y conectores de `WarOrgChart`. */
 export class OrgBaseLayoutProperties extends OrgBaseDataProperties {

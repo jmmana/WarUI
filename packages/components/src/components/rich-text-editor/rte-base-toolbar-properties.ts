@@ -1,7 +1,7 @@
 import { RichTextEditorBaseContentProperties } from './rte-base-content-properties.js';
 import { html, type PropertyDeclarations } from 'lit';
 import type { WarRichTextEditorAttrIssue, WarRichTextEditorChange, WarRichTextEditorLossyReport, WarRichTextEditorMarkOptions, WarRichTextEditorPlatform, WarRichTextEditorMigration, WarRichTextEditorMigrationReport, WarRichTextEditorNode, WarRichTextEditorNormalizationReport, WarRichTextEditorOrigin, WarRichTextEditorRejection, WarRichTextEditorSelection, WarRichTextEditorState, WarRichTextEditorTransaction } from './rte-public.js';
-import { paste } from './rte-editor-selection.js';
+import './rte-editor-selection.js';
 
 /** Propiedades reactivas de barra de herramientas, keymap, opciones de marcas, pegado y callbacks de `WarRichTextEditor`. */
 export class RichTextEditorBaseToolbarProperties extends RichTextEditorBaseContentProperties {

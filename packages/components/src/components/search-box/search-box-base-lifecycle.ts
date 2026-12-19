@@ -9,7 +9,7 @@ import type { WarSearchBoxRecognizer, Entry } from './search-box-types.js';
 import { getSearchBoxHost } from './search-box-host.js';
 import { handlePop } from './search-box-query.js';
 import { handleKey, handleShortcut, formResetCallback, firstUpdated, updated, willUpdate } from './search-box-input.js';
-import { stopVoice, releaseImage } from './search-box-media.js';
+import './search-box-media.js';
 import { renderExtras, showTip, hideTip, renderTools } from './search-box-render-tools.js';
 import { renderMeta, renderRecovery } from './search-box-meta.js';
 import { renderPopup } from './search-box-popup.js';

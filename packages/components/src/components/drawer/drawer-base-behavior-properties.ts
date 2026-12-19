@@ -1,8 +1,7 @@
 import { DrawerBasePanelProperties } from './drawer-base-panel-properties.js';
-import type * as Swipe from './features/swipe.js';
 import type { WarDrawerDragRegion } from './drawer-swipe.js';
 import type { WarDrawerContentBehavior, WarDrawerModeMap, WarDrawerModeBasis } from './drawer-types.js';
-import { prefetchContent, pixels, state } from './drawer-layout.js';
+import './drawer-layout.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de gestos, redimensionamiento, contenido, accesibilidad y rutas de `WarDrawer`. */

@@ -1,5 +1,5 @@
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { now, shareLightStyles, track } from './carousel-state.js';
+import { now, shareLightStyles } from './carousel-state.js';
 import { getCarouselHost } from './carousel-host.js';
 import { clampIndex, goTo, next, prev, play, pause, afterPlayChange, syncPlay, commit, pauseMedia, finishView } from './carousel-playback.js';
 import { type WarCarouselCause } from './carousel-model.js';

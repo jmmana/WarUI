@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import type { WarWindowLifecycleDetail } from './window-types.js';
 import { EDGES } from './window-constants.js';
 import type { WindowHost } from './window-host.js';
-import type { WarWindow } from './war-window.js';
 
 /** Executes button for WarWindow. */
 export function button(host: WindowHost, name: string, label: string, glyph: string, run: () => void) {

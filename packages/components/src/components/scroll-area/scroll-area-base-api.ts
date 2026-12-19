@@ -3,7 +3,7 @@ import type { WarScrollAreaAxis } from './scroll-area-core.js';
 import type { WarScrollAreaMessages } from './scroll-area-messages.js';
 import { type WarScrollAreaVisibility, type WarScrollAreaVariant, type WarScrollAreaShadows, type WarScrollAreaEdge, type WarScrollAreaCommand, type WarScrollAreaScrollOptions, type WarScrollAreaElementOptions, type WarScrollAreaMetrics, type WarScrollAreaScrollState } from './scroll-area-types.js';
 import { getScrollAreaHost } from './scroll-area-host.js';
-import { pinned, release, observe, bindWheel } from './scroll-area-lifecycle.js';
+import { release, observe, bindWheel } from './scroll-area-lifecycle.js';
 import { config, resolvedVariant, resolvedVisibility, resolvedShadows, isNative, reducedMotion, resolvedLocale, text, formatNumber, isolate, applyStyles, applyTheme, items, contentChanged, offsetOf, jumpToBottom } from './scroll-area-layout.js';
 import { trackLength, schedule, recalculate, drawThumbs, drawEdges, getMetrics, getScrollState, hasOverflow, scrollProgressX, thumbSize } from './scroll-area-metrics.js';
 import { scrollTop, setScrollTop, scrollLeft, setScrollLeft, scrollTo, scrollBy, scrollToElement, scrollToTop, scrollToBottom, scrollToStart, scrollToEnd, saveScrollState, restoreScrollState, storage, restoreScroll, setVirtualSize, lockScroll, unlockScroll, completeRefresh, zoomTo, startAutoScroll, stopAutoScroll, announce } from './scroll-area-navigation.js';

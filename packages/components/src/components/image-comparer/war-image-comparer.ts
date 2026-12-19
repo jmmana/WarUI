@@ -1,5 +1,5 @@
 import { type PropertyValues } from 'lit';
-import { textDiff } from './compare-tools.js';
+import './compare-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';

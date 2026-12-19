@@ -1,5 +1,4 @@
 import type { ProgressBarHost } from './progress-host.js';
-import type { WarProgressBar } from './war-progress-bar.js';
 
 /** Handles formData callback for WarProgressBar. */
 export function formData(host: ProgressBarHost, event: FormDataEvent): void {

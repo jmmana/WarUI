@@ -1,8 +1,8 @@
 import { ProgressBaseValueProperties } from './progress-base-value-properties.js';
-import { nothing } from 'lit';
-import { increment, pause, resume, cancel } from './progress-api.js';
-import { at, state, text, number, restore } from './progress-metrics.js';
-import { count, announce } from './progress-lifecycle.js';
+import 'lit';
+import './progress-api.js';
+import './progress-metrics.js';
+import './progress-lifecycle.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de forma, color, etiquetas, tiempo estimado, interactividad y persistencia de `WarProgressBar`. */

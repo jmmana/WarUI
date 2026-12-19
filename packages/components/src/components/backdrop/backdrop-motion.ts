@@ -3,7 +3,6 @@ import { DEFAULT_DURATION, MAX_DURATION, WAR_BACKDROP_TRANSITIONS, parseMs } fro
 import type { Waiter } from './backdrop-types.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
-import type { WarBackdrop } from './war-backdrop.js';
 
 /** Executes motionMs for WarBackdrop. */
 export function motionMs(host: BackdropHost): number {

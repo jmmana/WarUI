@@ -1,7 +1,6 @@
 import type { WarScrollAreaScrollOptions, WarScrollAreaElementOptions } from './scroll-area-types.js';
 import { EASINGS } from './scroll-area-constants.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Computes scrollTop for WarScrollArea. */
 export function scrollTop(host: ScrollAreaHost): number {

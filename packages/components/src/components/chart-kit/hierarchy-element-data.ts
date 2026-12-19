@@ -2,7 +2,6 @@ import { field, seriesColor, toNumber } from './chart-element.js';
 import type { WarChartMark, WarChartTableData } from './chart-types.js';
 import { buildTree, flatten, groupSmall, nestRecords, type WarHierarchyNode } from './hierarchy.js';
 import type { HierarchyElementHost } from './hierarchy-element-host.js';
-import type { WarHierarchyElement } from './hierarchy-element.js';
 
 /** Executes zoomBy for WarHierarchyElement. */
 export function zoomBy(host: HierarchyElementHost, factor: number): void {

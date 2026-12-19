@@ -1,5 +1,5 @@
 import { groups } from './candlestick-groups.js';
-import { html, nothing, svg, type PropertyValues, type SVGTemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { WarChartElement, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { type WarCandlestickChartCandle } from './candle-data.js';
@@ -8,10 +8,10 @@ import type { WarCandlestickChartModules } from './candle-modules.js';
 import type { CandlePaintItem } from './candle-canvas.js';
 import type { CandleWorkerLike } from './candlestick-types.js';
 import { getCandlestickChartHost } from './candlestick-host.js';
-import { readServerData, time, buildMarks, shape } from './candlestick-data.js';
-import { rendererUsed, paintCanvas, loadModule, watch, cancel } from './candlestick-canvas.js';
-import { replayStop } from './candlestick-navigation.js';
-import { indicator, getSummary } from './candlestick-indicators-api.js';
+import { readServerData, buildMarks, shape } from './candlestick-data.js';
+import { rendererUsed, paintCanvas, watch } from './candlestick-canvas.js';
+import './candlestick-navigation.js';
+import './candlestick-indicators-api.js';
 import { draw, renderRanges } from './candlestick-draw.js';
 
 /** Campos privados, ciclo de vida de Lit, lectura/marcas, canvas y dibujo de `WarCandlestickChart`. */

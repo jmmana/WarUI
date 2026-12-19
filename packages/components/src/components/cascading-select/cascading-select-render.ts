@@ -4,13 +4,12 @@ import { cssomStyle } from '../../base/cssom-style.js';
 import { cascadingSelectFormatMessage, cascadingSelectPath, cascadingSelectPathText } from './cascading-model.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, live, valid, msgs, selectedNodes } from './cascading-select-state.js';
+import './cascading-select-state.js';
 import { lang } from './cascading-select-theme.js';
-import { clear } from './cascading-select-form.js';
-import { toggle, handleColumns, select, selectAll } from './cascading-select-popup.js';
-import { handleResults, search, setQuery, chooseResult } from './cascading-select-search.js';
-import { onKeydown, goBack } from './cascading-select-interaction.js';
+import './cascading-select-form.js';
+import { handleColumns } from './cascading-select-popup.js';
+import { handleResults, setQuery, chooseResult } from './cascading-select-search.js';
+import { goBack } from './cascading-select-interaction.js';
 import { renderValue, renderLabel, optionId, renderColumn, renderAccordion, isCompact } from './cascading-select-render-options.js';
 
 /** Executes renderResults for WarCascadingSelect. */

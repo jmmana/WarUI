@@ -1,7 +1,6 @@
 import type { WarToastHistoryEntry, WarToastSyncMessage } from './toast-history-types.js';
 import { HISTORY_SCHEMA_VERSION } from './toast-history-constants.js';
 import type { ToastHistoryHost } from './toast-history-host.js';
-import type { WarToastHistory } from './toast-history.js';
 
 /** Executes storageObject for WarToastHistory. */
 export function storageObject(host: ToastHistoryHost): Storage | undefined {

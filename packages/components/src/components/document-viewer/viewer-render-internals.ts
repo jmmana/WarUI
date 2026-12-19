@@ -1,33 +1,8 @@
-import { WarDocumentViewerError } from './viewer-types.js';
-import {
-  acquireSharedWorker,
-  WarDocumentViewerRenderWorkerClient,
-  type WarDocumentViewerWorkerFailure,
-  type WarDocumentViewerWorkerPort,
-} from './viewer-render-worker.js';
-import type {
-  WarDocumentViewerWorkerOptions,
-  WarDocumentViewerDocumentHandle,
-  WarDocumentViewerPageHandle,
-} from './viewer-types.js';
-import {
-  planTiles,
-  selectTiles,
-  type TileSpec,
-  clampRenderScale,
-  DEFAULT_MAX_CANVAS_DIMENSION,
-  DEFAULT_MAX_CANVAS_PIXELS,
-} from './viewer-render-math.js';
-import type {
-  WarDocumentViewerPaintContext,
-  WarDocumentViewerRegion,
-  WarDocumentViewerTiling,
-  WarDocumentViewerProgressive,
-  WarDocumentViewerRenderDiagnostics,
-  WarDocumentViewerLayerName,
-  WarDocumentViewerLayers,
-  WarDocumentViewerRenderTimings,
-} from './viewer-render-types.js';
+import './viewer-types.js';
+import { WarDocumentViewerRenderWorkerClient } from './viewer-render-worker.js';
+import type { WarDocumentViewerWorkerOptions, WarDocumentViewerPageHandle } from './viewer-types.js';
+import { type TileSpec } from './viewer-render-math.js';
+import type { WarDocumentViewerTiling, WarDocumentViewerProgressive, WarDocumentViewerLayerName, WarDocumentViewerLayers, WarDocumentViewerRenderTimings } from './viewer-render-types.js';
 
 /** The built-in layers from the bottom of the stack to the top. */
 export const LAYER_ORDER: readonly WarDocumentViewerLayerName[] = [

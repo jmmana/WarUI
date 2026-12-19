@@ -2,7 +2,6 @@ import { paletteTokens } from '@warlockcode/warui-themes';
 import { html, nothing } from 'lit';
 import { onServer } from '../../base/server-dialog.js';
 import type { TabsHost } from './tabs-host.js';
-import type { WarTabs } from './war-tabs.js';
 
 /** Executes render for WarTabs. */
 export function render(host: TabsHost) {

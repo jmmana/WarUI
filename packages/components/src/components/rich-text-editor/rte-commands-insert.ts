@@ -1,28 +1,10 @@
 /** Editing commands: pure functions from a state to a transaction (or null when not applicable). */
-import {
-  nodeEnd,
-  resolvePos,
-  sameMark,
-  textblocks,
-  tokensOf,
-  type RichTextToken,
-} from './rte-doc.js';
-import { parseSize, stepSize, type RichTextSizeConfig } from './rte-marks.js';
-import {
-  attrStr,
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
-import {
-  createState,
-  selRange,
-  textSel,
-  type RichTextState,
-  type RichTextTransaction,
-} from './rte-state.js';
+import { resolvePos, textblocks, tokensOf, type RichTextToken } from './rte-doc.js';
+import './rte-marks.js';
+import { type RichTextMark, type RichTextNode } from './rte-schema.js';
+import { selRange, textSel, type RichTextState, type RichTextTransaction } from './rte-state.js';
 
-import { activeMarks, nodesToTokens, type RichTextCommand } from './rte-commands-marks.js';
+import { activeMarks, nodesToTokens } from './rte-commands-marks.js';
 import type { RichTextBlockInfo } from './rte-doc.js';
 
 /** Executes deleteSelection. */

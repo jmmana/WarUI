@@ -1,5 +1,5 @@
 import type { MaskGroup } from './mask-engine-compile.js';
-import { type MaskSlot, digit, type MaskOptions, compileMask } from './mask-engine-compile.js';
+import { type MaskSlot, type MaskOptions, compileMask } from './mask-engine-compile.js';
 
 export interface MaskState {
   /** Text shown in the input. */

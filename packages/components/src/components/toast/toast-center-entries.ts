@@ -3,7 +3,6 @@ import type { WarToastHistoryEntry } from './toast-history.js';
 import { createToaster, type WarToasterStore } from './toast-store.js';
 import type { Row } from './toast-center-types.js';
 import type { ToastCenterHost } from './toast-center-host.js';
-import type { WarToastCenter } from './war-toast-center.js';
 
 /** Computes store for WarToastCenter. */
 export function store(host: ToastCenterHost): WarToasterStore {

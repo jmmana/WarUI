@@ -1,40 +1,15 @@
 import { WarDocumentViewerError } from './viewer-types.js';
-import {
-  acquireSharedWorker,
-  WarDocumentViewerRenderWorkerClient,
-  type WarDocumentViewerWorkerFailure,
-  type WarDocumentViewerWorkerPort,
-} from './viewer-render-worker.js';
-import type {
-  WarDocumentViewerWorkerOptions,
-  WarDocumentViewerDocumentHandle,
-  WarDocumentViewerPageHandle,
-} from './viewer-types.js';
-import {
-  planTiles,
-  selectTiles,
-  type TileSpec,
-  clampRenderScale,
-  DEFAULT_MAX_CANVAS_DIMENSION,
-  DEFAULT_MAX_CANVAS_PIXELS,
-} from './viewer-render-math.js';
-import type {
-  WarDocumentViewerPaintContext,
-  WarDocumentViewerRegion,
-  WarDocumentViewerTiling,
-  WarDocumentViewerProgressive,
-  WarDocumentViewerRenderDiagnostics,
-  WarDocumentViewerLayerName,
-  WarDocumentViewerLayers,
-  WarDocumentViewerRenderTimings,
-} from './viewer-render-types.js';
+import './viewer-render-worker.js';
+import type { WarDocumentViewerPageHandle } from './viewer-types.js';
+import { clampRenderScale, DEFAULT_MAX_CANVAS_DIMENSION, DEFAULT_MAX_CANVAS_PIXELS } from './viewer-render-math.js';
+import type { WarDocumentViewerPaintContext, WarDocumentViewerRegion } from './viewer-render-types.js';
 
 /** The built-in layers from the bottom of the stack to the top. */
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
-import { ABORT, LAYER_ORDER, isLayerName, getRendererInternals, type PageFrame, type RenderSettings, type RendererHost } from './viewer-render-internals.js';
-import { clear, ensurePageLayer, resolvePageBackground } from './viewer-render-frames.js';
-import { offloadPageWork, pixelRatio, yieldToMainThread } from './viewer-render-offload.js';
-import { buildPageTiles, tilingActive } from './viewer-render-tiles.js';
+import { ABORT, getRendererInternals, type PageFrame, type RenderSettings } from './viewer-render-internals.js';
+import { ensurePageLayer, resolvePageBackground } from './viewer-render-frames.js';
+import { offloadPageWork, yieldToMainThread } from './viewer-render-offload.js';
+import { buildPageTiles } from './viewer-render-tiles.js';
 
 /** The paint context shared by whole-page and tile painting. */
 export function createPaintContext(host: WarDocumentViewerRenderer, frame: PageFrame, page: WarDocumentViewerPageHandle, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, signal: AbortSignal, scale: number, ratio: number, region: WarDocumentViewerRegion, parsed?: unknown,): WarDocumentViewerPaintContext {

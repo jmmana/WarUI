@@ -3,7 +3,6 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { clamp } from '../../base/variants.js';
 import { copy } from './collapse-constants.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Executes renderName for WarCollapse. */
 export function renderName(host: CollapseHost, shownTitle: string, title: string) {

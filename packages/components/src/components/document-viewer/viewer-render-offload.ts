@@ -5,35 +5,15 @@ import {
   type WarDocumentViewerWorkerFailure,
   type WarDocumentViewerWorkerPort,
 } from './viewer-render-worker.js';
-import type {
-  WarDocumentViewerWorkerOptions,
-  WarDocumentViewerDocumentHandle,
-  WarDocumentViewerPageHandle,
-} from './viewer-types.js';
-import {
-  planTiles,
-  selectTiles,
-  type TileSpec,
-  clampRenderScale,
-  DEFAULT_MAX_CANVAS_DIMENSION,
-  DEFAULT_MAX_CANVAS_PIXELS,
-} from './viewer-render-math.js';
-import type {
-  WarDocumentViewerPaintContext,
-  WarDocumentViewerRegion,
-  WarDocumentViewerTiling,
-  WarDocumentViewerProgressive,
-  WarDocumentViewerRenderDiagnostics,
-  WarDocumentViewerLayerName,
-  WarDocumentViewerLayers,
-  WarDocumentViewerRenderTimings,
-} from './viewer-render-types.js';
+import type { WarDocumentViewerWorkerOptions, WarDocumentViewerPageHandle } from './viewer-types.js';
+import './viewer-render-math.js';
+import type { WarDocumentViewerRegion, WarDocumentViewerRenderDiagnostics } from './viewer-render-types.js';
 
 /** The built-in layers from the bottom of the stack to the top. */
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
-import { ABORT, LAYER_ORDER, isLayerName, getRendererInternals, type PageFrame, type RenderSettings, type RendererHost } from './viewer-render-internals.js';
-import { inWindow, renderPageFrame, sizePageFrame } from './viewer-render-frames.js';
-import { tilingActive, updateTiles } from './viewer-render-tiles.js';
+import { ABORT, getRendererInternals, type PageFrame } from './viewer-render-internals.js';
+import { renderPageFrame, sizePageFrame } from './viewer-render-frames.js';
+import './viewer-render-tiles.js';
 
 /** Executes getWorkerClient for WarDocumentViewerRenderer. */
 export function getWorkerClient(host: WarDocumentViewerRenderer): WarDocumentViewerRenderWorkerClient | null {

@@ -2,7 +2,6 @@ import { clamp } from '../../base/variants.js';
 import { observeResize } from './reliability.js';
 import type { WarCollapseToggleDetail } from './collapse-types.js';
 import type { CollapseHost } from './collapse-host.js';
-import type { WarCollapse } from './war-collapse.js';
 
 /** Computes previewLines for WarCollapse. */
 export function previewLines(host: CollapseHost): number {

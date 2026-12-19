@@ -1,11 +1,10 @@
 import type { PropertyDeclarations } from 'lit';
-import { size } from '@floating-ui/dom';
+import '@floating-ui/dom';
 
-import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
+import '../../controllers/overlay/scroll-lock.js';
 
 import { BOOLEAN_DEFAULT_TRUE } from './popover-shared.js';
 
-import type * as Theme from './features/theme.js';
 
 import { type WarPopoverReason, type WarPopoverPattern, type WarPopoverSize, type WarPopoverAnnounce, type WarPopoverItem, type WarPopoverAction } from './popover-types.js';
 import { WarPopoverBaseAppearanceProperties } from './popover-base-appearance-properties.js';

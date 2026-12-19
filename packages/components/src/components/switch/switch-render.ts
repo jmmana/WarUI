@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes render for WarSwitch. */
 export function render(host: SwitchHost) {

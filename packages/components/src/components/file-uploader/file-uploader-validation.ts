@@ -1,7 +1,6 @@
 import { inspectPdf, sniffType } from './logic.js';
 import type { WarFileUploaderReject } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Computes validity for WarFileUploader. */
 export function validity(host: FileUploaderHost): ValidityState | undefined {

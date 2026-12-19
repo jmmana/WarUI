@@ -2,8 +2,8 @@ import { ToasterBaseLayoutProperties } from './toaster-base-layout-properties.js
 import type { WarToasterObscureStrategy } from './toast-focus.js';
 import type { Message } from '@warlockcode/warui-core';
 import type { WarToasterStackOrder, WarToasterTimerStart, WarToasterTransition } from './toaster-types.js';
-import { text } from './toaster-lifecycle.js';
-import { focus, close } from './toaster-focus.js';
+import './toaster-lifecycle.js';
+import './toaster-focus.js';
 import type { PropertyDeclarations } from 'lit';
 
 /** Propiedades reactivas de interacción, gestos, temas y animaciones de `WarToaster`. */

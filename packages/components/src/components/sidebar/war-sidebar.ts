@@ -3,12 +3,11 @@ import { SidebarFeaturePropertiesBase } from './sidebar-base-feature-properties.
 import { SidebarLocalePropertiesBase } from './sidebar-base-locale-properties.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { type WarSidebarItem } from './sidebar-model.js';
+import './sidebar-model.js';
 import { sidebarStyles } from './sidebar-styles.js';
 import { en as sidebarEnglish } from '@warlockcode/warui-core/i18n/messages/sidebar';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSidebarNavigateDetail, WarSidebarToggleDetail, WarSidebarChangeDetail, WarSidebarSnapshot } from './sidebar-types.js';
 
 export type { WarSidebarNavigateDetail, WarSidebarToggleDetail, WarSidebarChangeDetail, WarSidebarSnapshot } from './sidebar-types.js';
 

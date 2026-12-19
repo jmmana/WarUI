@@ -3,10 +3,9 @@ import { cascadingSelectResolveMessages, type CascadingMessages } from './cascad
 import type { CascadingChangeDetail } from './cascading-select-types.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
 import { lang, say } from './cascading-select-theme.js';
 import { syncForm } from './cascading-select-form.js';
-import { expandTo } from './cascading-select-popup.js';
+import './cascading-select-popup.js';
 
 /** Computes tree for WarCascadingSelect. */
 export function tree(host: CascadingSelectHost): CascadingTree {

@@ -4,7 +4,7 @@ import { en as triStateCheckboxEnglish } from '@warlockcode/warui-core/i18n/mess
 import { registerMessages } from '../../base/messages.js';
 import { triStateStyles } from './tri-state-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarTriState, type WarTriStateChangeDetail } from './tri-state-types.js';
+import './tri-state-types.js';
 
 registerMessages('tri-state-checkbox', 'en', triStateCheckboxEnglish);
 

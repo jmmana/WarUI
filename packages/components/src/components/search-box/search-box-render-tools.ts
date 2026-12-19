@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { browserRecognizer } from './search-box-constants.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Renders the refinement breadcrumb chip list for active filter steps. */
 function renderRefinementChain(host: SearchBoxHost) {

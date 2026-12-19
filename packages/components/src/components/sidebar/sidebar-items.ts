@@ -1,7 +1,6 @@
 import { filterTree, flatten, mapTree, sanitizeItems, sortTree, type WarSidebarItem } from './sidebar-model.js';
 import type { Row, Section } from './sidebar-types.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes slotted for WarSidebar. */
 export function slotted(host: SidebarHost): WarSidebarItem[] {

@@ -2,9 +2,8 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { ALERT_ICONS, severityFor } from './severity.js';
 import type { AlertHost } from './alert-host.js';
-import type { WarAlert } from './war-alert.js';
-import { effectiveSeverity, requestedSeverity } from './alert-theming.js';
-import { target } from './alert-visibility.js';
+import './alert-theming.js';
+import './alert-visibility.js';
 
 /** Handles onSeverityRegistered callback for WarAlert. */
 export function onSeverityRegistered(host: AlertHost, event: Event): void {

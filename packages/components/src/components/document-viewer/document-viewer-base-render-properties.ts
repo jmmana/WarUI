@@ -1,7 +1,7 @@
 import { DocumentViewerBaseDecoderProperties } from './document-viewer-base-decoder-properties.js';
 import { type PropertyDeclarations } from 'lit';
 import { WarDocumentViewerError, type WarDocumentViewerCapabilities, type WarDocumentViewerConverter, type WarDocumentViewerDecoderLoader, type WarDocumentViewerDetection, type WarDocumentViewerDiagnosticEntry, type WarDocumentViewerDiagnosticsOptions, type WarDocumentViewerFallback, type WarDocumentViewerImageOptions, type WarDocumentViewerMarkdownOptions, type WarDocumentViewerPolicy, type WarDocumentViewerSvgOptions, type WarDocumentViewerTextOptions, type WarDocumentViewerWorkerOptions, type WarDocumentViewerInfo, type WarDocumentViewerLoadState, type WarDocumentViewerProgress } from './viewer-types.js';
-import { load } from './document-viewer-loading.js';
+import './document-viewer-loading.js';
 
 /** Propiedades reactivas de zoom, capas, teselas, worker, estado de carga y diagnósticos de `WarDocumentViewer`. */
 export class DocumentViewerBaseRenderProperties extends DocumentViewerBaseDecoderProperties {

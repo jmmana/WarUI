@@ -6,12 +6,9 @@ import { matchesShortcut } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
 import { shareKeydown } from './dropdown-shared.js';
 import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
-import type * as Reorder from './features/reorder.js';
 import type * as Remote from './features/remote.js';
-import type * as Search from './features/search.js';
 import type * as Theming from './features/theming.js';
 import type * as Storage from './features/storage.js';
-import type * as Virtual from './features/virtual.js';
 
 export type {
   WarDropdownItem,
@@ -22,7 +19,7 @@ export type {
   WarDropdownSelectDetail,
   WarDropdownState,
 } from './dropdown-types.js';
-import type { WarDropdownItem, WarDropdownLayout, WarDropdownIndicator, WarDropdownSurface, WarDropdownSelectDetail, WarDropdownState } from './dropdown-types.js';
+import type { WarDropdownItem } from './dropdown-types.js';
 
 import { getDropdownHost } from './dropdown-host.js';
 import { DropdownBaseSelectionProperties } from './dropdown-base-selection-properties.js';

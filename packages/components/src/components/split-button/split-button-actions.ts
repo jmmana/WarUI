@@ -4,7 +4,6 @@ import { findItem } from '../dropdown/dropdown-model.js';
 import { WarMenuItem } from './war-menu-item.js';
 import type { WarSplitButtonTrackDetail } from './split-button-types.js';
 import { asSplitButton, type SplitButtonHost } from './split-button-host.js';
-import type { WarSplitButton } from './war-split-button.js';
 
 /** Executes track for WarSplitButton. */
 export function track(host: SplitButtonHost, type: WarSplitButtonTrackDetail['type'], id: string): void {

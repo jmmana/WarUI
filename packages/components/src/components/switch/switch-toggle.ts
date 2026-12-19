@@ -3,7 +3,6 @@ import type { WarSwitchCause, WarSwitchChangeDetail } from './switch-types.js';
 import { isUser } from './switch-constants.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes recordChange for WarSwitch. */
 export function recordChange(host: SwitchHost, from: WarSwitchState, cause: WarSwitchCause): void {

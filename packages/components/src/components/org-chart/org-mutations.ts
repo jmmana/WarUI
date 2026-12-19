@@ -1,7 +1,6 @@
 import { chainOf, type WarOrgChartNode } from './org-tree.js';
 import { str } from './org-constants.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Executes effectiveZoom for WarOrgChart. */
 export function effectiveZoom(host: OrgChartHost): number {

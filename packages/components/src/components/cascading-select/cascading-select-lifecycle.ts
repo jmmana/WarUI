@@ -2,12 +2,11 @@ import type { PropertyValues } from 'lit';
 import { cascadingSelectBuildTree, type CascadingNode } from './cascading-model.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
-import type { WarCascadingSelect } from './war-cascading-select.js';
-import { tree, problems, getConfig, syncFromValue } from './cascading-select-state.js';
+import { getConfig, syncFromValue } from './cascading-select-state.js';
 import { syncForm } from './cascading-select-form.js';
-import { afterOpenChange, focus, place } from './cascading-select-popup.js';
-import { generateTheme } from './cascading-select-theme.js';
-import { render } from './cascading-select-render.js';
+import { afterOpenChange, place } from './cascading-select-popup.js';
+import './cascading-select-theme.js';
+import './cascading-select-render.js';
 
 /** Rebuilds the option tree and re-resolves the path and active node. */
 function rebuildTree(host: CascadingSelectHost): void {

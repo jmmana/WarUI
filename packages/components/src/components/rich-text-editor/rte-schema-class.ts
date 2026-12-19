@@ -1,4 +1,4 @@
-import { ContentMatch, closure, compileAst, parseExpression, type RichTextAttrSpec, type RichTextMark, type RichTextMarkSpec, type RichTextNode, type RichTextNodeSpec, type RichTextSchemaSpec } from './rte-content-match.js';
+import { ContentMatch, closure, compileAst, parseExpression, type RichTextMarkSpec, type RichTextNode, type RichTextNodeSpec, type RichTextSchemaSpec } from './rte-content-match.js';
 
 export interface RichTextNodeType {
   name: string;

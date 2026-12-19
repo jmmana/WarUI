@@ -1,5 +1,4 @@
 import type { SplitterHost } from './splitter-host.js';
-import type { WarSplitter } from './war-splitter.js';
 
 /** Executes dock for WarSplitter. */
 export function dock(host: SplitterHost, key: number, target: number, zone: 'start' | 'end' | 'tab'): boolean {

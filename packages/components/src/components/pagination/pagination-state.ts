@@ -3,7 +3,6 @@ import { precisionWarning, toBig } from './pagination-bigint.js';
 import { getPageRange } from './pagination-data.js';
 import type { WarPaginationState, WarPaginationRangeInfo, WarPaginationBreakpoint } from './pagination-types.js';
 import type { PaginationHost } from './pagination-host.js';
-import type { WarPagination } from './war-pagination.js';
 
 /** Handles onViewport callback for WarPagination. */
 export function onViewport(host: PaginationHost): void {

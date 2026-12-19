@@ -2,7 +2,7 @@ import { MaskedInputBaseBehavior } from './masked-input-base-behavior.js';
 import { WarTextBox } from '../text-box/war-text-box.js';
 import type { WarMaskedInputBlocks, WarMaskedInputDefinitions } from './mask-engine.js';
 import type { WarMaskedInputSubmit, WarMaskedInputValidator, WarMaskedInputDispatch } from './masked-input-types.js';
-import { undo } from './masked-input-value.js';
+import './masked-input-value.js';
 
 /** Propiedades reactivas de máscara, preset, bloques y formato de `WarMaskedInput`. */
 export class MaskedInputBaseMaskProperties extends MaskedInputBaseBehavior {

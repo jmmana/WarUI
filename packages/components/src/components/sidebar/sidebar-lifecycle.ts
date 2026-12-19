@@ -1,7 +1,6 @@
 import type { PropertyValues } from 'lit';
 import { pathTo } from './sidebar-model.js';
 import type { SidebarHost } from './sidebar-host.js';
-import type { WarSidebar } from './war-sidebar.js';
 
 /** Executes willUpdate for WarSidebar. */
 export function willUpdate(host: SidebarHost, changed: PropertyValues): void {

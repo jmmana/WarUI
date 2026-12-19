@@ -1,4 +1,3 @@
-import type { WarDocumentViewerMarkdownOptions } from './viewer-types.js';
 
 export interface ImageFacts {
   width: number;

@@ -1,6 +1,5 @@
 import { BACKGROUND_PREFIX } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes restoreBackground for WarFileUploader. */
 export async function restoreBackground(host: FileUploaderHost): Promise<void> {

@@ -1,8 +1,7 @@
-import { css } from 'lit';
+import 'lit';
 import { chainOf, pathBetween, type WarOrgChartNode } from './org-tree.js';
 import type { WarOrgChartRelations, WarOrgChartStats, WarOrgChartSummaryItem, WarOrgChartUsage, WarOrgChartDiff } from './org-types.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Executes getStats for WarOrgChart. */
 export function getStats(host: OrgChartHost): WarOrgChartStats {

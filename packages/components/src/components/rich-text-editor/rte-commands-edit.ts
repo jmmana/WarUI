@@ -1,29 +1,11 @@
 /** Editing commands: pure functions from a state to a transaction (or null when not applicable). */
-import {
-  nodeEnd,
-  resolvePos,
-  sameMark,
-  textblocks,
-  tokensOf,
-  type RichTextToken,
-} from './rte-doc.js';
+import { resolvePos, textblocks, tokensOf, type RichTextToken } from './rte-doc.js';
 import { parseSize, stepSize, type RichTextSizeConfig } from './rte-marks.js';
-import {
-  attrStr,
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
-import {
-  createState,
-  selRange,
-  textSel,
-  type RichTextState,
-  type RichTextTransaction,
-} from './rte-state.js';
+import { attrStr, type RichTextMark } from './rte-schema.js';
+import { selRange, textSel, type RichTextState, type RichTextTransaction } from './rte-state.js';
 
-import { addMark, addMarkTo, activeMarks, blockingMark, isMarkActive, mapRangeMarks, markValues, marksAt, nodesToTokens, removeMark, removeMarkFrom, toggleMark, type RichTextCommand } from './rte-commands-marks.js';
-import { isBlockType, lift, setBlockType, toggleBlockType, wrapIn } from './rte-commands-blocks.js';
+import { addMark, addMarkTo, activeMarks, mapRangeMarks, removeMark, toggleMark } from './rte-commands-marks.js';
+import { lift, setBlockType, toggleBlockType, wrapIn } from './rte-commands-blocks.js';
 import { deleteSelection, insertContent, insertFragment, insertText, selectAll, selectNode, updateAttributes } from './rte-commands-insert.js';
 
 /** Executes splitBlock. */

@@ -1,6 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import type * as Theme from './features/theme.js';
 
 import { type WarPopoverVariant, type WarPopoverPicker, type WarPopoverElevation, type WarPopoverSeverity, type WarPopoverShape, type WarPopoverTheme, type WarPopoverMotion, type WarPopoverStep } from './popover-types.js';
 import { WarPopoverBaseLocaleProperties } from './popover-base-locale-properties.js';

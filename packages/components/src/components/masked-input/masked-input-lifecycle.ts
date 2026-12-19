@@ -1,5 +1,4 @@
 import type { MaskedInputHost } from './masked-input-host.js';
-import type { WarMaskedInput } from './war-masked-input.js';
 
 /** Executes place for WarMaskedInput. */
 export function place(self: MaskedInputHost, input: HTMLInputElement): void {

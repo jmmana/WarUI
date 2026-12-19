@@ -1,7 +1,6 @@
 import { isFullyObscured, obscureShift } from './toast-focus.js';
 import { getToastTransition, resolveToastKeyframes, type WarToastDirection } from './toast-transitions.js';
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Executes scheduleObscureCheck for WarToaster. */
 export function scheduleObscureCheck(host: ToasterHost): void {

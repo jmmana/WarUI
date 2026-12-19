@@ -8,7 +8,7 @@ import { WarElement } from '../../base/war-element.js';
 import { en as countdownEnglish } from '@warlockcode/warui-core/i18n/messages/countdown';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarCountdownState, type WarCountdownDirection, type WarCountdownTickDetail, type WarCountdownStateDetail, type WarCountdownAddDetail, type WarCountdownTargetDetail } from './countdown-types.js';
+import './countdown-types.js';
 
 registerMessages('countdown', 'en', countdownEnglish);
 

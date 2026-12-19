@@ -18,7 +18,6 @@ export type {
   WarPageChange,
   WarPageResult,
 } from './data-pager-types.js';
-import type { WarPageReason, WarPageSource, WarPageBase, WarPageRange, WarPagerState, WarPageChange, WarPageResult } from './data-pager-types.js';
 import { dataPagerStyles } from './data-pager-styles.js';
 
 

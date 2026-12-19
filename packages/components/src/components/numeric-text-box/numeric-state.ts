@@ -1,7 +1,6 @@
 import { pseudoLocalize } from './numeric-i18n.js';
 import { diagnose } from './numeric-diagnostics.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
-import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Executes getPerf for WarNumericTextBox. */
 export function getPerf(host: NumericTextBoxHost): Readonly<{ renders: number; last: number; over: number }> {

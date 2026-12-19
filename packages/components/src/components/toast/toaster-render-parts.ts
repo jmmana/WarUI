@@ -4,7 +4,6 @@ import { relativeTimeLabel } from './toast-i18n.js';
 import { warnToast } from './toast-warnings.js';
 import type { WarToastActionHelpers, WarToastRenderContext, WarToastSnapshot, WarToastType } from './toast-store.js';
 import type { ToasterHost } from './toaster-host.js';
-import type { WarToaster } from './war-toaster.js';
 
 /** Executes expandGroup for WarToaster. */
 export function expandGroup(host: ToasterHost, groupId: string, expanded = true): void {

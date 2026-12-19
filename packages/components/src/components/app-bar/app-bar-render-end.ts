@@ -2,7 +2,6 @@ import type { WarAppBarAction } from './app-bar-types.js';
 import { html, nothing } from 'lit';
 import { shortcutLabel } from '../dropdown/dropdown-model.js';
 import type { AppBarHost } from './app-bar-host.js';
-import type { WarAppBar } from './war-app-bar.js';
 
 /** Renders the command-palette trigger button with keyboard shortcut hint. */
 function renderCommandTrigger(host: AppBarHost): unknown {

@@ -8,7 +8,7 @@ import { panels, panel, source, tabs, current, find, enabled } from './tabs-mode
 import { type WarTabsItem, type WarTabsCause, type WarTabsChangeDetail } from './types.js';
 import { detail, select, choose, commit, apply, reset, back, history, step, next, previous, reachable, complete, focusTab } from './tabs-selection.js';
 import { resolvedLocale, text, pseudo, setMessages, shortLabel, meta } from './tabs-locale.js';
-import { values } from './tabs-forms.js';
+import './tabs-forms.js';
 import { type Message } from '@warlockcode/warui-core';
 import { WarElement } from '../../base/war-element.js';
 

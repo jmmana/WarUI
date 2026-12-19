@@ -1,7 +1,6 @@
 import { readPoints, type WarSparklinePoint } from './sparkline-core.js';
 import type { WarSparklineErrorDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
-import type { WarSparkline } from './war-sparkline.js';
 
 /** Executes dispose for WarSparkline. */
 export function dispose(host: SparklineHost): void {

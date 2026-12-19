@@ -6,9 +6,8 @@ registerMessages('dashboard-layout', 'en', dashboardLayoutMessages);
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { dashboardStyles } from './dashboard-styles.js';
-import type * as Pointer from './features/pointer.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarDashboardBreakpoint, WarDashboardReflowStrategy, DashboardItem, ChangeReason, DashboardChange, DashboardDragOptions } from './dashboard-layout-types.js';
+import type { DashboardDragOptions } from './dashboard-layout-types.js';
 import { WarDashboardWidget } from './war-dashboard-widget.js';
 export type {
   WarDashboardBreakpoint,

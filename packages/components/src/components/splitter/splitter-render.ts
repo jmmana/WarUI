@@ -2,7 +2,6 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { Info } from './splitter-types.js';
 import type { SplitterHost } from './splitter-host.js';
-import type { WarSplitter } from './war-splitter.js';
 
 /** Executes valueOf for WarSplitter. */
 export function valueOf(host: SplitterHost, divider: number): number {

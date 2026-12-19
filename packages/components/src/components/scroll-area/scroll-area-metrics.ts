@@ -2,7 +2,6 @@ import type { WarScrollAreaVisibility } from './scroll-area-types.js';
 import { thumbGeometry, type WarScrollAreaAxis } from './scroll-area-core.js';
 import type { WarScrollAreaEdge, WarScrollAreaMetrics, WarScrollAreaScrollState } from './scroll-area-types.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
-import type { WarScrollArea } from './war-scroll-area.js';
 
 /** Executes trackLength for WarScrollArea. */
 export function trackLength(host: ScrollAreaHost, axis: WarScrollAreaAxis): number {

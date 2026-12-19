@@ -1,10 +1,9 @@
 import { css, type PropertyValues } from 'lit';
-import type * as Drag from './features/drag.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarChartElement } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarSankeyDiagramLinkColor, type WarSankeyDiagramOrientation, type WarSankeyDiagramLabels, type WarSankeyDiagramPercent, type WarSankeyDiagramNode, type WarSankeyDiagramLink, type WarSankeyDiagramMetric, type WarSankeyDiagramIssue, type WarSankeyDiagramUsage } from './sankey-types.js';
+import './sankey-types.js';
 
 import { getSankeyHost } from './sankey-host.js';
 import { SankeyBaseDataProperties } from './sankey-base-data-properties.js';

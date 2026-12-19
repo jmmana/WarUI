@@ -1,5 +1,5 @@
 import { WarElement } from '../../base/war-element.js';
-import { live } from 'lit/directives/live.js';
+import 'lit/directives/live.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 

@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import { remainingPattern } from './mask-engine.js';
 import { swappedFix } from './masked-input-constants.js';
 import type { MaskedInputHost } from './masked-input-host.js';
-import type { WarMaskedInput } from './war-masked-input.js';
 
 /** Computes a fix suggestion for a completed masked value when enabled. */
 function resolveMaskedSuggestion(host: MaskedInputHost): string {

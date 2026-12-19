@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { createTheme } from '@warlockcode/warui-themes';
+import '@warlockcode/warui-themes';
 import { resolveTheme } from '../../base/theme-scope.js';
 import type { ListBoxHost } from './list-box-host.js';
 import type { WarListBox } from './war-list-box.js';

@@ -3,7 +3,7 @@ import { resolvedTheme } from './empty-state-content.js';
 import { getEmptyStateHost } from './empty-state-host.js';
 import { keymap, keyboardAlternatives } from './empty-state-constants.js';
 import { changeSummary, describeChanges, describe, announce, syncAccessibility, captureFocus, releaseFocus, handleKey } from './empty-state-accessibility.js';
-import { message } from './empty-state-locale.js';
+import './empty-state-locale.js';
 import { WarElement } from '../../base/war-element.js';
 
 /** Focus, keyboard and announcement behavior of the empty state. */

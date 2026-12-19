@@ -2,13 +2,10 @@ import { css, type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { defineFeatures, setFeatureDefaults } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
-import type { WarAppearance, WarTone } from '../../base/variants.js';
 import type { BUILTIN_BUTTON_INTENTS, ButtonContrastMode } from './button-colors-base.js';
 import type { WarButtonBreakpointKey, WarButtonBreakpointMap, WarButtonBreakpoints, WarButtonContentAlign, WarButtonCustomSize, WarButtonDensity, WarButtonHitArea, WarButtonHitAreaPointer, WarButtonIconAlign, WarButtonNamedSize, WarButtonOverflow, WarButtonResponsiveMode, WarButtonSelfAlign, WarButtonShape, WarButtonSize, WarButtonStableWidth, WarButtonTextAlign } from './button-layout.js';
 import type { ALL_VARIANTS, BUTTON_THEMES, COLOR_SCHEMES, FORCED_STATES, LINK_UNDERLINES, VISUAL_VARIANTS } from './button-options.js';
 import { buttonStyles } from './button-styles.js';
-import type * as Label from './features/label.js';
-import type * as State from './features/state.js';
 import { ButtonBaseStyle } from './button-base-style.js';
 
 

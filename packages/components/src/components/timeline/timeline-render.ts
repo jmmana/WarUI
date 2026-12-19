@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { buildItems } from './timeline-core.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes render for WarTimeline. */
 export function render(host: TimelineHost) {

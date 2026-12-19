@@ -2,9 +2,8 @@ import { html, nothing } from 'lit';
 import { clamp } from '../../base/variants.js';
 import { limitGuidance } from './reliability.js';
 import type { WarEmptyStateLink, WarEmptyStateStep } from './empty-state-types.js';
-import { keyboardAlternatives, text } from './empty-state-constants.js';
+import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Executes renderGuidance for WarEmptyState. */
 export function renderGuidance(host: EmptyStateHost) {

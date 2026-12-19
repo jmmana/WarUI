@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import type { AlertHost } from './alert-host.js';
-import type { WarAlert } from './war-alert.js';
-import { moreLabel, lessLabel } from './alert-theming.js';
+import './alert-theming.js';
 
 /** Executes renderBody for WarAlert. */
 export function renderBody(host: AlertHost) {

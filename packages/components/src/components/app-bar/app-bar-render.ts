@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
 import type { AppBarHost } from './app-bar-host.js';
-import type { WarAppBar } from './war-app-bar.js';
 
 /** Executes renderCrumbs for WarAppBar. */
 export function renderCrumbs(host: AppBarHost): unknown {

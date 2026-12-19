@@ -1,4 +1,4 @@
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 
 export type WarWordCloudPalette =
   'default' | 'categorical' | 'sequential' | 'sentiment' | 'monochrome';

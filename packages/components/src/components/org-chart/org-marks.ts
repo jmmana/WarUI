@@ -1,7 +1,6 @@
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { buildOrgTree, type WarOrgChartNode } from './org-tree.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Walks visible org-chart subtrees in display order and builds coloured WarChartMark entries. */
 function collectOrgMarks(host: OrgChartHost): WarChartMark[] {

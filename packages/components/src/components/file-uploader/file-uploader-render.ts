@@ -6,7 +6,6 @@ import { quotaState } from './server.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import { CAPTURE_KEYS } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes renderQuota for WarFileUploader. */
 export function renderQuota(host: FileUploaderHost) {

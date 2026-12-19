@@ -1,6 +1,5 @@
 import type { WarListBoxSource } from './list-box-types.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Computes activeIndex for WarListBox. */
 export function activeIndex(host: ListBoxHost): number {

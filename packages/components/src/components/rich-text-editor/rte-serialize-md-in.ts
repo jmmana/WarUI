@@ -1,17 +1,7 @@
 /** JSON, HTML and Markdown serialization, sanitized HTML parsing and versioned migration. */
 import { normalizeDoc, stableStringify } from './rte-doc.js';
-import {
-  isSafeCssValue,
-  richTextValueAttr,
-  richTextValueCss,
-} from './rte-marks.js';
-import {
-  attrStr,
-  isSafeUrl,
-  type RichTextMark,
-  type RichTextNode,
-  type RichTextSchema,
-} from './rte-schema.js';
+import './rte-marks.js';
+import { type RichTextMark, type RichTextNode, type RichTextSchema } from './rte-schema.js';
 
 
 /** Appends text to a node list, coalescing adjacent text nodes with matching marks. */

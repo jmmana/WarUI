@@ -1,5 +1,5 @@
 import { type PropertyValues } from 'lit';
-import { previous, clampPage } from './pagination-navigation.js';
+import { clampPage } from './pagination-navigation.js';
 import { bindController, pushController } from './pagination-loading.js';
 import { getPaginationHost } from './pagination-host.js';
 import { type WarPaginationState } from './pagination-types.js';

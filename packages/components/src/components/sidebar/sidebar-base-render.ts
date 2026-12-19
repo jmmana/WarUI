@@ -3,7 +3,7 @@ import { renderLink, extras } from './sidebar-render-items.js';
 import { getSidebarHost } from './sidebar-host.js';
 import { type TemplateResult } from 'lit';
 import { renderRow, renderSections, renderTools, renderBar, renderNotifications, renderHint, renderBody } from './sidebar-render-sections.js';
-import { sections } from './sidebar-items.js';
+import './sidebar-items.js';
 import { render } from './sidebar-render-shell.js';
 import { SidebarActionsBase } from './sidebar-base-actions.js';
 

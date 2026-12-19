@@ -1,7 +1,6 @@
 import { balance, moveDivider, snapPosition } from './splitter-model.js';
 import type { WarSplitterCause, Info } from './splitter-types.js';
 import type { SplitterHost } from './splitter-host.js';
-import type { WarSplitter } from './war-splitter.js';
 
 /** Executes specsFrom for WarSplitter. */
 export function specsFrom(host: SplitterHost, pixels: number[], list: Info[]): string[] {

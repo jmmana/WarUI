@@ -3,7 +3,7 @@ import type { WarBottomSheetDetent } from './sheet-geometry.js';
 import type { WarBottomSheetState, WarBottomSheetReason, WarBottomSheetOutcome, WarBottomSheetResult, WarBottomSheetSnapResult } from './sheet-types.js';
 import { getBottomSheetHost } from './sheet-host.js';
 import { state, detents, height, sessionId, stackDepth, openSheet, closeSheet, toggleSheet, show, hide, openForResult, completeWith, snapshot, snapTo, refresh, scrollBodyTo, push, back, next, skip, run, extendSession, resetPreference } from './sheet-api.js';
-import { surface, body, rest } from './sheet-layout.js';
+import './sheet-layout.js';
 
 /** API pública de apertura, cierre, snap, resultados y navegación de paneles de `WarBottomSheet`. */
 export class SheetBaseApi extends SheetBaseInteraction {

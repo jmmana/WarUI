@@ -1,4 +1,4 @@
-import { remind, items } from './timeline-data.js';
+import { remind } from './timeline-data.js';
 import { getTimelineHost } from './timeline-host.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, updated, applyStyles } from './timeline-lifecycle.js';

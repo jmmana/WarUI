@@ -1,8 +1,8 @@
 import { ScatterBaseLifecycle } from './scatter-base-lifecycle.js';
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 import { type WarScatterBreak, type WarScatterScale } from './scatter-math.js';
 import type { WarScatterSeries, WarScatterView } from './scatter-types.js';
-import { domain, at } from './scatter-analytics.js';
+import './scatter-analytics.js';
 
 /** Propiedades reactivas de series, campos, escalas, ejes, dominios y formatos de `WarScatterChart`. */
 export class ScatterBaseAxisProperties extends ScatterBaseLifecycle {

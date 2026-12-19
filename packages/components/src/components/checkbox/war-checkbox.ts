@@ -8,7 +8,7 @@ import type * as Feedback from './features/feedback.js';
 import { en as checkboxEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarCheckboxCause, type WarCheckboxChangeDetail, type WarCheckboxContextMenuDetail, type WarCheckboxGroupChangeDetail, type WarCheckboxMetricsDetail, type WarCheckboxSelectionSummary, type WarCheckboxValidateOn, type WarCheckboxValidator } from './checkbox-types.js';
+import './checkbox-types.js';
 import { booleanValue } from './checkbox-boolean-value.js';
 
 registerMessages('checkbox', 'en', checkboxEnglish);

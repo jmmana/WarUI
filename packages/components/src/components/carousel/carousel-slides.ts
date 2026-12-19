@@ -3,7 +3,6 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { localized, type WarCarouselItem } from './carousel-model.js';
 import type { CarouselHost } from './carousel-host.js';
-import type { WarCarousel } from './war-carousel.js';
 
 /** Executes slideBody for WarCarousel. */
 export function slideBody(host: CarouselHost, item: WarCarouselItem, index: number,): TemplateResult | string | Node {

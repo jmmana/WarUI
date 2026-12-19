@@ -3,7 +3,6 @@ import { readText } from './list-box-model.js';
 import { formatLocaleValue, messageText } from '../../base/locale-format.js';
 import { catalog } from './list-box-constants.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Computes language for WarListBox. */
 export function language(host: ListBoxHost): string {

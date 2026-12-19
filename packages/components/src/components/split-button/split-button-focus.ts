@@ -1,5 +1,4 @@
 import type { SplitButtonHost } from './split-button-host.js';
-import type { WarSplitButton } from './war-split-button.js';
 
 /** Computes primaryButton for WarSplitButton. */
 export function primaryButton(host: SplitButtonHost): HTMLButtonElement | null {

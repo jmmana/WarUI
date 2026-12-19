@@ -4,7 +4,6 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { parseList, pasteToQuery } from './query.js';
 import type { SearchBoxHost } from './search-box-host.js';
-import type { WarSearchBox } from './war-search-box.js';
 
 /** Creates focus, composition, paste, and input event handlers for the search `<input>`. */
 function createFieldInputHandlers(host: SearchBoxHost) {

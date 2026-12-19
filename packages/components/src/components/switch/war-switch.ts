@@ -7,11 +7,10 @@ import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { toneStyles } from '../../base/variants.js';
-import { type WarSwitchState } from './switch-state.js';
+import './switch-state.js';
 import { en as switchEnglish } from '@warlockcode/warui-core/i18n/messages/war-switch';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSwitchCause, WarSwitchChangeDetail } from './switch-types.js';
 import { SWITCH_LAYOUT_STYLES } from './switch-styles-layout.js';
 import { SWITCH_STATES_STYLES } from './switch-styles-states.js';
 

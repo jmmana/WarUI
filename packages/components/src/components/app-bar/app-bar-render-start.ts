@@ -2,7 +2,6 @@ import { html, nothing } from 'lit';
 import type { WarMenuBarItem } from '../menu-bar/war-menu-bar.js';
 import type { WarAppBarEntry } from './app-bar-types.js';
 import type { AppBarHost } from './app-bar-host.js';
-import type { WarAppBar } from './war-app-bar.js';
 
 /** Executes renderNav for WarAppBar. */
 export function renderNav(host: AppBarHost): unknown {

@@ -1,12 +1,11 @@
 import type { WarHeatmapGrid } from './heatmap-data.js';
-import { html, nothing, svg, type SVGTemplateResult } from 'lit';
+import { svg, type SVGTemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { field, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import type { WarHeatmapCellContext } from './heatmap-types.js';
 import { mix, clamp } from './heatmap-constants.js';
 import type { HeatmapHost } from './heatmap-host.js';
-import type { WarHeatmap } from './war-heatmap.js';
 
 
 export interface HeatmapDrawGeom {

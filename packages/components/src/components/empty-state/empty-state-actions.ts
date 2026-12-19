@@ -3,7 +3,6 @@ import { defaultEmptyStateClock } from './reliability.js';
 import type { WarEmptyStateDataState, WarEmptyStateActionDetail } from './empty-state-types.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Handles openTutorial callback for WarEmptyState. */
 export async function openTutorial(host: EmptyStateHost): Promise<void> {

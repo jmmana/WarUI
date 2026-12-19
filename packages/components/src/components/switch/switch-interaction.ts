@@ -1,6 +1,5 @@
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import type { WarSwitch } from './war-switch.js';
 
 /** Executes focus for WarSwitch. */
 export function focus(host: SwitchHost, options?: FocusOptions): void {

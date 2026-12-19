@@ -1,6 +1,6 @@
 import { type WarAudioPlayerAnnotation, type WarAudioPlayerTextTrack, type WarAudioPlayerBookmark } from './audio-player-types.js';
 import { type WarAudioPlayerChapter, type WarAudioPlayerCue } from './audio-player-model.js';
-import { type PropertyDeclarations } from 'lit';
+import 'lit';
 import { AudioPlayerProperties1 } from './audio-player-properties-1.js';
 
 /** Reactive properties group 2 of the audio-player. */

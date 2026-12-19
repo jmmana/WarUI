@@ -1,6 +1,5 @@
 import { readText, toEntries, type WarListBoxEntry, type WarListBoxInput, type WarListBoxItem } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Computes source for WarListBox. */
 export function source(host: ListBoxHost): readonly WarListBoxInput[] {

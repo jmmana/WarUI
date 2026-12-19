@@ -10,7 +10,6 @@ import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { sparklineStyles } from './sparkline-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarSparklineTheme, WarSparklineSymbolSet, WarSparklineSeries, WarSparklineMarker, WarSparklineThreshold, WarSparklineVerticalMarker, WarSparklineBand, WarSparklineRule, WarSparklinePointDetail, WarSparklineActiveDetail, WarSparklineErrorDetail, WarSparklineThemeDetail, WarSparklineProgressDetail, WarSparklineThemeFile, WarSparklineFormatter, WarSparklineMetrics, WarSparklineSource } from './sparkline-types.js';
 import { sizes, groups, live, resized } from './sparkline-constants.js';
 
 export type { WarSparklineTheme, WarSparklineSymbolSet, WarSparklineSeries, WarSparklineMarker, WarSparklineThreshold, WarSparklineVerticalMarker, WarSparklineBand, WarSparklineRule, WarSparklinePointDetail, WarSparklineActiveDetail, WarSparklineErrorDetail, WarSparklineThemeDetail, WarSparklineProgressDetail, WarSparklineThemeFile, WarSparklineFormatter, WarSparklineMetrics, WarSparklineSource } from './sparkline-types.js';

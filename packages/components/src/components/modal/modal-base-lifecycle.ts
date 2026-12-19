@@ -6,7 +6,7 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import type { WarModalReason } from './modal-types.js';
 import { WarModalDismissed } from './modal-constants.js';
 import { getModalHost } from './modal-host.js';
-import { show, close, hide, result, extend, resetPosition, settle, dismiss, finishDismiss, dialog, showDialog, lockPage, hideDialog, measure, makeInert, confirmDismiss, activate, confirmed } from './modal-dialog.js';
+import { show, close, hide, result, extend, resetPosition, settle, dismiss, finishDismiss, showDialog, lockPage, hideDialog, measure, makeInert, confirmDismiss, activate, confirmed } from './modal-dialog.js';
 import { stops } from './modal-accessibility.js';
 import { applySurfaceStyle } from './modal-media.js';
 import { willUpdate, updated } from './modal-lifecycle.js';

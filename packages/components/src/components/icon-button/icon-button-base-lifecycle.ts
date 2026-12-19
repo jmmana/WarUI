@@ -1,7 +1,7 @@
 import { onIconButtonMessages } from './icon-button-i18n.js';
 import { prefersReducedMotion, watchWidth, watchVisibility, hardDisabled, nativeBase, storage, saveToggle, restoreToggle, watchResponsive, busy } from './icon-button-state.js';
 import { getIconButtonHost } from './icon-button-host.js';
-import { type PropertyValues, css, type TemplateResult } from 'lit';
+import { type PropertyValues, type TemplateResult } from 'lit';
 import { willUpdate, firstUpdated, updated, trackChanges } from './icon-button-lifecycle.js';
 import { say, describe, describeChanges, warnWithoutLabel, rtl, mirrored } from './icon-button-locale.js';
 import { effectiveSpec, effectiveFilled, refreshIcon, viewOf, spriteHref, fail, syncSlotted, adoptCss, handleIconError, handleImageError } from './icon-button-icon.js';

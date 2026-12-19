@@ -1,9 +1,6 @@
-import { html, nothing, svg, type SVGTemplateResult } from 'lit';
-import type { ChartBox } from '../chart-kit/chart-element.js';
-import type { WarChartMark } from '../chart-kit/chart-types.js';
-import { defaultFields, readCandles } from './candle-data.js';
+import { svg, type SVGTemplateResult } from 'lit';
+import './candle-data.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
-import type { WarCandlestickChart } from './war-candlestick-chart.js';
 
 
 import type { CandlePaneLayout, CandlePriceScale } from './candlestick-draw-scale.js';

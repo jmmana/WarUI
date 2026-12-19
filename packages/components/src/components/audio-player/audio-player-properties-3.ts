@@ -1,5 +1,5 @@
 import { type WarAudioPlayerTrack } from './audio-player-model.js';
-import { type PropertyDeclarations } from 'lit';
+import 'lit';
 import { AudioPlayerProperties2 } from './audio-player-properties-2.js';
 
 /** Reactive properties group 3 of the audio-player. */

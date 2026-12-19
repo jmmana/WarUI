@@ -4,7 +4,6 @@ import { clamp, enumOr } from '../../base/variants.js';
 import type { WarEmptyStateType } from './empty-state-types.js';
 import { presets, images, icons, text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Executes render for WarEmptyState. */
 export function render(host: EmptyStateHost) {

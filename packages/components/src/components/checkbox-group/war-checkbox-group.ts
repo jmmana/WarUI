@@ -1,8 +1,5 @@
 import { type PropertyValues } from 'lit';
-import type * as Announce from './features/announce.js';
-import type * as Navigation from './features/navigation.js';
 import type * as Persistence from './features/persistence.js';
-import type * as Reorder from './features/reorder.js';
 import { defineWarElement } from '../../base/registration.js';
 import { en as checkboxGroupEnglish } from '@warlockcode/warui-core/i18n/messages/checkbox-group';
 import { registerMessages } from '../../base/messages.js';

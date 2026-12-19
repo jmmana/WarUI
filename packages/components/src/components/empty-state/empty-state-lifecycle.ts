@@ -1,7 +1,6 @@
 import { clamp, enumOr, WAR_TONES, WAR_SIZES, WAR_APPEARANCES, WAR_SHAPES } from '../../base/variants.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-import type { WarEmptyState } from './war-empty-state.js';
 
 /** Executes updated for WarEmptyState. */
 export function updated(host: EmptyStateHost, changed: Map<PropertyKey, unknown>): void {

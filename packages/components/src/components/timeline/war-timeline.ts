@@ -5,7 +5,6 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { timelineStyles } from './timeline-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import type { WarTimelineOrientation, WarTimelineCommand, WarTimelineType, WarTimelineGroup, WarTimelineBand, WarTimelinePreset, WarTimelineReminder, WarTimelineAdapter, WarTimelineChangeDetail, WarTimelineSelectDetail } from './timeline-types.js';
 
 export type { WarTimelineOrientation, WarTimelineCommand, WarTimelineType, WarTimelineGroup, WarTimelineBand, WarTimelinePreset, WarTimelineReminder, WarTimelineAdapter, WarTimelineChangeDetail, WarTimelineSelectDetail } from './timeline-types.js';
 

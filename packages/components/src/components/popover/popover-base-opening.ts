@@ -1,5 +1,5 @@
 import type { WarPopoverReason } from './popover-types.js';
-import { hide } from '@floating-ui/dom';
+import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseText } from './popover-base-text.js';
 

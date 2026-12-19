@@ -1,6 +1,5 @@
 import type { WarLightboxCause } from './lightbox-types.js';
 import type { LightboxHost } from './lightbox-host.js';
-import type { WarLightbox } from './war-lightbox.js';
 
 /** Computes dialog for WarLightbox. */
 export function dialog(host: LightboxHost): HTMLDialogElement | null {

@@ -1,4 +1,4 @@
-import { field } from '../chart-kit/chart-element.js';
+import '../chart-kit/chart-element.js';
 
 export type WarOrgChartConnectorStyle = 'elbow' | 'straight' | 'curve';
 

@@ -8,7 +8,7 @@ import { rangeSliderStyles } from './range-slider-styles.js';
 import { en as rangeSliderEnglish } from '@warlockcode/warui-core/i18n/messages/range-slider';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarRangeSliderSource, type WarRangeSliderChangeDetail, type WarRangeSliderNumberFormat, type WarRangeSliderDateFormat, type WarRangeSliderPalette, type WarRangeSliderThumbTemplate, type WarRangeSliderBounds, type WarRangeSliderPreset, type WarRangeSliderSegment, type WarRangeSliderMarker, type WarRangeSliderZone, type WarRangeSliderValidator, type WarRangeSliderTextFormat, type WarRangeSliderState } from './range-slider-types.js';
+import './range-slider-types.js';
 import { WarRangeSliderBaseRenderShell } from './range-slider-base-render-shell.js';
 import { getRangeSliderHost } from './range-slider-host.js';
 

@@ -1,5 +1,5 @@
 import type { ToasterHost } from './toaster-host.js';
-import { repeat } from 'lit/directives/repeat.js';
+import 'lit/directives/repeat.js';
 import type { WarToastType } from './toast-store.js';
 
 export const ACCENTS: Record<string, string> = {

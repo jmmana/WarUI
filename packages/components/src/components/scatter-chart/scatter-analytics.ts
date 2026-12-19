@@ -1,10 +1,9 @@
-import { svg } from 'lit';
+import 'lit';
 import { niceTicks } from '../bar-chart/bar-chart-layout.js';
 import { correlation, fit, inside, mean, type WarScatterScale, type XY } from './scatter-math.js';
 import type { WarScatterView, WarScatterStats, Frame } from './scatter-types.js';
 import { quantile } from './scatter-constants.js';
 import type { ScatterChartHost } from './scatter-host.js';
-import type { WarScatterChart } from './war-scatter-chart.js';
 
 /** Executes stats for WarScatterChart. */
 export function stats(host: ScatterChartHost, keys?: readonly string[]): WarScatterStats {

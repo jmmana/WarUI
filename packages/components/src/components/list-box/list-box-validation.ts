@@ -1,6 +1,5 @@
 import { listConverter } from './list-box-constants.js';
 import type { ListBoxHost } from './list-box-host.js';
-import type { WarListBox } from './war-list-box.js';
 
 /** Computes dirty for WarListBox. */
 export function dirty(host: ListBoxHost): boolean {

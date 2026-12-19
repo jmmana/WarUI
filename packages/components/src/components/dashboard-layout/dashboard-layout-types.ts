@@ -5,7 +5,6 @@ import { type LayoutItem } from '@warlockcode/warui-core/dashboard/collision-mod
 import { type ReflowStrategy } from '@warlockcode/warui-core/dashboard/layout-reflow';
 import { type DashboardChrome, type DashboardHeaderAction } from '@warlockcode/warui-core/dashboard/panel-definitions';
 
-import type * as Pointer from './features/pointer.js';
 
 export type WarDashboardBreakpoint = (typeof defaultBreakpoints)[number];
 export type WarDashboardReflowStrategy = ReflowStrategy;

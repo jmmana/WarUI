@@ -2,7 +2,7 @@ import { MaskedInputBaseLifecycle } from './masked-input-base-lifecycle.js';
 import type { WarMaskedInputPreset, WarMaskedInputPresetContext } from './mask-presets.js';
 import type { WarMaskedInputState, WarMaskedInputStorage, WarMaskedInputDefinition, WarMaskedInputSnapshot } from './masked-input-types.js';
 import { getMaskedInputHost } from './masked-input-host.js';
-import { spec, context, guard, maskOptions, run, clean, rewrites, maskHint, shownText, brand, phoneRegion } from './masked-input-format.js';
+import { spec, context, maskOptions, rewrites, maskHint, shownText, brand, phoneRegion } from './masked-input-format.js';
 import { now, errorState, rawValue, typedValue, maskComplete, completion, formValue, setMask, setCaret, undo, redo, describeMask, exampleValue, textAlternative, describeChanges, toDefinition, fromDefinition, getState, eventLog, getStats, getDiagnostics, clearDraft, storage, saveDraft, restoreDraft, trackEdit, locked, tick } from './masked-input-value.js';
 import { neighbour, feed, onKey, deleteBack, stepGroup, onPaste, onCopy } from './masked-input-keyboard.js';
 import type { WarMaskedInput } from './war-masked-input.js';

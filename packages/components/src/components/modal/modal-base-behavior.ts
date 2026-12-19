@@ -1,13 +1,13 @@
 import { ModalBaseLifecycle } from './modal-base-lifecycle.js';
-import { nothing } from 'lit';
+import 'lit';
 import type { WarModalReason } from './modal-types.js';
 import { getModalHost } from './modal-host.js';
-import { show, close, passive, dialog, hideDialog } from './modal-dialog.js';
+import { passive, dialog } from './modal-dialog.js';
 import { onHistory, onViewport, onMessage, onFocusIn, onInput, onCancel, onNativeClose, onPointer, onPointerDown, onBackdropClick, onSubmit, onAction } from './modal-events.js';
 import { store, startTimer, stopTimer, hold, attention, refresh, pause, resume, destroy, suppressed, remember, forget } from './modal-timer.js';
 import { announce, say, focus, keymap, describe, describeChanges, note, now, eventLog, diagnostics, getStats, resetStats, getState, onKeyDown, rove, onInvalid } from './modal-accessibility.js';
 import { next, back, showMedia, printableContent, print, retry, fail, moveBy, resizeBy, text, showTip, surfaceStyle } from './modal-media.js';
-import { render } from './modal-render-shell.js';
+import './modal-render-shell.js';
 import type { WarModal } from './war-modal.js';
 
 /** Conexión al DOM, eventos, temporizador, accesibilidad, teclado, medios y estado de `WarModal`. */

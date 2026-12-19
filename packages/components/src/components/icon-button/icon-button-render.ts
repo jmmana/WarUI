@@ -1,4 +1,4 @@
-import { css, html, nothing, svg, type TemplateResult } from 'lit';
+import { html, nothing, svg, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -9,7 +9,6 @@ import { safeHref, safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
 import { joinParts } from './icon-button-a11y.js';
 import { parseIconSize, parseIconColor, safeBackground } from './icon-button-constants.js';
 import type { IconButtonHost } from './icon-button-host.js';
-import type { WarIconButton } from './war-icon-button.js';
 
 /** Executes renderGlyph for WarIconButton. */
 export function renderGlyph(host: IconButtonHost): unknown {

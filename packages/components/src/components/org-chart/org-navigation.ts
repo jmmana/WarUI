@@ -2,7 +2,6 @@ import { field } from '../chart-kit/chart-element.js';
 import { chainOf } from './org-tree.js';
 import type { WarOrgChartTourStep } from './org-types.js';
 import type { OrgChartHost } from './org-host.js';
-import type { WarOrgChart } from './war-org-chart.js';
 
 /** Executes isCollapsed for WarOrgChart. */
 export function isCollapsed(host: OrgChartHost, key: string): boolean {

@@ -2,10 +2,10 @@ import { scroller, scrollToEvent, scrollToDate, goToToday, next, previous, zoomT
 import { getTimelineHost } from './timeline-host.js';
 import { resolvedLocale, text, setMessages, tag, number, plural, formatDate, when, amount, iso } from './timeline-locale.js';
 import { type WarTimelineMessages } from './timeline-messages.js';
-import { time, items, loadMore } from './timeline-data.js';
+import { loadMore } from './timeline-data.js';
 import { type WarTimelineItem } from './timeline-core.js';
 import { extent, pxPerDay, scaled, snapMs, onKey, open, time_, onPointerDown, onPointerMove, onPointerUp, onScroll } from './timeline-interaction.js';
-import { canvas } from './timeline-render-layout.js';
+import './timeline-render-layout.js';
 import { TimelineEditingBase } from './timeline-base-editing.js';
 
 /** Holds the navigation, locale, formatting and pointer handler members of the timeline. */

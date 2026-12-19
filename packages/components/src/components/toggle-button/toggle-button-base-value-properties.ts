@@ -1,6 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
 
-import type * as History from './features/history.js';
 
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { booleanFalseAware } from './toggle-button-converters.js';

@@ -3,7 +3,6 @@ import type { WarFileUploaderCaptureKind } from './capture.js';
 import { EDIT_DEFAULTS, mediaKind, type WarFileUploaderDialog } from './dialogs.js';
 import { stopStream } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import type { WarFileUploader } from './war-file-uploader.js';
 
 /** Executes urlFor for WarFileUploader. */
 export function urlFor(host: FileUploaderHost, file: Blob): string {

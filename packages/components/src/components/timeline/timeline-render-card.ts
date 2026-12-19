@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { criticalPath as criticalPathOf, findConflicts, type WarTimelineItem } from './timeline-core.js';
 import type { TimelineHost } from './timeline-host.js';
-import type { WarTimeline } from './war-timeline.js';
 
 /** Executes drawLinks for WarTimeline. */
 export function drawLinks(host: TimelineHost): void {

@@ -1,4 +1,4 @@
-import { state } from './switch-value.js';
+import './switch-value.js';
 import { type PropertyDeclarations } from 'lit';
 import { SwitchProperties1 } from './switch-properties-1.js';
 

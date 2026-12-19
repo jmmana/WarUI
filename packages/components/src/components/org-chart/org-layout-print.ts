@@ -1,4 +1,3 @@
-import type { WarOrgChartNode } from './org-tree.js';
 
 import type { WarOrgChartPlaced, WarOrgChartOrientation } from './org-layout-tree.js';
 
