@@ -17,7 +17,7 @@ export function renderNav(host: AppBarHost): unknown {
               class="button"
               href=${item.href ?? '#'}
               aria-current=${item.href === current ? 'page' : nothing}
-              @click=${(e: Event) => host.navigate(item, e)}
+              @click=${(e: Event) => host.applyNavigate(item, e)}
               >${item.label}</a
             >`,
         )}
@@ -39,11 +39,11 @@ export function renderNav(host: AppBarHost): unknown {
       .registerShortcuts=${false}
       @war-navigate=${(e: CustomEvent<{ href: string }>) => {
         const item = items.find((i) => i.href === e.detail.href);
-        host.navigate({ id: item?.id ?? '', href: e.detail.href }, e);
+        host.applyNavigate({ id: item?.id ?? '', href: e.detail.href }, e);
       }}
       @war-command=${(e: CustomEvent<{ id: string }>) => {
         const top = items.find((i) => i.id === e.detail.id);
-        if (!top?.href) host.navigate({ id: e.detail.id });
+        if (!top?.href) host.applyNavigate({ id: e.detail.id });
       }}
     ></war-menu-bar>
   </nav>`;
@@ -63,17 +63,17 @@ export function computeDrawerList(host: AppBarHost, items: readonly WarMenuBarIt
                   aria-current=${
                     item.href === host.currentHref ? 'page' : nothing
                   }
-                  @click=${(e: Event) => host.navigate(item, e)}
+                  @click=${(e: Event) => host.applyNavigate(item, e)}
                   >${item.label}</a
                 >`
               : html`<button
                   type="button"
-                  @click=${() => host.navigate(item)}
+                  @click=${() => host.applyNavigate(item)}
                 >
                   ${item.label}
                 </button>`
           }
-          ${item.children ? host.drawerList(item.children) : nothing}
+          ${item.children ? host.getDrawerList(item.children) : nothing}
         </li>`,
     )}
   </ul>`;
@@ -169,7 +169,7 @@ function renderStartBrandAndWorkspace(host: AppBarHost, brand: unknown, workspac
     </slot>
     ${
       workspaces.length
-        ? host.dropdown(
+        ? host.getDropdown(
             host.getText('appBarWorkspace'),
             html`<bdi
                 >${

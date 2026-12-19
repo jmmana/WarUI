@@ -49,7 +49,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     const pop = () => {
       if (this.restoreScroll) void host.openHash();
     };
-    const resize = () => host.schedule();
+    const resize = () => host.applySchedule();
     host.view?.addEventListener('popstate', pop);
     host.view?.addEventListener('resize', resize);
     // A new language reformats numbers, dates and built-in texts.
@@ -120,7 +120,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       changed.has('rawItems') ||
       changed.has('container')
     ) {
-      if (host.ready) host.schedule();
+      if (host.ready) host.applySchedule();
       if (this.strict) this.isValue();
     }
   }

@@ -120,7 +120,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
   constructor() {
     super();
     Object.assign(this, defaults);
-    this.addEventListener('click', getAlertDialogHost(this).onContentClick);
+    this.addEventListener('click', getAlertDialogHost(this).handleContentClick);
   }
 
   override connectedCallback(): void {
@@ -128,7 +128,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     super.connectedCallback();
     if (!this.hasUpdated && this.defaultOpen) this.open = true;
     else if (this.hasUpdated) this.requestUpdate();
-    this.ownerDocument.addEventListener('click', host.onTrigger);
+    this.ownerDocument.addEventListener('click', host.handleTrigger);
     if (typeof MutationObserver === 'function') {
       // Language and direction may change while the dialog is open.
       host.observer = new MutationObserver(() => this.requestUpdate());
@@ -139,7 +139,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
 
   override disconnectedCallback(): void {
     const host = getAlertDialogHost(this);
-    this.ownerDocument.removeEventListener('click', host.onTrigger);
+    this.ownerDocument.removeEventListener('click', host.handleTrigger);
     host.observer?.disconnect();
     host.shown = false;
     host.applyRelease();
@@ -155,11 +155,11 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     const answered = new Promise<WarAlertDialogResult>((resolve) =>
       host.waiting.push(resolve),
     );
-    if (this.rememberKey && host.store()?.getItem(this.rememberKey))
-      host.settle({ ...host.getResult('confirm'), remember: true });
+    if (this.rememberKey && host.applyValue()?.getItem(this.rememberKey))
+      host.applySettle({ ...host.getResult('confirm'), remember: true });
     else if (!this.open) {
       if (host.cooling || !this.emit('before-open', {}, { cancelable: true }))
-        host.settle(host.getResult('api'));
+        host.applySettle(host.getResult('api'));
       else this.open = true;
     }
     return answered;
@@ -196,7 +196,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     const host = getAlertDialogHost(this);
     if (this.open !== host.shown) {
       host.shown = this.open;
-      if (this.open) void host.entered();
+      if (this.open) void host.applyEntered();
       else host.applyLeft();
       return;
     }

@@ -133,7 +133,7 @@ function renderMobileDrawer(host: AppBarHost): unknown {
             <button type="button" @click=${() => (host.drawer = false)}>
               ${host.getText('appBarClose')}
             </button>
-            ${host.drawerList(host.getClean(host.items))}
+            ${host.getDrawerList(host.getClean(host.items))}
           </dialog>`
         : nothing
     );
@@ -169,12 +169,12 @@ export function render(host: AppBarHost): unknown {
       ?data-scrolled=${host.scrolled}
       ?data-shrunk=${host.scrolled}
       ?data-selection=${host.selectionMode}
-      @keydown=${host.onKey}
+      @keydown=${host.handleKey}
       @focusin=${(e: Event) => {
         host.away = false;
         const target = e.composedPath()[0] as HTMLElement;
-        if (host.toolbarNavigation && host.toolbarItems().includes(target))
-          host.rove(target);
+        if (host.toolbarNavigation && host.getToolbarItems().includes(target))
+          host.applyRove(target);
       }}
     >
       ${renderAnnouncementBanner(host)}

@@ -57,7 +57,7 @@ export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
       if (name !== 'cooldown' && name !== 'undo') clearTimeout(timer);
     this.ownerDocument.defaultView?.removeEventListener(
       'beforeunload',
-      host.onUnload,
+      host.handleUnload,
     );
     host.channel?.close();
     host.channel = undefined;

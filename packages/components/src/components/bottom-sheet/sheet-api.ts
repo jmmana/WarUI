@@ -94,13 +94,13 @@ export function getSnapTo(host: BottomSheetHost, target: string | number): WarBo
   if (!host.target) return { ok: false, reason: 'closed' };
   if (!detent) return { ok: false, reason: 'unknown' };
   if (detent.disabled) return { ok: false, reason: 'disabled' };
-  host.settle(detent);
+  host.applySettle(detent);
   return { ok: true };
 }
 
 /** Executes refresh for WarBottomSheet. */
 export function updateValue(host: BottomSheetHost): void {
-  host.layout();
+  host.applyLayout();
 }
 
 /** Executes scrollBodyTo for WarBottomSheet. */
@@ -118,13 +118,13 @@ export function updateBodyTo(host: BottomSheetHost, target: number | string): bo
     body.scrollTop +=
       marker.getBoundingClientRect().top - body.getBoundingClientRect().top;
   }
-  host.onBodyScroll();
+  host.handleBodyScroll();
   return true;
 }
 
 /** Executes push for WarBottomSheet. */
 export function applyValue(host: BottomSheetHost, panel: string): boolean {
-  if (!host.panelElement(panel) || panel === host.panel) return false;
+  if (!host.getPanelElement(panel) || panel === host.panel) return false;
   host.panelHistory.push(host.panel);
   host.setPanel(panel);
   return true;

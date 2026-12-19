@@ -44,7 +44,7 @@ export function startDelay(host: WarAlertDialog): void {
   const self = internal(host);
   self.waitingDelay = host.testMode ? 0 : host.confirmDelay;
   if (self.waitingDelay)
-    self.later(
+    self.applyLater(
       'delay',
       () => {
         self.waitingDelay = 0;
@@ -62,7 +62,7 @@ export function startSession(host: WarAlertDialog): void {
 
 function tick(host: WarAlertDialog): void {
   const self = internal(host);
-  self.later(
+  self.applyLater(
     'session',
     () => {
       self.sessionLeft--;
@@ -79,7 +79,7 @@ export function startCooldown(host: WarAlertDialog): void {
   const self = internal(host);
   if (!host.cooldownMs) return;
   self.cooling = true;
-  self.later('cooldown', () => (self.cooling = false), host.cooldownMs);
+  self.applyLater('cooldown', () => (self.cooling = false), host.cooldownMs);
 }
 
 export function startUndo(
@@ -90,7 +90,7 @@ export function startUndo(
   if (!host.undoMs) return;
   self.undoPending = true;
   self.requestUpdate();
-  self.later(
+  self.applyLater(
     'undo',
     () => {
       self.undoPending = false;
@@ -114,7 +114,7 @@ export function startHold(host: WarAlertDialog): void {
   if (!host.holdMs || self.holding || self.blocked) return;
   self.holding = true;
   self.requestUpdate();
-  self.later(
+  self.applyLater(
     'hold',
     () => {
       endHold(host);

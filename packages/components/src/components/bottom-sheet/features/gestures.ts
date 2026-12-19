@@ -205,7 +205,7 @@ function handleHorizontalGesture(host: WarBottomSheet, self: BottomSheetInternal
       target: away ? null : host.snapPoint,
     });
     if (away && host.dismissible) void self.handleValue(false, 'drag', 'user');
-    else self.rest(true);
+    else self.applyRest(true);
     return true;
   }
   return false;
@@ -222,7 +222,7 @@ export function handleGestureEnd(
   self.gesture = null;
   if (!gesture || gesture.mode === 'pending') return;
   if (cancelled) {
-    self.rest(true);
+    self.applyRest(true);
     return;
   }
   const velocity = velocityOf(gesture.samples, time, host.velocityWindow);
@@ -251,8 +251,8 @@ export function handleGestureEnd(
     return;
   }
   const detent = self.resolved.find((entry) => entry.id === target);
-  self.rest(true);
-  if (detent && detent.id !== host.snapPoint) self.proposeSnap(detent);
+  self.applyRest(true);
+  if (detent && detent.id !== host.snapPoint) self.applyProposeSnap(detent);
 }
 
 /** Keeps the original public name moveGesture as an alias of applyGestureMove. */

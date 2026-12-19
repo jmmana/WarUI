@@ -25,7 +25,7 @@ export interface BottomSheetControllerOptions {
 export interface BottomSheetController {
   readonly snapPoint: string;
   readonly height: number;
-  snapTo(id: string): boolean;
+  getSnapTo(id: string): boolean;
   destroy(): void;
 }
 
@@ -142,7 +142,7 @@ export function createBottomSheetController(options: BottomSheetControllerOption
     get height() {
       return state.height;
     },
-    snapTo,
+    getSnapTo: snapTo,
     destroy() {
       view?.cancelAnimationFrame(state.frame);
       state.drag = null;

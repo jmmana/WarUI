@@ -99,10 +99,10 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
     event.preventDefault();
     const { reason } = (event as CustomEvent<{ reason: WarModalReason }>)
       .detail;
-    if (reason === 'escape' && host.closeOnEscape) host.cancel('escape');
+    if (reason === 'escape' && host.closeOnEscape) host.handleCancel('escape');
     else if (reason === 'backdrop' && host.closeOnBackdrop)
-      host.cancel('backdrop');
-    else if (reason === 'close-button') host.cancel('close-button');
+      host.handleCancel('backdrop');
+    else if (reason === 'close-button') host.handleCancel('close-button');
     else if (reason === 'timeout') {
       if (host.autoCloseAction === 'confirm') void this.confirm();
       else host.handleValue('timeout');

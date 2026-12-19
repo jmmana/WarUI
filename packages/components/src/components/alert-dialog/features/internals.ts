@@ -28,10 +28,10 @@ export interface AlertDialogInternals {
   timers: Map<string, ReturnType<typeof setTimeout>>;
   getText(): WarAlertDialogLabels;
   getResult(reason: WarAlertDialogReason): WarAlertDialogResult;
-  later(name: string, run: () => void, ms: number): void;
+  applyLater(name: string, run: () => void, ms: number): void;
   handleValue(reason: WarAlertDialogReason): void;
   confirm(): Promise<void>;
   emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
   requestUpdate(): void;
-  readonly onUnload: (event: Event) => void;
+  readonly handleUnload: (event: Event) => void;
 }

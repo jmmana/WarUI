@@ -242,7 +242,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
       aria-label=${this.getAttribute('aria-label') || host.label || host.getText('navigation')}
       aria-description=${this.getAttribute('aria-description') || nothing}
       data-testid=${host.testId || nothing}
-      @keydown=${host.keys}
+      @keydown=${host.applyKeys}
     >
       <slot name="header"></slot>
       ${title ? html`<p part="heading">${title}</p>` : nothing}
@@ -266,7 +266,7 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
           ? html`<button
               type="button"
               part="top"
-              @click=${() => void host.glide(host.scroller, 0)}
+              @click=${() => void host.applyGlide(host.scroller, 0)}
             >
               ↑ ${host.getText('top')}
             </button>`

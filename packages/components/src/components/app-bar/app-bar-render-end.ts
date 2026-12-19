@@ -57,7 +57,7 @@ function renderEndActions(host: AppBarHost, shown: readonly WarAppBarAction[], r
   )}
   ${
     rest.length
-      ? host.dropdown('…', '⋯', rest, (id) =>
+      ? host.getDropdown('…', '⋯', rest, (id) =>
           host.emitValue('action-click', { id }),
         )
       : nothing
@@ -142,7 +142,7 @@ function renderEndLocaleAndTheme(host: AppBarHost): unknown {
   return html`
   ${
     host.locales
-      ? host.dropdown(
+      ? host.getDropdown(
           host.getText('appBarLanguage'),
           host.localize.locale.slice(0, 2).toUpperCase(),
           host.locales.map((code) => ({
@@ -186,7 +186,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
   return html`
   ${
     host.user
-      ? host.dropdown(
+      ? host.getDropdown(
           `${host.getText('appBarAccount')}: ${host.user.name}`,
           host.user.avatar
             ? html`<img src=${host.user.avatar} alt="" width="24" />`

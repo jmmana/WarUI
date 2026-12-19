@@ -41,8 +41,8 @@ export interface BottomSheetInternals {
   pushed: { element: HTMLElement; padding: string } | null;
   sessionCleanups: (() => void)[];
   getText(key: string): string;
-  rest(restore: boolean): void;
-  proposeSnap(detent: WarBottomSheetDetent): void;
+  applyRest(restore: boolean): void;
+  applyProposeSnap(detent: WarBottomSheetDetent): void;
   handleValue(
     next: boolean,
     reason: WarBottomSheetReason,

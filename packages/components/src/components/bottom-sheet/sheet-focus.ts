@@ -25,9 +25,9 @@ export function onKeydown(host: BottomSheetHost, event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
-    void host.dismiss('escape', host.dismissible && host.closeOnEscape);
+    void host.closeValue('escape', host.dismissible && host.closeOnEscape);
   } else if (event.key === 'Tab' && host.modal && host.trapFocus) {
-    host.trap(event);
+    host.applyTrap(event);
   }
 }
 
@@ -35,7 +35,7 @@ export function onKeydown(host: BottomSheetHost, event: KeyboardEvent): void {
 export function onCancel(host: BottomSheetHost, event: Event): void {
   event.preventDefault();
   if (event.target !== event.currentTarget || !host.isTop) return;
-  void host.dismiss('escape', host.dismissible && host.closeOnEscape);
+  void host.closeValue('escape', host.dismissible && host.closeOnEscape);
 }
 
 /** Executes tabbables for WarBottomSheet. */
@@ -69,13 +69,13 @@ export function deepActive(host: BottomSheetHost): Element | null {
 
 /** Executes trap for WarBottomSheet. */
 export function trap(host: BottomSheetHost, event: KeyboardEvent): void {
-  const all = host.tabbables();
+  const all = host.getTabbables();
   event.stopPropagation();
   if (all.length === 0) {
     event.preventDefault();
     return;
   }
-  const index = all.indexOf(host.deepActive() as HTMLElement);
+  const index = all.indexOf(host.getDeepActive() as HTMLElement);
   const next = event.shiftKey ? index - 1 : index + 1;
   event.preventDefault();
   all[(next + all.length) % all.length]!.focus();
@@ -87,7 +87,7 @@ export function focusInitial(host: BottomSheetHost): void {
   const wanted = host.initialFocus
     ? host.querySelector<HTMLElement>(host.initialFocus)
     : null;
-  const first = host.tabbables().find(
+  const first = host.getTabbables().find(
     (element) => !element.matches('.handle'),
   );
   (wanted ?? first ?? host.surface)?.focus({ preventScroll: true });
@@ -118,8 +118,8 @@ export function onHandleKey(host: BottomSheetHost, event: KeyboardEvent): void {
   }[event.key];
   if (target === undefined) return;
   event.preventDefault();
-  if (target === null) void host.dismiss('keyboard', host.dismissible);
-  else if (target.id !== host.snapPoint) host.proposeSnap(target);
+  if (target === null) void host.closeValue('keyboard', host.dismissible);
+  else if (target.id !== host.snapPoint) host.applyProposeSnap(target);
 }
 
 /** Handles onTriggerClick callback for WarBottomSheet. */

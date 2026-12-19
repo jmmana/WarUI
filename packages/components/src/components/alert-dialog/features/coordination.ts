@@ -15,7 +15,7 @@ export function attach(host: WarAlertDialog): void {
   if (host.guardUnload)
     host.ownerDocument.defaultView?.addEventListener(
       'beforeunload',
-      self.onUnload,
+      self.handleUnload,
     );
   if (host.crossTabKey && typeof BroadcastChannel === 'function') {
     self.channel = new BroadcastChannel(`war-alert:${host.crossTabKey}`);

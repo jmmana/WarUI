@@ -4,7 +4,7 @@ import type { BottomSheetHost } from './sheet-host.js';
 
 /** Races pending before-open/before-close promises against request abortion. */
 function awaitSheetRequest(host: BottomSheetHost, next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop', waits: Promise<unknown>[], outcome: (part?: Partial<WarBottomSheetOutcome>) => WarBottomSheetOutcome, cancel: () => WarBottomSheetOutcome): Promise<WarBottomSheetOutcome> {
-  if (waits.length === 0) return host.commit(next, reason, source);
+  if (waits.length === 0) return host.applyValue(next, reason, source);
   let abort = (): void => {};
   const aborted = new Promise<'aborted'>((resolve) => {
     abort = () => resolve('aborted');
@@ -18,7 +18,7 @@ function awaitSheetRequest(host: BottomSheetHost, next: boolean, reason: WarBott
     if (value === 'aborted') return outcome({ interrupted: true });
     host.pendingRequest = null;
     host.removeAttribute('data-pending');
-    return value ? host.commit(next, reason, source) : cancel();
+    return value ? host.applyValue(next, reason, source) : cancel();
   });
   host.pendingRequest = { next, promise, abort };
   return promise;
@@ -42,7 +42,7 @@ export function request(host: BottomSheetHost, next: boolean, reason: WarBottomS
   const cancel = (): WarBottomSheetOutcome => {
     if (source === 'prop') host.open = host.target;
     if (!next) host.result = { cancelled: true, value: undefined };
-    if (host.target) host.rest(true);
+    if (host.target) host.applyRest(true);
     return outcome({ cancelled: true });
   };
   if (!next && source === 'user' && host.pending && !host.pendingCancelable) {
@@ -82,7 +82,7 @@ function resetSheetSession(host: BottomSheetHost, next: boolean, wasClosed: bool
       host.confirming = null;
       host.panelHistory = [];
       host.signature = '';
-      host.snapPoint = host.initialSnap();
+      host.snapPoint = host.getInitialSnap();
     }
   }
 }
@@ -104,7 +104,7 @@ export function commit(host: BottomSheetHost, next: boolean, reason: WarBottomSh
     // Controlled: only the owner's `open` value moves the sheet.
     if (host.controlled && host.open !== next) {
       host.asked = { next, reason };
-      if (host.target) host.rest(true);
+      if (host.target) host.applyRest(true);
       return new Promise((resolve) =>
         setTimeout(() =>
           resolve(
@@ -131,7 +131,7 @@ export function commit(host: BottomSheetHost, next: boolean, reason: WarBottomSh
     };
   });
   host.current = promise;
-  void host.transition(next, reason, token, wasClosed);
+  void host.applyTransition(next, reason, token, wasClosed);
   return promise;
 }
 
@@ -142,13 +142,13 @@ async function completeSheetTransition(host: BottomSheetHost, next: boolean, rea
   if (token !== host.token) return;
   host.syncDialog();
   if (next) {
-    host.restoreScroll();
-    host.onBodyScroll();
-    host.diagnose();
+    host.applyScroll();
+    host.handleBodyScroll();
+    host.applyDiagnose();
   } else {
-    host.disengage();
-    host.restoreTriggerFocus();
-    if (host.unmountOnClose) host.destroyContent();
+    host.applyDisengage();
+    host.applyTriggerFocus();
+    if (host.unmountOnClose) host.applyDestroyContent();
     const done: WarBottomSheetResult = {
       ...host.result,
       sessionId: host.session,
@@ -177,8 +177,8 @@ export async function transition(host: BottomSheetHost, next: boolean, reason: W
   if (next) {
     host.applyContent();
     if (wasClosed) {
-      host.engage();
-      host.arm();
+      host.applyEngage();
+      host.applyArm();
     }
   }
   await host.updateComplete;
@@ -186,7 +186,7 @@ export async function transition(host: BottomSheetHost, next: boolean, reason: W
   host.syncDialog();
   const root = host.renderRoot.querySelector<HTMLElement>('.root');
   const panel = host.surface;
-  if (next) host.layout();
+  if (next) host.applyLayout();
   // Force a style flush so the transition starts from the current position.
   void panel?.offsetWidth;
   root?.toggleAttribute('data-visible', next);

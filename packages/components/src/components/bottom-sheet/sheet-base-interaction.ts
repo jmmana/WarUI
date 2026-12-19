@@ -101,7 +101,7 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private get panels(): HTMLElement[] { return getPanels(getBottomSheetHost(this)); }
 
-  private computePanelElement(id: string): HTMLElement | undefined { return getPanelElement(getBottomSheetHost(this), id); }
+  private getPanelElement(id: string): HTMLElement | undefined { return getPanelElement(getBottomSheetHost(this), id); }
 
   private syncPanels(): void { syncPanels(getBottomSheetHost(this)); }
 
@@ -115,13 +115,13 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private getText(key: string): string { return getText(getBottomSheetHost(this), key); }
 
-  private computePercent(detent: WarBottomSheetDetent): number { return getPercent(getBottomSheetHost(this), detent); }
+  private getPercent(detent: WarBottomSheetDetent): number { return getPercent(getBottomSheetHost(this), detent); }
 
-  private computeValueText(detent: WarBottomSheetDetent): string { return getValueText(getBottomSheetHost(this), detent); }
+  private getValueText(detent: WarBottomSheetDetent): string { return getValueText(getBottomSheetHost(this), detent); }
 
-  private updateFail(message: string): void { applyFail(getBottomSheetHost(this), message); }
+  private applyFail(message: string): void { applyFail(getBottomSheetHost(this), message); }
 
-  private updateDiagnose(): void { applyDiagnose(getBottomSheetHost(this)); }
+  private applyDiagnose(): void { applyDiagnose(getBottomSheetHost(this)); }
 
   private syncDialog(): void { syncDialog(getBottomSheetHost(this)); }
 

@@ -102,7 +102,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     host.loading = false;
     host.progressValue = -1;
     if (host.remember && host.rememberKey)
-      host.store()?.setItem(host.rememberKey, '1');
+      host.applyValue()?.setItem(host.rememberKey, '1');
     if (host.sessionSeconds) this.emit('extend', {});
     const result = host.getResult('confirm');
     this.handleValue('confirm');

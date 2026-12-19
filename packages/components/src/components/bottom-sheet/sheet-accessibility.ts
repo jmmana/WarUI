@@ -22,7 +22,7 @@ export function getPanelElement(host: BottomSheetHost, id: string): HTMLElement 
 export function syncPanels(host: BottomSheetHost): void {
   const panels = host.panels;
   if (panels.length === 0) return;
-  if (!host.panelElement(host.panel))
+  if (!host.getPanelElement(host.panel))
     host.panel = panels[0]!.dataset.warPanel ?? '';
   for (const element of panels)
     element.hidden = element.dataset.warPanel !== host.panel;
@@ -37,7 +37,7 @@ export function setPanel(host: BottomSheetHost, panel: string): void {
     depth: host.panelHistory.length,
   });
   host.requestUpdate();
-  if (host.target) host.layout();
+  if (host.target) host.applyLayout();
 }
 
 /** Computes reducedMotion for WarBottomSheet. */
@@ -85,7 +85,7 @@ export function getValueText(host: BottomSheetHost, detent: WarBottomSheetDetent
   const index = host.resolved.findIndex((entry) => entry.id === detent.id);
   const named = host.snapPointLabels[index] ?? detent.label;
   if (named) return named;
-  const value = host.percent(detent) / 100;
+  const value = host.getPercent(detent) / 100;
   const options = {
     style: 'percent',
     numberingSystem: host.numberingSystem || undefined,
@@ -106,7 +106,7 @@ export function applyFail(host: BottomSheetHost, message: string): void {
 /** Executes diagnose for WarBottomSheet. */
 export function applyDiagnose(host: BottomSheetHost): void {
   if (host.headless && !host.querySelector('[data-war-body]'))
-    host.fail('headless needs an element marked data-war-body.');
+    host.applyFail('headless needs an element marked data-war-body.');
   if (
     !host.heading &&
     !host.label &&

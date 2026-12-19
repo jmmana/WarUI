@@ -125,7 +125,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
   override focus(options?: FocusOptions): void {
     const host = getAnchorHost(this);
     (
-      host.link(host.value) ??
+      host.getLink(host.value) ??
       this.renderRoot.querySelector<HTMLElement>('[part~="link"]')
     )?.focus(options);
   }

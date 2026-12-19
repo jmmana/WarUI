@@ -88,9 +88,9 @@ export function contentHeight(host: BottomSheetHost): number {
 
 /** Executes initialSnap for WarBottomSheet. */
 export function initialSnap(host: BottomSheetHost): string {
-  host.selectProfile();
+  host.resolveProfile();
   const points = host.points.filter((point) => !point.disabled);
-  const stored = host.storedSnap();
+  const stored = host.getStoredSnap();
   const wanted = [
     stored,
     host.defaultSnapPoint,
@@ -108,7 +108,7 @@ export function initialSnap(host: BottomSheetHost): string {
 export function layout(host: BottomSheetHost): void {
   const panel = host.surface;
   if (!panel || !host.target) return;
-  host.selectProfile();
+  host.resolveProfile();
   const bottom = host.bottomOffset + host.keyboard;
   const available = Math.max(
     0,
@@ -116,7 +116,7 @@ export function layout(host: BottomSheetHost): void {
   );
   const next = resolveDetents(host.points, {
     available,
-    content: host.contentHeight() || available * 0.5,
+    content: host.getContentHeight() || available * 0.5,
     min: host.minHeight,
     max: host.maxHeight || available,
   });
@@ -140,8 +140,8 @@ export function layout(host: BottomSheetHost): void {
   if (!host.gesture || host.gesture.mode === 'pending') {
     const moved = active.id !== host.snapPoint;
     host.snapPoint = active.id;
-    host.paint(active.height);
-    if (first || moved) host.settled(active);
+    host.renderValue(active.height);
+    if (first || moved) host.applySettled(active);
   }
   if (changed) {
     host.emit<WarBottomSheetGeometryDetail>('geometry-change', {
@@ -162,7 +162,7 @@ export function paint(host: BottomSheetHost, height: number): void {
     'flat',
     host.flattenOnFullHeight && height >= host.hostSize.height - 1,
   );
-  host.reserve(height);
+  host.applyReserve(height);
 }
 
 /** Executes rest for WarBottomSheet. */
@@ -175,16 +175,16 @@ export function rest(host: BottomSheetHost, restore: boolean): void {
     .querySelector<HTMLElement>('.scrim')
     ?.style.removeProperty('--war-sheet-scrim-progress');
   const active = host.resolved.find((detent) => detent.id === host.snapPoint);
-  if (restore && active) host.paint(active.height);
+  if (restore && active) host.renderValue(active.height);
 }
 
 /** Executes settle for WarBottomSheet. */
 export function settle(host: BottomSheetHost, detent: WarBottomSheetDetent): void {
   const moved = detent.id !== host.snapPoint;
   host.snapPoint = detent.id;
-  host.paint(detent.height);
+  host.renderValue(detent.height);
   host.syncHooks();
-  if (moved) host.settled(detent);
+  if (moved) host.applySettled(detent);
   host.requestUpdate();
 }
 
@@ -194,7 +194,7 @@ export function settled(host: BottomSheetHost, detent: WarBottomSheetDetent): vo
     id: detent.id,
     height: detent.height,
   });
-  host.announcement = host.announceDetents ? host.valueText(detent) : '';
+  host.announcement = host.announceDetents ? host.getValueText(detent) : '';
   host.feature<typeof Persistence>('persistence')?.saveSnap(host as unknown as WarBottomSheet, detent.id);
   host.syncHooks();
   host.requestUpdate();
@@ -219,6 +219,6 @@ export function proposeSnap(host: BottomSheetHost, detent: WarBottomSheetDetent)
     height: detent.height,
   });
   // Controlled snap: the owner answers by setting `snapPoint`.
-  if (host.controlledSnap) host.rest(true);
-  else host.settle(detent);
+  if (host.controlledSnap) host.applyRest(true);
+  else host.applySettle(detent);
 }

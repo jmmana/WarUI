@@ -41,7 +41,7 @@ export function updateImperativeFocus(host: AppBarHost): void {
 
 /** Executes expandSearch for WarAppBar. */
 export function openSearch(host: AppBarHost): void {
-  host.rememberFocus();
+  host.applyRememberFocus();
   host.showSearch = true;
   host.searching = true;
 }
@@ -49,12 +49,12 @@ export function openSearch(host: AppBarHost): void {
 /** Executes collapseSearch for WarAppBar. */
 export function closeSearch(host: AppBarHost): void {
   host.searching = false;
-  host.restoreImperativeFocus();
+  host.applyImperativeFocus();
 }
 
 /** Executes openMobileDrawer for WarAppBar. */
 export function openMobileDrawer(host: AppBarHost): void {
-  host.rememberFocus();
+  host.applyRememberFocus();
   host.drawer = true;
 }
 
@@ -67,7 +67,7 @@ export function closeAllMenus(host: AppBarHost): void {
   void host.renderRoot?.querySelector<WarMenuBar>('war-menu-bar')?.close();
   host.drawer = false;
   host.searching = false;
-  host.restoreImperativeFocus();
+  host.applyImperativeFocus();
 }
 
 /** Executes setPageMeta for WarAppBar. */
@@ -142,7 +142,7 @@ export function computeToolbarItems(host: AppBarHost): HTMLElement[] {
 
 /** Executes rove for WarAppBar. */
 export function updateRove(host: AppBarHost, from?: HTMLElement): void {
-  const items = host.toolbarItems();
+  const items = host.getToolbarItems();
   const current =
     from ?? items.find((item) => item.tabIndex === 0) ?? items[0];
   for (const item of items) item.tabIndex = item === current ? 0 : -1;
@@ -156,7 +156,7 @@ export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
     return;
   }
   if (!host.toolbarNavigation) return;
-  const items = host.toolbarItems();
+  const items = host.getToolbarItems();
   const index = items.indexOf(event.composedPath()[0] as HTMLElement);
   if (index < 0 || (event.composedPath()[0] as Element).matches('input'))
     return;
@@ -170,7 +170,7 @@ export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
   else if (event.key === 'End') next = items.length - 1;
   else return;
   event.preventDefault();
-  host.rove(items[next]);
+  host.applyRove(items[next]);
   items[next]!.focus();
 }
 

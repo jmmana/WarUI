@@ -17,7 +17,7 @@ export function listen(host: BottomSheetHost, target: EventTarget, type: string,
 export function willUpdate(host: BottomSheetHost, changed: PropertyValues): void {
   if (changed.has('minHeight') || changed.has('maxHeight'))
     if (host.maxHeight && host.minHeight > host.maxHeight)
-      host.fail('min-height is larger than max-height.');
+      host.applyFail('min-height is larger than max-height.');
   if (changed.has('theme')) host.syncTheme();
 }
 
@@ -59,13 +59,13 @@ export function updated(host: BottomSheetHost, changed: PropertyValues): void {
   ) {
     // An answer to our own request already ran the before event.
     if (host.asked?.next === host.open)
-      void host.commit(host.asked.next, host.asked.reason, 'prop');
+      void host.applyValue(host.asked.next, host.asked.reason, 'prop');
     else void host.handleValue(host.open, 'programmatic', 'prop');
   }
-  if (changed.has('expiresAt')) host.arm();
+  if (changed.has('expiresAt')) host.applyArm();
   if (changed.has('panel')) host.syncPanels();
   if (host.target && GEOMETRY_PROPS.some((name) => changed.has(name)))
-    host.layout();
+    host.applyLayout();
   if (
     host.target &&
     changed.has('snapPoint') &&
@@ -73,7 +73,7 @@ export function updated(host: BottomSheetHost, changed: PropertyValues): void {
   ) {
     const detent = host.resolved.find((entry) => entry.id === host.snapPoint);
     if (detent && !detent.disabled && detent.height !== host.lastHeight)
-      host.settle(detent);
+      host.applySettle(detent);
   }
   if (changed.has('locale') && host.locale) {
     host.lang = host.locale;
@@ -145,23 +145,23 @@ export function engage(host: BottomSheetHost): void {
   if (host.modal && host.lockBodyScroll && !host.contained)
     host.releaseLock = lockPage(doc);
   if (view) {
-    host.listen(view, 'resize', () => host.layout(), false, bag);
+    host.applyListen(view, 'resize', () => host.applyLayout(), false, bag);
     if (view.visualViewport)
-      host.listen(
+      host.applyListen(
         view.visualViewport,
         'resize',
-        () => host.layout(),
+        () => host.applyLayout(),
         false,
         bag,
       );
     const root = host.parentElement;
     if (host.contained && root && view.ResizeObserver) {
-      const observer = new view.ResizeObserver(() => host.layout());
+      const observer = new view.ResizeObserver(() => host.applyLayout());
       observer.observe(root);
       bag.add(() => observer.disconnect());
     }
-    host.listen(view, 'popstate', host.onPopState, false, bag);
-    if (host.historyDismiss) host.pushEntry();
+    host.applyListen(view, 'popstate', host.handlePopState, false, bag);
+    if (host.historyDismiss) host.applyEntry();
   }
   host.sessionCleanups = [...bag];
 }
@@ -203,7 +203,7 @@ export function onPopState(host: BottomSheetHost): void {
   host.historyEntry = false;
   void host.handleValue(false, 'history', 'user').then((outcome) => {
     if (host.target && !outcome.completed && !host.historyEntry)
-      host.pushEntry();
+      host.applyEntry();
   });
 }
 

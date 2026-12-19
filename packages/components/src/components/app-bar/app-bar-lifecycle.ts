@@ -105,7 +105,7 @@ export function handleScroll(host: AppBarHost): void {
   host.lastY = y;
   const range = box.scrollHeight - box.clientHeight;
   host.progress = range > 0 ? Math.min(1, y / range) : 0;
-  if (host.scrollSpy) host.spy();
+  if (host.scrollSpy) host.applySpy();
 }
 
 /** Executes spy for WarAppBar. */
@@ -175,17 +175,17 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
     (changed.has('selectionMode') || changed.has('selectedCount')) &&
     host.selectionMode
   )
-    host.say(host.getSelectionText());
+    host.applySay(host.getSelectionText());
   if (changed.has('searching') && host.searching) {
-    host.say(host.getText('appBarSearch'));
+    host.applySay(host.getText('appBarSearch'));
     host.renderRoot.querySelector('input')?.focus();
   }
-  if (host.toolbarNavigation) host.rove();
+  if (host.toolbarNavigation) host.applyRove();
   if (
     (changed.has('drawer') && !host.drawer) ||
     (changed.has('searching') && !host.searching)
   )
-    host.restoreImperativeFocus();
+    host.applyImperativeFocus();
   const previous = host.stateSnapshot;
   if (host.getSnapshot() !== previous)
     for (const listener of [...host.stateListeners]) listener();
