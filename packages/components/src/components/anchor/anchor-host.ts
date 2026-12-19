@@ -12,7 +12,7 @@ export interface AnchorHostInternals {
   timer: number | undefined;
   lockTimer: number | undefined;
   frame: number;
-  narrow: boolean;
+  isNarrow: boolean;
   discovered: WarAnchorItem[] | undefined;
   loaded: readonly WarAnchorItem[] | undefined;
   locale: string;

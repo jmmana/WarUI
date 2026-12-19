@@ -96,12 +96,12 @@ export function handleScroll(host: AppBarHost): void {
     ? box.scrollTop
     : (host.ownerDocument.defaultView?.scrollY ?? 0);
   host.scrollUpdates++;
-  host.scrolled = y > host.scrollThreshold;
+  host.isScrolled = y > host.scrollThreshold;
   if (host.hideOnScroll) {
-    if (y < host.lastY || y < host.hideThreshold) host.away = false;
-    else if (y > host.lastY && !host.drawer && !host.matches(':focus-within'))
-      host.away = true;
-  } else host.away = false;
+    if (y < host.lastY || y < host.hideThreshold) host.isAway = false;
+    else if (y > host.lastY && !host.isDrawer && !host.matches(':focus-within'))
+      host.isAway = true;
+  } else host.isAway = false;
   host.lastY = y;
   const range = box.scrollHeight - box.clientHeight;
   host.progress = range > 0 ? Math.min(1, y / range) : 0;
@@ -145,14 +145,14 @@ export function updatePadding(host: AppBarHost): void {
 /** Executes willUpdate for WarAppBar. */
 export function willUpdate(host: AppBarHost, changed: PropertyValues): void {
   host.renders++;
-  if (changed.has('announcement')) host.dismissed = false;
+  if (changed.has('announcement')) host.isDismissed = false;
   if (changed.has('searchResults')) host.cursor = -1;
 }
 
 /** Executes updated for WarAppBar. */
 export function updated(host: AppBarHost, changed: PropertyValues): void {
-  host.toggleAttribute('data-war-hidden', host.away);
-  host.toggleAttribute('data-war-scrolled', host.scrolled);
+  host.toggleAttribute('data-war-hidden', host.isAway);
+  host.toggleAttribute('data-war-scrolled', host.isScrolled);
   if (
     !host.scrollCleanup ||
     (changed.has('scrollTarget') && changed.get('scrollTarget') !== undefined)
@@ -168,22 +168,22 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
       `calc(var(--war-appbar-height, 3.5rem) * ${host.stackOrder})`,
     );
   const dialog = host.renderRoot.querySelector('dialog');
-  if (dialog && host.drawer && !dialog.open) dialog.showModal?.();
-  else if (dialog && !host.drawer && dialog.open) dialog.close();
+  if (dialog && host.isDrawer && !dialog.open) dialog.showModal?.();
+  else if (dialog && !host.isDrawer && dialog.open) dialog.close();
   if (
     host.announceStateChanges &&
     (changed.has('selectionMode') || changed.has('selectedCount')) &&
     host.selectionMode
   )
     host.applySay(host.getSelectionText());
-  if (changed.has('searching') && host.searching) {
+  if (changed.has('isSearching') && host.isSearching) {
     host.applySay(host.getText('appBarSearch'));
     host.renderRoot.querySelector('input')?.focus();
   }
   if (host.toolbarNavigation) host.applyRove();
   if (
-    (changed.has('drawer') && !host.drawer) ||
-    (changed.has('searching') && !host.searching)
+    (changed.has('isDrawer') && !host.isDrawer) ||
+    (changed.has('isSearching') && !host.isSearching)
   )
     host.applyImperativeFocus();
   const previous = host.stateSnapshot;
@@ -200,7 +200,7 @@ export function applyAppBar(host: AppBarHost): void {
   if (!view) return;
   const resize = () => {
     const width = host.getBoundingClientRect().width;
-    host.narrow = width > 0 && width < host.collapseBelow;
+    host.isNarrow = width > 0 && width < host.collapseBelow;
     host.syncPadding();
   };
   const key = (event: KeyboardEvent) => {

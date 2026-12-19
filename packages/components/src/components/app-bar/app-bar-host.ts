@@ -6,14 +6,14 @@ import type { WarAppBarEntry, WarAppBarState } from './app-bar-types.js';
 
 /** Private and protected members of WarAppBar used by the split modules. */
 export interface AppBarInternals {
-  scrolled: boolean;
-  away: boolean;
+  isScrolled: boolean;
+  isAway: boolean;
   progress: number;
-  narrow: boolean;
-  drawer: boolean;
-  searching: boolean;
+  isNarrow: boolean;
+  isDrawer: boolean;
+  isSearching: boolean;
   cursor: number;
-  dismissed: boolean;
+  isDismissed: boolean;
   active: string;
   localize: LocalizeController;
   scrollCleanup: (() => void) | undefined;
@@ -27,7 +27,7 @@ export interface AppBarInternals {
   renders: number;
   scrollUpdates: number;
   explicit: Set<string>;
-  constructed: boolean;
+  isConstructed: boolean;
   applyingProvider: boolean;
   applyProvider: () => void;
   readonly mac: boolean;

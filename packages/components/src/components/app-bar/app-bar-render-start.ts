@@ -125,8 +125,8 @@ function renderStartControls(host: AppBarHost, showMenu: boolean): unknown {
             type="button"
             part="menu-button"
             aria-label=${host.getText('appBarMenu')}
-            aria-expanded=${String(host.drawer)}
-            @click=${() => (host.drawer = !host.drawer)}
+            aria-expanded=${String(host.isDrawer)}
+            @click=${() => (host.isDrawer = !host.isDrawer)}
           >
             <slot name="menu-icon">☰</slot>
           </button>`
@@ -233,7 +233,7 @@ export function renderStart(host: AppBarHost): unknown {
   }`;
   const showMenu =
     host.menuButton === 'always' ||
-    (host.menuButton === 'auto' && host.narrow && !!host.items?.length);
+    (host.menuButton === 'auto' && host.isNarrow && !!host.items?.length);
   const workspaces = host.getClean(host.workspaces);
   const status = {
     saved: 'appBarSaved',

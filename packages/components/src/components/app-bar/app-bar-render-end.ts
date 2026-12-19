@@ -217,7 +217,7 @@ function renderEndUserAndPrimary(host: AppBarHost, initials: string | undefined)
 /** Executes renderEnd for WarAppBar. */
 export function renderEnd(host: AppBarHost): unknown {
   const actions = host.getClean(host.actions);
-  const limit = host.narrow ? host.visibleActions : actions.length;
+  const limit = host.isNarrow ? host.visibleActions : actions.length;
   const ranked = [...actions].sort(
     (a, b) => (b.priority ?? 0) - (a.priority ?? 0),
   );

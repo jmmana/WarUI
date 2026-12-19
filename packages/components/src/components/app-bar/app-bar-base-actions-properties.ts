@@ -32,14 +32,14 @@ export class AppBarBaseActionsProperties extends AppBarBaseNavigationProperties 
     messages: { attribute: false },
     numberingSystem: { attribute: 'numbering-system' },
     testId: { attribute: 'test-id' },
-    scrolled: { state: true },
-    away: { state: true },
+    isScrolled: { state: true },
+    isAway: { state: true },
     progress: { state: true },
-    narrow: { state: true },
-    drawer: { state: true },
-    searching: { state: true },
+    isNarrow: { state: true },
+    isDrawer: { state: true },
+    isSearching: { state: true },
     cursor: { state: true },
-    dismissed: { state: true },
+    isDismissed: { state: true },
     active: { state: true },
   };
 
@@ -85,23 +85,21 @@ export class AppBarBaseActionsProperties extends AppBarBaseNavigationProperties 
 
   declare testId: string;
 
-  declare private scrolled: boolean;
+  declare private isScrolled: boolean;
 
-  declare private away: boolean;
+  declare private isAway: boolean;
 
   declare private progress: number;
 
-  declare private narrow: boolean;
+  declare private isNarrow: boolean;
 
-  declare private drawer: boolean;
+  declare private isDrawer: boolean;
 
-  declare private searching: boolean;
+  declare private isSearching: boolean;
 
   declare private cursor: number;
 
-  declare private dismissed: boolean;
+  declare private isDismissed: boolean;
 
   declare private active: string;
-
-  declare private constructed: boolean;
 }
