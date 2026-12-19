@@ -114,6 +114,143 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public JsonElement? SwatchColumns { get; set; }
     [Parameter] public string? KeyboardWrap { get; set; }
     [Parameter] public JsonElement? SwatchOnly { get; set; }
+    [Parameter] public JsonElement? EyeDropperImpl { get; set; }
+    [Parameter] public JsonElement? ClipboardImpl { get; set; }
+    [Parameter] public JsonElement? ResizeObserverImpl { get; set; }
+    [Parameter] public JsonElement? OnEyeDropperError { get; set; }
+    [Parameter] public JsonElement? OpenEyedropper { get; set; }
+    [Parameter] public JsonElement? GetContrastRatio { get; set; }
+    [Parameter] public JsonElement? GetApcaContrast { get; set; }
+    [Parameter] public JsonElement? CheckCompliance { get; set; }
+    [Parameter] public JsonElement? GetHarmony { get; set; }
+    [Parameter] public JsonElement? GetScale { get; set; }
+    [Parameter] public JsonElement? CopyScale { get; set; }
+    [Parameter] public JsonElement? SimulateCvd { get; set; }
+    [Parameter] public JsonElement? SuggestCompliantColor { get; set; }
+    [Parameter] public JsonElement? SwatchSearch { get; set; }
+    [Parameter] public string? SwatchSearchPlaceholder { get; set; }
+    [Parameter] public JsonElement? SwatchFilter { get; set; }
+    [Parameter] public JsonElement? SwatchTemplate { get; set; }
+    [Parameter] public JsonElement? ImportPalette { get; set; }
+    [Parameter] public string? PaletteDisplay { get; set; }
+    [Parameter] public JsonElement? ShowScaleHeaders { get; set; }
+    [Parameter] public string? MatrixOrientation { get; set; }
+    [Parameter] public string? TokenSource { get; set; }
+    [Parameter] public string? TokenPrefix { get; set; }
+    [Parameter] public string? TokenScope { get; set; }
+    [Parameter] public string? TokenOutput { get; set; }
+    [Parameter] public string? TokenReferenceFormat { get; set; }
+    [Parameter] public JsonElement? ShowRecent { get; set; }
+    [Parameter] public JsonElement? RecentMax { get; set; }
+    [Parameter] public JsonElement? RecentColors { get; set; }
+    [Parameter] public string? RecentCommitOn { get; set; }
+    [Parameter] public JsonElement? RecentStorage { get; set; }
+    [Parameter] public string? RecentStorageKey { get; set; }
+    [Parameter] public string? RecentLabel { get; set; }
+    [Parameter] public string? CustomLabel { get; set; }
+    [Parameter] public JsonElement? CustomSwatches { get; set; }
+    [Parameter] public JsonElement? AllowCustomAdd { get; set; }
+    [Parameter] public JsonElement? AllowCustomRemove { get; set; }
+    [Parameter] public JsonElement? AllowDuplicates { get; set; }
+    [Parameter] public JsonElement? CustomMax { get; set; }
+    [Parameter] public JsonElement? ClearRecent { get; set; }
+    [Parameter] public JsonElement? AddCustomSwatch { get; set; }
+    [Parameter] public JsonElement? AllowCustomReorder { get; set; }
+    [Parameter] public string? CustomStorageKey { get; set; }
+    [Parameter] public string? CustomMergeStrategy { get; set; }
+    [Parameter] public JsonElement? CustomStorage { get; set; }
+    [Parameter] public JsonElement? MigrateStorage { get; set; }
+    [Parameter] public JsonElement? MoveCustomSwatch { get; set; }
+    [Parameter] public JsonElement? RemoveCustomSwatch { get; set; }
+    [Parameter] public JsonElement? Palettes { get; set; }
+    [Parameter] public string? PaletteLayout { get; set; }
+    [Parameter] public JsonElement? CollapsibleGroups { get; set; }
+    [Parameter] public string? ActivePaletteId { get; set; }
+    [Parameter] public JsonElement? AutoActivateSelectedTab { get; set; }
+    [Parameter] public string? SelectedPaletteId { get; set; }
+    [Parameter] public JsonElement? SwatchTooltip { get; set; }
+    [Parameter] public JsonElement? SwatchTooltipDelay { get; set; }
+    [Parameter] public JsonElement? SwatchTooltipFormat { get; set; }
+    [Parameter] public JsonElement? SwatchAriaLabel { get; set; }
+    [Parameter] public string? SwatchShape { get; set; }
+    [Parameter] public JsonElement? SwatchSize { get; set; }
+    [Parameter] public JsonElement? SwatchGap { get; set; }
+    [Parameter] public string? SelectedIndicator { get; set; }
+    [Parameter] public JsonElement? IndicatorContrastColors { get; set; }
+    [Parameter] public JsonElement? ShowCheckerboard { get; set; }
+    [Parameter] public JsonElement? ShowNoColor { get; set; }
+    [Parameter] public string? NoColorValue { get; set; }
+    [Parameter] public string? NoColorLabel { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? SwatchAlign { get; set; }
+    [Parameter] public string? ToolbarSide { get; set; }
+    [Parameter] public string? NoColorPosition { get; set; }
+    [Parameter] public JsonElement? AllowCustomValue { get; set; }
+    [Parameter] public JsonElement? FocusSwatch { get; set; }
+    [Parameter] public string? ChannelLabels { get; set; }
+    [Parameter] public string? AlphaFormat { get; set; }
+    [Parameter] public JsonElement? ShowFormatTable { get; set; }
+    [Parameter] public JsonElement? FormatTableFormats { get; set; }
+    [Parameter] public JsonElement? CopyFormatter { get; set; }
+    [Parameter] public JsonElement? EmitNone { get; set; }
+    [Parameter] public JsonElement? PreserveHueOnAchromatic { get; set; }
+    [Parameter] public JsonElement? OutputFormat { get; set; }
+    [Parameter] public JsonElement? AlphaOutput { get; set; }
+    [Parameter] public double? AlphaPrecision { get; set; }
+    [Parameter] public JsonElement? Precision { get; set; }
+    [Parameter] public JsonElement? RoundingMode { get; set; }
+    [Parameter] public bool? TrimTrailingZeros { get; set; }
+    [Parameter] public JsonElement? OklchLightnessUnit { get; set; }
+    [Parameter] public bool? PreferNamedOutput { get; set; }
+    [Parameter] public bool? AllowCurrentColor { get; set; }
+    [Parameter] public JsonElement? CurrentColorResolver { get; set; }
+    [Parameter] public string? NamedColorMatch { get; set; }
+    [Parameter] public JsonElement? DisplayMode { get; set; }
+    [Parameter] public JsonElement? Variant { get; set; }
+    [Parameter] public bool? ShowAlpha { get; set; }
+    [Parameter] public double? AlphaStep { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public JsonElement? Trigger { get; set; }
+    [Parameter] public JsonElement? Open { get; set; }
+    [Parameter] public bool? DefaultOpen { get; set; }
+    [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public JsonElement? InputFormat { get; set; }
+    [Parameter] public bool? OpenOnFocus { get; set; }
+    [Parameter] public JsonElement? ParseInput { get; set; }
+    [Parameter] public JsonElement? TriggerSlot { get; set; }
+    [Parameter] public JsonElement? AnchorElement { get; set; }
+    [Parameter] public JsonElement? SwatchPosition { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Panels { get; set; }
+    [Parameter] public JsonElement? PanelSlots { get; set; }
+    [Parameter] public JsonElement? PanelOrder { get; set; }
+    [Parameter] public JsonElement? SliderOrientation { get; set; }
+    [Parameter] public JsonElement? SliderPosition { get; set; }
+    [Parameter] public bool? MatchTriggerWidth { get; set; }
+    [Parameter] public double? MinPanelWidth { get; set; }
+    [Parameter] public JsonElement? OnValueChange { get; set; }
+    [Parameter] public JsonElement? CommitMode { get; set; }
+    [Parameter] public bool? WheelValueSlider { get; set; }
+    [Parameter] public JsonElement? TriangleRotation { get; set; }
+    [Parameter] public double? RingThickness { get; set; }
+    [Parameter] public double? KeyboardStep { get; set; }
+    [Parameter] public double? LargeStep { get; set; }
+    [Parameter] public JsonElement? AxisLockModifier { get; set; }
+    [Parameter] public bool? Responsive { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public double? MaxSize { get; set; }
+    [Parameter] public string? AspectRatio { get; set; }
+    [Parameter] public JsonElement? AdaptiveRules { get; set; }
+    [Parameter] public JsonElement? Placement { get; set; }
+    [Parameter] public double? Offset { get; set; }
+    [Parameter] public bool? Flip { get; set; }
+    [Parameter] public bool? Shift { get; set; }
+    [Parameter] public JsonElement? PortalTarget { get; set; }
+    [Parameter] public JsonElement? SheetHeight { get; set; }
+    [Parameter] public bool? DismissOnSwipe { get; set; }
+    [Parameter] public string? ApplyLabel { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
     [Parameter] public JsonElement? ShowContrast { get; set; }
     [Parameter] public JsonElement? ContrastBackground { get; set; }
     [Parameter] public JsonElement? ContrastBackgrounds { get; set; }
@@ -327,143 +464,6 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public string? EyedropperFallback { get; set; }
     [Parameter] public JsonElement? EyedropperFallbackSource { get; set; }
     [Parameter] public string? EyedropperUnsupportedText { get; set; }
-    [Parameter] public JsonElement? EyeDropperImpl { get; set; }
-    [Parameter] public JsonElement? ClipboardImpl { get; set; }
-    [Parameter] public JsonElement? ResizeObserverImpl { get; set; }
-    [Parameter] public JsonElement? OnEyeDropperError { get; set; }
-    [Parameter] public JsonElement? OpenEyedropper { get; set; }
-    [Parameter] public JsonElement? GetContrastRatio { get; set; }
-    [Parameter] public JsonElement? GetApcaContrast { get; set; }
-    [Parameter] public JsonElement? CheckCompliance { get; set; }
-    [Parameter] public JsonElement? GetHarmony { get; set; }
-    [Parameter] public JsonElement? GetScale { get; set; }
-    [Parameter] public JsonElement? CopyScale { get; set; }
-    [Parameter] public JsonElement? SimulateCvd { get; set; }
-    [Parameter] public JsonElement? SuggestCompliantColor { get; set; }
-    [Parameter] public JsonElement? SwatchSearch { get; set; }
-    [Parameter] public string? SwatchSearchPlaceholder { get; set; }
-    [Parameter] public JsonElement? SwatchFilter { get; set; }
-    [Parameter] public JsonElement? SwatchTemplate { get; set; }
-    [Parameter] public JsonElement? ImportPalette { get; set; }
-    [Parameter] public string? PaletteDisplay { get; set; }
-    [Parameter] public JsonElement? ShowScaleHeaders { get; set; }
-    [Parameter] public string? MatrixOrientation { get; set; }
-    [Parameter] public string? TokenSource { get; set; }
-    [Parameter] public string? TokenPrefix { get; set; }
-    [Parameter] public string? TokenScope { get; set; }
-    [Parameter] public string? TokenOutput { get; set; }
-    [Parameter] public string? TokenReferenceFormat { get; set; }
-    [Parameter] public JsonElement? ShowRecent { get; set; }
-    [Parameter] public JsonElement? RecentMax { get; set; }
-    [Parameter] public JsonElement? RecentColors { get; set; }
-    [Parameter] public string? RecentCommitOn { get; set; }
-    [Parameter] public JsonElement? RecentStorage { get; set; }
-    [Parameter] public string? RecentStorageKey { get; set; }
-    [Parameter] public string? RecentLabel { get; set; }
-    [Parameter] public string? CustomLabel { get; set; }
-    [Parameter] public JsonElement? CustomSwatches { get; set; }
-    [Parameter] public JsonElement? AllowCustomAdd { get; set; }
-    [Parameter] public JsonElement? AllowCustomRemove { get; set; }
-    [Parameter] public JsonElement? AllowDuplicates { get; set; }
-    [Parameter] public JsonElement? CustomMax { get; set; }
-    [Parameter] public JsonElement? ClearRecent { get; set; }
-    [Parameter] public JsonElement? AddCustomSwatch { get; set; }
-    [Parameter] public JsonElement? AllowCustomReorder { get; set; }
-    [Parameter] public string? CustomStorageKey { get; set; }
-    [Parameter] public string? CustomMergeStrategy { get; set; }
-    [Parameter] public JsonElement? CustomStorage { get; set; }
-    [Parameter] public JsonElement? MigrateStorage { get; set; }
-    [Parameter] public JsonElement? MoveCustomSwatch { get; set; }
-    [Parameter] public JsonElement? RemoveCustomSwatch { get; set; }
-    [Parameter] public JsonElement? Palettes { get; set; }
-    [Parameter] public string? PaletteLayout { get; set; }
-    [Parameter] public JsonElement? CollapsibleGroups { get; set; }
-    [Parameter] public string? ActivePaletteId { get; set; }
-    [Parameter] public JsonElement? AutoActivateSelectedTab { get; set; }
-    [Parameter] public string? SelectedPaletteId { get; set; }
-    [Parameter] public JsonElement? SwatchTooltip { get; set; }
-    [Parameter] public JsonElement? SwatchTooltipDelay { get; set; }
-    [Parameter] public JsonElement? SwatchTooltipFormat { get; set; }
-    [Parameter] public JsonElement? SwatchAriaLabel { get; set; }
-    [Parameter] public string? SwatchShape { get; set; }
-    [Parameter] public JsonElement? SwatchSize { get; set; }
-    [Parameter] public JsonElement? SwatchGap { get; set; }
-    [Parameter] public string? SelectedIndicator { get; set; }
-    [Parameter] public JsonElement? IndicatorContrastColors { get; set; }
-    [Parameter] public JsonElement? ShowCheckerboard { get; set; }
-    [Parameter] public JsonElement? ShowNoColor { get; set; }
-    [Parameter] public string? NoColorValue { get; set; }
-    [Parameter] public string? NoColorLabel { get; set; }
-    [Parameter] public string? LabelPosition { get; set; }
-    [Parameter] public string? SwatchAlign { get; set; }
-    [Parameter] public string? ToolbarSide { get; set; }
-    [Parameter] public string? NoColorPosition { get; set; }
-    [Parameter] public JsonElement? AllowCustomValue { get; set; }
-    [Parameter] public JsonElement? FocusSwatch { get; set; }
-    [Parameter] public string? ChannelLabels { get; set; }
-    [Parameter] public string? AlphaFormat { get; set; }
-    [Parameter] public JsonElement? ShowFormatTable { get; set; }
-    [Parameter] public JsonElement? FormatTableFormats { get; set; }
-    [Parameter] public JsonElement? CopyFormatter { get; set; }
-    [Parameter] public JsonElement? EmitNone { get; set; }
-    [Parameter] public JsonElement? PreserveHueOnAchromatic { get; set; }
-    [Parameter] public JsonElement? OutputFormat { get; set; }
-    [Parameter] public JsonElement? AlphaOutput { get; set; }
-    [Parameter] public double? AlphaPrecision { get; set; }
-    [Parameter] public JsonElement? Precision { get; set; }
-    [Parameter] public JsonElement? RoundingMode { get; set; }
-    [Parameter] public bool? TrimTrailingZeros { get; set; }
-    [Parameter] public JsonElement? OklchLightnessUnit { get; set; }
-    [Parameter] public bool? PreferNamedOutput { get; set; }
-    [Parameter] public bool? AllowCurrentColor { get; set; }
-    [Parameter] public JsonElement? CurrentColorResolver { get; set; }
-    [Parameter] public string? NamedColorMatch { get; set; }
-    [Parameter] public JsonElement? DisplayMode { get; set; }
-    [Parameter] public JsonElement? Variant { get; set; }
-    [Parameter] public bool? ShowAlpha { get; set; }
-    [Parameter] public double? AlphaStep { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public bool? Readonly { get; set; }
-    [Parameter] public JsonElement? Trigger { get; set; }
-    [Parameter] public JsonElement? Open { get; set; }
-    [Parameter] public bool? DefaultOpen { get; set; }
-    [Parameter] public bool? CloseOnSelect { get; set; }
-    [Parameter] public JsonElement? InputFormat { get; set; }
-    [Parameter] public bool? OpenOnFocus { get; set; }
-    [Parameter] public JsonElement? ParseInput { get; set; }
-    [Parameter] public JsonElement? TriggerSlot { get; set; }
-    [Parameter] public JsonElement? AnchorElement { get; set; }
-    [Parameter] public JsonElement? SwatchPosition { get; set; }
-    [Parameter] public JsonElement? Size { get; set; }
-    [Parameter] public JsonElement? Panels { get; set; }
-    [Parameter] public JsonElement? PanelSlots { get; set; }
-    [Parameter] public JsonElement? PanelOrder { get; set; }
-    [Parameter] public JsonElement? SliderOrientation { get; set; }
-    [Parameter] public JsonElement? SliderPosition { get; set; }
-    [Parameter] public bool? MatchTriggerWidth { get; set; }
-    [Parameter] public double? MinPanelWidth { get; set; }
-    [Parameter] public JsonElement? OnValueChange { get; set; }
-    [Parameter] public JsonElement? CommitMode { get; set; }
-    [Parameter] public bool? WheelValueSlider { get; set; }
-    [Parameter] public JsonElement? TriangleRotation { get; set; }
-    [Parameter] public double? RingThickness { get; set; }
-    [Parameter] public double? KeyboardStep { get; set; }
-    [Parameter] public double? LargeStep { get; set; }
-    [Parameter] public JsonElement? AxisLockModifier { get; set; }
-    [Parameter] public bool? Responsive { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public double? MaxSize { get; set; }
-    [Parameter] public string? AspectRatio { get; set; }
-    [Parameter] public JsonElement? AdaptiveRules { get; set; }
-    [Parameter] public JsonElement? Placement { get; set; }
-    [Parameter] public double? Offset { get; set; }
-    [Parameter] public bool? Flip { get; set; }
-    [Parameter] public bool? Shift { get; set; }
-    [Parameter] public JsonElement? PortalTarget { get; set; }
-    [Parameter] public JsonElement? SheetHeight { get; set; }
-    [Parameter] public bool? DismissOnSwipe { get; set; }
-    [Parameter] public string? ApplyLabel { get; set; }
-    [Parameter] public string? CancelLabel { get; set; }
 
     [Parameter] public RenderFragment? TriggerContent { get; set; }
     [Parameter] public RenderFragment? EyedropperContent { get; set; }
@@ -621,6 +621,143 @@ public partial class WarColorPicker : IAsyncDisposable
             ["swatchColumns"] = SwatchColumns,
             ["keyboardWrap"] = KeyboardWrap,
             ["swatchOnly"] = SwatchOnly,
+            ["eyeDropperImpl"] = EyeDropperImpl,
+            ["clipboardImpl"] = ClipboardImpl,
+            ["resizeObserverImpl"] = ResizeObserverImpl,
+            ["onEyeDropperError"] = OnEyeDropperError,
+            ["openEyedropper"] = OpenEyedropper,
+            ["getContrastRatio"] = GetContrastRatio,
+            ["getApcaContrast"] = GetApcaContrast,
+            ["checkCompliance"] = CheckCompliance,
+            ["getHarmony"] = GetHarmony,
+            ["getScale"] = GetScale,
+            ["copyScale"] = CopyScale,
+            ["simulateCvd"] = SimulateCvd,
+            ["suggestCompliantColor"] = SuggestCompliantColor,
+            ["swatchSearch"] = SwatchSearch,
+            ["swatchSearchPlaceholder"] = SwatchSearchPlaceholder,
+            ["swatchFilter"] = SwatchFilter,
+            ["swatchTemplate"] = SwatchTemplate,
+            ["importPalette"] = ImportPalette,
+            ["paletteDisplay"] = PaletteDisplay,
+            ["showScaleHeaders"] = ShowScaleHeaders,
+            ["matrixOrientation"] = MatrixOrientation,
+            ["tokenSource"] = TokenSource,
+            ["tokenPrefix"] = TokenPrefix,
+            ["tokenScope"] = TokenScope,
+            ["tokenOutput"] = TokenOutput,
+            ["tokenReferenceFormat"] = TokenReferenceFormat,
+            ["showRecent"] = ShowRecent,
+            ["recentMax"] = RecentMax,
+            ["recentColors"] = RecentColors,
+            ["recentCommitOn"] = RecentCommitOn,
+            ["recentStorage"] = RecentStorage,
+            ["recentStorageKey"] = RecentStorageKey,
+            ["recentLabel"] = RecentLabel,
+            ["customLabel"] = CustomLabel,
+            ["customSwatches"] = CustomSwatches,
+            ["allowCustomAdd"] = AllowCustomAdd,
+            ["allowCustomRemove"] = AllowCustomRemove,
+            ["allowDuplicates"] = AllowDuplicates,
+            ["customMax"] = CustomMax,
+            ["clearRecent"] = ClearRecent,
+            ["addCustomSwatch"] = AddCustomSwatch,
+            ["allowCustomReorder"] = AllowCustomReorder,
+            ["customStorageKey"] = CustomStorageKey,
+            ["customMergeStrategy"] = CustomMergeStrategy,
+            ["customStorage"] = CustomStorage,
+            ["migrateStorage"] = MigrateStorage,
+            ["moveCustomSwatch"] = MoveCustomSwatch,
+            ["removeCustomSwatch"] = RemoveCustomSwatch,
+            ["palettes"] = Palettes,
+            ["paletteLayout"] = PaletteLayout,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["activePaletteId"] = ActivePaletteId,
+            ["autoActivateSelectedTab"] = AutoActivateSelectedTab,
+            ["selectedPaletteId"] = SelectedPaletteId,
+            ["swatchTooltip"] = SwatchTooltip,
+            ["swatchTooltipDelay"] = SwatchTooltipDelay,
+            ["swatchTooltipFormat"] = SwatchTooltipFormat,
+            ["swatchAriaLabel"] = SwatchAriaLabel,
+            ["swatchShape"] = SwatchShape,
+            ["swatchSize"] = SwatchSize,
+            ["swatchGap"] = SwatchGap,
+            ["selectedIndicator"] = SelectedIndicator,
+            ["indicatorContrastColors"] = IndicatorContrastColors,
+            ["showCheckerboard"] = ShowCheckerboard,
+            ["showNoColor"] = ShowNoColor,
+            ["noColorValue"] = NoColorValue,
+            ["noColorLabel"] = NoColorLabel,
+            ["labelPosition"] = LabelPosition,
+            ["swatchAlign"] = SwatchAlign,
+            ["toolbarSide"] = ToolbarSide,
+            ["noColorPosition"] = NoColorPosition,
+            ["allowCustomValue"] = AllowCustomValue,
+            ["focusSwatch"] = FocusSwatch,
+            ["channelLabels"] = ChannelLabels,
+            ["alphaFormat"] = AlphaFormat,
+            ["showFormatTable"] = ShowFormatTable,
+            ["formatTableFormats"] = FormatTableFormats,
+            ["copyFormatter"] = CopyFormatter,
+            ["emitNone"] = EmitNone,
+            ["preserveHueOnAchromatic"] = PreserveHueOnAchromatic,
+            ["outputFormat"] = OutputFormat,
+            ["alphaOutput"] = AlphaOutput,
+            ["alphaPrecision"] = AlphaPrecision,
+            ["precision"] = Precision,
+            ["roundingMode"] = RoundingMode,
+            ["trimTrailingZeros"] = TrimTrailingZeros,
+            ["oklchLightnessUnit"] = OklchLightnessUnit,
+            ["preferNamedOutput"] = PreferNamedOutput,
+            ["allowCurrentColor"] = AllowCurrentColor,
+            ["currentColorResolver"] = CurrentColorResolver,
+            ["namedColorMatch"] = NamedColorMatch,
+            ["displayMode"] = DisplayMode,
+            ["variant"] = Variant,
+            ["showAlpha"] = ShowAlpha,
+            ["alphaStep"] = AlphaStep,
+            ["disabled"] = Disabled,
+            ["readonly"] = Readonly,
+            ["trigger"] = Trigger,
+            ["open"] = Open,
+            ["defaultOpen"] = DefaultOpen,
+            ["closeOnSelect"] = CloseOnSelect,
+            ["inputFormat"] = InputFormat,
+            ["openOnFocus"] = OpenOnFocus,
+            ["parseInput"] = ParseInput,
+            ["triggerSlot"] = TriggerSlot,
+            ["anchorElement"] = AnchorElement,
+            ["swatchPosition"] = SwatchPosition,
+            ["size"] = Size,
+            ["panels"] = Panels,
+            ["panelSlots"] = PanelSlots,
+            ["panelOrder"] = PanelOrder,
+            ["sliderOrientation"] = SliderOrientation,
+            ["sliderPosition"] = SliderPosition,
+            ["matchTriggerWidth"] = MatchTriggerWidth,
+            ["minPanelWidth"] = MinPanelWidth,
+            ["onValueChange"] = OnValueChange,
+            ["commitMode"] = CommitMode,
+            ["wheelValueSlider"] = WheelValueSlider,
+            ["triangleRotation"] = TriangleRotation,
+            ["ringThickness"] = RingThickness,
+            ["keyboardStep"] = KeyboardStep,
+            ["largeStep"] = LargeStep,
+            ["axisLockModifier"] = AxisLockModifier,
+            ["responsive"] = Responsive,
+            ["minSize"] = MinSize,
+            ["maxSize"] = MaxSize,
+            ["aspectRatio"] = AspectRatio,
+            ["adaptiveRules"] = AdaptiveRules,
+            ["placement"] = Placement,
+            ["offset"] = Offset,
+            ["flip"] = Flip,
+            ["shift"] = Shift,
+            ["portalTarget"] = PortalTarget,
+            ["sheetHeight"] = SheetHeight,
+            ["dismissOnSwipe"] = DismissOnSwipe,
+            ["applyLabel"] = ApplyLabel,
+            ["cancelLabel"] = CancelLabel,
             ["showContrast"] = ShowContrast,
             ["contrastBackground"] = ContrastBackground,
             ["contrastBackgrounds"] = ContrastBackgrounds,
@@ -834,143 +971,6 @@ public partial class WarColorPicker : IAsyncDisposable
             ["eyedropperFallback"] = EyedropperFallback,
             ["eyedropperFallbackSource"] = EyedropperFallbackSource,
             ["eyedropperUnsupportedText"] = EyedropperUnsupportedText,
-            ["eyeDropperImpl"] = EyeDropperImpl,
-            ["clipboardImpl"] = ClipboardImpl,
-            ["resizeObserverImpl"] = ResizeObserverImpl,
-            ["onEyeDropperError"] = OnEyeDropperError,
-            ["openEyedropper"] = OpenEyedropper,
-            ["getContrastRatio"] = GetContrastRatio,
-            ["getApcaContrast"] = GetApcaContrast,
-            ["checkCompliance"] = CheckCompliance,
-            ["getHarmony"] = GetHarmony,
-            ["getScale"] = GetScale,
-            ["copyScale"] = CopyScale,
-            ["simulateCvd"] = SimulateCvd,
-            ["suggestCompliantColor"] = SuggestCompliantColor,
-            ["swatchSearch"] = SwatchSearch,
-            ["swatchSearchPlaceholder"] = SwatchSearchPlaceholder,
-            ["swatchFilter"] = SwatchFilter,
-            ["swatchTemplate"] = SwatchTemplate,
-            ["importPalette"] = ImportPalette,
-            ["paletteDisplay"] = PaletteDisplay,
-            ["showScaleHeaders"] = ShowScaleHeaders,
-            ["matrixOrientation"] = MatrixOrientation,
-            ["tokenSource"] = TokenSource,
-            ["tokenPrefix"] = TokenPrefix,
-            ["tokenScope"] = TokenScope,
-            ["tokenOutput"] = TokenOutput,
-            ["tokenReferenceFormat"] = TokenReferenceFormat,
-            ["showRecent"] = ShowRecent,
-            ["recentMax"] = RecentMax,
-            ["recentColors"] = RecentColors,
-            ["recentCommitOn"] = RecentCommitOn,
-            ["recentStorage"] = RecentStorage,
-            ["recentStorageKey"] = RecentStorageKey,
-            ["recentLabel"] = RecentLabel,
-            ["customLabel"] = CustomLabel,
-            ["customSwatches"] = CustomSwatches,
-            ["allowCustomAdd"] = AllowCustomAdd,
-            ["allowCustomRemove"] = AllowCustomRemove,
-            ["allowDuplicates"] = AllowDuplicates,
-            ["customMax"] = CustomMax,
-            ["clearRecent"] = ClearRecent,
-            ["addCustomSwatch"] = AddCustomSwatch,
-            ["allowCustomReorder"] = AllowCustomReorder,
-            ["customStorageKey"] = CustomStorageKey,
-            ["customMergeStrategy"] = CustomMergeStrategy,
-            ["customStorage"] = CustomStorage,
-            ["migrateStorage"] = MigrateStorage,
-            ["moveCustomSwatch"] = MoveCustomSwatch,
-            ["removeCustomSwatch"] = RemoveCustomSwatch,
-            ["palettes"] = Palettes,
-            ["paletteLayout"] = PaletteLayout,
-            ["collapsibleGroups"] = CollapsibleGroups,
-            ["activePaletteId"] = ActivePaletteId,
-            ["autoActivateSelectedTab"] = AutoActivateSelectedTab,
-            ["selectedPaletteId"] = SelectedPaletteId,
-            ["swatchTooltip"] = SwatchTooltip,
-            ["swatchTooltipDelay"] = SwatchTooltipDelay,
-            ["swatchTooltipFormat"] = SwatchTooltipFormat,
-            ["swatchAriaLabel"] = SwatchAriaLabel,
-            ["swatchShape"] = SwatchShape,
-            ["swatchSize"] = SwatchSize,
-            ["swatchGap"] = SwatchGap,
-            ["selectedIndicator"] = SelectedIndicator,
-            ["indicatorContrastColors"] = IndicatorContrastColors,
-            ["showCheckerboard"] = ShowCheckerboard,
-            ["showNoColor"] = ShowNoColor,
-            ["noColorValue"] = NoColorValue,
-            ["noColorLabel"] = NoColorLabel,
-            ["labelPosition"] = LabelPosition,
-            ["swatchAlign"] = SwatchAlign,
-            ["toolbarSide"] = ToolbarSide,
-            ["noColorPosition"] = NoColorPosition,
-            ["allowCustomValue"] = AllowCustomValue,
-            ["focusSwatch"] = FocusSwatch,
-            ["channelLabels"] = ChannelLabels,
-            ["alphaFormat"] = AlphaFormat,
-            ["showFormatTable"] = ShowFormatTable,
-            ["formatTableFormats"] = FormatTableFormats,
-            ["copyFormatter"] = CopyFormatter,
-            ["emitNone"] = EmitNone,
-            ["preserveHueOnAchromatic"] = PreserveHueOnAchromatic,
-            ["outputFormat"] = OutputFormat,
-            ["alphaOutput"] = AlphaOutput,
-            ["alphaPrecision"] = AlphaPrecision,
-            ["precision"] = Precision,
-            ["roundingMode"] = RoundingMode,
-            ["trimTrailingZeros"] = TrimTrailingZeros,
-            ["oklchLightnessUnit"] = OklchLightnessUnit,
-            ["preferNamedOutput"] = PreferNamedOutput,
-            ["allowCurrentColor"] = AllowCurrentColor,
-            ["currentColorResolver"] = CurrentColorResolver,
-            ["namedColorMatch"] = NamedColorMatch,
-            ["displayMode"] = DisplayMode,
-            ["variant"] = Variant,
-            ["showAlpha"] = ShowAlpha,
-            ["alphaStep"] = AlphaStep,
-            ["disabled"] = Disabled,
-            ["readonly"] = Readonly,
-            ["trigger"] = Trigger,
-            ["open"] = Open,
-            ["defaultOpen"] = DefaultOpen,
-            ["closeOnSelect"] = CloseOnSelect,
-            ["inputFormat"] = InputFormat,
-            ["openOnFocus"] = OpenOnFocus,
-            ["parseInput"] = ParseInput,
-            ["triggerSlot"] = TriggerSlot,
-            ["anchorElement"] = AnchorElement,
-            ["swatchPosition"] = SwatchPosition,
-            ["size"] = Size,
-            ["panels"] = Panels,
-            ["panelSlots"] = PanelSlots,
-            ["panelOrder"] = PanelOrder,
-            ["sliderOrientation"] = SliderOrientation,
-            ["sliderPosition"] = SliderPosition,
-            ["matchTriggerWidth"] = MatchTriggerWidth,
-            ["minPanelWidth"] = MinPanelWidth,
-            ["onValueChange"] = OnValueChange,
-            ["commitMode"] = CommitMode,
-            ["wheelValueSlider"] = WheelValueSlider,
-            ["triangleRotation"] = TriangleRotation,
-            ["ringThickness"] = RingThickness,
-            ["keyboardStep"] = KeyboardStep,
-            ["largeStep"] = LargeStep,
-            ["axisLockModifier"] = AxisLockModifier,
-            ["responsive"] = Responsive,
-            ["minSize"] = MinSize,
-            ["maxSize"] = MaxSize,
-            ["aspectRatio"] = AspectRatio,
-            ["adaptiveRules"] = AdaptiveRules,
-            ["placement"] = Placement,
-            ["offset"] = Offset,
-            ["flip"] = Flip,
-            ["shift"] = Shift,
-            ["portalTarget"] = PortalTarget,
-            ["sheetHeight"] = SheetHeight,
-            ["dismissOnSwipe"] = DismissOnSwipe,
-            ["applyLabel"] = ApplyLabel,
-            ["cancelLabel"] = CancelLabel,
         });
     }
 

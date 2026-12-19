@@ -26,10 +26,59 @@ public partial class WarDivider : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? Sampling { get; set; }
+    [Parameter] public double? WindowStart { get; set; }
+    [Parameter] public bool? AnimateUpdates { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? ItemsProvider { get; set; }
+    [Parameter] public JsonElement? LabelFormatter { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public double? PixelRatio { get; set; }
+    [Parameter] public string? For { get; set; }
+    [Parameter] public string? HideBelow { get; set; }
+    [Parameter] public string? Responsive { get; set; }
+    [Parameter] public bool? Resizable { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? Min { get; set; }
+    [Parameter] public JsonElement? Max { get; set; }
+    [Parameter] public JsonElement? Step { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? SelfAlign { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public bool? LabelBackground { get; set; }
+    [Parameter] public string? LabelOrientation { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Action { get; set; }
+    [Parameter] public string? Count { get; set; }
+    [Parameter] public string? Date { get; set; }
+    [Parameter] public bool? Collapsible { get; set; }
+    [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public string? MaxLines { get; set; }
+    [Parameter] public bool? HasSlotted { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? Drawn { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public bool? TooltipOpen { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public string? FixedLocale { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? Diagnose { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
     [Parameter] public string? Calendar { get; set; }
     [Parameter] public string? TimeZone { get; set; }
     [Parameter] public string? Currency { get; set; }
@@ -62,56 +111,7 @@ public partial class WarDivider : IAsyncDisposable
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public string? Density { get; set; }
-    [Parameter] public string? Size { get; set; }
-    [Parameter] public bool? LabelBackground { get; set; }
-    [Parameter] public string? LabelOrientation { get; set; }
-    [Parameter] public string? Heading { get; set; }
-    [Parameter] public string? Action { get; set; }
-    [Parameter] public string? Count { get; set; }
-    [Parameter] public string? Date { get; set; }
-    [Parameter] public bool? Collapsible { get; set; }
-    [Parameter] public bool? Expanded { get; set; }
-    [Parameter] public string? MaxLines { get; set; }
-    [Parameter] public bool? HasSlotted { get; set; }
-    [Parameter] public string? Tooltip { get; set; }
-    [Parameter] public bool? Drawn { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? TextAlternative { get; set; }
-    [Parameter] public string? Motion { get; set; }
-    [Parameter] public bool? ShowOnFocus { get; set; }
-    [Parameter] public bool? TouchTargets { get; set; }
-    [Parameter] public string? ChangeSummary { get; set; }
-    [Parameter] public bool? TooltipOpen { get; set; }
-    [Parameter] public double? RenderBudget { get; set; }
-    [Parameter] public bool? TestHooks { get; set; }
-    [Parameter] public string? FixedLocale { get; set; }
-    [Parameter] public string? ResizeMode { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
-    [Parameter] public bool? LazyParts { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
-    [Parameter] public bool? Diagnose { get; set; }
-    [Parameter] public double? MaxPoints { get; set; }
-    [Parameter] public string? Sampling { get; set; }
-    [Parameter] public double? WindowStart { get; set; }
-    [Parameter] public bool? AnimateUpdates { get; set; }
-    [Parameter] public JsonElement? Clock { get; set; }
-    [Parameter] public JsonElement? ItemsProvider { get; set; }
-    [Parameter] public JsonElement? LabelFormatter { get; set; }
-    [Parameter] public bool? Paused { get; set; }
     [Parameter] public string? FeatureState { get; set; }
-    [Parameter] public double? PixelRatio { get; set; }
-    [Parameter] public string? For { get; set; }
-    [Parameter] public string? HideBelow { get; set; }
-    [Parameter] public string? Responsive { get; set; }
-    [Parameter] public bool? Resizable { get; set; }
-    [Parameter] public JsonElement? Value { get; set; }
-    [Parameter] public JsonElement? Min { get; set; }
-    [Parameter] public JsonElement? Max { get; set; }
-    [Parameter] public JsonElement? Step { get; set; }
-    [Parameter] public string? Variant { get; set; }
-    [Parameter] public string? SelfAlign { get; set; }
     [Parameter] public EventCallback<WarDividerLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<WarDividerResizeStartDetail> OnResizeStart { get; set; }
     [Parameter] public EventCallback<WarDividerResizeDetail> OnResize { get; set; }
@@ -130,6 +130,48 @@ public partial class WarDivider : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["sampling"] = Sampling,
+        ["window-start"] = WindowStart,
+        ["animate-updates"] = AnimateUpdates,
+        ["paused"] = Paused,
+        ["pixelRatio"] = PixelRatio,
+        ["for"] = For,
+        ["hide-below"] = HideBelow,
+        ["responsive"] = Responsive,
+        ["resizable"] = Resizable,
+        ["variant"] = Variant,
+        ["self-align"] = SelfAlign,
+        ["size"] = Size,
+        ["label-background"] = LabelBackground,
+        ["label-orientation"] = LabelOrientation,
+        ["heading"] = Heading,
+        ["action"] = Action,
+        ["count"] = Count,
+        ["date"] = Date,
+        ["collapsible"] = Collapsible,
+        ["expanded"] = Expanded,
+        ["max-lines"] = MaxLines,
+        ["hasSlotted"] = HasSlotted,
+        ["tooltip"] = Tooltip,
+        ["drawn"] = Drawn,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["show-on-focus"] = ShowOnFocus,
+        ["touch-targets"] = TouchTargets,
+        ["changeSummary"] = ChangeSummary,
+        ["tooltipOpen"] = TooltipOpen,
+        ["render-budget"] = RenderBudget,
+        ["test-hooks"] = TestHooks,
+        ["fixed-locale"] = FixedLocale,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["invalid"] = Invalid,
+        ["empty-content"] = EmptyContent,
+        ["lazy-parts"] = LazyParts,
+        ["lazy"] = Lazy,
+        ["diagnose"] = Diagnose,
+        ["max-points"] = MaxPoints,
         ["orientation"] = Orientation,
         ["locale"] = Locale,
         ["numbering-system"] = NumberingSystem,
@@ -164,48 +206,6 @@ public partial class WarDivider : IAsyncDisposable
         ["loading"] = Loading,
         ["theme"] = Theme,
         ["density"] = Density,
-        ["size"] = Size,
-        ["label-background"] = LabelBackground,
-        ["label-orientation"] = LabelOrientation,
-        ["heading"] = Heading,
-        ["action"] = Action,
-        ["count"] = Count,
-        ["date"] = Date,
-        ["collapsible"] = Collapsible,
-        ["expanded"] = Expanded,
-        ["max-lines"] = MaxLines,
-        ["hasSlotted"] = HasSlotted,
-        ["tooltip"] = Tooltip,
-        ["drawn"] = Drawn,
-        ["announce-level"] = AnnounceLevel,
-        ["text-alternative"] = TextAlternative,
-        ["motion"] = Motion,
-        ["show-on-focus"] = ShowOnFocus,
-        ["touch-targets"] = TouchTargets,
-        ["changeSummary"] = ChangeSummary,
-        ["tooltipOpen"] = TooltipOpen,
-        ["render-budget"] = RenderBudget,
-        ["test-hooks"] = TestHooks,
-        ["fixed-locale"] = FixedLocale,
-        ["resize-mode"] = ResizeMode,
-        ["min-size"] = MinSize,
-        ["invalid"] = Invalid,
-        ["empty-content"] = EmptyContent,
-        ["lazy-parts"] = LazyParts,
-        ["lazy"] = Lazy,
-        ["diagnose"] = Diagnose,
-        ["max-points"] = MaxPoints,
-        ["sampling"] = Sampling,
-        ["window-start"] = WindowStart,
-        ["animate-updates"] = AnimateUpdates,
-        ["paused"] = Paused,
-        ["pixelRatio"] = PixelRatio,
-        ["for"] = For,
-        ["hide-below"] = HideBelow,
-        ["responsive"] = Responsive,
-        ["resizable"] = Resizable,
-        ["variant"] = Variant,
-        ["self-align"] = SelfAlign,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -233,10 +233,59 @@ public partial class WarDivider : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["numberFormat"] = NumberFormat,
+            ["sampling"] = Sampling,
+            ["windowStart"] = WindowStart,
+            ["animateUpdates"] = AnimateUpdates,
+            ["clock"] = Clock,
+            ["itemsProvider"] = ItemsProvider,
+            ["labelFormatter"] = LabelFormatter,
+            ["paused"] = Paused,
+            ["pixelRatio"] = PixelRatio,
+            ["for"] = For,
+            ["hideBelow"] = HideBelow,
+            ["responsive"] = Responsive,
+            ["resizable"] = Resizable,
+            ["value"] = Value,
+            ["min"] = Min,
+            ["max"] = Max,
+            ["step"] = Step,
+            ["variant"] = Variant,
+            ["selfAlign"] = SelfAlign,
+            ["size"] = Size,
+            ["labelBackground"] = LabelBackground,
+            ["labelOrientation"] = LabelOrientation,
+            ["heading"] = Heading,
+            ["action"] = Action,
+            ["count"] = Count,
+            ["date"] = Date,
+            ["collapsible"] = Collapsible,
+            ["expanded"] = Expanded,
+            ["maxLines"] = MaxLines,
+            ["hasSlotted"] = HasSlotted,
+            ["tooltip"] = Tooltip,
+            ["drawn"] = Drawn,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["showOnFocus"] = ShowOnFocus,
+            ["touchTargets"] = TouchTargets,
+            ["changeSummary"] = ChangeSummary,
+            ["tooltipOpen"] = TooltipOpen,
+            ["renderBudget"] = RenderBudget,
+            ["testHooks"] = TestHooks,
+            ["fixedLocale"] = FixedLocale,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["invalid"] = Invalid,
+            ["emptyContent"] = EmptyContent,
+            ["lazyParts"] = LazyParts,
+            ["lazy"] = Lazy,
+            ["diagnose"] = Diagnose,
+            ["maxPoints"] = MaxPoints,
             ["orientation"] = Orientation,
             ["locale"] = Locale,
             ["numberingSystem"] = NumberingSystem,
-            ["numberFormat"] = NumberFormat,
             ["calendar"] = Calendar,
             ["timeZone"] = TimeZone,
             ["currency"] = Currency,
@@ -269,56 +318,7 @@ public partial class WarDivider : IAsyncDisposable
             ["items"] = Items,
             ["theme"] = Theme,
             ["density"] = Density,
-            ["size"] = Size,
-            ["labelBackground"] = LabelBackground,
-            ["labelOrientation"] = LabelOrientation,
-            ["heading"] = Heading,
-            ["action"] = Action,
-            ["count"] = Count,
-            ["date"] = Date,
-            ["collapsible"] = Collapsible,
-            ["expanded"] = Expanded,
-            ["maxLines"] = MaxLines,
-            ["hasSlotted"] = HasSlotted,
-            ["tooltip"] = Tooltip,
-            ["drawn"] = Drawn,
-            ["announceLevel"] = AnnounceLevel,
-            ["textAlternative"] = TextAlternative,
-            ["motion"] = Motion,
-            ["showOnFocus"] = ShowOnFocus,
-            ["touchTargets"] = TouchTargets,
-            ["changeSummary"] = ChangeSummary,
-            ["tooltipOpen"] = TooltipOpen,
-            ["renderBudget"] = RenderBudget,
-            ["testHooks"] = TestHooks,
-            ["fixedLocale"] = FixedLocale,
-            ["resizeMode"] = ResizeMode,
-            ["minSize"] = MinSize,
-            ["invalid"] = Invalid,
-            ["emptyContent"] = EmptyContent,
-            ["lazyParts"] = LazyParts,
-            ["lazy"] = Lazy,
-            ["diagnose"] = Diagnose,
-            ["maxPoints"] = MaxPoints,
-            ["sampling"] = Sampling,
-            ["windowStart"] = WindowStart,
-            ["animateUpdates"] = AnimateUpdates,
-            ["clock"] = Clock,
-            ["itemsProvider"] = ItemsProvider,
-            ["labelFormatter"] = LabelFormatter,
-            ["paused"] = Paused,
             ["featureState"] = FeatureState,
-            ["pixelRatio"] = PixelRatio,
-            ["for"] = For,
-            ["hideBelow"] = HideBelow,
-            ["responsive"] = Responsive,
-            ["resizable"] = Resizable,
-            ["value"] = Value,
-            ["min"] = Min,
-            ["max"] = Max,
-            ["step"] = Step,
-            ["variant"] = Variant,
-            ["selfAlign"] = SelfAlign,
         });
     }
 

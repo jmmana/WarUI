@@ -19,64 +19,30 @@ public partial class WarFileUploader : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? Accept { get; set; }
-    [Parameter] public bool? Multiple { get; set; }
-    [Parameter] public bool? Disabled { get; set; }
-    [Parameter] public string? Label { get; set; }
-    [Parameter] public string? Hint { get; set; }
-    [Parameter] public JsonElement? Items { get; set; }
-    [Parameter] public double? MaxSize { get; set; }
-    [Parameter] public double? MinSize { get; set; }
-    [Parameter] public bool? AllowEmpty { get; set; }
-    [Parameter] public double? MaxFiles { get; set; }
-    [Parameter] public double? MaxTotalSize { get; set; }
-    [Parameter] public JsonElement? MaxSizeByType { get; set; }
-    [Parameter] public bool? SniffType { get; set; }
-    [Parameter] public string? NamePattern { get; set; }
-    [Parameter] public bool? SanitizeNames { get; set; }
-    [Parameter] public string? Duplicates { get; set; }
-    [Parameter] public bool? PasteFiles { get; set; }
-    [Parameter] public bool? PageDrop { get; set; }
-    [Parameter] public bool? Directory { get; set; }
-    [Parameter] public JsonElement? IgnorePatterns { get; set; }
-    [Parameter] public JsonElement? Capture { get; set; }
-    [Parameter] public double? WarnSize { get; set; }
-    [Parameter] public JsonElement? Validators { get; set; }
-    [Parameter] public JsonElement? ImageRules { get; set; }
-    [Parameter] public JsonElement? MediaRules { get; set; }
-    [Parameter] public JsonElement? DocumentRules { get; set; }
-    [Parameter] public JsonElement? Confirm { get; set; }
-    [Parameter] public JsonElement? InitialFiles { get; set; }
-    [Parameter] public string? Action { get; set; }
-    [Parameter] public string? Method { get; set; }
-    [Parameter] public JsonElement? Headers { get; set; }
-    [Parameter] public JsonElement? Fields { get; set; }
-    [Parameter] public JsonElement? Transport { get; set; }
-    [Parameter] public JsonElement? Signer { get; set; }
-    [Parameter] public bool? Chunked { get; set; }
-    [Parameter] public double? ChunkSize { get; set; }
-    [Parameter] public double? Retries { get; set; }
-    [Parameter] public double? Backoff { get; set; }
-    [Parameter] public JsonElement? RetryOn { get; set; }
-    [Parameter] public double? Concurrency { get; set; }
-    [Parameter] public bool? AutoUpload { get; set; }
-    [Parameter] public double? Timeout { get; set; }
-    [Parameter] public double? StallTimeout { get; set; }
-    [Parameter] public double? MaxSpeed { get; set; }
-    [Parameter] public JsonElement? Checksum { get; set; }
-    [Parameter] public bool? Resumable { get; set; }
-    [Parameter] public string? ResumeKey { get; set; }
-    [Parameter] public bool? NetworkAware { get; set; }
-    [Parameter] public bool? Offline { get; set; }
-    [Parameter] public bool? Summary { get; set; }
-    [Parameter] public JsonElement? SortBy { get; set; }
-    [Parameter] public bool? Sortable { get; set; }
-    [Parameter] public JsonElement? Groups { get; set; }
-    [Parameter] public JsonElement? MetadataFields { get; set; }
-    [Parameter] public bool? Selectable { get; set; }
-    [Parameter] public string? Layout { get; set; }
-    [Parameter] public double? HideAfter { get; set; }
-    [Parameter] public string? PersistQueue { get; set; }
+    [Parameter] public bool? RequireConsent { get; set; }
+    [Parameter] public bool? Consent { get; set; }
+    [Parameter] public JsonElement? ExistingFiles { get; set; }
+    [Parameter] public string? OpenMode { get; set; }
+    [Parameter] public JsonElement? Targets { get; set; }
+    [Parameter] public JsonElement? Route { get; set; }
+    [Parameter] public double? Quota { get; set; }
+    [Parameter] public double? UsedBytes { get; set; }
+    [Parameter] public bool? Previews { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public JsonElement? Processing { get; set; }
+    [Parameter] public JsonElement? ImageRenderer { get; set; }
+    [Parameter] public double? MaxReadSize { get; set; }
+    [Parameter] public JsonElement? CaptureModes { get; set; }
+    [Parameter] public JsonElement? MediaDevices { get; set; }
+    [Parameter] public double? MaxRecordingTime { get; set; }
+    [Parameter] public bool? Background { get; set; }
+    [Parameter] public JsonElement? BackgroundRegistration { get; set; }
+    [Parameter] public double? VirtualRows { get; set; }
+    [Parameter] public double? RowHeight { get; set; }
+    [Parameter] public JsonElement? Now { get; set; }
+    [Parameter] public JsonElement? GenerateId { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
@@ -108,30 +74,64 @@ public partial class WarFileUploader : IAsyncDisposable
     [Parameter] public bool? BlockSubmit { get; set; }
     [Parameter] public string? Security { get; set; }
     [Parameter] public JsonElement? ScanHook { get; set; }
-    [Parameter] public bool? RequireConsent { get; set; }
-    [Parameter] public bool? Consent { get; set; }
-    [Parameter] public JsonElement? ExistingFiles { get; set; }
-    [Parameter] public string? OpenMode { get; set; }
-    [Parameter] public JsonElement? Targets { get; set; }
-    [Parameter] public JsonElement? Route { get; set; }
-    [Parameter] public double? Quota { get; set; }
-    [Parameter] public double? UsedBytes { get; set; }
-    [Parameter] public bool? Previews { get; set; }
-    [Parameter] public bool? Editable { get; set; }
-    [Parameter] public JsonElement? Processing { get; set; }
-    [Parameter] public JsonElement? ImageRenderer { get; set; }
-    [Parameter] public double? MaxReadSize { get; set; }
-    [Parameter] public JsonElement? CaptureModes { get; set; }
-    [Parameter] public JsonElement? MediaDevices { get; set; }
-    [Parameter] public double? MaxRecordingTime { get; set; }
-    [Parameter] public bool? Background { get; set; }
-    [Parameter] public JsonElement? BackgroundRegistration { get; set; }
-    [Parameter] public double? VirtualRows { get; set; }
-    [Parameter] public double? RowHeight { get; set; }
-    [Parameter] public JsonElement? Now { get; set; }
-    [Parameter] public JsonElement? GenerateId { get; set; }
-    [Parameter] public bool? Announce { get; set; }
-    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public JsonElement? Headers { get; set; }
+    [Parameter] public JsonElement? Fields { get; set; }
+    [Parameter] public JsonElement? Transport { get; set; }
+    [Parameter] public JsonElement? Signer { get; set; }
+    [Parameter] public bool? Chunked { get; set; }
+    [Parameter] public double? ChunkSize { get; set; }
+    [Parameter] public double? Retries { get; set; }
+    [Parameter] public double? Backoff { get; set; }
+    [Parameter] public JsonElement? RetryOn { get; set; }
+    [Parameter] public double? Concurrency { get; set; }
+    [Parameter] public bool? AutoUpload { get; set; }
+    [Parameter] public double? Timeout { get; set; }
+    [Parameter] public double? StallTimeout { get; set; }
+    [Parameter] public double? MaxSpeed { get; set; }
+    [Parameter] public JsonElement? Checksum { get; set; }
+    [Parameter] public bool? Resumable { get; set; }
+    [Parameter] public string? ResumeKey { get; set; }
+    [Parameter] public bool? NetworkAware { get; set; }
+    [Parameter] public bool? Offline { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public JsonElement? SortBy { get; set; }
+    [Parameter] public bool? Sortable { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
+    [Parameter] public JsonElement? MetadataFields { get; set; }
+    [Parameter] public bool? Selectable { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public double? HideAfter { get; set; }
+    [Parameter] public string? PersistQueue { get; set; }
+    [Parameter] public string? Accept { get; set; }
+    [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public double? MaxSize { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? AllowEmpty { get; set; }
+    [Parameter] public double? MaxFiles { get; set; }
+    [Parameter] public double? MaxTotalSize { get; set; }
+    [Parameter] public JsonElement? MaxSizeByType { get; set; }
+    [Parameter] public bool? SniffType { get; set; }
+    [Parameter] public string? NamePattern { get; set; }
+    [Parameter] public bool? SanitizeNames { get; set; }
+    [Parameter] public string? Duplicates { get; set; }
+    [Parameter] public bool? PasteFiles { get; set; }
+    [Parameter] public bool? PageDrop { get; set; }
+    [Parameter] public bool? Directory { get; set; }
+    [Parameter] public JsonElement? IgnorePatterns { get; set; }
+    [Parameter] public JsonElement? Capture { get; set; }
+    [Parameter] public double? WarnSize { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? ImageRules { get; set; }
+    [Parameter] public JsonElement? MediaRules { get; set; }
+    [Parameter] public JsonElement? DocumentRules { get; set; }
+    [Parameter] public JsonElement? Confirm { get; set; }
+    [Parameter] public JsonElement? InitialFiles { get; set; }
+    [Parameter] public string? Action { get; set; }
+    [Parameter] public string? Method { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFilesAdd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFilesReject { get; set; }
@@ -146,45 +146,20 @@ public partial class WarFileUploader : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["accept"] = Accept,
-        ["multiple"] = Multiple,
-        ["disabled"] = Disabled,
-        ["label"] = Label,
-        ["hint"] = Hint,
-        ["maxSize"] = MaxSize,
-        ["minSize"] = MinSize,
-        ["allowEmpty"] = AllowEmpty,
-        ["maxFiles"] = MaxFiles,
-        ["maxTotalSize"] = MaxTotalSize,
-        ["sniffType"] = SniffType,
-        ["namePattern"] = NamePattern,
-        ["sanitizeNames"] = SanitizeNames,
-        ["duplicates"] = Duplicates,
-        ["pasteFiles"] = PasteFiles,
-        ["pageDrop"] = PageDrop,
-        ["directory"] = Directory,
-        ["warnSize"] = WarnSize,
-        ["action"] = Action,
-        ["method"] = Method,
-        ["chunked"] = Chunked,
-        ["chunkSize"] = ChunkSize,
-        ["retries"] = Retries,
-        ["backoff"] = Backoff,
-        ["concurrency"] = Concurrency,
-        ["autoUpload"] = AutoUpload,
-        ["timeout"] = Timeout,
-        ["stallTimeout"] = StallTimeout,
-        ["maxSpeed"] = MaxSpeed,
-        ["resumable"] = Resumable,
-        ["resumeKey"] = ResumeKey,
-        ["networkAware"] = NetworkAware,
-        ["offline"] = Offline,
-        ["summary"] = Summary,
-        ["sortable"] = Sortable,
-        ["selectable"] = Selectable,
-        ["layout"] = Layout,
-        ["hideAfter"] = HideAfter,
-        ["persistQueue"] = PersistQueue,
+        ["requireConsent"] = RequireConsent,
+        ["consent"] = Consent,
+        ["openMode"] = OpenMode,
+        ["quota"] = Quota,
+        ["usedBytes"] = UsedBytes,
+        ["previews"] = Previews,
+        ["editable"] = Editable,
+        ["maxReadSize"] = MaxReadSize,
+        ["maxRecordingTime"] = MaxRecordingTime,
+        ["background"] = Background,
+        ["virtualRows"] = VirtualRows,
+        ["rowHeight"] = RowHeight,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
         ["density"] = Density,
         ["size"] = Size,
         ["dropzone-style"] = DropzoneStyle,
@@ -206,20 +181,45 @@ public partial class WarFileUploader : IAsyncDisposable
         ["required"] = Required,
         ["blockSubmit"] = BlockSubmit,
         ["security"] = Security,
-        ["requireConsent"] = RequireConsent,
-        ["consent"] = Consent,
-        ["openMode"] = OpenMode,
-        ["quota"] = Quota,
-        ["usedBytes"] = UsedBytes,
-        ["previews"] = Previews,
-        ["editable"] = Editable,
-        ["maxReadSize"] = MaxReadSize,
-        ["maxRecordingTime"] = MaxRecordingTime,
-        ["background"] = Background,
-        ["virtualRows"] = VirtualRows,
-        ["rowHeight"] = RowHeight,
-        ["announce"] = Announce,
-        ["announce-level"] = AnnounceLevel,
+        ["chunked"] = Chunked,
+        ["chunkSize"] = ChunkSize,
+        ["retries"] = Retries,
+        ["backoff"] = Backoff,
+        ["concurrency"] = Concurrency,
+        ["autoUpload"] = AutoUpload,
+        ["timeout"] = Timeout,
+        ["stallTimeout"] = StallTimeout,
+        ["maxSpeed"] = MaxSpeed,
+        ["resumable"] = Resumable,
+        ["resumeKey"] = ResumeKey,
+        ["networkAware"] = NetworkAware,
+        ["offline"] = Offline,
+        ["summary"] = Summary,
+        ["sortable"] = Sortable,
+        ["selectable"] = Selectable,
+        ["layout"] = Layout,
+        ["hideAfter"] = HideAfter,
+        ["persistQueue"] = PersistQueue,
+        ["accept"] = Accept,
+        ["multiple"] = Multiple,
+        ["disabled"] = Disabled,
+        ["label"] = Label,
+        ["hint"] = Hint,
+        ["maxSize"] = MaxSize,
+        ["minSize"] = MinSize,
+        ["allowEmpty"] = AllowEmpty,
+        ["maxFiles"] = MaxFiles,
+        ["maxTotalSize"] = MaxTotalSize,
+        ["sniffType"] = SniffType,
+        ["namePattern"] = NamePattern,
+        ["sanitizeNames"] = SanitizeNames,
+        ["duplicates"] = Duplicates,
+        ["pasteFiles"] = PasteFiles,
+        ["pageDrop"] = PageDrop,
+        ["directory"] = Directory,
+        ["warnSize"] = WarnSize,
+        ["action"] = Action,
+        ["method"] = Method,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -242,64 +242,30 @@ public partial class WarFileUploader : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["accept"] = Accept,
-            ["multiple"] = Multiple,
-            ["disabled"] = Disabled,
-            ["label"] = Label,
-            ["hint"] = Hint,
-            ["items"] = Items,
-            ["maxSize"] = MaxSize,
-            ["minSize"] = MinSize,
-            ["allowEmpty"] = AllowEmpty,
-            ["maxFiles"] = MaxFiles,
-            ["maxTotalSize"] = MaxTotalSize,
-            ["maxSizeByType"] = MaxSizeByType,
-            ["sniffType"] = SniffType,
-            ["namePattern"] = NamePattern,
-            ["sanitizeNames"] = SanitizeNames,
-            ["duplicates"] = Duplicates,
-            ["pasteFiles"] = PasteFiles,
-            ["pageDrop"] = PageDrop,
-            ["directory"] = Directory,
-            ["ignorePatterns"] = IgnorePatterns,
-            ["capture"] = Capture,
-            ["warnSize"] = WarnSize,
-            ["validators"] = Validators,
-            ["imageRules"] = ImageRules,
-            ["mediaRules"] = MediaRules,
-            ["documentRules"] = DocumentRules,
-            ["confirm"] = Confirm,
-            ["initialFiles"] = InitialFiles,
-            ["action"] = Action,
-            ["method"] = Method,
-            ["headers"] = Headers,
-            ["fields"] = Fields,
-            ["transport"] = Transport,
-            ["signer"] = Signer,
-            ["chunked"] = Chunked,
-            ["chunkSize"] = ChunkSize,
-            ["retries"] = Retries,
-            ["backoff"] = Backoff,
-            ["retryOn"] = RetryOn,
-            ["concurrency"] = Concurrency,
-            ["autoUpload"] = AutoUpload,
-            ["timeout"] = Timeout,
-            ["stallTimeout"] = StallTimeout,
-            ["maxSpeed"] = MaxSpeed,
-            ["checksum"] = Checksum,
-            ["resumable"] = Resumable,
-            ["resumeKey"] = ResumeKey,
-            ["networkAware"] = NetworkAware,
-            ["offline"] = Offline,
-            ["summary"] = Summary,
-            ["sortBy"] = SortBy,
-            ["sortable"] = Sortable,
-            ["groups"] = Groups,
-            ["metadataFields"] = MetadataFields,
-            ["selectable"] = Selectable,
-            ["layout"] = Layout,
-            ["hideAfter"] = HideAfter,
-            ["persistQueue"] = PersistQueue,
+            ["requireConsent"] = RequireConsent,
+            ["consent"] = Consent,
+            ["existingFiles"] = ExistingFiles,
+            ["openMode"] = OpenMode,
+            ["targets"] = Targets,
+            ["route"] = Route,
+            ["quota"] = Quota,
+            ["usedBytes"] = UsedBytes,
+            ["previews"] = Previews,
+            ["editable"] = Editable,
+            ["processing"] = Processing,
+            ["imageRenderer"] = ImageRenderer,
+            ["maxReadSize"] = MaxReadSize,
+            ["captureModes"] = CaptureModes,
+            ["mediaDevices"] = MediaDevices,
+            ["maxRecordingTime"] = MaxRecordingTime,
+            ["background"] = Background,
+            ["backgroundRegistration"] = BackgroundRegistration,
+            ["virtualRows"] = VirtualRows,
+            ["rowHeight"] = RowHeight,
+            ["now"] = Now,
+            ["generateId"] = GenerateId,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
             ["density"] = Density,
             ["size"] = Size,
             ["theme"] = Theme,
@@ -331,30 +297,64 @@ public partial class WarFileUploader : IAsyncDisposable
             ["blockSubmit"] = BlockSubmit,
             ["security"] = Security,
             ["scanHook"] = ScanHook,
-            ["requireConsent"] = RequireConsent,
-            ["consent"] = Consent,
-            ["existingFiles"] = ExistingFiles,
-            ["openMode"] = OpenMode,
-            ["targets"] = Targets,
-            ["route"] = Route,
-            ["quota"] = Quota,
-            ["usedBytes"] = UsedBytes,
-            ["previews"] = Previews,
-            ["editable"] = Editable,
-            ["processing"] = Processing,
-            ["imageRenderer"] = ImageRenderer,
-            ["maxReadSize"] = MaxReadSize,
-            ["captureModes"] = CaptureModes,
-            ["mediaDevices"] = MediaDevices,
-            ["maxRecordingTime"] = MaxRecordingTime,
-            ["background"] = Background,
-            ["backgroundRegistration"] = BackgroundRegistration,
-            ["virtualRows"] = VirtualRows,
-            ["rowHeight"] = RowHeight,
-            ["now"] = Now,
-            ["generateId"] = GenerateId,
-            ["announce"] = Announce,
-            ["announceLevel"] = AnnounceLevel,
+            ["headers"] = Headers,
+            ["fields"] = Fields,
+            ["transport"] = Transport,
+            ["signer"] = Signer,
+            ["chunked"] = Chunked,
+            ["chunkSize"] = ChunkSize,
+            ["retries"] = Retries,
+            ["backoff"] = Backoff,
+            ["retryOn"] = RetryOn,
+            ["concurrency"] = Concurrency,
+            ["autoUpload"] = AutoUpload,
+            ["timeout"] = Timeout,
+            ["stallTimeout"] = StallTimeout,
+            ["maxSpeed"] = MaxSpeed,
+            ["checksum"] = Checksum,
+            ["resumable"] = Resumable,
+            ["resumeKey"] = ResumeKey,
+            ["networkAware"] = NetworkAware,
+            ["offline"] = Offline,
+            ["summary"] = Summary,
+            ["sortBy"] = SortBy,
+            ["sortable"] = Sortable,
+            ["groups"] = Groups,
+            ["metadataFields"] = MetadataFields,
+            ["selectable"] = Selectable,
+            ["layout"] = Layout,
+            ["hideAfter"] = HideAfter,
+            ["persistQueue"] = PersistQueue,
+            ["accept"] = Accept,
+            ["multiple"] = Multiple,
+            ["disabled"] = Disabled,
+            ["label"] = Label,
+            ["hint"] = Hint,
+            ["items"] = Items,
+            ["maxSize"] = MaxSize,
+            ["minSize"] = MinSize,
+            ["allowEmpty"] = AllowEmpty,
+            ["maxFiles"] = MaxFiles,
+            ["maxTotalSize"] = MaxTotalSize,
+            ["maxSizeByType"] = MaxSizeByType,
+            ["sniffType"] = SniffType,
+            ["namePattern"] = NamePattern,
+            ["sanitizeNames"] = SanitizeNames,
+            ["duplicates"] = Duplicates,
+            ["pasteFiles"] = PasteFiles,
+            ["pageDrop"] = PageDrop,
+            ["directory"] = Directory,
+            ["ignorePatterns"] = IgnorePatterns,
+            ["capture"] = Capture,
+            ["warnSize"] = WarnSize,
+            ["validators"] = Validators,
+            ["imageRules"] = ImageRules,
+            ["mediaRules"] = MediaRules,
+            ["documentRules"] = DocumentRules,
+            ["confirm"] = Confirm,
+            ["initialFiles"] = InitialFiles,
+            ["action"] = Action,
+            ["method"] = Method,
             ["value"] = Value,
         });
     }

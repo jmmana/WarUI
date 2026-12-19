@@ -17,6 +17,45 @@ public partial class WarCandlestickChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? Height { get; set; }
+    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public JsonElement? Compare { get; set; }
+    [Parameter] public JsonElement? Indicators { get; set; }
+    [Parameter] public JsonElement? Alerts { get; set; }
+    [Parameter] public JsonElement? Drawings { get; set; }
+    [Parameter] public JsonElement? Tool { get; set; }
+    [Parameter] public bool? Magnet { get; set; }
+    [Parameter] public bool? ToolKeys { get; set; }
+    [Parameter] public JsonElement? Markers { get; set; }
+    [Parameter] public JsonElement? Orders { get; set; }
+    [Parameter] public bool? FindPatterns { get; set; }
+    [Parameter] public double? VisibleCount { get; set; }
+    [Parameter] public double? Offset { get; set; }
+    [Parameter] public bool? Zoomable { get; set; }
+    [Parameter] public bool? Navigator { get; set; }
+    [Parameter] public JsonElement? Ranges { get; set; }
+    [Parameter] public bool? OhlcLegend { get; set; }
+    [Parameter] public bool? Crosshair { get; set; }
+    [Parameter] public JsonElement? ReplayAt { get; set; }
+    [Parameter] public string? SyncGroup { get; set; }
+    [Parameter] public string? CandleTemplate { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public double? AnnounceThreshold { get; set; }
+    [Parameter] public double? AnnounceInterval { get; set; }
+    [Parameter] public JsonElement? Names { get; set; }
+    [Parameter] public JsonElement? EventMap { get; set; }
+    [Parameter] public string? Renderer { get; set; }
+    [Parameter] public double? AutoThreshold { get; set; }
+    [Parameter] public bool? Worker { get; set; }
+    [Parameter] public JsonElement? WorkerFactory { get; set; }
+    [Parameter] public JsonElement? Preload { get; set; }
+    [Parameter] public bool? Incremental { get; set; }
+    [Parameter] public bool? StaticFallback { get; set; }
+    [Parameter] public bool? Hydrated { get; set; }
+    [Parameter] public JsonElement? TooltipTemplate { get; set; }
+    [Parameter] public JsonElement? LegendTemplate { get; set; }
+    [Parameter] public bool? TabularNumbers { get; set; }
     [Parameter] public JsonElement? AddEventListener { get; set; }
     [Parameter] public JsonElement? Fields { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
@@ -58,45 +97,25 @@ public partial class WarCandlestickChart : IAsyncDisposable
     [Parameter] public bool? ShowGrid { get; set; }
     [Parameter] public bool? SessionLines { get; set; }
     [Parameter] public string? Watermark { get; set; }
-    [Parameter] public JsonElement? Compare { get; set; }
-    [Parameter] public JsonElement? Indicators { get; set; }
-    [Parameter] public JsonElement? Alerts { get; set; }
-    [Parameter] public JsonElement? Drawings { get; set; }
-    [Parameter] public JsonElement? Tool { get; set; }
-    [Parameter] public bool? Magnet { get; set; }
-    [Parameter] public bool? ToolKeys { get; set; }
-    [Parameter] public JsonElement? Markers { get; set; }
-    [Parameter] public JsonElement? Orders { get; set; }
-    [Parameter] public bool? FindPatterns { get; set; }
-    [Parameter] public double? VisibleCount { get; set; }
-    [Parameter] public double? Offset { get; set; }
-    [Parameter] public bool? Zoomable { get; set; }
-    [Parameter] public bool? Navigator { get; set; }
-    [Parameter] public JsonElement? Ranges { get; set; }
-    [Parameter] public bool? OhlcLegend { get; set; }
-    [Parameter] public bool? Crosshair { get; set; }
-    [Parameter] public JsonElement? ReplayAt { get; set; }
-    [Parameter] public string? SyncGroup { get; set; }
-    [Parameter] public string? CandleTemplate { get; set; }
-    [Parameter] public bool? Summary { get; set; }
-    [Parameter] public double? AnnounceThreshold { get; set; }
-    [Parameter] public double? AnnounceInterval { get; set; }
-    [Parameter] public JsonElement? Names { get; set; }
-    [Parameter] public bool? TabularNumbers { get; set; }
-    [Parameter] public JsonElement? EventMap { get; set; }
-    [Parameter] public string? Renderer { get; set; }
-    [Parameter] public double? AutoThreshold { get; set; }
-    [Parameter] public bool? Worker { get; set; }
-    [Parameter] public JsonElement? WorkerFactory { get; set; }
-    [Parameter] public JsonElement? Preload { get; set; }
-    [Parameter] public bool? Incremental { get; set; }
-    [Parameter] public bool? StaticFallback { get; set; }
-    [Parameter] public bool? Hydrated { get; set; }
-    [Parameter] public JsonElement? TooltipTemplate { get; set; }
-    [Parameter] public JsonElement? LegendTemplate { get; set; }
-    [Parameter] public double? Height { get; set; }
-    [Parameter] public JsonElement? Legend { get; set; }
-    [Parameter] public JsonElement? SelectionMode { get; set; }
+    [Parameter] public double? Frame { get; set; }
+    [Parameter] public double? FrameDuration { get; set; }
+    [Parameter] public JsonElement? CompareData { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? NoAnimation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public double? Stagger { get; set; }
+    [Parameter] public bool? Patterns { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public string? ValueField { get; set; }
@@ -127,25 +146,6 @@ public partial class WarCandlestickChart : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? Frames { get; set; }
-    [Parameter] public double? Frame { get; set; }
-    [Parameter] public double? FrameDuration { get; set; }
-    [Parameter] public JsonElement? CompareData { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? NoAnimation { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public double? Stagger { get; set; }
-    [Parameter] public bool? Patterns { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -168,6 +168,28 @@ public partial class WarCandlestickChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["height"] = Height,
+        ["magnet"] = Magnet,
+        ["tool-keys"] = ToolKeys,
+        ["find-patterns"] = FindPatterns,
+        ["visible-count"] = VisibleCount,
+        ["offset"] = Offset,
+        ["zoomable"] = Zoomable,
+        ["navigator"] = Navigator,
+        ["ohlc-legend"] = OhlcLegend,
+        ["crosshair"] = Crosshair,
+        ["sync-group"] = SyncGroup,
+        ["candle-template"] = CandleTemplate,
+        ["summary"] = Summary,
+        ["announce-threshold"] = AnnounceThreshold,
+        ["announce-interval"] = AnnounceInterval,
+        ["renderer"] = Renderer,
+        ["auto-threshold"] = AutoThreshold,
+        ["worker"] = Worker,
+        ["incremental"] = Incremental,
+        ["static-fallback"] = StaticFallback,
+        ["hydrated"] = Hydrated,
+        ["tabular-numbers"] = TabularNumbers,
         ["trade-frame"] = TradeFrame,
         ["repair"] = Repair,
         ["timeframe"] = Timeframe,
@@ -196,28 +218,17 @@ public partial class WarCandlestickChart : IAsyncDisposable
         ["show-grid"] = ShowGrid,
         ["session-lines"] = SessionLines,
         ["watermark"] = Watermark,
-        ["magnet"] = Magnet,
-        ["tool-keys"] = ToolKeys,
-        ["find-patterns"] = FindPatterns,
-        ["visible-count"] = VisibleCount,
-        ["offset"] = Offset,
-        ["zoomable"] = Zoomable,
-        ["navigator"] = Navigator,
-        ["ohlc-legend"] = OhlcLegend,
-        ["crosshair"] = Crosshair,
-        ["sync-group"] = SyncGroup,
-        ["candle-template"] = CandleTemplate,
-        ["summary"] = Summary,
-        ["announce-threshold"] = AnnounceThreshold,
-        ["announce-interval"] = AnnounceInterval,
-        ["tabular-numbers"] = TabularNumbers,
-        ["renderer"] = Renderer,
-        ["auto-threshold"] = AutoThreshold,
-        ["worker"] = Worker,
-        ["incremental"] = Incremental,
-        ["static-fallback"] = StaticFallback,
-        ["hydrated"] = Hydrated,
-        ["height"] = Height,
+        ["frame"] = Frame,
+        ["frame-duration"] = FrameDuration,
+        ["unit"] = Unit,
+        ["locale"] = Locale,
+        ["no-animation"] = NoAnimation,
+        ["duration"] = Duration,
+        ["stagger"] = Stagger,
+        ["patterns"] = Patterns,
+        ["gradient"] = Gradient,
+        ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
         ["label-field"] = LabelField,
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
@@ -235,17 +246,6 @@ public partial class WarCandlestickChart : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-text"] = EmptyText,
-        ["frame"] = Frame,
-        ["frame-duration"] = FrameDuration,
-        ["unit"] = Unit,
-        ["locale"] = Locale,
-        ["no-animation"] = NoAnimation,
-        ["duration"] = Duration,
-        ["stagger"] = Stagger,
-        ["patterns"] = Patterns,
-        ["gradient"] = Gradient,
-        ["export-name"] = ExportName,
-        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -277,6 +277,45 @@ public partial class WarCandlestickChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["height"] = Height,
+            ["legend"] = Legend,
+            ["selectionMode"] = SelectionMode,
+            ["compare"] = Compare,
+            ["indicators"] = Indicators,
+            ["alerts"] = Alerts,
+            ["drawings"] = Drawings,
+            ["tool"] = Tool,
+            ["magnet"] = Magnet,
+            ["toolKeys"] = ToolKeys,
+            ["markers"] = Markers,
+            ["orders"] = Orders,
+            ["findPatterns"] = FindPatterns,
+            ["visibleCount"] = VisibleCount,
+            ["offset"] = Offset,
+            ["zoomable"] = Zoomable,
+            ["navigator"] = Navigator,
+            ["ranges"] = Ranges,
+            ["ohlcLegend"] = OhlcLegend,
+            ["crosshair"] = Crosshair,
+            ["replayAt"] = ReplayAt,
+            ["syncGroup"] = SyncGroup,
+            ["candleTemplate"] = CandleTemplate,
+            ["summary"] = Summary,
+            ["announceThreshold"] = AnnounceThreshold,
+            ["announceInterval"] = AnnounceInterval,
+            ["names"] = Names,
+            ["eventMap"] = EventMap,
+            ["renderer"] = Renderer,
+            ["autoThreshold"] = AutoThreshold,
+            ["worker"] = Worker,
+            ["workerFactory"] = WorkerFactory,
+            ["preload"] = Preload,
+            ["incremental"] = Incremental,
+            ["staticFallback"] = StaticFallback,
+            ["hydrated"] = Hydrated,
+            ["tooltipTemplate"] = TooltipTemplate,
+            ["legendTemplate"] = LegendTemplate,
+            ["tabularNumbers"] = TabularNumbers,
             ["addEventListener"] = AddEventListener,
             ["fields"] = Fields,
             ["adapter"] = Adapter,
@@ -318,45 +357,25 @@ public partial class WarCandlestickChart : IAsyncDisposable
             ["showGrid"] = ShowGrid,
             ["sessionLines"] = SessionLines,
             ["watermark"] = Watermark,
-            ["compare"] = Compare,
-            ["indicators"] = Indicators,
-            ["alerts"] = Alerts,
-            ["drawings"] = Drawings,
-            ["tool"] = Tool,
-            ["magnet"] = Magnet,
-            ["toolKeys"] = ToolKeys,
-            ["markers"] = Markers,
-            ["orders"] = Orders,
-            ["findPatterns"] = FindPatterns,
-            ["visibleCount"] = VisibleCount,
-            ["offset"] = Offset,
-            ["zoomable"] = Zoomable,
-            ["navigator"] = Navigator,
-            ["ranges"] = Ranges,
-            ["ohlcLegend"] = OhlcLegend,
-            ["crosshair"] = Crosshair,
-            ["replayAt"] = ReplayAt,
-            ["syncGroup"] = SyncGroup,
-            ["candleTemplate"] = CandleTemplate,
-            ["summary"] = Summary,
-            ["announceThreshold"] = AnnounceThreshold,
-            ["announceInterval"] = AnnounceInterval,
-            ["names"] = Names,
-            ["tabularNumbers"] = TabularNumbers,
-            ["eventMap"] = EventMap,
-            ["renderer"] = Renderer,
-            ["autoThreshold"] = AutoThreshold,
-            ["worker"] = Worker,
-            ["workerFactory"] = WorkerFactory,
-            ["preload"] = Preload,
-            ["incremental"] = Incremental,
-            ["staticFallback"] = StaticFallback,
-            ["hydrated"] = Hydrated,
-            ["tooltipTemplate"] = TooltipTemplate,
-            ["legendTemplate"] = LegendTemplate,
-            ["height"] = Height,
-            ["legend"] = Legend,
-            ["selectionMode"] = SelectionMode,
+            ["frame"] = Frame,
+            ["frameDuration"] = FrameDuration,
+            ["compareData"] = CompareData,
+            ["unit"] = Unit,
+            ["valueFormat"] = ValueFormat,
+            ["formatter"] = Formatter,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["noAnimation"] = NoAnimation,
+            ["duration"] = Duration,
+            ["stagger"] = Stagger,
+            ["patterns"] = Patterns,
+            ["gradient"] = Gradient,
+            ["exportName"] = ExportName,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
             ["data"] = Data,
             ["labelField"] = LabelField,
             ["valueField"] = ValueField,
@@ -387,25 +406,6 @@ public partial class WarCandlestickChart : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["source"] = Source,
             ["frames"] = Frames,
-            ["frame"] = Frame,
-            ["frameDuration"] = FrameDuration,
-            ["compareData"] = CompareData,
-            ["unit"] = Unit,
-            ["valueFormat"] = ValueFormat,
-            ["formatter"] = Formatter,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["noAnimation"] = NoAnimation,
-            ["duration"] = Duration,
-            ["stagger"] = Stagger,
-            ["patterns"] = Patterns,
-            ["gradient"] = Gradient,
-            ["exportName"] = ExportName,
-            ["writingMode"] = WritingMode,
-            ["lineHeight"] = LineHeight,
-            ["lazy"] = Lazy,
         });
     }
 

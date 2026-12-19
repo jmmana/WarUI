@@ -23,6 +23,8 @@ type NativeElement = HTMLElement & {
   name?: string;
   label?: string;
   disabled?: boolean;
+  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
+  indeterminate?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
@@ -38,7 +40,10 @@ type NativeElement = HTMLElement & {
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
   showRequiredIndicator?: boolean;
-  errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   announceChanges?: boolean;
   announcementFormatter?:
     | ((
@@ -50,7 +55,6 @@ type NativeElement = HTMLElement & {
   indeterminateLabel?: string;
   checkedLabel?: string;
   respectReducedMotion?: boolean;
-  announcement?: string;
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   checkedIcon?: string;
@@ -58,12 +62,8 @@ type NativeElement = HTMLElement & {
   labelPosition?: 'end' | 'start';
   labelAlign?: 'center' | 'top';
   variant?: 'default' | 'accent' | 'subtle';
-  animated?: boolean;
-  transitionDuration?: number;
-  showStateBadge?: boolean;
-  trackHistory?: boolean;
-  state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
-  indeterminate?: boolean;
+  announcement?: string;
+  errorShown?: boolean;
   value?: string;
 };
 
@@ -100,6 +100,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly name = input<string>();
   readonly label = input<string>();
   readonly disabled = input<boolean>();
+  readonly state = input<
+    'unchecked' | 'indeterminate' | 'checked' | undefined
+  >();
+  readonly indeterminate = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly invalid = input<boolean>();
   readonly required = input<boolean>();
@@ -116,7 +120,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly validationTiming = input<'onChange' | 'onBlur' | 'onSubmit'>();
   readonly description = input<string>();
   readonly showRequiredIndicator = input<boolean>();
-  readonly errorShown = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly showStateBadge = input<boolean>();
+  readonly trackHistory = input<boolean>();
   readonly announceChanges = input<boolean>();
   readonly announcementFormatter = input<
     | ((
@@ -129,7 +136,6 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly indeterminateLabel = input<string>();
   readonly checkedLabel = input<string>();
   readonly respectReducedMotion = input<boolean>();
-  readonly announcement = input<string>();
   readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly checkedIcon = input<string>();
@@ -137,14 +143,8 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly labelPosition = input<'end' | 'start'>();
   readonly labelAlign = input<'center' | 'top'>();
   readonly variant = input<'default' | 'accent' | 'subtle'>();
-  readonly animated = input<boolean>();
-  readonly transitionDuration = input<number>();
-  readonly showStateBadge = input<boolean>();
-  readonly trackHistory = input<boolean>();
-  readonly state = input<
-    'unchecked' | 'indeterminate' | 'checked' | undefined
-  >();
-  readonly indeterminate = input<boolean>();
+  readonly announcement = input<string>();
+  readonly errorShown = input<boolean>();
   readonly value = input<string>();
   readonly change = output<
     CustomEvent<{
@@ -196,6 +196,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       if (label !== undefined) control.label = label;
       const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
+      const state = this.state();
+      if (state !== undefined) control.state = state;
+      const indeterminate = this.indeterminate();
+      if (indeterminate !== undefined) control.indeterminate = indeterminate;
       const readOnly = this.readOnly();
       if (readOnly !== undefined) control.readOnly = readOnly;
       const invalid = this.invalid();
@@ -223,8 +227,15 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       const showRequiredIndicator = this.showRequiredIndicator();
       if (showRequiredIndicator !== undefined)
         control.showRequiredIndicator = showRequiredIndicator;
-      const errorShown = this.errorShown();
-      if (errorShown !== undefined) control.errorShown = errorShown;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const showStateBadge = this.showStateBadge();
+      if (showStateBadge !== undefined) control.showStateBadge = showStateBadge;
+      const trackHistory = this.trackHistory();
+      if (trackHistory !== undefined) control.trackHistory = trackHistory;
       const announceChanges = this.announceChanges();
       if (announceChanges !== undefined)
         control.announceChanges = announceChanges;
@@ -241,8 +252,6 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       const respectReducedMotion = this.respectReducedMotion();
       if (respectReducedMotion !== undefined)
         control.respectReducedMotion = respectReducedMotion;
-      const announcement = this.announcement();
-      if (announcement !== undefined) control.announcement = announcement;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const density = this.density();
@@ -258,19 +267,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       if (labelAlign !== undefined) control.labelAlign = labelAlign;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const transitionDuration = this.transitionDuration();
-      if (transitionDuration !== undefined)
-        control.transitionDuration = transitionDuration;
-      const showStateBadge = this.showStateBadge();
-      if (showStateBadge !== undefined) control.showStateBadge = showStateBadge;
-      const trackHistory = this.trackHistory();
-      if (trackHistory !== undefined) control.trackHistory = trackHistory;
-      const state = this.state();
-      if (state !== undefined) control.state = state;
-      const indeterminate = this.indeterminate();
-      if (indeterminate !== undefined) control.indeterminate = indeterminate;
+      const announcement = this.announcement();
+      if (announcement !== undefined) control.announcement = announcement;
+      const errorShown = this.errorShown();
+      if (errorShown !== undefined) control.errorShown = errorShown;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
     });

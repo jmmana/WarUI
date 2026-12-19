@@ -17,6 +17,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? DragOptions { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public JsonElement? MaxHeaderActions { get; set; }
     [Parameter] public JsonElement? Layouts { get; set; }
@@ -39,7 +40,6 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public bool? HiddenPanelAccess { get; set; }
     [Parameter] public bool? Editable { get; set; }
     [Parameter] public bool? Locked { get; set; }
-    [Parameter] public JsonElement? DragOptions { get; set; }
     [Parameter] public string? CollisionMode { get; set; }
     [Parameter] public string? Compact { get; set; }
     [Parameter] public string? HandleVisibility { get; set; }
@@ -54,8 +54,8 @@ public partial class WarDashboardLayout : IAsyncDisposable
     [Parameter] public double? AcceleratorMultiplier { get; set; }
     [Parameter] public bool? EditShortcut { get; set; }
     [Parameter] public bool? FocusOnAdd { get; set; }
-    [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public string? Modality { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public string? Opened { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -208,6 +208,7 @@ public partial class WarDashboardLayout : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["dragOptions"] = DragOptions,
             ["items"] = Items,
             ["maxHeaderActions"] = MaxHeaderActions,
             ["layouts"] = Layouts,
@@ -230,7 +231,6 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["hiddenPanelAccess"] = HiddenPanelAccess,
             ["editable"] = Editable,
             ["locked"] = Locked,
-            ["dragOptions"] = DragOptions,
             ["collisionMode"] = CollisionMode,
             ["compact"] = Compact,
             ["handleVisibility"] = HandleVisibility,
@@ -245,8 +245,8 @@ public partial class WarDashboardLayout : IAsyncDisposable
             ["acceleratorMultiplier"] = AcceleratorMultiplier,
             ["editShortcut"] = EditShortcut,
             ["focusOnAdd"] = FocusOnAdd,
-            ["tokens"] = Tokens,
             ["modality"] = Modality,
+            ["tokens"] = Tokens,
             ["opened"] = Opened,
             ["label"] = Label,
             ["locale"] = Locale,

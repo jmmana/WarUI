@@ -122,13 +122,13 @@ type NativeElement = HTMLElement & {
   showOnFocus?: boolean;
   ariaPosinset?: number;
   ariaSetsize?: number;
+  registerForm?: ((editor: HTMLElement) => void) | null;
   online?: boolean | null;
   resizeMode?: 'fluid' | 'fit' | 'fixed';
   mentions?: string[];
   triggerChars?: string[];
-  registerForm?: ((editor: HTMLElement) => void) | null;
-  lastAnnouncement?: string;
   unmaskValue?: boolean;
+  lastAnnouncement?: string;
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -311,13 +311,13 @@ export class WarInPlaceEditor {
   readonly showOnFocus = input<boolean>();
   readonly ariaPosinset = input<number>();
   readonly ariaSetsize = input<number>();
+  readonly registerForm = input<((editor: HTMLElement) => void) | null>();
   readonly online = input<boolean | null>();
   readonly resizeMode = input<'fluid' | 'fit' | 'fixed'>();
   readonly mentions = input<string[]>();
   readonly triggerChars = input<string[]>();
-  readonly registerForm = input<((editor: HTMLElement) => void) | null>();
-  readonly lastAnnouncement = input<string>();
   readonly unmaskValue = input<boolean>();
+  readonly lastAnnouncement = input<string>();
   readonly label = input<string>();
   readonly locale = input<string>();
   readonly messages = input<Record<string, string> | null>();
@@ -586,6 +586,8 @@ export class WarInPlaceEditor {
       if (ariaPosinset !== undefined) control.ariaPosinset = ariaPosinset;
       const ariaSetsize = this.ariaSetsize();
       if (ariaSetsize !== undefined) control.ariaSetsize = ariaSetsize;
+      const registerForm = this.registerForm();
+      if (registerForm !== undefined) control.registerForm = registerForm;
       const online = this.online();
       if (online !== undefined) control.online = online;
       const resizeMode = this.resizeMode();
@@ -594,13 +596,11 @@ export class WarInPlaceEditor {
       if (mentions !== undefined) control.mentions = mentions;
       const triggerChars = this.triggerChars();
       if (triggerChars !== undefined) control.triggerChars = triggerChars;
-      const registerForm = this.registerForm();
-      if (registerForm !== undefined) control.registerForm = registerForm;
+      const unmaskValue = this.unmaskValue();
+      if (unmaskValue !== undefined) control.unmaskValue = unmaskValue;
       const lastAnnouncement = this.lastAnnouncement();
       if (lastAnnouncement !== undefined)
         control.lastAnnouncement = lastAnnouncement;
-      const unmaskValue = this.unmaskValue();
-      if (unmaskValue !== undefined) control.unmaskValue = unmaskValue;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const locale = this.locale();

@@ -19,7 +19,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  constructed?: boolean;
   userMenuItems?: readonly WarAppBarEntry[] | undefined;
   showThemeToggle?: boolean;
   locales?: readonly string[] | undefined;
@@ -41,12 +40,6 @@ type NativeElement = HTMLElement & {
   messages?: Record<string, string> | undefined;
   numberingSystem?: string;
   testId?: string;
-  scrolled?: unknown;
-  away?: unknown;
-  narrow?: unknown;
-  drawer?: unknown;
-  searching?: unknown;
-  dismissed?: unknown;
   saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
   lastSavedAt?: string;
   items?: readonly WarMenuBarItem[] | undefined;
@@ -116,7 +109,6 @@ type NativeElement = HTMLElement & {
 
 export interface WarAppBarProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'constructed'
   | 'userMenuItems'
   | 'showThemeToggle'
   | 'locales'
@@ -138,12 +130,6 @@ export interface WarAppBarProps extends Omit<
   | 'messages'
   | 'numberingSystem'
   | 'testId'
-  | 'scrolled'
-  | 'away'
-  | 'narrow'
-  | 'drawer'
-  | 'searching'
-  | 'dismissed'
   | 'saveStatus'
   | 'lastSavedAt'
   | 'items'
@@ -232,7 +218,6 @@ export interface WarAppBarProps extends Omit<
   | 'selectionActionsContent'
   | 'notificationsPanelContent'
 > {
-  constructed?: boolean;
   userMenuItems?: readonly WarAppBarEntry[] | undefined;
   showThemeToggle?: boolean;
   locales?: readonly string[] | undefined;
@@ -254,12 +239,6 @@ export interface WarAppBarProps extends Omit<
   messages?: Record<string, string> | undefined;
   numberingSystem?: string;
   testId?: string;
-  scrolled?: unknown;
-  away?: unknown;
-  narrow?: unknown;
-  drawer?: unknown;
-  searching?: unknown;
-  dismissed?: unknown;
   saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
   lastSavedAt?: string;
   items?: readonly WarMenuBarItem[] | undefined;
@@ -353,7 +332,6 @@ export interface WarAppBarProps extends Omit<
 export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
   function WarAppBar(
     {
-      constructed,
       userMenuItems,
       showThemeToggle,
       locales,
@@ -375,12 +353,6 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       messages,
       numberingSystem,
       testId,
-      scrolled,
-      away,
-      narrow,
-      drawer,
-      searching,
-      dismissed,
       saveStatus,
       lastSavedAt,
       items,
@@ -479,7 +451,6 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      if (constructed !== undefined) node.constructed = constructed;
       if (userMenuItems !== undefined) node.userMenuItems = userMenuItems;
       if (showThemeToggle !== undefined) node.showThemeToggle = showThemeToggle;
       if (locales !== undefined) node.locales = locales;
@@ -505,12 +476,6 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       if (messages !== undefined) node.messages = messages;
       if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
       if (testId !== undefined) node.testId = testId;
-      if (scrolled !== undefined) node.scrolled = scrolled;
-      if (away !== undefined) node.away = away;
-      if (narrow !== undefined) node.narrow = narrow;
-      if (drawer !== undefined) node.drawer = drawer;
-      if (searching !== undefined) node.searching = searching;
-      if (dismissed !== undefined) node.dismissed = dismissed;
       if (saveStatus !== undefined) node.saveStatus = saveStatus;
       if (lastSavedAt !== undefined) node.lastSavedAt = lastSavedAt;
       if (items !== undefined) node.items = items;

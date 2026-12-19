@@ -11,6 +11,7 @@ import {
 import type { WarStackI18n } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  i18n?: WarStackI18n;
   axis?: string;
   gap?: string | number | null;
   rowGap?: string | number | null;
@@ -65,7 +66,6 @@ type NativeElement = HTMLElement & {
     | null;
   divider?: boolean;
   locale?: string | null;
-  i18n?: WarStackI18n;
   isolateBidi?: boolean;
   announceCountChanges?: boolean;
   ariaRole?: string | null;
@@ -101,6 +101,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarStack {
+  readonly i18n = input<WarStackI18n>();
   readonly axis = input<string>();
   readonly gap = input<string | number | null>();
   readonly rowGap = input<string | number | null>();
@@ -161,7 +162,6 @@ export class WarStack {
   >();
   readonly divider = input<boolean>();
   readonly locale = input<string | null>();
-  readonly i18n = input<WarStackI18n>();
   readonly isolateBidi = input<boolean>();
   readonly announceCountChanges = input<boolean>();
   readonly ariaRole = input<string | null>();
@@ -190,6 +190,8 @@ export class WarStack {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
       const axis = this.axis();
       if (axis !== undefined) control.axis = axis;
       const gap = this.gap();
@@ -253,8 +255,6 @@ export class WarStack {
       if (divider !== undefined) control.divider = divider;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
       const isolateBidi = this.isolateBidi();
       if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
       const announceCountChanges = this.announceCountChanges();

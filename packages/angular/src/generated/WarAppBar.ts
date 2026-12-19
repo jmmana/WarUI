@@ -17,6 +17,59 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  userMenuItems?: readonly WarAppBarEntry[] | undefined;
+  showThemeToggle?: boolean;
+  locales?: readonly string[] | undefined;
+  syncDocumentLocale?: boolean;
+  showNotifications?: boolean;
+  unreadCount?: number;
+  apps?: readonly WarAppBarEntry[] | undefined;
+  menuButton?: 'auto' | 'always' | 'never';
+  loading?: boolean;
+  loadingProgress?: number;
+  primaryAction?: string;
+  landmark?: 'auto' | 'banner' | 'toolbar' | 'navigation' | 'none';
+  label?: string;
+  toolbarNavigation?: boolean;
+  announceStateChanges?: boolean;
+  theme?: 'auto' | 'light' | 'dark';
+  motion?: 'auto' | 'reduce' | 'full';
+  printMode?: 'clean-static' | 'hide' | 'as-is';
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string;
+  testId?: string;
+  saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
+  lastSavedAt?: string;
+  items?: readonly WarMenuBarItem[] | undefined;
+  currentHref?: string;
+  overflowBehavior?: 'priority-plus' | 'scroll';
+  openTrigger?: 'click' | 'hover';
+  breadcrumbs?: readonly WarAppBarCrumb[] | undefined;
+  breadcrumbSeparator?: string;
+  workspaces?: readonly WarAppBarEntry[] | undefined;
+  activeWorkspace?: string;
+  announcement?: string;
+  announcementVariant?: 'info' | 'success' | 'warning' | 'danger';
+  dismissibleAnnouncement?: boolean;
+  skipLinkHref?: string;
+  showSearch?: boolean;
+  expandableSearch?: boolean;
+  searchValue?: string;
+  searchResults?: readonly WarAppBarEntry[] | undefined;
+  recentSearches?: readonly string[] | undefined;
+  searchLoading?: boolean;
+  searchAction?: string;
+  searchName?: string;
+  searchDebounce?: number;
+  maxResults?: number;
+  showCommandTrigger?: boolean;
+  commandShortcut?: string;
+  commandKeyNames?: Record<string, string> | undefined;
+  actions?: readonly WarAppBarAction[] | undefined;
+  maxBadge?: number;
+  collapseBelow?: number;
+  visibleActions?: number;
+  user?: WarAppBarUser | undefined;
   position?: 'static' | 'sticky' | 'fixed' | 'floating' | 'bottom';
   variant?: 'standard' | 'compact' | 'prominent';
   surface?:
@@ -50,59 +103,6 @@ type NativeElement = HTMLElement & {
   pageTitle?: string;
   pageSubtitle?: string;
   headingLevel?: number;
-  saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
-  lastSavedAt?: string;
-  items?: readonly WarMenuBarItem[] | undefined;
-  currentHref?: string;
-  overflowBehavior?: 'priority-plus' | 'scroll';
-  openTrigger?: 'click' | 'hover';
-  breadcrumbs?: readonly WarAppBarCrumb[] | undefined;
-  breadcrumbSeparator?: string;
-  workspaces?: readonly WarAppBarEntry[] | undefined;
-  activeWorkspace?: string;
-  announcement?: string;
-  announcementVariant?: 'info' | 'success' | 'warning' | 'danger';
-  dismissibleAnnouncement?: boolean;
-  skipLinkHref?: string;
-  showSearch?: boolean;
-  expandableSearch?: boolean;
-  searchValue?: string;
-  searchResults?: readonly WarAppBarEntry[] | undefined;
-  recentSearches?: readonly string[] | undefined;
-  searchLoading?: boolean;
-  searchAction?: string;
-  searchName?: string;
-  searchDebounce?: number;
-  maxResults?: number;
-  showCommandTrigger?: boolean;
-  commandShortcut?: string;
-  commandKeyNames?: Record<string, string> | undefined;
-  actions?: readonly WarAppBarAction[] | undefined;
-  maxBadge?: number;
-  collapseBelow?: number;
-  visibleActions?: number;
-  user?: WarAppBarUser | undefined;
-  userMenuItems?: readonly WarAppBarEntry[] | undefined;
-  showThemeToggle?: boolean;
-  locales?: readonly string[] | undefined;
-  syncDocumentLocale?: boolean;
-  showNotifications?: boolean;
-  unreadCount?: number;
-  apps?: readonly WarAppBarEntry[] | undefined;
-  menuButton?: 'auto' | 'always' | 'never';
-  loading?: boolean;
-  loadingProgress?: number;
-  primaryAction?: string;
-  landmark?: 'auto' | 'banner' | 'toolbar' | 'navigation' | 'none';
-  label?: string;
-  toolbarNavigation?: boolean;
-  announceStateChanges?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
-  motion?: 'auto' | 'reduce' | 'full';
-  printMode?: 'clean-static' | 'hide' | 'as-is';
-  messages?: Record<string, string> | undefined;
-  numberingSystem?: string;
-  testId?: string;
 };
 
 @Component({
@@ -141,42 +141,29 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAppBar {
-  readonly position = input<
-    'static' | 'sticky' | 'fixed' | 'floating' | 'bottom'
+  readonly userMenuItems = input<readonly WarAppBarEntry[] | undefined>();
+  readonly showThemeToggle = input<boolean>();
+  readonly locales = input<readonly string[] | undefined>();
+  readonly syncDocumentLocale = input<boolean>();
+  readonly showNotifications = input<boolean>();
+  readonly unreadCount = input<number>();
+  readonly apps = input<readonly WarAppBarEntry[] | undefined>();
+  readonly menuButton = input<'auto' | 'always' | 'never'>();
+  readonly loading = input<boolean>();
+  readonly loadingProgress = input<number>();
+  readonly primaryAction = input<string>();
+  readonly landmark = input<
+    'auto' | 'banner' | 'toolbar' | 'navigation' | 'none'
   >();
-  readonly variant = input<'standard' | 'compact' | 'prominent'>();
-  readonly surface = input<
-    'solid' | 'bordered' | 'elevated' | 'glass' | 'transparent' | 'brand'
-  >();
-  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
-  readonly navVariant = input<'underline' | 'pill' | 'segment' | 'subtle'>();
-  readonly divider = input<'none' | 'hairline' | 'strong'>();
-  readonly elevation = input<'none' | 'raised'>();
-  readonly elevateOnScroll = input<boolean>();
-  readonly glassOnScroll = input<boolean>();
-  readonly scrollThreshold = input<number>();
-  readonly hideOnScroll = input<boolean>();
-  readonly hideThreshold = input<number>();
-  readonly scrollTarget = input<string>();
-  readonly showScrollProgress = input<boolean>();
-  readonly scrollSpy = input<boolean>();
-  readonly scrollSpyOffset = input<number>();
-  readonly syncScrollPadding = input<boolean>();
-  readonly selectionMode = input<boolean>();
-  readonly selectedCount = input<number>();
-  readonly bottomLayout = input<'zones' | 'even'>();
-  readonly hideOnKeyboard = input<boolean>();
-  readonly stackOrder = input<number>();
-  readonly brandTitle = input<string>();
-  readonly brandHref = input<string>();
-  readonly brandLogoSrc = input<string>();
-  readonly brandBadge = input<string>();
-  readonly showBackButton = input<boolean>();
-  readonly backHref = input<string>();
-  readonly backLabel = input<string>();
-  readonly pageTitle = input<string>();
-  readonly pageSubtitle = input<string>();
-  readonly headingLevel = input<number>();
+  readonly label = input<string>();
+  readonly toolbarNavigation = input<boolean>();
+  readonly announceStateChanges = input<boolean>();
+  readonly theme = input<'auto' | 'light' | 'dark'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly printMode = input<'clean-static' | 'hide' | 'as-is'>();
+  readonly messages = input<Record<string, string> | undefined>();
+  readonly numberingSystem = input<string>();
+  readonly testId = input<string>();
   readonly saveStatus = input<
     '' | 'saved' | 'saving' | 'unsaved' | 'offline'
   >();
@@ -213,29 +200,42 @@ export class WarAppBar {
   readonly collapseBelow = input<number>();
   readonly visibleActions = input<number>();
   readonly user = input<WarAppBarUser | undefined>();
-  readonly userMenuItems = input<readonly WarAppBarEntry[] | undefined>();
-  readonly showThemeToggle = input<boolean>();
-  readonly locales = input<readonly string[] | undefined>();
-  readonly syncDocumentLocale = input<boolean>();
-  readonly showNotifications = input<boolean>();
-  readonly unreadCount = input<number>();
-  readonly apps = input<readonly WarAppBarEntry[] | undefined>();
-  readonly menuButton = input<'auto' | 'always' | 'never'>();
-  readonly loading = input<boolean>();
-  readonly loadingProgress = input<number>();
-  readonly primaryAction = input<string>();
-  readonly landmark = input<
-    'auto' | 'banner' | 'toolbar' | 'navigation' | 'none'
+  readonly position = input<
+    'static' | 'sticky' | 'fixed' | 'floating' | 'bottom'
   >();
-  readonly label = input<string>();
-  readonly toolbarNavigation = input<boolean>();
-  readonly announceStateChanges = input<boolean>();
-  readonly theme = input<'auto' | 'light' | 'dark'>();
-  readonly motion = input<'auto' | 'reduce' | 'full'>();
-  readonly printMode = input<'clean-static' | 'hide' | 'as-is'>();
-  readonly messages = input<Record<string, string> | undefined>();
-  readonly numberingSystem = input<string>();
-  readonly testId = input<string>();
+  readonly variant = input<'standard' | 'compact' | 'prominent'>();
+  readonly surface = input<
+    'solid' | 'bordered' | 'elevated' | 'glass' | 'transparent' | 'brand'
+  >();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly navVariant = input<'underline' | 'pill' | 'segment' | 'subtle'>();
+  readonly divider = input<'none' | 'hairline' | 'strong'>();
+  readonly elevation = input<'none' | 'raised'>();
+  readonly elevateOnScroll = input<boolean>();
+  readonly glassOnScroll = input<boolean>();
+  readonly scrollThreshold = input<number>();
+  readonly hideOnScroll = input<boolean>();
+  readonly hideThreshold = input<number>();
+  readonly scrollTarget = input<string>();
+  readonly showScrollProgress = input<boolean>();
+  readonly scrollSpy = input<boolean>();
+  readonly scrollSpyOffset = input<number>();
+  readonly syncScrollPadding = input<boolean>();
+  readonly selectionMode = input<boolean>();
+  readonly selectedCount = input<number>();
+  readonly bottomLayout = input<'zones' | 'even'>();
+  readonly hideOnKeyboard = input<boolean>();
+  readonly stackOrder = input<number>();
+  readonly brandTitle = input<string>();
+  readonly brandHref = input<string>();
+  readonly brandLogoSrc = input<string>();
+  readonly brandBadge = input<string>();
+  readonly showBackButton = input<boolean>();
+  readonly backHref = input<string>();
+  readonly backLabel = input<string>();
+  readonly pageTitle = input<string>();
+  readonly pageSubtitle = input<string>();
+  readonly headingLevel = input<number>();
   readonly navSelect = output<CustomEvent<{ id: string; href: string }>>();
   readonly actionClick = output<CustomEvent<{ id: string }>>();
   readonly primaryActionEvent = output<CustomEvent<void>>();
@@ -258,75 +258,55 @@ export class WarAppBar {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const position = this.position();
-      if (position !== undefined) control.position = position;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const navVariant = this.navVariant();
-      if (navVariant !== undefined) control.navVariant = navVariant;
-      const divider = this.divider();
-      if (divider !== undefined) control.divider = divider;
-      const elevation = this.elevation();
-      if (elevation !== undefined) control.elevation = elevation;
-      const elevateOnScroll = this.elevateOnScroll();
-      if (elevateOnScroll !== undefined)
-        control.elevateOnScroll = elevateOnScroll;
-      const glassOnScroll = this.glassOnScroll();
-      if (glassOnScroll !== undefined) control.glassOnScroll = glassOnScroll;
-      const scrollThreshold = this.scrollThreshold();
-      if (scrollThreshold !== undefined)
-        control.scrollThreshold = scrollThreshold;
-      const hideOnScroll = this.hideOnScroll();
-      if (hideOnScroll !== undefined) control.hideOnScroll = hideOnScroll;
-      const hideThreshold = this.hideThreshold();
-      if (hideThreshold !== undefined) control.hideThreshold = hideThreshold;
-      const scrollTarget = this.scrollTarget();
-      if (scrollTarget !== undefined) control.scrollTarget = scrollTarget;
-      const showScrollProgress = this.showScrollProgress();
-      if (showScrollProgress !== undefined)
-        control.showScrollProgress = showScrollProgress;
-      const scrollSpy = this.scrollSpy();
-      if (scrollSpy !== undefined) control.scrollSpy = scrollSpy;
-      const scrollSpyOffset = this.scrollSpyOffset();
-      if (scrollSpyOffset !== undefined)
-        control.scrollSpyOffset = scrollSpyOffset;
-      const syncScrollPadding = this.syncScrollPadding();
-      if (syncScrollPadding !== undefined)
-        control.syncScrollPadding = syncScrollPadding;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selectedCount = this.selectedCount();
-      if (selectedCount !== undefined) control.selectedCount = selectedCount;
-      const bottomLayout = this.bottomLayout();
-      if (bottomLayout !== undefined) control.bottomLayout = bottomLayout;
-      const hideOnKeyboard = this.hideOnKeyboard();
-      if (hideOnKeyboard !== undefined) control.hideOnKeyboard = hideOnKeyboard;
-      const stackOrder = this.stackOrder();
-      if (stackOrder !== undefined) control.stackOrder = stackOrder;
-      const brandTitle = this.brandTitle();
-      if (brandTitle !== undefined) control.brandTitle = brandTitle;
-      const brandHref = this.brandHref();
-      if (brandHref !== undefined) control.brandHref = brandHref;
-      const brandLogoSrc = this.brandLogoSrc();
-      if (brandLogoSrc !== undefined) control.brandLogoSrc = brandLogoSrc;
-      const brandBadge = this.brandBadge();
-      if (brandBadge !== undefined) control.brandBadge = brandBadge;
-      const showBackButton = this.showBackButton();
-      if (showBackButton !== undefined) control.showBackButton = showBackButton;
-      const backHref = this.backHref();
-      if (backHref !== undefined) control.backHref = backHref;
-      const backLabel = this.backLabel();
-      if (backLabel !== undefined) control.backLabel = backLabel;
-      const pageTitle = this.pageTitle();
-      if (pageTitle !== undefined) control.pageTitle = pageTitle;
-      const pageSubtitle = this.pageSubtitle();
-      if (pageSubtitle !== undefined) control.pageSubtitle = pageSubtitle;
-      const headingLevel = this.headingLevel();
-      if (headingLevel !== undefined) control.headingLevel = headingLevel;
+      const userMenuItems = this.userMenuItems();
+      if (userMenuItems !== undefined) control.userMenuItems = userMenuItems;
+      const showThemeToggle = this.showThemeToggle();
+      if (showThemeToggle !== undefined)
+        control.showThemeToggle = showThemeToggle;
+      const locales = this.locales();
+      if (locales !== undefined) control.locales = locales;
+      const syncDocumentLocale = this.syncDocumentLocale();
+      if (syncDocumentLocale !== undefined)
+        control.syncDocumentLocale = syncDocumentLocale;
+      const showNotifications = this.showNotifications();
+      if (showNotifications !== undefined)
+        control.showNotifications = showNotifications;
+      const unreadCount = this.unreadCount();
+      if (unreadCount !== undefined) control.unreadCount = unreadCount;
+      const apps = this.apps();
+      if (apps !== undefined) control.apps = apps;
+      const menuButton = this.menuButton();
+      if (menuButton !== undefined) control.menuButton = menuButton;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const loadingProgress = this.loadingProgress();
+      if (loadingProgress !== undefined)
+        control.loadingProgress = loadingProgress;
+      const primaryAction = this.primaryAction();
+      if (primaryAction !== undefined) control.primaryAction = primaryAction;
+      const landmark = this.landmark();
+      if (landmark !== undefined) control.landmark = landmark;
+      const label = this.label();
+      if (label !== undefined) control.label = label;
+      const toolbarNavigation = this.toolbarNavigation();
+      if (toolbarNavigation !== undefined)
+        control.toolbarNavigation = toolbarNavigation;
+      const announceStateChanges = this.announceStateChanges();
+      if (announceStateChanges !== undefined)
+        control.announceStateChanges = announceStateChanges;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const printMode = this.printMode();
+      if (printMode !== undefined) control.printMode = printMode;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
       const saveStatus = this.saveStatus();
       if (saveStatus !== undefined) control.saveStatus = saveStatus;
       const lastSavedAt = this.lastSavedAt();
@@ -400,55 +380,75 @@ export class WarAppBar {
       if (visibleActions !== undefined) control.visibleActions = visibleActions;
       const user = this.user();
       if (user !== undefined) control.user = user;
-      const userMenuItems = this.userMenuItems();
-      if (userMenuItems !== undefined) control.userMenuItems = userMenuItems;
-      const showThemeToggle = this.showThemeToggle();
-      if (showThemeToggle !== undefined)
-        control.showThemeToggle = showThemeToggle;
-      const locales = this.locales();
-      if (locales !== undefined) control.locales = locales;
-      const syncDocumentLocale = this.syncDocumentLocale();
-      if (syncDocumentLocale !== undefined)
-        control.syncDocumentLocale = syncDocumentLocale;
-      const showNotifications = this.showNotifications();
-      if (showNotifications !== undefined)
-        control.showNotifications = showNotifications;
-      const unreadCount = this.unreadCount();
-      if (unreadCount !== undefined) control.unreadCount = unreadCount;
-      const apps = this.apps();
-      if (apps !== undefined) control.apps = apps;
-      const menuButton = this.menuButton();
-      if (menuButton !== undefined) control.menuButton = menuButton;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const loadingProgress = this.loadingProgress();
-      if (loadingProgress !== undefined)
-        control.loadingProgress = loadingProgress;
-      const primaryAction = this.primaryAction();
-      if (primaryAction !== undefined) control.primaryAction = primaryAction;
-      const landmark = this.landmark();
-      if (landmark !== undefined) control.landmark = landmark;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const toolbarNavigation = this.toolbarNavigation();
-      if (toolbarNavigation !== undefined)
-        control.toolbarNavigation = toolbarNavigation;
-      const announceStateChanges = this.announceStateChanges();
-      if (announceStateChanges !== undefined)
-        control.announceStateChanges = announceStateChanges;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
+      const position = this.position();
+      if (position !== undefined) control.position = position;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const navVariant = this.navVariant();
+      if (navVariant !== undefined) control.navVariant = navVariant;
+      const divider = this.divider();
+      if (divider !== undefined) control.divider = divider;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const elevateOnScroll = this.elevateOnScroll();
+      if (elevateOnScroll !== undefined)
+        control.elevateOnScroll = elevateOnScroll;
+      const glassOnScroll = this.glassOnScroll();
+      if (glassOnScroll !== undefined) control.glassOnScroll = glassOnScroll;
+      const scrollThreshold = this.scrollThreshold();
+      if (scrollThreshold !== undefined)
+        control.scrollThreshold = scrollThreshold;
+      const hideOnScroll = this.hideOnScroll();
+      if (hideOnScroll !== undefined) control.hideOnScroll = hideOnScroll;
+      const hideThreshold = this.hideThreshold();
+      if (hideThreshold !== undefined) control.hideThreshold = hideThreshold;
+      const scrollTarget = this.scrollTarget();
+      if (scrollTarget !== undefined) control.scrollTarget = scrollTarget;
+      const showScrollProgress = this.showScrollProgress();
+      if (showScrollProgress !== undefined)
+        control.showScrollProgress = showScrollProgress;
+      const scrollSpy = this.scrollSpy();
+      if (scrollSpy !== undefined) control.scrollSpy = scrollSpy;
+      const scrollSpyOffset = this.scrollSpyOffset();
+      if (scrollSpyOffset !== undefined)
+        control.scrollSpyOffset = scrollSpyOffset;
+      const syncScrollPadding = this.syncScrollPadding();
+      if (syncScrollPadding !== undefined)
+        control.syncScrollPadding = syncScrollPadding;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selectedCount = this.selectedCount();
+      if (selectedCount !== undefined) control.selectedCount = selectedCount;
+      const bottomLayout = this.bottomLayout();
+      if (bottomLayout !== undefined) control.bottomLayout = bottomLayout;
+      const hideOnKeyboard = this.hideOnKeyboard();
+      if (hideOnKeyboard !== undefined) control.hideOnKeyboard = hideOnKeyboard;
+      const stackOrder = this.stackOrder();
+      if (stackOrder !== undefined) control.stackOrder = stackOrder;
+      const brandTitle = this.brandTitle();
+      if (brandTitle !== undefined) control.brandTitle = brandTitle;
+      const brandHref = this.brandHref();
+      if (brandHref !== undefined) control.brandHref = brandHref;
+      const brandLogoSrc = this.brandLogoSrc();
+      if (brandLogoSrc !== undefined) control.brandLogoSrc = brandLogoSrc;
+      const brandBadge = this.brandBadge();
+      if (brandBadge !== undefined) control.brandBadge = brandBadge;
+      const showBackButton = this.showBackButton();
+      if (showBackButton !== undefined) control.showBackButton = showBackButton;
+      const backHref = this.backHref();
+      if (backHref !== undefined) control.backHref = backHref;
+      const backLabel = this.backLabel();
+      if (backLabel !== undefined) control.backLabel = backLabel;
+      const pageTitle = this.pageTitle();
+      if (pageTitle !== undefined) control.pageTitle = pageTitle;
+      const pageSubtitle = this.pageSubtitle();
+      if (pageSubtitle !== undefined) control.pageSubtitle = pageSubtitle;
+      const headingLevel = this.headingLevel();
+      if (headingLevel !== undefined) control.headingLevel = headingLevel;
     });
   }
 

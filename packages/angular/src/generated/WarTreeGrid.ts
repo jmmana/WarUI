@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
+  opt?: unknown;
   data?: readonly unknown[] | null | undefined;
   dataSource?: unknown;
   columns?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -23,7 +24,6 @@ type NativeElement = HTMLElement & {
   sortModel?: readonly unknown[];
   filterModel?: unknown;
   totalRootCount?: number | undefined;
-  opt?: unknown;
   toolbar?: unknown;
   toolbarRender?: unknown;
   statusBar?: unknown;
@@ -61,6 +61,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarTreeGrid {
+  readonly opt = input<unknown>();
   readonly data = input<readonly unknown[] | null | undefined>();
   readonly dataSource = input<unknown>();
   readonly columns = input<
@@ -76,7 +77,6 @@ export class WarTreeGrid {
   readonly sortModel = input<readonly unknown[]>();
   readonly filterModel = input<unknown>();
   readonly totalRootCount = input<number | undefined>();
-  readonly opt = input<unknown>();
   readonly toolbar = input<unknown>();
   readonly toolbarRender = input<unknown>();
   readonly statusBar = input<unknown>();
@@ -106,6 +106,8 @@ export class WarTreeGrid {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const opt = this.opt();
+      if (opt !== undefined) control.opt = opt;
       const data = this.data();
       if (data !== undefined) control.data = data;
       const dataSource = this.dataSource();
@@ -132,8 +134,6 @@ export class WarTreeGrid {
       if (filterModel !== undefined) control.filterModel = filterModel;
       const totalRootCount = this.totalRootCount();
       if (totalRootCount !== undefined) control.totalRootCount = totalRootCount;
-      const opt = this.opt();
-      if (opt !== undefined) control.opt = opt;
       const toolbar = this.toolbar();
       if (toolbar !== undefined) control.toolbar = toolbar;
       const toolbarRender = this.toolbarRender();

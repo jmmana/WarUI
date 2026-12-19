@@ -17,31 +17,29 @@ public partial class WarOrgChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public string? IdField { get; set; }
-    [Parameter] public string? ParentField { get; set; }
-    [Parameter] public string? TitleField { get; set; }
-    [Parameter] public string? PhotoField { get; set; }
-    [Parameter] public string? BadgeField { get; set; }
-    [Parameter] public string? VacantField { get; set; }
-    [Parameter] public string? TagsField { get; set; }
-    [Parameter] public string? HasChildrenField { get; set; }
-    [Parameter] public string? RollupField { get; set; }
-    [Parameter] public string? ColorBy { get; set; }
-    [Parameter] public JsonElement? KeyFn { get; set; }
-    [Parameter] public string? VirtualRoot { get; set; }
-    [Parameter] public JsonElement? Links { get; set; }
-    [Parameter] public JsonElement? Fields { get; set; }
-    [Parameter] public JsonElement? NodeTemplate { get; set; }
-    [Parameter] public JsonElement? LoadChildren { get; set; }
-    [Parameter] public JsonElement? HighlightRules { get; set; }
-    [Parameter] public JsonElement? LayoutOverride { get; set; }
-    [Parameter] public JsonElement? LevelNames { get; set; }
-    [Parameter] public JsonElement? Orientation { get; set; }
-    [Parameter] public double? SiblingGap { get; set; }
-    [Parameter] public double? LevelGap { get; set; }
-    [Parameter] public double? NodeWidth { get; set; }
-    [Parameter] public double? NodeHeight { get; set; }
-    [Parameter] public string? SizeMode { get; set; }
+    [Parameter] public string? LabelField { get; set; }
+    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public double? Height { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public bool? TreeKeys { get; set; }
+    [Parameter] public JsonElement? Keymap { get; set; }
+    [Parameter] public string? AssistantField { get; set; }
+    [Parameter] public string? GroupField { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public JsonElement? SummaryItems { get; set; }
+    [Parameter] public JsonElement? Successors { get; set; }
+    [Parameter] public bool? DetailPanel { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public string? LayoutMode { get; set; }
+    [Parameter] public JsonElement? DetailTemplate { get; set; }
+    [Parameter] public bool? InlineEdit { get; set; }
+    [Parameter] public bool? NodeActions { get; set; }
+    [Parameter] public bool? TableView { get; set; }
+    [Parameter] public JsonElement? TableColumns { get; set; }
+    [Parameter] public JsonElement? TableSort { get; set; }
+    [Parameter] public string? TableFilter { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
     [Parameter] public JsonElement? ChildLayout { get; set; }
     [Parameter] public JsonElement? ParentAlign { get; set; }
     [Parameter] public JsonElement? ConnectorStyle { get; set; }
@@ -67,29 +65,48 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public string? TagFilter { get; set; }
     [Parameter] public JsonElement? Filters { get; set; }
     [Parameter] public JsonElement? FilterMode { get; set; }
-    [Parameter] public JsonElement? SearchFields { get; set; }
-    [Parameter] public bool? TreeKeys { get; set; }
-    [Parameter] public JsonElement? Keymap { get; set; }
-    [Parameter] public string? AssistantField { get; set; }
-    [Parameter] public string? GroupField { get; set; }
-    [Parameter] public bool? Summary { get; set; }
-    [Parameter] public JsonElement? SummaryItems { get; set; }
-    [Parameter] public JsonElement? Successors { get; set; }
-    [Parameter] public bool? DetailPanel { get; set; }
-    [Parameter] public JsonElement? DetailTemplate { get; set; }
-    [Parameter] public JsonElement? Actions { get; set; }
-    [Parameter] public string? LayoutMode { get; set; }
-    [Parameter] public bool? InlineEdit { get; set; }
-    [Parameter] public bool? NodeActions { get; set; }
-    [Parameter] public bool? TableView { get; set; }
-    [Parameter] public JsonElement? TableColumns { get; set; }
-    [Parameter] public JsonElement? TableSort { get; set; }
-    [Parameter] public string? TableFilter { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public string? LabelField { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public JsonElement? Legend { get; set; }
-    [Parameter] public double? Height { get; set; }
+    [Parameter] public string? IdField { get; set; }
+    [Parameter] public string? ParentField { get; set; }
+    [Parameter] public string? TitleField { get; set; }
+    [Parameter] public string? PhotoField { get; set; }
+    [Parameter] public string? BadgeField { get; set; }
+    [Parameter] public string? VacantField { get; set; }
+    [Parameter] public string? TagsField { get; set; }
+    [Parameter] public string? HasChildrenField { get; set; }
+    [Parameter] public string? RollupField { get; set; }
+    [Parameter] public string? ColorBy { get; set; }
+    [Parameter] public JsonElement? KeyFn { get; set; }
+    [Parameter] public string? VirtualRoot { get; set; }
+    [Parameter] public JsonElement? Links { get; set; }
+    [Parameter] public JsonElement? Fields { get; set; }
+    [Parameter] public JsonElement? NodeTemplate { get; set; }
+    [Parameter] public JsonElement? LoadChildren { get; set; }
+    [Parameter] public JsonElement? HighlightRules { get; set; }
+    [Parameter] public JsonElement? LayoutOverride { get; set; }
+    [Parameter] public JsonElement? LevelNames { get; set; }
+    [Parameter] public JsonElement? Orientation { get; set; }
+    [Parameter] public double? SiblingGap { get; set; }
+    [Parameter] public double? LevelGap { get; set; }
+    [Parameter] public double? NodeWidth { get; set; }
+    [Parameter] public double? NodeHeight { get; set; }
+    [Parameter] public string? SizeMode { get; set; }
+    [Parameter] public double? Frame { get; set; }
+    [Parameter] public double? FrameDuration { get; set; }
+    [Parameter] public JsonElement? CompareData { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? NoAnimation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public double? Stagger { get; set; }
+    [Parameter] public bool? Patterns { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? ExportName { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public string? ValueField { get; set; }
     [Parameter] public string? ColorField { get; set; }
@@ -120,23 +137,6 @@ public partial class WarOrgChart : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? Frames { get; set; }
-    [Parameter] public double? Frame { get; set; }
-    [Parameter] public double? FrameDuration { get; set; }
-    [Parameter] public JsonElement? CompareData { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? NoAnimation { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public double? Stagger { get; set; }
-    [Parameter] public bool? Patterns { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? ExportName { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -155,6 +155,33 @@ public partial class WarOrgChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["label-field"] = LabelField,
+        ["height"] = Height,
+        ["tree-keys"] = TreeKeys,
+        ["assistant-field"] = AssistantField,
+        ["group-field"] = GroupField,
+        ["summary"] = Summary,
+        ["detail-panel"] = DetailPanel,
+        ["layout-mode"] = LayoutMode,
+        ["inline-edit"] = InlineEdit,
+        ["node-actions"] = NodeActions,
+        ["table-view"] = TableView,
+        ["table-filter"] = TableFilter,
+        ["level-bands"] = LevelBands,
+        ["animated"] = Animated,
+        ["auto-fit"] = AutoFit,
+        ["lod"] = Lod,
+        ["expand-button"] = ExpandButton,
+        ["show-count"] = ShowCount,
+        ["avatar-stack"] = AvatarStack,
+        ["depth"] = Depth,
+        ["root-id"] = RootId,
+        ["zoom"] = Zoom,
+        ["controls"] = Controls,
+        ["minimap"] = Minimap,
+        ["breadcrumbs"] = Breadcrumbs,
+        ["draggable"] = Draggable,
+        ["tag-filter"] = TagFilter,
         ["id-field"] = IdField,
         ["parent-field"] = ParentField,
         ["title-field"] = TitleField,
@@ -171,33 +198,17 @@ public partial class WarOrgChart : IAsyncDisposable
         ["node-width"] = NodeWidth,
         ["node-height"] = NodeHeight,
         ["size-mode"] = SizeMode,
-        ["level-bands"] = LevelBands,
-        ["animated"] = Animated,
-        ["auto-fit"] = AutoFit,
-        ["lod"] = Lod,
-        ["expand-button"] = ExpandButton,
-        ["show-count"] = ShowCount,
-        ["avatar-stack"] = AvatarStack,
-        ["depth"] = Depth,
-        ["root-id"] = RootId,
-        ["zoom"] = Zoom,
-        ["controls"] = Controls,
-        ["minimap"] = Minimap,
-        ["breadcrumbs"] = Breadcrumbs,
-        ["draggable"] = Draggable,
-        ["tag-filter"] = TagFilter,
-        ["tree-keys"] = TreeKeys,
-        ["assistant-field"] = AssistantField,
-        ["group-field"] = GroupField,
-        ["summary"] = Summary,
-        ["detail-panel"] = DetailPanel,
-        ["layout-mode"] = LayoutMode,
-        ["inline-edit"] = InlineEdit,
-        ["node-actions"] = NodeActions,
-        ["table-view"] = TableView,
-        ["table-filter"] = TableFilter,
-        ["label-field"] = LabelField,
-        ["height"] = Height,
+        ["frame"] = Frame,
+        ["frame-duration"] = FrameDuration,
+        ["unit"] = Unit,
+        ["locale"] = Locale,
+        ["no-animation"] = NoAnimation,
+        ["duration"] = Duration,
+        ["stagger"] = Stagger,
+        ["patterns"] = Patterns,
+        ["gradient"] = Gradient,
+        ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
         ["children-field"] = ChildrenField,
@@ -214,17 +225,6 @@ public partial class WarOrgChart : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-text"] = EmptyText,
-        ["frame"] = Frame,
-        ["frame-duration"] = FrameDuration,
-        ["unit"] = Unit,
-        ["locale"] = Locale,
-        ["no-animation"] = NoAnimation,
-        ["duration"] = Duration,
-        ["stagger"] = Stagger,
-        ["patterns"] = Patterns,
-        ["gradient"] = Gradient,
-        ["export-name"] = ExportName,
-        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -254,31 +254,29 @@ public partial class WarOrgChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["idField"] = IdField,
-            ["parentField"] = ParentField,
-            ["titleField"] = TitleField,
-            ["photoField"] = PhotoField,
-            ["badgeField"] = BadgeField,
-            ["vacantField"] = VacantField,
-            ["tagsField"] = TagsField,
-            ["hasChildrenField"] = HasChildrenField,
-            ["rollupField"] = RollupField,
-            ["colorBy"] = ColorBy,
-            ["keyFn"] = KeyFn,
-            ["virtualRoot"] = VirtualRoot,
-            ["links"] = Links,
-            ["fields"] = Fields,
-            ["nodeTemplate"] = NodeTemplate,
-            ["loadChildren"] = LoadChildren,
-            ["highlightRules"] = HighlightRules,
-            ["layoutOverride"] = LayoutOverride,
-            ["levelNames"] = LevelNames,
-            ["orientation"] = Orientation,
-            ["siblingGap"] = SiblingGap,
-            ["levelGap"] = LevelGap,
-            ["nodeWidth"] = NodeWidth,
-            ["nodeHeight"] = NodeHeight,
-            ["sizeMode"] = SizeMode,
+            ["labelField"] = LabelField,
+            ["legend"] = Legend,
+            ["height"] = Height,
+            ["searchFields"] = SearchFields,
+            ["treeKeys"] = TreeKeys,
+            ["keymap"] = Keymap,
+            ["assistantField"] = AssistantField,
+            ["groupField"] = GroupField,
+            ["summary"] = Summary,
+            ["summaryItems"] = SummaryItems,
+            ["successors"] = Successors,
+            ["detailPanel"] = DetailPanel,
+            ["actions"] = Actions,
+            ["layoutMode"] = LayoutMode,
+            ["detailTemplate"] = DetailTemplate,
+            ["inlineEdit"] = InlineEdit,
+            ["nodeActions"] = NodeActions,
+            ["tableView"] = TableView,
+            ["tableColumns"] = TableColumns,
+            ["tableSort"] = TableSort,
+            ["tableFilter"] = TableFilter,
+            ["lineHeight"] = LineHeight,
+            ["writingMode"] = WritingMode,
             ["childLayout"] = ChildLayout,
             ["parentAlign"] = ParentAlign,
             ["connectorStyle"] = ConnectorStyle,
@@ -304,29 +302,48 @@ public partial class WarOrgChart : IAsyncDisposable
             ["tagFilter"] = TagFilter,
             ["filters"] = Filters,
             ["filterMode"] = FilterMode,
-            ["searchFields"] = SearchFields,
-            ["treeKeys"] = TreeKeys,
-            ["keymap"] = Keymap,
-            ["assistantField"] = AssistantField,
-            ["groupField"] = GroupField,
-            ["summary"] = Summary,
-            ["summaryItems"] = SummaryItems,
-            ["successors"] = Successors,
-            ["detailPanel"] = DetailPanel,
-            ["detailTemplate"] = DetailTemplate,
-            ["actions"] = Actions,
-            ["layoutMode"] = LayoutMode,
-            ["inlineEdit"] = InlineEdit,
-            ["nodeActions"] = NodeActions,
-            ["tableView"] = TableView,
-            ["tableColumns"] = TableColumns,
-            ["tableSort"] = TableSort,
-            ["tableFilter"] = TableFilter,
-            ["lineHeight"] = LineHeight,
-            ["labelField"] = LabelField,
-            ["writingMode"] = WritingMode,
-            ["legend"] = Legend,
-            ["height"] = Height,
+            ["idField"] = IdField,
+            ["parentField"] = ParentField,
+            ["titleField"] = TitleField,
+            ["photoField"] = PhotoField,
+            ["badgeField"] = BadgeField,
+            ["vacantField"] = VacantField,
+            ["tagsField"] = TagsField,
+            ["hasChildrenField"] = HasChildrenField,
+            ["rollupField"] = RollupField,
+            ["colorBy"] = ColorBy,
+            ["keyFn"] = KeyFn,
+            ["virtualRoot"] = VirtualRoot,
+            ["links"] = Links,
+            ["fields"] = Fields,
+            ["nodeTemplate"] = NodeTemplate,
+            ["loadChildren"] = LoadChildren,
+            ["highlightRules"] = HighlightRules,
+            ["layoutOverride"] = LayoutOverride,
+            ["levelNames"] = LevelNames,
+            ["orientation"] = Orientation,
+            ["siblingGap"] = SiblingGap,
+            ["levelGap"] = LevelGap,
+            ["nodeWidth"] = NodeWidth,
+            ["nodeHeight"] = NodeHeight,
+            ["sizeMode"] = SizeMode,
+            ["frame"] = Frame,
+            ["frameDuration"] = FrameDuration,
+            ["compareData"] = CompareData,
+            ["unit"] = Unit,
+            ["valueFormat"] = ValueFormat,
+            ["formatter"] = Formatter,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["noAnimation"] = NoAnimation,
+            ["duration"] = Duration,
+            ["stagger"] = Stagger,
+            ["patterns"] = Patterns,
+            ["gradient"] = Gradient,
+            ["exportName"] = ExportName,
+            ["lazy"] = Lazy,
             ["data"] = Data,
             ["valueField"] = ValueField,
             ["colorField"] = ColorField,
@@ -357,23 +374,6 @@ public partial class WarOrgChart : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["source"] = Source,
             ["frames"] = Frames,
-            ["frame"] = Frame,
-            ["frameDuration"] = FrameDuration,
-            ["compareData"] = CompareData,
-            ["unit"] = Unit,
-            ["valueFormat"] = ValueFormat,
-            ["formatter"] = Formatter,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["noAnimation"] = NoAnimation,
-            ["duration"] = Duration,
-            ["stagger"] = Stagger,
-            ["patterns"] = Patterns,
-            ["gradient"] = Gradient,
-            ["exportName"] = ExportName,
-            ["lazy"] = Lazy,
         });
     }
 

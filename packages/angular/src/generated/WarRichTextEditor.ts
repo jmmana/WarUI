@@ -36,57 +36,14 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
-  value?: WarRichTextEditorNode | string | undefined;
-  defaultValue?: WarRichTextEditorNode | string | undefined;
-  placeholder?: string;
-  autoFocus?: boolean;
-  editable?: boolean;
-  readOnly?: boolean;
-  disabled?: boolean;
-  allowApiChangesWhenReadOnly?: boolean;
-  schema?:
-    | WarRichTextEditorSchema
-    | WarRichTextEditorSchemaSpec
-    | 'full'
-    | 'minimal'
-    | 'headline'
-    | undefined;
-  normalizeOnLoad?: boolean;
-  strictMode?: boolean;
-  attrPolicy?: WarRichTextEditorAttrPolicy;
-  historyDepth?: number;
-  groupDelay?: number;
-  clearHistoryOnExternal?: boolean;
-  maxLength?: number | undefined;
-  filterTransaction?:
-    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
-  appendTransaction?:
-    | WarRichTextEditorAppendTransaction
-    | WarRichTextEditorAppendTransaction[]
-    | undefined;
-  normalizers?: WarRichTextEditorNormalizer[] | undefined;
-  commands?: WarRichTextEditorCommands | undefined;
-  deferDuringComposition?: boolean;
-  changeDebounce?: number;
-  coalesceChanges?: boolean;
-  atomBackspace?: 'select' | 'delete';
-  gapCursor?: boolean;
-  label?: string;
-  labelledBy?: string;
-  name?: string;
-  required?: boolean;
-  schemaVersion?: number | undefined;
   migrations?: Record<number, WarRichTextEditorMigration> | undefined;
   failOnMissingMigration?: boolean;
+  keepStoredMarks?: boolean;
   markStateDebounce?: number;
   markStateAttributes?: boolean;
-  keepStoredMarks?: boolean;
   toolbar?: string[] | undefined;
   keymap?: Record<string, string | false> | undefined;
   markOptions?: WarRichTextEditorMarkOptions | undefined;
-  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
-  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
   platform?: WarRichTextEditorPlatform | undefined;
   pasteAsPlainText?: boolean;
   stripUnknownMarks?: boolean;
@@ -140,6 +97,49 @@ type NativeElement = HTMLElement & {
   onLossyConversion?:
     ((report: WarRichTextEditorLossyReport) => void) | undefined;
   onEditorError?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkRejected?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkAdjusted?: ((detail: Record<string, unknown>) => void) | undefined;
+  onMarkStateChange?: ((detail: Record<string, unknown>) => void) | undefined;
+  value?: WarRichTextEditorNode | string | undefined;
+  defaultValue?: WarRichTextEditorNode | string | undefined;
+  placeholder?: string;
+  autoFocus?: boolean;
+  editable?: boolean;
+  readOnly?: boolean;
+  disabled?: boolean;
+  allowApiChangesWhenReadOnly?: boolean;
+  schema?:
+    | WarRichTextEditorSchema
+    | WarRichTextEditorSchemaSpec
+    | 'full'
+    | 'minimal'
+    | 'headline'
+    | undefined;
+  normalizeOnLoad?: boolean;
+  strictMode?: boolean;
+  attrPolicy?: WarRichTextEditorAttrPolicy;
+  historyDepth?: number;
+  groupDelay?: number;
+  clearHistoryOnExternal?: boolean;
+  maxLength?: number | undefined;
+  filterTransaction?:
+    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined;
+  appendTransaction?:
+    | WarRichTextEditorAppendTransaction
+    | WarRichTextEditorAppendTransaction[]
+    | undefined;
+  normalizers?: WarRichTextEditorNormalizer[] | undefined;
+  commands?: WarRichTextEditorCommands | undefined;
+  deferDuringComposition?: boolean;
+  changeDebounce?: number;
+  coalesceChanges?: boolean;
+  atomBackspace?: 'select' | 'delete';
+  gapCursor?: boolean;
+  label?: string;
+  labelledBy?: string;
+  name?: string;
+  required?: boolean;
+  schemaVersion?: number | undefined;
 };
 
 @Component({
@@ -173,68 +173,16 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarRichTextEditor implements ControlValueAccessor {
-  readonly value = input<WarRichTextEditorNode | string | undefined>();
-  readonly defaultValue = input<WarRichTextEditorNode | string | undefined>();
-  readonly placeholder = input<string>();
-  readonly autoFocus = input<boolean>();
-  readonly editable = input<boolean>();
-  readonly readOnly = input<boolean>();
-  readonly disabled = input<boolean>();
-  readonly allowApiChangesWhenReadOnly = input<boolean>();
-  readonly schema = input<
-    | WarRichTextEditorSchema
-    | WarRichTextEditorSchemaSpec
-    | 'full'
-    | 'minimal'
-    | 'headline'
-    | undefined
-  >();
-  readonly normalizeOnLoad = input<boolean>();
-  readonly strictMode = input<boolean>();
-  readonly attrPolicy = input<WarRichTextEditorAttrPolicy>();
-  readonly historyDepth = input<number>();
-  readonly groupDelay = input<number>();
-  readonly clearHistoryOnExternal = input<boolean>();
-  readonly maxLength = input<number | undefined>();
-  readonly filterTransaction = input<
-    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined
-  >();
-  readonly appendTransaction = input<
-    | WarRichTextEditorAppendTransaction
-    | WarRichTextEditorAppendTransaction[]
-    | undefined
-  >();
-  readonly normalizers = input<WarRichTextEditorNormalizer[] | undefined>();
-  readonly commands = input<WarRichTextEditorCommands | undefined>();
-  readonly deferDuringComposition = input<boolean>();
-  readonly changeDebounce = input<number>();
-  readonly coalesceChanges = input<boolean>();
-  readonly atomBackspace = input<'select' | 'delete'>();
-  readonly gapCursor = input<boolean>();
-  readonly label = input<string>();
-  readonly labelledBy = input<string>();
-  readonly name = input<string>();
-  readonly required = input<boolean>();
-  readonly schemaVersion = input<number | undefined>();
   readonly migrations = input<
     Record<number, WarRichTextEditorMigration> | undefined
   >();
   readonly failOnMissingMigration = input<boolean>();
+  readonly keepStoredMarks = input<boolean>();
   readonly markStateDebounce = input<number>();
   readonly markStateAttributes = input<boolean>();
-  readonly keepStoredMarks = input<boolean>();
   readonly toolbar = input<string[] | undefined>();
   readonly keymap = input<Record<string, string | false> | undefined>();
   readonly markOptions = input<WarRichTextEditorMarkOptions | undefined>();
-  readonly onMarkStateChange = input<
-    ((detail: Record<string, unknown>) => void) | undefined
-  >();
-  readonly onMarkAdjusted = input<
-    ((detail: Record<string, unknown>) => void) | undefined
-  >();
-  readonly onMarkRejected = input<
-    ((detail: Record<string, unknown>) => void) | undefined
-  >();
   readonly platform = input<WarRichTextEditorPlatform | undefined>();
   readonly pasteAsPlainText = input<boolean>();
   readonly stripUnknownMarks = input<boolean>();
@@ -303,6 +251,58 @@ export class WarRichTextEditor implements ControlValueAccessor {
   readonly onEditorError = input<
     ((detail: Record<string, unknown>) => void) | undefined
   >();
+  readonly onMarkRejected = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onMarkAdjusted = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly onMarkStateChange = input<
+    ((detail: Record<string, unknown>) => void) | undefined
+  >();
+  readonly value = input<WarRichTextEditorNode | string | undefined>();
+  readonly defaultValue = input<WarRichTextEditorNode | string | undefined>();
+  readonly placeholder = input<string>();
+  readonly autoFocus = input<boolean>();
+  readonly editable = input<boolean>();
+  readonly readOnly = input<boolean>();
+  readonly disabled = input<boolean>();
+  readonly allowApiChangesWhenReadOnly = input<boolean>();
+  readonly schema = input<
+    | WarRichTextEditorSchema
+    | WarRichTextEditorSchemaSpec
+    | 'full'
+    | 'minimal'
+    | 'headline'
+    | undefined
+  >();
+  readonly normalizeOnLoad = input<boolean>();
+  readonly strictMode = input<boolean>();
+  readonly attrPolicy = input<WarRichTextEditorAttrPolicy>();
+  readonly historyDepth = input<number>();
+  readonly groupDelay = input<number>();
+  readonly clearHistoryOnExternal = input<boolean>();
+  readonly maxLength = input<number | undefined>();
+  readonly filterTransaction = input<
+    WarRichTextEditorFilter | WarRichTextEditorFilter[] | undefined
+  >();
+  readonly appendTransaction = input<
+    | WarRichTextEditorAppendTransaction
+    | WarRichTextEditorAppendTransaction[]
+    | undefined
+  >();
+  readonly normalizers = input<WarRichTextEditorNormalizer[] | undefined>();
+  readonly commands = input<WarRichTextEditorCommands | undefined>();
+  readonly deferDuringComposition = input<boolean>();
+  readonly changeDebounce = input<number>();
+  readonly coalesceChanges = input<boolean>();
+  readonly atomBackspace = input<'select' | 'delete'>();
+  readonly gapCursor = input<boolean>();
+  readonly label = input<string>();
+  readonly labelledBy = input<string>();
+  readonly name = input<string>();
+  readonly required = input<boolean>();
+  readonly schemaVersion = input<number | undefined>();
   readonly change = output<CustomEvent>();
   readonly selectionchange = output<CustomEvent>();
   readonly transactionrejected = output<CustomEvent>();
@@ -321,6 +321,82 @@ export class WarRichTextEditor implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const migrations = this.migrations();
+      if (migrations !== undefined) control.migrations = migrations;
+      const failOnMissingMigration = this.failOnMissingMigration();
+      if (failOnMissingMigration !== undefined)
+        control.failOnMissingMigration = failOnMissingMigration;
+      const keepStoredMarks = this.keepStoredMarks();
+      if (keepStoredMarks !== undefined)
+        control.keepStoredMarks = keepStoredMarks;
+      const markStateDebounce = this.markStateDebounce();
+      if (markStateDebounce !== undefined)
+        control.markStateDebounce = markStateDebounce;
+      const markStateAttributes = this.markStateAttributes();
+      if (markStateAttributes !== undefined)
+        control.markStateAttributes = markStateAttributes;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const markOptions = this.markOptions();
+      if (markOptions !== undefined) control.markOptions = markOptions;
+      const platform = this.platform();
+      if (platform !== undefined) control.platform = platform;
+      const pasteAsPlainText = this.pasteAsPlainText();
+      if (pasteAsPlainText !== undefined)
+        control.pasteAsPlainText = pasteAsPlainText;
+      const stripUnknownMarks = this.stripUnknownMarks();
+      if (stripUnknownMarks !== undefined)
+        control.stripUnknownMarks = stripUnknownMarks;
+      const plainTextNewlines = this.plainTextNewlines();
+      if (plainTextNewlines !== undefined)
+        control.plainTextNewlines = plainTextNewlines;
+      const transformPastedContent = this.transformPastedContent();
+      if (transformPastedContent !== undefined)
+        control.transformPastedContent = transformPastedContent;
+      const onPaste = this.onPaste();
+      if (onPaste !== undefined) control.onPaste = onPaste;
+      const onReady = this.onReady();
+      if (onReady !== undefined) control.onReady = onReady;
+      const onValueChange = this.onValueChange();
+      if (onValueChange !== undefined) control.onValueChange = onValueChange;
+      const onTransaction = this.onTransaction();
+      if (onTransaction !== undefined) control.onTransaction = onTransaction;
+      const onSelectionChange = this.onSelectionChange();
+      if (onSelectionChange !== undefined)
+        control.onSelectionChange = onSelectionChange;
+      const onNormalize = this.onNormalize();
+      if (onNormalize !== undefined) control.onNormalize = onNormalize;
+      const onTransactionRejected = this.onTransactionRejected();
+      if (onTransactionRejected !== undefined)
+        control.onTransactionRejected = onTransactionRejected;
+      const onEditableChange = this.onEditableChange();
+      if (onEditableChange !== undefined)
+        control.onEditableChange = onEditableChange;
+      const onCompositionStart = this.onCompositionStart();
+      if (onCompositionStart !== undefined)
+        control.onCompositionStart = onCompositionStart;
+      const onCompositionEnd = this.onCompositionEnd();
+      if (onCompositionEnd !== undefined)
+        control.onCompositionEnd = onCompositionEnd;
+      const onAttributeError = this.onAttributeError();
+      if (onAttributeError !== undefined)
+        control.onAttributeError = onAttributeError;
+      const onMigrate = this.onMigrate();
+      if (onMigrate !== undefined) control.onMigrate = onMigrate;
+      const onLossyConversion = this.onLossyConversion();
+      if (onLossyConversion !== undefined)
+        control.onLossyConversion = onLossyConversion;
+      const onEditorError = this.onEditorError();
+      if (onEditorError !== undefined) control.onEditorError = onEditorError;
+      const onMarkRejected = this.onMarkRejected();
+      if (onMarkRejected !== undefined) control.onMarkRejected = onMarkRejected;
+      const onMarkAdjusted = this.onMarkAdjusted();
+      if (onMarkAdjusted !== undefined) control.onMarkAdjusted = onMarkAdjusted;
+      const onMarkStateChange = this.onMarkStateChange();
+      if (onMarkStateChange !== undefined)
+        control.onMarkStateChange = onMarkStateChange;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const defaultValue = this.defaultValue();
@@ -388,82 +464,6 @@ export class WarRichTextEditor implements ControlValueAccessor {
       if (required !== undefined) control.required = required;
       const schemaVersion = this.schemaVersion();
       if (schemaVersion !== undefined) control.schemaVersion = schemaVersion;
-      const migrations = this.migrations();
-      if (migrations !== undefined) control.migrations = migrations;
-      const failOnMissingMigration = this.failOnMissingMigration();
-      if (failOnMissingMigration !== undefined)
-        control.failOnMissingMigration = failOnMissingMigration;
-      const markStateDebounce = this.markStateDebounce();
-      if (markStateDebounce !== undefined)
-        control.markStateDebounce = markStateDebounce;
-      const markStateAttributes = this.markStateAttributes();
-      if (markStateAttributes !== undefined)
-        control.markStateAttributes = markStateAttributes;
-      const keepStoredMarks = this.keepStoredMarks();
-      if (keepStoredMarks !== undefined)
-        control.keepStoredMarks = keepStoredMarks;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const keymap = this.keymap();
-      if (keymap !== undefined) control.keymap = keymap;
-      const markOptions = this.markOptions();
-      if (markOptions !== undefined) control.markOptions = markOptions;
-      const onMarkStateChange = this.onMarkStateChange();
-      if (onMarkStateChange !== undefined)
-        control.onMarkStateChange = onMarkStateChange;
-      const onMarkAdjusted = this.onMarkAdjusted();
-      if (onMarkAdjusted !== undefined) control.onMarkAdjusted = onMarkAdjusted;
-      const onMarkRejected = this.onMarkRejected();
-      if (onMarkRejected !== undefined) control.onMarkRejected = onMarkRejected;
-      const platform = this.platform();
-      if (platform !== undefined) control.platform = platform;
-      const pasteAsPlainText = this.pasteAsPlainText();
-      if (pasteAsPlainText !== undefined)
-        control.pasteAsPlainText = pasteAsPlainText;
-      const stripUnknownMarks = this.stripUnknownMarks();
-      if (stripUnknownMarks !== undefined)
-        control.stripUnknownMarks = stripUnknownMarks;
-      const plainTextNewlines = this.plainTextNewlines();
-      if (plainTextNewlines !== undefined)
-        control.plainTextNewlines = plainTextNewlines;
-      const transformPastedContent = this.transformPastedContent();
-      if (transformPastedContent !== undefined)
-        control.transformPastedContent = transformPastedContent;
-      const onPaste = this.onPaste();
-      if (onPaste !== undefined) control.onPaste = onPaste;
-      const onReady = this.onReady();
-      if (onReady !== undefined) control.onReady = onReady;
-      const onValueChange = this.onValueChange();
-      if (onValueChange !== undefined) control.onValueChange = onValueChange;
-      const onTransaction = this.onTransaction();
-      if (onTransaction !== undefined) control.onTransaction = onTransaction;
-      const onSelectionChange = this.onSelectionChange();
-      if (onSelectionChange !== undefined)
-        control.onSelectionChange = onSelectionChange;
-      const onNormalize = this.onNormalize();
-      if (onNormalize !== undefined) control.onNormalize = onNormalize;
-      const onTransactionRejected = this.onTransactionRejected();
-      if (onTransactionRejected !== undefined)
-        control.onTransactionRejected = onTransactionRejected;
-      const onEditableChange = this.onEditableChange();
-      if (onEditableChange !== undefined)
-        control.onEditableChange = onEditableChange;
-      const onCompositionStart = this.onCompositionStart();
-      if (onCompositionStart !== undefined)
-        control.onCompositionStart = onCompositionStart;
-      const onCompositionEnd = this.onCompositionEnd();
-      if (onCompositionEnd !== undefined)
-        control.onCompositionEnd = onCompositionEnd;
-      const onAttributeError = this.onAttributeError();
-      if (onAttributeError !== undefined)
-        control.onAttributeError = onAttributeError;
-      const onMigrate = this.onMigrate();
-      if (onMigrate !== undefined) control.onMigrate = onMigrate;
-      const onLossyConversion = this.onLossyConversion();
-      if (onLossyConversion !== undefined)
-        control.onLossyConversion = onLossyConversion;
-      const onEditorError = this.onEditorError();
-      if (onEditorError !== undefined) control.onEditorError = onEditorError;
     });
   }
 

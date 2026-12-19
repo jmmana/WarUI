@@ -15,7 +15,6 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  constructed?: boolean;
   userMenuItems?: readonly WarAppBarEntry[] | undefined;
   showThemeToggle?: boolean;
   locales?: readonly string[] | undefined;
@@ -37,12 +36,6 @@ type NativeElement = HTMLElement & {
   messages?: Record<string, string> | undefined;
   numberingSystem?: string;
   testId?: string;
-  scrolled?: unknown;
-  away?: unknown;
-  narrow?: unknown;
-  drawer?: unknown;
-  searching?: unknown;
-  dismissed?: unknown;
   saveStatus?: '' | 'saved' | 'saving' | 'unsaved' | 'offline';
   lastSavedAt?: string;
   items?: readonly WarMenuBarItem[] | undefined;
@@ -114,7 +107,6 @@ export const WarAppBar = defineComponent({
   name: 'WarAppBar',
   inheritAttrs: false,
   props: {
-    constructed: { type: Boolean, default: undefined },
     userMenuItems: {
       type: null as unknown as PropType<readonly WarAppBarEntry[] | undefined>,
     },
@@ -152,12 +144,6 @@ export const WarAppBar = defineComponent({
     },
     numberingSystem: String,
     testId: String,
-    scrolled: { type: null as unknown as PropType<unknown> },
-    away: { type: null as unknown as PropType<unknown> },
-    narrow: { type: null as unknown as PropType<unknown> },
-    drawer: { type: null as unknown as PropType<unknown> },
-    searching: { type: null as unknown as PropType<unknown> },
-    dismissed: { type: null as unknown as PropType<unknown> },
     saveStatus: {
       type: null as unknown as PropType<
         '' | 'saved' | 'saving' | 'unsaved' | 'offline'
@@ -302,8 +288,6 @@ export const WarAppBar = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.constructed !== undefined)
-          node.constructed = props.constructed;
         if (props.userMenuItems !== undefined)
           node.userMenuItems = props.userMenuItems;
         if (props.showThemeToggle !== undefined)
@@ -335,12 +319,6 @@ export const WarAppBar = defineComponent({
         if (props.numberingSystem !== undefined)
           node.numberingSystem = props.numberingSystem;
         if (props.testId !== undefined) node.testId = props.testId;
-        if (props.scrolled !== undefined) node.scrolled = props.scrolled;
-        if (props.away !== undefined) node.away = props.away;
-        if (props.narrow !== undefined) node.narrow = props.narrow;
-        if (props.drawer !== undefined) node.drawer = props.drawer;
-        if (props.searching !== undefined) node.searching = props.searching;
-        if (props.dismissed !== undefined) node.dismissed = props.dismissed;
         if (props.saveStatus !== undefined) node.saveStatus = props.saveStatus;
         if (props.lastSavedAt !== undefined)
           node.lastSavedAt = props.lastSavedAt;

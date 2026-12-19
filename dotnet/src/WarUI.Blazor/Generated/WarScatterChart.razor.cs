@@ -17,33 +17,7 @@ public partial class WarScatterChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Series { get; set; }
-    [Parameter] public string? XField { get; set; }
-    [Parameter] public string? YField { get; set; }
-    [Parameter] public string? SizeField { get; set; }
-    [Parameter] public string? SeriesField { get; set; }
-    [Parameter] public string? KeyField { get; set; }
-    [Parameter] public string? ErrorXField { get; set; }
-    [Parameter] public string? ErrorYField { get; set; }
-    [Parameter] public string? ImageField { get; set; }
-    [Parameter] public JsonElement? XType { get; set; }
-    [Parameter] public JsonElement? YType { get; set; }
-    [Parameter] public JsonElement? XDomain { get; set; }
-    [Parameter] public JsonElement? YDomain { get; set; }
-    [Parameter] public JsonElement? View { get; set; }
-    [Parameter] public bool? InvertX { get; set; }
-    [Parameter] public bool? InvertY { get; set; }
-    [Parameter] public JsonElement? AxisBreaks { get; set; }
-    [Parameter] public string? Nonce { get; set; }
-    [Parameter] public JsonElement? WritingMode { get; set; }
-    [Parameter] public string? TextLineHeight { get; set; }
-    [Parameter] public double? DetailStep { get; set; }
-    [Parameter] public string? BreakLabel { get; set; }
-    [Parameter] public string? XTitle { get; set; }
-    [Parameter] public string? YTitle { get; set; }
-    [Parameter] public string? Y2Title { get; set; }
-    [Parameter] public JsonElement? XFormat { get; set; }
-    [Parameter] public bool? NoGrid { get; set; }
+    [Parameter] public double? Height { get; set; }
     [Parameter] public bool? Bands { get; set; }
     [Parameter] public JsonElement? References { get; set; }
     [Parameter] public JsonElement? Quadrants { get; set; }
@@ -67,7 +41,51 @@ public partial class WarScatterChart : IAsyncDisposable
     [Parameter] public JsonElement? Brush { get; set; }
     [Parameter] public bool? Crosshair { get; set; }
     [Parameter] public bool? EditablePoints { get; set; }
-    [Parameter] public double? Height { get; set; }
+    [Parameter] public JsonElement? Series { get; set; }
+    [Parameter] public string? XField { get; set; }
+    [Parameter] public string? YField { get; set; }
+    [Parameter] public string? SizeField { get; set; }
+    [Parameter] public string? SeriesField { get; set; }
+    [Parameter] public string? KeyField { get; set; }
+    [Parameter] public string? ErrorXField { get; set; }
+    [Parameter] public string? ErrorYField { get; set; }
+    [Parameter] public string? ImageField { get; set; }
+    [Parameter] public JsonElement? XType { get; set; }
+    [Parameter] public JsonElement? YType { get; set; }
+    [Parameter] public JsonElement? XDomain { get; set; }
+    [Parameter] public JsonElement? YDomain { get; set; }
+    [Parameter] public JsonElement? View { get; set; }
+    [Parameter] public bool? InvertX { get; set; }
+    [Parameter] public bool? InvertY { get; set; }
+    [Parameter] public JsonElement? AxisBreaks { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public string? TextLineHeight { get; set; }
+    [Parameter] public string? BreakLabel { get; set; }
+    [Parameter] public string? XTitle { get; set; }
+    [Parameter] public string? YTitle { get; set; }
+    [Parameter] public string? Y2Title { get; set; }
+    [Parameter] public JsonElement? XFormat { get; set; }
+    [Parameter] public bool? NoGrid { get; set; }
+    [Parameter] public double? DetailStep { get; set; }
+    [Parameter] public double? Frame { get; set; }
+    [Parameter] public double? FrameDuration { get; set; }
+    [Parameter] public JsonElement? CompareData { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? ValueFormat { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public bool? NoAnimation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public double? Stagger { get; set; }
+    [Parameter] public bool? Patterns { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public string? ExportName { get; set; }
+    [Parameter] public JsonElement? LineHeight { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public string? LabelField { get; set; }
     [Parameter] public string? ValueField { get; set; }
@@ -100,24 +118,6 @@ public partial class WarScatterChart : IAsyncDisposable
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? Frames { get; set; }
-    [Parameter] public double? Frame { get; set; }
-    [Parameter] public double? FrameDuration { get; set; }
-    [Parameter] public JsonElement? CompareData { get; set; }
-    [Parameter] public string? Unit { get; set; }
-    [Parameter] public JsonElement? ValueFormat { get; set; }
-    [Parameter] public JsonElement? Formatter { get; set; }
-    [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Theme { get; set; }
-    [Parameter] public JsonElement? Density { get; set; }
-    [Parameter] public bool? NoAnimation { get; set; }
-    [Parameter] public double? Duration { get; set; }
-    [Parameter] public double? Stagger { get; set; }
-    [Parameter] public bool? Patterns { get; set; }
-    [Parameter] public bool? Gradient { get; set; }
-    [Parameter] public string? ExportName { get; set; }
-    [Parameter] public JsonElement? LineHeight { get; set; }
-    [Parameter] public bool? Lazy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnItemMenu { get; set; }
@@ -135,6 +135,20 @@ public partial class WarScatterChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["height"] = Height,
+        ["bands"] = Bands,
+        ["radius"] = Radius,
+        ["max-radius"] = MaxRadius,
+        ["point-opacity"] = PointOpacity,
+        ["jitter"] = Jitter,
+        ["outliers"] = Outliers,
+        ["heat-cells"] = HeatCells,
+        ["marginals"] = Marginals,
+        ["clusters"] = Clusters,
+        ["max-points"] = MaxPoints,
+        ["zoomable"] = Zoomable,
+        ["crosshair"] = Crosshair,
+        ["editable-points"] = EditablePoints,
         ["x-field"] = XField,
         ["y-field"] = YField,
         ["size-field"] = SizeField,
@@ -152,20 +166,17 @@ public partial class WarScatterChart : IAsyncDisposable
         ["y-title"] = YTitle,
         ["y2-title"] = Y2Title,
         ["no-grid"] = NoGrid,
-        ["bands"] = Bands,
-        ["radius"] = Radius,
-        ["max-radius"] = MaxRadius,
-        ["point-opacity"] = PointOpacity,
-        ["jitter"] = Jitter,
-        ["outliers"] = Outliers,
-        ["heat-cells"] = HeatCells,
-        ["marginals"] = Marginals,
-        ["clusters"] = Clusters,
-        ["max-points"] = MaxPoints,
-        ["zoomable"] = Zoomable,
-        ["crosshair"] = Crosshair,
-        ["editable-points"] = EditablePoints,
-        ["height"] = Height,
+        ["frame"] = Frame,
+        ["frame-duration"] = FrameDuration,
+        ["unit"] = Unit,
+        ["locale"] = Locale,
+        ["no-animation"] = NoAnimation,
+        ["duration"] = Duration,
+        ["stagger"] = Stagger,
+        ["patterns"] = Patterns,
+        ["gradient"] = Gradient,
+        ["export-name"] = ExportName,
+        ["lazy"] = Lazy,
         ["label-field"] = LabelField,
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
@@ -183,17 +194,6 @@ public partial class WarScatterChart : IAsyncDisposable
         ["loading"] = Loading,
         ["error"] = Error,
         ["empty-text"] = EmptyText,
-        ["frame"] = Frame,
-        ["frame-duration"] = FrameDuration,
-        ["unit"] = Unit,
-        ["locale"] = Locale,
-        ["no-animation"] = NoAnimation,
-        ["duration"] = Duration,
-        ["stagger"] = Stagger,
-        ["patterns"] = Patterns,
-        ["gradient"] = Gradient,
-        ["export-name"] = ExportName,
-        ["lazy"] = Lazy,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -222,33 +222,7 @@ public partial class WarScatterChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["series"] = Series,
-            ["xField"] = XField,
-            ["yField"] = YField,
-            ["sizeField"] = SizeField,
-            ["seriesField"] = SeriesField,
-            ["keyField"] = KeyField,
-            ["errorXField"] = ErrorXField,
-            ["errorYField"] = ErrorYField,
-            ["imageField"] = ImageField,
-            ["xType"] = XType,
-            ["yType"] = YType,
-            ["xDomain"] = XDomain,
-            ["yDomain"] = YDomain,
-            ["view"] = View,
-            ["invertX"] = InvertX,
-            ["invertY"] = InvertY,
-            ["axisBreaks"] = AxisBreaks,
-            ["nonce"] = Nonce,
-            ["writingMode"] = WritingMode,
-            ["textLineHeight"] = TextLineHeight,
-            ["detailStep"] = DetailStep,
-            ["breakLabel"] = BreakLabel,
-            ["xTitle"] = XTitle,
-            ["yTitle"] = YTitle,
-            ["y2Title"] = Y2Title,
-            ["xFormat"] = XFormat,
-            ["noGrid"] = NoGrid,
+            ["height"] = Height,
             ["bands"] = Bands,
             ["references"] = References,
             ["quadrants"] = Quadrants,
@@ -272,7 +246,51 @@ public partial class WarScatterChart : IAsyncDisposable
             ["brush"] = Brush,
             ["crosshair"] = Crosshair,
             ["editablePoints"] = EditablePoints,
-            ["height"] = Height,
+            ["series"] = Series,
+            ["xField"] = XField,
+            ["yField"] = YField,
+            ["sizeField"] = SizeField,
+            ["seriesField"] = SeriesField,
+            ["keyField"] = KeyField,
+            ["errorXField"] = ErrorXField,
+            ["errorYField"] = ErrorYField,
+            ["imageField"] = ImageField,
+            ["xType"] = XType,
+            ["yType"] = YType,
+            ["xDomain"] = XDomain,
+            ["yDomain"] = YDomain,
+            ["view"] = View,
+            ["invertX"] = InvertX,
+            ["invertY"] = InvertY,
+            ["axisBreaks"] = AxisBreaks,
+            ["nonce"] = Nonce,
+            ["writingMode"] = WritingMode,
+            ["textLineHeight"] = TextLineHeight,
+            ["breakLabel"] = BreakLabel,
+            ["xTitle"] = XTitle,
+            ["yTitle"] = YTitle,
+            ["y2Title"] = Y2Title,
+            ["xFormat"] = XFormat,
+            ["noGrid"] = NoGrid,
+            ["detailStep"] = DetailStep,
+            ["frame"] = Frame,
+            ["frameDuration"] = FrameDuration,
+            ["compareData"] = CompareData,
+            ["unit"] = Unit,
+            ["valueFormat"] = ValueFormat,
+            ["formatter"] = Formatter,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["noAnimation"] = NoAnimation,
+            ["duration"] = Duration,
+            ["stagger"] = Stagger,
+            ["patterns"] = Patterns,
+            ["gradient"] = Gradient,
+            ["exportName"] = ExportName,
+            ["lineHeight"] = LineHeight,
+            ["lazy"] = Lazy,
             ["data"] = Data,
             ["labelField"] = LabelField,
             ["valueField"] = ValueField,
@@ -305,24 +323,6 @@ public partial class WarScatterChart : IAsyncDisposable
             ["emptyText"] = EmptyText,
             ["source"] = Source,
             ["frames"] = Frames,
-            ["frame"] = Frame,
-            ["frameDuration"] = FrameDuration,
-            ["compareData"] = CompareData,
-            ["unit"] = Unit,
-            ["valueFormat"] = ValueFormat,
-            ["formatter"] = Formatter,
-            ["locale"] = Locale,
-            ["messages"] = Messages,
-            ["theme"] = Theme,
-            ["density"] = Density,
-            ["noAnimation"] = NoAnimation,
-            ["duration"] = Duration,
-            ["stagger"] = Stagger,
-            ["patterns"] = Patterns,
-            ["gradient"] = Gradient,
-            ["exportName"] = ExportName,
-            ["lineHeight"] = LineHeight,
-            ["lazy"] = Lazy,
         });
     }
 
