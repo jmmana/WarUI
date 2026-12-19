@@ -69,6 +69,17 @@ export function syncShadowStyles(host: SliderHost): void {
   const root = getActiveRenderRoot(host);
   if (!data || !root) return;
 
+  syncTrackAndCompareStyles(root, host, data);
+
+  syncThumbAndRangeStyles(root, host, data);
+
+  syncMarkAndTickStyles(root, host, data);
+
+  syncPreviewStyles(root, data, host);
+}
+
+/** Syncs the track, compare and arc wrapper inline styles. */
+function syncTrackAndCompareStyles(root: ShadowRoot, host: SliderHost, data: { trackTouchAction: string; compareRatio: string; arcSizePx: number; thumbStyle: Record<string, string>; arcThumbStyle: Record<string, string>; fillStyle: Record<string, string>; railMediaImage: string; bufferedStyles: Record<string, string>[]; zoneStyles: Record<string, string>[]; chapterLefts: string[]; markStyles: Record<string, string>[]; markerStyles: Record<string, string>[]; pendingMarkerLeft: string; tickLefts: string[]; zoneLabelLefts: string[]; stopLefts: string[]; compareClip: string; compareDividerLeft: string; effectFilter: string; effectOpacity: string; speedDur: string; }) {
   const track = root.querySelector<HTMLElement>('.track');
   applyCssomMap(host, track,
     { 'touch-action': data.trackTouchAction },
@@ -87,14 +98,14 @@ export function syncShadowStyles(host: SliderHost): void {
   }
 
   const compareAfter = root.querySelector<HTMLElement>(
-    '[part="compare-after"]',
+    '[part="compare-after"]'
   );
   applyCssomMap(host, compareAfter,
     data.compareClip ? { 'clip-path': data.compareClip } : {},
     ['clip-path']);
 
   const compareDivider = root.querySelector<HTMLElement>(
-    '[part="compare-divider"]',
+    '[part="compare-divider"]'
   );
   applyCssomMap(host, compareDivider,
     data.compareDividerLeft ? { left: data.compareDividerLeft } : {},
@@ -109,7 +120,10 @@ export function syncShadowStyles(host: SliderHost): void {
       },
       ['--_arc-size', 'touch-action']);
   }
+}
 
+/** Syncs the thumbs, fill, media rail, buffered ranges, zones and chapters. */
+function syncThumbAndRangeStyles(root: ShadowRoot, host: SliderHost, data: { trackTouchAction: string; compareRatio: string; arcSizePx: number; thumbStyle: Record<string, string>; arcThumbStyle: Record<string, string>; fillStyle: Record<string, string>; railMediaImage: string; bufferedStyles: Record<string, string>[]; zoneStyles: Record<string, string>[]; chapterLefts: string[]; markStyles: Record<string, string>[]; markerStyles: Record<string, string>[]; pendingMarkerLeft: string; tickLefts: string[]; zoneLabelLefts: string[]; stopLefts: string[]; compareClip: string; compareDividerLeft: string; effectFilter: string; effectOpacity: string; speedDur: string; }) {
   const linearThumb = root.querySelector<HTMLElement>('.track > .thumb');
   applyCssomMap(host, linearThumb, data.thumbStyle, [
     'left',
@@ -138,6 +152,11 @@ export function syncShadowStyles(host: SliderHost): void {
       : {},
     ['background-image']);
 
+  syncRangeListStyles(root, host, data);
+}
+
+/** Syncs the buffered ranges, zones and chapters. */
+function syncRangeListStyles(root: ShadowRoot, host: SliderHost, data: { trackTouchAction: string; compareRatio: string; arcSizePx: number; thumbStyle: Record<string, string>; arcThumbStyle: Record<string, string>; fillStyle: Record<string, string>; railMediaImage: string; bufferedStyles: Record<string, string>[]; zoneStyles: Record<string, string>[]; chapterLefts: string[]; markStyles: Record<string, string>[]; markerStyles: Record<string, string>[]; pendingMarkerLeft: string; tickLefts: string[]; zoneLabelLefts: string[]; stopLefts: string[]; compareClip: string; compareDividerLeft: string; effectFilter: string; effectOpacity: string; speedDur: string; }) {
   root
     .querySelectorAll<HTMLElement>('.buffered-range')
     .forEach((node, idx) => {
@@ -166,7 +185,10 @@ export function syncShadowStyles(host: SliderHost): void {
     const left = data.chapterLefts[idx];
     applyCssomMap(host, node, left ? { left } : {}, ['left']);
   });
+}
 
+/** Syncs the marks, markers, ticks, labels and stops. */
+function syncMarkAndTickStyles(root: ShadowRoot, host: SliderHost, data: { trackTouchAction: string; compareRatio: string; arcSizePx: number; thumbStyle: Record<string, string>; arcThumbStyle: Record<string, string>; fillStyle: Record<string, string>; railMediaImage: string; bufferedStyles: Record<string, string>[]; zoneStyles: Record<string, string>[]; chapterLefts: string[]; markStyles: Record<string, string>[]; markerStyles: Record<string, string>[]; pendingMarkerLeft: string; tickLefts: string[]; zoneLabelLefts: string[]; stopLefts: string[]; compareClip: string; compareDividerLeft: string; effectFilter: string; effectOpacity: string; speedDur: string; }) {
   root.querySelectorAll<HTMLElement>('.mark').forEach((node, idx) => {
     applyCssomMap(host, node, data.markStyles[idx] ?? {}, [
       'left',
@@ -204,7 +226,10 @@ export function syncShadowStyles(host: SliderHost): void {
     const left = data.stopLefts[idx];
     applyCssomMap(host, node, left ? { left } : {}, ['left']);
   });
+}
 
+/** Syncs the effect and speed preview styles. */
+function syncPreviewStyles(root: ShadowRoot, data: { trackTouchAction: string; compareRatio: string; arcSizePx: number; thumbStyle: Record<string, string>; arcThumbStyle: Record<string, string>; fillStyle: Record<string, string>; railMediaImage: string; bufferedStyles: Record<string, string>[]; zoneStyles: Record<string, string>[]; chapterLefts: string[]; markStyles: Record<string, string>[]; markerStyles: Record<string, string>[]; pendingMarkerLeft: string; tickLefts: string[]; zoneLabelLefts: string[]; stopLefts: string[]; compareClip: string; compareDividerLeft: string; effectFilter: string; effectOpacity: string; speedDur: string; }, host: SliderHost) {
   const effectPreview = root.querySelector<HTMLElement>('.effect-preview');
   if (effectPreview) {
     const eProps: Record<string, string> = {};

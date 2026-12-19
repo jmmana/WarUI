@@ -83,16 +83,7 @@ export function closePortal(host: SliderHost): void {
 /** Executes getState for the slider. */
 export function getState(host: SliderHost): WarSliderDebugState {
   const { min, max } = getBounds(host);
-  const pct = Math.round(
-    scaledValueToPercent(
-      host.internalRaw,
-      min,
-      max,
-      getEffectiveScale(host),
-      host.scaleExponent,
-      host.scaleFn,
-    ) * 100,
-  ) / 100;
+  const pct = computeValuePercent(host, min, max);
   return {
     value: host.getValue(),
     rawValue: host.internalRaw,
@@ -134,4 +125,18 @@ export function getState(host: SliderHost): WarSliderDebugState {
     dataSummary: host.getDataSummary(),
     lazyFeatures: { ...host.lazyFeatureStatuses },
   };
+}
+
+/** Computes the rounded percent position of the current value. */
+function computeValuePercent(host: SliderHost, min: number, max: number) {
+  return Math.round(
+    scaledValueToPercent(
+      host.internalRaw,
+      min,
+      max,
+      getEffectiveScale(host),
+      host.scaleExponent,
+      host.scaleFn
+    ) * 100
+  ) / 100;
 }

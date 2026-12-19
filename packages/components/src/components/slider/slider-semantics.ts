@@ -51,61 +51,74 @@ export function getFocusedTarget(host: SliderHost): string | null {
   );
 }
 
+/** Describes the items of a stops slider. */
+function describeStopItems(host: SliderHost, stops: ReturnType<typeof getNormalizedStops>): WarSliderItemSemantics[] {
+  const currentIdx = Math.round(host.internalRaw);
+  return stops.map((stop, idx) => ({
+    index: idx,
+    posinset: idx + 1,
+    setsize: stops.length,
+    role: 'slider-stop',
+    name: stop.label,
+    value: String(stop.key),
+    rawValue: stop.index,
+    selected: idx === currentIdx,
+    disabled: host.disabled,
+    hidden: false,
+  }));
+}
+
+/** Describes the items of a rating slider. */
+function describeRatingItems(host: SliderHost): WarSliderItemSemantics[] {
+  const rStops = getNormalizedRatingStops(host);
+  return rStops.map((stop, idx) => ({
+    index: idx,
+    posinset: idx + 1,
+    setsize: rStops.length,
+    role: 'button',
+    name: stop.label,
+    value: String(stop.value),
+    rawValue: stop.value,
+    selected:
+      !isNeutralUntouchedState(host) &&
+      Math.abs(stop.value - host.internalRaw) < 1e-6,
+    disabled: isInteractionLockedState(host),
+    hidden: false,
+  }));
+}
+
+/** Describes the items of a preset slider. */
+function describePresetItems(
+  host: SliderHost,
+  presets: NonNullable<SliderHost['presets']>,
+): WarSliderItemSemantics[] {
+  return presets.map((preset, idx) => {
+    const parsed = host.parseExternalInput(preset.value);
+    const raw = parsed?.raw ?? idx;
+    return {
+      index: idx,
+      posinset: idx + 1,
+      setsize: presets.length,
+      role: 'button',
+      name: preset.label,
+      value: String(preset.value),
+      rawValue: raw,
+      selected: parsed !== null && Math.abs(raw - host.internalRaw) < 1e-6,
+      disabled: isInteractionLockedState(host) || Boolean(preset.disabled),
+      hidden: false,
+    };
+  });
+}
+
+
 /** Executes getItemSemantics for the slider. */
 export function getItemSemantics(host: SliderHost): WarSliderItemSemantics[] {
   const stops = getNormalizedStops(host);
-  if (stops.length > 0) {
-    const currentIdx = Math.round(host.internalRaw);
-    return stops.map((stop, idx) => ({
-      index: idx,
-      posinset: idx + 1,
-      setsize: stops.length,
-      role: 'slider-stop',
-      name: stop.label,
-      value: String(stop.key),
-      rawValue: stop.index,
-      selected: idx === currentIdx,
-      disabled: host.disabled,
-      hidden: false,
-    }));
-  }
+  if (stops.length > 0) return describeStopItems(host, stops);
 
-  if (host.rating) {
-    const rStops = getNormalizedRatingStops(host);
-    return rStops.map((stop, idx) => ({
-      index: idx,
-      posinset: idx + 1,
-      setsize: rStops.length,
-      role: 'button',
-      name: stop.label,
-      value: String(stop.value),
-      rawValue: stop.value,
-      selected:
-        !isNeutralUntouchedState(host) &&
-        Math.abs(stop.value - host.internalRaw) < 1e-6,
-      disabled: isInteractionLockedState(host),
-      hidden: false,
-    }));
-  }
+  if (host.rating) return describeRatingItems(host);
 
-  if (host.presets && host.presets.length > 0) {
-    return host.presets.map((preset, idx) => {
-      const parsed = host.parseExternalInput(preset.value);
-      const raw = parsed?.raw ?? idx;
-      return {
-        index: idx,
-        posinset: idx + 1,
-        setsize: host.presets!.length,
-        role: 'button',
-        name: preset.label,
-        value: String(preset.value),
-        rawValue: raw,
-        selected: parsed !== null && Math.abs(raw - host.internalRaw) < 1e-6,
-        disabled: isInteractionLockedState(host) || Boolean(preset.disabled),
-        hidden: false,
-      };
-    });
-  }
+  if (host.presets && host.presets.length > 0) return describePresetItems(host, host.presets);
 
   const posinset =
     host.ariaPosinset !== null && Number.isFinite(host.ariaPosinset)

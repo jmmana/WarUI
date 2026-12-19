@@ -1,10 +1,10 @@
 import { DEFAULT_SLIDER_RENDER_BUDGET_MS, SLIDER_REFERENCE_STATES } from './slider-reliability.js';
 import { defaultTrueConverter } from './slider-model.js';
 import { type PropertyDeclarations } from 'lit';
-import { SliderStatePropertiesBase } from './slider-base-state-properties.js';
+import { SliderSlottedStatePropertiesBase } from './slider-base-slotted-state-properties.js';
 
 /** Declares the performance, data window, lazy-loading and diagnostics properties of the slider. */
-export class SliderRuntimePropertiesBase extends SliderStatePropertiesBase {
+export class SliderRuntimePropertiesBase extends SliderSlottedStatePropertiesBase {
   static override properties: PropertyDeclarations = {
     perf: { type: Boolean, reflect: true },
     renderBudget: { type: Number, attribute: 'render-budget' },

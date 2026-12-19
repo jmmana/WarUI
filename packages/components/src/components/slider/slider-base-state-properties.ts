@@ -1,6 +1,5 @@
 import { type PropertyDeclarations } from 'lit';
 import { type WarSliderBufferedRange } from './slider-model.js';
-import { type WarSliderLazyFeature, type WarSliderBoundaryError } from './slider-reliability.js';
 import { SliderLifecycleBase } from './slider-base-lifecycle.js';
 
 /** Declares the internal reactive state properties of the slider. */
@@ -42,20 +41,6 @@ export class SliderStatePropertiesBase extends SliderLifecycleBase {
     isTooltipPinnedByKey: { state: true },
     isHoveringTooltip: { state: true },
     isForcedColorsMedia: { state: true },
-    isSlottedLabel: { state: true },
-    slottedLabelText: { state: true },
-    isSlottedHeader: { state: true },
-    slottedHeaderText: { state: true },
-    isSlottedTooltip: { state: true },
-    isSlottedEmpty: { state: true },
-    isFocusVisible: { state: true },
-    isVisibleInViewport: { state: true },
-    lazyFeatureLoading: { state: true },
-    lazyFeatureStatusStamp: { state: true },
-    boundaryErrorState: { state: true },
-    diagnosticsNonce: { state: true },
-    sizeTier: { state: true },
-    invalidDataHint: { state: true },
   };
 
   declare private isDragging: boolean;
@@ -130,33 +115,6 @@ export class SliderStatePropertiesBase extends SliderLifecycleBase {
 
   declare private isForcedColorsMedia: boolean;
 
-  declare private isSlottedLabel: boolean;
-
-  declare private slottedLabelText: string;
-
-  declare private isSlottedHeader: boolean;
-
-  declare private slottedHeaderText: string;
-
-  declare private isSlottedTooltip: boolean;
-
-  declare private isSlottedEmpty: boolean;
-
-  declare private isFocusVisible: boolean;
-
-  declare private isVisibleInViewport: boolean;
-
-  declare private lazyFeatureLoading: WarSliderLazyFeature | null;
-
-  declare private lazyFeatureStatusStamp: number;
-
-  declare private boundaryErrorState: WarSliderBoundaryError | null;
-
-  declare private diagnosticsNonce: number;
-
-  declare private sizeTier: 'full' | 'compact' | 'minimal';
-
-  declare private invalidDataHint: string;
 
   constructor() {
     super();
@@ -196,19 +154,5 @@ export class SliderStatePropertiesBase extends SliderLifecycleBase {
     this.isTooltipPinnedByKey = false;
     this.isHoveringTooltip = false;
     this.isForcedColorsMedia = false;
-    this.isSlottedLabel = false;
-    this.slottedLabelText = '';
-    this.isSlottedHeader = false;
-    this.slottedHeaderText = '';
-    this.isSlottedTooltip = false;
-    this.isSlottedEmpty = false;
-    this.isFocusVisible = false;
-    this.isVisibleInViewport = true;
-    this.lazyFeatureLoading = null;
-    this.lazyFeatureStatusStamp = 0;
-    this.boundaryErrorState = null;
-    this.diagnosticsNonce = 0;
-    this.sizeTier = 'full';
-    this.invalidDataHint = '';
   }
 }

@@ -195,10 +195,11 @@ export function emitInvalidEvent(host: SliderHost): void {
   );
 }
 
-/** Executes applyPreset for the slider. */
-export function applyPreset(host: SliderHost, target: number | string | WarSliderPreset): boolean {
-  if (isInteractionLockedState(host)) return false;
-  const list = getEffectivePresets(host);
+/** Resolves a preset target (index, label or object) to the preset and its index. */
+function resolvePresetTarget(
+  list: WarSliderPreset[],
+  target: number | string | WarSliderPreset,
+): { preset: WarSliderPreset | undefined; index: number } {
   let preset: WarSliderPreset | undefined;
   let index = -1;
 
@@ -212,6 +213,14 @@ export function applyPreset(host: SliderHost, target: number | string | WarSlide
     preset = target;
     index = list.indexOf(target);
   }
+  return { preset, index };
+}
+
+/** Executes applyPreset for the slider. */
+export function applyPreset(host: SliderHost, target: number | string | WarSliderPreset): boolean {
+  if (isInteractionLockedState(host)) return false;
+  const list = getEffectivePresets(host);
+  const { preset, index } = resolvePresetTarget(list, target);
 
   if (!preset || preset.disabled) return false;
   const parsed = host.parseExternalInput(preset.value);
