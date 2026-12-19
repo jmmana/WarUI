@@ -1,7 +1,7 @@
 import { WarKitElement } from '../../base/war-kit-element.js';
 import type { WarTileSource, WarImageMetadata, WarTile } from './image-tools.js';
 import type { WarImageDiffSource, WarImageAlignment, WarImageChange, WarTextChange } from './compare-tools.js';
-import { type WarImageComparerNote, type WarImageComparerView, HOME_VIEW } from './image-comparer-types.js';
+import { type WarImageComparerNote, type WarImageComparerView, HOME_VIEW as home } from './image-comparer-types.js';
 import type { WarImageComparerResult } from './image-diff.js';
 import { ImageComparerBaseRender } from './image-comparer-base-render.js';
 
@@ -153,7 +153,7 @@ export abstract class ImageComparerBaseBehaviorProperties extends ImageComparerB
     this.notes = [];
     this.annotating = false;
     this.result = null;
-    this.view = { ...HOME_VIEW };
+    this.view = { ...home };
     this.dragging = false;
     this.broken = {};
     this.pointerAt = null;

@@ -1,5 +1,5 @@
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { type WarImageViewerShareInfo, type WarImageViewerNote, type WarImageViewerMark, type WarImageViewerView, HOME_VIEW } from './image-viewer-types.js';
+import { type WarImageViewerShareInfo, type WarImageViewerNote, type WarImageViewerMark, type WarImageViewerView, HOME_VIEW as home } from './image-viewer-types.js';
 import type { WarTileSource, WarTile } from './image-tools.js';
 import { css } from 'lit';
 import { ImageViewerBaseRender } from './image-viewer-base-render.js';
@@ -117,7 +117,7 @@ export abstract class ImageViewerBaseBehaviorProperties extends ImageViewerBaseR
     this.marks = {};
     this.broken = {};
     this.ready = false;
-    this.view = { ...HOME_VIEW };
+    this.view = { ...home };
     this.menu = null;
   }
 
