@@ -19,6 +19,11 @@ async function mount(props: Record<string, unknown> = {}): Promise<WarTimeline> 
 const card = (el: WarTimeline, id: string): HTMLElement =>
   el.shadowRoot!.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
 
+const activeId = async (el: WarTimeline): Promise<string | undefined> => {
+  await el.updateComplete;
+  return el.shadowRoot!.querySelector<HTMLElement>('[data-id][tabindex="0"]')?.dataset['id'];
+};
+
 const key = (el: WarTimeline, id: string, k: string, init: KeyboardEventInit = {}) =>
   card(el, id).dispatchEvent(
     new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }),
@@ -33,20 +38,20 @@ describe('war-timeline keyboard', () => {
   test('moves focus with arrows, Home and End', async () => {
     const el = await mount();
     key(el, 'a', 'ArrowDown');
-    expect(el.active).toBe('b');
+    expect(await activeId(el)).toBe('b');
     key(el, 'b', 'End');
-    expect(el.active).toBe('c');
+    expect(await activeId(el)).toBe('c');
     key(el, 'c', 'ArrowUp');
-    expect(el.active).toBe('b');
+    expect(await activeId(el)).toBe('b');
     key(el, 'b', 'Home');
-    expect(el.active).toBe('a');
+    expect(await activeId(el)).toBe('a');
   });
 
   test('mirrors horizontal arrows in right-to-left', async () => {
     const el = await mount({ dir: 'rtl' });
     el.setAttribute('dir', 'rtl');
     key(el, 'a', 'ArrowRight');
-    expect(typeof el.active).toBe('string');
+    expect(typeof (await activeId(el))).toBe('string');
   });
 
   test('moves and resizes an event with Alt+arrows when draggable', async () => {
@@ -91,7 +96,7 @@ describe('war-timeline keyboard', () => {
   test('uses a custom keymap', async () => {
     const el = await mount({ keymap: { j: 'next' } });
     key(el, 'a', 'j');
-    expect(el.active).toBe('b');
+    expect(await activeId(el)).toBe('b');
   });
 
   test('closes details with Escape', async () => {
