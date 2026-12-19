@@ -85,7 +85,6 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
       draft,
       cur,
       id,
-      label,
     );
     const field = (
       name: string,
@@ -122,7 +121,6 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
       | undefined,
     cur: TreeFilterCondition | undefined,
     id: string,
-    label: string,
   ) {
     const ops = q.operatorsOf(def);
     const op = draft?.operator ?? cur?.operator ?? q.defaultOperator(def);

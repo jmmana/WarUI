@@ -106,7 +106,7 @@ function renderOneCandleBar(host: CandlestickChartHost, mark: WarChartMark, i: n
 
 /** Renders candlestick/OHLC/hollow/Heikin-Ashi bars or records canvas paint batches. */
 export function renderCandleBars(host: CandlestickChartHost, marks: WarChartMark[], box: ChartBox, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
-  const { w, xs, main } = layout;
+  const { w, xs } = layout;
   const { py } = scale;
   const type = host.chartType;
   const line = renderLineMode(host, layout, scale, out);
@@ -121,7 +121,7 @@ export function renderCandleBars(host: CandlestickChartHost, marks: WarChartMark
 /** Renders last-price line, orders, alerts, markers, and drawings on the main pane. */
 export function renderCandleAnnotations(host: CandlestickChartHost, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
   const { w, axisW, x0, width, slot, xs, xAt, main } = layout;
-  const { py, axisX, anchor, fmt, num } = scale;
+  const { py, axisX, anchor, num } = scale;
   // Last price, orders, markers, alerts.
   const last = host.series.at(-1);
   if (host.lastPrice && last && w.includes(last))
@@ -168,7 +168,7 @@ export function renderCandleAnnotations(host: CandlestickChartHost, layout: Cand
 /** Renders the OHLC legend bar and bottom range navigator. */
 function renderCandleLegendAndNav(host: CandlestickChartHost, marks: WarChartMark[], box: ChartBox, layout: CandlePaneLayout, scale: CandlePriceScale, hover: { x: number; y: number } | undefined, out: SVGTemplateResult[]): void {
   const { w, x0, width, navH, main } = layout;
-  const { fmt, num } = scale;
+  const { num } = scale;
   if (host.ohlcLegend && w.length) {
     const key = host.active || marks[marks.length - 1]?.key;
     const c = w.find((x) => new Date(x.t).toISOString() === key) ?? w.at(-1)!;
@@ -200,8 +200,8 @@ function renderCandleLegendAndNav(host: CandlestickChartHost, marks: WarChartMar
 
 /** Renders crosshair lines, OHLC legend, and bottom range navigator. */
 export function renderCandleCrosshairAndNav(host: CandlestickChartHost, marks: WarChartMark[], box: ChartBox, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
-  const { w, x0, width, navH, slot, xs, main } = layout;
-  const { py, axisX, anchor, fmt, num } = scale;
+  const { w, x0, width, navH, xs, main } = layout;
+  const { axisX, anchor, num } = scale;
   // Crosshair, labels and OHLC legend.
   const hover = host.cursor ?? undefined;
   const sync =

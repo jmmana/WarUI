@@ -7,7 +7,7 @@ import { css } from './scroll-area-constants.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
 
 /** Computes config for WarScrollArea. */
-export function config(host: ScrollAreaHost) {
+export function config() {
   return WarUIConfig.get().scrollArea ?? {};
 }
 

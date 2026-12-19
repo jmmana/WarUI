@@ -154,8 +154,7 @@ export abstract class GaugeBaseRender extends GaugeBaseReadout {
   private renderPlot(g: WarGaugeGeometry, title: unknown, style: unknown) {
     const host = getGaugeHost(this);
     const view = g.view;
-    const { min, max } = host.domain;
-    return html`<div
+        return html`<div
       part="plot"
       @pointerdown=${host.onPointerDown}
       @pointermove=${host.onPointerMove}

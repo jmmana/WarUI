@@ -164,5 +164,5 @@ export class SplitButtonBaseLifecycle extends WarDropdown {
 
   private readonly keys = (event: KeyboardEvent): void => keys(getSplitButtonHost(this), event);
 
-  private spinner(): unknown { return spinner(getSplitButtonHost(this)); }
+  private spinner(): unknown { return spinner(); }
 }

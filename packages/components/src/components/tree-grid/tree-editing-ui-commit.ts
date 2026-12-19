@@ -80,20 +80,13 @@ export abstract class TreeEditingUiCommit extends TreeEditingUiSession {
     const ed = this.ed;
     const row = ed.rows.get(id);
     if (!row) return true;
-    var {
-      waits,
-      blocked,
-      finish,
-    }: {
+    var { waits, finish }: {
       waits: Promise<TreeValidationIssue | undefined>[];
       blocked: boolean;
       finish: () => boolean;
     } = this.collectRowChanges(row, id, ed);
     if (waits.length)
-      return Promise.all(waits).then((issues) => {
-        if (issues.some((i) => ed.blocking(i))) blocked = true;
-        return finish();
-      });
+      return Promise.all(waits).then(() => finish());
     return finish();
   }
 

@@ -35,14 +35,14 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return [
       this.renderTotalInfo(state),
       this.renderPageLabel(state),
-      this.renderFilteredInfo(state),
-      this.renderSpinner(state),
+      this.renderFilteredInfo(),
+      this.renderSpinner(),
       this.renderProgress(state),
-      this.renderSelection(state),
-      this.renderUpdated(state),
+      this.renderSelection(),
+      this.renderUpdated(),
       this.renderSizeHint(state),
-      this.renderExportButtons(state),
-      this.renderErrorRetry(state),
+      this.renderExportButtons(),
+      this.renderErrorRetry(),
     ].filter((bit) => bit !== undefined);
   }
 
@@ -79,7 +79,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
   /** The filtered count next to the full total. */
-  private renderFilteredInfo(state: WarPagerState) {
+  private renderFilteredInfo() {
     const host = getDataPagerHost(this);
     const full = totalOf(host.total);
     if (host.filteredTotal !== undefined && full !== undefined) return html`<span part="filtered"
@@ -92,7 +92,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
   /** The loading spinner. */
-  private renderSpinner(state: WarPagerState) {
+  private renderSpinner() {
     const host = getDataPagerHost(this);
     if (host.busyIndicator || host.loading) return html`<span
           part="spinner"
@@ -125,7 +125,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
   /** The selected-item count with its clear button. */
-  private renderSelection(state: WarPagerState) {
+  private renderSelection() {
     const host = getDataPagerHost(this);
     if (host.selectedCount > 0) return html`<span part="selected"
           >${host.text('pagerSelected', {
@@ -143,7 +143,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
   /** The last update time with its refresh button. */
-  private renderUpdated(state: WarPagerState) {
+  private renderUpdated() {
     const host = getDataPagerHost(this);
     if (host.updatedAt !== undefined && this.updatedText()) return html`<span part="updated"
           >${host.text('pagerUpdated', { time: this.updatedText() })}
@@ -173,7 +173,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
   /** The buttons that export the page or every row. */
-  private renderExportButtons(state: WarPagerState) {
+  private renderExportButtons() {
     const host = getDataPagerHost(this);
     if (host.exportOptions !== undefined) {
     const scopes = host.exportOptions.trim().toLowerCase();
@@ -207,7 +207,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
   /** The error message with its retry button. */
-  private renderErrorRetry(state: WarPagerState) {
+  private renderErrorRetry() {
     const host = getDataPagerHost(this);
     if (host.error) return html`<span part="error" role="alert"
           >${host.error}

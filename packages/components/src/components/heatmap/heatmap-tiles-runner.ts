@@ -192,7 +192,7 @@ export function preload(host: HeatmapHost, ...names: HeatmapModuleName[]): void 
 }
 
 /** Executes getLoadedModules for WarHeatmap. */
-export function getLoadedModules(host: HeatmapHost): HeatmapModuleName[] {
+export function getLoadedModules(): HeatmapModuleName[] {
   return loadedHeatmapModules();
 }
 

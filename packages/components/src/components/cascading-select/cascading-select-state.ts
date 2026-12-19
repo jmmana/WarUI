@@ -74,7 +74,7 @@ export function selectedNodes(host: CascadingSelectHost): CascadingNode[] {
     internals.checked,
     strict(host),
     host.checkStrategy,
-  ).concat(extraSelected(host));
+  ).concat(extraSelected());
 }
 
 /** Computes selectionSummary for WarCascadingSelect. */
@@ -98,7 +98,7 @@ export function strict(host: CascadingSelectHost): boolean {
 }
 
 /** Executes extraSelected for WarCascadingSelect. */
-export function extraSelected(host: CascadingSelectHost): CascadingNode[] {
+export function extraSelected(): CascadingNode[] {
   return [];
 }
 

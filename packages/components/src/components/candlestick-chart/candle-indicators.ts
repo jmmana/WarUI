@@ -115,7 +115,7 @@ function computeBollinger(i: WarCandlestickChartIndicator, c: WarCandlestickChar
     };
 }
 /** Computes cumulative Volume Weighted Average Price (VWAP). */
-function computeVwap(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
+function computeVwap(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[]): WarCandlestickChartIndicatorResult {
     let pv = 0;
     let vol = 0;
     return {
@@ -158,7 +158,7 @@ function computeRsi(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandl
     };
 }
 /** Computes Moving Average Convergence Divergence (MACD). */
-function computeMacd(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
+function computeMacd(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[]): WarCandlestickChartIndicatorResult {
     const fast = ema(close, 12);
     const slow = ema(close, 26);
     const line = fast.map((f, k) =>
@@ -217,7 +217,7 @@ function computeStochastic(i: WarCandlestickChartIndicator, c: WarCandlestickCha
     };
 }
 /** Computes Ichimoku Cloud lines. */
-function computeIchimoku(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[], close: number[], p: number | undefined): WarCandlestickChartIndicatorResult {
+function computeIchimoku(i: WarCandlestickChartIndicator, c: WarCandlestickChartCandle[]): WarCandlestickChartIndicatorResult {
     const hi = c.map((x) => x.h);
     const lo = c.map((x) => x.l);
     const mid = (n: number) =>
@@ -275,9 +275,9 @@ export function computeIndicator(
       lines: [{ name: `EMA ${p ?? 20}`, values: ema(close, p ?? 20) }],
     };
   if (i.type === 'bollinger') return computeBollinger(i, c, close, p);
-  if (i.type === 'vwap') return computeVwap(i, c, close, p);
+  if (i.type === 'vwap') return computeVwap(i, c);
   if (i.type === 'rsi') return computeRsi(i, c, close, p);
-  if (i.type === 'macd') return computeMacd(i, c, close, p);
+  if (i.type === 'macd') return computeMacd(i, c, close);
   if (i.type === 'stochastic') return computeStochastic(i, c, close, p);
   if (i.type === 'atr') {
     const n = p ?? 14;
@@ -286,7 +286,7 @@ export function computeIndicator(
       lines: [{ name: `ATR ${n}`, values: sma(trueRange(c), n) }],
     };
   }
-  if (i.type === 'ichimoku') return computeIchimoku(i, c, close, p);
+  if (i.type === 'ichimoku') return computeIchimoku(i, c);
   if (i.type === 'profile') return computeVolumeProfile(i, c, close, p);
   return {
     pane: 'own',

@@ -23,7 +23,7 @@ export function draw(host: CandlestickChartHost, marks: WarChartMark[], box: Cha
   renderCandleBars(host, marks, box, layout, scale, out);
   renderCandleAnnotations(host, layout, scale, out);
   renderCandleCrosshairAndNav(host, marks, box, layout, scale, out);
-  const { x0, width, slot, main } = layout;
+  const { x0, slot } = layout;
   return svg`
     <rect part="background" x="0" y="0" width=${box.width} height=${box.height} style="fill:transparent"
       @click=${(e: MouseEvent) => {

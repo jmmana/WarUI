@@ -23,7 +23,7 @@ function resolveBoxDefaults(
   host: WarTextAreaHost,
   flags: ReturnType<typeof resolvePatternFlags>,
 ) {
-  const { isChat, isCode, isTicket, isEmail, isBio } = flags;
+  const { isChat, isEmail } = flags;
   const autoGrow = host.autoGrow || (isChat && !host.isAutoGrowExplicitlySet);
   const rows = isChat && !host.isRowsExplicitlySet ? 1 : host.rows;
   const maxRows =

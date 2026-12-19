@@ -74,7 +74,7 @@ export function renderPriceIndicators(host: CandlestickChartHost, layout: Candle
 /** Renders dedicated indicator panes (RSI, MACD, Stochastic, ATR). */
 export function renderOwnPaneIndicators(host: CandlestickChartHost, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
   const { x0, width, xs, own } = layout;
-  const { slice, axisX, anchor, num } = scale;
+  const { slice, axisX, anchor } = scale;
   // Own-pane indicators.
   own.forEach((ind, n) => {
     const pane = host.panes.find((p) => p.id === ind.id)!;

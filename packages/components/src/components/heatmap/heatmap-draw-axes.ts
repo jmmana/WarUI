@@ -58,7 +58,7 @@ function createAxisHeaderRenderer(host: HeatmapHost, g: WarHeatmapGrid, w: numbe
 
 /** Renders row and column axis labels for the heatmap grid. */
 export function renderHeatmapAxes(host: HeatmapHost, geom: HeatmapDrawGeom, box: ChartBox, out: SVGTemplateResult[]): void {
-  const { g, rtl, left, top, bottom, atEnd, x0, width, height, w, h, colX, rowY, inX, inY } = geom;
+  const { g, rtl, left, top, atEnd, height, w, h, colX, rowY, inX, inY } = geom;
   const { every, header } = createAxisHeaderRenderer(host, g, w);
   if (host.yAxis !== 'none')
     g.rows.forEach((name, i) => {
@@ -100,7 +100,7 @@ export function renderHeatmapAxes(host: HeatmapHost, geom: HeatmapDrawGeom, box:
 
 /** Renders cluster dendrogram lines and axis titles for the heatmap. */
 function renderHeatmapDendrogramAndTitles(host: HeatmapHost, geom: HeatmapDrawGeom, box: ChartBox, out: SVGTemplateResult[]): void {
-  const { g, left, top, bottom, dendro, side, atEnd, x0, width, height, h, rowY } = geom;
+  const { g, top, dendro, atEnd, x0, width, height, h, rowY } = geom;
   if (host.merges.length) {
     const max = Math.max(...host.merges.map((m) => m.distance), 1e-9);
     const from = atEnd ? dendro : box.width - dendro;
@@ -130,7 +130,7 @@ function renderHeatmapDendrogramAndTitles(host: HeatmapHost, geom: HeatmapDrawGe
 
 /** Renders column group brackets, marginal bars, dendrogram, and axis titles. */
 export function renderHeatmapOverlays(host: HeatmapHost, geom: HeatmapDrawGeom, box: ChartBox, out: SVGTemplateResult[]): void {
-  const { g, left, top, bottom, dendro, side, atEnd, x0, width, height, w, h, colX, rowY, inX, inY } = geom;
+  const { g, top, atEnd, x0, width, w, h, colX, rowY } = geom;
   for (const group of host.columnGroups ?? []) {
     const collapsed = host.collapsedGroups.includes(group.label);
     const at = (collapsed ? [group.label] : group.members)

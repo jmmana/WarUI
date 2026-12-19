@@ -19,7 +19,7 @@ const INTERNALS = new WeakMap<object, AlertInternals>();
 export function getAlertInternals(element: object): AlertInternals {
   let state = INTERNALS.get(element);
   if (!state) {
-    state = createAlertInternals(element);
+    state = createAlertInternals();
     INTERNALS.set(element, state);
   }
   return state;
@@ -41,7 +41,7 @@ function createAlertStatePart() {
 }
 
 /** Creates the complete private state with the same initial values the fields had. */
-function createAlertInternals(_element: object): AlertInternals {
+function createAlertInternals(): AlertInternals {
   return {
     ...createAlertStatePart(),
   };

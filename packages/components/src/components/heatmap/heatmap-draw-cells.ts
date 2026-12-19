@@ -55,7 +55,7 @@ export function computeHeatmapGeom(host: HeatmapHost, box: ChartBox): HeatmapDra
 
 /** Renders tile placeholder rects when tiled heatmap rendering is active. */
 export function renderHeatmapTiles(host: HeatmapHost, geom: HeatmapDrawGeom): SVGTemplateResult[] {
-  const { x0, top, width, height, w, h, dx, dy, g, colX, rowY, inX, inY } = geom;
+  const { x0, top, width, height, g, inX, inY } = geom;
   const out: SVGTemplateResult[] = [];
   if (host.tiles) {
     const rowsSeen = g.rows.map((_, i) => i).filter(inY);

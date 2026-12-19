@@ -98,7 +98,7 @@ export abstract class TreeMenuColumnItems extends TreeMenuItems {
           action: () => g.resetColumnState(),
         };
       default:
-        return this.columnChooseItem(id, col);
+        return this.columnChooseItem(id);
     }
   }
 
@@ -106,7 +106,6 @@ export abstract class TreeMenuColumnItems extends TreeMenuItems {
   /** Builds the choose-columns item with a check mark per column. */
   protected columnChooseItem(
     id: string,
-    col: string,
   ): ContextMenuItem | undefined {
     const g = this.grid;
     const t = (k: string, d: string) => this.msg(`columnMenu.${k}`, d);

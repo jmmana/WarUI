@@ -19,7 +19,7 @@ export function applyProvider(host: AppBarHost): void {
 }
 
 /** Computes mac for WarAppBar. */
-export function mac(host: AppBarHost): boolean {
+export function mac(): boolean {
   return /Mac|iPhone|iPad/.test(navigator.platform);
 }
 

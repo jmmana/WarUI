@@ -23,7 +23,7 @@ export function formatDateValue(ctx: FormatContext): string {
 
 /** Creates a date formatter that falls back to a fixed ISO date. */
 function createDateFallbackFormatter(ctx: FormatContext, date: Date, tz: string): (opts: Intl.DateTimeFormatOptions) => string {
-  const { locale, timeZone, calendar, numberingSystem, ns, cal } = ctx;
+  const { locale, ns, cal } = ctx;
   const baseDateOpts: Intl.DateTimeFormatOptions = {
     timeZone: tz,
     ...(cal ? { calendar: cal } : {}),
@@ -89,7 +89,7 @@ function formatDateStyled(ctx: FormatContext, formatWithDateFallback: (opts: Int
 
 /** Formats a time-of-day value from seconds. */
 export function formatTimeValue(ctx: FormatContext): string {
-  const { rawValue, locale, timeZone, dateFormat, calendar, numberingSystem, axis, spoken, ns, cal } = ctx;
+  const { rawValue, locale, timeZone, dateFormat, axis, spoken, ns, cal } = ctx;
   const totalSec = Math.max(0, Math.round(rawValue));
   const date = new Date(Date.UTC(2000, 0, 1, 0, 0, totalSec));
   const tz = timeZone || 'UTC';

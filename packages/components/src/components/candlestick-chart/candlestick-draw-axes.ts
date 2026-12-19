@@ -10,7 +10,7 @@ import type { CandlePaneLayout, CandlePriceScale } from './candlestick-draw-scal
 /** Renders pane frames, price gridlines, price labels, and watermark. */
 export function renderCandleFrameAndPriceAxis(host: CandlestickChartHost, box: ChartBox, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
   const { x0, width, main, paneLabel } = layout;
-  const { lo, hi, inv, axisX, anchor, fmt, num } = scale;
+  const { lo, hi, axisX, anchor, fmt, num } = scale;
   // Panes frame, grid and price axis.
   for (const pane of host.panes) {
     out.push(
@@ -38,7 +38,7 @@ export function renderCandleFrameAndPriceAxis(host: CandlestickChartHost, box: C
 
 /** Renders time-axis ticks and date/month labels across the visible candle window. */
 export function renderCandleTimeAxis(host: CandlestickChartHost, box: ChartBox, layout: CandlePaneLayout, scale: CandlePriceScale, out: SVGTemplateResult[]): void {
-  const { w, navH, timeH, slot, xs, main } = layout;
+  const { w, navH, slot, xs, main } = layout;
   const { num } = scale;
   // Time axis, with date labels where the day changes.
   const every = Math.max(1, Math.ceil(70 / Math.max(slot, 1)));

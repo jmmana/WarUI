@@ -38,7 +38,7 @@ export class ScatterBaseLifecycle extends WarChartElement {
   } | null = null;
 
   /** SCAT-A11-F06: keep browser export utilities outside the basic view. */
-  protected override importFeature(): Promise<ChartExportFeature> { return importFeature(getScatterChartHost(this)); }
+  protected override importFeature(): Promise<ChartExportFeature> { return importFeature(); }
 
   /** Number of records without usable coordinates. */
   get skippedCount(): number { return skippedCount(getScatterChartHost(this)); }

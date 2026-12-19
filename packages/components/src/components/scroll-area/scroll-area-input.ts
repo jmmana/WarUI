@@ -27,7 +27,7 @@ function resolveWheelStep(host: ScrollAreaHost, event: WheelEvent) {
 
 /** Applies wheel edge chaining, overscroll glow, or speed-adjusted scrolling. */
 function applyWheelStep(host: ScrollAreaHost, event: WheelEvent, cancel: () => void): void {
-  const { x, y, sideways, state, axis, max, at, delta } = resolveWheelStep(host, event);
+  const { x, y, sideways, axis, max, at, delta } = resolveWheelStep(host, event);
   const edge: WarScrollAreaEdge | undefined =
     delta < 0 && at <= 0
       ? axis === 'x'

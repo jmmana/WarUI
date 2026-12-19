@@ -129,7 +129,7 @@ export class HeatmapBaseBehavior extends HeatmapBaseLifecycle {
   preload(...names: HeatmapModuleName[]): void { preload(getHeatmapHost(this), ...names); }
 
   /** Names of the optional modules that were requested so far. */
-  getLoadedModules(): HeatmapModuleName[] { return getLoadedModules(getHeatmapHost(this)); }
+  getLoadedModules(): HeatmapModuleName[] { return getLoadedModules(); }
 
   /** The theme as JSON: palette options and the `--war-*` tokens set on the element. */
   exportTheme(): string { return exportTheme(getHeatmapHost(this)); }

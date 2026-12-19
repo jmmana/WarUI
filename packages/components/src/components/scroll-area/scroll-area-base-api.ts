@@ -18,7 +18,7 @@ export class ScrollAreaBaseApi extends ScrollAreaBaseLifecycle {
 
   private bindWheel(): void { bindWheel(getScrollAreaHost(this)); }
 
-  private get config() { return config(getScrollAreaHost(this)); }
+  private get config() { return config(); }
 
   private get resolvedVariant(): WarScrollAreaVariant { return resolvedVariant(getScrollAreaHost(this)); }
 

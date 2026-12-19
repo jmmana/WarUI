@@ -6,7 +6,7 @@ import { contrast } from './scatter-constants.js';
 import type { ScatterChartHost } from './scatter-host.js';
 
 /** Executes importFeature for WarScatterChart. */
-export function importFeature(host: ScatterChartHost): Promise<ChartExportFeature> {
+export function importFeature(): Promise<ChartExportFeature> {
   return import('../bar-chart/bar-chart-export.js');
 }
 

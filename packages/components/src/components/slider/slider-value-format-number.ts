@@ -51,7 +51,7 @@ export function isCurrencyFormat(ctx: FormatContext): boolean {
 
 /** Formats the value as currency. */
 export function formatCurrencyValue(ctx: FormatContext): string {
-  const { rawValue, precision, precisionExplicit, locale, currency, notation, spoken, ns, isAbbr, formatStr, effectiveNotation, numFormatObj } = ctx;
+  const { rawValue, precision, precisionExplicit, locale, currency, spoken, ns, isAbbr, formatStr, effectiveNotation, numFormatObj } = ctx;
   const trimmedCurrency = currency.trim().toUpperCase();
   const currCode = formatStr.includes(':')
     ? formatStr.split(':')[1]?.trim().toUpperCase() || trimmedCurrency || 'USD'
@@ -91,7 +91,7 @@ export function formatCurrencyValue(ctx: FormatContext): string {
 
 /** Formats the value as a percent. */
 export function formatPercentValue(ctx: FormatContext): string {
-  const { rawValue, min, max, precision, locale, notation, ns, effectiveNotation, numFormatObj } = ctx;
+  const { rawValue, min, max, precision, locale, ns, effectiveNotation, numFormatObj } = ctx;
   const ratio = max > 1 || min < 0 ? rawValue / 100 : rawValue;
   return formatNumSafe(
     ratio,
@@ -110,7 +110,7 @@ export function formatPercentValue(ctx: FormatContext): string {
 
 /** Formats the value with its unit, converting between unit systems. */
 export function formatUnitValue(ctx: FormatContext): string {
-  const { rawValue, precision, locale, numberingSystem, unit, unitSystem, notation, spoken, ns, isAbbr, effectiveNotation, numFormatObj } = ctx;
+  const { rawValue, precision, locale, unitSystem, spoken, ns, isAbbr, effectiveNotation, numFormatObj } = ctx;
   const trimmedUnit = ctx.unit.trim();
   const converted = convertSliderUnit(rawValue, trimmedUnit, unitSystem);
   const displayVal = converted.value;
@@ -158,7 +158,7 @@ export function formatUnitValue(ctx: FormatContext): string {
 
 /** Formats the value with a non-standard notation or custom number format. */
 export function formatNotatedNumber(ctx: FormatContext): string {
-  const { rawValue, precision, locale, notation, ns, effectiveNotation, numFormatObj } = ctx;
+  const { rawValue, precision, locale, ns, effectiveNotation, numFormatObj } = ctx;
   return formatNumSafe(
     rawValue,
     locale,
@@ -175,7 +175,7 @@ export function formatNotatedNumber(ctx: FormatContext): string {
 
 /** Formats the value as a plain decimal number. */
 export function formatPlainNumber(ctx: FormatContext): string {
-  const { rawValue, precision, locale, ns, numFormatObj } = ctx;
+  const { rawValue, precision, locale, ns } = ctx;
   return formatNumSafe(
     rawValue,
     locale,

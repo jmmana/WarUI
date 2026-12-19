@@ -123,7 +123,7 @@ export function updateCsvPathRow(
   layout: CsvLayout,
   state: CsvState,
 ): void {
-  const { line, data, rawRow, id, path } = row;
+  const { line, path } = row;
   const { treeField } = layout;
   const { records, raws, issues, created } = state;
   const segs = path ?? [];

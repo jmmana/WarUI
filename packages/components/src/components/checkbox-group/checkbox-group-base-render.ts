@@ -8,10 +8,9 @@ export abstract class CheckboxGroupBaseRender extends CheckboxGroupBaseOptionTem
   protected override render(): TemplateResult {
     const host = getCheckboxGroupHost(this);
     const ctx = buildRenderContext(host);
-    const { options, flatOptions, size, page, pages, remainingCount, limit } =
+    const { size, page } =
       ctx;
-    const { allOptions, hasOptions } = ctx;
-    const describedBy =
+        const describedBy =
       [
         this.getAttribute('aria-describedby') ?? '',
         host.caption ? `${this.id || 'checkbox-group'}-caption` : '',

@@ -11,7 +11,7 @@ import type { ToasterStoreHost } from './toast-store-host.js';
 /** Executes show for ToasterStore. */
 
 /** Builds the primary identity and content fields of an initial toast snapshot. */
-function createInitialSnapshotBase(host: ToasterStoreHost, id: string, message: WarToastContent, options: WarToastOptions, type: WarToastTypeName, definition: ReturnType<typeof customTypes.get>, closed: Promise<WarToastClose>) {
+function createInitialSnapshotBase(host: ToasterStoreHost, id: string, message: WarToastContent, options: WarToastOptions, type: WarToastTypeName, definition: ReturnType<typeof customTypes.get>) {
   return {
     id,
     message,
@@ -44,7 +44,7 @@ function createInitialSnapshotBase(host: ToasterStoreHost, id: string, message: 
 /** Builds the frozen initial WarToastSnapshot for a newly created toast. */
 export function createInitialToastSnapshot(host: ToasterStoreHost, id: string, message: WarToastContent, options: WarToastOptions, type: WarToastTypeName, definition: ReturnType<typeof customTypes.get>, closed: Promise<WarToastClose>): WarToastSnapshot {
   return Object.freeze({
-    ...createInitialSnapshotBase(host, id, message, options, type, definition, closed),
+    ...createInitialSnapshotBase(host, id, message, options, type, definition),
     input: options.input,
     closeButton: options.closeButton,
     dismissOnClick: options.dismissOnClick,
@@ -75,7 +75,7 @@ export function createInitialToastSnapshot(host: ToasterStoreHost, id: string, m
 }
 
 /** Builds the primary updated fields of a patched toast snapshot. */
-function createPatchedSnapshotBase(host: ToasterStoreHost, item: Item, previous: WarToastSnapshot, patch: WarToastPatch, mode: WarToastOptions, type: WarToastTypeName, retime: boolean) {
+function createPatchedSnapshotBase(host: ToasterStoreHost, item: Item, previous: WarToastSnapshot, patch: WarToastPatch, mode: WarToastOptions, type: WarToastTypeName) {
   return {
     ...previous,
     type,
@@ -117,7 +117,7 @@ function createPatchedSnapshotBase(host: ToasterStoreHost, item: Item, previous:
 /** Builds the merged WarToastSnapshot for ToasterStore.update. */
 export function createPatchedToastSnapshot(host: ToasterStoreHost, item: Item, previous: WarToastSnapshot, patch: WarToastPatch, mode: WarToastOptions, type: WarToastTypeName, retime: boolean): WarToastSnapshot {
   return {
-    ...createPatchedSnapshotBase(host, item, previous, patch, mode, type, retime),
+    ...createPatchedSnapshotBase(host, item, previous, patch, mode, type),
     headless: patch.headless ?? previous.headless,
     renderActions: patch.renderActions ?? previous.renderActions,
     header: 'header' in patch ? patch.header : previous.header,

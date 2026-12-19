@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import type { SplitButtonHost } from './split-button-host.js';
 
 /** Executes spinner for WarSplitButton. */
-export function spinner(host: SplitButtonHost): unknown {
+export function spinner(): unknown {
   return html`<span part="spinner" aria-hidden="true"></span>`;
 }
 

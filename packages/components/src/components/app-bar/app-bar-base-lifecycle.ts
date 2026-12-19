@@ -72,7 +72,7 @@ export class AppBarBaseLifecycle extends WarElement {
 
   private applyProvider = (): void => applyProvider(getAppBarHost(this));
 
-  private get mac(): boolean { return mac(getAppBarHost(this)); }
+  private get mac(): boolean { return mac(); }
 
   /** Locale-aware helpers for the current language. */
   get format(): WarPopoverFormatters { return format(getAppBarHost(this)); }
