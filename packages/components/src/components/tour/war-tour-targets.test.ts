@@ -141,9 +141,12 @@ describe('war-tour targets, waiting and triggers', () => {
       { id: 'b', title: 'B', route: '/other' },
     ];
     const routes: string[] = [];
-    tour.addEventListener('war-navigate', (e) =>
-      routes.push((e as CustomEvent<{ route: string }>).detail.route),
-    );
+    tour.addEventListener('war-navigate', (e: Event) => {
+      if (!(e instanceof CustomEvent)) return;
+      const detail: unknown = e.detail;
+      if (typeof detail === 'object' && detail !== null && 'route' in detail && typeof detail.route === 'string')
+        routes.push(detail.route);
+    });
     tour.start();
     await createSettleDelay();
     tour.next();

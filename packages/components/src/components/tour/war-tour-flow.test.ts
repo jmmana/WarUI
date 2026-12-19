@@ -130,9 +130,12 @@ describe('war-tour card and controls', () => {
       { id: 'c', title: 'C' },
     ];
     const actions: string[] = [];
-    tour.addEventListener('war-action', (e) =>
-      actions.push((e as CustomEvent<{ id: string }>).detail.id),
-    );
+    tour.addEventListener('war-action', (e: Event) => {
+      if (!(e instanceof CustomEvent)) return;
+      const detail: unknown = e.detail;
+      if (typeof detail === 'object' && detail !== null && 'id' in detail && typeof detail.id === 'string')
+        actions.push(detail.id);
+    });
     tour.start();
     await createSettleDelay();
     getButton(tour, 'Help me')!.click();
