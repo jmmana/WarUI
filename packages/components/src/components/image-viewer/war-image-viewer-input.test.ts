@@ -36,7 +36,7 @@ describe('war-image-viewer keyboard', () => {
     emitKey(v, '0');
     expect(v.zoom).toBe(1);
     emitKey(v, 'r');
-    expect(v.getView().rotate).not.toBe(0);
+    expect(v.getView().rotation).not.toBe(0);
   });
 
   it('ignores modified keys and unknown keys', async () => {
