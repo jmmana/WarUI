@@ -14,7 +14,7 @@ import { applyStatusOpen, applyStatusClose, getContainer, measure } from './back
 import { getMotionMs, applySettle } from './backdrop-motion.js';
 
 /** Computes state for WarBackdrop. */
-export function state(host: BackdropHost): WarBackdropState {
+export function computeState(host: BackdropHost): WarBackdropState {
   return host.phase;
 }
 
@@ -34,12 +34,12 @@ export function getScope(host: BackdropHost): 'page' | 'container' {
 
 /** Executes show for WarBackdrop. */
 export function renderValue(host: BackdropHost): Promise<boolean> {
-  return request(host, true, 'method');
+  return handleRequest(host, true, 'method');
 }
 
 /** Executes hide for WarBackdrop. */
-export function hide(host: BackdropHost, cause?: WarBackdropCause): Promise<boolean> {
-  return request(host, false, enumOr(cause, WAR_BACKDROP_CAUSES, 'method'));
+export function closeHide(host: BackdropHost, cause?: WarBackdropCause): Promise<boolean> {
+  return handleRequest(host, false, enumOr(cause, WAR_BACKDROP_CAUSES, 'method'));
 }
 
 /** Executes refresh for WarBackdrop. */
@@ -48,7 +48,7 @@ export function updateValue(host: BackdropHost): void {
 }
 
 /** Executes request for WarBackdrop. */
-export function request(host: BackdropHost, want: boolean, cause: WarBackdropCause): Promise<boolean> {
+export function handleRequest(host: BackdropHost, want: boolean, cause: WarBackdropCause): Promise<boolean> {
   const internals = getBackdropInternals(host);
   const result = new Promise<boolean>((resolve) =>
     internals.waiters.push({ want, resolve }),
@@ -75,13 +75,13 @@ export function applyWantOpen(host: BackdropHost, cause: WarBackdropCause): void
     clearTimeout(internals.timer);
     internals.shownAt = Date.now();
     joinStack(host);
-    enter(host, 'opening', cause);
+    handleEnter(host, 'opening', cause);
   } else if (host.phase === 'hidden') {
     const delay = parseMs(host.delay, 0, MAX_DELAY);
-    if (delay === 0) begin(host, cause);
+    if (delay === 0) handleBegin(host, cause);
     else {
       host.phase = 'pending';
-      internals.timer = setTimeout(() => begin(host, cause), delay);
+      internals.timer = setTimeout(() => handleBegin(host, cause), delay);
     }
   }
 }
@@ -108,7 +108,7 @@ export function applyWantClose(host: BackdropHost, cause: WarBackdropCause): voi
 }
 
 /** Executes begin for WarBackdrop. */
-export function begin(host: BackdropHost, cause: WarBackdropCause): void {
+export function handleBegin(host: BackdropHost, cause: WarBackdropCause): void {
   const internals = getBackdropInternals(host);
   if (!host.emit('show', { cause }, { cancelable: true })) {
     host.phase = 'hidden';
@@ -119,7 +119,7 @@ export function begin(host: BackdropHost, cause: WarBackdropCause): void {
   }
   internals.shownAt = Date.now();
   joinStack(host);
-  enter(host, 'opening', cause);
+  handleEnter(host, 'opening', cause);
 }
 
 /** Executes end for WarBackdrop. */
@@ -134,7 +134,7 @@ export function handleValue(host: BackdropHost, cause: WarBackdropCause): void {
   }
   internals.lastPosition = Math.max(stackPosition(host), 0);
   leaveStack(host);
-  enter(host, 'closing', cause);
+  handleEnter(host, 'closing', cause);
 }
 
 /** Runs the side effects of starting to open or close. */
@@ -205,7 +205,7 @@ function handleClosing(host: BackdropHost, cause: WarBackdropCause): void {
 }
 
 /** Moves the backdrop into an opening or closing phase. */
-export function enter(host: BackdropHost, phase: 'opening' | 'closing', cause: WarBackdropCause): void {
+export function handleEnter(host: BackdropHost, phase: 'opening' | 'closing', cause: WarBackdropCause): void {
   const internals = getBackdropInternals(host);
   clearTimeout(internals.timer);
   createTransition(host, phase);

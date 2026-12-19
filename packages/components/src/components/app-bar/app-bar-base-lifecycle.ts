@@ -9,9 +9,9 @@ import './app-bar-config.js';
 import type { WarAppBarEntry, WarAppBarState } from './app-bar-types.js';
 import { PROVIDED } from './app-bar-constants.js';
 import { getAppBarHost } from './app-bar-host.js';
-import { applyProvider, isMac, format, text, count, fire, scroller, watchScroll, handleScroll, spy, syncPadding, restorePadding, willUpdate, updated } from './app-bar-lifecycle.js';
+import { applyProvider, isMac, format, computeText, computeCount, emitFire, computeScroller, updateWatchScroll, handleScroll, updateSpy, syncPadding, updatePadding, willUpdate, updated } from './app-bar-lifecycle.js';
 import './app-bar-state.js';
-import { renderNav, drawerList, dropdown, heading, renderStart } from './app-bar-render-start.js';
+import { renderNav, computeDrawerList, computeDropdown, computeHeading, renderStart } from './app-bar-render-start.js';
 import { renderSearch } from './app-bar-render-search.js';
 import { renderEnd } from './app-bar-render-end.js';
 import { renderCrumbs, render } from './app-bar-render.js';
@@ -77,24 +77,24 @@ export class AppBarBaseLifecycle extends WarElement {
   /** Locale-aware helpers for the current language. */
   get format(): WarPopoverFormatters { return format(getAppBarHost(this)); }
 
-  private getText(key: string): string { return text(getAppBarHost(this), key); }
+  private getText(key: string): string { return computeText(getAppBarHost(this), key); }
 
-  private getCount(value: number): string { return count(getAppBarHost(this), value); }
+  private getCount(value: number): string { return computeCount(getAppBarHost(this), value); }
 
-  private emitValue(name: string, detail: unknown, cancelable = false): boolean { return fire(getAppBarHost(this), name, detail, cancelable); }
+  private emitValue(name: string, detail: unknown, cancelable = false): boolean { return emitFire(getAppBarHost(this), name, detail, cancelable); }
 
-  private getScroller(): HTMLElement | null { return scroller(getAppBarHost(this)); }
+  private getScroller(): HTMLElement | null { return computeScroller(getAppBarHost(this)); }
 
-  private applyWatchScroll(): void { watchScroll(getAppBarHost(this)); }
+  private applyWatchScroll(): void { updateWatchScroll(getAppBarHost(this)); }
 
   /** Recomputes the scroll dependent state. */
   onScroll(): void { handleScroll(getAppBarHost(this)); }
 
-  private applySpy(): void { spy(getAppBarHost(this)); }
+  private applySpy(): void { updateSpy(getAppBarHost(this)); }
 
   private syncPadding(): void { syncPadding(getAppBarHost(this)); }
 
-  private applyPadding(): void { restorePadding(getAppBarHost(this)); }
+  private applyPadding(): void { updatePadding(getAppBarHost(this)); }
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getAppBarHost(this), changed); }
 
@@ -104,13 +104,13 @@ export class AppBarBaseLifecycle extends WarElement {
 
   private renderNav(): unknown { return renderNav(getAppBarHost(this)); }
 
-  private getDrawerList(items: readonly WarMenuBarItem[]): unknown { return drawerList(getAppBarHost(this), items); }
+  private getDrawerList(items: readonly WarMenuBarItem[]): unknown { return computeDrawerList(getAppBarHost(this), items); }
 
-  private getDropdown(label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options: { searchable?: boolean; value?: string; header?: string } = {},): unknown { return dropdown(getAppBarHost(this), label, trigger, entries, choose, options); }
+  private getDropdown(label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options: { searchable?: boolean; value?: string; header?: string } = {},): unknown { return computeDropdown(getAppBarHost(this), label, trigger, entries, choose, options); }
 
   private renderEnd(): unknown { return renderEnd(getAppBarHost(this)); }
 
-  private getHeading(): unknown { return heading(getAppBarHost(this)); }
+  private getHeading(): unknown { return computeHeading(getAppBarHost(this)); }
 
   private renderStart(): unknown { return renderStart(getAppBarHost(this)); }
 

@@ -39,11 +39,11 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     );
   }
 
-  private attach(): void {
+  private applyAttach(): void {
     const host = getAnchorHost(this);
     this.applyValue();
     const scroller = this.scroller;
-    host.unwatch = getWatch(scroller ?? this.ownerDocument, () => this.schedule());
+    host.unwatch = getWatch(scroller ?? this.ownerDocument, () => this.applySchedule());
     if (
       (host.observeMutations || host.autoDiscover) &&
       typeof MutationObserver !== 'undefined'
@@ -155,7 +155,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     return header?.getBoundingClientRect().height ?? 0;
   }
 
-  private schedule(): void {
+  private applySchedule(): void {
     const host = getAnchorHost(this);
     if (host.timer) return;
     host.timer = setTimeout(() => {

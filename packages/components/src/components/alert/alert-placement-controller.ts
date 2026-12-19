@@ -5,7 +5,7 @@ export class PlacementController implements ReactiveController {
   private stackName = '';
   private isTouched = false;
   private origin?: Comment;
-  private moving = false;
+  private hasMoving = false;
   private isListening = false;
 
   constructor(private readonly host: PlacementHost) {
@@ -14,11 +14,11 @@ export class PlacementController implements ReactiveController {
 
   /** True while the element is being moved to or from its portal. */
   get isMoving(): boolean {
-    return this.moving;
+    return this.hasMoving;
   }
 
   hostDisconnected(): void {
-    if (this.moving) return;
+    if (this.hasMoving) return;
     this.handleStack();
     this.applyListen(false);
     this.origin?.remove();
@@ -66,7 +66,7 @@ export class PlacementController implements ReactiveController {
           host.portal ? host.portalHost : host.bannerTarget,
         ) ?? (host.portal ? host.ownerDocument.body : null))
       : null;
-    this.moving = true;
+    this.hasMoving = true;
     if (target && host.parentNode !== target && !host.contains(target)) {
       if (!this.origin) {
         this.origin = host.ownerDocument.createComment('war-alert portal');
@@ -77,7 +77,7 @@ export class PlacementController implements ReactiveController {
       this.origin.replaceWith(host);
       this.origin = undefined;
     }
-    this.moving = false;
+    this.hasMoving = false;
   }
 
   private handleStack(): void {

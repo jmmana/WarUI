@@ -20,7 +20,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       this.emit('cancel', { reason });
   }
 
-  private cancel(reason: WarAlertDialogReason): void {
+  private handleCancel(reason: WarAlertDialogReason): void {
     const host = getAlertDialogHost(this);
     if (host.loading || (reason === 'cancel' && host.cancelDisabled)) return;
     this.handleValue(reason);

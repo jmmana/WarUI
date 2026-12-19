@@ -3,8 +3,8 @@ import { ashared } from './audio-player-shared.js';
 import { handleTime, handleEnded, handleError, applyReload } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { groups } from './audio-player-constants.js';
-import { applyPlay, applyPause, toggle, stop, applySeek, applySkipBackward, applySkipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, applyLoopSegment, applyCycleLoop, applyJumpToLive, getBehindLive, isAtLiveEdge, setSinkId, applyFadeTo } from './audio-player-playback.js';
-import { handleValue, applyValue, restore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
+import { applyPlay, applyPause, toggle, applyStop, applySeek, applySkipBackward, applySkipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, applyLoopSegment, applyCycleLoop, applyJumpToLive, getBehindLive, isAtLiveEdge, setSinkId, applyFadeTo } from './audio-player-playback.js';
+import { handleValue, applyValue, applyRestore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
 import { createContext } from './audio-player-graph.js';
 import { AudioPlayerBaseBehavior2 } from './audio-player-base-behavior-2.js';
 
@@ -122,7 +122,7 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   toggle(): void { toggle(getAudioPlayerHost(this)); }
 
-  stop(): void { stop(getAudioPlayerHost(this)); }
+  stop(): void { applyStop(getAudioPlayerHost(this)); }
 
   seek(time: number): void { applySeek(getAudioPlayerHost(this), time); }
 
@@ -161,7 +161,7 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   protected save(): void { applyValue(getAudioPlayerHost(this)); }
 
-  protected restore(timeToo = false): void { restore(getAudioPlayerHost(this), timeToo); }
+  protected restore(timeToo = false): void { applyRestore(getAudioPlayerHost(this), timeToo); }
 
   clearSavedState(): void { applySavedState(getAudioPlayerHost(this)); }
 

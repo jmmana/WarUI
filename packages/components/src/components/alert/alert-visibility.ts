@@ -15,7 +15,7 @@ export function close(host: AlertHost): boolean {
 }
 
 /** Executes hide for WarAlert. */
-export function hide(host: AlertHost): boolean {
+export function closeHide(host: AlertHost): boolean {
   return host.dismiss();
 }
 

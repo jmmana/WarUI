@@ -12,7 +12,7 @@ import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import { closeValue, isTop } from './backdrop-visibility.js';
 import { getT, getNum, getEta, getShort } from './backdrop-locale.js';
-import { pending } from './backdrop-status.js';
+import { computePending } from './backdrop-status.js';
 import './backdrop-events.js';
 import { getMotionMs } from './backdrop-motion.js';
 
@@ -87,7 +87,7 @@ function renderFeatureSlots(host: BackdropHost) {
         host as unknown as WarBackdrop,
         host.i18n.locale,
       ) ?? '',
-    pending: (count: number) => pending(host, count),
+    pending: (count: number) => computePending(host, count),
     short: (label: string) => getShort(host, label),
     onCancel: () => host.emit('cancel', {}),
   })}

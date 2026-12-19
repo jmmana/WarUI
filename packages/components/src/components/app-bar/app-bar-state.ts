@@ -27,14 +27,14 @@ export function applyValue(host: AppBarHost, listener: () => void): () => void {
 }
 
 /** Executes rememberFocus for WarAppBar. */
-export function rememberFocus(host: AppBarHost): void {
+export function updateRememberFocus(host: AppBarHost): void {
   const active = host.ownerDocument.activeElement;
   if (active instanceof HTMLElement && active !== host)
     host.imperativeFocus = active;
 }
 
 /** Executes restoreImperativeFocus for WarAppBar. */
-export function restoreImperativeFocus(host: AppBarHost): void {
+export function updateImperativeFocus(host: AppBarHost): void {
   if (host.imperativeFocus?.isConnected) host.imperativeFocus.focus();
   host.imperativeFocus = undefined;
 }
@@ -107,7 +107,7 @@ export function getDiagnostics(host: AppBarHost): { renders: number; scrollUpdat
 }
 
 /** Executes clean for WarAppBar. */
-export function clean<T extends { label?: string }>(host: AppBarHost, list: readonly T[] | undefined,): T[] {
+export function computeClean<T extends { label?: string }>(host: AppBarHost, list: readonly T[] | undefined,): T[] {
   return Array.isArray(list)
     ? (list as readonly T[]).filter(
         (entry) => !!entry && typeof entry.label === 'string',
@@ -116,13 +116,13 @@ export function clean<T extends { label?: string }>(host: AppBarHost, list: read
 }
 
 /** Executes say for WarAppBar. */
-export function say(host: AppBarHost, message: string): void {
+export function updateSay(host: AppBarHost, message: string): void {
   const live = host.renderRoot.querySelector('[part="live"]');
   if (live && host.announceStateChanges) live.textContent = message;
 }
 
 /** Executes selectionText for WarAppBar. */
-export function selectionText(host: AppBarHost): string {
+export function computeSelectionText(host: AppBarHost): string {
   const form = new Intl.PluralRules(host.localize.locale).select(
     host.selectedCount,
   );
@@ -132,7 +132,7 @@ export function selectionText(host: AppBarHost): string {
 }
 
 /** Executes toolbarItems for WarAppBar. */
-export function toolbarItems(host: AppBarHost): HTMLElement[] {
+export function computeToolbarItems(host: AppBarHost): HTMLElement[] {
   return [
     ...host.renderRoot.querySelectorAll<HTMLElement>(
       '[part="inner"] :is(button, a[href], input)',
@@ -141,7 +141,7 @@ export function toolbarItems(host: AppBarHost): HTMLElement[] {
 }
 
 /** Executes rove for WarAppBar. */
-export function rove(host: AppBarHost, from?: HTMLElement): void {
+export function updateRove(host: AppBarHost, from?: HTMLElement): void {
   const items = host.toolbarItems();
   const current =
     from ?? items.find((item) => item.tabIndex === 0) ?? items[0];
@@ -149,7 +149,7 @@ export function rove(host: AppBarHost, from?: HTMLElement): void {
 }
 
 /** Handles onKey callback for WarAppBar. */
-export function onKey(host: AppBarHost, event: KeyboardEvent): void {
+export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     host.drawer = false;
     host.searching = false;
@@ -175,7 +175,7 @@ export function onKey(host: AppBarHost, event: KeyboardEvent): void {
 }
 
 /** Executes navigate for WarAppBar. */
-export function navigate(host: AppBarHost, entry: { id: string; href?: string }, event?: Event): void {
+export function updateNavigate(host: AppBarHost, entry: { id: string; href?: string }, event?: Event): void {
   const href = entry.href ?? '';
   if (!host.fire('nav-select', { id: entry.id, href }, true))
     event?.preventDefault();
@@ -183,7 +183,7 @@ export function navigate(host: AppBarHost, entry: { id: string; href?: string },
 }
 
 /** Executes onSearch for WarAppBar. */
-export function onSearch(host: AppBarHost, value: string): void {
+export function applySearch(host: AppBarHost, value: string): void {
   host.searchValue = value;
   host.cursor = -1;
   clearTimeout(host.searchTimer);
@@ -194,7 +194,7 @@ export function onSearch(host: AppBarHost, value: string): void {
 }
 
 /** Executes options for WarAppBar. */
-export function options(host: AppBarHost): string[] {
+export function computeOptions(host: AppBarHost): string[] {
   const query = getFold(host.searchValue);
   if (host.searchResults)
     return host.clean(host.searchResults)
@@ -205,7 +205,7 @@ export function options(host: AppBarHost): string[] {
 }
 
 /** Executes submit for WarAppBar. */
-export function submit(host: AppBarHost, value: string, event?: Event): void {
+export function updateSubmit(host: AppBarHost, value: string, event?: Event): void {
   if (!host.searchAction) event?.preventDefault();
   host.searchValue = value;
   host.searching = false;

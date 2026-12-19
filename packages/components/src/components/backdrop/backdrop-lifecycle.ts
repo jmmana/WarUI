@@ -5,8 +5,8 @@ import { THEMES } from './backdrop-constants.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { request } from './backdrop-visibility.js';
-import { applyThrottleProgress, applyHoldContainer, applyReleaseContainer, applyTracking, stopTracking, loadImage } from './backdrop-status.js';
+import { handleRequest } from './backdrop-visibility.js';
+import { applyThrottleProgress, applyHoldContainer, applyReleaseContainer, applyTracking, updateTracking, loadImage } from './backdrop-status.js';
 
 /** Computes eventLog for WarBackdrop. */
 export function getEventLog(host: BackdropHost): readonly string[] {
@@ -36,7 +36,7 @@ export function applyDestroy(host: BackdropHost): void {
 export function willUpdate(host: BackdropHost, changed: PropertyValues): void {
   const internals = getBackdropInternals(host);
   if (changed.has('open') && host.isConnected && host.open !== internals.wanted)
-    void request(host, host.open, 'property');
+    void handleRequest(host, host.open, 'property');
   if (changed.has('background') || changed.has('phase')) loadImage(host);
   if (changed.has('progress')) applyThrottleProgress(host);
 }
@@ -103,7 +103,7 @@ function syncTracking(host: BackdropHost, changed: PropertyValues): void {
     changed.has('phase')
   ) {
     if (active && host.spotlight) applyTracking(host);
-    else stopTracking(host);
+    else updateTracking(host);
   }
 }
 

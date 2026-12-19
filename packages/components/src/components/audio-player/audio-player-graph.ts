@@ -55,7 +55,7 @@ export function applyFrames(host: AudioPlayerHost): void {
 }
 
 /** Executes stopFrames for WarAudioPlayer. */
-export function stopFrames(host: AudioPlayerHost): void {
+export function updateFrames(host: AudioPlayerHost): void {
   if (host.frame)
     host.ownerDocument.defaultView?.cancelAnimationFrame(host.frame);
   host.frame = 0;

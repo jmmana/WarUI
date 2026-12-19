@@ -31,19 +31,19 @@ export function format(host: AppBarHost): WarPopoverFormatters {
 }
 
 /** Executes text for WarAppBar. */
-export function text(host: AppBarHost, key: string): string {
+export function computeText(host: AppBarHost, key: string): string {
   return host.messages?.[key] ?? host.localize.message(key);
 }
 
 /** Executes count for WarAppBar. */
-export function count(host: AppBarHost, value: number): string {
+export function computeCount(host: AppBarHost, value: number): string {
   return value > host.maxBadge
     ? `${host.format.number(host.maxBadge)}+`
     : host.format.number(value);
 }
 
 /** Executes fire for WarAppBar. */
-export function fire(host: AppBarHost, name: string, detail: unknown, cancelable = false): boolean {
+export function emitFire(host: AppBarHost, name: string, detail: unknown, cancelable = false): boolean {
   host.eventLog.push({ type: `war-${name}`, detail });
   if (host.eventLog.length > 50) host.eventLog.shift();
   return host.emit(name, detail, { cancelable });
@@ -62,14 +62,14 @@ export function applyDestroy(host: AppBarHost): void {
 }
 
 /** Executes scroller for WarAppBar. */
-export function scroller(host: AppBarHost): HTMLElement | null {
+export function computeScroller(host: AppBarHost): HTMLElement | null {
   return host.scrollTarget
     ? host.ownerDocument.querySelector<HTMLElement>(host.scrollTarget)
     : null;
 }
 
 /** Executes watchScroll for WarAppBar. */
-export function watchScroll(host: AppBarHost): void {
+export function updateWatchScroll(host: AppBarHost): void {
   host.scrollCleanup?.();
   const view = host.ownerDocument.defaultView;
   if (!view) return;
@@ -109,7 +109,7 @@ export function handleScroll(host: AppBarHost): void {
 }
 
 /** Executes spy for WarAppBar. */
-export function spy(host: AppBarHost): void {
+export function updateSpy(host: AppBarHost): void {
   const top =
     (host.scroller()?.getBoundingClientRect().top ?? 0) +
     host.scrollSpyOffset;
@@ -135,7 +135,7 @@ export function syncPadding(host: AppBarHost): void {
 }
 
 /** Executes restorePadding for WarAppBar. */
-export function restorePadding(host: AppBarHost): void {
+export function updatePadding(host: AppBarHost): void {
   if (host.previousPadding === undefined) return;
   host.ownerDocument.documentElement.style.scrollPaddingTop =
     host.previousPadding;

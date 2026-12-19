@@ -3,7 +3,7 @@ import type { WarAppBarPageMeta } from './app-bar-context.js';
 import type { WarAppBarState } from './app-bar-types.js';
 import { getAppBarHost } from './app-bar-host.js';
 import { isHydrate, applyDestroy } from './app-bar-lifecycle.js';
-import { getSnapshot, applyValue, rememberFocus, restoreImperativeFocus, openSearch, closeSearch, openMobileDrawer, closeAllMenus, setPageMeta, getState, resolveValue, getDiagnostics, clean, say, selectionText, toolbarItems, rove, onKey, navigate, onSearch, options, submit } from './app-bar-state.js';
+import { getSnapshot, applyValue, updateRememberFocus, updateImperativeFocus, openSearch, closeSearch, openMobileDrawer, closeAllMenus, setPageMeta, getState, resolveValue, getDiagnostics, computeClean, updateSay, computeSelectionText, computeToolbarItems, updateRove, applyKey, updateNavigate, applySearch, computeOptions, updateSubmit } from './app-bar-state.js';
 import type { WarAppBar } from './war-app-bar.js';
 
 /** API pública de hidratación, estado, foco, búsqueda, navegación de teclado y diagnóstico de `WarAppBar`. */
@@ -20,9 +20,9 @@ export class AppBarBaseApi extends AppBarBaseLifecycle {
   /** Subscribe to semantic state changes. Call the returned disposer on unmount. */
   subscribe(listener: () => void): () => void { return applyValue(getAppBarHost(this), listener); }
 
-  private applyRememberFocus(): void { rememberFocus(getAppBarHost(this)); }
+  private applyRememberFocus(): void { updateRememberFocus(getAppBarHost(this)); }
 
-  private applyImperativeFocus(): void { restoreImperativeFocus(getAppBarHost(this)); }
+  private applyImperativeFocus(): void { updateImperativeFocus(getAppBarHost(this)); }
 
   expandSearch(): void { openSearch(getAppBarHost(this)); }
 
@@ -43,23 +43,23 @@ export class AppBarBaseApi extends AppBarBaseLifecycle {
 
   diagnostics(): { renders: number; scrollUpdates: number } { return getDiagnostics(getAppBarHost(this)); }
 
-  private getClean<T extends { label?: string }>(list: readonly T[] | undefined,): T[] { return clean<T>(getAppBarHost(this), list); }
+  private getClean<T extends { label?: string }>(list: readonly T[] | undefined,): T[] { return computeClean<T>(getAppBarHost(this), list); }
 
-  private applySay(message: string): void { say(getAppBarHost(this), message); }
+  private applySay(message: string): void { updateSay(getAppBarHost(this), message); }
 
-  private getSelectionText(): string { return selectionText(getAppBarHost(this)); }
+  private getSelectionText(): string { return computeSelectionText(getAppBarHost(this)); }
 
-  private getToolbarItems(): HTMLElement[] { return toolbarItems(getAppBarHost(this)); }
+  private getToolbarItems(): HTMLElement[] { return computeToolbarItems(getAppBarHost(this)); }
 
-  private applyRove(from?: HTMLElement): void { rove(getAppBarHost(this), from); }
+  private applyRove(from?: HTMLElement): void { updateRove(getAppBarHost(this), from); }
 
-  private readonly handleKey = (event: KeyboardEvent): void => onKey(getAppBarHost(this), event);
+  private readonly handleKey = (event: KeyboardEvent): void => applyKey(getAppBarHost(this), event);
 
-  private applyNavigate(entry: { id: string; href?: string }, event?: Event): void { navigate(getAppBarHost(this), entry, event); }
+  private applyNavigate(entry: { id: string; href?: string }, event?: Event): void { updateNavigate(getAppBarHost(this), entry, event); }
 
-  private handleSearch(value: string): void { onSearch(getAppBarHost(this), value); }
+  private handleSearch(value: string): void { applySearch(getAppBarHost(this), value); }
 
-  private getOptions(): string[] { return options(getAppBarHost(this)); }
+  private getOptions(): string[] { return computeOptions(getAppBarHost(this)); }
 
-  private applySubmit(value: string, event?: Event): void { submit(getAppBarHost(this), value, event); }
+  private applySubmit(value: string, event?: Event): void { updateSubmit(getAppBarHost(this), value, event); }
 }

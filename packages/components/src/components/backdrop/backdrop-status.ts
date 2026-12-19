@@ -9,7 +9,7 @@ import { getT, getNum, emitValue } from './backdrop-locale.js';
 import { applyLater } from './backdrop-motion.js';
 
 /** Executes pending for WarBackdrop. */
-export function pending(host: BackdropHost, count: number): string {
+export function computePending(host: BackdropHost, count: number): string {
   const one = new Intl.PluralRules(host.i18n.locale).select(count) === 'one';
   return getT(host, one ? 'backdropPendingOne' : 'backdropPendingOther', {
     count: getNum(host, count),
@@ -106,7 +106,7 @@ export function handleLoading(host: BackdropHost): number {
 }
 
 /** Executes endLoading for WarBackdrop. */
-export function endLoading(host: BackdropHost): number {
+export function applyLoading(host: BackdropHost): number {
   if (host.pendingCount === 0) return 0;
   host.pendingCount--;
   host.emit('count-change', { pending: host.pendingCount });
@@ -187,7 +187,7 @@ export function applyTracking(host: BackdropHost): void {
 }
 
 /** Executes stopTracking for WarBackdrop. */
-export function stopTracking(host: BackdropHost): void {
+export function updateTracking(host: BackdropHost): void {
   host.feature<typeof Spotlight>('spotlight')?.stopTracking(host as unknown as WarBackdrop);
 }
 

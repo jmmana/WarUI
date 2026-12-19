@@ -1,10 +1,10 @@
 import { getBackdropInternals } from './backdrop-internals.js';
 import type * as Portal from './features/portal.js';
-import { request, applyValue, applyDialog, toggle, getLayerPosition } from './backdrop-visibility.js';
+import { handleRequest, applyValue, applyDialog, toggle, getLayerPosition } from './backdrop-visibility.js';
 import { getBackdropHost } from './backdrop-host.js';
 import { applyTimers, applySettle } from './backdrop-motion.js';
 import { leaveStack } from './backdrop-stack.js';
-import { stopTracking, applyReleaseContainer, applyRetry, getPending, handleLoading, endLoading, isSucceed } from './backdrop-status.js';
+import { updateTracking, applyReleaseContainer, applyRetry, getPending, handleLoading, applyLoading, isSucceed } from './backdrop-status.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, updated } from './backdrop-lifecycle.js';
 import { setLocale, getDescribe, getDescribeChanges } from './backdrop-locale.js';
@@ -32,7 +32,7 @@ export class BackdropLifecycleBase extends BackdropStateBase {
     if (getBackdropHost(this).routeRule === 'close')
       this.feature<typeof Portal>('portal')?.startRouteWatch(this as unknown as WarBackdrop);
     internals.wanted = false;
-    if (getBackdropHost(this).open) void request(getBackdropHost(this), true, 'property');
+    if (getBackdropHost(this).open) void handleRequest(getBackdropHost(this), true, 'property');
   }
 
   override disconnectedCallback(): void {
@@ -58,7 +58,7 @@ export class BackdropLifecycleBase extends BackdropStateBase {
     clearTimeout(internals.hoverTimer);
     applyTimers(getBackdropHost(this));
     leaveStack(this);
-    stopTracking(getBackdropHost(this));
+    updateTracking(getBackdropHost(this));
     applyReleaseContainer(getBackdropHost(this));
     getBackdropHost(this).phase = 'hidden';
     applySettle(getBackdropHost(this), false, true);
@@ -104,7 +104,7 @@ export class BackdropLifecycleBase extends BackdropStateBase {
 
   beginLoading(): number { return handleLoading(getBackdropHost(this)); }
 
-  endLoading(): number { return endLoading(getBackdropHost(this)); }
+  endLoading(): number { return applyLoading(getBackdropHost(this)); }
 
   /** Shows a success mark for `success-duration` ms, then hides. */
   succeed(): Promise<boolean> { return isSucceed(getBackdropHost(this)); }

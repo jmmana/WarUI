@@ -29,7 +29,7 @@ export function applyValue(host: AudioPlayerHost): void {
 }
 
 /** Executes restore for WarAudioPlayer. */
-export function restore(host: AudioPlayerHost, timeToo = false): void {
+export function applyRestore(host: AudioPlayerHost, timeToo = false): void {
   if (!host.storageKey) return;
   try {
     const d = JSON.parse(

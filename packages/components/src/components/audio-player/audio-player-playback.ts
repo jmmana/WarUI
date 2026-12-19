@@ -92,7 +92,7 @@ export function toggle(host: AudioPlayerHost): void {
 }
 
 /** Executes stop for WarAudioPlayer. */
-export function stop(host: AudioPlayerHost): void {
+export function applyStop(host: AudioPlayerHost): void {
   host.media.pause();
   host.seek(0);
   host.playing = false;

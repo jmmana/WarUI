@@ -1,6 +1,6 @@
 import { ashared } from './audio-player-shared.js';
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
-import { getAudioContext, applyCustomGraph, applyEq, applyFrames, stopFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, getGeneratePeaks, getMetadata, setZoom, getVisiblePeaks } from './audio-player-graph.js';
+import { getAudioContext, applyCustomGraph, applyEq, applyFrames, updateFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, getGeneratePeaks, getMetadata, setZoom, getVisiblePeaks } from './audio-player-graph.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { syncChapter, applyGoToChapter, applyNextChapter, applyPrevChapter, loadCues, setCaptionTrack, getSpeakers, setSpeakerFilter, getVisibleCues, getSearchTranscript, applyJumpToHit, createTranscript, applyTranscript, getActiveWord, getCaption, toggleAudioDescription } from './audio-player-transcript.js';
 import { type WarAudioPlayerCue, type WarAudioPlayerTrack } from './audio-player-model.js';
@@ -63,7 +63,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   protected startFrames(): void { applyFrames(getAudioPlayerHost(this)); }
 
-  protected stopFrames(): void { stopFrames(getAudioPlayerHost(this)); }
+  protected stopFrames(): void { updateFrames(getAudioPlayerHost(this)); }
 
   get frameRunning(): boolean { return isFrameRunning(getAudioPlayerHost(this)); }
 

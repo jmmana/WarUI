@@ -3,7 +3,7 @@ import { getAlertHost } from './alert-host.js';
 import { applyBrandTokens, getInspectTokens, formatNumber, formatDate, getLocale, syncTokens, getPartTestId } from './alert-theming.js';
 import { handleValidity, syncValidation, syncSizeObserver, applyReleaseResources, applyReport } from './alert-observers.js';
 import { renderBody } from './alert-render.js';
-import { getState, close, hide, renderValue, toggle, setLifecycle } from './alert-visibility.js';
+import { getState, close, closeHide, renderValue, toggle, setLifecycle } from './alert-visibility.js';
 import { getRemainingTime, getEffectiveDuration, applyArmTimer, handleTimer, syncPause, handleEnter, handleLeave, handleFocusIn, handleFocusOut } from './alert-timer.js';
 import { dismissedHistory } from './alert-shared-state.js';
 import { AlertStateBase } from './alert-base-state.js';
@@ -68,7 +68,7 @@ export class AlertTokensBase extends AlertStateBase {
   /** Closes the alert (alias of `dismiss()`). */
   close(): boolean { return close(getAlertHost(this)); }
 
-  hide(): boolean { return hide(getAlertHost(this)); }
+  hide(): boolean { return closeHide(getAlertHost(this)); }
 
   show(): void { renderValue(getAlertHost(this)); }
 

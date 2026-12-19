@@ -50,7 +50,7 @@ export function renderNav(host: AppBarHost): unknown {
 }
 
 /** Executes drawerList for WarAppBar. */
-export function drawerList(host: AppBarHost, items: readonly WarMenuBarItem[]): unknown {
+export function computeDrawerList(host: AppBarHost, items: readonly WarMenuBarItem[]): unknown {
   return html`<ul>
     ${items.map(
       (item) =>
@@ -80,7 +80,7 @@ export function drawerList(host: AppBarHost, items: readonly WarMenuBarItem[]): 
 }
 
 /** Executes dropdown for WarAppBar. */
-export function dropdown(host: AppBarHost, label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options: { searchable?: boolean; value?: string; header?: string } = {},): unknown {
+export function computeDropdown(host: AppBarHost, label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options: { searchable?: boolean; value?: string; header?: string } = {},): unknown {
   return html`<war-dropdown
     .items=${entries.map((entry) => ({ ...entry }))}
     .lang=${host.localize.locale}
@@ -105,7 +105,7 @@ export function dropdown(host: AppBarHost, label: string, trigger: unknown, entr
 }
 
 /** Executes heading for WarAppBar. */
-export function heading(host: AppBarHost): unknown {
+export function computeHeading(host: AppBarHost): unknown {
   const level = Math.min(6, Math.max(1, host.headingLevel));
   return html`<h1
     part="title"
