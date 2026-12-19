@@ -105,7 +105,8 @@ export function applyUndo(
   );
 }
 
-export function undo(host: WarAlertDialog): void {
+/** Reverts the last choice during the undo grace period. */
+export function handleUndo(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('undo'));
   self.isUndoPending = false;
@@ -122,14 +123,15 @@ export function updateHold(host: WarAlertDialog): void {
   self.applyLater(
     'hold',
     () => {
-      endHold(host);
+      handleHoldEnd(host);
       void self.confirm();
     },
     host.holdMs,
   );
 }
 
-export function endHold(host: WarAlertDialog): void {
+/** Ends a press-and-hold without confirming. */
+export function handleHoldEnd(host: WarAlertDialog): void {
   const self = internal(host);
   clearTimeout(self.timers.get('hold'));
   if (!self.isHolding) return;
@@ -159,7 +161,7 @@ export function render(
   const labels = self.getText();
   return html`<div class="undo" part="undo" role="status">
     <span>${labels.done}</span>
-    <button type="button" @click=${() => undo(host)}>${labels.undo}</button>
+    <button type="button" @click=${() => handleUndo(host)}>${labels.undo}</button>
   </div>`;
 }
 

@@ -68,7 +68,7 @@ export abstract class AlertDialogBaseHandlers extends AlertDialogBaseActions {
   }
 
   private handleHold(): void {
-    this.feature<typeof Timers>('timers')?.endHold(this as unknown as WarAlertDialog);
+    this.feature<typeof Timers>('timers')?.handleHoldEnd(this as unknown as WarAlertDialog);
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {
