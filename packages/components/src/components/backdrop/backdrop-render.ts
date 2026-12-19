@@ -11,7 +11,7 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import { closeValue, isTop } from './backdrop-visibility.js';
-import { getT, num, getEta, getShort } from './backdrop-locale.js';
+import { getT, getNum, getEta, getShort } from './backdrop-locale.js';
 import { pending } from './backdrop-status.js';
 import './backdrop-events.js';
 import { getMotionMs } from './backdrop-motion.js';
@@ -80,7 +80,7 @@ function createClasses(host: BackdropHost): string {
 function renderFeatureSlots(host: BackdropHost) {
   return html`${host.renderFeature('status', {
     t: (k: string, v?: Record<string, string | number>) => getT(host, k, v),
-    num: (value: number, percent?: boolean) => num(host, value, percent),
+    num: (value: number, percent?: boolean) => getNum(host, value, percent),
     eta: () => getEta(host),
     quantity: () =>
       host.feature<typeof Formatting>('formatting')?.formatQuantity(
@@ -93,7 +93,7 @@ function renderFeatureSlots(host: BackdropHost) {
   })}
       ${host.renderFeature('tour', {
         t: (k: string, v?: Record<string, string | number>) => getT(host, k, v),
-        num: (value: number, percent?: boolean) => num(host, value, percent),
+        num: (value: number, percent?: boolean) => getNum(host, value, percent),
       })}`;
 }
 

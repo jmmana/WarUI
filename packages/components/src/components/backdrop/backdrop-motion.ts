@@ -19,7 +19,7 @@ export function getMotionMs(host: BackdropHost): number {
 }
 
 /** Executes settle for WarBackdrop. */
-export function settle(host: BackdropHost, want: boolean, done: boolean): void {
+export function applySettle(host: BackdropHost, want: boolean, done: boolean): void {
   const internals = getBackdropInternals(host);
   const rest: Waiter[] = [];
   for (const waiter of internals.waiters) {

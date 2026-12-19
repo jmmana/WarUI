@@ -51,7 +51,7 @@ export function audioPlayerFormatTime(
 
 
 /** Spoken form such as "1 minute 5 seconds". */
-export function audioPlayerSpokenTime(seconds: number, locale = 'en'): string {
+export function getAudioPlayerSpokenTime(seconds: number, locale = 'en'): string {
   const safe = Math.max(0, Math.floor(seconds || 0));
   const parts: string[] = [];
   const unit = (value: number, u: 'hour' | 'minute' | 'second') =>
@@ -67,27 +67,27 @@ export function audioPlayerSpokenTime(seconds: number, locale = 'en'): string {
 }
 
 
-export function audioPlayerClamp(v: number, lo: number, hi: number): number {
+export function getAudioPlayerClamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
 
 /** Perceptual gain for a 0..1 slider value. */
-export function audioPlayerGain(
+export function getAudioPlayerGain(
   value: number,
   curve: 'logarithmic' | 'linear',
 ): number {
-  const v = audioPlayerClamp(value, 0, 1);
+  const v = getAudioPlayerClamp(value, 0, 1);
   return curve === 'logarithmic' ? v * v : v;
 }
 
 
 /** Inverse of audioPlayerGain. */
-export function audioPlayerSliderFromGain(
+export function getAudioPlayerSliderFromGain(
   gain: number,
   curve: 'logarithmic' | 'linear',
 ): number {
-  const g = audioPlayerClamp(gain, 0, 1);
+  const g = getAudioPlayerClamp(gain, 0, 1);
   return curve === 'logarithmic' ? Math.sqrt(g) : g;
 }
 
@@ -141,7 +141,7 @@ export function audioPlayerFindCue(
 
 
 /** Lowercases, normalizes to NFC and optionally removes accents. */
-export function audioPlayerFold(text: string, accents = true): string {
+export function getAudioPlayerFold(text: string, accents = true): string {
   const base = text.normalize('NFC').toLowerCase();
   return accents
     ? base
@@ -152,24 +152,24 @@ export function audioPlayerFold(text: string, accents = true): string {
 }
 
 
-export function audioPlayerSearch<T>(
+export function getAudioPlayerSearch<T>(
   items: readonly T[],
   query: string,
   text: (item: T) => string,
   accents = true,
 ): number[] {
-  const q = audioPlayerFold(query.trim(), accents);
+  const q = getAudioPlayerFold(query.trim(), accents);
   if (!q) return [];
   const hits: number[] = [];
   items.forEach((item, i) => {
-    if (audioPlayerFold(text(item), accents).includes(q)) hits.push(i);
+    if (getAudioPlayerFold(text(item), accents).includes(q)) hits.push(i);
   });
   return hits;
 }
 
 
 /** Fisher-Yates order of n tracks, current first. */
-export function audioPlayerShuffleOrder(
+export function getAudioPlayerShuffleOrder(
   n: number,
   current: number,
   random: () => number = Math.random,
@@ -185,17 +185,17 @@ export function audioPlayerShuffleOrder(
 }
 
 
-export function audioPlayerMove<T>(list: readonly T[], from: number, to: number): T[] {
+export function getAudioPlayerMove<T>(list: readonly T[], from: number, to: number): T[] {
   const copy = [...list];
   if (from < 0 || from >= copy.length) return copy;
   const [item] = copy.splice(from, 1);
-  copy.splice(audioPlayerClamp(to, 0, copy.length), 0, item as T);
+  copy.splice(getAudioPlayerClamp(to, 0, copy.length), 0, item as T);
   return copy;
 }
 
 
 /** Reduces samples to a fixed number of 0..1 peaks. */
-export function audioPlayerPeaks(
+export function getAudioPlayerPeaks(
   samples: ArrayLike<number>,
   count: number,
 ): number[] {
@@ -212,7 +212,7 @@ export function audioPlayerPeaks(
 
 
 /** Peak and RMS level in dBFS. */
-export function audioPlayerLevel(samples: ArrayLike<number>): {
+export function getAudioPlayerLevel(samples: ArrayLike<number>): {
   peakDb: number;
   rmsDb: number;
 } {

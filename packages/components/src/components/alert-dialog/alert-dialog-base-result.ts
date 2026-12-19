@@ -16,12 +16,12 @@ export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
     };
   }
 
-  private settle(result: WarAlertDialogResult): void {
+  private applySettle(result: WarAlertDialogResult): void {
     const host = getAlertDialogHost(this);
     for (const resolve of host.waiting.splice(0)) resolve(result);
   }
 
-  private store(): WarAlertDialogStore | undefined {
+  private applyValue(): WarAlertDialogStore | undefined {
     const host = getAlertDialogHost(this);
     try {
       return host.storage ?? this.ownerDocument.defaultView?.localStorage;
@@ -40,7 +40,7 @@ export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
     );
   }
 
-  private text(): WarAlertDialogLabels {
+  private getText(): WarAlertDialogLabels {
     const host = getAlertDialogHost(this);
     return { ...warAlertDialogLabels(this.language), ...host.messages };
   }
@@ -51,7 +51,7 @@ export abstract class AlertDialogBaseResult extends AlertDialogBaseState {
     host.timers.set(name, setTimeout(run, ms));
   }
 
-  private release(): void {
+  private applyRelease(): void {
     const host = getAlertDialogHost(this);
     for (const [name, timer] of host.timers)
       if (name !== 'cooldown' && name !== 'undo') clearTimeout(timer);

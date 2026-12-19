@@ -1,4 +1,4 @@
-import { audioPlayerDueCues, audioPlayerFindCue } from './audio-player-model.js';
+import { getAudioPlayerDueCues, audioPlayerFindCue } from './audio-player-model.js';
 import type { WarAudioPlayerSource } from './audio-player-types.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 import type { WarAudioPlayer } from './war-audio-player.js';
@@ -107,7 +107,7 @@ export function handleTime(host: AudioPlayerHost): void {
         host.send('milestone', { percent: mark, time: t });
       }
   }
-  for (const c of audioPlayerDueCues(host.cuePoints, host.fired, from, t)) {
+  for (const c of getAudioPlayerDueCues(host.cuePoints, host.fired, from, t)) {
     host.fired.add(c);
     host.send('cue-point', { time: c });
   }

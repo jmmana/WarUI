@@ -1,4 +1,4 @@
-import { audioPlayerClamp, audioPlayerGain } from './audio-player-model.js';
+import { getAudioPlayerClamp, getAudioPlayerGain } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 import type { WarAudioPlayer } from './war-audio-player.js';
 
@@ -13,7 +13,7 @@ export function isEnded(host: AudioPlayerHost): boolean {
 }
 
 /** Computes state for WarAudioPlayer. */
-export function state(host: AudioPlayerHost): 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error' {
+export function getState(host: AudioPlayerHost): 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error' {
   if (host.error) return 'error';
   if (host.buffering && (host.playing || host.autoplay)) return 'loading';
   if (host.ended) return 'ended';
@@ -50,7 +50,7 @@ export async function applyPlay(host: AudioPlayerHost): Promise<void> {
     if (host.fadeDuration > 0) {
       host.media.volume = 0;
       void host.fadeTo(
-        audioPlayerGain(host.volume, host.volumeCurve),
+        getAudioPlayerGain(host.volume, host.volumeCurve),
         host.fadeDuration * 1000,
       );
     }
@@ -78,7 +78,7 @@ export function applyPause(host: AudioPlayerHost): void {
   if (host.fadeDuration > 0 && host.playing) {
     void host.fadeTo(0, host.fadeDuration * 1000).then(() => {
       host.media.pause();
-      host.media.volume = audioPlayerGain(host.volume, host.volumeCurve);
+      host.media.volume = getAudioPlayerGain(host.volume, host.volumeCurve);
     });
     return;
   }
@@ -102,9 +102,9 @@ export function stop(host: AudioPlayerHost): void {
 /** Executes seek for WarAudioPlayer. */
 export function applySeek(host: AudioPlayerHost, time: number): void {
   const max = host.duration > 0 ? host.duration : Infinity;
-  let t = audioPlayerClamp(Number(time) || 0, 0, max);
+  let t = getAudioPlayerClamp(Number(time) || 0, 0, max);
   if (host.clipMode && host.clipEnd > 0)
-    t = audioPlayerClamp(t, host.clipStart, host.clipEnd);
+    t = getAudioPlayerClamp(t, host.clipStart, host.clipEnd);
   host.media.currentTime = t;
   host.currentTime = t;
   host.lastTime = t;
@@ -126,7 +126,7 @@ export function applySkipForward(host: AudioPlayerHost, seconds = host.skipForwa
 
 /** Executes setPlaybackRate for WarAudioPlayer. */
 export function setPlaybackRate(host: AudioPlayerHost, rate: number): void {
-  host.playbackRate = audioPlayerClamp(rate, 0.25, 4);
+  host.playbackRate = getAudioPlayerClamp(rate, 0.25, 4);
   host.media.playbackRate = host.playbackRate;
   host.say(`${host.nf(host.playbackRate)}x`);
   host.save();
@@ -134,8 +134,8 @@ export function setPlaybackRate(host: AudioPlayerHost, rate: number): void {
 
 /** Executes setVolume for WarAudioPlayer. */
 export function setVolume(host: AudioPlayerHost, value: number): void {
-  host.volume = audioPlayerClamp(value, 0, 1);
-  host.media.volume = audioPlayerGain(host.volume, host.volumeCurve);
+  host.volume = getAudioPlayerClamp(value, 0, 1);
+  host.media.volume = getAudioPlayerGain(host.volume, host.volumeCurve);
   if (host.volume > 0 && host.muted) host.muted = false;
   host.save();
 }
@@ -220,7 +220,7 @@ export function applyFadeTo(host: AudioPlayerHost, target: number, ms: number): 
     let i = 0;
     const tick = () => {
       i++;
-      host.media.volume = audioPlayerClamp(
+      host.media.volume = getAudioPlayerClamp(
         start + ((target - start) * i) / steps,
         0,
         1,

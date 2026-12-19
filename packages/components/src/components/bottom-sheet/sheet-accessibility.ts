@@ -9,7 +9,7 @@ import type { BottomSheetHost } from './sheet-host.js';
 import type { WarBottomSheet } from './war-bottom-sheet.js';
 
 /** Computes panels for WarBottomSheet. */
-export function panels(host: BottomSheetHost): HTMLElement[] {
+export function getPanels(host: BottomSheetHost): HTMLElement[] {
   return [...host.querySelectorAll<HTMLElement>(':scope > [data-war-panel]')];
 }
 
@@ -41,7 +41,7 @@ export function setPanel(host: BottomSheetHost, panel: string): void {
 }
 
 /** Computes reducedMotion for WarBottomSheet. */
-export function reducedMotion(host: BottomSheetHost): boolean {
+export function isReducedMotion(host: BottomSheetHost): boolean {
   if (WarUIConfig.get().respectReducedMotion === false) return false;
   return (
     host.ownerDocument.defaultView?.matchMedia?.(
@@ -66,7 +66,7 @@ export function getLanguage(host: BottomSheetHost): string {
 }
 
 /** Executes text for WarBottomSheet. */
-export function text(host: BottomSheetHost, key: string): string {
+export function getText(host: BottomSheetHost, key: string): string {
   return (
     host.i18nOverrides[key] ??
     WarUIConfig.get().i18n?.[key] ??
@@ -104,7 +104,7 @@ export function applyFail(host: BottomSheetHost, message: string): void {
 }
 
 /** Executes diagnose for WarBottomSheet. */
-export function diagnose(host: BottomSheetHost): void {
+export function applyDiagnose(host: BottomSheetHost): void {
   if (host.headless && !host.querySelector('[data-war-body]'))
     host.fail('headless needs an element marked data-war-body.');
   if (

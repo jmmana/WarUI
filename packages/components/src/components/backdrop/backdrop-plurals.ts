@@ -4,7 +4,7 @@ export const ZEROS = [
 ];
 
 /** Turns digits of any common numbering system into ASCII digits, for inputs with mixed digits. */
-export function normalizeDigits(text: string): string {
+export function formatDigits(text: string): string {
   return [...text]
     .map((ch) => {
       const cp = ch.codePointAt(0)!;
@@ -15,12 +15,12 @@ export function normalizeDigits(text: string): string {
 }
 
 /** Wraps text in Unicode isolates so mixed-direction text never reorders its neighbours. */
-export function isolateBidi(text: string): string {
+export function formatBidi(text: string): string {
   return `⁨${text}⁩`;
 }
 
 /** Replaces `{name}` placeholders; unknown names stay as written. */
-export function fillTemplate(
+export function formatTemplate(
   template: string,
   values: Record<string, string | number> = {},
 ): string {
@@ -61,11 +61,11 @@ export function formatIcuPlural(
       return text.replace(/#/g, numberFormat ? numberFormat(n) : String(n));
     },
   );
-  return fillTemplate(resolved, values);
+  return formatTemplate(resolved, values);
 }
 
 /** Problems in a plural template: unbalanced braces, a missing `other` branch or an unsupported selector. */
-export function validateIcuPlural(template: string): string[] {
+export function resolveIcuPlural(template: string): string[] {
   const problems: string[] = [];
   let depth = 0;
   for (const ch of template) {
@@ -102,7 +102,7 @@ export function validateIcuPlural(template: string): string[] {
 export const PSEUDO = 'ȧƀƈḓḗƒɠħīĵķŀḿƞǿƥɋřşŧŭṽẇẋẏẑ';
 
 /** Lengthened, accented text in brackets, to find clipping and hard-coded copy. */
-export function toBackdropPseudoLocale(text: string): string {
+export function formatBackdropPseudoLocale(text: string): string {
   if (!text) return text;
   const mapped = [...text]
     .map((ch) => {

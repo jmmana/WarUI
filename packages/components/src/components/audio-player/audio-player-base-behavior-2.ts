@@ -1,7 +1,7 @@
 import type { WarAudioPlayer } from './war-audio-player.js';
 import { localBus, groups } from './audio-player-constants.js';
 import { type PropertyValues } from 'lit';
-import { audioPlayerClamp, audioPlayerGain } from './audio-player-model.js';
+import { getAudioPlayerClamp, getAudioPlayerGain } from './audio-player-model.js';
 import { resolveSrc, loadSource, applyLoaded } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { AudioPlayerBaseBehavior1 } from './audio-player-base-behavior-1.js';
@@ -82,8 +82,8 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate?.(changed);
     if (changed.has('volume') || changed.has('volumeCurve')) {
-      getAudioPlayerHost(this).volume = audioPlayerClamp(Number(getAudioPlayerHost(this).volume) || 0, 0, 1);
-      getAudioPlayerHost(this).media.volume = audioPlayerGain(getAudioPlayerHost(this).volume, getAudioPlayerHost(this).volumeCurve);
+      getAudioPlayerHost(this).volume = getAudioPlayerClamp(Number(getAudioPlayerHost(this).volume) || 0, 0, 1);
+      getAudioPlayerHost(this).media.volume = getAudioPlayerGain(getAudioPlayerHost(this).volume, getAudioPlayerHost(this).volumeCurve);
     }
     if (changed.has('muted')) getAudioPlayerHost(this).media.muted = getAudioPlayerHost(this).muted;
     if (changed.has('playbackRate') || changed.has('preservesPitch')) {
@@ -95,7 +95,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
     if (changed.has('preload')) getAudioPlayerHost(this).media.preload = getAudioPlayerHost(this).preload;
     if (changed.has('sinkId') && getAudioPlayerHost(this).sinkId) void getAudioPlayerHost(this).setSinkId(getAudioPlayerHost(this).sinkId);
     if (changed.has('zoomLevel'))
-      getAudioPlayerHost(this).zoomLevel = audioPlayerClamp(Number(getAudioPlayerHost(this).zoomLevel) || 1, 1, 8);
+      getAudioPlayerHost(this).zoomLevel = getAudioPlayerClamp(Number(getAudioPlayerHost(this).zoomLevel) || 1, 1, 8);
     if (
       changed.has('currentTime') &&
       !getAudioPlayerHost(this).scrubbing &&
@@ -113,7 +113,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
 
   protected override firstUpdated(changed: PropertyValues): void {
     super.firstUpdated?.(changed);
-    getAudioPlayerHost(this).media.volume = audioPlayerGain(getAudioPlayerHost(this).volume, getAudioPlayerHost(this).volumeCurve);
+    getAudioPlayerHost(this).media.volume = getAudioPlayerGain(getAudioPlayerHost(this).volume, getAudioPlayerHost(this).volumeCurve);
     getAudioPlayerHost(this).media.muted = getAudioPlayerHost(this).muted;
     getAudioPlayerHost(this).media.playbackRate = getAudioPlayerHost(this).playbackRate;
     getAudioPlayerHost(this).media.preservesPitch = getAudioPlayerHost(this).preservesPitch;

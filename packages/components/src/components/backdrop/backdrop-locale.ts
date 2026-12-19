@@ -18,7 +18,7 @@ export function getT(host: BackdropHost, key: string, values?: Record<string, st
 }
 
 /** Executes num for WarBackdrop. */
-export function num(host: BackdropHost, value: number, percent = false): string {
+export function getNum(host: BackdropHost, value: number, percent = false): string {
   const fmt = host.feature<typeof Formatting>('formatting');
   if (fmt) return fmt.formatNumber(host as unknown as WarBackdrop, host.i18n.locale, value, percent);
   return percent ? `${value}%` : String(value);
@@ -60,7 +60,7 @@ export function applySay(host: BackdropHost, text: string): void {
   applyLater(host, 
     'burst',
     () => {
-      announce(host, mergeBurst(internals.burst));
+      emitValue(host, mergeBurst(internals.burst));
       internals.burst = [];
     },
     150,
@@ -75,7 +75,7 @@ export function applyNote(host: BackdropHost, text: string): void {
 }
 
 /** Executes describe for WarBackdrop. */
-export function describe(host: BackdropHost): string {
+export function getDescribe(host: BackdropHost): string {
   const steps = Array.isArray(host.steps)
     ? host.steps
     : typeof host.steps === 'string'
@@ -98,13 +98,13 @@ export function describe(host: BackdropHost): string {
     host.detail,
     typeof host.shownProgress === 'number'
       ? getT(host, 'backdropProgress', {
-          value: num(host, Math.round(host.shownProgress)),
+          value: getNum(host, Math.round(host.shownProgress)),
         })
       : undefined,
     steps.length
       ? getT(host, 'backdropStepOf', {
-          step: num(host, host.step + 1),
-          total: num(host, steps.length),
+          step: getNum(host, host.step + 1),
+          total: getNum(host, steps.length),
         })
       : undefined,
     host.description,
@@ -124,7 +124,7 @@ export function getDescribeChanges(host: BackdropHost): string {
 }
 
 /** Executes announce for WarBackdrop. */
-export function announce(host: BackdropHost, text: string): void {
+export function emitValue(host: BackdropHost, text: string): void {
   const internals = getBackdropInternals(host);
   if (text === internals.lastAnnounced) return;
   internals.lastAnnounced = text;

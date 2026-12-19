@@ -1,16 +1,16 @@
-import { audioPlayerClamp } from './audio-player-model.js';
+import { getAudioPlayerClamp } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes seekFraction for WarAudioPlayer. */
 export function applySeekFraction(host: AudioPlayerHost, f: number): void {
-  if (host.duration > 0) host.seek(audioPlayerClamp(f, 0, 1) * host.duration);
+  if (host.duration > 0) host.seek(getAudioPlayerClamp(f, 0, 1) * host.duration);
 }
 
 /** Executes fractionAt for WarAudioPlayer. */
 export function getFractionAt(host: AudioPlayerHost, event: PointerEvent): number {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   const f = rect.width ? (event.clientX - rect.left) / rect.width : 0;
-  return audioPlayerClamp(
+  return getAudioPlayerClamp(
     host.mirrorTimeline && host.resolvedDir === 'rtl' ? 1 - f : f,
     0,
     1,
@@ -78,7 +78,7 @@ export function handleScrubKey(host: AudioPlayerHost, event: KeyboardEvent): voi
 }
 
 /** Handles onKey callback for WarAudioPlayer. */
-export function onKey(host: AudioPlayerHost, event: KeyboardEvent): void {
+export function handleKey(host: AudioPlayerHost, event: KeyboardEvent): void {
   const target = event.composedPath()[0] as HTMLElement | undefined;
   if (event.key === 'Escape' && (host.menu || host.showShortcutsHelp)) {
     host.menu = '';
@@ -124,7 +124,7 @@ export function onKey(host: AudioPlayerHost, event: KeyboardEvent): void {
 }
 
 /** Handles onDrop callback for WarAudioPlayer. */
-export function onDrop(host: AudioPlayerHost, event: DragEvent): void {
+export function handleDrop(host: AudioPlayerHost, event: DragEvent): void {
   if (!host.allowFileDrop) return;
   event.preventDefault();
   const f = event.dataTransfer?.files?.[0];

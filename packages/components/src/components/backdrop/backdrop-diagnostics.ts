@@ -48,7 +48,7 @@ export type BackdropDataState =
   'ready' | 'empty' | 'loading' | 'partial' | 'invalid';
 
 /** Classifies data without ever throwing and returns the next step for the user. */
-export function classifyBackdropData(
+export function getClassifyBackdropData(
   input: unknown,
   loading = false,
 ): { state: BackdropDataState; hint: string } {

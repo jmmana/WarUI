@@ -1,7 +1,7 @@
 import type { WarMenuBar } from '../menu-bar/war-menu-bar.js';
 import { applyAppBarPageMeta, type WarAppBarPageMeta } from './app-bar-context.js';
 import type { WarAppBarState } from './app-bar-types.js';
-import { fold } from './app-bar-constants.js';
+import { getFold } from './app-bar-constants.js';
 import type { AppBarHost } from './app-bar-host.js';
 import type { WarAppBar } from './war-app-bar.js';
 
@@ -89,7 +89,7 @@ export function getState(host: AppBarHost): WarAppBarState {
 }
 
 /** Executes validate for WarAppBar. */
-export function validate(host: AppBarHost): string[] {
+export function resolveValue(host: AppBarHost): string[] {
   const problems: string[] = [];
   for (const action of host.actions ?? [])
     if (!action?.label)
@@ -102,7 +102,7 @@ export function validate(host: AppBarHost): string[] {
 }
 
 /** Executes diagnostics for WarAppBar. */
-export function diagnostics(host: AppBarHost): { renders: number; scrollUpdates: number } {
+export function getDiagnostics(host: AppBarHost): { renders: number; scrollUpdates: number } {
   return { renders: host.renders, scrollUpdates: host.scrollUpdates };
 }
 
@@ -195,10 +195,10 @@ export function onSearch(host: AppBarHost, value: string): void {
 
 /** Executes options for WarAppBar. */
 export function options(host: AppBarHost): string[] {
-  const query = fold(host.searchValue);
+  const query = getFold(host.searchValue);
   if (host.searchResults)
     return host.clean(host.searchResults)
-      .filter((result) => fold(result.label).includes(query))
+      .filter((result) => getFold(result.label).includes(query))
       .slice(0, host.maxResults)
       .map((result) => result.label);
   return query ? [] : [...(host.recentSearches ?? [])];

@@ -1,4 +1,4 @@
-import { audioPlayerExport, audioPlayerParseCues, audioPlayerSearch, type WarAudioPlayerCue } from './audio-player-model.js';
+import { getAudioPlayerExport, audioPlayerParseCues, getAudioPlayerSearch, type WarAudioPlayerCue } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Computes currentChapter for WarAudioPlayer. */
@@ -98,7 +98,7 @@ export function getVisibleCues(host: AudioPlayerHost): WarAudioPlayerCue[] {
 /** Executes searchTranscript for WarAudioPlayer. */
 export function getSearchTranscript(host: AudioPlayerHost, query: string): number[] {
   host.searchQuery = query;
-  host.searchHits = audioPlayerSearch(
+  host.searchHits = getAudioPlayerSearch(
     host.cues,
     query,
     (c) => c.text,
@@ -116,7 +116,7 @@ export function applyJumpToHit(host: AudioPlayerHost, n = 0): void {
 
 /** Executes exportTranscript for WarAudioPlayer. */
 export function createTranscript(host: AudioPlayerHost, format: 'txt' | 'vtt' | 'srt' | 'json' = 'txt'): string {
-  return audioPlayerExport(host.cues, format);
+  return getAudioPlayerExport(host.cues, format);
 }
 
 /** Executes copyTranscript for WarAudioPlayer. */

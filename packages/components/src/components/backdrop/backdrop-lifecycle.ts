@@ -6,7 +6,7 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import { request } from './backdrop-visibility.js';
-import { applyThrottleProgress, applyHoldContainer, applyReleaseContainer, startTracking, stopTracking, loadImage } from './backdrop-status.js';
+import { applyThrottleProgress, applyHoldContainer, applyReleaseContainer, applyTracking, stopTracking, loadImage } from './backdrop-status.js';
 
 /** Computes eventLog for WarBackdrop. */
 export function getEventLog(host: BackdropHost): readonly string[] {
@@ -102,7 +102,7 @@ function syncTracking(host: BackdropHost, changed: PropertyValues): void {
     changed.has('spotlightRadius') ||
     changed.has('phase')
   ) {
-    if (active && host.spotlight) startTracking(host);
+    if (active && host.spotlight) applyTracking(host);
     else stopTracking(host);
   }
 }

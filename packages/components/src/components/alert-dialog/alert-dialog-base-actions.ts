@@ -6,7 +6,7 @@ import { AlertDialogBaseLifecycle } from './alert-dialog-base-lifecycle.js';
 
 /** Confirm, cancel and secondary actions of the alert dialog. */
 export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
-  private request(reason: WarAlertDialogReason): void {
+  private handleValue(reason: WarAlertDialogReason): void {
     const host = getAlertDialogHost(this);
     if (!host.open) return;
     if (
@@ -23,7 +23,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
   private cancel(reason: WarAlertDialogReason): void {
     const host = getAlertDialogHost(this);
     if (host.loading || (reason === 'cancel' && host.cancelDisabled)) return;
-    this.request(reason);
+    this.handleValue(reason);
   }
 
   private get blocked(): boolean {
@@ -105,7 +105,7 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
       host.store()?.setItem(host.rememberKey, '1');
     if (host.sessionSeconds) this.emit('extend', {});
     const result = host.result('confirm');
-    this.request('confirm');
+    this.handleValue('confirm');
     if (host.open) return;
     if (host.form)
       (
@@ -121,6 +121,6 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     if (host.loading || !this.emit('secondary', null, { cancelable: true }))
       return;
     await host.secondaryAction?.();
-    this.request('secondary');
+    this.handleValue('secondary');
   }
 }

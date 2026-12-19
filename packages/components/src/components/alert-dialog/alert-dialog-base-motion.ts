@@ -19,7 +19,7 @@ export abstract class AlertDialogBaseMotion extends AlertDialogBaseResult {
   }
 
   /** Animates only opacity and transform, from the current state. */
-  private async animateDialog(entering: boolean): Promise<void> {
+  private async applyAnimateDialog(entering: boolean): Promise<void> {
     await this.feature<typeof Motion>('motion')?.animateDialog(this as unknown as WarAlertDialog, entering);
   }
 

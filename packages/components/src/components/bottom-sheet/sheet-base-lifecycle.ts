@@ -114,9 +114,9 @@ export class SheetBaseLifecycle extends WarElement {
       this.disposables.add(() => content.disconnect());
     }
     this.disposables.add(WarUIConfig.subscribe(() => this.requestUpdate()));
-    this.listen(this.ownerDocument, 'click', getBottomSheetHost(this).onTriggerClick);
-    this.listen(this, 'submit', getBottomSheetHost(this).onSubmit, true);
-    this.listen(this, 'focusin', getBottomSheetHost(this).onFocusIn);
+    this.applyListen(this.ownerDocument, 'click', getBottomSheetHost(this).onTriggerClick);
+    this.applyListen(this, 'submit', getBottomSheetHost(this).onSubmit, true);
+    this.applyListen(this, 'focusin', getBottomSheetHost(this).onFocusIn);
     getBottomSheetHost(this).syncTheme();
     if (getBottomSheetHost(this).mounted) {
       this.requestUpdate();
@@ -138,7 +138,7 @@ export class SheetBaseLifecycle extends WarElement {
     getBottomSheetHost(this).phase = getBottomSheetHost(this).target ? 'open' : 'closed';
   }
 
-  private listen(target: EventTarget, type: string, listener: (event: never) => void, capture = false, bag: Set<() => void> | null = null,): void { listen(getBottomSheetHost(this), target, type, listener, capture, bag); }
+  private applyListen(target: EventTarget, type: string, listener: (event: never) => void, capture = false, bag: Set<() => void> | null = null,): void { listen(getBottomSheetHost(this), target, type, listener, capture, bag); }
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getBottomSheetHost(this), changed); }
 
@@ -149,7 +149,7 @@ export class SheetBaseLifecycle extends WarElement {
   /** Custom properties are written through CSSOM, which a strict CSP allows. */
   private syncStyles(): void { syncStyles(getBottomSheetHost(this)); }
 
-  private request(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop',): Promise<WarBottomSheetOutcome> { return request(getBottomSheetHost(this), next, reason, source); }
+  private handleValue(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop',): Promise<WarBottomSheetOutcome> { return request(getBottomSheetHost(this), next, reason, source); }
 
   private applyValue(next: boolean, reason: WarBottomSheetReason, source: 'method' | 'user' | 'prop',): Promise<WarBottomSheetOutcome> { return commit(getBottomSheetHost(this), next, reason, source); }
 

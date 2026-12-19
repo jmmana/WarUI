@@ -1,7 +1,7 @@
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { SeverityContext } from './severity-context.js';
 import { type RulesController } from './rules.js';
-import { getRules, getPlacer, renderCount, applyShowCount, applySuppress, applySuppression, isSuppressed, renderNow, handleEscalation, replace, emitRule } from './alert-rules-api.js';
+import { getRules, getPlacer, renderCount, applyShowCount, applySuppress, applySuppression, isSuppressed, renderNow, handleEscalation, applyValue, emitRule } from './alert-rules-api.js';
 import { getAlertHost } from './alert-host.js';
 import { type PlacementController } from './placement.js';
 import { applyReannounce } from './alert-accessibility.js';
@@ -61,7 +61,7 @@ export class AlertStateBase extends WarElement {
   cancelEscalation(): void { handleEscalation(getAlertHost(this)); }
 
   /** Updates this alert in place, keeping its position and stack slot. */
-  replace(content: { severity?: string; heading?: string; description?: string; message?: string; }): void { replace(getAlertHost(this), content); }
+  replace(content: { severity?: string; heading?: string; description?: string; message?: string; }): void { applyValue(getAlertHost(this), content); }
 
   /** @internal Used by the visibility rules. */
   emitRule(name: 'escalate', detail: { severity: string }): void { emitRule(getAlertHost(this), name, detail); }

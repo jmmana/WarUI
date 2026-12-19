@@ -2,7 +2,7 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import { getEventLog, getState, applyDestroy } from './backdrop-lifecycle.js';
 import { getBackdropHost } from './backdrop-host.js';
 import { type WarBackdropState, type WarBackdropCause } from './backdrop-types.js';
-import { state, visible, getScope, show, hide, refresh } from './backdrop-visibility.js';
+import { state, isVisible, getScope, renderValue, hide, updateValue } from './backdrop-visibility.js';
 import { WarElement } from '../../base/war-element.js';
 
 /** Holds the localisation handle, hooks and read-only state accessors of the backdrop. */
@@ -34,17 +34,17 @@ export class BackdropStateBase extends WarElement {
   get state(): WarBackdropState { return state(getBackdropHost(this)); }
 
   /** Whether the layer is currently on screen (opening, open or closing). */
-  get visible(): boolean { return visible(getBackdropHost(this)); }
+  get visible(): boolean { return isVisible(getBackdropHost(this)); }
 
   /** Where the layer sits: the viewport/positioned ancestor (`page`) or a `container`. */
   get scope(): 'page' | 'container' { return getScope(getBackdropHost(this)); }
 
   /** Shows the backdrop. Resolves `true` once fully shown, `false` when cancelled, interrupted or hidden meanwhile. */
-  show(): Promise<boolean> { return show(getBackdropHost(this)); }
+  show(): Promise<boolean> { return renderValue(getBackdropHost(this)); }
 
   /** Hides the backdrop. `cause` is validated; resolves `true` once fully hidden, `false` when cancelled or reopened. */
   hide(cause?: WarBackdropCause): Promise<boolean> { return hide(getBackdropHost(this), cause); }
 
   /** Re-measures the spotlight target, for example after layout changes the observers cannot see. */
-  refresh(): void { refresh(getBackdropHost(this)); }
+  refresh(): void { updateValue(getBackdropHost(this)); }
 }

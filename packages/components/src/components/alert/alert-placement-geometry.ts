@@ -60,7 +60,7 @@ export function resolveElement(
 }
 
 /** First side with enough room, starting with the preferred one. */
-export function fitSide(
+export function getFitSide(
   preferred: PlacementHost['side'],
   anchor: { top: number; bottom: number; left: number; right: number },
   size: { width: number; height: number },

@@ -1,5 +1,5 @@
 import type { ReactiveController } from 'lit';
-import { type PlacementHost, stacks, OWNED, resolveElement, fitSide } from './alert-placement-geometry.js';
+import { type PlacementHost, stacks, OWNED, resolveElement, getFitSide } from './alert-placement-geometry.js';
 
 export class PlacementController implements ReactiveController {
   private stackName = '';
@@ -19,20 +19,20 @@ export class PlacementController implements ReactiveController {
 
   hostDisconnected(): void {
     if (this.moving) return;
-    this.leaveStack();
-    this.listen(false);
+    this.handleStack();
+    this.applyListen(false);
     this.origin?.remove();
     this.origin = undefined;
   }
 
-  private readonly onViewport = (): void => this.host.requestUpdate();
+  private readonly handleViewport = (): void => this.host.requestUpdate();
 
-  private listen(on: boolean): void {
+  private applyListen(on: boolean): void {
     const view = this.host.ownerDocument.defaultView;
     if (!view || on === this.isListening) return;
     this.isListening = on;
     const method = on ? 'addEventListener' : 'removeEventListener';
-    view[method]('resize', this.onViewport);
+    view[method]('resize', this.handleViewport);
   }
 
   /** The placement for the current viewport width. */
@@ -50,7 +50,7 @@ export class PlacementController implements ReactiveController {
   }
 
   hostUpdated(): void {
-    this.listen(Boolean(this.host.placementBreakpoints));
+    this.applyListen(Boolean(this.host.placementBreakpoints));
     this.updatePortal();
     this.apply();
   }
@@ -80,7 +80,7 @@ export class PlacementController implements ReactiveController {
     this.moving = false;
   }
 
-  private leaveStack(): void {
+  private handleStack(): void {
     const set = stacks.get(this.stackName);
     if (!set) return;
     set.delete(this.host);
@@ -92,7 +92,7 @@ export class PlacementController implements ReactiveController {
     const host = this.host;
     const key = host.stack ? `${host.stack}:${host.position}` : '';
     if (key !== this.stackName || !host.open) {
-      this.leaveStack();
+      this.handleStack();
       if (key && host.open) {
         this.stackName = key;
         const set = stacks.get(key) ?? new Set();
@@ -201,7 +201,7 @@ export class PlacementController implements ReactiveController {
     const a = anchor.getBoundingClientRect();
     const size = host.getBoundingClientRect();
     const rtl = host.matches(':dir(rtl)');
-    const side = fitSide(
+    const side = getFitSide(
       host.side,
       a,
       size,

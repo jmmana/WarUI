@@ -60,7 +60,7 @@ export const RANK: Record<string, number> = {
 
 export const groups = new Map<string, Set<RulesController>>();
 
-export function storage(): Storage | undefined {
+export function getStorage(): Storage | undefined {
   try {
     return globalThis.localStorage;
   } catch {
@@ -68,9 +68,9 @@ export function storage(): Storage | undefined {
   }
 }
 
-export const read = (key: string): string | null => {
+export const getValue = (key: string): string | null => {
   try {
-    return storage()?.getItem(key) ?? null;
+    return getStorage()?.getItem(key) ?? null;
   } catch {
     return null;
   }
@@ -78,8 +78,8 @@ export const read = (key: string): string | null => {
 
 export const applyWrite = (key: string, value: string | null): void => {
   try {
-    if (value === null) storage()?.removeItem(key);
-    else storage()?.setItem(key, value);
+    if (value === null) getStorage()?.removeItem(key);
+    else getStorage()?.setItem(key, value);
   } catch {
     /* storage may be unavailable */
   }

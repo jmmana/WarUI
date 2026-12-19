@@ -72,7 +72,7 @@ export function applyReleaseResources(host: AlertHost): void {
 }
 
 /** Executes report for WarAlert. */
-export function report(host: AlertHost, name: string, since: number): void {
+export function applyReport(host: AlertHost, name: string, since: number): void {
   host.onMetrics?.({ name, duration: performance.now() - since });
 }
 

@@ -23,7 +23,7 @@ export abstract class AnchorBaseLocale extends AnchorBaseDiagnostics {
     }
   }
 
-  private text(
+  private getText(
     key: keyof WarAnchorMessages,
     values: Record<string, string> = {},
   ): string {

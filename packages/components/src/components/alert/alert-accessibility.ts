@@ -55,7 +55,7 @@ export function getFocusables(host: AlertHost): HTMLElement[] {
 }
 
 /** Handles onKeyDown callback for WarAlert. */
-export function onKeyDown(host: AlertHost, event: KeyboardEvent): void {
+export function handleKeyDown(host: AlertHost, event: KeyboardEvent): void {
   if (event.isComposing || host.composing) return;
   if (event.key === 'Escape') {
     if (host.confirming) host.confirming = undefined;

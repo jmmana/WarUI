@@ -5,14 +5,14 @@ import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
 import './backdrop-visibility.js';
-import { getT, num, announce } from './backdrop-locale.js';
+import { getT, getNum, emitValue } from './backdrop-locale.js';
 import { applyLater } from './backdrop-motion.js';
 
 /** Executes pending for WarBackdrop. */
 export function pending(host: BackdropHost, count: number): string {
   const one = new Intl.PluralRules(host.i18n.locale).select(count) === 'one';
   return getT(host, one ? 'backdropPendingOne' : 'backdropPendingOther', {
-    count: num(host, count),
+    count: getNum(host, count),
   });
 }
 
@@ -48,7 +48,7 @@ export function applyStatusOpen(self: BackdropHost): void {
     internals.busyHost = host;
     host.setAttribute('aria-busy', 'true');
   }
-  announce(self, 
+  emitValue(self, 
     self.message ||
       self.busyText ||
       (self.loading ? getT(self, 'backdropLoading') : ''),
@@ -61,7 +61,7 @@ export function applyStatusClose(host: BackdropHost): void {
   for (const name of ['cancel', 'timeout', 'success']) applyLater(host, name);
   internals.busyHost?.removeAttribute('aria-busy');
   internals.busyHost = undefined;
-  announce(host, 
+  emitValue(host, 
     host.loading ? (host.doneText ?? getT(host, 'backdropFinished')) : '',
   );
 }
@@ -76,20 +76,20 @@ export function applyArmTimeout(host: BackdropHost): void {
       () => {
         host.failed = true;
         host.emit('timeout', { after: ms });
-        announce(host, host.errorMessage || getT(host, 'backdropError'));
+        emitValue(host, host.errorMessage || getT(host, 'backdropError'));
       },
       ms,
     );
 }
 
 /** Executes retry for WarBackdrop. */
-export function retry(host: BackdropHost): void {
+export function applyRetry(host: BackdropHost): void {
   const internals = getBackdropInternals(host);
   host.failed = false;
   internals.lastAnnounced = '';
   host.emit('retry', {});
   applyArmTimeout(host);
-  announce(host, host.message || host.busyText || getT(host, 'backdropLoading'));
+  emitValue(host, host.message || host.busyText || getT(host, 'backdropLoading'));
 }
 
 /** Computes pending for WarBackdrop. */
@@ -119,7 +119,7 @@ export function isSucceed(host: BackdropHost): Promise<boolean> {
   host.succeeded = true;
   host.failed = false;
   applyLater(host, 'timeout');
-  announce(host, host.doneText ?? getT(host, 'backdropFinished'));
+  emitValue(host, host.doneText ?? getT(host, 'backdropFinished'));
   return new Promise((resolve) => {
     applyLater(host, 
       'success',
@@ -182,7 +182,7 @@ export function applyReleaseContainer(host: BackdropHost): void {
 }
 
 /** Executes startTracking for WarBackdrop. */
-export function startTracking(host: BackdropHost): void {
+export function applyTracking(host: BackdropHost): void {
   host.feature<typeof Spotlight>('spotlight')?.startTracking(host as unknown as WarBackdrop);
 }
 

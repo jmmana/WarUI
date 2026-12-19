@@ -11,5 +11,5 @@ export const asBoolean = {
   toAttribute: (value: boolean) => (value ? null : 'false'),
 };
 
-export const fold = (text: string): string =>
+export const getFold = (text: string): string =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

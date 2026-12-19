@@ -8,7 +8,7 @@ import { AlertDialogBaseMotion } from './alert-dialog-base-motion.js';
 /** Opening, closing and focus handling of the alert dialog. */
 export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
   /** Development warnings; silent unless `setDevMode(true)` was called. */
-  private diagnose(): void {
+  private applyDiagnose(): void {
     const host = getAlertDialogHost(this);
     const warn = (message: string) => devWarn('war-alert-dialog', message);
     const named = host.heading || this.querySelector('[slot="title"]');
@@ -21,7 +21,7 @@ export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
 
   private async applyEntered(): Promise<void> {
     const host = getAlertDialogHost(this);
-    this.diagnose();
+    this.applyDiagnose();
     const timers = this.feature<typeof Timers>('timers');
     timers?.startDelay(this as unknown as WarAlertDialog);
     timers?.startSession(this as unknown as WarAlertDialog);

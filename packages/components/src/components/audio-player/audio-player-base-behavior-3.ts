@@ -4,7 +4,7 @@ import { handleTime, handleEnded, handleError, applyReload } from './audio-playe
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { groups } from './audio-player-constants.js';
 import { applyPlay, applyPause, toggle, stop, applySeek, applySkipBackward, applySkipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, applyLoopSegment, applyCycleLoop, applyJumpToLive, getBehindLive, isAtLiveEdge, setSinkId, applyFadeTo } from './audio-player-playback.js';
-import { key, save, restore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
+import { handleValue, applyValue, restore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
 import { createContext } from './audio-player-graph.js';
 import { AudioPlayerBaseBehavior2 } from './audio-player-base-behavior-2.js';
 
@@ -157,9 +157,9 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   protected syncId = Math.random().toString(36).slice(2);
 
-  protected key(): string { return key(getAudioPlayerHost(this)); }
+  protected key(): string { return handleValue(getAudioPlayerHost(this)); }
 
-  protected save(): void { save(getAudioPlayerHost(this)); }
+  protected save(): void { applyValue(getAudioPlayerHost(this)); }
 
   protected restore(timeToo = false): void { restore(getAudioPlayerHost(this), timeToo); }
 

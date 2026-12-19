@@ -1,4 +1,4 @@
-import { watch } from './anchor-scroll-watch.js';
+import { getWatch } from './anchor-scroll-watch.js';
 import { nestAnchorHeadings, type WarAnchorItem, type WarAnchorEntry, flattenAnchorItems, queryDeep } from './anchor-model.js';
 import { WarAnchorLink } from './war-anchor-link.js';
 import { getAnchorHost } from './anchor-host.js';
@@ -43,7 +43,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     const host = getAnchorHost(this);
     this.applyValue();
     const scroller = this.scroller;
-    host.unwatch = watch(scroller ?? this.ownerDocument, () => this.schedule());
+    host.unwatch = getWatch(scroller ?? this.ownerDocument, () => this.schedule());
     if (
       (host.observeMutations || host.autoDiscover) &&
       typeof MutationObserver !== 'undefined'

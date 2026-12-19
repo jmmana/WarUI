@@ -1,4 +1,4 @@
-import { audioPlayerClamp, audioPlayerEqPresets, audioPlayerLevel, audioPlayerParseId3, audioPlayerPeaks } from './audio-player-model.js';
+import { getAudioPlayerClamp, audioPlayerEqPresets, getAudioPlayerLevel, getAudioPlayerParseId3, getAudioPlayerPeaks } from './audio-player-model.js';
 import { peakCache } from './audio-player-constants.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
@@ -85,7 +85,7 @@ export function applyAnalyse(host: AudioPlayerHost): void {
 
 /** Executes setLevelSamples for WarAudioPlayer. */
 export function setLevelSamples(host: AudioPlayerHost, samples: ArrayLike<number>): void {
-  const l = audioPlayerLevel(samples);
+  const l = getAudioPlayerLevel(samples);
   host.levelPeakDb = l.peakDb;
   host.levelRmsDb = l.rmsDb;
   if (host.skipSilence) host.reportLevel(l.rmsDb, 0.016);
@@ -157,7 +157,7 @@ export async function getGeneratePeaks(host: AudioPlayerHost): Promise<number[]>
       host.audioDecoder ??
       (async (d: ArrayBuffer) =>
         (await host.makeContext()!.decodeAudioData(d)).getChannelData(0));
-    const peaks = audioPlayerPeaks(await decode(data), host.peakSamples);
+    const peaks = getAudioPlayerPeaks(await decode(data), host.peakSamples);
     host.peaks = peaks;
     if (host.cachePeaks) {
       peakCache.set(host.src, peaks);
@@ -178,10 +178,10 @@ export async function getGeneratePeaks(host: AudioPlayerHost): Promise<number[]>
 }
 
 /** Executes readMetadata for WarAudioPlayer. */
-export async function readMetadata(host: AudioPlayerHost, url: string): Promise<void> {
+export async function getMetadata(host: AudioPlayerHost, url: string): Promise<void> {
   try {
     const res = await fetch(url, { headers: { Range: 'bytes=0-65535' } });
-    const meta = audioPlayerParseId3(new Uint8Array(await res.arrayBuffer()));
+    const meta = getAudioPlayerParseId3(new Uint8Array(await res.arrayBuffer()));
     host.metadata = meta;
     if (meta.title && !host.trackTitle) host.trackTitle = meta.title;
     if (meta.artist && !host.artist) host.artist = meta.artist;
@@ -194,7 +194,7 @@ export async function readMetadata(host: AudioPlayerHost, url: string): Promise<
 
 /** Executes setZoom for WarAudioPlayer. */
 export function setZoom(host: AudioPlayerHost, level: number): void {
-  host.zoomLevel = audioPlayerClamp(level, 1, 8);
+  host.zoomLevel = getAudioPlayerClamp(level, 1, 8);
 }
 
 /** Computes visiblePeaks for WarAudioPlayer. */
@@ -206,6 +206,6 @@ export function getVisiblePeaks(host: AudioPlayerHost): number[] {
     host.duration > 0 && host.autoScrollZoom
       ? Math.floor((host.currentTime / host.duration) * all.length)
       : 0;
-  const from = audioPlayerClamp(centre - (size >> 1), 0, all.length - size);
+  const from = getAudioPlayerClamp(centre - (size >> 1), 0, all.length - size);
   return all.slice(from, from + size);
 }

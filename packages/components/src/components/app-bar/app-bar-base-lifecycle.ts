@@ -77,11 +77,11 @@ export class AppBarBaseLifecycle extends WarElement {
   /** Locale-aware helpers for the current language. */
   get format(): WarPopoverFormatters { return format(getAppBarHost(this)); }
 
-  private text(key: string): string { return text(getAppBarHost(this), key); }
+  private getText(key: string): string { return text(getAppBarHost(this), key); }
 
-  private count(value: number): string { return count(getAppBarHost(this), value); }
+  private getCount(value: number): string { return count(getAppBarHost(this), value); }
 
-  private fire(name: string, detail: unknown, cancelable = false): boolean { return fire(getAppBarHost(this), name, detail, cancelable); }
+  private emitValue(name: string, detail: unknown, cancelable = false): boolean { return fire(getAppBarHost(this), name, detail, cancelable); }
 
   private getScroller(): HTMLElement | null { return scroller(getAppBarHost(this)); }
 
@@ -110,7 +110,7 @@ export class AppBarBaseLifecycle extends WarElement {
 
   private renderEnd(): unknown { return renderEnd(getAppBarHost(this)); }
 
-  private heading(): unknown { return heading(getAppBarHost(this)); }
+  private getHeading(): unknown { return heading(getAppBarHost(this)); }
 
   private renderStart(): unknown { return renderStart(getAppBarHost(this)); }
 

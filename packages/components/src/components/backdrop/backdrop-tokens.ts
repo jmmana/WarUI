@@ -80,7 +80,7 @@ export const SAFE_VALUE = /^[^;{}<>"'\\]{1,200}$/;
 
 export const SAFE_SELECTOR = /^[a-zA-Z0-9\s:.,#[\]="'_-]{1,120}$/;
 
-export function clean(value: string | undefined): string | undefined {
+export function getClean(value: string | undefined): string | undefined {
   const v = value?.trim();
   return v && SAFE_VALUE.test(v) ? v : undefined;
 }
@@ -105,7 +105,7 @@ export function parseBrandColor(value: string): Rgb | undefined {
   return fn ? [Number(fn[1]), Number(fn[2]), Number(fn[3])] : undefined;
 }
 
-export function luminance([r, g, b]: Rgb): number {
+export function getLuminance([r, g, b]: Rgb): number {
   const lin = (c: number): number => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -114,8 +114,8 @@ export function luminance([r, g, b]: Rgb): number {
 }
 
 /** WCAG contrast ratio of two colours. */
-export function backdropContrast(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
+export function getBackdropContrast(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [getLuminance(a), getLuminance(b)].sort((x, y) => y - x) as [
     number,
     number,
   ];

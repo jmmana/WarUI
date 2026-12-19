@@ -1,9 +1,9 @@
-import { getAccessibilitySnapshot, getFocusables, onKeyDown, handleCompositionStart, handleCompositionEnd, focusOnOpen, focusOnClose } from './alert-accessibility.js';
+import { getAccessibilitySnapshot, getFocusables, handleKeyDown, handleCompositionStart, handleCompositionEnd, focusOnOpen, focusOnClose } from './alert-accessibility.js';
 import { getAlertHost } from './alert-host.js';
 import { applyBrandTokens, getInspectTokens, formatNumber, formatDate, getLocale, syncTokens, getPartTestId } from './alert-theming.js';
-import { handleValidity, syncValidation, syncSizeObserver, applyReleaseResources, report } from './alert-observers.js';
+import { handleValidity, syncValidation, syncSizeObserver, applyReleaseResources, applyReport } from './alert-observers.js';
 import { renderBody } from './alert-render.js';
-import { state, close, hide, show, toggle, setLifecycle } from './alert-visibility.js';
+import { getState, close, hide, renderValue, toggle, setLifecycle } from './alert-visibility.js';
 import { getRemainingTime, getEffectiveDuration, applyArmTimer, handleTimer, syncPause, handleEnter, handleLeave, handleFocusIn, handleFocusOut } from './alert-timer.js';
 import { dismissedHistory } from './alert-shared-state.js';
 import { AlertStateBase } from './alert-base-state.js';
@@ -32,7 +32,7 @@ export class AlertTokensBase extends AlertStateBase {
 
   protected partTestId(suffix: string): string | undefined { return getPartTestId(getAlertHost(this), suffix); }
 
-  protected readonly onKeyDown = (event: KeyboardEvent): void => onKeyDown(getAlertHost(this), event);
+  protected readonly onKeyDown = (event: KeyboardEvent): void => handleKeyDown(getAlertHost(this), event);
 
   protected readonly onCompositionStart = (): void => handleCompositionStart(getAlertHost(this));
 
@@ -50,12 +50,12 @@ export class AlertTokensBase extends AlertStateBase {
 
   protected releaseResources(): void { applyReleaseResources(getAlertHost(this)); }
 
-  protected report(name: string, since: number): void { report(getAlertHost(this), name, since); }
+  protected report(name: string, since: number): void { applyReport(getAlertHost(this), name, since); }
 
   protected renderBody() { return renderBody(getAlertHost(this)); }
 
   /** `closed`, `entering`, `open` or `exiting`. */
-  get state(): 'closed' | 'entering' | 'open' | 'exiting' { return state(getAlertHost(this)); }
+  get state(): 'closed' | 'entering' | 'open' | 'exiting' { return getState(getAlertHost(this)); }
 
   /** Milliseconds left before auto-close (0 when no timer runs). */
   get remainingTime(): number { return getRemainingTime(getAlertHost(this)); }
@@ -70,7 +70,7 @@ export class AlertTokensBase extends AlertStateBase {
 
   hide(): boolean { return hide(getAlertHost(this)); }
 
-  show(): void { show(getAlertHost(this)); }
+  show(): void { renderValue(getAlertHost(this)); }
 
   toggle(): void { toggle(getAlertHost(this)); }
 

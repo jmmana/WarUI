@@ -1,3 +1,3 @@
-export { formatBackdropNumber, formatBackdropDate, formatBackdropQuantity, sortBackdropLabels, abbreviateBackdropLabel, truncateBackdropMiddle } from './backdrop-format.js';
-export { normalizeDigits, isolateBidi, fillTemplate, formatIcuPlural, validateIcuPlural, toBackdropPseudoLocale } from './backdrop-plurals.js';
+export { formatBackdropNumber, formatBackdropDate, formatBackdropQuantity, computeBackdropLabels as sortBackdropLabels, getAbbreviateBackdropLabel as abbreviateBackdropLabel, getTruncateBackdropMiddle as truncateBackdropMiddle } from './backdrop-format.js';
+export { formatDigits as normalizeDigits, formatBidi as isolateBidi, formatTemplate as fillTemplate, formatIcuPlural, resolveIcuPlural as validateIcuPlural, formatBackdropPseudoLocale as toBackdropPseudoLocale } from './backdrop-plurals.js';
 export type { WarBackdropUnitSystem, WarBackdropNumberOptions, WarBackdropDateOptions, WarBackdropQuantityOptions } from './backdrop-format.js';

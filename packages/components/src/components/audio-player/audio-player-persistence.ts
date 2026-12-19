@@ -1,14 +1,14 @@
-import { audioPlayerShareUrl } from './audio-player-model.js';
+import { getAudioPlayerShareUrl } from './audio-player-model.js';
 import { localBus } from './audio-player-constants.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes key for WarAudioPlayer. */
-export function key(host: AudioPlayerHost): string {
+export function handleValue(host: AudioPlayerHost): string {
   return `war-audio:${host.storageKey}`;
 }
 
 /** Executes save for WarAudioPlayer. */
-export function save(host: AudioPlayerHost): void {
+export function applyValue(host: AudioPlayerHost): void {
   if (!host.storageKey) return;
   const now = host.clock ? host.clock() : Date.now();
   if (now - host.savedAt < 1000 && host.playing) return;
@@ -117,7 +117,7 @@ export function applyBookmark(host: AudioPlayerHost, time = host.currentTime, la
 
 /** Executes getShareUrl for WarAudioPlayer. */
 export function getShareUrl(host: AudioPlayerHost, time = host.currentTime): string {
-  return audioPlayerShareUrl(
+  return getAudioPlayerShareUrl(
     host.ownerDocument.defaultView?.location.href ?? 'https://example.test/',
     host.syncUrlParam || 't',
     time,

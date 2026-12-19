@@ -2,7 +2,7 @@ import { type WarAnchorItem } from './anchor-model.js';
 import { WarAnchor } from './war-anchor.js';
 
 /** Small driver for tests in any framework. */
-export function warAnchorDriver(element: WarAnchor) {
+export function getWarAnchorDriver(element: WarAnchor) {
   const links = () => [
     ...(element.shadowRoot?.querySelectorAll<HTMLElement>('[part~="link"]') ??
       []),

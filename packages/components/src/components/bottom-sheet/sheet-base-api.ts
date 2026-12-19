@@ -2,13 +2,13 @@ import { SheetBaseInteraction } from './sheet-base-interaction.js';
 import type { WarBottomSheetDetent } from './sheet-geometry.js';
 import type { WarBottomSheetState, WarBottomSheetReason, WarBottomSheetOutcome, WarBottomSheetResult, WarBottomSheetSnapResult } from './sheet-types.js';
 import { getBottomSheetHost } from './sheet-host.js';
-import { state, getDetents, getHeight, getSessionId, getStackDepth, openSheet, closeSheet, toggleSheet, show, hide, openForResult, isCompleteWith, snapshot, snapTo, refresh, updateBodyTo, push, back, next, isSkip, run, isExtendSession, applyPreference } from './sheet-api.js';
+import { getState, getDetents, getHeight, getSessionId, getStackDepth, openSheet, closeSheet, toggleSheet, renderValue, closeValue, openForResult, isCompleteWith, getSnapshot, getSnapTo, updateValue, updateBodyTo, applyValue, isBack, isNext, isSkip, handleValue, isExtendSession, applyPreference } from './sheet-api.js';
 import './sheet-layout.js';
 
 /** API pública de apertura, cierre, snap, resultados y navegación de paneles de `WarBottomSheet`. */
 export class SheetBaseApi extends SheetBaseInteraction {
   /** Lifecycle state; mirrored on `data-war-state`. */
-  get state(): WarBottomSheetState { return state(getBottomSheetHost(this)); }
+  get state(): WarBottomSheetState { return getState(getBottomSheetHost(this)); }
 
   /** Resolved detents in ascending height. */
   get detents(): WarBottomSheetDetent[] { return getDetents(getBottomSheetHost(this)); }
@@ -29,10 +29,10 @@ export class SheetBaseApi extends SheetBaseInteraction {
   toggleSheet(reason: WarBottomSheetReason = 'programmatic',): Promise<WarBottomSheetOutcome> { return toggleSheet(getBottomSheetHost(this), reason); }
 
   /** Same as `openSheet`. */
-  show(reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> { return show(getBottomSheetHost(this), reason); }
+  show(reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> { return renderValue(getBottomSheetHost(this), reason); }
 
   /** Same as `closeSheet`. */
-  hide(reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> { return hide(getBottomSheetHost(this), reason); }
+  hide(reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> { return closeValue(getBottomSheetHost(this), reason); }
 
   /** Opens a new session and resolves when it ends. */
   openForResult(data?: unknown): Promise<WarBottomSheetResult> { return openForResult(getBottomSheetHost(this), data); }
@@ -41,30 +41,30 @@ export class SheetBaseApi extends SheetBaseInteraction {
   completeWith(value: unknown, sessionId = getBottomSheetHost(this).session): boolean { return isCompleteWith(getBottomSheetHost(this), value, sessionId); }
 
   /** Independent copy of the session id and `sessionData`. */
-  snapshot(): { sessionId: number; data: unknown } { return snapshot(getBottomSheetHost(this)); }
+  snapshot(): { sessionId: number; data: unknown } { return getSnapshot(getBottomSheetHost(this)); }
 
   /** Moves to a detent by id or ascending index. */
-  snapTo(target: string | number): WarBottomSheetSnapResult { return snapTo(getBottomSheetHost(this), target); }
+  snapTo(target: string | number): WarBottomSheetSnapResult { return getSnapTo(getBottomSheetHost(this), target); }
 
   /** Recomputes detents after the application changed something external. */
-  refresh(): void { refresh(getBottomSheetHost(this)); }
+  refresh(): void { updateValue(getBottomSheetHost(this)); }
 
   /** Scrolls the body to an offset or to `data-war-marker` / `id`. */
   scrollBodyTo(target: number | string): boolean { return updateBodyTo(getBottomSheetHost(this), target); }
 
   /** Shows another `data-war-panel`; `back()` returns. */
-  push(panel: string): boolean { return push(getBottomSheetHost(this), panel); }
+  push(panel: string): boolean { return applyValue(getBottomSheetHost(this), panel); }
 
-  back(): boolean { return back(getBottomSheetHost(this)); }
+  back(): boolean { return isBack(getBottomSheetHost(this)); }
 
   /** Validates the fields of the current panel and moves to the next one. */
-  next(): boolean { return next(getBottomSheetHost(this)); }
+  next(): boolean { return isNext(getBottomSheetHost(this)); }
 
   /** Moves past a panel marked `data-war-skippable` without validating it. */
   skip(): boolean { return isSkip(getBottomSheetHost(this)); }
 
   /** Marks the sheet pending until `work` settles; failures become `error`. */
-  async run<T>(work: () => Promise<T>): Promise<T | undefined> { return run<T>(getBottomSheetHost(this), work); }
+  async run<T>(work: () => Promise<T>): Promise<T | undefined> { return handleValue<T>(getBottomSheetHost(this), work); }
 
   /** Pushes the session deadline back. Returns false once expired. */
   extendSession(milliseconds: number): boolean { return isExtendSession(getBottomSheetHost(this), milliseconds); }

@@ -117,7 +117,7 @@ export function handleTour(host: BackdropHost): Promise<boolean> {
 }
 
 /** Handles onKey callback for WarBackdrop. */
-export function onKey(host: BackdropHost, event: KeyboardEvent): void {
+export function handleKey(host: BackdropHost, event: KeyboardEvent): void {
   if (
     event.key !== 'Escape' ||
     !(host.dismissOnEscape || host.modal) ||

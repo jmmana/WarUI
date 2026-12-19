@@ -1,13 +1,13 @@
 import { ashared } from './audio-player-shared.js';
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
-import { getAudioContext, applyCustomGraph, applyEq, applyFrames, stopFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, getGeneratePeaks, readMetadata, setZoom, getVisiblePeaks } from './audio-player-graph.js';
+import { getAudioContext, applyCustomGraph, applyEq, applyFrames, stopFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, getGeneratePeaks, getMetadata, setZoom, getVisiblePeaks } from './audio-player-graph.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { syncChapter, applyGoToChapter, applyNextChapter, applyPrevChapter, loadCues, setCaptionTrack, getSpeakers, setSpeakerFilter, getVisibleCues, getSearchTranscript, applyJumpToHit, createTranscript, applyTranscript, getActiveWord, getCaption, toggleAudioDescription } from './audio-player-transcript.js';
 import { type WarAudioPlayerCue, type WarAudioPlayerTrack } from './audio-player-model.js';
 import { applyBookmark, getShareUrl, syncUrl, applyMediaSession } from './audio-player-persistence.js';
-import { syncTrack, hasNext, nextIndex, resolveTrack, applyAdvance, applyNextTrack, applyPreviousTrack, toggleShuffle, getShuffleOrder, updateTrack, applyTrack, toggleFavorite, getFilteredQueue, setQueueFilter } from './audio-player-queue.js';
+import { syncTrack, hasNext, getNextIndex, resolveTrack, applyAdvance, applyNextTrack, applyPreviousTrack, toggleShuffle, getShuffleOrder, updateTrack, applyTrack, toggleFavorite, getFilteredQueue, setQueueFilter } from './audio-player-queue.js';
 import './audio-player-playback.js';
-import { applyReportStreamQuality, download, setSleepTimer, setClip, inspect } from './audio-player-tools.js';
+import { applyReportStreamQuality, applyDownload, setSleepTimer, setClip, getInspect } from './audio-player-tools.js';
 import { applySeekFraction, getFractionAt, handleScrubDown } from './audio-player-interaction.js';
 import { AudioPlayerBaseBehavior3 } from './audio-player-base-behavior-3.js';
 
@@ -87,7 +87,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   async generatePeaks(): Promise<number[]> { return getGeneratePeaks(getAudioPlayerHost(this)); }
 
-  protected async readMetadata(url: string): Promise<void> { return readMetadata(getAudioPlayerHost(this), url); }
+  protected async readMetadata(url: string): Promise<void> { return getMetadata(getAudioPlayerHost(this), url); }
 
   protected syncChapter(): void { syncChapter(getAudioPlayerHost(this)); }
 
@@ -133,7 +133,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   hasNext(): boolean { return hasNext(getAudioPlayerHost(this)); }
 
-  protected nextIndex(): number { return nextIndex(getAudioPlayerHost(this)); }
+  protected nextIndex(): number { return getNextIndex(getAudioPlayerHost(this)); }
 
   selectTrack(index: number): void { resolveTrack(getAudioPlayerHost(this), index); }
 
@@ -159,7 +159,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   reportStreamQuality(quality: string): void { applyReportStreamQuality(getAudioPlayerHost(this), quality); }
 
-  download(): void { download(getAudioPlayerHost(this)); }
+  download(): void { applyDownload(getAudioPlayerHost(this)); }
 
   setSleepTimer(value: number | 'end-of-track' | null): void { setSleepTimer(getAudioPlayerHost(this), value); }
 
@@ -171,7 +171,7 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
   get visiblePeaks(): number[] { return getVisiblePeaks(getAudioPlayerHost(this)); }
 
   /** Problems found with the current setup, for developers. */
-  inspect(): string[] { return inspect(getAudioPlayerHost(this)); }
+  inspect(): string[] { return getInspect(getAudioPlayerHost(this)); }
 
   seekFraction(f: number): void { applySeekFraction(getAudioPlayerHost(this), f); }
 

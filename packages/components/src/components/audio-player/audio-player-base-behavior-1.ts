@@ -2,10 +2,10 @@ import { type WarAudioPlayerGraph } from './audio-player-types.js';
 import { getAsText, getLbl, getResolvedDir, getTf, getNf, isReduced, applySay } from './audio-player-locale.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import './audio-player-persistence.js';
-import { isPaused, isEnded, state, getBuffered, getEffectiveVolume, isAutoplayBlocked } from './audio-player-playback.js';
+import { isPaused, isEnded, getState, getBuffered, getEffectiveVolume, isAutoplayBlocked } from './audio-player-playback.js';
 import { getCurrentChapter, getActiveCue } from './audio-player-transcript.js';
 import { type WarAudioPlayerTrack } from './audio-player-model.js';
-import { queue, renderTitle, getActiveTrack } from './audio-player-queue.js';
+import { getQueue, renderTitle, getActiveTrack } from './audio-player-queue.js';
 import { setVisible } from './audio-player-source.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 
@@ -118,7 +118,7 @@ export class AudioPlayerBaseBehavior1 extends WarKitElement {
 
   get ended(): boolean { return isEnded(getAudioPlayerHost(this)); }
 
-  get state(): 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error' { return state(getAudioPlayerHost(this)); }
+  get state(): 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error' { return getState(getAudioPlayerHost(this)); }
 
   get buffered(): [number, number][] { return getBuffered(getAudioPlayerHost(this)); }
 
@@ -128,7 +128,7 @@ export class AudioPlayerBaseBehavior1 extends WarKitElement {
 
   get effectiveVolume(): number { return getEffectiveVolume(getAudioPlayerHost(this)); }
 
-  get queue(): WarAudioPlayerTrack[] { return queue(getAudioPlayerHost(this)); }
+  get queue(): WarAudioPlayerTrack[] { return getQueue(getAudioPlayerHost(this)); }
 
   get displayTitle(): string { return renderTitle(getAudioPlayerHost(this)); }
 

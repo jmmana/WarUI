@@ -11,7 +11,7 @@ import type { WarBackdrop } from './war-backdrop.js';
 import { applyAdaptive, applyHandoff, applyStepTour } from './backdrop-events.js';
 import { getT, applySay, applyNote } from './backdrop-locale.js';
 import { applyStatusOpen, applyStatusClose, getContainer, measure } from './backdrop-status.js';
-import { getMotionMs, settle } from './backdrop-motion.js';
+import { getMotionMs, applySettle } from './backdrop-motion.js';
 
 /** Computes state for WarBackdrop. */
 export function state(host: BackdropHost): WarBackdropState {
@@ -19,7 +19,7 @@ export function state(host: BackdropHost): WarBackdropState {
 }
 
 /** Computes visible for WarBackdrop. */
-export function visible(host: BackdropHost): boolean {
+export function isVisible(host: BackdropHost): boolean {
   return (
     host.phase === 'opening' ||
     host.phase === 'open' ||
@@ -33,7 +33,7 @@ export function getScope(host: BackdropHost): 'page' | 'container' {
 }
 
 /** Executes show for WarBackdrop. */
-export function show(host: BackdropHost): Promise<boolean> {
+export function renderValue(host: BackdropHost): Promise<boolean> {
   return request(host, true, 'method');
 }
 
@@ -43,7 +43,7 @@ export function hide(host: BackdropHost, cause?: WarBackdropCause): Promise<bool
 }
 
 /** Executes refresh for WarBackdrop. */
-export function refresh(host: BackdropHost): void {
+export function updateValue(host: BackdropHost): void {
   measure(host);
 }
 
@@ -56,7 +56,7 @@ export function request(host: BackdropHost, want: boolean, cause: WarBackdropCau
   internals.wanted = want;
   host.open = want;
   if (!host.isConnected) {
-    if (!want) settle(host, false, true);
+    if (!want) applySettle(host, false, true);
     return result;
   }
   if (want) applyWantOpen(host, cause);
@@ -69,8 +69,8 @@ export function applyWantOpen(host: BackdropHost, cause: WarBackdropCause): void
   const internals = getBackdropInternals(host);
   clearTimeout(internals.minTimer);
   internals.minTimer = undefined;
-  settle(host, false, false);
-  if (host.phase === 'open') settle(host, true, true);
+  applySettle(host, false, false);
+  if (host.phase === 'open') applySettle(host, true, true);
   if (host.phase === 'closing') {
     clearTimeout(internals.timer);
     internals.shownAt = Date.now();
@@ -92,12 +92,12 @@ export function applyWantClose(host: BackdropHost, cause: WarBackdropCause): voi
   if (host.phase === 'pending') {
     clearTimeout(internals.timer);
     host.phase = 'hidden';
-    settle(host, true, false);
-    settle(host, false, true);
+    applySettle(host, true, false);
+    applySettle(host, false, true);
     return;
   }
   if (host.phase !== 'opening' && host.phase !== 'open') {
-    if (host.phase === 'hidden') settle(host, false, true);
+    if (host.phase === 'hidden') applySettle(host, false, true);
     return;
   }
   clearTimeout(internals.minTimer);
@@ -114,7 +114,7 @@ export function begin(host: BackdropHost, cause: WarBackdropCause): void {
     host.phase = 'hidden';
     internals.wanted = false;
     host.open = false;
-    settle(host, true, false);
+    applySettle(host, true, false);
     return;
   }
   internals.shownAt = Date.now();
@@ -129,7 +129,7 @@ export function handleValue(host: BackdropHost, cause: WarBackdropCause): void {
   if (!host.emit('hide', { cause }, { cancelable: true })) {
     internals.wanted = true;
     host.open = true;
-    settle(host, false, false);
+    applySettle(host, false, false);
     return;
   }
   internals.lastPosition = Math.max(stackPosition(host), 0);
@@ -147,7 +147,7 @@ function createTransition(host: BackdropHost, phase: 'opening' | 'closing'): voi
     applyStatusOpen(host);
     applyAdaptive(host);
     if (host.tour?.length) applyStepTour(host, host.tourStep);
-    if (host.portal) moveToBody(host);
+    if (host.portal) updateToBody(host);
     if (host.inertPage || host.modal)
       internals.restoreInert ??= applyInert(host, host.inertScope);
   } else {
@@ -166,7 +166,7 @@ function handleOpening(host: BackdropHost, cause: WarBackdropCause): void {
   if (host.verbosity === 'verbose') applySay(host, getT(host, 'backdropShown'));
   host.emit('use', { kind: 'show', cause, at: Date.now() });
   applyHandoff(host);
-  settle(host, true, true);
+  applySettle(host, true, true);
 }
 
 /** Restores focus to the origin element or the fallback selector. */
@@ -200,8 +200,8 @@ function handleClosing(host: BackdropHost, cause: WarBackdropCause): void {
   applyNote(host, getT(host, 'backdropHidden').toLowerCase());
   if (host.verbosity === 'verbose') applySay(host, getT(host, 'backdropHidden'));
   host.emit('use', { kind: 'hide', cause, at: Date.now() });
-  moveBack(host);
-  settle(host, false, true);
+  updateBack(host);
+  applySettle(host, false, true);
 }
 
 /** Moves the backdrop into an opening or closing phase. */
@@ -221,12 +221,12 @@ export function enter(host: BackdropHost, phase: 'opening' | 'closing', cause: W
 }
 
 /** Executes moveToBody for WarBackdrop. */
-export function moveToBody(host: BackdropHost): void {
+export function updateToBody(host: BackdropHost): void {
   host.feature<typeof Portal>('portal')?.moveToBody(host as unknown as WarBackdrop);
 }
 
 /** Executes moveBack for WarBackdrop. */
-export function moveBack(host: BackdropHost): void {
+export function updateBack(host: BackdropHost): void {
   host.feature<typeof Portal>('portal')?.moveBack(host as unknown as WarBackdrop);
 }
 

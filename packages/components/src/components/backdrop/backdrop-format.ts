@@ -147,7 +147,7 @@ export function formatBackdropQuantity(
 }
 
 /** Sorts by the locale's rules (accents, alphabets, numeric runs). Never mutates the input. */
-export function sortBackdropLabels<T>(
+export function computeBackdropLabels<T>(
   items: readonly T[],
   label: (item: T) => string,
   locale = 'en',
@@ -164,7 +164,7 @@ export function sortBackdropLabels<T>(
   return [...items].sort((a, b) => collator.compare(label(a), label(b)));
 }
 
-export function graphemes(text: string, locale: string): string[] {
+export function getGraphemes(text: string, locale: string): string[] {
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
       return [
@@ -180,28 +180,28 @@ export function graphemes(text: string, locale: string): string[] {
 }
 
 /** Shortens from the end without splitting letters or combining marks. */
-export function abbreviateBackdropLabel(
+export function getAbbreviateBackdropLabel(
   label: string,
   max: number,
   locale = 'en',
 ): string {
   const limit = Math.floor(max);
   if (!label || !Number.isFinite(limit) || limit <= 1) return label;
-  const parts = graphemes(label, locale);
+  const parts = getGraphemes(label, locale);
   return parts.length <= limit
     ? label
     : `${parts.slice(0, limit - 1).join('')}…`;
 }
 
 /** Shortens in the middle, keeping both ends; the original text is never altered elsewhere. */
-export function truncateBackdropMiddle(
+export function getTruncateBackdropMiddle(
   label: string,
   max: number,
   locale = 'en',
 ): string {
   const limit = Math.floor(max);
   if (!label || !Number.isFinite(limit) || limit <= 2) return label;
-  const parts = graphemes(label, locale);
+  const parts = getGraphemes(label, locale);
   if (parts.length <= limit) return label;
   const head = Math.ceil((limit - 1) / 2);
   const tail = limit - 1 - head;

@@ -50,7 +50,7 @@ export function fire(host: AppBarHost, name: string, detail: unknown, cancelable
 }
 
 /** Executes hydrate for WarAppBar. */
-export function hydrate(host: AppBarHost, properties: Partial<WarAppBar> = {}): Promise<boolean> {
+export function isHydrate(host: AppBarHost, properties: Partial<WarAppBar> = {}): Promise<boolean> {
   Object.assign(host, properties);
   host.removeAttribute('defer-hydration');
   return host.updateComplete;

@@ -12,7 +12,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
       this.applyInteraction('copy', id);
       return true;
     } catch (error) {
-      this.fire('error', { id, error: String(error) });
+      this.emitValue('error', { id, error: String(error) });
       return false;
     }
   }
@@ -59,7 +59,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     this.requestUpdate();
   }
 
-  private fire(name: string, detail: unknown, cancelable = false): boolean {
+  private emitValue(name: string, detail: unknown, cancelable = false): boolean {
     const host = getAnchorHost(this);
     this.eventLog.push({
       type: `war-${name}`,
@@ -73,6 +73,6 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
   private applyInteraction(type: string, id: string): void {
     const host = getAnchorHost(this);
     host.stats.set(id, (host.stats.get(id) ?? 0) + 1);
-    this.fire('interaction', { type, id });
+    this.emitValue('interaction', { type, id });
   }
 }

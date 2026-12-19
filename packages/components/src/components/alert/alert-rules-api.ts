@@ -51,7 +51,7 @@ export function handleEscalation(host: AlertHost): void {
 }
 
 /** Executes replace for WarAlert. */
-export function replace(host: AlertHost, content: { severity?: string; heading?: string; description?: string; message?: string; }): void {
+export function applyValue(host: AlertHost, content: { severity?: string; heading?: string; description?: string; message?: string; }): void {
   const { message, ...rest } = content;
   Object.assign(host, rest);
   if (message !== undefined) host.textContent = message;

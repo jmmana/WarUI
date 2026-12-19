@@ -2,12 +2,12 @@ import { getBackdropInternals } from './backdrop-internals.js';
 import type * as Portal from './features/portal.js';
 import { request, applyValue, applyDialog, toggle, getLayerPosition } from './backdrop-visibility.js';
 import { getBackdropHost } from './backdrop-host.js';
-import { applyTimers, settle } from './backdrop-motion.js';
+import { applyTimers, applySettle } from './backdrop-motion.js';
 import { leaveStack } from './backdrop-stack.js';
-import { stopTracking, applyReleaseContainer, retry, getPending, handleLoading, endLoading, isSucceed } from './backdrop-status.js';
+import { stopTracking, applyReleaseContainer, applyRetry, getPending, handleLoading, endLoading, isSucceed } from './backdrop-status.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, updated } from './backdrop-lifecycle.js';
-import { setLocale, describe, getDescribeChanges } from './backdrop-locale.js';
+import { setLocale, getDescribe, getDescribeChanges } from './backdrop-locale.js';
 import { applyNextStep, applyPrevStep, handleTour } from './backdrop-events.js';
 import { render } from './backdrop-render.js';
 import { BackdropStateBase } from './backdrop-base-state.js';
@@ -61,8 +61,8 @@ export class BackdropLifecycleBase extends BackdropStateBase {
     stopTracking(getBackdropHost(this));
     applyReleaseContainer(getBackdropHost(this));
     getBackdropHost(this).phase = 'hidden';
-    settle(getBackdropHost(this), false, true);
-    settle(getBackdropHost(this), true, false);
+    applySettle(getBackdropHost(this), false, true);
+    applySettle(getBackdropHost(this), true, false);
     internals.wanted = false;
     super.disconnectedCallback();
   }
@@ -84,7 +84,7 @@ export class BackdropLifecycleBase extends BackdropStateBase {
   setLocale(locale: string, direction?: 'ltr' | 'rtl' | 'auto'): void { setLocale(getBackdropHost(this), locale, direction); }
 
   /** The layer as readable text: name, state, position, message, progress and step. */
-  describe(): string { return describe(getBackdropHost(this)); }
+  describe(): string { return getDescribe(getBackdropHost(this)); }
 
   /** What changed since the last request, in words; clears the record and fires `war-change-summary`. */
   describeChanges(): string { return getDescribeChanges(getBackdropHost(this)); }
@@ -97,7 +97,7 @@ export class BackdropLifecycleBase extends BackdropStateBase {
   endTour(): Promise<boolean> { return handleTour(getBackdropHost(this)); }
 
   /** Retries after a timeout: clears the error, restarts the timer and fires `war-retry`. */
-  retry(): void { retry(getBackdropHost(this)); }
+  retry(): void { applyRetry(getBackdropHost(this)); }
 
   /** Counted loading: the backdrop shows on the first request and hides when every one has ended. */
   get pending(): number { return getPending(getBackdropHost(this)); }

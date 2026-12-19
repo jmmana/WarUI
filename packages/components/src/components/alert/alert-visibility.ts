@@ -5,7 +5,7 @@ import './alert-accessibility.js';
 import './alert-theming.js';
 
 /** Computes state for WarAlert. */
-export function state(host: AlertHost): 'closed' | 'entering' | 'open' | 'exiting' {
+export function getState(host: AlertHost): 'closed' | 'entering' | 'open' | 'exiting' {
   return host.lifecycle;
 }
 
@@ -20,7 +20,7 @@ export function hide(host: AlertHost): boolean {
 }
 
 /** Executes show for WarAlert. */
-export function show(host: AlertHost): void {
+export function renderValue(host: AlertHost): void {
   if (host.persistent && host.id) {
     try {
       localStorage.removeItem(`war-alert:dismissed:${host.id}`);

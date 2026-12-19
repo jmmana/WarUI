@@ -2,7 +2,7 @@
 import { type WarAudioPlayerCue } from './audio-player-model-part-1.js';
 
 
-export function audioPlayerExport(
+export function getAudioPlayerExport(
   cues: readonly WarAudioPlayerCue[],
   format: 'txt' | 'vtt' | 'srt' | 'json',
 ): string {
@@ -28,7 +28,7 @@ export function audioPlayerExport(
 
 
 /** Link to a time inside the current page. */
-export function audioPlayerShareUrl(
+export function getAudioPlayerShareUrl(
   href: string,
   param: string,
   time: number,
@@ -55,7 +55,7 @@ export function audioPlayerLuminance(r: number, g: number, b: number): number {
 
 
 /** Time of the next unfired cue point at or before a time. */
-export function audioPlayerDueCues(
+export function getAudioPlayerDueCues(
   cuePoints: readonly number[],
   fired: ReadonlySet<number>,
   from: number,
@@ -68,7 +68,7 @@ export function audioPlayerDueCues(
 export const audioPlayerRtlLanguages = ['ar', 'he', 'fa', 'ur'];
 
 
-export function audioPlayerIsRtl(locale: string): boolean {
+export function isAudioPlayerIsRtl(locale: string): boolean {
   return audioPlayerRtlLanguages.includes(locale.toLowerCase().split('-')[0] ?? '');
 }
 
@@ -174,7 +174,7 @@ export const audioPlayerShortcuts: [string, string][] = [
 
 
 /** A filename safe for downloads, without bidi controls or separators. */
-export function audioPlayerSafeFilename(name: string, ext = 'mp3'): string {
+export function getAudioPlayerSafeFilename(name: string, ext = 'mp3'): string {
   const clean = name
     .replace(/[‎‏‪-‮⁦-⁩]/g, '')
     .replace(/[\\/:*?"<>|]+/g, '-')
@@ -185,7 +185,7 @@ export function audioPlayerSafeFilename(name: string, ext = 'mp3'): string {
 
 
 /** Reads title, artist and album from an ID3v2 tag. */
-export function audioPlayerParseId3(bytes: Uint8Array): Record<string, string> {
+export function getAudioPlayerParseId3(bytes: Uint8Array): Record<string, string> {
   const out: Record<string, string> = {};
   if (String.fromCharCode(...bytes.slice(0, 3)) !== 'ID3') return out;
   const size =

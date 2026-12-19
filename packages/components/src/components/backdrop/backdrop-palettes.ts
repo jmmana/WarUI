@@ -1,4 +1,4 @@
-import { BACKDROP_TOKENS, type WarBackdropTheme, SAFE_SELECTOR, clean, type Rgb, parseBrandColor, backdropContrast } from './backdrop-tokens.js';
+import { BACKDROP_TOKENS, type WarBackdropTheme, SAFE_SELECTOR, getClean, type Rgb, parseBrandColor, getBackdropContrast } from './backdrop-tokens.js';
 
 export interface WarBackdropBrand {
   /** Dim layer colour (hex, rgb() or var(--token)). */
@@ -31,7 +31,7 @@ export const BLACK: Rgb = [0, 0, 0];
 export function createBackdropTheme(
   brand: WarBackdropBrand,
 ): WarBackdropThemeResult {
-  const color = clean(brand.color) ?? BACKDROP_TOKENS['--war-backdrop-color']!;
+  const color = getClean(brand.color) ?? BACKDROP_TOKENS['--war-backdrop-color']!;
   const selector =
     brand.selector && SAFE_SELECTOR.test(brand.selector.trim())
       ? brand.selector.trim()
@@ -41,8 +41,8 @@ export function createBackdropTheme(
   const contrast: WarBackdropContrastCheck[] = [];
   let foreground = BACKDROP_TOKENS['--war-backdrop-foreground']!;
   if (rgb) {
-    const light = backdropContrast(rgb, WHITE);
-    const dark = backdropContrast(rgb, BLACK);
+    const light = getBackdropContrast(rgb, WHITE);
+    const dark = getBackdropContrast(rgb, BLACK);
     const useLight = light >= dark;
     const ratio = useLight ? light : dark;
     foreground = useLight
@@ -56,11 +56,11 @@ export function createBackdropTheme(
     '--war-backdrop-color': color,
     '--war-backdrop-foreground': foreground,
   };
-  const radius = clean(brand.radius);
+  const radius = getClean(brand.radius);
   if (radius) tokens['--war-backdrop-radius'] = radius;
-  const font = clean(brand.fontFamily);
+  const font = getClean(brand.fontFamily);
   if (font) tokens['--war-backdrop-font-family'] = font;
-  const shadow = clean(brand.shadow);
+  const shadow = getClean(brand.shadow);
   if (shadow) tokens['--war-backdrop-shadow'] = shadow;
   const css = `${selector} {\n${Object.entries(tokens)
     .map(([k, v]) => `  ${k}: ${v};`)
@@ -106,7 +106,7 @@ export const BACKDROP_PALETTES = {
 export type WarBackdropPaletteName = keyof typeof BACKDROP_PALETTES;
 
 /** A built-in palette by name (categorical when unknown) or a custom one when given. */
-export function backdropPalette(
+export function getBackdropPalette(
   name: string,
   custom?: readonly WarBackdropPaletteEntry[],
 ): readonly WarBackdropPaletteEntry[] {
@@ -117,7 +117,7 @@ export function backdropPalette(
 }
 
 /** The dim colour token of a palette entry. */
-export function paletteColor(entry: WarBackdropPaletteEntry): string {
+export function getPaletteColor(entry: WarBackdropPaletteEntry): string {
   return `var(--war-color-${entry.tone})`;
 }
 
@@ -153,7 +153,7 @@ export function applyBackdropThemeScope(
   const previous = new Map<string, string>();
   container.setAttribute('data-war-theme', theme);
   for (const [key, value] of Object.entries(overrides)) {
-    const safe = clean(value);
+    const safe = getClean(value);
     if (!key.startsWith('--war-backdrop-') || !safe) continue;
     previous.set(key, container.style.getPropertyValue(key));
     container.style.setProperty(key, safe);
@@ -175,12 +175,12 @@ export interface WarBackdropTokenExportOptions {
 }
 
 /** All tokens (plus validated overrides) as plain CSS or JSON text for design tools. */
-export function exportBackdropTokens(
+export function createBackdropTokens(
   options: WarBackdropTokenExportOptions = {},
 ): string {
   const merged: Record<string, string> = { ...BACKDROP_TOKENS };
   for (const [key, value] of Object.entries(options.overrides ?? {})) {
-    const safe = clean(value);
+    const safe = getClean(value);
     if (key.startsWith('--war-backdrop-') && safe) merged[key] = safe;
   }
   if (options.format === 'json')
@@ -200,7 +200,7 @@ export function exportBackdropTokens(
 }
 
 /** Installs a token stylesheet without inline styles; supports a CSP nonce. Returns the remover. */
-export function installBackdropThemeSheet(
+export function applyBackdropThemeSheet(
   cssText: string,
   options: { target?: Document | ShadowRoot; nonce?: string } = {},
 ): () => void {

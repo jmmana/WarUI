@@ -1,4 +1,4 @@
-import { audioPlayerFormatTime, audioPlayerIsRtl, audioPlayerLabels, audioPlayerSpokenTime } from './audio-player-model.js';
+import { audioPlayerFormatTime, isAudioPlayerIsRtl, audioPlayerLabels, getAudioPlayerSpokenTime } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Executes asText for WarAudioPlayer. */
@@ -30,7 +30,7 @@ export function getResolvedDir(host: AudioPlayerHost): 'ltr' | 'rtl' {
     host.locale ||
     host.getAttribute('lang') ||
     host.ownerDocument.documentElement.lang;
-  return lang ? (audioPlayerIsRtl(lang) ? 'rtl' : 'ltr') : host.direction;
+  return lang ? (isAudioPlayerIsRtl(lang) ? 'rtl' : 'ltr') : host.direction;
 }
 
 /** Executes tf for WarAudioPlayer. */
@@ -69,5 +69,5 @@ export function applySay(host: AudioPlayerHost, message: string): void {
 
 /** Computes valueText for WarAudioPlayer. */
 export function getValueText(host: AudioPlayerHost): string {
-  return `${audioPlayerSpokenTime(host.currentTime, host.locale || host.language)} of ${audioPlayerSpokenTime(host.duration, host.locale || host.language)}`;
+  return `${getAudioPlayerSpokenTime(host.currentTime, host.locale || host.language)} of ${getAudioPlayerSpokenTime(host.duration, host.locale || host.language)}`;
 }

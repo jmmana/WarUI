@@ -1,4 +1,4 @@
-import { handleScrubMove, handleScrubUp, applyPreview, handleScrubKey, onKey, onDrop } from './audio-player-interaction.js';
+import { handleScrubMove, handleScrubUp, applyPreview, handleScrubKey, handleKey, handleDrop } from './audio-player-interaction.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { getValueText } from './audio-player-locale.js';
 import { type TemplateResult, nothing } from 'lit';
@@ -18,9 +18,9 @@ export class AudioPlayerBaseBehavior5 extends AudioPlayerBaseBehavior4 {
 
   protected onScrubKey = (event: KeyboardEvent): void => handleScrubKey(getAudioPlayerHost(this), event);
 
-  protected onKey = (event: KeyboardEvent): void => onKey(getAudioPlayerHost(this), event);
+  protected onKey = (event: KeyboardEvent): void => handleKey(getAudioPlayerHost(this), event);
 
-  protected onDrop = (event: DragEvent): void => onDrop(getAudioPlayerHost(this), event);
+  protected onDrop = (event: DragEvent): void => handleDrop(getAudioPlayerHost(this), event);
 
   protected btn(part: string, label: string, onClick: () => void, body: TemplateResult | string, pressed?: boolean, extra = '',): TemplateResult { return renderBtn(getAudioPlayerHost(this), part, label, onClick, body, pressed, extra); }
 

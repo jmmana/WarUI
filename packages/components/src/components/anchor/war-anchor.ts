@@ -158,4 +158,4 @@ defineWarElement('anchor', WarAnchor);
 
 export { type WarAnchorBehavior, type WarAnchorEasing, type WarAnchorHistoryMode, type WarAnchorRouterMode, type WarAnchorDuplicatePolicy, type WarAnchorOrientation, type WarAnchorVariant, type WarAnchorSize, type WarAnchorDensity, type WarAnchorIndicator, type WarAnchorTheme, type WarAnchorMotion, type WarAnchorPlural, type WarAnchorAdapter, type WarAnchorChangeDetail, type WarAnchorNavigateDetail, type WarAnchorState } from './anchor-types.js';
 export { type WarAnchorMessages } from './anchor-messages.js';
-export { warAnchorDriver } from './anchor-driver.js';
+export { getWarAnchorDriver as warAnchorDriver } from './anchor-driver.js';

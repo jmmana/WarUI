@@ -6,7 +6,7 @@ import type { BottomSheetHost } from './sheet-host.js';
 import type { WarBottomSheet } from './war-bottom-sheet.js';
 
 /** Computes state for WarBottomSheet. */
-export function state(host: BottomSheetHost): WarBottomSheetState {
+export function getState(host: BottomSheetHost): WarBottomSheetState {
   return host.phase;
 }
 
@@ -47,12 +47,12 @@ export function toggleSheet(host: BottomSheetHost, reason: WarBottomSheetReason 
 }
 
 /** Executes show for WarBottomSheet. */
-export function show(host: BottomSheetHost, reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> {
+export function renderValue(host: BottomSheetHost, reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> {
   return host.openSheet(reason);
 }
 
 /** Executes hide for WarBottomSheet. */
-export function hide(host: BottomSheetHost, reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> {
+export function closeValue(host: BottomSheetHost, reason?: WarBottomSheetReason): Promise<WarBottomSheetOutcome> {
   return host.closeSheet(reason);
 }
 
@@ -75,7 +75,7 @@ export function isCompleteWith(host: BottomSheetHost, value: unknown, sessionId 
 }
 
 /** Executes snapshot for WarBottomSheet. */
-export function snapshot(host: BottomSheetHost): { sessionId: number; data: unknown } {
+export function getSnapshot(host: BottomSheetHost): { sessionId: number; data: unknown } {
   return {
     sessionId: host.session,
     data:
@@ -86,7 +86,7 @@ export function snapshot(host: BottomSheetHost): { sessionId: number; data: unkn
 }
 
 /** Executes snapTo for WarBottomSheet. */
-export function snapTo(host: BottomSheetHost, target: string | number): WarBottomSheetSnapResult {
+export function getSnapTo(host: BottomSheetHost, target: string | number): WarBottomSheetSnapResult {
   const detent =
     typeof target === 'number'
       ? host.resolved[target]
@@ -99,7 +99,7 @@ export function snapTo(host: BottomSheetHost, target: string | number): WarBotto
 }
 
 /** Executes refresh for WarBottomSheet. */
-export function refresh(host: BottomSheetHost): void {
+export function updateValue(host: BottomSheetHost): void {
   host.layout();
 }
 
@@ -123,7 +123,7 @@ export function updateBodyTo(host: BottomSheetHost, target: number | string): bo
 }
 
 /** Executes push for WarBottomSheet. */
-export function push(host: BottomSheetHost, panel: string): boolean {
+export function applyValue(host: BottomSheetHost, panel: string): boolean {
   if (!host.panelElement(panel) || panel === host.panel) return false;
   host.panelHistory.push(host.panel);
   host.setPanel(panel);
@@ -131,7 +131,7 @@ export function push(host: BottomSheetHost, panel: string): boolean {
 }
 
 /** Executes back for WarBottomSheet. */
-export function back(host: BottomSheetHost): boolean {
+export function isBack(host: BottomSheetHost): boolean {
   const previous = host.panelHistory.pop();
   if (previous === undefined) return false;
   host.setPanel(previous);
@@ -139,7 +139,7 @@ export function back(host: BottomSheetHost): boolean {
 }
 
 /** Executes next for WarBottomSheet. */
-export function next(host: BottomSheetHost): boolean {
+export function isNext(host: BottomSheetHost): boolean {
   const panels = host.panels;
   const index = panels.findIndex(
     (element) => element.dataset.warPanel === host.panel,
@@ -164,7 +164,7 @@ export function isSkip(host: BottomSheetHost): boolean {
 }
 
 /** Executes run for WarBottomSheet. */
-export async function run<T>(host: BottomSheetHost, work: () => Promise<T>): Promise<T | undefined> {
+export async function handleValue<T>(host: BottomSheetHost, work: () => Promise<T>): Promise<T | undefined> {
   if (host.pending) return undefined;
   host.pending = true;
   try {

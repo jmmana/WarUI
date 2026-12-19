@@ -1,4 +1,4 @@
-import { audioPlayerGain, audioPlayerSafeFilename } from './audio-player-model.js';
+import { getAudioPlayerGain, getAudioPlayerSafeFilename } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 import type { WarAudioPlayer } from './war-audio-player.js';
 
@@ -8,11 +8,11 @@ export function applyReportStreamQuality(host: AudioPlayerHost, quality: string)
 }
 
 /** Executes download for WarAudioPlayer. */
-export function download(host: AudioPlayerHost): void {
+export function applyDownload(host: AudioPlayerHost): void {
   const ext = (host.src.split('?')[0] ?? '').split('.').pop() || 'mp3';
   const name =
     host.downloadFilename ||
-    audioPlayerSafeFilename(host.displayTitle, ext.length <= 5 ? ext : 'mp3');
+    getAudioPlayerSafeFilename(host.displayTitle, ext.length <= 5 ? ext : 'mp3');
   const a = host.ownerDocument.createElement('a');
   a.href = host.objectUrl || host.src;
   a.download = name;
@@ -40,7 +40,7 @@ export function setSleepTimer(host: AudioPlayerHost, value: number | 'end-of-tra
       host.sleepRemaining = 0;
       void host.fadeTo(0, 3000).then(() => {
         host.media.pause();
-        host.media.volume = audioPlayerGain(host.volume, host.volumeCurve);
+        host.media.volume = getAudioPlayerGain(host.volume, host.volumeCurve);
         host.send('sleep', { done: true });
       });
     } else host.later('sleep', tick, (host.constructor as unknown as typeof WarAudioPlayer).testMode ? 1 : 1000);
@@ -66,7 +66,7 @@ export function setClip(host: AudioPlayerHost, start: number, end: number): void
 }
 
 /** Executes inspect for WarAudioPlayer. */
-export function inspect(host: AudioPlayerHost): string[] {
+export function getInspect(host: AudioPlayerHost): string[] {
   const out: string[] = [];
   if (!host.src && !host.srcObject && !host.file && !host.sources.length)
     out.push('No audio source');

@@ -1,5 +1,5 @@
 import type { ReactiveController } from 'lit';
-import { type WarAlertStore, type WarAlertSelection, type RulesHost, RANK, groups, read, applyWrite } from './alert-rules-storage.js';
+import { type WarAlertStore, type WarAlertSelection, type RulesHost, RANK, groups, getValue, applyWrite } from './alert-rules-storage.js';
 
 export class RulesController implements ReactiveController {
   private storeOff?: () => void;
@@ -34,7 +34,7 @@ export class RulesController implements ReactiveController {
   }
 
   get showCount(): number {
-    return Number(read(this.countKey)) || 0;
+    return Number(getValue(this.countKey)) || 0;
   }
   resetShowCount(): void {
     applyWrite(this.countKey, null);
@@ -42,7 +42,7 @@ export class RulesController implements ReactiveController {
     this.host.requestUpdate();
   }
   isSuppressed(): boolean {
-    return read(this.suppressKey) !== null;
+    return getValue(this.suppressKey) !== null;
   }
   suppress(value: boolean): void {
     applyWrite(this.suppressKey, value ? '1' : null);
@@ -81,7 +81,7 @@ export class RulesController implements ReactiveController {
     if (
       host.frequency > 0 &&
       !this.isCounted &&
-      this.time - Number(read(`${this.countKey}:last`)) < host.frequency
+      this.time - Number(getValue(`${this.countKey}:last`)) < host.frequency
     )
       return false;
     if (host.deferUntil !== 'none' && this.isDeferred) return false;

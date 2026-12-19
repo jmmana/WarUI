@@ -34,7 +34,7 @@ export interface BackdropReduced<T> {
 }
 
 /** Reduces a large list by stride sampling, windowing or head aggregation; reports what is hidden. */
-export function reduceLargeData<T>(
+export function getReduceLargeData<T>(
   items: readonly T[],
   options: {
     maxPoints?: number;
@@ -117,7 +117,7 @@ export const shared = new Map<Element, Set<Resize>>();
 export let sharedObserver: ResizeObserver | undefined;
 
 /** Observes many elements with one ResizeObserver; returns the remover. */
-export function observeShared(el: Element, run: Resize): () => void {
+export function applyShared(el: Element, run: Resize): () => void {
   sharedObserver ??= new ResizeObserver((entries) => {
     for (const entry of entries) {
       const set = shared.get(entry.target);
@@ -147,10 +147,10 @@ export function observeShared(el: Element, run: Resize): () => void {
 }
 
 /** Number of elements watched by the shared observer. */
-export const sharedObserverCount = (): number => shared.size;
+export const getSharedObserverCount = (): number => shared.size;
 
 /** Responds to container size: redraws only when the size changes, never while hidden, and picks a detail level. */
-export function watchContainer(
+export function getWatchContainer(
   el: Element,
   redraw: (size: {
     width: number;
@@ -161,7 +161,7 @@ export function watchContainer(
 ): () => void {
   let width = -1;
   let height = -1;
-  return observeShared(el, (box) => {
+  return applyShared(el, (box) => {
     if (box.width === 0 && box.height === 0) return;
     if (box.width === width && box.height === height) return;
     width = box.width;

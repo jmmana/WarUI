@@ -1,8 +1,8 @@
-import { audioPlayerGain, audioPlayerMove, audioPlayerSearch, audioPlayerShuffleOrder, type WarAudioPlayerTrack } from './audio-player-model.js';
+import { getAudioPlayerGain, getAudioPlayerMove, getAudioPlayerSearch, getAudioPlayerShuffleOrder, type WarAudioPlayerTrack } from './audio-player-model.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 
 /** Computes queue for WarAudioPlayer. */
-export function queue(host: AudioPlayerHost): WarAudioPlayerTrack[] {
+export function getQueue(host: AudioPlayerHost): WarAudioPlayerTrack[] {
   return host.playlist;
 }
 
@@ -39,11 +39,11 @@ export function hasNext(host: AudioPlayerHost): boolean {
 }
 
 /** Executes nextIndex for WarAudioPlayer. */
-export function nextIndex(host: AudioPlayerHost): number {
+export function getNextIndex(host: AudioPlayerHost): number {
   const n = host.playlist.length;
   if (host.shuffle) {
     if (host.order.length !== n)
-      host.order = audioPlayerShuffleOrder(n, host.activeTrackIndex);
+      host.order = getAudioPlayerShuffleOrder(n, host.activeTrackIndex);
     const at = host.order.indexOf(host.activeTrackIndex);
     return at + 1 < n
       ? host.order[at + 1]!
@@ -79,7 +79,7 @@ export function applyAdvance(host: AudioPlayerHost, play: boolean): void {
   const i = host.nextIndex();
   if (i < 0) return;
   host.selectTrack(i);
-  host.media.volume = audioPlayerGain(host.volume, host.volumeCurve);
+  host.media.volume = getAudioPlayerGain(host.volume, host.volumeCurve);
   if (play) void host.play();
 }
 
@@ -116,7 +116,7 @@ export function getShuffleOrder(host: AudioPlayerHost): number[] {
 /** Executes moveTrack for WarAudioPlayer. */
 export function updateTrack(host: AudioPlayerHost, from: number, to: number): void {
   const current = host.activeTrack;
-  host.playlist = audioPlayerMove(host.playlist, from, to);
+  host.playlist = getAudioPlayerMove(host.playlist, from, to);
   host.activeTrackIndex = Math.max(
     0,
     host.playlist.indexOf(current as WarAudioPlayerTrack),
@@ -150,7 +150,7 @@ export function toggleFavorite(host: AudioPlayerHost, index: number): void {
 export function getFilteredQueue(host: AudioPlayerHost): { track: WarAudioPlayerTrack; index: number }[] {
   const all = host.playlist.map((track, index) => ({ track, index }));
   if (!host.queueFilter) return all;
-  const keep = audioPlayerSearch(
+  const keep = getAudioPlayerSearch(
     all,
     host.queueFilter,
     (x) => `${x.track.title ?? ''} ${x.track.artist ?? ''}`,

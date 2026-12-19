@@ -102,7 +102,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     return out;
   }
 
-  private position(target: HTMLElement, box: HTMLElement | null): number {
+  private getPosition(target: HTMLElement, box: HTMLElement | null): number {
     const host = getAnchorHost(this);
     const height = box?.clientHeight ?? host.view?.innerHeight ?? 0;
     const rect = target.getBoundingClientRect();
@@ -116,7 +116,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     return current + relative - offset;
   }
 
-  private glide(box: HTMLElement | null, to: number): Promise<void> {
+  private applyGlide(box: HTMLElement | null, to: number): Promise<void> {
     const host = getAnchorHost(this);
     const view = host.view;
     const write = (top: number) => {
@@ -169,7 +169,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
           inner.scrollTop +=
             target.getBoundingClientRect().top -
             inner.getBoundingClientRect().top;
-    await this.glide(box, this.position(target, box));
+    await this.applyGlide(box, this.getPosition(target, box));
     clearTimeout(host.lockTimer);
     host.lockTimer = setTimeout(() => {
       host.lockedUntil = '';

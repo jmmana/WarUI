@@ -7,7 +7,7 @@ import './sheet-transitions.js';
 import { surface, body, hostSize, keyboard, points, selectProfile, contentHeight, initialSnap, layout, paint, rest, settle, settled, storedSnap, reserve, proposeSnap } from './sheet-layout.js';
 import { startGesture, moveGesture, canDragDismiss, endGesture, onPointerDown, onPointerMove, onPointerEnd, onTouchStart, onTouchMove, onTouchEnd, release } from './sheet-gestures.js';
 import { isTop, dismiss, onKeydown, onCancel, tabbables, deepActive, trap, focusInitial, restoreTriggerFocus, onHandleKey, onTriggerClick, onSubmit, onFocusIn, restoreScroll, onBodyScroll, restoreAnchor } from './sheet-focus.js';
-import { panels, getPanelElement, syncPanels, setPanel, reducedMotion, syncTheme, getLanguage, text, getPercent, getValueText, applyFail, diagnose, syncDialog } from './sheet-accessibility.js';
+import { getPanels, getPanelElement, syncPanels, setPanel, isReducedMotion, syncTheme, getLanguage, getText, getPercent, getValueText, applyFail, applyDiagnose, syncDialog } from './sheet-accessibility.js';
 import { renderText, renderFooter, renderHandle, render } from './sheet-render.js';
 
 /** Delegadores de layout, gestos táctiles/puntero, foco, accesibilidad y renderizado de `WarBottomSheet`. */
@@ -28,32 +28,32 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private getInitialSnap(): string { return initialSnap(getBottomSheetHost(this)); }
 
-  private layout(): void { layout(getBottomSheetHost(this)); }
+  private applyLayout(): void { layout(getBottomSheetHost(this)); }
 
-  private paint(height: number): void { paint(getBottomSheetHost(this), height); }
+  private renderValue(height: number): void { paint(getBottomSheetHost(this), height); }
 
   /** Back to the committed detent after a gesture or a rejected request. */
-  private rest(restore: boolean): void { rest(getBottomSheetHost(this), restore); }
+  private applyRest(restore: boolean): void { rest(getBottomSheetHost(this), restore); }
 
-  private settle(detent: WarBottomSheetDetent): void { settle(getBottomSheetHost(this), detent); }
+  private applySettle(detent: WarBottomSheetDetent): void { settle(getBottomSheetHost(this), detent); }
 
   private applySettled(detent: WarBottomSheetDetent): void { settled(getBottomSheetHost(this), detent); }
 
-  private storedSnap(): string { return storedSnap(getBottomSheetHost(this)); }
+  private getStoredSnap(): string { return storedSnap(getBottomSheetHost(this)); }
 
-  private reserve(height: number): void { reserve(getBottomSheetHost(this), height); }
+  private applyReserve(height: number): void { reserve(getBottomSheetHost(this), height); }
 
   private applyProposeSnap(detent: WarBottomSheetDetent): void { proposeSnap(getBottomSheetHost(this), detent); }
 
-  private startGesture(pointer: number, type: Gesture['type'], x: number, y: number, path: EventTarget[],): boolean { return startGesture(getBottomSheetHost(this), pointer, type, x, y, path); }
+  private applyGesture(pointer: number, type: Gesture['type'], x: number, y: number, path: EventTarget[],): boolean { return startGesture(getBottomSheetHost(this), pointer, type, x, y, path); }
 
-  private moveGesture(x: number, y: number, time: number): boolean { return moveGesture(getBottomSheetHost(this), x, y, time); }
+  private updateGesture(x: number, y: number, time: number): boolean { return moveGesture(getBottomSheetHost(this), x, y, time); }
 
   private get canDragDismiss(): boolean { return canDragDismiss(getBottomSheetHost(this)); }
 
-  private endGesture(time: number, cancelled: boolean): void { endGesture(getBottomSheetHost(this), time, cancelled); }
+  private handleGesture(time: number, cancelled: boolean): void { endGesture(getBottomSheetHost(this), time, cancelled); }
 
-  private release(): void { release(getBottomSheetHost(this)); }
+  private applyRelease(): void { release(getBottomSheetHost(this)); }
 
   private readonly handlePointerDown = (event: PointerEvent): void => onPointerDown(getBottomSheetHost(this), event);
 
@@ -93,13 +93,13 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private readonly handleFocusIn = (event: FocusEvent): void => onFocusIn(getBottomSheetHost(this), event);
 
-  private restoreScroll(): void { restoreScroll(getBottomSheetHost(this)); }
+  private applyScroll(): void { restoreScroll(getBottomSheetHost(this)); }
 
   private readonly handleBodyScroll = (): void => onBodyScroll(getBottomSheetHost(this));
 
-  private restoreAnchor(): void { restoreAnchor(getBottomSheetHost(this)); }
+  private applyAnchor(): void { restoreAnchor(getBottomSheetHost(this)); }
 
-  private get panels(): HTMLElement[] { return panels(getBottomSheetHost(this)); }
+  private get panels(): HTMLElement[] { return getPanels(getBottomSheetHost(this)); }
 
   private panelElement(id: string): HTMLElement | undefined { return getPanelElement(getBottomSheetHost(this), id); }
 
@@ -107,13 +107,13 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private setPanel(panel: string): void { setPanel(getBottomSheetHost(this), panel); }
 
-  private get reducedMotion(): boolean { return reducedMotion(getBottomSheetHost(this)); }
+  private get reducedMotion(): boolean { return isReducedMotion(getBottomSheetHost(this)); }
 
   private syncTheme(): void { syncTheme(getBottomSheetHost(this)); }
 
   private get language(): string { return getLanguage(getBottomSheetHost(this)); }
 
-  private text(key: string): string { return text(getBottomSheetHost(this), key); }
+  private text(key: string): string { return getText(getBottomSheetHost(this), key); }
 
   private percent(detent: WarBottomSheetDetent): number { return getPercent(getBottomSheetHost(this), detent); }
 
@@ -121,7 +121,7 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private fail(message: string): void { applyFail(getBottomSheetHost(this), message); }
 
-  private diagnose(): void { diagnose(getBottomSheetHost(this)); }
+  private diagnose(): void { applyDiagnose(getBottomSheetHost(this)); }
 
   private syncDialog(): void { syncDialog(getBottomSheetHost(this)); }
 

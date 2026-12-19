@@ -17,7 +17,7 @@ import { AnchorBaseLocale } from './anchor-base-locale.js';
  * @fires {CustomEvent<{type: string, id: string}>} war-interaction - Local usage record; nothing is sent.
  */
 export abstract class AnchorBaseHandlers extends AnchorBaseLocale {
-  private follow(event: MouseEvent, item: WarAnchorItem, href: string): void {
+  private applyFollow(event: MouseEvent, item: WarAnchorItem, href: string): void {
     const host = getAnchorHost(this);
     if (item.disabled) {
       event.preventDefault();
@@ -46,7 +46,7 @@ export abstract class AnchorBaseHandlers extends AnchorBaseLocale {
     void this.goTo(item.id);
   }
 
-  private readonly keys = (event: KeyboardEvent): void => {
+  private readonly applyKeys = (event: KeyboardEvent): void => {
     const host = getAnchorHost(this);
     const custom = host.keymap?.[event.key];
     if (custom) {
