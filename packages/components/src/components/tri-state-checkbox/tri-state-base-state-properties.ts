@@ -1,8 +1,10 @@
 import { getTriStateHost } from './tri-state-host.js';
 import { isState } from './tri-state-values.js';
-import { defaultOrder } from './tri-state-values.js';
 import type { PropertyDeclarations } from 'lit';
 import { TriStateBaseFormProperties } from './tri-state-base-form-properties.js';
+
+/** Default cycle order, declared here so the manifest default stays the literal array. */
+export const defaultOrder = ['unchecked', 'indeterminate', 'checked'] as const;
 
 /** State, value and name properties of the tri-state checkbox. */
 export abstract class TriStateBaseStateProperties extends TriStateBaseFormProperties {

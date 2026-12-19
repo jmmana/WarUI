@@ -1,6 +1,8 @@
 import { type WarTriState } from './tri-state-types.js';
 
-export const defaultOrder = ['unchecked', 'indeterminate', 'checked'] as const;
+import { defaultOrder } from './tri-state-base-state-properties.js';
+
+export { defaultOrder };
 
 export const ariaChecked = {
   unchecked: 'false',
