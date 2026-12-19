@@ -42,80 +42,29 @@ import type * as Ripple from './ripple.js';
 import type * as SubmitGuard from './submit-guard.js';
 import type * as Type from './type.js';
 import { emitStateChange, applyFeedbackSoon } from './state.js';
+import { handlePressEnd, handlePointerMove, handlePointerDown } from '../button-click-pointer.js';
+import { handleKeydown, handleKeyup } from '../button-click-keyboard.js';
 
-type PointerKind = WarButtonActivateEvent['pointerType'];
-
-const ORIGINS = new WeakMap<WarButton, { x: number; y: number }>();
-
-/** Marks the press state and reports it through `onPressChange`. */
-export function setPressing(host: WarButton, pressing: boolean): void {
-  getButtonRuntime(host).pressing = pressing;
-  host.onPressChange?.(pressing);
-  host.requestUpdate();
-}
-
-/** Starts a press; false when an `onPressStart` handler prevented it. */
-export function handlePressStart(
-  host: WarButton,
-  type: PointerKind,
-  native?: Event,
-): boolean {
+/** True when the click is dropped: swallowed, double-clicked, throttled or already pending. */
+export function isClickGuarded(host: WarButton): boolean {
   const runtime = getButtonRuntime(host);
-  if (runtime.pressing) return true;
-  runtime.pointerType = type;
-  runtime.swallowClick = runtime.outside = false;
-  const event = createPressEvent(type, native);
-  featureModule<typeof PressEvents>(host, 'pressEvents')?.emitPressEvent(
-    host,
-    'start',
-    event,
-  );
-  if (event.defaultPrevented) {
-    runtime.swallowClick = true;
-    return false;
+  if (runtime.swallowClick) {
+    runtime.swallowClick = false;
+    return true;
   }
-  const pointer = native as PointerEvent | undefined;
-  ORIGINS.set(host, { x: pointer?.clientX ?? 0, y: pointer?.clientY ?? 0 });
-  setPressing(host, true);
-  featureModule<typeof Ripple>(host, 'ripple')?.createRipple(
-    host,
-    type === 'keyboard' ? undefined : pointer,
-  );
-  featureModule<typeof LongPressMs>(host, 'longPressMs')?.handleLongPressStart(
-    host,
-    native,
-  );
-  featureModule<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.handleHoldStart(host);
-  return true;
-}
-
-/** Ends the press; `released` means the release happened over the button. */
-export function handlePressEnd(
-  host: WarButton,
-  released: boolean,
-  native?: Event,
-): void {
-  const runtime = getButtonRuntime(host);
-  if (!runtime.pressing) return;
-  featureModule<typeof LongPressMs>(host, 'longPressMs')?.handleLongPressEnd(host);
-  if (!released) runtime.swallowClick = true;
-  const events = featureModule<typeof PressEvents>(host, 'pressEvents');
-  const event = createPressEvent(runtime.pointerType ?? 'virtual', native);
-  events?.emitPressEvent(host, released ? 'up' : 'cancel', event);
-  featureModule<typeof HoldToConfirmMs>(host, 'holdToConfirmMs')?.handleHoldEnd(host);
-  events?.emitPressEvent(host, 'end', event);
-  setPressing(host, false);
-}
-
-/** Cancels a touch press that moved further than `touch-slop`. */
-export function handlePointerMove(host: WarButton, event: PointerEvent): void {
-  const origin = ORIGINS.get(host);
-  if (!getButtonRuntime(host).pressing || event.pointerType !== 'touch') return;
-  const distance = Math.hypot(
-    event.clientX - (origin?.x ?? 0),
-    event.clientY - (origin?.y ?? 0),
-  );
-  if (distance > host.touchSlop) handlePressEnd(host, false, event);
+  if (isRateLimited(runtime.lastAccepted, host.doubleClickGuard)) {
+    emitIgnored(host, 'double-click');
+    return true;
+  }
+  if (isRateLimited(runtime.lastAccepted, host.throttleMs)) {
+    emitIgnored(host, 'throttle');
+    return true;
+  }
+  if (runtime.checking || runtime.asking) {
+    emitIgnored(host, 'pending');
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -127,23 +76,8 @@ export function resolveClickVerdict(
   native: Event,
   perform: () => void,
 ): 'now' | 'deferred' | 'rejected' {
+  if (isClickGuarded(host)) return 'rejected';
   const runtime = getButtonRuntime(host);
-  if (runtime.swallowClick) {
-    runtime.swallowClick = false;
-    return 'rejected';
-  }
-  if (isRateLimited(runtime.lastAccepted, host.doubleClickGuard)) {
-    emitIgnored(host, 'double-click');
-    return 'rejected';
-  }
-  if (isRateLimited(runtime.lastAccepted, host.throttleMs)) {
-    emitIgnored(host, 'throttle');
-    return 'rejected';
-  }
-  if (runtime.checking || runtime.asking) {
-    emitIgnored(host, 'pending');
-    return 'rejected';
-  }
   const accept = () => {
     runtime.lastAccepted = Date.now();
     featureModule<typeof Haptic>(host, 'haptic')?.applyHaptic(host);
@@ -283,68 +217,6 @@ export function handleClick(host: WarButton, event: MouseEvent): void {
   else drop();
 }
 
-/** Opens the popup on keyboard activation, else clicks. */
-function handleKeyboardActivation(host: WarButton): void {
-  const popup = featureModule<typeof PopupId>(host, 'popupId');
-  if (popup && host.popupId && !host.expanded)
-    void popup.openPopup(host, 'first');
-  else host.click();
-}
-
-/** Escape ends the press, arrows open a popup, Enter and Space press. */
-export function handleKeydown(host: WarButton, event: KeyboardEvent): void {
-  const runtime = getButtonRuntime(host);
-  const blocked = isButtonBlocked(host);
-  if (event.key === 'Escape') {
-    handlePressEnd(host, false, event);
-    featureModule<typeof ConfirmMode>(host, 'confirmMode')?.closeArmedConfirm(host, 'escape');
-    return;
-  }
-  const popup = featureModule<typeof PopupId>(host, 'popupId');
-  if (
-    popup &&
-    host.popupId &&
-    !blocked &&
-    (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-  ) {
-    event.preventDefault();
-    void popup.openPopup(host, event.key === 'ArrowDown' ? 'first' : 'last');
-    return;
-  }
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  if (event.key === 'Enter' && (event.currentTarget as Element).matches('a[href]')) {
-    runtime.pointerType = 'keyboard';
-    return;
-  }
-  event.preventDefault();
-  if (blocked || event.isComposing) return;
-  if (event.repeat && !(host.allowKeyRepeat && event.key === 'Enter')) return;
-  if (!handlePressStart(host, 'keyboard', event)) return;
-  if (event.key !== 'Enter' || host.holdToConfirmMs > 0) return;
-  handlePressEnd(host, true, event);
-  handleKeyboardActivation(host);
-}
-
-/** Space and Enter release the keyboard press and activate. */
-export function handleKeyup(host: WarButton, event: KeyboardEvent): void {
-  if (event.key !== ' ' && event.key !== 'Enter') return;
-  event.preventDefault();
-  if (!getButtonRuntime(host).pressing) return;
-  handlePressEnd(host, true, event);
-  handleKeyboardActivation(host);
-}
-
-/** Starts a pointer press with the primary button unless blocked. */
-export function handlePointerDown(host: WarButton, event: PointerEvent): void {
-  if (isButtonBlocked(host)) {
-    event.preventDefault();
-    return;
-  }
-  if (event.button > 0) return;
-  const type = event.pointerType;
-  handlePressStart(host, type === 'touch' || type === 'pen' ? type : 'mouse', event);
-}
-
 /** Activates through every guard; resolves whether the action ran at once. */
 export async function handleActivateRequest(host: WarButton): Promise<boolean> {
   await host.updateComplete;
@@ -352,14 +224,6 @@ export async function handleActivateRequest(host: WarButton): Promise<boolean> {
   runtime.lastOutcome = false;
   host.click();
   return Boolean(runtime.lastOutcome);
-}
-
-/** Reproduces the full press lifecycle, then activates. */
-export async function handlePressRequest(host: WarButton): Promise<boolean> {
-  await host.updateComplete;
-  if (isButtonBlocked(host) || !handlePressStart(host, 'virtual')) return false;
-  handlePressEnd(host, true);
-  return handleActivateRequest(host);
 }
 
 /** Binds the press and click listeners to the base element on every render. */
@@ -404,3 +268,6 @@ export function createController(host: WarButton): WarFeatureController {
     },
   };
 }
+
+export { setPressing, handlePressStart, handlePressEnd, handlePointerMove, handlePointerDown, handlePressRequest } from '../button-click-pointer.js';
+export { handleKeydown, handleKeyup } from '../button-click-keyboard.js';
