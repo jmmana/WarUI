@@ -94,7 +94,7 @@ describe('war-list-box search, groups and paging', () => {
   it('toggles facets without throwing', async () => {
     const element = await createListBox({
       items: [{ value: 'a', text: 'A', kind: 'x' }] as never,
-      facets: ['kind'],
+      facets: [{ field: 'kind', label: 'Kind' }],
     });
     element.toggleFacet('kind', 'x');
     await element.updateComplete;
