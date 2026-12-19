@@ -54,52 +54,9 @@ function onAction(host: WarBottomSheet, action: WarBottomSheetAction): void {
   self.emit<WarBottomSheetActionDetail>('action', { id: action.id });
 }
 
-export function render(
-  host: WarBottomSheet,
-  where: 'actions' | 'status',
-  presetActions: WarBottomSheetAction[] = [],
-) {
-  const self = internal(host);
-  if (where === 'actions') {
-    const actions = host.actions.length ? host.actions : presetActions;
-    const ordered = [...actions].sort(
-      (a, b) => Number(!!a.primary) - Number(!!b.primary),
-    );
-    return ordered.map(
-      (action) =>
-        html`<button
-          type="button"
-          class=${action.primary ? 'primary' : ''}
-          data-action=${action.id}
-          ?disabled=${action.disabled || host.pending || self.expired}
-          @click=${() => onAction(host, action)}
-        >
-          ${action.label}
-        </button>`,
-    );
-  }
-  return html`${
-    host.pending
-      ? html`<div class="state" role="status">
-          ${self.text('bottomSheetPending')}
-        </div>`
-      : nothing
-  }${
-    host.error
-      ? html`<div class="state" role="alert">
-          <span>${host.error}</span>
-          <button
-            type="button"
-            @click=${() =>
-              self.emit<WarBottomSheetLifecycleDetail>('retry', {
-                reason: 'retry',
-              })}
-          >
-            ${self.text('bottomSheetRetry')}
-          </button>
-        </div>`
-      : nothing
-  }${
+/** Renders the unsaved-changes discard/keep confirmation alertdialog banner. */
+function renderDiscardConfirm(host: WarBottomSheet, self: BottomSheetInternals) {
+  return (
     self.confirming
       ? html`<div class="state" role="alertdialog" aria-label="confirm">
           <span>${self.text('bottomSheetDiscard')}</span>
@@ -127,5 +84,60 @@ export function render(
           </button>
         </div>`
       : nothing
+  );
+}
+
+/** Renders pending, error retry, and unsaved-changes confirmation banners. */
+function renderActionStatus(host: WarBottomSheet, self: BottomSheetInternals) {
+  return html`${
+    host.pending
+      ? html`<div class="state" role="status">
+          ${self.text('bottomSheetPending')}
+        </div>`
+      : nothing
+  }${
+    host.error
+      ? html`<div class="state" role="alert">
+          <span>${host.error}</span>
+          <button
+            type="button"
+            @click=${() =>
+              self.emit<WarBottomSheetLifecycleDetail>('retry', {
+                reason: 'retry',
+              })}
+          >
+            ${self.text('bottomSheetRetry')}
+          </button>
+        </div>`
+      : nothing
+  }${
+    renderDiscardConfirm(host, self)
   }`;
+}
+
+export function render(
+  host: WarBottomSheet,
+  where: 'actions' | 'status',
+  presetActions: WarBottomSheetAction[] = [],
+) {
+  const self = internal(host);
+  if (where === 'actions') {
+    const actions = host.actions.length ? host.actions : presetActions;
+    const ordered = [...actions].sort(
+      (a, b) => Number(!!a.primary) - Number(!!b.primary),
+    );
+    return ordered.map(
+      (action) =>
+        html`<button
+          type="button"
+          class=${action.primary ? 'primary' : ''}
+          data-action=${action.id}
+          ?disabled=${action.disabled || host.pending || self.expired}
+          @click=${() => onAction(host, action)}
+        >
+          ${action.label}
+        </button>`,
+    );
+  }
+  return renderActionStatus(host, self);
 }

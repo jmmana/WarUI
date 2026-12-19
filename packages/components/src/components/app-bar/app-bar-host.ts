@@ -1,0 +1,78 @@
+import type { WarAppBar } from './war-app-bar.js';
+import type { PropertyValues } from 'lit';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { WarMenuBarItem } from '../menu-bar/war-menu-bar.js';
+import type { WarAppBarEntry, WarAppBarState } from './app-bar-types.js';
+
+/** Private and protected members of WarAppBar used by the split modules. */
+export interface AppBarInternals {
+  scrolled: boolean;
+  away: boolean;
+  progress: number;
+  narrow: boolean;
+  drawer: boolean;
+  searching: boolean;
+  cursor: number;
+  dismissed: boolean;
+  active: string;
+  localize: LocalizeController;
+  scrollCleanup: (() => void) | undefined;
+  lastY: number;
+  frame: number;
+  searchTimer: number | undefined;
+  previousPadding: string | undefined;
+  stateSnapshot: Readonly<WarAppBarState> | undefined;
+  stateListeners: Set<() => void>;
+  imperativeFocus: HTMLElement | undefined;
+  renders: number;
+  scrollUpdates: number;
+  explicit: Set<string>;
+  constructed: boolean;
+  applyingProvider: boolean;
+  applyProvider: () => void;
+  readonly mac: boolean;
+  text(key: string): string;
+  count(value: number): string;
+  fire(name: string, detail: unknown, cancelable?: boolean): boolean;
+  scroller(): HTMLElement | null;
+  watchScroll(): void;
+  spy(): void;
+  syncPadding(): void;
+  restorePadding(): void;
+  rememberFocus(): void;
+  restoreImperativeFocus(): void;
+  clean<T extends { label?: string }>(list: readonly T[] | undefined): T[];
+  willUpdate(changed: PropertyValues): void;
+  updated(changed: PropertyValues): void;
+  say(message: string): void;
+  selectionText(): string;
+  toolbarItems(): HTMLElement[];
+  rove(from?: HTMLElement): void;
+  onKey: (event: KeyboardEvent) => void;
+  navigate(entry: { id: string; href?: string }, event?: Event): void;
+  onSearch(value: string): void;
+  options(): string[];
+  submit(value: string, event?: Event): void;
+  renderSearch(): unknown;
+  renderNav(): unknown;
+  drawerList(items: readonly WarMenuBarItem[]): unknown;
+  dropdown(label: string, trigger: unknown, entries: readonly WarAppBarEntry[], choose: (id: string) => void, options?: { searchable?: boolean; value?: string; header?: string }): unknown;
+  renderEnd(): unknown;
+  heading(): unknown;
+  renderStart(): unknown;
+  renderCrumbs(): unknown;
+  feature<T>(name: string): T | undefined;
+  renderFeature(name: string, ...args: unknown[]): unknown;
+  emit<T>(name: string, detail?: T, options?: CustomEventInit<T>): boolean;
+  performUpdate(): void;
+  readonly direction: 'ltr' | 'rtl';
+  readonly disposables: Set<() => void>;
+}
+
+/** WarAppBar as the split modules see it: public members plus AppBarInternals. */
+export type AppBarHost = Pick<WarAppBar, keyof WarAppBar> & AppBarInternals;
+
+/** Gives the split modules typed access to the element's private members. */
+export function getAppBarHost(element: object): AppBarHost {
+  return element as unknown as AppBarHost;
+}
