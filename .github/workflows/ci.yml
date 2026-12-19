@@ -115,6 +115,8 @@ jobs:
         run: |
           node scripts/check-components.mjs
           node --test scripts/component-checks/*.test.mjs
+      - name: Core shell ratchet (rule 1, own logic can only shrink)
+        run: node tools/core-shell/run.mjs
       - name: README progress table (warning only)
         continue-on-error: true
         run: pnpm run progress:check

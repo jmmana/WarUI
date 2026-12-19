@@ -99,6 +99,11 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    defineWarElement('button', WarButton);
    ```
 
+9. **The core can only shrink (CI ratchet).** Owner, 2026-12-19. `tools/core-shell/run.mjs` counts, per component, the own-logic functions that download with the first load: the core file (the one calling `defineWarElement('<name>'`) plus its static value imports (local files, `functions/`, `@warlockcode/warui-core/...`; `base/` excluded; `import type` is erased). Each function is a stub, a documented `@exception` or own logic, as defined in rule 8.
+   - **Baseline.** `tools/core-shell/baseline.json` holds the own-logic count of every component that has any. A component may not go above its number, and a component missing from the baseline may have none.
+   - **Lower it.** `node tools/core-shell/run.mjs --update-baseline` only lowers or removes entries. Nobody can raise the baseline, same as rule 7.
+   - **Enforcement.** CI runs `node tools/core-shell/run.mjs` in the lint job, right after `scripts/check-components.mjs`.
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
