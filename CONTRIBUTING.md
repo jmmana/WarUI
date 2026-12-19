@@ -67,6 +67,38 @@ New here? Look for [`good first issue`](https://github.com/jmmana/warui/labels/g
    - **Enforcement.** `scripts/check-components.mjs` runs `tools/file-size/run.mjs` in CI, on every `.ts`, `.mjs` and `.js` file under `packages/*/src`, `tools/` and `scripts/`, tests included. New files and new functions must fit. Files and functions already over the limit are listed in `tools/file-size/baseline.json` and may only shrink: `node tools/file-size/run.mjs --update-baseline` lowers or removes entries, never raises or adds.
    - **Exempt:** `*.generated.ts`, `*.d.ts`, `dist/`, `node_modules/` and files whose first lines say they are generated (listed in `tools/file-size/lib.mjs`, `EXEMPT`).
 
+8. **One core mould.** Owner, 2026-12-19: every component core has the same shape, the one of `packages/components/src/components/button/war-button.ts`. A core contains only:
+   - the static properties (`features`, `featureIndex`, `featureTriggers`, `properties`) and the declared fields (`declare`);
+   - the defaults, set in the constructor, ending with `setFeatureDefaults(this)` when the component has a lazy index;
+   - one `defineFeatures` list, with fresh inline defaults (`[]`, `{}`);
+   - stub methods that only hand the work to a feature (`this.feature(...)`, `loadFeature(...)`);
+   - `render()` that renders the host and the slot, or calls `renderFeature(...)`;
+   - documented exceptions: a member that cannot be lazy carries an `@exception` JSDoc tag and is listed under "Core exceptions" in the component README.
+
+   Nothing else lives in a core. Minimal example, taken from the button:
+
+   ```ts
+   export class WarButton extends WarElement {
+     /** Every function lives in `feature-index.ts`; it downloads when a trigger fires. */
+     static override features = defineFeatures({});
+     /** @exception The one-line loader that reaches the lazy feature index. */
+     static override featureIndex = () => import('./feature-index.js');
+     static override featureTriggers = { events: ['war-click'], context: '[dir]' };
+     static override properties = { variant: { reflect: true } };
+     declare variant: string;
+
+     constructor() {
+       super();
+       this.variant = 'solid';
+     }
+
+     override render() {
+       return html`<button>${this.renderFeature('loading')}<slot></slot></button>`;
+     }
+   }
+   defineWarElement('button', WarButton);
+   ```
+
 These rules are unbreakable and override anything less strict in the "Component weight rules" section below.
 
 ## Component weight rules
