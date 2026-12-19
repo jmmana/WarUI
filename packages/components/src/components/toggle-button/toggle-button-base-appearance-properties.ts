@@ -33,13 +33,13 @@ export abstract class WarToggleButtonBaseAppearanceProperties extends WarToggleB
   };
 
   declare tone:
-      | 'primary'
-      | 'neutral'
-      | 'success'
-      | 'warning'
-      | 'danger'
-      | 'info'
-      | undefined;
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
   declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   declare shape: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
